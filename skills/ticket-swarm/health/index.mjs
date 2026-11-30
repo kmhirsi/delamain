@@ -1,0 +1,92 @@
+// The health check registry: is a repo ready for agents. Run it as a program with the repo root to print the
+// result as JSON; the HUD server does that, so no check blocks it.
+import path from 'node:path';
+import { run } from '../../update-gh-board/board.mjs';
+import { contextChecks } from './context.mjs';
+import { customChecks } from './custom.mjs';
+import { hygieneChecks } from './hygiene.mjs';
+import { pipelineChecks } from './pipeline.mjs';
+import { runtimeChecks } from './runtime.mjs';
+import { searchChecks } from './search.mjs';
+import { standardsChecks } from './standards.mjs';
+import { trackerChecks } from './tracker.mjs';
+
+/**
+ * @typedef {(cmd: string, args: string[], options?: object) => string} Exec runs a program and throws when it
+ *   fails
+ * @typedef {{ command?: string, skill?: string, open?: string }} Fix
+ * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip', detail: string, fix?: Fix }} Outcome
+ * @typedef {{ id: string, group: string, title: string, blocking: boolean,
+ *   run: (root: string, tools: { exec: Exec }) => Outcome }} Check
+ * @typedef {Omit<Check, 'run'> & Outcome} Checked
+ * @typedef {{ checks: Checked[], score: number, blocking: number }} Health
+ */
+
+/**
+ * The built-in fast checks; `schedule.mjs` adds the slow one, the repo gates. A repo adds its own in
+ * `swarm.health` of its board config.
+ */
+export const CHECKS = [
+  ...contextChecks,
+  ...searchChecks,
+  ...standardsChecks,
+  ...trackerChecks,
+  ...runtimeChecks,
+  ...hygieneChecks,
+  ...pipelineChecks,
+];
+
+const TIMEOUT_MS = 60e3;
+/** What each status adds to the score. A skipped check does not count. */
+const WORTH = { pass: 1, warn: 0.5, fail: 0 };
+
+/** The real `Exec`. */
+export const execFile = (cmd, args, options) => run(cmd, args, { timeout: TIMEOUT_MS, ...options });
+
+/** @returns {Checked} */
+function checked({ id, group, title, blocking, run: runCheck }, root, exec) {
+  const head = { id, group, title, blocking };
+  try {
+    const outcome = runCheck(root, { exec });
+    if (outcome.status !== 'skip' && !Object.hasOwn(WORTH, outcome.status)) {
+      throw new Error(`unknown status "${outcome.status}"`);
+    }
+    return { ...head, ...outcome };
+  } catch (error) {
+    const detail = String(error.stderr || error.message || error).trim();
+    return { ...head, status: 'fail', detail };
+  }
+}
+
+/**
+ * The result of `checks`. `score` is 0 to 100: a pass counts 1 and a warning half, a skipped check nothing.
+ * `blocking` counts the blocking checks that fail.
+ * @param {Checked[]} checks
+ * @returns {Health}
+ */
+export function summarize(checks) {
+  const counted = checks.filter((c) => c.status !== 'skip');
+  const sum = counted.reduce((total, c) => total + WORTH[c.status], 0);
+  return {
+    checks,
+    score: counted.length > 0 ? Math.round((100 * sum) / counted.length) : 100,
+    blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
+  };
+}
+
+/**
+ * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups.
+ * @param {{ root: string, exec?: Exec, only?: string | string[] }} opts
+ * @returns {Health}
+ */
+export function runChecks({ root, exec = execFile, only }) {
+  const wanted = only && new Set([only].flat());
+  const all = [...CHECKS, ...customChecks(root)];
+  const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
+  return summarize(asked.map((c) => checked(c, root, exec)));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  const health = runChecks({ root: path.resolve(process.argv[2] ?? '.') });
+  process.stdout.write(JSON.stringify(health));
+}

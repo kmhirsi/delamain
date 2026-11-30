@@ -1,0 +1,387 @@
+{
+  "worktrees": [
+    {
+      "name": "t201-coder",
+      "branch": "ticket/201-coder",
+      "sha": "9f3c1a7b2d4e6f8091a2b3c4d5e6f708192a3b4c",
+      "subject": "Add the totals row to the spend table, with a test for the empty list and a long subject",
+      "dirtyFiles": 4,
+      "added": 128,
+      "deleted": 17,
+      "wipRef": "refs/swarm/wip/201-coder"
+    },
+    {
+      "name": "t201-tester",
+      "branch": "ticket/201-tester",
+      "sha": "1b2c3d4e5f60718293a4b5c6d7e8f9012a3b4c5d",
+      "subject": "Test the totals row",
+      "dirtyFiles": 1,
+      "added": 42,
+      "deleted": 0,
+      "wipRef": null
+    },
+    {
+      "name": "t202-coder",
+      "branch": "ticket/202-coder",
+      "sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+      "subject": "Seed the demo data",
+      "dirtyFiles": 12,
+      "added": 1043,
+      "deleted": 389,
+      "wipRef": "refs/swarm/wip/202-coder"
+    }
+  ],
+  "stale": [
+    {
+      "path": "C:/work/repo/.claude/worktrees/t201-tester",
+      "branch": "ticket/201-tester",
+      "ticket": 201,
+      "reason": "ticket closed",
+      "keep": false
+    },
+    {
+      "path": "C:/work/repo/.claude/worktrees/t202-coder",
+      "branch": "ticket/202-coder",
+      "ticket": 202,
+      "reason": "keep: unsaved work",
+      "keep": true
+    },
+    { "path": null, "branch": "ticket/199-coder", "ticket": 199, "reason": "branch already in the base", "keep": false }
+  ],
+  "peers": [
+    {
+      "key": "p200",
+      "base": "parent/200",
+      "pid": 4242,
+      "running": [201, 202],
+      "files": ["src/report/seed.ts", "src/report/table.ts", "src/report/totals.ts"]
+    },
+    {
+      "key": "p300",
+      "base": "parent/300",
+      "pid": 5151,
+      "running": [301, 304],
+      "files": ["src/ledger/merge.ts", "src/report/table.ts"]
+    },
+    {
+      "key": "p400",
+      "base": "parent/400",
+      "pid": 6006,
+      "running": [],
+      "files": ["docs/print.md"]
+    }
+  ],
+  "boards": {
+    "200": {
+      "parent": { "n": 200, "title": "Spend report", "state": "OPEN", "status": "In progress" },
+      "children": [
+        { "n": 201, "title": "Totals row in the spend table", "state": "OPEN", "status": "In progress" },
+        { "n": 202, "title": "Seed the demo data", "state": "OPEN", "status": "In progress" },
+        { "n": 203, "title": "Export the report", "state": "OPEN", "status": "Ready" },
+        { "n": 204, "title": "Print layout", "state": "OPEN", "status": "Ready" },
+        { "n": 205, "title": "Filter by month", "state": "OPEN", "status": "In review" },
+        { "n": 206, "title": "Read the usage file", "state": "CLOSED", "status": "Done" },
+        { "n": 207, "title": "Merge the two ledgers", "state": "OPEN", "status": "Backlog" }
+      ]
+    }
+  },
+  "features": [
+    {
+      "parent": {
+        "n": 312,
+        "title": "Swarm HUD v2: Map and Feature views",
+        "state": "OPEN",
+        "status": "In progress",
+        "base": "parent/312",
+        "behind": 3,
+        "pr": null
+      },
+      "children": [
+        {
+          "n": 313,
+          "title": "Shell: activity bar and status bar",
+          "state": "CLOSED",
+          "status": "Done",
+          "planned": "Sonnet",
+          "rounds": 1,
+          "cost": 1.42,
+          "blockedBy": []
+        },
+        {
+          "n": 314,
+          "title": "Snapshot: features and blocked-by edges",
+          "state": "CLOSED",
+          "status": "Done",
+          "planned": "Haiku",
+          "rounds": 2,
+          "cost": 0.61,
+          "blockedBy": []
+        },
+        {
+          "n": 315,
+          "title": "Map: feature lanes on the trunk",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Sonnet",
+          "rounds": 1,
+          "cost": 0.38,
+          "blockedBy": [313, 314]
+        },
+        {
+          "n": 316,
+          "title": "Feature graph: ticket nodes and edges",
+          "state": "OPEN",
+          "status": "In review",
+          "planned": "Haiku",
+          "rounds": 3,
+          "cost": 1.1,
+          "blockedBy": [314],
+          "step": "review",
+          "stepAt": "2026-11-20T11:57:00.000Z",
+          "agents": [{ "role": "reviewer", "model": "haiku", "tool": { "name": "Bash", "target": "npm run check" } }],
+          "history": [
+            {
+              "round": 1,
+              "tier": { "model": "haiku", "effort": "medium" },
+              "verdict": "fail",
+              "stage": "review",
+              "agents": [
+                { "role": "coder", "model": "haiku", "effort": "medium", "ms": 660000, "costUsd": 0.16 },
+                { "role": "tester", "model": "haiku", "effort": "medium", "ms": 480000, "costUsd": 0.07 },
+                { "role": "reviewer", "model": "haiku", "effort": "medium", "ms": 240000, "costUsd": 0.27 }
+              ],
+              "gates": [{ "cmd": "npm run check", "ok": true, "ms": 27000 }],
+              "findings": [
+                { "role": "coder", "severity": "major", "text": "Edges draw over nodes below zoom 0.5" },
+                { "role": "tester", "severity": "major", "text": "No test for the cycle guard" }
+              ]
+            },
+            {
+              "round": 2,
+              "tier": { "model": "haiku", "effort": "high" },
+              "verdict": "soft",
+              "stage": "gates",
+              "agents": [
+                { "role": "coder", "model": "haiku", "effort": "high", "ms": 540000, "costUsd": 0.3 },
+                { "role": "tester", "model": "haiku", "effort": "high", "ms": 360000, "costUsd": 0.11 }
+              ],
+              "gates": [{ "cmd": "npm run check", "ok": false, "ms": 31000 }],
+              "findings": [{ "role": "coder", "severity": null, "text": "prettier: 1 file not formatted" }]
+            },
+            {
+              "round": 3,
+              "tier": { "model": "haiku", "effort": "high" },
+              "verdict": "running",
+              "stage": "review",
+              "agents": [{ "role": "coder", "model": "haiku", "effort": "high", "ms": 300000, "costUsd": 0.19 }],
+              "gates": [
+                { "cmd": "npm run check", "ok": true, "ms": 25000 },
+                { "cmd": "npm run test:fast", "ok": true, "ms": 34000 }
+              ],
+              "findings": []
+            }
+          ]
+        },
+        {
+          "n": 317,
+          "title": "Ticket inspector",
+          "state": "OPEN",
+          "status": "Ready",
+          "planned": "Sonnet",
+          "rounds": null,
+          "cost": null,
+          "blockedBy": [313]
+        },
+        {
+          "n": 318,
+          "title": "Branches of a ticket",
+          "state": "OPEN",
+          "status": "Backlog",
+          "planned": "Haiku",
+          "rounds": null,
+          "cost": null,
+          "blockedBy": [316, 317]
+        }
+      ]
+    },
+    {
+      "parent": {
+        "n": 290,
+        "title": "Usage records per run",
+        "state": "OPEN",
+        "status": "In review",
+        "base": "parent/290",
+        "behind": 0,
+        "pr": { "n": 309, "url": "https://github.com/example/repo/pull/309", "state": "OPEN" }
+      },
+      "children": [
+        {
+          "n": 291,
+          "title": "Write the usage file",
+          "state": "CLOSED",
+          "status": "Done",
+          "planned": "Haiku",
+          "rounds": 1,
+          "cost": 0.31,
+          "blockedBy": []
+        },
+        {
+          "n": 292,
+          "title": "Show the spend per day",
+          "state": "CLOSED",
+          "status": "Done",
+          "planned": "Sonnet",
+          "rounds": 2,
+          "cost": 0.88,
+          "blockedBy": [291]
+        }
+      ]
+    },
+    {
+      "parent": {
+        "n": 330,
+        "title": "Health view",
+        "state": "OPEN",
+        "status": "Ready",
+        "base": "parent/330",
+        "behind": null,
+        "pr": null
+      },
+      "children": [
+        {
+          "n": 331,
+          "title": "Check registry",
+          "state": "OPEN",
+          "status": "Ready",
+          "planned": "Sonnet",
+          "rounds": null,
+          "cost": null,
+          "blockedBy": []
+        },
+        {
+          "n": 332,
+          "title": "Gate on Start",
+          "state": "OPEN",
+          "status": "Backlog",
+          "planned": "Haiku",
+          "rounds": null,
+          "cost": null,
+          "blockedBy": [331]
+        }
+      ]
+    },
+    {
+      "parent": null,
+      "children": [
+        {
+          "n": 276,
+          "title": "Tests: heavy sim tests time out under load",
+          "state": "OPEN",
+          "status": "In review",
+          "planned": "Sonnet",
+          "rounds": 2,
+          "cost": 0.92,
+          "blockedBy": []
+        }
+      ]
+    }
+  ],
+  "health": {
+    "checks": [
+      {
+        "id": "claude-md",
+        "group": "context",
+        "title": "CLAUDE.md and its size budget",
+        "blocking": false,
+        "status": "pass",
+        "detail": "4.1 KB of 10.0 KB"
+      },
+      {
+        "id": "map-doc",
+        "group": "context",
+        "title": "Map doc",
+        "blocking": false,
+        "status": "pass",
+        "detail": "covers 14 feature folders"
+      },
+      {
+        "id": "glossary",
+        "group": "context",
+        "title": "Glossary",
+        "blocking": false,
+        "status": "warn",
+        "detail": "GLOSSARY.md is missing",
+        "fix": {
+          "skill": "/domain-modeling"
+        }
+      },
+      {
+        "id": "doc-size",
+        "group": "context",
+        "title": "Doc sizes",
+        "blocking": false,
+        "status": "warn",
+        "detail": "1 over 20.0 KB: docs/render/interact.md (31.0 KB)",
+        "fix": {
+          "open": "docs/render/interact.md"
+        }
+      },
+      {
+        "id": "mcp-config",
+        "group": "context",
+        "title": "MCP config",
+        "blocking": false,
+        "status": "skip",
+        "detail": "no .mcp.json"
+      },
+      {
+        "id": "gh-login",
+        "group": "tracker",
+        "title": "gh login",
+        "blocking": false,
+        "status": "pass",
+        "detail": "logged in"
+      },
+      {
+        "id": "board-fields",
+        "group": "tracker",
+        "title": "Board fields",
+        "blocking": false,
+        "status": "pass",
+        "detail": "the project has each field"
+      },
+      {
+        "id": "triage-labels",
+        "group": "tracker",
+        "title": "Triage labels",
+        "blocking": false,
+        "status": "warn",
+        "detail": "missing: wontfix",
+        "fix": {
+          "command": "gh label create \"wontfix\" --repo acme/shop"
+        }
+      },
+      {
+        "id": "planned-model",
+        "group": "tracker",
+        "title": "A planned model on each open ticket",
+        "blocking": true,
+        "status": "fail",
+        "detail": "no planned model: #331, #334",
+        "fix": {
+          "command": "node \"board.mjs\" planned 331 <model>"
+        }
+      },
+      {
+        "id": "db",
+        "group": "custom",
+        "title": "Database up",
+        "blocking": false,
+        "status": "pass",
+        "detail": "passed"
+      }
+    ],
+    "score": 65,
+    "blocking": 1
+  }
+}

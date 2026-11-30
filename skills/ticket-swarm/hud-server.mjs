@@ -1,0 +1,271 @@
+// The HUD server: the page (the `v2/` folder), the orb engine and a Server-Sent Events stream of the view model, on
+// 127.0.0.1.
+import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { allDecisions, repoOf } from './decisions.mjs';
+import { dataCache } from './hud-cache.mjs';
+import { control } from './hud-control.mjs';
+import { dataSource } from './hud-git.mjs';
+import { snapshot } from './hud-model.mjs';
+import { orchestrators } from './hud-orch.mjs';
+import { ownHost, pageRoutes } from './hud-routes.mjs';
+
+const HOST = '127.0.0.1';
+const PUSH_MS = 500;
+const FOLLOW_MS = 1e3;
+const GIT_MS = 5e3;
+const FILES = {
+  '/': ['v2/index.html', 'text/html; charset=utf-8'],
+  '/orbs.js': ['vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
+  // `v2/marks.mjs` imports it as `../ladder.mjs`.
+  '/ladder.mjs': ['ladder.mjs', 'text/javascript; charset=utf-8'],
+};
+const V2 = path.join(import.meta.dirname, 'v2');
+const V2_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+};
+
+const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
+
+/**
+ * A clean up removed folders: the cards must show it. The stale items come first, so no read still runs in
+ * the repo when the cards change. A health fix changes what the checks find.
+ */
+async function rereadAfter(cache, event) {
+  if (event.action === 'health-fix' && event.done) {
+    await cache.recheckHealth();
+  } else if (event.action === 'gc' && event.done) {
+    await cache.stale.refresh(true);
+    await cache.refreshWorktrees();
+  }
+}
+
+/** The message for a page that shows run `key`: the snapshot, and what the page needs besides it. */
+function message({ root, cache, orch }, key) {
+  const now = new Date();
+  const closed = new Set(cache.closed.items());
+  const lists = { worktrees: cache.worktrees() ?? [], peers: cache.peers(), stale: cache.stale.items() ?? [] };
+  const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
+  const health = cache.health.items();
+  const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
+  const first = snapshot(root, now, { key, ...git });
+  const selected = key ?? first.runs[0]?.key ?? null;
+  const parent = parentOf(first.runs.find((r) => r.key === selected)?.base);
+  const board = parent === null ? null : cache.board(parent);
+  const model = board?.data ? snapshot(root, now, { key, ...git, board: board.data }) : first;
+  const lazy = [cache.stale, cache.closed, cache.branches, cache.features].map((c) => c.items());
+  const read = [cache.worktrees(), ...lazy].every((list) => list !== null);
+  const ready = read && (parent === null || Boolean(board && !board.pending));
+  const auto = { chats: orch.chats(), orchestrators: orch.list() };
+  const dir = path.join(root, '.claude', 'swarm');
+  const decisions = allDecisions(dir, now, closed);
+  const hud = { selected, parent, root, repo: repoOf(dir), ...auto, ready };
+  return { ...model, decisions, hud };
+}
+
+/** The followed chat of `client` as a `chat` event, while the chats are on. */
+function sendChat(orch, client) {
+  if (!client.chat || !orch.chats()) {
+    client.chatSent = '';
+    return;
+  }
+  const text = JSON.stringify(orch.chat(client.chat));
+  if (text !== client.chatSent) {
+    client.chatSent = text;
+    client.res.write(`event: chat\ndata: ${text}\n\n`);
+  }
+}
+
+/** A turn that ended sends the queued message: on its exit, and on each look for a process of an older HUD. */
+function turns(orch, clients, schedule) {
+  return {
+    ended: () => {
+      orch.drain();
+      schedule();
+    },
+    // A transcript of an interactive session is outside the watched folder, so a followed chat is read again.
+    follow: () => {
+      orch.drain();
+      if ([...clients].some((c) => c.chat)) {
+        schedule();
+      }
+    },
+  };
+}
+
+/** Sends the output of an action to each open stream. A clean up also reads the cards again. */
+const publisher = (clients, cache) => (event) => {
+  void rereadAfter(cache, event);
+  for (const client of clients) {
+    client.res.write(`event: action\ndata: ${JSON.stringify(event)}\n\n`);
+  }
+};
+
+// Keeps the open event streams and sends each one its model when it changed, at most once per 500 ms.
+function streams(root, makeCache, orch) {
+  const clients = new Set();
+  let timer = null;
+  let last = 0;
+  let cache = null;
+  const send = (client) => {
+    const model = message({ root, cache, orch }, client.key);
+    const text = JSON.stringify(model);
+    if (text !== client.sent) {
+      client.sent = text;
+      client.res.write(`data: ${text}\n\n`);
+    }
+    sendChat(orch, client);
+    if (model.hud.parent !== null) {
+      void cache.refreshBoard(model.hud.parent, false);
+    }
+  };
+  const flush = () => {
+    timer = null;
+    last = Date.now();
+    for (const client of clients) {
+      send(client);
+    }
+  };
+  const schedule = () => {
+    timer ??= setTimeout(flush, Math.max(50, last + PUSH_MS - Date.now()));
+  };
+  cache = makeCache(schedule);
+  const add = (res, key, chat) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+    const client = { res, key, chat, sent: '', chatSent: '' };
+    clients.add(client);
+    res.on('close', () => clients.delete(client));
+    send(client);
+  };
+  const publish = publisher(clients, cache);
+  const close = () => clearTimeout(timer);
+  return { add, schedule, ...turns(orch, clients, schedule), publish, cache, close };
+}
+
+function serveFile(res, [file, type]) {
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+  res.end(readFileSync(path.resolve(import.meta.dirname, file)));
+}
+
+/**
+ * The `[file, type]` of a path of the page: the page at `/v2` (and `/`), and each file of the `v2/` folder below it. Null
+ * for no such file, and for a path that leaves the folder.
+ */
+function v2File(pathname) {
+  const name = /^\/v2(?:\/(?<name>.*))?$/u.exec(pathname);
+  if (!name) {
+    return null;
+  }
+  const file = path.resolve(V2, name.groups.name || 'index.html');
+  const type = V2_TYPES[path.extname(file)];
+  const inside = file.startsWith(`${V2}${path.sep}`);
+  return inside && type && statSync(file, { throwIfNoEntry: false })?.isFile() ? [file, type] : null;
+}
+
+function serveAsset(res, pathname) {
+  const found = Object.hasOwn(FILES, pathname) ? FILES[pathname] : v2File(pathname);
+  if (found) {
+    serveFile(res, found);
+  } else {
+    res.writeHead(404).end();
+  }
+}
+
+function route({ hub, act, chat }, req, res) {
+  const url = new URL(req.url, `http://${HOST}`);
+  if (chat(req, res, url)) {
+    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/action') {
+    void act(req, res, `http://${HOST}:${req.socket.localPort}`);
+  } else if (req.method !== 'GET') {
+    res.writeHead(405).end();
+  } else if (url.pathname === '/events') {
+    // A followed chat is transcript text: only the own address gets it.
+    const followed = ownHost(req) ? url.searchParams.get('chat') : null;
+    hub.add(res, url.searchParams.get('key') || undefined, followed || undefined);
+  } else {
+    serveAsset(res, url.pathname);
+  }
+}
+
+/** Calls `changed` when a file under `.claude/swarm/` changes. Returns the stop function. */
+function watchSwarm(root, changed) {
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  const watcher = watch(dir, { recursive: true }, changed);
+  // A watch error (the folder was removed) must not stop the server: the timer still pushes changes.
+  watcher.on('error', () => watcher.close());
+  return () => watcher.close();
+}
+
+/** The orchestrators with their routes, the event streams and the control API. */
+async function parts({ root, exec, spawn, kill, home }) {
+  const source = await dataSource(root);
+  let hub = null;
+  const turnEnded = () => {
+    hub.ended();
+  };
+  const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
+  hub = streams(root, (changed) => dataCache(source, changed), orch);
+  const health = () => hub.cache.health.first();
+  const start = (parent, model) => orch.act({ action: 'start', parent, model });
+  const act = control({ root, exec, publish: hub.publish, health, start });
+  // The health checks say at once that the saved pipeline is not committed.
+  const saved = async () => {
+    try {
+      await hub.cache.recheckHealth();
+    } catch (error) {
+      console.error(error.message);
+    }
+  };
+  return { hub, act, chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, spawn, home }) };
+}
+
+/**
+ * Start the HUD server for the repo `root`. Port 0 takes a free port.
+ * `exec` runs the `swarm.mjs` arguments of an action; the default starts the real command.
+ * `spawn` and `kill` run and end the orchestrator processes; `home` holds the Claude Code projects folder.
+ * @param {{ root: string, port: number, exec?: import('./hud-control.mjs').Exec,
+ *   spawn?: typeof import('node:child_process').spawn, kill?: (pid: number) => void, home?: string }} options
+ * @returns {Promise<{ url: string, loaded: () => Promise<void>, close: () => void }>}
+ */
+export async function startServer({ root, port, ...options }) {
+  const { hub, act, chat } = await parts({ root, ...options });
+  const server = createServer((req, res) => route({ hub, act, chat }, req, res));
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, HOST, resolve);
+  });
+  const stopWatch = watchSwarm(root, hub.schedule);
+  const { cache } = hub;
+  const timed = [cache.stale, cache.closed, cache.branches, cache.features];
+  const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
+  // The health checks are slow: `loaded` does not wait for them.
+  void cache.health.refresh(true);
+  // The tick also shows a runner whose heartbeat grew stale: no file changes then.
+  const timer = setInterval(() => {
+    void cache.refreshWorktrees();
+    for (const c of [...timed, cache.health]) {
+      void c.refresh(false);
+    }
+    hub.schedule();
+  }, GIT_MS);
+  const follow = setInterval(hub.follow, FOLLOW_MS);
+  const close = () => {
+    clearInterval(timer);
+    clearInterval(follow);
+    hub.close();
+    cache.close();
+    stopWatch();
+    server.close();
+    server.closeAllConnections();
+  };
+  const done = async () => {
+    await loaded;
+  };
+  return { url: `http://${HOST}:${server.address().port}/`, loaded: done, close };
+}

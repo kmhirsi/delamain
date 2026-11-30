@@ -1,0 +1,99 @@
+// The ticket inspector: state, title, ladder rail, round count and cost, actions, branches and the tabs. SPEC
+// section 5.3.
+import { branchBox, branchesOf } from './branches.mjs';
+import { h } from './dom.mjs';
+import { ladderRail } from './ladder-rail.mjs';
+import { pips, stateMark } from './marks.mjs';
+import { agentsOf, lookOf } from './node.mjs';
+import { pipelineOf } from './stages.mjs';
+import { ask, ticketActions } from './ticket-actions.mjs';
+import { chosenTab, ticketTabs } from './ticket-tabs.mjs';
+
+const MINUTE = 60e3;
+
+const STATE_NAMES = {
+  blocked: 'Blocked',
+  held: 'Held',
+  ready: 'Ready',
+  progress: 'In progress',
+  review: 'In review',
+  done: 'Done',
+  needs: 'Needs you',
+  stopped: 'Stopped',
+};
+
+function headOf(ticket, { feature, model, nav }) {
+  const look = lookOf(ticket, feature.tickets);
+  const { n, title, planned, round, costUsd } = ticket;
+  const repo = model.hud?.repo;
+  const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
+  close.setAttribute('aria-label', 'Close');
+  close.addEventListener('click', () => nav.go(`#feature/${feature.n}`));
+  const link = repo
+    ? h(
+        'a',
+        { class: 'github', href: `https://github.com/${repo}/issues/${n}`, target: '_blank', rel: 'noreferrer' },
+        'GitHub ↗',
+      )
+    : null;
+  const numbers = [`$${(costUsd ?? 0).toFixed(2)}`, planned ? `planned ${planned}` : null].filter(Boolean);
+  const state = h('span', { class: 'insp-state', 'data-state': look }, stateMark(look), STATE_NAMES[look]);
+  const gap = h('span', { class: 'grow' });
+  const top = h('div', { class: 'insp-line' }, state, h('code', {}, `#${n}`), gap, link, close);
+  const count = h('span', {}, `Round ${round ?? 0}`);
+  const rest = h('span', {}, `· ${numbers.join(' · ')}`);
+  const totals = h('div', { class: 'insp-line insp-numbers' }, count, pips(ticket.history), rest);
+  const actions = ticketActions(ticket, { model, post: nav.post });
+  const heading = h('h2', {}, title ?? '');
+  return h('header', { class: 'insp-head' }, top, heading, ladderRail(ticket), totals, actions);
+}
+
+/** The Branches box, with the confirm of a clean up. */
+function branchesFor(branches, { model, nav, key }) {
+  const clean = (name) => {
+    const submit = () => nav.post('/action', { key, action: 'gc', args: { only: name } });
+    const text = h('p', {}, 'It removes the stale worktree and its ticket branch.');
+    ask(`Clean up ${name}?`, [text], { label: 'Clean up', submit });
+  };
+  return branchBox(branches, { root: model.hud?.root ?? '', clean });
+}
+
+/**
+ * Shows ticket `ticket` of `feature` in the aside of `nav`. An open chat stays. An unchanged ticket stays, and
+ * so does one with an open menu.
+ */
+export function showTicket(ticket, { feature, model, nav }) {
+  const aside = nav.inspector;
+  if (aside.querySelector(':scope > .chat')) {
+    return;
+  }
+  const live = agentsOf(ticket, model);
+  const run = model.runs?.find((r) => r.key === ticket.run);
+  const decisions = (model.decisions ?? []).filter((d) => d.ticket === ticket.n);
+  // The time of a live agent changes each minute.
+  const minute = live.length > 0 ? Math.floor(Date.now() / MINUTE) : 0;
+  const look = lookOf(ticket, feature.tickets);
+  const branches = branchesOf(ticket.n, model);
+  const shown = [branches, chosenTab()];
+  const seen = JSON.stringify([ticket, look, live, run?.live, decisions, model.hud?.repo, minute, shown]);
+  const old = aside.querySelector(':scope > .ticket');
+  aside.hidden = false;
+  if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
+    return;
+  }
+  const focus = old?.contains(document.activeElement) ? document.activeElement.dataset.act : null;
+  // A gc action needs a run: that of the ticket, else that of the feature.
+  const key = ticket.run ?? `p${feature.n}`;
+  const head = headOf(ticket, { feature, model, nav });
+  const box = branchesFor(branches, { model, nav, key });
+  if (box) {
+    head.append(box);
+  }
+  const pipeline = pipelineOf(ticket, model);
+  const at = { key, live, pipeline, root: model.hud?.root ?? '', feature: feature.n, redraw: nav.redraw };
+  const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
+  aside.replaceChildren(el);
+  if (focus) {
+    el.querySelector(`[data-act="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+  }
+}

@@ -1,0 +1,135 @@
+// The Feature view of HUD v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
+import { graphCanvas } from '../canvas.mjs';
+import { openChat, restoreChat } from '../chat.mjs';
+import { h } from '../dom.mjs';
+import { empty } from '../empty.mjs';
+import { hiveBar } from '../hive.mjs';
+import { showTicket } from '../inspector.mjs';
+import { laneInfo } from '../lanes.mjs';
+import { elapsed, haltOf, ticketNode } from '../node.mjs';
+
+const MINUTE = 60e3;
+
+/** The canvas of each feature element. */
+const canvases = new WeakMap();
+
+/** The time since the stamp `HH:MM` of the last start of a run; empty with none. */
+function since(stamp, now = new Date()) {
+  const [hours, minutes] = String(stamp ?? '')
+    .split(':')
+    .map(Number);
+  if (!Number.isInteger(minutes)) {
+    return '';
+  }
+  const at = new Date(now);
+  at.setHours(hours, minutes, 0, 0);
+  // A stamp later than now is of the day before.
+  if (at > now) {
+    at.setDate(at.getDate() - 1);
+  }
+  return elapsed(at.toISOString(), now.getTime());
+}
+
+function runnerChip(feature, model) {
+  const info = laneInfo(feature, model);
+  const own = model.hud?.selected === `p${feature.n}` ? model.run : null;
+  const time = info.live && own?.live ? since(own.startedAt) : '';
+  const text = [info.chip.text, time].filter(Boolean).join(' ');
+  return h('span', { class: 'chip', 'data-tone': info.chip.tone }, text);
+}
+
+function button(text, { disabled = false, title = null, kind = null, click }) {
+  const el = h('button', { type: 'button', disabled, title, class: kind }, text);
+  el.addEventListener('click', click);
+  return el;
+}
+
+/** Resume for a paused run, else the Pause menu: now, or drain. */
+function pauseControl(key, run, post) {
+  const act = (action, args) => () => post('/action', { key, action, args });
+  if (run?.pause) {
+    return button('Resume', { click: act('resume', { all: Boolean(run.pause.all) }) });
+  }
+  if (!run?.live) {
+    return h('button', { type: 'button', disabled: true, title: 'No live run' }, 'Pause');
+  }
+  const now = act('pause', { now: true });
+  const drain = act('drain', {});
+  const items = [
+    button('Pause now', { click: now }),
+    button('Drain', { title: 'The running agents finish, then the run ends', click: drain }),
+  ];
+  return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
+}
+
+function headOf(feature, model, nav) {
+  const { n, title, done, total, costUsd, base, behind } = feature;
+  const key = `p${n}`;
+  const run = model.runs?.find((r) => r.key === key);
+  const catchUp = () => nav.post('/action', { key, action: 'catchup', args: {} });
+  return [
+    h('a', { class: 'crumb', href: '#map' }, 'Map'),
+    h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›'),
+    h('h1', { title }, h('code', {}, `#${n}`), ' ', title ?? ''),
+    runnerChip(feature, model),
+    h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
+    h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
+    behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
+    pauseControl(key, run, nav.post),
+    button('Chat', { click: () => openChat(nav, n) }),
+  ].filter(Boolean);
+}
+
+function shellOf(el, n) {
+  const old = el.querySelector(':scope > .feature');
+  if (old?.dataset.n === String(n)) {
+    return old;
+  }
+  const canvas = graphCanvas();
+  const box = h('div', { class: 'feature', 'data-n': n }, h('header', { class: 'feature-head' }), canvas.el);
+  canvases.set(box, canvas);
+  el.replaceChildren(box);
+  return box;
+}
+
+export function render(el, model, nav) {
+  const n = Number(nav.arg);
+  const feature = model?.features?.find((f) => f.n === n);
+  if (!feature) {
+    if (!el.querySelector(':scope > .empty')) {
+      empty(el, 'Feature');
+    }
+    hiveBar(el, model);
+    return;
+  }
+  el.querySelector(':scope > .empty')?.remove();
+  const box = shellOf(el, n);
+  if (!box.isConnected) {
+    el.prepend(box);
+  }
+  // A line with a time changes each minute.
+  const minute = Math.floor(Date.now() / MINUTE);
+  const run = model.runs?.find((r) => r.key === `p${n}`);
+  const seen = JSON.stringify([feature, minute, run?.live, run?.pause, model.run?.startedAt]);
+  const head = box.querySelector(':scope > .feature-head');
+  // An unchanged head stays: a new one would close the Pause menu.
+  if (head.dataset.seen !== seen) {
+    head.dataset.seen = seen;
+    head.replaceChildren(...headOf(feature, model, nav));
+  }
+  const selected = Number(nav.query?.sel) || null;
+  const mine = (model.hive?.agents ?? []).filter((a) => feature.tickets.some((t) => t.n === a.ticket));
+  const halts = feature.tickets.map((t) => haltOf(t, model));
+  const graph = JSON.stringify([feature, minute, selected, mine, model.run?.agents, run?.pause, halts]);
+  const node = (ticket) => ticketNode(ticket, { feature, model, selected });
+  canvases.get(box).update(feature, node, graph);
+  const ticket = feature.tickets.find((t) => t.n === selected);
+  if (ticket) {
+    showTicket(ticket, { feature, model, nav });
+  }
+  hiveBar(el, model);
+  // A selected ticket has the inspector; the chat comes back after it.
+  if (!selected) {
+    restoreChat(nav, n);
+  }
+}

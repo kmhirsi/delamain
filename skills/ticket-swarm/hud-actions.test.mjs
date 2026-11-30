@@ -1,0 +1,112 @@
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toArgv } from './hud-actions.mjs';
+
+const CFG = { root: '.', swarm: { slotsMax: 4 } };
+const RUN = { tickets: [201, 202], live: true };
+
+const argv = (action, args = {}, key = 'p200') => toArgv({ key, action, args }, RUN, CFG);
+
+/** The value after `flag`. */
+const valueOf = (list, flag) => list[list.indexOf(flag) + 1];
+
+/** The request is refused with an ActionError that has a message. */
+function refused(action, args, why) {
+  assert.throws(
+    () => argv(action, args),
+    (error) => error.constructor.name === 'ActionError' && error.message.length > 0,
+    why ?? `${action} ${JSON.stringify(args)}`,
+  );
+}
+
+void test('retry maps to the retry command, with the ticket and the optional model', () => {
+  assert.deepEqual(argv('retry', { n: 201 }), ['retry', 'p200', '201']);
+  assert.deepEqual(argv('retry', { n: 202, model: 'opus' }), ['retry', 'p200', '202', '--model', 'opus']);
+});
+
+void test('slots maps to the slots command, from 1 to slotsMax', () => {
+  for (const k of [1, 2, 4]) {
+    assert.deepEqual(argv('slots', { k }), ['slots', 'p200', String(k)]);
+  }
+});
+
+void test('drain maps to the drain command', () => {
+  assert.deepEqual(argv('drain'), ['drain', 'p200']);
+});
+
+void test('catchup maps to the catchup command of the parent, with the optional note', () => {
+  assert.deepEqual(argv('catchup'), ['catchup', '200']);
+  const note = 'keep "both" sides; rm -rf $HOME';
+  assert.deepEqual(argv('catchup', { note }), ['catchup', '200', '--note', note]);
+});
+
+void test('gc maps to the gc command; a dry run passes --dry', () => {
+  assert.deepEqual(argv('gc'), ['gc']);
+  assert.deepEqual(argv('gc', { dry: false }), ['gc']);
+  assert.deepEqual(argv('gc', { dry: true }), ['gc', '--dry']);
+});
+
+void test('debug maps to the debug command and keeps the prompt as one argument', () => {
+  const prompt = 'Look at "x.ts" && echo $(whoami)\nThen the tests.';
+  const plain = argv('debug', { n: 201, prompt });
+  assert.deepEqual(plain, ['debug', 'p200', '201', '--prompt', prompt]);
+
+  const full = argv('debug', { n: 202, prompt, role: 'tester', model: 'sonnet', effort: 'high' });
+  assert.deepEqual(full.slice(0, 3), ['debug', 'p200', '202']);
+  assert.equal(valueOf(full, '--prompt'), prompt);
+  assert.equal(valueOf(full, '--role'), 'tester');
+  assert.equal(valueOf(full, '--model'), 'sonnet');
+  assert.equal(valueOf(full, '--effort'), 'high');
+  assert.equal(full.length, 11);
+});
+
+void test('debug takes each role', () => {
+  for (const role of ['coder', 'tester', 'merger']) {
+    assert.equal(valueOf(argv('debug', { n: 201, prompt: 'p', role }), '--role'), role);
+  }
+});
+
+void test('an unknown action is refused', () => {
+  for (const action of ['run', 'ticket', 'lock', 'rm', '', 'constructor', '__proto__', 'toString']) {
+    refused(action, {});
+  }
+});
+
+void test('retry refuses a ticket that is not in the run, and a bad model', () => {
+  for (const n of [999, undefined, '201; rm -rf .', '--model']) {
+    refused('retry', { n });
+  }
+  for (const model of ['gpt', 'opus medium', '--dry']) {
+    refused('retry', { n: 201, model });
+  }
+});
+
+void test('slots refuses a k outside 1..slotsMax', () => {
+  for (const k of [0, -1, 5, 100, 1.5, 'two', '2; ls', undefined]) {
+    refused('slots', { k });
+  }
+});
+
+/** The slots request with no slotsMax in the board config. */
+const plainSlots = (k) => toArgv({ key: 'p200', action: 'slots', args: { k } }, RUN, {});
+
+void test('slots takes 1 to 8 when the board config has no slotsMax', () => {
+  assert.deepEqual(plainSlots(8), ['slots', 'p200', '8']);
+  assert.throws(() => plainSlots(9), { name: 'ActionError' });
+});
+
+void test('slots refuses a run that is not live', () => {
+  const dead = { ...RUN, live: false };
+  assert.throws(() => toArgv({ key: 'p200', action: 'slots', args: { k: 2 } }, dead, CFG), { name: 'ActionError' });
+});
+
+void test('debug refuses a bad ticket, prompt, role, model or effort', () => {
+  const good = { n: 201, prompt: 'look' };
+  refused('debug', { ...good, n: 999 });
+  refused('debug', { n: 201 });
+  refused('debug', { ...good, prompt: '' });
+  refused('debug', { ...good, role: 'reviewer-x' });
+  refused('debug', { ...good, model: 'gpt' });
+  refused('debug', { ...good, effort: 'max' });
+});

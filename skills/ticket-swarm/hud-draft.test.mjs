@@ -1,0 +1,497 @@
+/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
+// Publish a draft and make a quick ticket (SPEC 5.5), with a fake tracker behind `exec`.
+// The fake takes `['gh', ...]` and `['board.mjs', ...]` argument lists. It never starts a process.
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { cpSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { publishDraft } from './hud-draft.mjs';
+import { startServer } from './hud-server.mjs';
+
+const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'hud');
+const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json');
+const REPO = 'kodawari-gh/pipeline-city';
+const FIRST_NUMBER = 501;
+const DB = 900_000;
+
+/** The value after `flag`, or of `flag=value`; undefined when the flag is absent. */
+function flag(args, name) {
+  const at = args.indexOf(name);
+  if (at !== -1) {
+    return args[at + 1];
+  }
+  return args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
+const numberIn = (text) => Number(/(?<n>\d+)\/?$/u.exec(String(text))?.groups.n);
+/** The issue numbers of a comma list; none when there is no list. */
+const numbersIn = (text) => (text ? text.split(',').map((part) => numberIn(part)) : []);
+
+function subIssue({ issues }, parent, child) {
+  assert.ok(issues.has(parent) && issues.has(child), `sub-issue #${child} of #${parent}: both must exist`);
+  issues.get(child).parent = parent;
+}
+
+function blockedBy({ issues }, n, blocker) {
+  assert.ok(issues.has(n) && issues.has(blocker), `#${n} blocked by #${blocker}: both must exist`);
+  issues.get(n).blockedBy.add(blocker);
+}
+
+const view = (issue) => ({
+  number: issue.number,
+  id: issue.number + DB,
+  title: issue.title,
+  body: issue.body,
+  state: 'OPEN',
+  url: `https://github.com/${REPO}/issues/${issue.number}`,
+  comments: [],
+});
+
+const views = (list) => JSON.stringify(list.map((issue) => view(issue)));
+
+function create(t, argv) {
+  const number = FIRST_NUMBER + t.issues.size;
+  const file = flag(argv, '--body-file');
+  const body = flag(argv, '--body') ?? (file ? readFileSync(file, 'utf8') : '');
+  const issue = {
+    number,
+    title: flag(argv, '--title'),
+    body,
+    parent: null,
+    blockedBy: new Set(),
+    planned: null,
+  };
+  t.issues.set(number, issue);
+  if (flag(argv, '--parent')) {
+    subIssue(t, numberIn(flag(argv, '--parent')), number);
+  }
+  for (const b of numbersIn(flag(argv, '--blocked-by'))) {
+    blockedBy(t, number, b);
+  }
+  t.writes.push(argv);
+  return `${view(issue).url}\n`;
+}
+
+/** `gh issue edit <n> ...` */
+function edit(t, argv) {
+  const n = numberIn(argv[3]);
+  for (const child of numbersIn(flag(argv, '--add-sub-issue'))) {
+    subIssue(t, n, child);
+  }
+  if (flag(argv, '--parent')) {
+    subIssue(t, numberIn(flag(argv, '--parent')), n);
+  }
+  for (const b of numbersIn(flag(argv, '--add-blocked-by'))) {
+    blockedBy(t, n, b);
+  }
+  t.writes.push(argv);
+  return '';
+}
+
+/** The answer to a read of a link list or of one issue. */
+function apiRead(t, argv, { route, n }) {
+  const jq = flag(argv, '--jq') ?? flag(argv, '-q');
+  if (/sub_issues|blocked_by/u.test(route)) {
+    const list = route.includes('sub_issues')
+      ? [...t.issues.values()].filter((i) => i.parent === n)
+      : [...(t.issues.get(n)?.blockedBy ?? [])].map((b) => t.issues.get(b));
+    return jq ? list.map((i) => i.number).join('\n') : views(list);
+  }
+  assert.ok(t.issues.has(n), `unknown api call: ${argv.join(' ')}`);
+  return jq === '.id' ? String(n + DB) : JSON.stringify(view(t.issues.get(n)));
+}
+
+function api(t, argv) {
+  const route = argv.find((a) => /issues\/\d+/u.test(a)) ?? '';
+  const n = Number(/issues\/(?<n>\d+)/u.exec(route)?.groups.n);
+  const field = argv.find((a) => /^(?:sub_issue_id|issue_id)=/u.test(a));
+  if (!field) {
+    return apiRead(t, argv, { route, n });
+  }
+  const link = field.startsWith('sub_issue_id') ? subIssue : blockedBy;
+  link(t, n, Number(field.split('=')[1]) - DB);
+  t.writes.push(argv);
+  return '{}';
+}
+
+const GH = {
+  'issue create': create,
+  'issue edit': edit,
+  'issue list': (t) => views([...t.issues.values()]),
+  'issue view': (t, argv) => {
+    const issue = t.issues.get(numberIn(argv[3]));
+    return JSON.stringify(view(issue));
+  },
+  'repo view': () => JSON.stringify({ nameWithOwner: REPO }),
+};
+
+function gh(t, argv) {
+  const command = argv[1] === 'api' ? api : GH[`${argv[1]} ${argv[2]}`];
+  if (!command) {
+    throw new Error(`the fake tracker does not know: ${argv.join(' ')}`);
+  }
+  return command(t, argv);
+}
+
+function board(t, argv) {
+  const [, verb, number, value] = argv;
+  if (verb === 'planned') {
+    const issue = t.issues.get(Number(number));
+    assert.ok(issue, `planned model for #${number}: it must exist`);
+    issue.planned = String(value).toLowerCase();
+  }
+  if (['planned', 'status', 'sync'].includes(verb)) {
+    t.writes.push(argv);
+  }
+  return '';
+}
+
+/** Runs one command on the tracker `t`. A swarm command (the start of the run) changes no issue. */
+function runCommand(t, argv) {
+  if (t.fail?.(argv)) {
+    return { code: 1, out: 'tracker-down-marker' };
+  }
+  const program = { gh, 'board.mjs': board }[argv[0]];
+  try {
+    return { code: 0, out: program ? program(t, argv) : '' };
+  } catch (error) {
+    return { code: 1, out: error.message };
+  }
+}
+
+/**
+ * A tracker in memory. `fail(argv)` makes a command fail before it changes anything.
+ * `writes` holds each command that changed the tracker.
+ */
+function fakeTracker() {
+  const t = { issues: new Map(), writes: [], fail: null };
+  t.exec = async (argv) => {
+    await sleep(0);
+    return runCommand(t, argv.map(String));
+  };
+  t.byTitle = (title) => [...t.issues.values()].filter((i) => i.title === title);
+  return t;
+}
+
+/** Three tickets, listed out of blocker order: c waits for b and a, b waits for a. */
+const draft = () => ({
+  title: 'Layout per room',
+  body: 'parent-body-marker',
+  tickets: [
+    { id: 'c', title: 'Show the layout', body: 'body-c', model: 'Haiku', blockedBy: ['b', 'a'] },
+    { id: 'a', title: 'Store the layout', body: 'body-a', model: 'Opus', blockedBy: [] },
+    { id: 'b', title: 'Load the layout', body: 'body-b', model: 'Sonnet', blockedBy: ['a'] },
+  ],
+});
+
+function tempDir(t, prefix) {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  t.after(async () => {
+    await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
+  return dir;
+}
+
+function rootDir(t) {
+  const root = tempDir(t, 'hud-draft-root-');
+  cpSync(FIXTURE, root, { recursive: true });
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  cpSync(BOARD, path.join(root, 'docs', 'agents', 'board.json'));
+  return root;
+}
+
+/** The tracker holds the whole draft once: parent, sub-issues, links and planned models. */
+function assertPublished(tracker, wanted, result) {
+  assert.equal(tracker.issues.size, wanted.tickets.length + 1, 'one parent and one issue for each ticket');
+  const parent = tracker.issues.get(result.parent);
+  assert.ok(parent, `the parent #${result.parent} exists`);
+  assert.equal(parent.title, wanted.title);
+  assert.ok(parent.body.includes(wanted.body), 'the parent has the text of the draft');
+  assert.equal(parent.parent, null);
+  assert.equal(result.created.length, wanted.tickets.length);
+  const numberOf = new Map(result.created.map((c) => [c.draftId, c.number]));
+  for (const ticket of wanted.tickets) {
+    const issue = tracker.issues.get(numberOf.get(ticket.id));
+    assert.ok(issue, `ticket ${ticket.id} has an issue`);
+    assert.equal(issue.title, ticket.title);
+    assert.ok(issue.body.includes(ticket.body), `ticket ${ticket.id} has its text`);
+    assert.equal(issue.parent, result.parent, `ticket ${ticket.id} is a sub-issue of the parent`);
+    assert.equal(issue.planned, ticket.model.toLowerCase(), `ticket ${ticket.id} has its planned model`);
+    assert.deepEqual(
+      [...issue.blockedBy].toSorted((x, y) => x - y),
+      ticket.blockedBy.map((id) => numberOf.get(id)).toSorted((x, y) => x - y),
+      `the blockers of ticket ${ticket.id}`,
+    );
+  }
+}
+
+/** Fails the first create of the issue with `title`. */
+function failCreate(title) {
+  let failed = false;
+  return (argv) => {
+    const hit = !failed && argv[1] === 'issue' && argv[2] === 'create' && flag(argv, '--title') === title;
+    failed ||= hit;
+    return hit;
+  };
+}
+
+/** Fails the first command that makes a blocked-by link. */
+function failLink() {
+  let failed = false;
+  return (argv) => {
+    const links =
+      argv.some((a) => a === '--add-blocked-by' || a === '--blocked-by' || a.startsWith('issue_id=')) &&
+      argv[0] === 'gh';
+    const hit = !failed && links;
+    failed ||= hit;
+    return hit;
+  };
+}
+
+// --- publishDraft ---
+
+void test('publish makes the parent, the sub-issues, the blocked-by links and the planned models', async (t) => {
+  const tracker = fakeTracker();
+  const result = await publishDraft({ root: rootDir(t), draft: draft(), exec: tracker.exec });
+  assertPublished(tracker, draft(), result);
+});
+
+void test('publish creates the tickets in blocker order', async (t) => {
+  const tracker = fakeTracker();
+  const result = await publishDraft({ root: rootDir(t), draft: draft(), exec: tracker.exec });
+  const titles = [...tracker.issues.values()].map((i) => i.title);
+  assert.deepEqual(titles, ['Layout per room', 'Store the layout', 'Load the layout', 'Show the layout']);
+  assert.equal(result.parent, FIRST_NUMBER);
+});
+
+/** Publish with a failure, then retry with what the failure says was created. */
+async function failThenRetry(t, fail) {
+  const tracker = fakeTracker();
+  const root = rootDir(t);
+  tracker.fail = fail;
+  let failure = null;
+  await assert.rejects(publishDraft({ root, draft: draft(), exec: tracker.exec }), (error) => {
+    failure = error;
+    return true;
+  });
+  const made = [...tracker.issues.keys()];
+  const done = failure.done ?? { parent: failure.parent, created: failure.created ?? [] };
+  return { tracker, root, failure, made, done };
+}
+
+void test('a failure part way says what was created', async (t) => {
+  const { failure, made } = await failThenRetry(t, failCreate('Load the layout'));
+  assert.equal(made.length, 2, 'the parent and the first ticket exist');
+  const said = `${failure.message} ${JSON.stringify({ ...failure })}`;
+  for (const n of made) {
+    assert.match(said, new RegExp(`\\b${n}\\b`, 'u'), `the failure names #${n}`);
+  }
+});
+
+void test('a retry after a failed create makes no duplicates and finishes the draft', async (t) => {
+  const { tracker, root, done } = await failThenRetry(t, failCreate('Load the layout'));
+  const result = await publishDraft({ root, draft: draft(), exec: tracker.exec, done });
+  assertPublished(tracker, draft(), result);
+});
+
+void test('a retry after a failed link makes no duplicates and finishes the links', async (t) => {
+  const { tracker, root, done } = await failThenRetry(t, failLink());
+  const result = await publishDraft({ root, draft: draft(), exec: tracker.exec, done });
+  assertPublished(tracker, draft(), result);
+});
+
+// --- routes ---
+
+/** A `spawn` that starts no process: each child ends at once with no output. */
+function fakeSpawn() {
+  // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
+  const child = new EventEmitter();
+  child.pid = process.pid;
+  child.stdout = new PassThrough();
+  child.stderr = new PassThrough();
+  child.stdin = new PassThrough();
+  child.kill = () => true;
+  child.unref = () => child;
+  setImmediate(() => {
+    child.stdout.end();
+    child.stderr.end();
+    child.exitCode = 0;
+    child.emit('exit', 0, null);
+    child.emit('close', 0, null);
+  });
+  return child;
+}
+
+let sessions = 0;
+
+async function hud(t) {
+  const tracker = fakeTracker();
+  const root = rootDir(t);
+  const home = tempDir(t, 'hud-draft-home-');
+  const server = await startServer({ root, port: 0, exec: tracker.exec, spawn: fakeSpawn, home });
+  t.after(server.close);
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  const post = async (route, body, headers = {}) => {
+    const response = await fetch(`${url}${route}`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    const text = await response.text();
+    return { status: response.status, text, body: text.startsWith('{') ? JSON.parse(text) : null };
+  };
+  /** Saves a plan session whose tree is finished, as the plan session server does; gives its id. */
+  const session = (fields = {}) => {
+    sessions += 1;
+    const id = `session-${sessions}`;
+    const dir = path.join(home, '.claude', 'swarm-plan');
+    mkdirSync(dir, { recursive: true });
+    const saved = {
+      id,
+      root,
+      state: 'done',
+      decisions: [],
+      outline: [],
+      draft: draft(),
+      ...fields,
+    };
+    writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(saved));
+    return id;
+  };
+  return { tracker, post, session };
+}
+
+const ok = (got) => assert.ok(got.status >= 200 && got.status < 300, `${got.status} ${got.text}`);
+const refused = (got) => assert.ok(got.status >= 400 && got.status < 500, `${got.status} ${got.text}`);
+
+/** The body of `POST /plan/publish`: the session whose list the owner saw and confirmed. */
+const publishBody = (id) => ({ id, confirm: true });
+
+void test('POST /plan/publish creates the draft on the board and answers with the numbers', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const got = await post('/plan/publish', publishBody(session()));
+  ok(got);
+  assertPublished(tracker, draft(), got.body);
+});
+
+void test('POST /plan/publish says what was created on a failure, and a retry makes no duplicates', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const id = session();
+  tracker.fail = failCreate('Load the layout');
+  const first = await post('/plan/publish', publishBody(id));
+  assert.ok(first.status >= 400, `the failure is an error: ${first.status}`);
+  assert.equal(tracker.issues.size, 2);
+  for (const n of tracker.issues.keys()) {
+    assert.match(first.text, new RegExp(`\\b${n}\\b`, 'u'), `the answer names #${n}`);
+  }
+  // The session keeps what was made, so the page sends the same request again.
+  const second = await post('/plan/publish', publishBody(id));
+  ok(second);
+  assertPublished(tracker, draft(), second.body);
+});
+
+void test('POST /plan/publish a second time writes nothing more', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const id = session();
+  ok(await post('/plan/publish', publishBody(id)));
+  const writes = tracker.writes.length;
+  const again = await post('/plan/publish', publishBody(id));
+  ok(again);
+  assert.equal(tracker.writes.length, writes);
+  assertPublished(tracker, draft(), again.body);
+});
+
+void test('POST /plan/publish without a confirmation writes nothing', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const id = session();
+  refused(await post('/plan/publish', { id }));
+  refused(await post('/plan/publish', { id, confirm: false }));
+  assert.deepEqual(tracker.writes, []);
+});
+
+void test('POST /plan/publish of a tree with an open node writes nothing', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const open = { id: 'q1', question: 'Which room?', status: 'asking', answer: null, after: [] };
+  const asking = session({ state: 'asking', decisions: [open] });
+  const done = session({ decisions: [open] });
+  for (const id of [asking, done]) {
+    refused(await post('/plan/publish', publishBody(id)));
+  }
+  assert.deepEqual(tracker.writes, []);
+});
+
+void test('POST /plan/publish from another origin writes nothing', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const body = publishBody(session());
+  refused(await post('/plan/publish', body, { origin: 'http://evil.example' }));
+  refused(await post('/plan/publish', body, { 'content-type': 'text/plain' }));
+  assert.deepEqual(tracker.writes, []);
+});
+
+void test('POST /plan/publish with a bad draft writes nothing', async (t) => {
+  const { tracker, post, session } = await hud(t);
+  const [, a, b] = draft().tickets;
+  const bad = [
+    null,
+    { ...draft(), title: '' },
+    { ...draft(), tickets: [] },
+    { ...draft(), tickets: [{ ...a, model: 'gpt' }] },
+    { ...draft(), tickets: [{ ...a, blockedBy: ['nope'] }] },
+    {
+      ...draft(),
+      tickets: [
+        { ...a, blockedBy: ['b'] },
+        { ...b, blockedBy: ['a'] },
+      ],
+    },
+  ];
+  const unknown = publishBody('no-such-session');
+  refused(await post('/plan/publish', { confirm: true }));
+  refused(await post('/plan/publish', unknown));
+  for (const wanted of bad) {
+    const id = session({ draft: wanted });
+    refused(await post('/plan/publish', publishBody(id)));
+  }
+  assert.deepEqual(tracker.writes, []);
+});
+
+const QUICK = {
+  title: 'Fix the cable colour',
+  body: 'quick-body-marker',
+  text: 'quick-body-marker',
+  model: 'Sonnet',
+};
+
+void test('POST /ticket/quick makes one ticket with its title, text and planned model', async (t) => {
+  const { tracker, post } = await hud(t);
+  const got = await post('/ticket/quick', { ...QUICK, confirm: true });
+  ok(got);
+  assert.equal(tracker.issues.size, 1);
+  const [issue] = tracker.byTitle(QUICK.title);
+  assert.ok(issue, 'the ticket has the title');
+  assert.ok(issue.body.includes('quick-body-marker'), 'the ticket has the text');
+  assert.equal(issue.planned, 'sonnet');
+  assert.equal(issue.parent, null);
+  assert.match(got.text, new RegExp(`\\b${issue.number}\\b`, 'u'), 'the answer names the new issue');
+});
+
+void test('POST /ticket/quick refuses a bad title or model and writes nothing', async (t) => {
+  const { tracker, post } = await hud(t);
+  for (const change of [{ title: '' }, { title: '   ' }, { title: undefined }, { model: 'gpt' }, { model: '' }]) {
+    refused(await post('/ticket/quick', { ...QUICK, confirm: true, ...change }));
+  }
+  assert.deepEqual(tracker.writes, []);
+});
+
+void test('POST /ticket/quick from another origin writes nothing', async (t) => {
+  const { tracker, post } = await hud(t);
+  refused(await post('/ticket/quick', { ...QUICK, confirm: true }, { origin: 'http://evil.example' }));
+  assert.deepEqual(tracker.writes, []);
+});

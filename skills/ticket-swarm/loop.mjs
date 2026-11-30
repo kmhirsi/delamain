@@ -1,0 +1,140 @@
+// The run loop: keep the slots filled until no ticket is left to run.
+import { setTimeout as sleep } from 'node:timers/promises';
+import { getIssue, sync } from '../update-gh-board/board.mjs';
+import { gc } from './gc.mjs';
+import { MODELS, RESUMABLE } from './ladder.mjs';
+import { SwarmTicket } from './ticket.mjs';
+
+export class Swarm extends SwarmTicket {
+  async loop({ parent, only }) {
+    const running = new Map();
+    const warned = new Set();
+    this.resumeStopped();
+    for (;;) {
+      this.takeRetries(running);
+      this.takeSlots();
+      this.takeCosts();
+      this.takeDrain();
+      this.checkPause();
+      const idle = this.draining || this.paused;
+      const queue = idle ? [] : this.queue(this.readyTickets(parent, only), running, warned);
+      while (running.size < this.sw.slots && queue.length > 0) {
+        this.checkPause();
+        if (this.paused) {
+          break;
+        }
+        const n = queue.shift();
+        running.set(n, this.runSlot(n, running));
+      }
+      this.joinPeers([...running.keys()]); // after the first queue scan: the run knows its tickets
+      // A paused run stays alive with nothing to do, until the resume.
+      if (running.size === 0 && (this.draining || !this.paused)) {
+        break;
+      }
+      await Promise.race([...running.values(), sleep(this.paused ? 5e3 : 120e3)]);
+    }
+    this.finish(warned);
+  }
+
+  /** A critical or permission stop keeps its worktrees; a rerun resumes it once the cause is fixed. */
+  resumeStopped() {
+    for (const [n, T] of Object.entries(this.state.tickets)) {
+      // A crashed runner leaves its last step in the state; no step runs now.
+      T.step = null;
+      T.stepAt = null;
+      if (RESUMABLE.has(T.phase)) {
+        T.phase = 'resume';
+        delete T.reason;
+        this.emit(`#${n} resuming at round ${T.rounds + 1}`);
+      }
+    }
+    this.save();
+  }
+
+  async runSlot(n, running) {
+    try {
+      await this.runTicket(n);
+    } catch (error) {
+      this.stop(n, error);
+    } finally {
+      running.delete(n);
+    }
+  }
+
+  readyTickets(parent, only) {
+    let ready = [];
+    if (parent) {
+      const r = sync(this.cfg, parent);
+      for (const m of r.moves) {
+        this.emit(`board ${m}`);
+      }
+      ({ ready } = r);
+    }
+    if (only) {
+      ready = only.filter((n) => getIssue(this.cfg, n).state === 'OPEN');
+    }
+    return ready;
+  }
+
+  /** The tickets that can start now: resumed ones first, then split ones and sub-tickets, then the ready ones. */
+  queue(ready, running, warned) {
+    const tickets = Object.entries(this.state.tickets);
+    const numbers = (test) => tickets.filter(([, T]) => test(T)).map(([n]) => Number(n));
+    const resume = numbers((T) => T.phase === 'resume');
+    const split = numbers((T) => T.phase === 'split' || (T.source && T.phase === 'new'));
+    return [...new Set([...resume, ...split, ...ready])].filter(
+      (n) => !running.has(n) && !this.debugging(n) && this.canStart(n, warned),
+    );
+  }
+
+  canStart(n, warned) {
+    const T = this.state.tickets[n];
+    if (T && !['new', 'resume', 'split'].includes(T.phase)) {
+      return false;
+    }
+    const issue = getIssue(this.cfg, n);
+    if (issue.state !== 'OPEN') {
+      if (T) {
+        T.phase = 'closed';
+        this.save();
+        this.emit(`#${n} closed outside the swarm; not run`);
+      }
+      return false;
+    }
+    // A resumed or retried ticket waits for its open blockers too, like a ready one.
+    if (issue.openBlockers?.length) {
+      return false;
+    }
+    // A split ticket waits for its sub-tickets and runs no ladder.
+    if (T?.split) {
+      return this.splitDone(n);
+    }
+    // A kept optimizer answer may have set the planned model to Parent already.
+    return Boolean(T?.answer) || this.hasModel(n, issue.item?.planned, warned);
+  }
+
+  hasModel(n, planned, warned) {
+    if (planned && MODELS.includes(planned.toLowerCase())) {
+      return true;
+    }
+    if (!warned.has(n)) {
+      warned.add(n);
+      this.emit(`#${n} NEED planned model (board.mjs planned ${n} <Haiku|Sonnet|Opus>)`);
+    }
+    return false;
+  }
+
+  finish(warned) {
+    this.takeCosts();
+    const ts = Object.entries(this.state.tickets).map(
+      ([n, T]) => `#${n} ${T.phase}${T.phase === 'done' ? ` ${T.commit?.slice(0, 8)} r${T.rounds}` : ''}`,
+    );
+    this.emit(`FINISHED: ${ts.join(', ') || 'nothing to run'}`);
+    if (warned.size > 0) {
+      this.emit(`waiting on planned model: ${[...warned].map((n) => `#${n}`).join(' ')}`);
+    }
+    for (const line of gc(this.cfg)) {
+      this.emit(`gc: ${line}`);
+    }
+  }
+}

@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { runChecks } from '../skills/ticket-swarm/health/index.mjs';
+import { runInit } from './init.mjs';
+
+const PKG_ROOT = path.resolve(import.meta.dirname, '..');
+const PKG = JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
+
+const SCRIPTS = {
+  hud: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'hud.mjs'),
+  swarm: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'swarm.mjs'),
+  board: path.join(PKG_ROOT, 'skills', 'update-gh-board', 'board.mjs'),
+  check: path.join(PKG_ROOT, 'skills', 'setup-coding-standards', 'check.mjs'),
+};
+
+const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
+
+function printHelp() {
+  console.log(`delamain v${PKG.version} — Autonomous agent swarm HUD, health monitor & workflow toolkit
+
+Usage:
+  delamain hud [options]       Launch the Swarm HUD web UI
+  delamain health [options]    Check repo readiness for autonomous agents
+  delamain swarm <args...>     Run or manage a ticket swarm
+  delamain board <args...>     Read or update the GitHub Projects board
+  delamain check [args...]     Run repo coding-standards gates
+  delamain init [options]      Install .claude/skills and .claude/agents into a repo
+
+Health options:
+  --json                       Print raw JSON output
+  --only <id|group>            Filter checks by id or group
+  --root <dir>                 Target repo root (default: current directory)
+  --strict                     Exit 1 if any blocking check fails
+
+Init options:
+  --global                     Install into ~/.claude instead of ./.claude
+  --link                       Use symlinks/junctions instead of copying
+  --force                      Overwrite existing skills/agents
+  --root <dir>                 Target repo root (default: current directory)`);
+}
+
+function runHealth(argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      json: { type: 'boolean', default: false },
+      strict: { type: 'boolean', default: false },
+      only: { type: 'string', multiple: true },
+      root: { type: 'string' },
+    },
+    allowPositionals: true,
+  });
+
+  const root = path.resolve(values.root ?? process.cwd());
+  const report = runChecks({ root, only: values.only });
+
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    let currentGroup = '';
+    for (const c of report.checks) {
+      if (c.group !== currentGroup) {
+        currentGroup = c.group;
+        console.log(`\n[${currentGroup}]`);
+      }
+      const tag = ICONS[c.status] ?? c.status.toUpperCase();
+      const block = c.blocking && c.status === 'fail' ? ' (BLOCKING)' : '';
+      console.log(`  ${tag.padEnd(4)} ${c.title}${block}: ${c.detail}`);
+      if (c.fix?.command) {
+        console.log(`       fix: ${c.fix.command}`);
+      } else if (c.fix?.skill) {
+        console.log(`       fix: run ${c.fix.skill}`);
+      } else if (c.fix?.open) {
+        console.log(`       open: ${c.fix.open}`);
+      }
+    }
+    console.log(`\nScore: ${report.score}/100 (${report.blocking} blocking)`);
+  }
+
+  if (values.strict && report.blocking > 0) {
+    process.exit(1);
+  }
+}
+
+function forward(script, argv) {
+  const res = spawnSync(process.execPath, [script, ...argv], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+  });
+  process.exit(res.status ?? 1);
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+
+if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
+  printHelp();
+} else if (cmd === '--version' || cmd === '-v') {
+  console.log(PKG.version);
+} else if (cmd === 'health') {
+  runHealth(rest);
+} else if (cmd === 'init') {
+  runInit(rest);
+} else if (Object.hasOwn(SCRIPTS, cmd)) {
+  forward(SCRIPTS[cmd], rest);
+} else {
+  console.error(`Unknown command: ${cmd}\n`);
+  printHelp();
+  process.exit(1);
+}

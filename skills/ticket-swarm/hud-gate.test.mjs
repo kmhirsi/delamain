@@ -1,0 +1,223 @@
+// The blocking gate of Start swarm: a blocking fail refuses a new run unless the owner overrides it.
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { startServer } from './hud-server.mjs';
+
+const GATE = { id: 'standards-main', title: 'Standards on main' };
+
+/** A check of the health result. */
+const check = ({ id, title, status, blocking }) => ({
+  id,
+  group: 'standards',
+  title,
+  blocking,
+  status,
+  detail: `detail of ${id}`,
+});
+
+/** One blocking check fails; a warning is not blocking. */
+const HEALTH = {
+  checks: [
+    check({ id: GATE.id, title: GATE.title, status: 'fail', blocking: true }),
+    check({ id: 'glossary-doc', title: 'Glossary doc', status: 'warn', blocking: false }),
+    check({ id: 'all-good', title: 'All good', status: 'pass', blocking: false }),
+  ],
+  score: 40,
+  blocking: 1,
+};
+
+/** A child process that ends well, with no output. */
+function fakeChild() {
+  // A child process is an EventEmitter.
+  // oxlint-disable-next-line unicorn/prefer-event-target
+  const child = Object.assign(new EventEmitter(), {
+    pid: 999_999,
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+    exitCode: null,
+    unref: () => null,
+    kill: () => true,
+  });
+  setImmediate(() => {
+    child.emit('spawn');
+    child.stdout.end();
+    child.stderr.end();
+    child.exitCode = 0;
+    child.emit('exit', 0);
+    child.emit('close', 0);
+  });
+  return child;
+}
+
+/** No process ends in these tests, so none is killed. */
+const noKill = () => assert.fail('a test ends a process');
+
+/** A runner that ends well, with no output. */
+const quietSpawn = () => fakeChild();
+
+/** The model of a Server-Sent Events block; null for a named event. */
+const modelOf = (block) => (block.startsWith('data: ') ? JSON.parse(block.slice('data: '.length)) : null);
+
+/** The first model of the event stream that has the health result. */
+async function healthModel(url) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 10e3);
+  try {
+    const response = await fetch(`${url}/events`, { signal: abort.signal });
+    const decoder = new TextDecoder();
+    let text = '';
+    for await (const chunk of response.body) {
+      text += decoder.decode(chunk, { stream: true });
+      const blocks = text.split('\n\n');
+      text = blocks.pop();
+      const found = blocks.map((block) => modelOf(block)).find((model) => model?.health);
+      if (found) {
+        return found;
+      }
+    }
+    throw new Error('the event stream ended with no health result');
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+}
+
+/** The fixture: a repo with the health result, an optional dead or live run, and the fake runners. */
+async function gateServer(t, { run } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'hud-gate-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  writeFileSync(path.join(root, 'hud-data.json'), JSON.stringify({ health: HEALTH }));
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  if (run) {
+    writeFileSync(path.join(dir, 'p200.json'), JSON.stringify({ tickets: { 201: {} } }));
+    if (run === 'live') {
+      writeFileSync(path.join(dir, 'p200.alive'), JSON.stringify({ t: new Date().toISOString(), pid: process.pid }));
+    }
+  }
+  const ran = [];
+  const exec = async (argv) => {
+    await sleep(0);
+    ran.push(argv.join(' '));
+    return { code: 0, out: '' };
+  };
+  const spawn = (command, args) => {
+    ran.push([command, ...(Array.isArray(args) ? args : [])].join(' '));
+    return fakeChild();
+  };
+  const server = await startServer({ root, port: 0, exec, spawn, kill: noKill, home: root });
+  t.after(() => server.close());
+  const url = server.url.replace(/\/$/u, '');
+  await healthModel(url);
+  const post = async (body) => {
+    const response = await fetch(`${url}/action`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    return { status: response.status, text: await response.text() };
+  };
+  return { root, post, ran };
+}
+
+/** The start of a new run of parent 315: the body that the HUD posts to /action. */
+const start = (extra = {}) => ({ action: 'start', parent: 315, model: 'opus', ...extra });
+
+/** Waits until the log of the root has a line; returns the log text. */
+async function actionLog(root) {
+  const file = path.join(root, '.claude', 'swarm', 'actions.jsonl');
+  const end = Date.now() + 5000;
+  while (!existsSync(file)) {
+    assert.ok(Date.now() < end, 'no action log was written within 5 s');
+    await sleep(20);
+  }
+  return readFileSync(file, 'utf8');
+}
+
+const accepted = (status) => status >= 200 && status < 300;
+const rejected = (status) => status >= 400 && status < 500;
+
+void test('a start with a blocking fail is refused, and the refusal names the check', { timeout: 30e3 }, async (t) => {
+  const { post, ran } = await gateServer(t);
+  const { status, text } = await post(start());
+  assert.ok(rejected(status), `status ${status}: ${text}`);
+  assert.ok(text.includes(GATE.title) || text.includes(GATE.id), text);
+  await sleep(100);
+  assert.deepEqual(ran, [], 'a refused start ran a command');
+});
+
+void test(
+  'a start with override true starts the run and the log records the override',
+  { timeout: 30e3 },
+  async (t) => {
+    const { root, post, ran } = await gateServer(t);
+    const { status, text } = await post(start({ override: true }));
+    assert.ok(accepted(status), `status ${status}: ${text}`);
+    const log = await actionLog(root);
+    assert.match(log, /override/u);
+    assert.ok(
+      ran.some((line) => line.includes('315')),
+      `no run of parent 315 started: ${ran.join(' | ')}`,
+    );
+  },
+);
+
+void test('a start with override false is refused like a start with no override', { timeout: 30e3 }, async (t) => {
+  const { post, ran } = await gateServer(t);
+  const { status, text } = await post(start({ override: false }));
+  assert.ok(rejected(status), `status ${status}: ${text}`);
+  assert.ok(text.includes(GATE.title) || text.includes(GATE.id), text);
+  await sleep(100);
+  assert.deepEqual(ran, []);
+});
+
+void test('a start is refused only for a blocking fail, not for a warning', { timeout: 30e3 }, async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'hud-gate-warn-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const checks = HEALTH.checks.map((c) =>
+    check({ id: c.id, title: c.title, status: c.blocking ? 'pass' : c.status, blocking: c.blocking }),
+  );
+  const health = { ...HEALTH, checks };
+  writeFileSync(path.join(root, 'hud-data.json'), JSON.stringify({ health }));
+  const ran = [];
+  const exec = async (argv) => {
+    await sleep(0);
+    ran.push(argv.join(' '));
+    return { code: 0, out: '' };
+  };
+  const server = await startServer({ root, port: 0, exec, spawn: quietSpawn, kill: noKill, home: root });
+  t.after(() => server.close());
+  const url = server.url.replace(/\/$/u, '');
+  await healthModel(url);
+  const response = await fetch(`${url}/action`, {
+    method: 'POST',
+    headers: { origin: url, 'content-type': 'application/json' },
+    body: JSON.stringify(start()),
+    signal: AbortSignal.timeout(10e3),
+  });
+  assert.ok(accepted(response.status), `status ${response.status}: ${await response.text()}`);
+});
+
+void test('a restart of a dead run is not refused by the gate', { timeout: 30e3 }, async (t) => {
+  const { post } = await gateServer(t, { run: 'dead' });
+  const { status, text } = await post({ key: 'p200', action: 'restart' });
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  assert.ok(!text.includes(GATE.title), text);
+});
+
+void test('a restart of a live run keeps its own refusal, not the gate', { timeout: 30e3 }, async (t) => {
+  const { post } = await gateServer(t, { run: 'live' });
+  const { status, text } = await post({ key: 'p200', action: 'restart' });
+  assert.ok(rejected(status), `status ${status}: ${text}`);
+  assert.ok(text.includes('live'), text);
+  assert.ok(!text.includes(GATE.title), text);
+});

@@ -1,0 +1,624 @@
+/* The Plan view: the session on the left, the design tree in the middle, the spec outline on the right. */
+.plan.session {
+  display: grid;
+  grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr) 19rem;
+  height: 100%;
+}
+
+.plan.session > section {
+  min-width: 0;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.plan h1 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.plan h2 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.plan ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan p {
+  margin: 0;
+}
+
+.plan-session,
+.plan-index {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan .plan-session > * {
+  flex: none;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.plan-session > header h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.plan-session > header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan .back {
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+.plan-chip {
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.plan-chip[data-state='done'] {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  color: var(--green);
+}
+
+.plan .plan-session > .idea {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--raised);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plan .round {
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--panel);
+}
+
+.plan .round summary {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4375rem 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.plan .round summary span {
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.plan .round > ul,
+.plan .round > .lookup {
+  padding: 0 0.75rem 0.5rem;
+}
+
+.plan .round svg,
+.plan .answered svg,
+.plan-outline [data-status='done'] svg {
+  color: var(--green);
+}
+
+.plan .answered {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.125rem 0;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.plan .lookup {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.plan .lookup canvas {
+  flex: none;
+}
+
+.plan .lookup span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.plan .question {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--blue) 60%, var(--line));
+  border-radius: 0.625rem;
+  background: var(--panel);
+}
+
+.plan .question header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4375rem 0.75rem;
+}
+
+.plan .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0 0.75rem 0.5rem;
+}
+
+.plan .options button {
+  height: auto;
+  min-height: 1.75rem;
+  white-space: normal;
+}
+
+.plan .rec {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  font-size: 0.75rem;
+}
+
+.plan .rec p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan button.solid {
+  border-color: transparent;
+  background: var(--blue);
+  color: var(--on-solid);
+  font-weight: 600;
+}
+
+.plan button:disabled {
+  opacity: 0.5;
+}
+
+.plan button.solid kbd {
+  border-color: currentcolor;
+}
+
+.plan .accept-all {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.plan .answer-box {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--canvas);
+}
+
+.plan .answer-box canvas {
+  flex: none;
+}
+
+.plan .answer-box input,
+.plan textarea {
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  color: inherit;
+  font: inherit;
+}
+
+.plan .answer-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem;
+  background: none;
+}
+
+.plan .writing {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  padding: 2rem 0;
+  color: var(--muted);
+}
+
+.plan-error {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--red);
+  border-radius: 0.5rem;
+}
+
+.plan-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.plan-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.plan-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-left: 1px solid var(--line);
+  background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem var(--canvas);
+}
+
+.plan-tree header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan .tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.tree-legend span {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.tree-scroll {
+  flex: none;
+  padding: 0.25rem;
+  overflow-x: auto;
+}
+
+.tree-graph {
+  position: relative;
+  margin-inline: auto;
+}
+
+.tree-graph > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tree-graph > svg path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--green) 60%, transparent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.tree-graph > svg path[data-to='locked'] {
+  stroke: var(--faint);
+  stroke-dasharray: 2 4;
+}
+
+.plan .tree-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.tree-node b,
+.tree-node small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tree-node b {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.tree-node b span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-node b > * {
+  min-width: 0;
+}
+
+.tree-node b > svg,
+.tree-node b > canvas {
+  flex: none;
+}
+
+.tree-node small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.plan .tree-node[data-status='settled'] {
+  border-color: color-mix(in srgb, var(--green) 60%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--panel));
+}
+
+.plan button.tree-node:disabled {
+  opacity: 1;
+}
+
+.plan button.tree-node:enabled {
+  cursor: pointer;
+}
+
+.plan button.tree-node:enabled:hover {
+  border-color: var(--green);
+}
+
+.plan .tree-node[data-status='asking'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 35%, transparent);
+}
+
+.plan .tree-node[data-status='locked'] {
+  border-style: dashed;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.tree-node[data-status='settled'] svg,
+.tree-legend [data-status='settled'] svg {
+  color: var(--green);
+}
+
+.tree-node[data-status='asking'] svg,
+.tree-legend [data-status='asking'] svg {
+  color: var(--blue);
+}
+
+.plan .plan-tree > .plan-note {
+  max-width: 30rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tree-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tree-choices button {
+  height: auto;
+  min-height: 1.75rem;
+  white-space: normal;
+}
+
+.plan .plan-tree h2,
+.plan .plan-outline h2,
+.plan .plan-saved h2 {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.plan-outline li {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+.plan-outline [data-status='waiting'] > :last-child {
+  color: var(--blue);
+}
+
+.plan-outline [data-status='locked'] > :last-child {
+  color: var(--faint);
+}
+
+.plan-index {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.plan-new {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.plan textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-color: var(--line);
+  background: var(--panel);
+  resize: vertical;
+}
+
+.plan-saved {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.plan-saved li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-saved b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.plan-saved small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.plan-tickets {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.plan .draft-list,
+.ask .draft-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+  padding: 0.5rem 0.625rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.draft-list small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+/* A lesson warning of a draft ticket (SPEC 5.5): amber, so that it stands out from the why line. */
+.draft-list .draft-warn {
+  color: var(--amber);
+}
+
+.ask .draft-list {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.ask .draft-text {
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plan-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.quick-fields {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+}
+
+.plan .quick-fields input,
+.plan .quick-fields select {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+.plan .quick-fields input {
+  width: 100%;
+}
+
+.plan .rubric {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.rubric dt {
+  font-weight: 600;
+}
+
+.plan .rubric dd {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+@media (width <= 48rem) {
+  .plan-quick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan.session {
+    display: block;
+    height: auto;
+  }
+
+  .plan-tree,
+  .plan-outline {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .plan.session > .plan-tree {
+    padding: 1rem;
+  }
+}

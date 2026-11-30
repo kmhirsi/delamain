@@ -1,0 +1,1 @@
+{ "repo": "example/repo", "project": 1, "owner": "example", "swarm": { "slots": 2 } }

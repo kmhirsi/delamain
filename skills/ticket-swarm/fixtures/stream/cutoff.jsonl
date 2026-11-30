@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","session_id":"s3","tools":["Grep"],"model":"claude-sonnet-5-5"}
+Warning: this line is not JSON
+{ broken json
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Grep","input":{"pattern":"readStream","path":"src"}}]},"session_id":"s3"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"comm

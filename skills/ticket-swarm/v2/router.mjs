@@ -1,0 +1,19 @@
+// The hash routes of HUD v2: `#<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
+
+export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
+
+/** @typedef {{ view: string, arg: string | null, query: Record<string, string> }} Route */
+
+/**
+ * The route of a location hash. An unknown or empty hash gives `map`, with no argument and no query.
+ * @param {string} hash
+ * @returns {Route}
+ */
+export function parseHash(hash) {
+  const [route, search = ''] = hash.replace(/^#/u, '').split('?', 2);
+  const [view, arg = ''] = route.split('/', 2);
+  if (!VIEWS.includes(view)) {
+    return { view: 'map', arg: null, query: {} };
+  }
+  return { view, arg: arg || null, query: Object.fromEntries(new URLSearchParams(search)) };
+}
