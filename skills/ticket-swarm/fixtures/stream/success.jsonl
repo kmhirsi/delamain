@@ -1,0 +1,9 @@
+{"type":"system","subtype":"init","session_id":"s1","tools":["Read","Bash"],"model":"claude-sonnet-5-5"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1795000000,"rateLimitType":"five_hour","utilization":0.42},"session_id":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Reading."},{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"src/a.ts"}}]},"session_id":"s1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"export const a = 1;"}]},"session_id":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"git status","description":"Show status"}}]},"session_id":"s1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","content":"clean"}]},"session_id":"s1"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning","resetsAt":1795003600,"rateLimitType":"five_hour","utilization":0.91},"session_id":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Done."}]},"session_id":"s1"}
+{"type":"result","subtype":"success","is_error":false,"duration_ms":12345,"num_turns":3,"result":"Done.","session_id":"s1","total_cost_usd":0.0625,"usage":{"input_tokens":120,"output_tokens":45,"cache_read_input_tokens":3000,"cache_creation_input_tokens":800},"permission_denials":[{"tool_name":"Bash","tool_use_id":"t9","tool_input":{"command":"rm -rf dist"}}],"structured_output":{"commit":"abc123","summary":"ok"}}

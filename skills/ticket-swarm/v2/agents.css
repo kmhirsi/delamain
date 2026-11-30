@@ -1,0 +1,295 @@
+/* The Agents view: SPEC section 5.6 and the mock. */
+.agents-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.agents-head h1 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.agents-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.agents-head .at-work {
+  margin-left: auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+.agents {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.agents h2,
+.agents h3,
+.agents h4,
+.agents p,
+.agents ul,
+.agents ol,
+.agents dl,
+.agents dd {
+  margin: 0;
+  padding: 0;
+}
+
+.agents ul,
+.agents ol {
+  list-style: none;
+}
+
+.agents-label,
+.model-card h4 {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.model-cards,
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.role-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+}
+
+.model-card,
+.role-card,
+.agents-card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.model-card,
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+}
+
+/* The model colour shows on the label only: the letter tile and the series of the pass rate. */
+.model-card {
+  color: var(--text);
+}
+
+.model-card header,
+.role-card header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.model-card h3,
+.role-card h3 {
+  font-size: 1rem;
+}
+
+.model-card header p,
+.model-card .cost p {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.model-card .letter {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  color: var(--c);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.model-card .cost {
+  margin-left: auto;
+  text-align: right;
+}
+
+.model-card .cost strong {
+  font-size: 1.125rem;
+}
+
+.pass-rate p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.pass-rate meter {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
+  appearance: none;
+  background: var(--line-soft);
+}
+
+.pass-rate meter::-webkit-meter-bar {
+  height: 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: var(--line-soft);
+}
+
+.pass-rate meter::-webkit-meter-optimum-value {
+  border-radius: 0.25rem;
+  background: var(--c);
+}
+
+.agents .plan-when {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.plan-when li::before {
+  content: '▪ ';
+}
+
+/* The room of the lessons: it stays with none. */
+.agents .learned {
+  min-height: 1.25rem;
+  margin-top: auto;
+  font-size: 0.75rem;
+}
+
+.agents-card {
+  padding: 0.875rem;
+}
+
+.agents-card h2 {
+  font-size: 0.875rem;
+}
+
+.tier-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.tier-legend > div {
+  max-width: 18rem;
+}
+
+.tier-legend > div p,
+.tier-legend .person,
+.tier-legend li > span:last-child {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.agents .tier-legend ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tier-legend li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tier-legend .next {
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.tier-legend li .stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+  color: var(--red);
+}
+
+.tier-legend .stop svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.tier-legend .person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.agents .how ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.how li {
+  font-size: 0.75rem;
+}
+
+.how li p {
+  color: var(--muted);
+}
+
+.role-card .open-file {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  padding: 0;
+}
+
+.role-card .open-file svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.25;
+}
+
+.role-card .job {
+  color: var(--muted);
+}
+
+.role-card dl {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.role-card dt {
+  color: var(--muted);
+}

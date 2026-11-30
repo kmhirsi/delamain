@@ -1,0 +1,155 @@
+// The tickets of the Plan view (SPEC 5.5): the preview of the draft with its create button, and the quick ticket
+// form. Each tracker write comes after a dialog that shows what it makes.
+import { h } from './dom.mjs';
+import { tierBadge } from './marks.mjs';
+import { RUBRIC, TICKET_MODELS } from './rubric.mjs';
+import { ask } from './ticket-actions.mjs';
+
+const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
+
+/** `Blocked by A, B`, by the titles of the blockers; nothing for none. */
+function blockers(tickets, ticket) {
+  const names = ticket.blockedBy.map((id) => tickets.find((t) => t.id === id)?.title ?? id);
+  return names.length > 0 ? h('small', {}, `Blocked by: ${names.join(', ')}`) : null;
+}
+
+/** The warnings of a draft ticket, each in amber; nothing for none. */
+const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w));
+
+function row(tickets, ticket, number) {
+  return h(
+    'li',
+    { 'data-ticket': ticket.id },
+    h('b', {}, number ? `#${number} ${ticket.title}` : ticket.title),
+    tierBadge(null, ticket.model, { mini: true }),
+    ticket.why ? h('small', {}, ticket.why) : null,
+    blockers(tickets, ticket),
+    ...warned(ticket),
+  );
+}
+
+/** The estimate of the draft from similar past tickets: its cost and rounds, or no data. */
+function estimateLine(estimate) {
+  const text = estimate
+    ? `Estimate: $${estimate.costUsd.toFixed(2)} and ${estimate.rounds.toFixed(1)} rounds, from similar tickets.`
+    : 'Estimate: no data.';
+  return h('p', { class: 'plan-note', 'data-item': 'estimate' }, text);
+}
+
+const rows = (draft, published) =>
+  draft.tickets.map((t) => row(draft.tickets, t, published?.created.find((c) => c.draftId === t.id)?.number));
+
+/** The dialog that lists the issues to make; `publish` runs on its main button. */
+function confirm(ui, session) {
+  const { draft, published } = session;
+  const parent = published?.parent ? `#${published.parent} ` : '';
+  const note = published
+    ? 'The tickets with a number are on the board: only the missing parts are made.'
+    : 'This makes a parent issue and these sub-issues, then starts the swarm.';
+  ask(
+    'Create on the board?',
+    [
+      h('p', {}, note),
+      h('p', {}, h('b', {}, `Parent: ${parent}${draft.title}`)),
+      h('ul', { class: 'draft-list' }, ...rows(draft, published)),
+    ],
+    { label: 'Create and start', submit: () => void ui.publish(session.id) },
+  );
+}
+
+function action(ui, session) {
+  const { draft, published } = session;
+  if (published?.complete) {
+    const link = h('a', { href: '#map' }, 'Open the Map');
+    return h('p', { class: 'plan-note' }, `Parent #${published.parent} is on the board. `, link);
+  }
+  const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
+  const total = draft?.tickets.length ?? 0;
+  const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
+  const el = h(
+    'button',
+    { type: 'button', class: 'solid', 'data-item': 'create', disabled: open || total === 0 || ui.state.publishing },
+    ui.state.publishing ? 'Creating…' : text,
+  );
+  el.addEventListener('click', () => confirm(ui, session));
+  return el;
+}
+
+/** What an earlier try made, when it stopped part way. */
+function partial({ published }) {
+  if (!published || published.complete) {
+    return null;
+  }
+  const numbers = [published.parent, ...published.created.map((c) => c.number)].map((n) => `#${n}`);
+  return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
+}
+
+/** The ticket preview below the spec outline. */
+export function preview(ui, session) {
+  const { draft, published, estimate } = session;
+  const empty = h('p', { class: 'plan-note' }, 'The tickets come when no question is left.');
+  return h(
+    'div',
+    { class: 'plan-tickets' },
+    h('h2', {}, 'Ticket preview'),
+    draft?.tickets.length ? h('ul', { class: 'draft-list' }, ...rows(draft, published)) : empty,
+    draft?.tickets.length ? estimateLine(estimate ?? null) : null,
+    ui.state.publishing ? null : partial(session),
+    action(ui, session),
+  );
+}
+
+function quickConfirm(ui) {
+  const { title, body, model } = ui.state.quick;
+  ask(
+    'Create this ticket?',
+    [h('p', {}, h('b', {}, title)), h('p', { class: 'draft-text' }, body), h('p', {}, `Planned model: ${model}`)],
+    { label: 'Create ticket', submit: () => void ui.quick() },
+  );
+}
+
+/** A control that keeps its value in `state.quick`. */
+function bound({ quick }, name, control) {
+  control.value = quick[name];
+  control.addEventListener('input', () => {
+    quick[name] = control.value;
+  });
+  return control;
+}
+
+/** One form: title, text and planned model, with the rubric beside it. */
+export function quickForm(ui) {
+  const { state } = ui;
+  const title = h('input', { id: 'quick-title', 'data-item': 'quick-title', maxlength: 250, required: true });
+  const text = h('textarea', { id: 'quick-body', 'data-item': 'quick-body', rows: 5, maxlength: 20_000 });
+  const model = h(
+    'select',
+    { id: 'quick-model', 'data-item': 'quick-model' },
+    ...TICKET_MODELS.map((m) => h('option', {}, m)),
+  );
+  const fields = h(
+    'div',
+    { class: 'quick-fields' },
+    h('label', { for: 'quick-title' }, 'Title'),
+    bound(state, 'title', title),
+    h('label', { for: 'quick-body' }, 'Text'),
+    bound(state, 'body', text),
+    h('label', { for: 'quick-model' }, 'Planned model'),
+    bound(state, 'model', model),
+    h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
+  );
+  const rubric = h(
+    'dl',
+    { class: 'rubric', 'aria-label': 'Which planned model' },
+    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, name), h('dd', {}, when)]),
+  );
+  const form = h('form', { class: 'plan-quick' }, fields, rubric);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (state.quick.title.trim() && !state.publishing) {
+      quickConfirm(ui);
+    }
+  });
+  const made = state.quickMade ? h('p', { class: 'plan-note', role: 'status' }, state.quickMade) : null;
+  return h('section', { class: 'plan-saved' }, h('h2', {}, 'Quick ticket'), form, made);
+}

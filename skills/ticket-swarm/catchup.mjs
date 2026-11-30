@@ -1,0 +1,116 @@
+// Parent catch-up: merge a ref into the parent's base branch.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { getIssue } from '../update-gh-board/board.mjs';
+import { removeWorktree } from './deps.mjs';
+import { critical } from './errors.mjs';
+import { SwarmMerge } from './merge.mjs';
+import { sh, git, gitOk } from './proc.mjs';
+import { MERGE_SCHEMA } from './schemas.mjs';
+
+export class SwarmCatchUp extends SwarmMerge {
+  /**
+   * Merge `ref` into the base in a worktree of its own, then run the repo gates. A merger agent settles
+   * conflicts. A rerun resumes in the kept worktree. The worktree is detached, so a live runner's squashes
+   * keep landing on the base meanwhile; `landCatchUp` takes them in at the end.
+   */
+  async catchUp(parent, ref, { tier, note }) {
+    const p = path.join(this.root, '.claude', 'worktrees', `p${parent}-catchup`);
+    if (!existsSync(path.join(p, '.git'))) {
+      gitOk(this.root, 'worktree', 'prune');
+      git(this.root, 'worktree', 'add', '--detach', p, this.base);
+    }
+    if (this.sw.shareDeps) {
+      await this.ensureDeps(parent, p);
+    } else if (this.sw.install) {
+      await sh(this.sw.install, [], { cwd: p, shell: true, timeoutMs: 20 * 60e3 });
+    }
+    this.emit(`#${parent} catch-up: merge ${ref} into ${this.base}`);
+    if (!gitOk(p, 'merge', '--no-ff', '--no-edit', ref)) {
+      await this.settleCatchUp({ parent, p, ref, tier, note });
+    }
+    await this.catchUpGates(parent, p);
+    await this.landCatchUp(parent, p, tier);
+    removeWorktree(this.root, this.sw.shareDeps, p);
+    gitOk(this.root, 'worktree', 'prune');
+    this.emit(`#${parent} catch-up DONE: ${this.base} at ${git(this.root, 'rev-parse', '--short', this.base)}`);
+  }
+
+  async catchUpGates(parent, p) {
+    const failed = await this.runChecks(parent, p);
+    if (failed) {
+      throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
+    }
+  }
+
+  /**
+   * Move the base to the catch-up tip. Tickets that landed meanwhile are merged in first (a conflict goes
+   * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip.
+   */
+  async landCatchUp(parent, p, tier) {
+    for (let i = 0; i < 5; i++) {
+      const cur = git(this.root, 'rev-parse', this.base);
+      if (!gitOk(this.root, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
+        const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;
+        this.emit(`#${parent} catch-up: merge ${ref}`);
+        if (!gitOk(p, 'merge', '--no-edit', cur)) {
+          await this.settleCatchUp({ parent, p, ref, tier, note: undefined });
+        }
+        await this.catchUpGates(parent, p);
+      }
+      if (gitOk(this.root, 'update-ref', `refs/heads/${this.base}`, git(p, 'rev-parse', 'HEAD'), cur)) {
+        return;
+      }
+    }
+    throw critical(`catch-up: ${this.base} kept moving; rerun to land`);
+  }
+
+  async settleCatchUp({ parent, p, ref, tier, note }) {
+    if (!gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
+      throw critical(`catch-up merge of ${ref} did not start`);
+    }
+    const files = git(p, 'diff', '--name-only', '--diff-filter=U').split(/\r?\n/u).filter(Boolean);
+    this.emit(`#${parent} catch-up conflicts: ${files.join(', ')}`);
+    const prompt = this.catchUpPrompt({ parent, p, ref, tier, note, files });
+    const out = await this.agent({ role: 'swarm-merger', n: parent, cwd: p, tier, prompt, schema: MERGE_SCHEMA });
+    if (!out.resolved || gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
+      this.dropSettledCatchUp(p);
+      throw critical(`catch-up merge of ${ref} not settled: ${out.summary}`);
+    }
+    this.emit(`#${parent} catch-up merger: ${out.summary.split(/\r?\n/u)[0].slice(0, 200)}`);
+  }
+
+  catchUpPrompt({ parent, p, ref, tier, note, files }) {
+    const issue = getIssue(this.cfg, parent);
+    return `Parent #${parent} in ${this.cfg.repo}: "${issue.title}". Branch ${this.base} holds its finished children.
+<parent>
+${(issue.body ?? '').trim()}
+</parent>
+Your worktree (cwd): ${p}
+Commands already run in this worktree. Run each one bare, with no "cd ... &&" prefix and no "&&" chain.
+Commit hooks always run. When a hook fails, fix the cause (a hook that says to update a baseline means run that update) and commit again.
+Co-author line for commits: ${this.coAuthor(tier.model)}
+Task: the merge of ${ref} into ${this.base} stopped on conflicts in: ${files.join(', ')}.
+Keep the parent's changes and every change ${ref} made: when ${this.base} moved or rewrote code that ${ref} edited, apply the ${ref} edit to the new code. Stage the paths, and commit with git commit --no-edit. If you cannot, run git merge --abort and report resolved=false.${
+      note
+        ? `
+Guidance from the orchestrator: ${note}`
+        : ''
+    }`;
+  }
+
+  /**
+   * An aborted first merge leaves nothing to resume. Keep the worktree when its HEAD holds a settled
+   * merge that is not on the base yet (an aborted landing merge).
+   */
+  dropSettledCatchUp(p) {
+    if (
+      !gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD') &&
+      !git(p, 'status', '--porcelain') &&
+      gitOk(this.root, 'merge-base', '--is-ancestor', git(p, 'rev-parse', 'HEAD'), this.base)
+    ) {
+      removeWorktree(this.root, this.sw.shareDeps, p);
+      gitOk(this.root, 'worktree', 'prune');
+    }
+  }
+}

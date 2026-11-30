@@ -1,0 +1,176 @@
+/* Below 900 px: SPEC section 9. This sheet loads last, so it wins over the sheets of the views. */
+@media (width < 900px) {
+  .app {
+    grid-template:
+      'title' 2.75rem
+      'main' minmax(0, 1fr)
+      'panel' auto
+      'status' 1.5rem
+      'act' 3.25rem / minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .titlebar {
+    gap: 0.5rem;
+  }
+
+  /* The two buttons with no action yet leave their room to the command box. */
+  .titlebar > .ghost {
+    display: none;
+  }
+
+  .cmd {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cmd span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cmd kbd {
+    display: none;
+  }
+
+  /* The activity bar is at the bottom, with the Inbox first. */
+  .activity {
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+    border-right: 0;
+  }
+
+  .activity a,
+  .activity .settings {
+    flex: 1;
+    width: auto;
+    height: 100%;
+  }
+
+  .activity a[href='#inbox'] {
+    order: -1;
+  }
+
+  .activity .settings {
+    margin: 0;
+  }
+
+  .activity a[aria-current]::before {
+    top: 0;
+    right: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    width: auto;
+    height: 2px;
+  }
+
+  /* The inspector is a full sheet between the title bar and the status bar. */
+  #inspector {
+    position: fixed;
+    z-index: 20;
+    grid-area: auto;
+    inset: 2.75rem 0 4.75rem;
+    width: auto;
+    border-left: 0;
+  }
+
+  /* The status bar keeps the lead segment, the last event and the bell. */
+  .statusbar > span:not(.last) {
+    display: none;
+  }
+
+  #panel-text {
+    overflow-wrap: anywhere;
+  }
+
+  /* The Map is the list of the lane heads; a lane opens its graph. */
+  .map {
+    min-width: 0;
+  }
+
+  .map-head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .seg {
+    flex-wrap: wrap;
+  }
+
+  .seg button {
+    padding: 0 0.4375rem;
+  }
+
+  .legend {
+    display: none;
+  }
+
+  .trunk {
+    margin: 0.75rem 0.75rem 1rem 1.25rem;
+    padding-left: 1rem;
+  }
+
+  .trunk-head {
+    margin-left: -1.75rem;
+  }
+
+  .lane {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .lane::before {
+    left: calc(-1rem - 2px);
+    width: 1rem;
+    height: 1.5rem;
+  }
+
+  .lane-head {
+    width: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .lane > .graph {
+    display: none;
+  }
+
+  .lane-go {
+    align-items: flex-start;
+    margin-left: 0;
+  }
+
+  .lane-go:empty {
+    display: none;
+  }
+
+  /* Loose tickets have no feature to open: they stay. */
+  .lane .loose {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .commit {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .hive {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .feature-head {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .feature-head h1 {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}

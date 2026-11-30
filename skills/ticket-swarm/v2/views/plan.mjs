@@ -1,0 +1,229 @@
+// The Plan view of HUD v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
+// tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
+import { h } from '../dom.mjs';
+import { preview } from '../plan-draft.mjs';
+import { index } from '../plan-index.mjs';
+import { conversation, outline, thinking } from '../plan-session.mjs';
+import { designTree } from '../plan-tree.mjs';
+
+/** How old the data may be before a draw reads it again, and the wait between two reads of a running turn. */
+const FRESH_MS = 1000;
+const POLL_MS = 1500;
+
+const state = {
+  nav: null,
+  /** The route that the data belongs to: a session id, or '' for the list. */
+  key: null,
+  data: null,
+  at: 0,
+  loading: false,
+  poll: 0,
+  /** True while an answer is on its way, until the session shows a turn or the request ends. */
+  sending: false,
+  /** A new session: its idea, and the ids that were there before it. Null for none. */
+  starting: null,
+  /** The text of the idea box and of the answer box; a new draw keeps them. */
+  idea: '',
+  reply: '',
+  /** The question that the answer box answers; null for the first one. */
+  target: null,
+  /** The folded rounds that are open, as `<session>:<round>`. */
+  open: new Set(),
+  /** True while a tracker write runs. */
+  publishing: false,
+  /** The fields of the quick ticket; a new draw keeps them. */
+  quick: { title: '', body: '', model: 'Sonnet' },
+  /** What the last quick ticket made. */
+  quickMade: '',
+};
+
+async function read(key) {
+  const response = await fetch(key ? `/plan?id=${encodeURIComponent(key)}` : '/plan');
+  const body = await response.json();
+  return response.ok ? body : { error: body.error };
+}
+
+/** A new session shows in the list while its first turn still runs: the view then moves to it. */
+async function followStart() {
+  const { starting } = state;
+  const { sessions = [] } = await read('');
+  const made = sessions.find((s) => !starting.known.has(s.id) && s.idea === starting.idea);
+  if (made && state.starting === starting) {
+    state.starting = null;
+    state.nav.go(`#plan/${made.id}`);
+  }
+}
+
+const waits = () => Boolean(state.starting || state.sending || (state.data?.decisions && thinking(state.data)));
+
+async function load() {
+  const { key } = state;
+  if (state.loading) {
+    return;
+  }
+  state.loading = true;
+  let data;
+  try {
+    if (state.starting) {
+      await followStart();
+    }
+    data = await read(key);
+  } catch (error) {
+    data = { error: error.message };
+  }
+  state.loading = false;
+  state.at = Date.now();
+  if (state.key === key) {
+    state.data = data;
+  }
+  redraw();
+}
+
+function redraw() {
+  // The shell draws the view of its route: a read that ends after a route change draws that view again.
+  if (document.querySelector('#view')?.dataset.view === 'plan') {
+    state.nav.redraw();
+  }
+}
+
+/** Reads again later while a turn runs: no file of the repo changes then. */
+function schedule() {
+  clearTimeout(state.poll);
+  if (waits()) {
+    state.poll = setTimeout(() => {
+      state.at = 0;
+      redraw();
+    }, POLL_MS);
+  }
+}
+
+/** Sends `answers` as `{ id: text }`. The request ends after the turn of Claude, when the round is complete. */
+async function send(answers) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  await state.nav.post('/plan/answer', { id: key, answers });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+async function start() {
+  const idea = state.idea.trim();
+  if (!idea || state.starting) {
+    return;
+  }
+  const starting = { idea, known: new Set((state.data?.sessions ?? []).map((s) => s.id)) };
+  state.starting = starting;
+  redraw();
+  schedule();
+  const ok = await state.nav.post('/plan', { idea });
+  if (ok) {
+    state.idea = '';
+  }
+  if (state.starting === starting) {
+    if (ok) {
+      await followStart();
+    }
+    state.starting = null;
+  }
+  state.at = 0;
+  redraw();
+}
+
+/** The `Y` key: accepts the recommended answer of the card in focus, else of the first card. */
+export function accept() {
+  const cards = [...document.querySelectorAll('#view [data-accept]')];
+  const focused = document.activeElement?.closest('[data-question]');
+  const choice = focused ? focused.querySelector('[data-accept]') : cards[0];
+  if (!choice || choice.disabled) {
+    return false;
+  }
+  choice.click();
+  return true;
+}
+
+const focusReply = () => {
+  document.querySelector('#plan-reply')?.focus();
+};
+
+function answerBoxFocus(id) {
+  state.target = id;
+  redraw();
+  // The shell draws after this event: the focus moves to the box of the new draw.
+  setTimeout(focusReply, 50);
+}
+
+/** Runs a tracker write: one at a time, then reads the data again. */
+async function write(run) {
+  if (state.publishing) {
+    return;
+  }
+  state.publishing = true;
+  redraw();
+  try {
+    await run();
+  } finally {
+    state.publishing = false;
+    state.at = 0;
+    redraw();
+  }
+}
+
+/** Creates the tickets of session `id`, starts the swarm of the parent and moves to the Map. */
+const publish = async (id) =>
+  write(async () => {
+    if (await state.nav.post('/plan/publish', { id, confirm: true })) {
+      const { published } = await read(id);
+      await state.nav.post('/action', { action: 'start', parent: published.parent });
+      state.nav.go('#map');
+    }
+  });
+
+const quick = async () =>
+  write(async () => {
+    state.quickMade = '';
+    if (await state.nav.post('/ticket/quick', { ...state.quick, confirm: true })) {
+      state.quickMade = `Created "${state.quick.title.trim()}" on the board.`;
+      Object.assign(state.quick, { title: '', body: '' });
+    }
+  });
+
+const ui = { state, send, start, publish, quick, other: answerBoxFocus };
+
+function parts() {
+  const { data, key } = state;
+  if (!data) {
+    return [h('p', { class: 'plan-note' }, 'Reading the plan sessions.')];
+  }
+  if (data.error && !data.decisions) {
+    return [h('p', { class: 'plan-note' }, data.error, ' ', h('a', { href: '#plan' }, 'All sessions'))];
+  }
+  if (!key) {
+    return [index(ui, data.sessions ?? [])];
+  }
+  return [conversation(ui, data), designTree(ui, data), outline(data, preview(ui, data))];
+}
+
+export function render(el, _model, nav) {
+  state.nav = nav;
+  const key = nav.arg ?? '';
+  if (key !== state.key) {
+    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, sending: false });
+    state.loading = false;
+  }
+  if (Date.now() - state.at >= FRESH_MS) {
+    void load();
+  }
+  schedule();
+  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
+  const seen = JSON.stringify([key, state.data, busy, state.target]);
+  // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
+  if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
+    return;
+  }
+  el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
+}

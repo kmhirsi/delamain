@@ -1,0 +1,287 @@
+// The insight numbers of the HUD (SPEC 5.7): the tiles, the spend per day, the passing round, the causes of failed
+// rounds, the planned against the passed model and the tokens per agent run. Also the `/insights` route.
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { insights } from './hud-insights.mjs';
+import { startServer } from './hud-server.mjs';
+
+const HOUR = 3600e3;
+const DAY = 24 * HOUR;
+const NOON1 = Date.parse('2026-11-10T12:00:00Z');
+const NOON2 = Date.parse('2026-11-12T12:00:00Z');
+const DAY2_START = Date.parse('2026-11-11T00:00:00Z');
+const at = (ms) => new Date(ms).toISOString();
+
+/** Every number inside a value, in document order. Strings and dates are left out. */
+function numbers(x) {
+  if (typeof x === 'number') {
+    return [x];
+  }
+  return x && typeof x === 'object' ? Object.values(x).flatMap((v) => numbers(v)) : [];
+}
+/** The number `n` appears somewhere in `x`. */
+const has = (x, n) => numbers(x).some((v) => Math.abs(v - n) < 1e-9);
+const total = (xs) => xs.reduce((a, b) => a + b, 0);
+/** The count of each passing-round bucket, 1 to 5+: a number, or an object whose last number is the count. */
+const buckets = (x) =>
+  (Array.isArray(x) ? x : Object.values(x)).map((b) => (typeof b === 'number' ? b : numbers(b).at(-1)));
+
+/** One round of a ticket's history. */
+const round = (over) => ({
+  round: 1,
+  tier: { model: 'haiku', effort: 'medium' },
+  verdict: 'pass',
+  stage: null,
+  startedAt: at(NOON1),
+  endedAt: at(NOON1 + 1000),
+  agents: [],
+  gates: [],
+  findings: [],
+  ...over,
+});
+
+/** Usage records of agent runs: ticket 1 passed in round 1, ticket 2 in round 2, ticket 3 never passed. */
+const usage = [
+  {
+    t: at(NOON1),
+    key: 'p1',
+    ticket: 1,
+    role: 'coder',
+    model: 'haiku',
+    effort: 'medium',
+    costUsd: 1,
+    usage: { input: 100, output: 50 },
+  },
+  {
+    t: at(NOON1 + 5 * 60e3),
+    key: 'p1',
+    ticket: 2,
+    role: 'coder',
+    model: 'haiku',
+    effort: 'medium',
+    costUsd: 3,
+    usage: { input: 300, output: 100 },
+  },
+  {
+    t: at(NOON2),
+    key: 'p1',
+    ticket: 2,
+    role: 'tester',
+    model: 'sonnet',
+    effort: 'medium',
+    costUsd: 2,
+    usage: { input: 200, output: 0 },
+  },
+  {
+    t: at(NOON2 + 30 * 60e3),
+    key: 'p1',
+    ticket: 3,
+    role: 'coder',
+    model: 'haiku',
+    effort: 'medium',
+    costUsd: 4,
+    usage: { input: 500, output: 0 },
+  },
+];
+
+/** The rounds of all tickets, as `history` takes them. Ticket 2 failed in review, ticket 3 failed twice in gates. */
+const rounds = [
+  round({ agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 1 }] }),
+  round({
+    round: 1,
+    verdict: 'fail',
+    stage: 'review',
+    startedAt: at(NOON1 + 5 * 60e3),
+    agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 3 }],
+    findings: [{ role: 'reviewer', severity: 'small', text: 'a.ts:1: unclear' }],
+  }),
+  round({
+    round: 2,
+    tier: { model: 'sonnet', effort: 'medium' },
+    startedAt: at(NOON2),
+    agents: [{ role: 'tester', model: 'sonnet', effort: 'medium', ms: 1000, costUsd: 2 }],
+  }),
+  round({
+    round: 1,
+    verdict: 'fail',
+    stage: 'gates',
+    startedAt: at(NOON2 + 30 * 60e3),
+    agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 4 }],
+  }),
+  round({ round: 2, verdict: 'fail', stage: 'gates', startedAt: at(NOON2 + 45 * 60e3) }),
+];
+
+/** The tickets that landed: ticket 1 passed in round 1 (haiku), ticket 2 in round 2 (sonnet, planned haiku). */
+const ROWS = [
+  { t: at(NOON1 + 10 * 60e3), key: 'p1', ticket: 1, round: 1, planned: 'haiku', passed: 'haiku', landed: true },
+  { t: at(NOON2), key: 'p1', ticket: 2, round: 2, planned: 'haiku', passed: 'sonnet', landed: true },
+];
+
+const scene = (over = {}) => ({ usage, rows: ROWS, history: rounds, from: NOON1 - DAY, to: NOON2 + DAY, ...over });
+
+void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend', () => {
+  const { tiles } = insights(scene());
+  // Spend 10; 2 landed; 1 of 2 passed in round 1; 1.5 rounds to PASS; 10 / 2 per landed; wasted 3 + 4.
+  for (const n of [10, 2, 1.5, 5, 7]) {
+    assert.ok(has(tiles, n), `a tile shows ${n}`);
+  }
+  assert.ok(has(tiles, 0.5) || has(tiles, 50), 'a tile shows the first-pass rate of 1 in 2');
+});
+
+void test('spend per day is split by model', () => {
+  const { spendByDay } = insights(scene());
+  const shown = JSON.stringify(spendByDay);
+  assert.ok(shown.includes('haiku') && shown.includes('sonnet'), 'both models appear');
+  // Day 1: haiku 4. Day 2: sonnet 2 and haiku 4.
+  assert.ok(has(spendByDay, 4) && has(spendByDay, 2), 'the spend of each model on each day');
+});
+
+void test('the passing round counts round 1, 2, 3, 4 and 5+', () => {
+  const { passRound } = insights(scene());
+  assert.deepEqual(buckets(passRound), [1, 1, 0, 0, 0]);
+});
+
+void test('the causes of failed rounds are sorted, most first', () => {
+  const { causes } = insights(scene());
+  const shown = JSON.stringify(causes);
+  assert.ok(shown.includes('gates') && shown.includes('review'), 'both stages appear');
+  assert.ok(shown.indexOf('gates') < shown.indexOf('review'), 'gates (2 failures) comes before review (1)');
+  assert.ok(has(causes, 2) && has(causes, 1), 'the counts of the causes');
+});
+
+void test('the planned against the passed model is a 3 by 3 table of counts', () => {
+  const { plannedPassed } = insights(scene());
+  const cells = numbers(plannedPassed);
+  assert.equal(cells.length, 9, 'nine cells');
+  // Ticket 1: haiku to haiku. Ticket 2: haiku to sonnet. Ticket 3 never passed.
+  assert.equal(total(cells), 2, 'two passed tickets are counted');
+});
+
+void test('tokens per agent run are given by role, with the mean', () => {
+  const { tokensByRole } = insights(scene());
+  const shown = JSON.stringify(tokensByRole);
+  assert.ok(shown.includes('coder') && shown.includes('tester'), 'both roles appear');
+  // Coder runs: 150, 400, 500, mean 350. Tester run: 200.
+  assert.ok(has(tokensByRole, 350), 'the coder mean');
+  assert.ok(has(tokensByRole, 200), 'the tester mean');
+});
+
+void test('the range cuts the usage and the rounds by their time', () => {
+  const { tiles } = insights(scene({ from: DAY2_START, to: NOON2 + DAY }));
+  assert.ok(has(tiles, 6), 'only the spend of day 2 (2 + 4)');
+  assert.ok(!has(tiles, 10), 'the day 1 spend is out of the range');
+});
+
+void test('empty data gives zeros, not NaN', () => {
+  const out = insights({ usage: [], rows: [], history: [], from: 0, to: NOON2 });
+  for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'tokensByRole']) {
+    assert.ok(out[key] !== undefined, `${key} is there`);
+    assert.ok(
+      numbers(out[key]).every((v) => v === 0),
+      `${key} holds only zeros`,
+    );
+  }
+});
+
+// The route: real HTTP requests against a server on a temporary repo.
+
+const unused = () => {
+  throw new Error('the insights route starts no command');
+};
+
+/** A repo folder with the given usage records and the rounds of one ticket. */
+function repo(t, records, history) {
+  const root = mkdtempSync(path.join(tmpdir(), 'insights-'));
+  t.after(async () => {
+    await promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'usage.jsonl'), records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  writeFileSync(
+    path.join(dir, 'p1.json'),
+    JSON.stringify({ key: 'p1', base: 'main', tickets: { 1: { n: 1, phase: 'done', rounds: 1, history } } }),
+  );
+  return root;
+}
+
+async function serve(t, root) {
+  const home = mkdtempSync(path.join(tmpdir(), 'insights-home-'));
+  t.after(async () => {
+    await promises.rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
+  const server = await startServer({ root, port: 0, exec: unused, spawn: unused, home });
+  t.after(() => server.close());
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  return async (route) => {
+    const response = await fetch(`${url}${route}`, { signal: AbortSignal.timeout(10e3) });
+    return { status: response.status, body: await response.json() };
+  };
+}
+
+const now = Date.now();
+const recent = [
+  {
+    t: at(now - HOUR),
+    key: 'p1',
+    ticket: 1,
+    role: 'coder',
+    model: 'haiku',
+    effort: 'medium',
+    costUsd: 10,
+    usage: { input: 10, output: 0 },
+  },
+];
+const old = {
+  t: at(now - 60 * DAY),
+  key: 'p1',
+  ticket: 0,
+  role: 'coder',
+  model: 'haiku',
+  effort: 'medium',
+  costUsd: 100,
+  usage: { input: 1, output: 0 },
+};
+const oneRound = [round({ startedAt: at(now - HOUR), endedAt: at(now - HOUR + 1000), agents: [] })];
+
+void test('GET /insights answers each range with the tiles and the blocks', async (t) => {
+  const get = await serve(t, repo(t, [...recent, old], oneRound));
+  for (const range of ['24h', '7d', '30d', 'all']) {
+    const { status, body } = await get(`/insights?range=${range}&scope=repo`);
+    assert.equal(status, 200, range);
+    for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'tokensByRole']) {
+      assert.ok(body[key] !== undefined, `${range}: ${key}`);
+    }
+  }
+});
+
+void test('GET /insights cuts the spend at the range: 24 h leaves out the record of 60 days ago', async (t) => {
+  const get = await serve(t, repo(t, [...recent, old], oneRound));
+  const day = await get('/insights?range=24h&scope=repo');
+  assert.ok(has(day.body.tiles, 10), '24 h shows the recent spend');
+  assert.ok(!has(day.body.tiles, 110), '24 h leaves out the old spend');
+  const every = await get('/insights?range=all&scope=repo');
+  assert.ok(has(every.body.tiles, 110), 'all shows both records');
+});
+
+void test('GET /insights accepts scope=all', async (t) => {
+  const get = await serve(t, repo(t, recent, oneRound));
+  const { status, body } = await get('/insights?range=7d&scope=all');
+  assert.equal(status, 200);
+  assert.ok(has(body.tiles, 10));
+});
+
+void test('GET /insights in an empty repo gives zeros', async (t) => {
+  const get = await serve(t, repo(t, [], []));
+  const { status, body } = await get('/insights?range=30d&scope=repo');
+  assert.equal(status, 200);
+  assert.ok(
+    numbers(body.tiles).every((v) => v === 0),
+    'every tile is zero',
+  );
+});

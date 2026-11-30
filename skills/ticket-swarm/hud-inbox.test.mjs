@@ -1,0 +1,492 @@
+/* oxlint-disable max-lines, import/max-dependencies -- one test file for the seam; .test.ts files are exempt too */
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { ask } from './ask.mjs';
+import { writeAnswer } from './decisions.mjs';
+import { answerJob } from './hud-answer.mjs';
+import { toArgv } from './hud-actions.mjs';
+import { swarmExec } from './hud-control.mjs';
+import { inboxModel } from './hud-inbox.mjs';
+import { snapshot } from './hud-model.mjs';
+import { startServer } from './hud-server.mjs';
+import { REASONS } from './stale.mjs';
+
+const FIXTURE = fileURLToPath(new URL('fixtures/inbox', import.meta.url));
+const HUD = fileURLToPath(new URL('fixtures/hud', import.meta.url));
+const NOW = new Date('2026-11-20T12:00:00.000Z');
+const PID = 4242;
+const KINDS = new Set(['permission', 'question', 'stop', 'died', 'pr', 'cleanup']);
+
+/** A private copy of the inbox fixture. `t` removes it at the end of the test. */
+function fixture(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'inbox-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(FIXTURE, root, { recursive: true });
+  return { root };
+}
+
+/** A private copy of the hud fixture (one live run, one old run). `t` removes it at the end of the test. */
+function hudFixture(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'inbox-hud-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(HUD, root, { recursive: true });
+  return { root };
+}
+
+const pidAlive = (pid) => pid === PID;
+const deadPid = () => false;
+const view = (root, opts = {}) => snapshot(root, NOW, { pidAlive, ...opts });
+const stale = (over = {}) => ({
+  path: '.claude/worktrees/t201-coder',
+  branch: 'ticket/201-coder',
+  ticket: 201,
+  reason: REASONS.closed,
+  keep: false,
+  ...over,
+});
+const ms = (v) => new Date(v).getTime();
+
+/** An empty swarm root. `t` removes it at the end of the test. */
+function emptyRoot(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'inbox-ask-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return { root };
+}
+
+/** The id of the one open request file in `<dir>/ask/`, once the writer has made it. */
+async function requestId(dir) {
+  for (let k = 0; k < 200; k++) {
+    const askDir = path.join(dir, 'ask');
+    const files = existsSync(askDir) ? readdirSync(askDir).filter((f) => /^ask-.*\.json$/u.test(f)) : [];
+    if (files.length > 0) {
+      return files[0].replace(/\.json$/u, '');
+    }
+    await sleep(20);
+  }
+  throw new Error('the ask wrote no request file');
+}
+
+/** Fails the test when `fn` refuses; `what` names the answer for the message. */
+function accepted(fn, what) {
+  try {
+    fn();
+  } catch (error) {
+    assert.fail(`${what} is refused: ${error.message}`);
+  }
+}
+
+void test('inbox is empty when nothing waits for the owner', (t) => {
+  const { root } = fixture(t);
+  assert.deepEqual(inboxModel({ runs: [], features: [], stale: [], now: NOW }), []);
+  // The inbox fixture holds items; an empty root has nothing that waits.
+  const empty = mkdtempSync(path.join(tmpdir(), 'inbox-empty-'));
+  t.after(() => rmSync(empty, { recursive: true, force: true }));
+  assert.deepEqual(view(empty).inbox, []);
+  assert.ok(view(root).inbox.length > 0);
+});
+
+void test('every item has the fields of the seam and a kind of the table', (t) => {
+  const { root } = hudFixture(t);
+  const { inbox } = view(root, { pidAlive: deadPid, stale: [stale()] });
+  assert.ok(inbox.length > 0);
+  for (const item of inbox) {
+    assert.ok(KINDS.has(item.kind), `unknown kind ${item.kind}`);
+    for (const field of ['id', 'key', 'ticket', 'title', 'reason', 'detail', 'at', 'deadline', 'answers']) {
+      assert.ok(Object.hasOwn(item, field), `${item.kind} item lacks ${field}`);
+    }
+    assert.ok(Array.isArray(item.answers));
+  }
+});
+
+void test('a dead runner makes a died item for its run', (t) => {
+  const { root } = hudFixture(t);
+  const died = view(root, { pidAlive: deadPid }).inbox.filter((i) => i.kind === 'died');
+  assert.equal(died.length, 1);
+  assert.equal(died[0].key, 'p200');
+  assert.ok(
+    died[0].answers.some((a) => /restart/iu.test(a.label)),
+    'died item has no "Restart runner" answer',
+  );
+});
+
+/**
+ * True when the command `argv` starts the runner of run `key`: its rerun command (`run`, `ticket` or
+ * `catchup` of `swarm.mjs`), a `restart` of that key, or for the run of a parent its orchestrator.
+ */
+function startsRunner(argv, key) {
+  const words = argv.map(String);
+  const script = words.findIndex((w) => w.endsWith('swarm.mjs'));
+  const [name, target] = words.slice(script + 1);
+  if (name === 'restart') {
+    return target === key;
+  }
+  const only = /^t(?<list>\d+(?:-\d+)*)$/u.exec(key)?.groups.list;
+  if (only) {
+    return name === 'ticket' && target === only.replaceAll('-', ',');
+  }
+  const { n, catchup } = /^p(?<n>\d+)(?<catchup>-catchup)?$/u.exec(key).groups;
+  if (catchup) {
+    return name === 'catchup' && target === n;
+  }
+  return (name === 'run' && target === n) || words.includes(`/orchestrate-parent ${n}`);
+}
+
+/** A root whose one run `key` has a log that started and did not finish. */
+function diedRoot(t, key, first) {
+  const { root } = emptyRoot(t);
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  const ticket = { phase: 'running', failures: 0, rounds: 1, rows: [], findings: [] };
+  const tickets = key.endsWith('-catchup') ? {} : { 203: ticket, 204: ticket };
+  writeFileSync(path.join(dir, `${key}.json`), JSON.stringify({ key, base: 'parent/200', tickets }));
+  writeFileSync(path.join(dir, `${key}.log`), `${first}\n`);
+  writeFileSync(path.join(dir, `${key}.alive`), JSON.stringify({ pid: PID, t: '2026-11-20T10:00:00.000Z' }));
+  return { root };
+}
+
+for (const [name, key, make] of [
+  ['a parent run', 'p200', hudFixture],
+  ['a ticket run', 't203-204', (t) => diedRoot(t, 't203-204', '09:00 START tickets #203 #204 base parent/200 slots 2')],
+  [
+    'a catch-up run',
+    'p200-catchup',
+    (t) => diedRoot(t, 'p200-catchup', '09:00 #200 catch-up: merge main into parent/200'),
+  ],
+]) {
+  void test(`"Restart runner" of ${name} starts its runner again`, { timeout: 30e3 }, async (t) => {
+    const { root } = make(t);
+    const item = view(root, { pidAlive: deadPid }).inbox.find((i) => i.kind === 'died' && i.key === key);
+    assert.ok(item, `no died item of ${key}`);
+    const restart = item.answers.find((a) => /restart/iu.test(a.label));
+    assert.ok(restart?.action, 'the died item has no "Restart runner" action');
+    assert.notEqual(restart.action.action, 'resume', '`resume` only removes pause files: the runner stays dead');
+    const { calls, spawned, post } = await actionServer(t, root);
+    // The start of an orchestrator names its parent and goes to `/orch`; any other action goes to `/action`.
+    const status = await post(restart.action, restart.action.parent === undefined ? '/action' : '/orch');
+    assert.ok(status >= 200 && status < 300, `${JSON.stringify(restart.action)}: status ${status}`);
+    for (let k = 0; k < 250 && calls.length + spawned.length === 0; k++) {
+      await sleep(20);
+    }
+    const started = [...calls, ...spawned];
+    assert.ok(
+      started.some((argv) => startsRunner(argv, key)),
+      `nothing starts the runner of ${key}: ${JSON.stringify(started)}`,
+    );
+    assert.ok(!started.some((argv) => argv.includes('resume')), '"Restart runner" runs `resume`');
+  });
+}
+
+/** The inbox item of the stop of ticket `n` in run p200; undefined with none. */
+const stopOf = (root, n) => view(root).inbox.find((i) => i.kind === 'stop' && i.key === 'p200' && i.ticket === n);
+
+const isHold = (answer) => /^hold$/iu.test(answer.label);
+
+/** Removes the NEED and STOP lines of the stopped tickets from the log: only the state tells of those stops. */
+function dropStopLines(root) {
+  const log = path.join(root, '.claude', 'swarm', 'p200.log');
+  const kept = readFileSync(log, 'utf8')
+    .split('\n')
+    .filter((line) => !/#20[2347] (?:STOP|NEED) /u.test(line));
+  writeFileSync(log, kept.join('\n'));
+}
+
+// Ticket 203 is blocked, 204 is exhausted and 207 is critical.
+for (const [name, prepare] of [
+  ['with its log line', () => null],
+  ['known from the state only', dropStopLines],
+]) {
+  void test(`every stop ${name} has the answers of SPEC 5.4`, (t) => {
+    const { root } = hudFixture(t);
+    prepare(root);
+    for (const n of [203, 204, 207]) {
+      const item = stopOf(root, n);
+      assert.ok(item, `no stop item of ticket ${n}`);
+      const labels = item.answers.map((a) => a.label);
+      for (const wanted of [/^retry$/iu, /retry on opus/iu, /split/iu, /^hold$/iu]) {
+        assert.ok(
+          labels.some((l) => wanted.test(l)),
+          `ticket ${n} lacks the answer ${wanted}: ${labels.join(', ')}`,
+        );
+      }
+      assert.equal(new Set(labels).size, labels.length, `ticket ${n} has an answer twice: ${labels.join(', ')}`);
+    }
+  });
+
+  void test(`the server accepts the Hold of each stop ${name}: it leaves the inbox`, { timeout: 60e3 }, async (t) => {
+    const { root } = hudFixture(t);
+    prepare(root);
+    // The real command runs, so a Hold that is a `swarm.mjs` command takes effect.
+    const { calls, post } = await actionServer(t, root, swarmExec(root));
+    for (const n of [203, 204, 207]) {
+      const hold = stopOf(root, n)?.answers.find((a) => isHold(a));
+      assert.ok(hold?.action, `the stop of ticket ${n} has no Hold action`);
+      const status = await post(hold.action);
+      assert.ok(status >= 200 && status < 300, `Hold of ticket ${n}: status ${status}`);
+      for (let k = 0; k < 250 && stopOf(root, n); k++) {
+        await sleep(20);
+      }
+      assert.equal(stopOf(root, n), undefined, `ticket ${n} is still in the inbox after Hold`);
+    }
+    assert.ok(!calls.some((argv) => argv.includes('retry') || argv.includes('debug')), 'Hold starts work');
+  });
+}
+
+void test('all stale worktrees and merged branches make one cleanup item that lists them', (t) => {
+  const { root } = fixture(t);
+  const items = [
+    stale({ path: '.claude/worktrees/t201-coder', branch: 'ticket/201-coder', ticket: 201 }),
+    stale({ path: '.claude/worktrees/t202-tester', branch: 'ticket/202-tester', ticket: 202, reason: REASONS.inBase }),
+    stale({ path: null, branch: 'ticket/203', ticket: 203, reason: REASONS.inBase }),
+  ];
+  const cleanup = inboxModel({ runs: [], features: [], stale: items, now: NOW }).filter((i) => i.kind === 'cleanup');
+  assert.equal(cleanup.length, 1);
+  const text = JSON.stringify(cleanup[0]);
+  for (const name of ['t201-coder', 't202-tester', 'ticket/203']) {
+    assert.ok(text.includes(name), `cleanup item does not list ${name}`);
+  }
+  assert.ok(cleanup[0].answers.length > 0);
+  assert.equal(view(root, { stale: items }).inbox.filter((i) => i.kind === 'cleanup').length, 1);
+});
+
+void test('no stale worktree or branch means no cleanup item', (t) => {
+  const { root } = fixture(t);
+  assert.equal(
+    inboxModel({ runs: [], features: [], stale: [], now: NOW }).filter((i) => i.kind === 'cleanup').length,
+    0,
+  );
+  assert.equal(view(root, { stale: [] }).inbox.filter((i) => i.kind === 'cleanup').length, 0);
+});
+
+void test('items are newest first', (t) => {
+  const { root } = hudFixture(t);
+  const { inbox } = view(root, { pidAlive: deadPid, stale: [stale()] });
+  const stamped = inbox.filter((i) => i.at !== null && i.at !== undefined);
+  for (let k = 1; k < stamped.length; k++) {
+    assert.ok(
+      ms(stamped[k - 1].at) >= ms(stamped[k].at),
+      `${stamped[k - 1].kind} (${stamped[k - 1].at}) is older than ${stamped[k].kind} (${stamped[k].at})`,
+    );
+  }
+});
+
+void test('an item with a default answer has the time it applies', (t) => {
+  const { root } = fixture(t);
+  const { inbox } = view(root);
+  // The ask p500 / 504 has a default and a timeout: it applies at its asking time plus the timeout.
+  const asked = inbox.find((i) => i.kind === 'question' && i.key === 'p500' && i.ticket === 504);
+  assert.ok(asked, 'the ask with a default is not in the inbox');
+  assert.ok(asked.deadline !== null && asked.deadline !== undefined, 'the ask with a default has no deadline');
+  assert.ok(ms(asked.deadline) > ms(NOW), 'the ask with a default has a deadline that is not after now');
+  assert.equal(ms(asked.deadline), ms('2026-11-28T08:30:00.000Z') + 52_560_000 * 60e3);
+  // An ask with no default has no deadline.
+  const plain = inbox.find((i) => i.kind === 'question' && i.key === 'p600');
+  assert.ok(plain, 'the ask with no default is not in the inbox');
+  assert.equal(plain.deadline, null);
+  for (const item of inbox) {
+    if (item.deadline === null || item.deadline === undefined) {
+      continue;
+    }
+    assert.ok(!Number.isNaN(ms(item.deadline)), `${item.kind} deadline is not a time`);
+    assert.ok(ms(item.deadline) > ms(NOW), `${item.kind} deadline is not after now`);
+  }
+});
+
+void test('an ask with a default has its deadline once it is asked', { timeout: 30e3 }, async (t) => {
+  const { root } = emptyRoot(t);
+  const dir = path.join(root, '.claude', 'swarm');
+  const log = t.mock.method(console, 'log', () => null);
+  const asked = ask({ root }, [
+    '--key',
+    'p300',
+    '--question',
+    'Which base branch?',
+    '--option',
+    'main',
+    '--option',
+    'next',
+    '--default',
+    'next',
+    '--timeout',
+    '30',
+  ]);
+  let id = null;
+  try {
+    id = await requestId(dir);
+    const now = new Date();
+    const item = snapshot(root, now, { pidAlive }).inbox.find((i) => i.id === id);
+    assert.ok(item, 'the ask is not in the inbox');
+    assert.ok(item.deadline !== null && item.deadline !== undefined, 'the ask with a default has no deadline');
+    const left = ms(item.deadline) - now.getTime();
+    assert.ok(left > 29 * 60e3 && left <= 30 * 60e3, `the deadline is ${left} ms after now, not 30 min`);
+  } finally {
+    // Answers the ask, and waits for it to end, so that its 30 min wait does not hold the test run.
+    if (id !== null) {
+      writeAnswer(dir, id, 'next');
+      await asked;
+    }
+  }
+  assert.deepEqual(log.mock.calls.at(-1).arguments, ['next']);
+});
+
+void test('every answer maps to an action the server accepts', (t) => {
+  const { root } = hudFixture(t);
+  const inboxRoot = fixture(t).root;
+  const items = [
+    ...view(root, { pidAlive: deadPid, stale: [stale()] }).inbox.map((item) => ({ dir: root, item })),
+    ...view(inboxRoot).inbox.map((item) => ({ dir: inboxRoot, item })),
+  ];
+  assert.ok(
+    items.some(({ item }) => item.kind === 'stop' && item.answers.length > 1),
+    'no critical stop to check',
+  );
+  for (const { dir, item } of items) {
+    for (const answer of item.answers) {
+      assert.ok(answer.letter && answer.label, `${item.kind} answer lacks letter or label`);
+      assert.ok(answer.action, `${item.kind} answer "${answer.label}" has no action`);
+      // A link opens a URL. The tests of "Restart runner" and of Hold send those answers to the server. Any
+      // other answer is a `POST /action` body.
+      if (answer.action.url || item.kind === 'died' || isHold(answer)) {
+        continue;
+      }
+      assert.equal(typeof answer.action, 'object', `${item.kind} answer ${answer.label} has no action`);
+      const what = `${item.kind} answer "${answer.label}"`;
+      // A decision answer goes to the server's answer job, which refuses an answer that is not open.
+      if (answer.action.action === 'answer') {
+        accepted(() => answerJob(dir, answer.action), what);
+        continue;
+      }
+      // The run holds the ticket of the item, as the server's run of a live run does.
+      const run = { key: item.key, tickets: item.ticket === null ? [] : [item.ticket] };
+      accepted(() => toArgv(answer.action, run, {}), what);
+    }
+  }
+});
+
+/** No process runs in these tests, so there is none to end. */
+const noKill = () => {
+  assert.fail('a test ends a process');
+};
+
+/**
+ * A server on `root` with a fake `exec` and a fake process launcher: `calls` holds each argv of `exec`,
+ * `spawned` each launched `[command, ...args]`. With `run`, `exec` records the argv and then runs it.
+ */
+async function actionServer(t, root, run = null) {
+  const calls = [];
+  const spawned = [];
+  const exec = async (argv, onOut) => {
+    await sleep(0);
+    calls.push(argv);
+    return run ? await run(argv, onOut) : { code: 0, out: '' };
+  };
+  const spawn = (command, args = []) => {
+    spawned.push([command, ...args]);
+    const child = { pid: PID, unref: () => null };
+    // A launcher may wait for the `spawn` event of its child.
+    child.on = (event, listener) => {
+      if (event === 'spawn') {
+        process.nextTick(listener);
+      }
+      return child;
+    };
+    child.once = child.on;
+    return child;
+  };
+  const server = await startServer({ root, port: 0, exec, spawn, kill: noKill, home: root });
+  t.after(() => server.close());
+  const url = server.url.replace(/\/$/u, '');
+  /** POST as the HUD page does; gives the status. */
+  const post = async (body, route = '/action') => {
+    const response = await fetch(`${url}${route}`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    await response.text();
+    return response.status;
+  };
+  return { calls, spawned, post };
+}
+
+void test('with no run, the server runs the cleanup answer: gc with a null key', { timeout: 30e3 }, async (t) => {
+  const { root } = emptyRoot(t);
+  const [cleanup] = inboxModel({ runs: [], features: [], stale: [stale()], now: NOW });
+  assert.equal(cleanup.kind, 'cleanup');
+  const [{ action }] = cleanup.answers;
+  assert.equal(action.key, null);
+  assert.equal(action.action, 'gc');
+  const { calls, post } = await actionServer(t, root);
+  const status = await post(action);
+  assert.ok(status >= 200 && status < 300, `gc with a null key: status ${status}`);
+  for (let k = 0; k < 250 && calls.length === 0; k++) {
+    await sleep(20);
+  }
+  assert.deepEqual(calls, [['gc']]);
+  await sleep(100);
+  const dir = path.join(root, '.claude', 'swarm');
+  const files = existsSync(dir) ? readdirSync(dir) : [];
+  assert.ok(!files.includes('null.actions.jsonl'), 'the action is logged as the run "null"');
+});
+
+void test('the server accepts a null key for gc only', { timeout: 30e3 }, async (t) => {
+  const bare = emptyRoot(t).root;
+  const withRun = hudFixture(t).root;
+  for (const root of [bare, withRun]) {
+    const { calls, post } = await actionServer(t, root);
+    const bad = [
+      { key: null, action: 'retry', args: { n: 203 } },
+      { key: null, action: 'slots', args: { k: 2 } },
+      { key: null, action: 'drain', args: {} },
+      { key: null, action: 'pause', args: {} },
+      { key: null, action: 'resume', args: {} },
+      { key: null, action: 'resume', args: { all: true } },
+      { key: null, action: 'catchup', args: {} },
+      { key: null, action: 'debug', args: { n: 203, prompt: 'x' } },
+      { key: null, action: 'answer', args: { id: 'x', label: 'y' } },
+      { key: null, action: 'run', args: {} },
+      { key: '../p200', action: 'gc', args: {} },
+      { key: 'p999', action: 'gc', args: {} },
+    ];
+    for (const body of bad) {
+      const status = await post(body);
+      assert.ok(status >= 400 && status < 500, `${JSON.stringify(body)}: status ${status}`);
+    }
+    await sleep(100);
+    assert.deepEqual(calls, []);
+  }
+});
+
+void test('a stopped ticket of the state with no log line has an inbox item', (t) => {
+  const { root } = hudFixture(t);
+  const log = path.join(root, '.claude', 'swarm', 'p200.log');
+  const kept = readFileSync(log, 'utf8')
+    .split('\n')
+    .filter((line) => !/#20[234] (?:STOP|NEED) /u.test(line));
+  writeFileSync(log, kept.join('\n'));
+  const { inbox } = view(root);
+  const itemsOf = (n) => inbox.filter((i) => i.key === 'p200' && i.ticket === n);
+  for (const [n, kind] of [
+    [202, 'permission'],
+    [203, 'stop'],
+    [204, 'stop'],
+  ]) {
+    assert.equal(itemsOf(n).length, 1, `ticket ${n} has ${itemsOf(n).length} items, not 1`);
+    const [item] = itemsOf(n);
+    assert.equal(item.kind, kind);
+    assert.ok(item.answers.length > 0, `ticket ${n} has no answer`);
+    for (const answer of item.answers) {
+      const { label, action } = answer;
+      assert.ok(action, `ticket ${n} answer "${label}" has no action`);
+      if (!action.url && action.action !== 'answer' && !isHold(answer)) {
+        accepted(() => toArgv(action, { tickets: [n], live: true }, {}), `ticket ${n} answer "${label}"`);
+      }
+    }
+  }
+});

@@ -1,0 +1,123 @@
+// The health checks of the agent context: the files an agent reads before it works in a repo.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const CLAUDE_BUDGET = 10 * 1024;
+const DOC_BUDGET = 20 * 1024;
+const SKIPPED = new Set(['node_modules', 'dist', 'build', 'vendor', 'coverage', 'legacy']);
+const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
+/** The folders that hold one folder per feature. */
+const FEATURE_DIRS = ['src/features', 'features'];
+/** The most names one detail line lists. */
+const LISTED = 5;
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+
+const entries = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
+
+function listed(names) {
+  const more = names.length - LISTED;
+  return `${names.slice(0, LISTED).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+}
+
+const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
+
+function claudeMd(root) {
+  const file = path.join(root, 'CLAUDE.md');
+  if (!existsSync(file)) {
+    return result('fail', 'CLAUDE.md is missing', { skill: '/init' });
+  }
+  const { size } = statSync(file);
+  const detail = `${kb(size)} of ${kb(CLAUDE_BUDGET)}`;
+  return size > CLAUDE_BUDGET ? result('warn', detail, { open: 'CLAUDE.md' }) : result('pass', detail);
+}
+
+function mapDoc(root) {
+  const file = path.join(root, 'docs', 'MAP.md');
+  if (!existsSync(file)) {
+    return result('warn', 'docs/MAP.md is missing');
+  }
+  const text = readFileSync(file, 'utf8');
+  const features = FEATURE_DIRS.flatMap((dir) => entries(path.join(root, dir)))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name);
+  const words = new Set(text.toLowerCase().split(/[^\w-]+/u));
+  const missing = features.filter((name) => !words.has(name.toLowerCase()));
+  if (missing.length > 0) {
+    return result('warn', `docs/MAP.md does not name: ${listed(missing)}`, { open: 'docs/MAP.md' });
+  }
+  return result('pass', features.length > 0 ? `covers ${features.length} feature folders` : 'present');
+}
+
+function glossary(root) {
+  return existsSync(path.join(root, 'GLOSSARY.md'))
+    ? result('pass', 'GLOSSARY.md present')
+    : result('warn', 'GLOSSARY.md is missing', { skill: '/domain-modeling' });
+}
+
+function adrs(root) {
+  const count = entries(path.join(root, 'docs', 'adr')).filter((e) => e.name.endsWith('.md')).length;
+  return count > 0
+    ? result('pass', `${count} in docs/adr`)
+    : result('warn', 'no ADR in docs/adr', { skill: '/domain-modeling' });
+}
+
+/** Every Markdown file below `dir`, with no hidden, install or build folder. */
+function markdown(dir) {
+  return entries(dir).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      return e.name.startsWith('.') || SKIPPED.has(e.name) ? [] : markdown(full);
+    }
+    return e.isFile() && e.name.endsWith('.md') ? [full] : [];
+  });
+}
+
+function docSizes(root) {
+  const docs = markdown(root);
+  const large = docs
+    .map((file) => ({ name: path.relative(root, file).replaceAll('\\', '/'), size: statSync(file).size }))
+    .filter((doc) => doc.size > DOC_BUDGET)
+    .toSorted((a, b) => b.size - a.size);
+  if (large.length === 0) {
+    return result('pass', `${docs.length} docs, each within ${kb(DOC_BUDGET)}`);
+  }
+  const names = listed(large.map((doc) => `${doc.name} (${kb(doc.size)})`));
+  return result('warn', `${large.length} over ${kb(DOC_BUDGET)}: ${names}`, { open: large[0].name });
+}
+
+function codingStandards(root) {
+  const found = STANDARDS.find((file) => existsSync(path.join(root, file)));
+  return found
+    ? result('pass', found)
+    : result('warn', 'no coding standards doc', { skill: '/setup-coding-standards' });
+}
+
+function mcpConfig(root) {
+  const file = path.join(root, '.mcp.json');
+  if (!existsSync(file)) {
+    return result('skip', 'no .mcp.json');
+  }
+  const servers = JSON.parse(readFileSync(file, 'utf8'))?.mcpServers;
+  if (!servers || typeof servers !== 'object' || Array.isArray(servers)) {
+    return result('fail', '.mcp.json has no mcpServers object', { open: '.mcp.json' });
+  }
+  const names = Object.keys(servers);
+  const broken = names.filter((name) => !servers[name]?.command && !servers[name]?.url);
+  if (broken.length > 0) {
+    return result('fail', `no command or url: ${listed(broken)}`, { open: '.mcp.json' });
+  }
+  return result('pass', names.length > 0 ? listed(names) : 'no server');
+}
+
+const check = (id, title, run) => ({ id, group: 'context', title, blocking: false, run });
+
+export const contextChecks = [
+  check('claude-md', 'CLAUDE.md and its size budget', claudeMd),
+  check('map-doc', 'Map doc', mapDoc),
+  check('glossary', 'Glossary', glossary),
+  check('adr', 'Architecture decision records', adrs),
+  check('doc-size', 'Doc sizes', docSizes),
+  check('coding-standards', 'Coding standards doc', codingStandards),
+  check('mcp-config', 'MCP config', mcpConfig),
+];

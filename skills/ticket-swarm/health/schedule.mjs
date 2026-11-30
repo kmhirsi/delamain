@@ -1,0 +1,176 @@
+// When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
+// for each new HEAD of main, under the swarm lock. Run it as a program with the repo root: it prints the result
+// as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
+// and prints the result. The HUD server does that, so no check blocks it.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { depsHash } from '../deps.mjs';
+import { withLock } from '../lock.mjs';
+import { sh } from '../proc.mjs';
+import { execFile, runChecks, summarize } from './index.mjs';
+import { configOf, mainBranch, result, tryExec } from './shared.mjs';
+
+const FAST_MS = 5 * 60e3;
+const TICK_MS = 10e3;
+const GATE_MS = 60 * 60e3;
+const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
+const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
+/** The end of a failed gate's output that the detail holds. */
+const TAIL = 400;
+
+/** A failed step of a gate run, as the outcome of the gates check. */
+function stepFail({ step, sha, fix }, error) {
+  const tail = String(error.stderr || error.message || error)
+    .trim()
+    .slice(-TAIL);
+  return result('fail', `"${step}" failed at ${sha.slice(0, 8)}: ${tail}`, fix);
+}
+
+/** Runs the gates in an own worktree of main, so the work in the checkout does not change their result. */
+function gateRunner(root, exec) {
+  const dir = path.join(root, '.claude', 'worktrees', 'health-gates');
+  let installed = null;
+
+  const checkout = async (sha) => {
+    const args = existsSync(path.join(dir, '.git'))
+      ? ['-C', dir, 'checkout', '--detach', '--force', sha]
+      : ['-C', root, 'worktree', 'add', '--detach', '--force', dir, sha];
+    await exec('git', args, { async: true });
+  };
+
+  const shell = async (line) => await exec(line, [], { cwd: dir, shell: true, timeout: GATE_MS, async: true });
+
+  /** Install the dependencies. With `shareDeps`, only when the key files changed since the last install. */
+  const install = async ({ install: command, shareDeps }) => {
+    // With no key files named, any new HEAD may change the dependencies.
+    const hash = shareDeps ? depsHash(shareDeps, dir) : null;
+    if (command && (hash === null || installed !== hash)) {
+      await shell(command);
+      installed = hash;
+    }
+  };
+
+  return async (sha, swarm) => {
+    let step = 'git checkout';
+    let fix;
+    try {
+      await checkout(sha);
+      step = 'install';
+      await install(swarm);
+      for (const gate of swarm.checks) {
+        step = gate;
+        // Only a failed gate has a fix: run it again. The checkout and the install belong to the gates worktree.
+        fix = { command: gate };
+        const shared = (swarm.locked ?? []).some((l) => gate.startsWith(l));
+        await shell(shared ? `node "${SWARM}" lock --name browser -- ${gate}` : gate);
+      }
+    } catch (error) {
+      return stepFail({ step, sha, fix }, error);
+    }
+    return result('pass', `${swarm.checks.length} gates green at ${sha.slice(0, 8)}`);
+  };
+}
+
+/** The gates check: it starts a run for a new HEAD of main and holds the outcome of the last one. */
+function gateCheck(root, exec, lock) {
+  const runGates = gateRunner(root, exec);
+  let outcome = result('skip', 'not run yet');
+  let ran = null;
+  let running = false;
+
+  const start = async (sha, swarm) => {
+    ran = sha;
+    running = true;
+    // The last outcome stays while the new run works: a red main does not turn green by a new commit.
+    outcome = { ...outcome, detail: `running at ${sha.slice(0, 8)}` };
+    try {
+      outcome = await lock('gates', async () => runGates(sha, swarm));
+    } catch (error) {
+      outcome = result('fail', `the gates did not run: ${error.message}`);
+    }
+    running = false;
+  };
+
+  const tick = () => {
+    const swarm = configOf(root)?.swarm;
+    if (running) {
+      return;
+    }
+    if (!swarm?.checks?.length) {
+      outcome = result('skip', 'no swarm.checks in the board config');
+      ran = null;
+      return;
+    }
+    const ref = `refs/heads/${mainBranch(root, exec)}`;
+    const sha = tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
+    if (sha && sha !== ran) {
+      void start(sha, swarm);
+    }
+  };
+
+  return { tick, check: () => ({ ...GATES, ...outcome }) };
+}
+
+/**
+ * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
+ * for the gates. With `again` the fast checks are due now. `result` is the outcome of the last runs. `now` gives
+ * the time in ms, and `lock` runs a function under the named swarm lock.
+ * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
+ *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T> }} opts
+ * @returns {{ tick: (again?: boolean) => void, result: () => import('./index.mjs').Health }}
+ */
+export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
+  const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
+  const gates = gateCheck(root, exec, locked);
+  let fast = [];
+  let fastAt = null;
+  const tick = (again = false) => {
+    const at = now();
+    if (again || fastAt === null || at - fastAt >= FAST_MS) {
+      fastAt = at;
+      fast = runChecks({ root, exec }).checks;
+    }
+    gates.tick();
+  };
+  return { tick, result: () => summarize(fast.length > 0 ? [...fast, gates.check()] : []) };
+}
+
+/** The output of a program that runs beside the others. Rejects when it fails. */
+async function besides(cmd, args, options) {
+  const { code, out, err } = await sh(cmd, args, options);
+  if (code !== 0) {
+    throw new Error(`${out}${err}`.trim() || `exit ${code}`);
+  }
+  return out;
+}
+
+/**
+ * The real `exec`. With `async` the program runs beside the others, and the result is a promise.
+ * @returns {string | Promise<string>}
+ */
+function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
+  return beside
+    ? besides(cmd, args, { ...options, timeoutMs: timeout ?? GATE_MS })
+    : execFile(cmd, args, { ...(timeout && { timeout }), ...options });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  const checks = scheduleChecks({ root: path.resolve(process.argv[2] ?? '.') });
+  let sent = '';
+  const step = (again) => {
+    checks.tick(again);
+    const text = JSON.stringify(checks.result());
+    // The reader waits for the answer to its request, also when nothing changed.
+    if (again || text !== sent) {
+      sent = text;
+      process.stdout.write(`${text}\n`);
+    }
+  };
+  step(false);
+  setInterval(() => step(false), TICK_MS);
+  // With the input closed the reader is gone: nothing reads the result.
+  createInterface({ input: process.stdin })
+    .on('line', () => step(true))
+    .on('close', () => process.exit(0));
+}

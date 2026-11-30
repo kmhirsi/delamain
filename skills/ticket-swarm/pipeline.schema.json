@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ticket swarm pipeline (docs/agents/pipeline.json)",
+  "type": "object",
+  "required": ["version", "stages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "stages": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/work" },
+          { "$ref": "#/$defs/merge" },
+          { "$ref": "#/$defs/gates" },
+          { "$ref": "#/$defs/review" },
+          { "$ref": "#/$defs/land" }
+        ]
+      }
+    },
+    "back": {
+      "type": "object",
+      "required": ["to", "who"],
+      "additionalProperties": false,
+      "properties": {
+        "to": { "$ref": "#/$defs/name" },
+        "who": { "enum": ["roles-in-findings", "all-workers"] }
+      }
+    },
+    "ladder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": { "type": "array", "minItems": 1, "items": { "enum": ["haiku", "sonnet", "opus"] } },
+        "efforts": { "type": "array", "minItems": 1, "items": { "enum": ["medium", "high", "xhigh"] } },
+        "softFailsPerTier": { "type": "integer", "minimum": 1 },
+        "pin": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["when"],
+        "additionalProperties": false,
+        "properties": {
+          "when": { "type": "string", "minLength": 1 },
+          "remove": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+          "stages": { "type": "object", "additionalProperties": { "type": "object" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z][\\w-]*$" },
+    "commands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "fail": { "enum": ["soft", "hard"] },
+    "worker": {
+      "type": "object",
+      "required": ["role", "agent", "owns"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" },
+        "owns": { "type": "string", "minLength": 1 },
+        "skipWhen": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reviewer": {
+      "type": "object",
+      "required": ["role", "agent"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" }
+      }
+    },
+    "work": {
+      "type": "object",
+      "required": ["id", "kind", "agents"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "work" },
+        "agents": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/worker" } }
+      }
+    },
+    "merge": {
+      "type": "object",
+      "required": ["id", "kind", "order", "resolver"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "merge" },
+        "order": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "conflict": { "enum": ["owner"] },
+        "resolver": { "$ref": "#/$defs/name" }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "gates" },
+        "commands": { "$ref": "#/$defs/commands" },
+        "rerun": { "$ref": "#/$defs/commands" },
+        "fail": { "$ref": "#/$defs/fail" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["id", "kind", "agents"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "review" },
+        "agents": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reviewer" } },
+        "splitAbove": { "type": "integer", "minimum": 1 },
+        "fail": { "$ref": "#/$defs/fail" }
+      }
+    },
+    "land": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "land" }
+      }
+    }
+  }
+}

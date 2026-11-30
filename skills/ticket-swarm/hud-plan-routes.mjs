@@ -1,0 +1,86 @@
+// The plan routes of the HUD (SPEC 5.5): `POST /plan`, `POST /plan/answer`, `GET /plan?id=` and the tracker
+// writes of `hud-draft-routes.mjs`.
+import { spawn as nodeSpawn } from 'node:child_process';
+import { homedir } from 'node:os';
+import { ownHost } from './hud-chat.mjs';
+import { guard, readBody, reply } from './hud-control.mjs';
+import { estimate, warnings } from './hud-draft-hints.mjs';
+import { draftPosts } from './hud-draft-routes.mjs';
+import { landedOf } from './hud-insights.mjs';
+import { listLessons } from './hud-lessons.mjs';
+import { answer, createSession, listSessions, loadSession, reopen } from './hud-plan.mjs';
+
+/** The session with the hints of its draft (SPEC 5.5): the warnings of each ticket and the estimate of the draft. */
+function hintsOf(session, { root, home }) {
+  if (!session.draft) {
+    return session;
+  }
+  const lessons = listLessons({ root, home });
+  const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons) }));
+  return { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
+}
+
+async function post(req, res, run) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    reply(res, 200, await run(await readBody(req)));
+  } catch (error) {
+    const { parent, created } = error;
+    reply(res, error.status ?? 500, { error: error.message, parent, created });
+  }
+}
+
+/** `GET /plan?id=`: one session; with no id, the sessions of the repo. */
+function read({ root, home }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the HUD address can read a plan.' });
+    return;
+  }
+  try {
+    const id = url.searchParams.get('id');
+    if (!id) {
+      reply(res, 200, { sessions: listSessions({ home, root }) });
+      return;
+    }
+    const session = loadSession({ home, id });
+    reply(res, session ? 200 : 404, session ? hintsOf(session, { root, home }) : { error: 'No such session.' });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/**
+ * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
+ * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
+ * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, confirm }`.
+ * `exec` runs the tracker writes.
+ * @param {{ root: string, home?: string, exec: import('./hud-control.mjs').Exec, spawn?: Function,
+ *   changed?: () => void }} options
+ */
+export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed }) {
+  const posts = {
+    ...draftPosts({ root, home, exec }),
+    '/plan': async (body) => createSession({ home, root, idea: body?.idea, issue: body?.issue, spawn }),
+    '/plan/answer': async (body) => {
+      if (typeof body?.reopen === 'string') {
+        return reopen({ home, id: body?.id, decision: body.reopen });
+      }
+      return answer({ home, id: body?.id, answers: body?.answers, spawn });
+    },
+  };
+  return (req, res, url) => {
+    if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
+      void post(req, res, async (body) => {
+        const session = await posts[url.pathname](body);
+        changed?.();
+        return session;
+      });
+      return true;
+    }
+    if (req.method === 'GET' && url.pathname === '/plan') {
+      read({ root, home }, { req, res, url });
+      return true;
+    }
+    return false;
+  };
+}

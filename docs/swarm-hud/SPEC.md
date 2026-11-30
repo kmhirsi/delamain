@@ -1,0 +1,393 @@
+# Swarm HUD v2: UI and UX spec
+
+Status: parents 1 to 3 of section 11 are built. It replaced the first one-page HUD (v1).
+
+- Mock: [`mock.html`](mock.html). Open the file in a browser. It has sample data and no server. Views: `#map` `#feature` `#inbox` `#plan` `#agents` `#insights` `#health`. Query: `?theme=light|dark`, `?still` (no demo loop), `?sel=316` (open the inspector). The Feature view runs a demo loop: a ticket lands, the next one is unblocked, an agent goes to it. The thinking orbs load only over http: run `python -m http.server 8765` in the repo root and open `http://127.0.0.1:8765/docs/swarm-hud/mock.html`. Opened as a file, the mock shows a ring with a moving dot in their place.
+- Screenshots: [`mocks/`](mocks). The mock is the reference for sizes, colours and spacing. This file is the reference for behaviour.
+
+## 1. Goal
+
+Run a coding project from one page: plan a feature, start it, watch it, answer it, learn from it.
+
+What is wrong in v1:
+
+- It shows one run at a time. No view shows all the features.
+- Seven panels have the same weight. Alerts stack as banners with shell commands.
+- The tier of a ticket is 9 small segments with no label.
+- Events and worktrees are separate lists. The user joins them to a ticket by its number.
+- It does not show blocking relations, what the agents are good at, the cost history, or the state of the repo.
+- A new feature starts in a terminal.
+
+## 2. Art direction
+
+Three rules. Each one answers one question.
+
+1. **VS Code is the shell: where things are.** Activity bar, command palette, side inspector, bottom panel, status bar.
+2. **GitHub is the vocabulary: what state things are in.** State colours, issue and PR icons, chips, underlined tabs.
+3. **The graph is the content: what happens next.** Work flows from left to right and ends in `main`.
+
+### Shapes
+
+One shape has one meaning in every view.
+
+| Shape             | Meaning                                     |
+| ----------------- | ------------------------------------------- |
+| Rounded rectangle | Work: a ticket, a feature, a decision       |
+| Orb               | An AI agent that thinks now (4.9)           |
+| Coloured label    | A model: Haiku, Sonnet or Opus              |
+| Person icon       | A person                                    |
+| Pill              | A git ref or a PR                           |
+| Line              | "blocked by", drawn from blocker to blocked |
+| Left colour bar   | The state of the work                       |
+
+### Colour
+
+One colour has one meaning. Text never uses a state colour alone: an icon or a word goes with it.
+
+| Token      | Light / dark          | Meaning, and nothing else            |
+| ---------- | --------------------- | ------------------------------------ |
+| `--grey`   | `#6e7781` / `#7d8590` | Blocked or held (dashed border)      |
+| `--text`   | `#1f2328` / `#e6edf3` | Ready: waits for a slot              |
+| `--blue`   | `#0969da` / `#4493f8` | In progress, live, the selected item |
+| `--purple` | `#8250df` / `#a371f7` | In review, PR                        |
+| `--green`  | `#1a7f37` / `#3fb950` | Done, PASS                           |
+| `--amber`  | `#9a6700` / `#d29922` | Needs you. v1 also used it for Ready |
+| `--red`    | `#cf222e` / `#f85149` | FAIL, stopped, died                  |
+
+Each model has one colour. The colours sit in the gaps between the state colours. A model colour shows on three things only: the label of the model, the orb of an agent on that model, and the series of that model in a chart.
+
+| Token      | Light / dark          | Model  |
+| ---------- | --------------------- | ------ |
+| `--haiku`  | `#4f8200` / `#7fae28` | Haiku  |
+| `--sonnet` | `#0596b0` / `#2aa9bd` | Sonnet |
+| `--opus`   | `#b5267a` / `#d24d96` | Opus   |
+
+The three pass the palette validator in both themes (all pairs, colour-blind checks included). The label always shows the name or the letter, so the model never depends on colour alone.
+
+Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, line `#30363d` (light: `#eaeef2`, `#f6f8fa`, `#fff`, `#d0d7de`). A chart with one series uses blue.
+
+### Type, space, motion, sound
+
+- UI text: `Segoe UI Variable Text`, then the system font, 13 px. Ids, branches, commands and file names: `Cascadia Code`, 12 px. Section labels: 11 px capitals.
+- Space on a 4 px grid. Radius 6 px for controls, 8 px for nodes, 12 px for lanes and cards.
+- Motion shows a change of state and nothing else. No motion loops on idle items. With `prefers-reduced-motion`, a change shows as a 1 s highlight.
+- Sound stays as in v1 and plays only for a new Inbox item.
+
+## 3. Shell
+
+![Map](mocks/01-map.png)
+
+| Part         | Content                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                    |
+| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                 |
+| View         | The selected view.                                                                                                                                 |
+| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                 |
+| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                    |
+| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                   |
+| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter, spend today and per hour, Health score, last event, bell. |
+
+The lead segment of the status bar takes the colour of the worst state: red (a runner died or a ticket stopped), amber (something needs you), blue (live), grey (idle). A click opens the Inbox. This is the VS Code debug-colour idiom.
+
+## 4. Components
+
+### 4.1 Tier badge
+
+The tier is the model and the effort of a round. It is the answer to "how hard is this ticket for the agents".
+
+- A **label** in the colour of the model, like a GitHub label: tinted fill, thin border, the name of the model.
+- Three **bars** of rising height inside the label show the effort, like a signal meter: 1 lit is `medium`, 2 is `high`, 3 is `xhigh`.
+- A full node adds the word of the effort (`[Sonnet ▂▄▆] high`). A mini node shows the letter and the bars only (`[S ▂▄▆]`).
+- `↑2` in amber shows that the ticket climbed 2 rungs above its planned tier.
+- A ticket planned for a person shows a grey label with a person icon.
+
+### 4.2 Ladder rail
+
+The inspector shows all 9 rungs as bars of rising height in 3 groups (Haiku, Sonnet, Opus), each in the colour of its model with its label below. Rungs below the planned tier are dim. A failed rung is red with `✕`. The current rung is solid with `●`. The text says the tier, `rung 2 of 9` and `7 left before a stop`.
+
+### 4.3 Round pips
+
+One mark per round, in order: `✕` red is a FAIL, `≈` amber is a soft FAIL, `●` blue is the running round, `✓` green is the PASS. The marks differ in shape, not only in colour.
+
+### 4.4 Phase track
+
+Five segments: build (coder and tester), merge, gates, review, land. Done segments are dim, the active one shimmers. The line below names the active phase and its time (`review · 3m`), or says why nothing runs (`blocked by #316`, `ready: waits for a free slot`, `waits for you`).
+
+### 4.5 Ticket node
+
+264 × 132 px. Rows: state icon, number and title (2 lines at most); phase track and phase line; tier badge, round count and pips, cost; then one foot line. While a model works on the ticket, the state icon is its orb. The foot line shows the agents at work (role, last tool), or the runner step, or the reason the ticket needs you.
+
+| State        | Look                                         |
+| ------------ | -------------------------------------------- |
+| Blocked/held | Grey bar, dashed border, lock icon           |
+| Ready        | White bar, issue icon                        |
+| In progress  | Blue bar; the orb of the agent as state icon |
+| In review    | Purple bar; the orb of the reviewer          |
+| Done         | Green bar, content at 72% opacity            |
+| Needs you    | Amber border and a slow amber halo           |
+| Stopped      | Red border, stop icon                        |
+
+### 4.6 Mini node
+
+160 × 46 px, for the Map. Line 1: number and title, cut. Line 2: tier badge without words, pips, and one orb at the right while a model works on the ticket.
+
+### 4.7 Edges and the land node
+
+- An edge goes from the right side of the blocker to the left side of the blocked ticket.
+- Grey dots: the blocker is open. Green line: the blocker is done. Blue moving dashes: the blocker is done and the ticket runs.
+- Each graph ends in a **land node** (a pill): `PR → main, opens at 9 of 9`, then `PR #309, ready for review` in purple.
+- Layout: columns by dependency depth, a ticket goes one column after its last blocker. An edge that skips a column goes around the nodes.
+
+### 4.8 Hive bar
+
+One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run (same request as `swarm.mjs slots`). The hive bar is the stage of the orbs: all the agents that think are in one row.
+
+### 4.9 Thinking orb
+
+v1 has animated orbs (`vendor/thinking-orbs`). In v2 **the orb is the agent.** It has no frame: the dots are the mark. An orb shows that a model thinks now, which model, and what kind of work it does.
+
+| Rule                    | Detail                                                                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The colour is the model | Haiku, Sonnet or Opus colour. An orb with no model (the mark of a role, the brand) is white or blue.                                                                    |
+| The pattern is the work | Coder `working`, tester `composing`, reviewer `searching`, merger `weaving`, optimizer `solving`, orchestrator `connecting`. Claude waits for you in Plan: `listening`. |
+| Never a spinner         | A load, a gate or a git command is not thinking. It uses the phase track.                                                                                               |
+| No frame, no glow       | The orb sits on the surface like an icon. It replaces the icon of the thing that thinks; it is never an extra ornament.                                                 |
+| 20 px or more           | Below 20 px the dots do not read. A small orb gets more ink (alpha × 2 at 28 px or less).                                                                               |
+| One orb per thing       | A ticket has one orb (its state icon) even with two agents. Each agent has its own orb in the hive bar.                                                                 |
+| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends: the state icon comes back.                                                               |
+| One loop                | One animation loop paints all orbs. It stops when the tab is hidden. Reduced motion or "animations off": one still frame.                                               |
+
+Places and sizes:
+
+- Brand mark in the title bar: 24 px, blue. It moves while a run is live.
+- Lane head on the Map: 20 px, blue, in place of the state icon of a live feature.
+- Ticket node and mini node: 20 px, in place of the state icon, in the colour of the model.
+- Hive bar: 40 px, one per agent at work.
+- Inspector: 32 px on the running round, beside the role and the last tool.
+- Plan: 32 px on a fact lookup; 28 px `listening` in the answer box while Claude waits; 96 px in the session while Claude writes the next round.
+- Insights: 96 px in the Retro card while the retro runs.
+- Agents: 44 px in white on each role card, as the mark of the role.
+- A free slot has no orb. A dashed ring with no motion says "idle".
+
+### 4.10 Round flow
+
+The swarm runs each ticket in rounds. The text of this loop is in `.claude/skills/ticket-swarm/SKILL.md` ("What the script does"). No diagram of it exists today. The round flow is that diagram, live, for one ticket.
+
+- Nodes, from left to right: **coder** and **tester** side by side (they run in parallel), then **merge**, **gates**, **review**, **land**.
+- A node is done (green border, tick), active (state colour ring; the orb of the agent when a model works), not run in this round (dashed, `not rerun`), or to do (dashed, grey).
+- A FAIL draws a red dashed arrow from the step that failed back to each role that the findings name: from review to the coder, to the tester, or to both; from gates to the workers. The arrow has the round and its mark (`R1 ✕`, `R2 ≈`).
+- A ticket with the line `Tests: none` has no tester node. A merge that needs the merger agent shows its orb on the merge node.
+- The phase track of a node (4.4) is the same flow on one line, with no back arrows.
+- Today the loop is fixed in the runner code. [`PIPELINE.md`](PIPELINE.md) is the scope of an editable pipeline: the loop as one data file that the runner reads and the HUD draws and edits. The round flow and the phase track draw the pipeline of the run (the default loop above with no copy); until the editor, they are read-only.
+
+## 5. Views
+
+### 5.1 Map: all the features
+
+The home view. It answers: what runs, what waits for me, what is next.
+
+- `main` is a vertical trunk on the left. Each feature (a parent ticket) is a **lane** that leaves the trunk. The colour of the branch line is the state of the lane.
+- Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
+- Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
+- Lane action, only when one is due: **Start swarm**, **Restart runner**, **Review PR**.
+- Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age).
+- Filters: All, Live, Needs you, Planned, Shipped.
+- A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
+- A lane with more than 4 columns or 4 rows folds its done tickets into one `+5 done` node.
+- Empty: "No feature yet" and the **New feature** button.
+
+### 5.2 Feature: one parent
+
+![Feature](mocks/02-feature.png)
+
+- Head: breadcrumb `Map > #312 title`, runner chip, base branch, `2 of 9 done · $3.63`, `3 behind main · Catch up`, Pause (menu: Pause now, Drain), Chat.
+- Canvas: the same graph with full ticket nodes. It fits the width; below 70% zoom the nodes become mini nodes. Drag to pan, `Ctrl` and wheel to zoom, `0` to fit.
+- A click on a node selects it and opens the inspector. `Esc` closes it.
+- Chat opens the orchestrator chat in the inspector (the v1 chat panel and its "Start orchestrator" action).
+
+### 5.3 Ticket inspector
+
+![Ticket inspector](mocks/03-ticket-inspector.png)
+
+The inspector replaces the Events panel, the Worktrees panel and the ticket menu of v1.
+
+- Head: state chip, number, GitHub link, title, ladder rail, `Round 3 ✕≈● · $1.10 · planned Haiku`.
+- Actions: Retry (menu: on a model), Debug…, Ask for a split (runs the optimizer), Hold.
+- **Branches** (only while worktrees exist): `ticket/316`, `-coder`, `-tester` with added and deleted lines and one state word (`clean`, `4 files changed`, `wip saved`, `stale`). Open in VS Code. A stale one has its own Clean up.
+- Tabs:
+  - **Timeline**: one card per round, newest first. Head: round, tier badge, verdict chip. The running round shows its round flow (4.10) first. Rows: each agent with time and cost, merge, each gate with its time, the review. A FAIL lists its findings with the role tag and the severity. A soft FAIL says why the tier does not climb. The running round shows the live agent with its thinking orb and its last tool.
+  - **Brief**: the ticket text, the acceptance list (ticked by the last review), the test seam, blocked by, blocks.
+  - **Diff**: the diff of the integration branch against the base.
+  - **Transcripts**: the agent streams of each round.
+
+### 5.4 Inbox: what needs you
+
+![Inbox](mocks/04-inbox.png)
+
+All that stops and waits for a person, in one list. It replaces the banners and the Decisions panel.
+
+| Kind        | Source                       | Answers                                        |
+| ----------- | ---------------------------- | ---------------------------------------------- |
+| Permission  | `NEED permission`, `ask-mcp` | Allow once, Always allow (adds the rule), Deny |
+| Question    | `swarm.mjs ask`              | The options of the question                    |
+| Stop        | exhausted, blocked, critical | Retry, Retry on a model, Ask for a split, Hold |
+| Runner died | no heartbeat                 | Restart runner                                 |
+| PR ready    | every child is done          | Review PR                                      |
+| Clean up    | stale worktrees and branches | Clean up (shows the list first)                |
+
+- Left: the list, newest first, with kind icon, title, run and ticket, age. Right: the detail with the reason, the command or the output, the answer buttons with key hints, and the ticket node.
+- A timer chip shows the time to the default answer (`auto-deny in 24m`).
+- `J` `K` move, the letter on the button answers. An answer opens the next item.
+- Worktrees have no panel. Clean up is one Inbox item and one Health row. Nothing else shows worktrees, apart from the Branches of a ticket.
+- Each item also shows on its node (amber halo), on its lane (chip) and in the status bar (lead segment).
+- Empty: "Nothing needs you" and the time of the last answer.
+
+### 5.5 Plan: from an idea to tickets
+
+![Plan](mocks/05-plan.png)
+
+A grill session in the page. It ends in tickets on the board. Steps: **1 Grill, 2 Spec, 3 Tickets, 4 Start**. They map to the skills `grilling`, `to-spec`, `to-tickets` and to `swarm.mjs run`.
+
+- **Left, the session.** The idea of the user, then one card per question of the round. A card has the question, a recommended answer, **Accept** (`Y`) and **Other…**. "Accept all recommended" answers the round. A fact lookup by an agent shows as one line with its orb. The answer box shows the `listening` orb while Claude waits for the user. While Claude writes the next round, a large orb holds the place of the cards. Earlier rounds fold to one line.
+- **Middle, the design tree.** One node per decision, as in the `grilling` skill. Settled: green tick and the answer. Asking now: blue ring. Locked: dashed, waits for its parents. Lookup: an orb at work. A click on a settled node changes its answer and opens the nodes after it again.
+- **Right, the draft.** The spec outline: each section is done, waits for a question, or is locked. Then the ticket preview: title, tier badge of the planned model, one line of why. It changes as the user answers. A lesson from Insights shows as an amber warning on a draft (`test seam is vague`, `too large: split`). An estimate of cost and rounds comes from similar past tickets.
+- **Create N tickets on the board** is off until the tree has no open node. Then the view moves to the Map: the new lane grows from the trunk and its nodes appear one by one.
+- Other entries: "Grill this issue" on an open issue; **Quick ticket** (one form: title, text, planned model with the rubric beside it).
+- Sessions are saved. The Plan view lists the drafts.
+
+### 5.6 Agents: who can work
+
+![Agents](mocks/06-agents.png)
+
+- **Models**: one card per model, in its colour. Letter tile, rungs, mean cost per agent run, round pass rate with its counts, "Plan it when" (the rubric of `update-gh-board`), and "Learned here" (lessons from Insights).
+- **How to read a tier**: the 9 badges in order, then stop, and the person label. It is the legend of the HUD.
+- **How a ticket runs**: the round flow (4.10) at full width with one line per step: who runs, what a FAIL does, when the tier climbs. It is the picture of the swarm for a new user.
+- **Roles**: Coder, Tester, Reviewer, Merger, Optimizer, Orchestrator. The orb pattern of the role, one line on the job, the access (own worktree and which files, or read-only), the tier it runs at (ladder, or pinned by `swarm.roleModels`), and 30-day numbers: runs, mean time, mean cost. A button opens the agent definition file.
+- Later: a table of ticket kind against model with the first-pass rate, when tickets have a kind label.
+
+### 5.7 Insights: cost, results, lessons
+
+![Insights](mocks/07-insights.png)
+
+Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos). Each chart has a tooltip and a table view.
+
+| Block                | Form                                 | Question it answers                                                                          |
+| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| 6 tiles              | Number, with a change where it helps | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
+| Spend per day        | Stacked columns by model             | Where does the money go                                                                      |
+| Round that passed    | Columns: round 1, 2, 3, 4, 5+        | The success rate per round                                                                   |
+| Why rounds fail      | Bars, sorted                         | What to fix first                                                                            |
+| Planned → passed     | 3 × 3 table of counts                | Are the planned models right                                                                 |
+| Tokens per agent run | Dots per role, with the mean         | Which conversations are too large                                                            |
+
+**Retro** (right column). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
+
+- change the planned-model rubric, add a size check to Plan, or add a line to an agent prompt;
+- or Dismiss.
+
+A lesson is `New`, then `Applied`, then `Verified` when its number improves after the change. Lessons for all repos are about how to cut and plan work, not about this code: ticket too large, model too strong, vague test seam. The Plan view and the Agents view read the lessons. The card shows what the retro read and its cost.
+
+### 5.8 Health: is the repo ready for agents
+
+![Health](mocks/08-health.png)
+
+- Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
+- A check is `pass`, `warn`, `fail` or `skip`, and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
+- A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file).
+
+| Group             | Checks                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent context     | `CLAUDE.md` present and under its size budget; `docs/MAP.md` covers the feature folders; `GLOSSARY.md`; ADRs; docs over the size budget; coding standards doc |
+| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                  |
+| Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                  |
+| Tracker and board | `gh` login and scopes; `board.json` and the project fields; the triage labels; each open ticket has a planned model (blocking)                                |
+| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the HUD starts; the shared install matches the lockfile                           |
+| Git hygiene       | main in sync with origin; the working tree; stale worktrees and merged branches; disk space                                                                   |
+
+- Fast checks run when the HUD starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
+- One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
+
+## 6. Live choreography
+
+| Event                      | What the user sees                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Tickets are created (Plan) | A lane grows from the trunk. The nodes appear one by one from left to right, then the edges draw. |
+| A blocker lands            | Its edges turn green. The blocked node loses its dashed border and pops once: Ready.              |
+| A ticket is dispatched     | An orb leaves a free cell of the hive bar and goes to the node. The node turns blue.              |
+| An agent works             | Its orb moves in the hive bar and as the state icon of the node. Both show the last tool.         |
+| The phase changes          | The next segment of the phase track starts to shimmer.                                            |
+| FAIL                       | A red `✕` joins the pips. The tier badge moves one rung up and shows `↑1`.                        |
+| Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                              |
+| PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.   |
+| Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.              |
+| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner.                  |
+| Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                  |
+| The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                               |
+
+Each change takes 600 ms or less. Two changes on one node run in order, not at the same time.
+
+## 7. Where the parts of v1 go
+
+| v1                             | v2                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| Run picker, live runs row      | Map lanes                                                                  |
+| Alert banners, Decisions panel | Inbox, node halo, lane chip, lead segment                                  |
+| Agents panel, slot stepper     | Hive bar                                                                   |
+| Tickets list, ticket menu      | Ticket nodes, inspector actions                                            |
+| Events panel                   | Timeline of the ticket; last event in the status bar; raw log in the Panel |
+| Worktrees panel, Clean up      | Branches of the ticket; one Inbox item; one Health row                     |
+| Board panel                    | Segmented bar of the lane head; the states of the nodes                    |
+| Usage meter                    | Status bar; Insights                                                       |
+| Orchestrator chat              | Chat in the inspector                                                      |
+
+## 8. Keyboard
+
+`Ctrl K` command box. `G` then `M`, `I`, `P`, `A`, `N`, `H`: go to Map, Inbox, Plan, Agents, Insights, Health. Arrows move between nodes along the edges. `Enter` opens, `Esc` closes. `0` fits the graph. `R` retries the selected ticket. `Space` pauses or resumes the run of the view. `Ctrl J` opens the Panel. In the Inbox: `J` `K` and the answer letters. In Plan: `Y` accepts the recommended answer.
+
+## 9. Small screens and access
+
+- Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone.
+- Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
+- State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
+
+## 10. Data the server must add
+
+v1 has the run files, the worktrees, the live runs, one board and the usage records. v2 also needs:
+
+| Need                                     | Today                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| All open parents with their children     | The snapshot holds the board of the selected run                    |
+| Blocked-by links of each ticket          | `board.mjs` reads them for `sync` only                              |
+| The history of rounds of a ticket        | Log lines and the swarm log; the state keeps the last findings only |
+| The PR of a parent and "behind main"     | Not in the snapshot                                                 |
+| Tokens, compactions and timeouts per run | `usage.jsonl` and the optimizer counts, not grouped                 |
+| The agent roster                         | `.claude/agents/*.md`, `swarm.roleModels`                           |
+| Health checks                            | None                                                                |
+| Plan sessions and a question tool        | The orchestrator chat can start and resume a session                |
+| Lessons                                  | None                                                                |
+
+## 11. Build order
+
+Each line is one parent ticket. Each one ships alone.
+
+1. **Shell and Map**: shell, snapshot of all features with blocked-by, lanes, mini nodes, hive bar, status bar.
+2. **Feature and inspector**: full nodes, edges, tier badge, ladder rail, round history, Branches, live choreography.
+3. **Inbox**: all kinds in one list, keys, clean-up item. Remove the banners and the old panels.
+4. **Health**: check registry, the checks of section 5.8, the gate on Start.
+5. **Agents**: roster and numbers.
+6. **Insights**: charts, retro prompt, lessons store.
+7. **Plan**: grill session, design tree, draft, ticket creation. Lessons warn on drafts.
+8. **Editable pipeline**: the loop as a data file, the runner reads it, the HUD edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.
+
+## 12. Open questions
+
+Each one has a recommended answer.
+
+1. "Notify when we need a worktrees regression": this spec reads it as clean-up of stale worktrees (`gc`). Confirm.
+2. Model colours: Haiku lime, Sonnet cyan, Opus magenta. They are the only free gaps between the state colours. Lime is near the green of Done; the label and the orb keep them apart by form. Confirm the three hues.
+3. Ready changes from amber to white, so that amber means only "needs you". Recommended: yes.
+4. The hive bar is a fixed bar, not a floating dock. Recommended: fixed. A dock hides the last lane.
+5. Questions in Plan: a tool call with a schema (like `ask-mcp`), or the text format of the `grilling` skill. Recommended: the tool. The cards do not break when the wording changes.
+6. Lessons store: `~/.claude/swarm/lessons.jsonl` for all repos, and the repo notes in `docs/agents/board.md` for this repo. Confirm the places.
+7. More than one repo: the repo switcher shows one repo at a time; only Insights can sum all repos. Recommended: yes for v2.
+8. Code: plain ES modules served by the HUD server with no build step, as v1, split by view. A graph under 50 nodes needs no library. Recommended: yes.

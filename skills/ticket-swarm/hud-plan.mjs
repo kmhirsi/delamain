@@ -1,0 +1,280 @@
+// The plan session of the HUD (SPEC 5.5): a headless grill session. Claude asks through the `ask` tool of
+// `plan-mcp.mjs`; the HUD reads the tool input from the stream, saves the decisions and resumes the session with
+// the answers. The session can read the code, but it cannot change the repo or the tracker.
+import { spawn as nodeSpawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { readJson } from './hud-files.mjs';
+import { after, clear, ID, merge, readStream, runTurn, withStatus } from './hud-plan-turn.mjs';
+import { PLAN_TOOL } from './plan-mcp.mjs';
+import { RUBRIC } from './v2/rubric.mjs';
+
+const TEXT_MAX = 8000;
+
+const PROMPT = `You run a grilling session (the "grilling" skill) that plans work in this repo. The owner answers
+in a page, not in this chat: ask only through the tool ${PLAN_TOOL}, never in text. One call is one round. Give
+each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
+decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
+"outline": the sections of the spec, each done, waiting or locked. After the call, end your turn: the answers
+come in the next message. When no question is left, call the tool once more with no question and with "draft":
+the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
+model; then end your turn. The owner creates the tickets: you cannot change the repo or the tracker.
+
+PLANNED MODEL:
+${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
+
+`;
+
+/** A refused plan request; `status` is the HTTP status. */
+export class PlanError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'PlanError';
+    this.status = status;
+  }
+}
+
+/** The sessions with a turn that runs in this process, by file. */
+const running = new Set();
+
+const plansDir = (home) => path.join(home, '.claude', 'swarm-plan');
+
+function fileOf(home, id) {
+  if (typeof id !== 'string' || !ID.test(id)) {
+    throw new PlanError(400, 'Name the session.');
+  }
+  return path.join(plansDir(home), `${id}.json`);
+}
+
+function save(home, session) {
+  const file = fileOf(home, session.id);
+  mkdirSync(path.dirname(file), { recursive: true });
+  const next = { ...session, updatedAt: new Date().toISOString() };
+  writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
+  renameSync(`${file}.tmp`, file);
+  return next;
+}
+
+/** Run a turn of `session` with `message` and save what it gave. */
+async function turn({ home, spawn }, session, message) {
+  const file = fileOf(home, session.id);
+  running.add(file);
+  try {
+    const text = await runTurn({ root: session.root, spawn }, session.claudeSession, message);
+    const { rounds, sessionId, result } = readStream(text);
+    // A turn gives a new draft: an old one does not fit the new answers.
+    const merged = merge({ ...session, draft: null }, rounds);
+    const failed = !result || result.is_error;
+    const open = merged.decisions.some((d) => d.status !== 'settled');
+    const error = failed
+      ? `Claude gave no result${result?.result ? `: ${String(result.result).slice(0, 300)}` : ''}.`
+      : null;
+    return save(home, {
+      ...merged,
+      claudeSession: sessionId ?? session.claudeSession,
+      state: failed || open ? 'asking' : 'done',
+      error,
+      costUsd: (session.costUsd ?? 0) + (Number(result?.total_cost_usd) || 0),
+    });
+  } finally {
+    running.delete(file);
+  }
+}
+
+function ideaArg(value) {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || text.length > TEXT_MAX || text.includes('\0')) {
+    throw new PlanError(400, `Write an idea of at most ${TEXT_MAX} characters.`);
+  }
+  return text;
+}
+
+function issueArg(value) {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 1) {
+    throw new PlanError(400, 'The issue must be an issue number.');
+  }
+  return n;
+}
+
+/** The first message of a session: the idea, or the issue to read. */
+function startMessage({ idea, issue }) {
+  const parts = [PROMPT];
+  if (issue !== null) {
+    parts.push(`Grill issue #${issue}. Read it with "gh issue view ${issue} --comments".\n`);
+  }
+  if (idea !== null) {
+    parts.push(`IDEA:\n${idea}\n`);
+  }
+  return parts.join('');
+}
+
+/**
+ * Start a session from an idea or an issue number and run its first turn. Resolves to the session after the turn.
+ * @param {{ home?: string, root: string, idea?: string, issue?: number, spawn?: Function }} input
+ */
+export async function createSession({ home = homedir(), root, idea, issue, spawn = nodeSpawn }) {
+  const fields = { idea: ideaArg(idea), issue: issueArg(issue) };
+  if (fields.idea === null && fields.issue === null) {
+    throw new PlanError(400, 'Give an idea or an issue number.');
+  }
+  const id = `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
+  const createdAt = new Date().toISOString();
+  const base = { id, root: path.resolve(root), ...fields, createdAt, claudeSession: null, costUsd: 0, error: null };
+  const session = save(home, { ...base, state: 'thinking', decisions: [], outline: [] });
+  return turn({ home, spawn }, session, startMessage(fields));
+}
+
+/**
+ * The saved session `id`; null when there is none. A turn that a restart of the server cut shows as `asking`:
+ * an answer runs the turn again.
+ * @param {{ home?: string, id: string }} input
+ */
+export function loadSession({ home = homedir(), id }) {
+  const file = fileOf(home, id);
+  const session = readJson(file);
+  if (!session) {
+    return null;
+  }
+  return session.state === 'thinking' && !running.has(file) ? { ...session, state: 'asking' } : session;
+}
+
+/**
+ * The saved sessions of the repo `root` (each repo when `root` is not given), the newest first.
+ * A folder that is its own home (a fixture) keeps sessions of any root: they all show.
+ * @param {{ home?: string, root?: string }} input
+ */
+export function listSessions({ home = homedir(), root } = {}) {
+  let names = [];
+  try {
+    names = readdirSync(plansDir(home)).filter((name) => name.endsWith('.json'));
+  } catch {
+    return [];
+  }
+  const repo = root && path.resolve(root) !== path.resolve(home) ? path.resolve(root) : null;
+  return names
+    .map((name) => loadSession({ home, id: name.slice(0, -'.json'.length) }))
+    .filter((s) => s && (repo === null || s.root === repo))
+    .toSorted((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+
+function mustLoad(home, id) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  if (running.has(fileOf(home, id))) {
+    throw new PlanError(409, 'Claude writes the next round: wait for it.');
+  }
+  return session;
+}
+
+/** A session that may change: one whose tickets are not on the tracker. */
+function mustChange(home, id) {
+  const session = mustLoad(home, id);
+  if (session.published) {
+    throw new PlanError(409, 'The tickets of this session are on the board: start a new session.');
+  }
+  return session;
+}
+
+/**
+ * The session `id` ready to publish: its tree has no open node and it has a draft.
+ * @param {{ home?: string, id: string }} input
+ */
+export function publishable({ home = homedir(), id }) {
+  const session = mustLoad(home, id);
+  const open = session.decisions.filter((d) => d.status !== 'settled');
+  if (session.state !== 'done' || open.length > 0) {
+    throw new PlanError(409, 'The tree has an open node: answer each question first.');
+  }
+  if (!session.draft) {
+    throw new PlanError(409, 'The session has no ticket draft.');
+  }
+  return session;
+}
+
+/**
+ * Save what the publish of session `id` made.
+ * @param {{ home?: string, id: string, published: object }} input
+ */
+export function savePublished({ home = homedir(), id, published }) {
+  return save(home, { ...loadSession({ home, id }), published });
+}
+
+/** The `[id, answer]` pairs of `{ id: answer }` or `[{ id, answer }]`. */
+function answerPairs(answers) {
+  const pairs = Array.isArray(answers) ? answers.map((a) => [a?.id, a?.answer]) : Object.entries(answers ?? {});
+  for (const [id, text] of pairs) {
+    if (typeof id !== 'string' || typeof text !== 'string' || !text.trim() || text.length > TEXT_MAX) {
+      throw new PlanError(400, `Give each answer as a text of at most ${TEXT_MAX} characters.`);
+    }
+  }
+  return pairs.map(([id, text]) => [id, text.trim()]);
+}
+
+/** The message that resumes Claude: the answers, and the decisions that a changed answer opened again. */
+function answerMessage(pairs, opened, decisions) {
+  const lines = ['ANSWERS:', ...pairs.map(([id, text]) => `- ${id}: ${text}`)];
+  if (opened.size > 0) {
+    lines.push('', `A changed answer opened these decisions again: ${[...opened].join(', ')}. Ask them again.`);
+  }
+  const settled = decisions.filter((d) => d.status === 'settled').map((d) => `- ${d.id}: ${d.answer}`);
+  lines.push('', 'ALL SETTLED DECISIONS:', ...settled, '');
+  return lines.join('\n');
+}
+
+/**
+ * Give answers to session `id`. A changed answer opens the decisions after it again. When no question waits or
+ * an answer changed, the answers go back to Claude and the session resolves after its next turn.
+ * @param {{ home?: string, id: string, answers: Record<string, string> | { id: string, answer: string }[],
+ *   spawn?: Function }} input
+ */
+export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn }) {
+  const session = mustChange(home, id);
+  const pairs = answerPairs(answers);
+  let { decisions } = session;
+  const opened = new Set();
+  for (const [key, text] of pairs) {
+    const d = decisions.find((x) => x.id === key);
+    if (!d) {
+      throw new PlanError(400, `No decision ${key}.`);
+    }
+    if (d.answer !== null && d.answer !== text) {
+      for (const next of after(decisions, [key])) {
+        opened.add(next);
+      }
+    }
+    decisions = decisions.map((x) => (x.id === key ? { ...x, answer: text } : x));
+  }
+  decisions = withStatus(clear(decisions, opened));
+  const waiting = decisions.some((d) => d.status === 'asking');
+  if (waiting && opened.size === 0 && pairs.length > 0) {
+    return save(home, { ...session, decisions, state: 'asking' });
+  }
+  const next = save(home, { ...session, decisions, state: 'thinking', error: null });
+  const message = next.claudeSession ? answerMessage(pairs, opened, decisions) : startMessage(next);
+  return turn({ home, spawn }, next, message);
+}
+
+/**
+ * Open the settled decision `decision` of session `id` again: it and each decision after it lose their answer.
+ * @param {{ home?: string, id: string, decision: string }} input
+ */
+export function reopen({ home = homedir(), id, decision }) {
+  const session = mustChange(home, id);
+  if (!session.decisions.some((d) => d.id === decision)) {
+    throw new PlanError(400, `No decision ${decision}.`);
+  }
+  const ids = new Set([decision, ...after(session.decisions, [decision])]);
+  const decisions = withStatus(clear(session.decisions, ids));
+  return save(home, { ...session, decisions, state: 'asking', draft: null });
+}

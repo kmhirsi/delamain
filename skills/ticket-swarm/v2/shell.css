@@ -1,0 +1,726 @@
+/* The tokens of docs/swarm-hud/SPEC.md section 2, and the shell of HUD v2. */
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#6e7781, #7d8590);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --purple: light-dark(#8250df, #a371f7);
+  --green: light-dark(#1a7f37, #3fb950);
+  --amber: light-dark(#9a6700, #d29922);
+  --red: light-dark(#cf222e, #f85149);
+  --haiku: light-dark(#4f8200, #7fae28);
+  --sonnet: light-dark(#0596b0, #2aa9bd);
+  --opus: light-dark(#b5267a, #d24d96);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #8d96a0);
+  --faint: light-dark(#818b98, #6e7681);
+  --on-solid: light-dark(#fff, #0d1117);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+  font: 0.8125rem/1.4 var(--ui);
+}
+
+button,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.primary {
+  border-color: transparent;
+  background: light-dark(#1f883d, #238636);
+  color: #fff;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+kbd {
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 0.25rem;
+  font: 0.6875rem var(--mono);
+}
+
+.mono,
+pre {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.app {
+  display: grid;
+  grid-template:
+    'title title title' 2.75rem
+    'act main insp' minmax(0, 1fr)
+    'act panel panel' auto
+    'status status status' 1.5rem / 3rem minmax(0, 1fr) auto;
+  height: 100vh;
+}
+
+.titlebar {
+  display: flex;
+  grid-area: title;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.cmd {
+  flex: 0 1 30rem;
+  justify-content: space-between;
+  overflow: hidden;
+  margin: 0 auto;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.command-box {
+  width: min(36rem, 90vw);
+  margin-top: 4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+}
+
+.command-box::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+.command-box input {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.command-box [role='listbox'] {
+  max-height: 20rem;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+}
+
+.command-box [role='option'] {
+  overflow: hidden;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.command-box [role='option']:hover,
+.command-box [role='option'][aria-selected='true'] {
+  background: var(--raised);
+}
+
+.command-box [role='option'][aria-selected='true'] {
+  box-shadow: inset 2px 0 var(--blue);
+}
+
+.command-box p {
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  color: var(--muted);
+}
+
+/* Read by a screen reader, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.activity {
+  display: flex;
+  grid-area: act;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.375rem 0;
+  border-right: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+
+.activity a,
+.activity .settings {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--faint);
+}
+
+.activity svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  stroke-width: 1.25;
+}
+
+.activity a:hover,
+.activity a[aria-current] {
+  color: var(--text);
+}
+
+.activity a[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: 0;
+  width: 2px;
+  background: var(--blue);
+}
+
+.activity .badge {
+  position: absolute;
+  right: 0.375rem;
+  bottom: 0.375rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--amber);
+  color: var(--on-solid);
+  font: 700 0.625rem/1rem var(--ui);
+  text-align: center;
+}
+
+.activity .settings {
+  margin-top: auto;
+}
+
+main {
+  position: relative;
+  grid-area: main;
+  overflow: auto;
+  min-width: 0;
+  background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
+  background-size: 1rem 1rem;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+#inspector {
+  grid-area: insp;
+  overflow: auto;
+  width: 24rem;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#panel {
+  display: flex;
+  grid-area: panel;
+  flex-direction: column;
+  height: 14rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tabs [role='tab'] {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--blue);
+  color: var(--text);
+}
+
+.tabs .close {
+  margin-left: auto;
+}
+
+#panel-text {
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+}
+
+.statusbar {
+  display: flex;
+  grid-area: status;
+  align-items: stretch;
+  overflow: hidden;
+  border-top: 1px solid var(--line-soft);
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.statusbar > span,
+.statusbar > a {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.statusbar svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+.statusbar > .last {
+  display: block;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+}
+
+.statusbar > #lead {
+  background: var(--tone);
+  color: var(--on-solid);
+  font-weight: 600;
+}
+
+#lead[data-tone='red'] {
+  --tone: var(--red);
+}
+
+#lead[data-tone='amber'] {
+  --tone: var(--amber);
+}
+
+#lead[data-tone='blue'] {
+  --tone: var(--blue);
+}
+
+#lead[data-tone='grey'] {
+  --tone: var(--grey);
+}
+
+meter {
+  width: 3.5rem;
+}
+
+/* The hive bar: it holds the bottom of the Map and Feature views. */
+main:has(> .hive) {
+  display: flex;
+  flex-direction: column;
+}
+
+main:has(> .hive) > .empty,
+main:has(> .hive) > .map {
+  flex: 1 0 auto;
+  height: auto;
+}
+
+.hive {
+  display: flex;
+  position: sticky;
+  z-index: 8;
+  bottom: 0;
+  left: 0;
+  flex: none;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.hive > div {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.375rem;
+  padding: 0.4375rem 0.75rem;
+  border-right: 1px solid var(--line-soft);
+  font-size: 0.75rem;
+}
+
+.hive .who {
+  display: grid;
+  line-height: 1.25;
+}
+
+.hive .who b {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.hive .who small {
+  overflow: hidden;
+  max-width: 11rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+}
+
+.hive .free b {
+  color: var(--muted);
+}
+
+/* A free slot: a dashed ring with no motion. */
+.hive .ring {
+  width: 2rem;
+  height: 2rem;
+  margin: 0.25rem;
+  border: 1.5px dashed var(--grey);
+  border-radius: 50%;
+}
+
+.hive .caps {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.hive .step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.hive .step button {
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+}
+
+.hive .step button:disabled {
+  opacity: 0.45;
+}
+
+.hive .refused {
+  color: var(--red);
+}
+
+/* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */
+.c-haiku,
+.mp.haiku {
+  --c: var(--haiku);
+}
+
+.c-sonnet,
+.mp.sonnet {
+  --c: var(--sonnet);
+}
+
+.c-opus,
+.mp.opus {
+  --c: var(--opus);
+}
+
+.c-haiku,
+.c-sonnet,
+.c-opus {
+  color: var(--c);
+}
+
+.c-text {
+  color: var(--text);
+}
+
+.c-grey {
+  color: var(--grey);
+}
+
+.c-blue {
+  color: var(--blue);
+}
+
+.c-purple {
+  color: var(--purple);
+}
+
+.c-green {
+  color: var(--green);
+}
+
+.c-amber {
+  color: var(--amber);
+}
+
+.c-red {
+  color: var(--red);
+}
+
+.orb {
+  display: block;
+  flex: none;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.state-mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.mp {
+  --c: var(--muted);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.125rem;
+  padding: 0 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 0.3125rem;
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  color: var(--c);
+  font: 600 0.6875rem/1 var(--ui);
+}
+
+.mp .icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+/* The effort: bars of rising height, like a signal meter. */
+.eff {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 0.125rem;
+  height: 0.75rem;
+}
+
+.eff i {
+  width: 0.1875rem;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+}
+
+.eff i:nth-child(1) {
+  height: 40%;
+}
+
+.eff i:nth-child(2) {
+  height: 70%;
+}
+
+.eff i:nth-child(3) {
+  height: 100%;
+}
+
+.eff.e1 i:nth-child(-n + 1),
+.eff.e2 i:nth-child(-n + 2),
+.eff.e3 i {
+  background: var(--c);
+}
+
+.climb {
+  color: var(--amber);
+  font: 600 0.6875rem var(--mono);
+}
+
+.pips {
+  display: inline-flex;
+  gap: 0.125rem;
+  font: 700 0.75rem/1 var(--mono);
+}
+
+.pips .fail {
+  color: var(--red);
+}
+
+.pips .soft {
+  color: var(--amber);
+}
+
+.pips .pass {
+  color: var(--green);
+}
+
+.pips .running {
+  color: var(--blue);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pips .running {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The motion of a change (`choreography.mjs`): an orb in flight, a dot on an edge and the toasts. */
+.flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pass-dot {
+  fill: var(--green);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 2.5rem;
+  z-index: 30;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.toast {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+}

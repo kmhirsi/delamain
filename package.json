@@ -1,0 +1,41 @@
+{
+  "name": "delamain",
+  "version": "0.1.0",
+  "description": "Autonomous agent swarm HUD, repo health monitor, GitHub board & Claude skills toolkit.",
+  "type": "module",
+  "bin": {
+    "delamain": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "agents/",
+    "docs/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test \"skills/**/*.test.mjs\"",
+    "hud": "node bin/cli.mjs hud",
+    "health": "node bin/cli.mjs health"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.50.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "claude",
+    "swarm",
+    "hud",
+    "health-check",
+    "github-projects",
+    "agentic-coding"
+  ],
+  "license": "MIT"
+}

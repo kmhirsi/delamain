@@ -1,0 +1,70 @@
+// Reads the swarm files for the HUD. A missing or half-written file gives an empty value, never a throw.
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { REQUEST_FILE } from './options.mjs';
+import { streamEvents } from './stream.mjs';
+
+/** The text of `file`; '' when it cannot be read. */
+export function readText(file) {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** The object in a JSON file; null when it is missing, cut off or no object. */
+export function readJson(file) {
+  try {
+    const value = JSON.parse(readText(file));
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every whole JSON line of a `.jsonl` file. */
+export const readLines = (file) => streamEvents(readText(file));
+
+/** The file names in `dir`; none when it cannot be read. */
+export function listFiles(dir) {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
+  }
+}
+
+/** The keys of every run in `dir` with a state file, a log or a heartbeat. */
+export function runKeys(dir) {
+  const keys = listFiles(dir)
+    .filter((f) => !REQUEST_FILE.test(f))
+    .map((f) => /^(?<key>.+)\.(?:json|log|alive)$/u.exec(f)?.groups.key)
+    .filter(Boolean);
+  return [...new Set(keys)];
+}
+
+/** True when process `pid` exists. */
+export function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+const STALE_MS = 30e3;
+
+/** True when the heartbeat `alive` of a runner is fresh and its process exists. */
+export function runnerLive(alive, now = new Date(), pidAlive = processAlive) {
+  return Boolean(alive && now.getTime() - Date.parse(alive.t) < STALE_MS && pidAlive(alive.pid));
+}
+
+/** When `file` last changed, in ms; 0 when it is missing. */
+export function changedMs(file) {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
+}

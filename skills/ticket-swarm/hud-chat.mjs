@@ -1,0 +1,66 @@
+// The chat API of the HUD: the orchestrators (`POST /orch`), the chat setting and the transcripts.
+import { guard, readBody, reply } from './hud-control.mjs';
+import { OrchError } from './hud-procs.mjs';
+
+/** A page of another site can reach this server by a name that it points here: only the own address reads. */
+export const ownHost = (req) => req.headers.host === `127.0.0.1:${req.socket.localPort}`;
+
+async function post(req, res, run) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const [status, value] = run(await readBody(req));
+    reply(res, status, value);
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/** `GET /sessions` and `GET /transcript?chat=`: 403 while the chats are off. */
+function read(orch, { req, res, url }) {
+  if (!orch.chats() || !ownHost(req)) {
+    reply(res, 403, { error: 'Turn on "Show orchestrator chats" in Settings.' });
+    return;
+  }
+  if (url.pathname === '/sessions') {
+    reply(res, 200, { sessions: orch.sessions() });
+    return;
+  }
+  const chat = orch.chat(url.searchParams.get('chat') ?? '');
+  reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
+}
+
+/**
+ * The chat routes. The handler returns true when it took the request; `changed` runs after a change.
+ * @param {ReturnType<import('./hud-orch.mjs').orchestrators>} orch
+ * @param {() => void} changed
+ */
+export function chatRoutes(orch, changed) {
+  const posts = {
+    '/orch': (body) => {
+      const result = orch.act(body);
+      return [body.action === 'stop' ? 200 : 202, result];
+    },
+    '/settings': (body) => {
+      if (typeof body?.chats !== 'boolean') {
+        throw new OrchError(400, 'The chats setting must be true or false.');
+      }
+      orch.setChats(body.chats);
+      return [200, { chats: body.chats }];
+    },
+  };
+  return (req, res, url) => {
+    if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
+      void post(req, res, (body) => {
+        const done = posts[url.pathname](body);
+        changed();
+        return done;
+      });
+      return true;
+    }
+    if (req.method === 'GET' && (url.pathname === '/sessions' || url.pathname === '/transcript')) {
+      read(orch, { req, res, url });
+      return true;
+    }
+    return false;
+  };
+}

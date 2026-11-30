@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Ticket swarm runner. Drives coder + tester -> round merge -> reviewer -> squash for tickets on a
+// GitHub Projects board, escalating model and effort per reviewer FAIL. Prints one event line per stage.
+// Config: <repo>/docs/agents/board.json (see update-gh-board). Run with no args for help.
+import path from 'node:path';
+import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
+import { allow, ask } from './ask.mjs';
+import { COMMANDS } from './commands.mjs';
+import { lock, shellJoin } from './lock.mjs';
+import { MANUAL_COMMANDS } from './manual.mjs';
+import { opt } from './options.mjs';
+import { showPeers } from './peers.mjs';
+import { git } from './proc.mjs';
+import { STARTS } from './start.mjs';
+
+export { requestDrain, requestSlots } from './manual.mjs';
+
+const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow };
+
+const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
+  run <parent> [--base <branch>] [--from <ref>] [--slots <k>]   swarm every ready child until none is left
+  ticket <n>[,<n>...] [--base <branch>]          swarm the named tickets only
+  catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates
+  status [<key>]                                 phase, rounds and tier of each ticket in a run
+  retry <key> <n>                                [--model <m>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <m>; else exhausted: one more top-tier round)
+  split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
+  slots <key> <k>                                run k tickets at once in a live run, from its next queue scan
+  peers [--json]                                 live runs: key, base, pid, running tickets and the files they change
+  drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
+  pause <key>|--all [--now] [--until <ISO time>] [--reason <text>]
+                                                 hold the run in place (--now: cut its agents and keep their work)
+  resume <key>|--all                             remove the pause
+  restart <key>                                  start the runner of a dead run again, detached (output: <key>.out)
+  ask --key <key> --question <text> [--option <label>]... [--default <label>] [--timeout <min>] [--ticket <n>]
+                                                 ask the owner in the HUD; print the answer, or the default after the timeout (30)
+  allow <rule>                                   add a permission rule to swarm.allow
+  debug <key> <n> --prompt <text> [--role coder|tester|merger] [--model <m>] [--effort <e>]
+                                                 one agent in the ticket's worktree with your guidance; no squash, no close
+  usage                                          plan usage per window and its reset time (claude -p /usage: no model call, no cost)
+  watch <key> [--match <regex>] [--min <m>]      print new event-log lines that match (default: stops, needs, failures); exit at FINISHED or after <m> min (29)
+  gc [--dry] [--only <name>] [--json]            remove stale worktrees and ticket branches, and unused shared installs (--dry: list only;
+                                                 --only: one worktree or branch; --json: print the stale items)
+  pipeline show|check                            print the pipeline in use (docs/agents/pipeline.json, else the default),
+                                                 or name each wrong field of it
+  deps                                           in a swarm worktree: replace shared dependency links with a private install
+  lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
+run: base defaults to parent/<parent>, made from --from (default: the current branch) when missing; gc runs at the end.
+ticket: base defaults to the current branch.
+--no-install skips the install command in new worktrees. State and event log: .claude/swarm/<key>.{json,log}.`;
+
+async function lockCommand(a) {
+  const i = a.indexOf('--');
+  if (i === -1) {
+    throw new Error('lock needs -- <command>');
+  }
+  const before = a.slice(0, i);
+  await lock(opt(before, '--name', 'browser'), shellJoin(a.slice(i + 1)), {
+    timeoutMin: Number(opt(before, '--timeout', '0')),
+  });
+}
+
+async function main(argv) {
+  const [cmd, ...a] = argv;
+  if (!cmd || cmd === 'help' || cmd === '--help') {
+    console.log(HELP);
+    return;
+  }
+  if (cmd === 'lock') {
+    await lockCommand(a);
+    return;
+  }
+  const root = repoRoot();
+  const cfg = loadConfig(root);
+  const commands = { ...ALL_COMMANDS, peers: showPeers };
+  if (Object.hasOwn(commands, cmd)) {
+    await commands[cmd](cfg, a);
+    return;
+  }
+  if (a.includes('--no-install')) {
+    cfg.swarm = { ...cfg.swarm, install: '' };
+  }
+  /** @type {string} */
+  const current = git(root, 'branch', '--show-current');
+  if (!Object.hasOwn(STARTS, cmd)) {
+    throw new Error(`Unknown command "${cmd}".\n${HELP}`);
+  }
+  await STARTS[cmd]({ cfg, current }, a);
+}
+
+if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(String(error.stderr || error.message || error).trim());
+    process.exit(1);
+  }
+}

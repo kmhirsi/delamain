@@ -1,0 +1,56 @@
+---
+name: orchestrate-parent
+description: Run a whole parent feature on the project board. Starts the ticket-swarm runner on the parent and watches its events until every child is done or needs a person. Use when the user asks to implement a parent feature, or to keep the swarm going on a board.
+---
+
+# Orchestrate a parent feature
+
+The runner script does the loop, the board, the ladder and the cleanup. You keep it running and answer the events it cannot. The parent issue number is the skill's argument.
+
+Every run is also a pilot of the swarm: keep a **run log** of each problem you see (permission denials, agents writing outside their worktree, many rounds at one tier, slow agents, slow steps, missing fail-safes). Fix each bug in the script, never by hand. Skills stay generic: repo specifics go in `docs/agents/board.json`.
+
+## Steps
+
+1. **Check the parent.** `node .claude/skills/update-gh-board/board.mjs sync <parent> --dry`. Set every missing planned model (rubric in `update-gh-board`).
+2. **Start the runner** in the background from the default branch. First run `node .claude/skills/ticket-swarm/swarm.mjs peers`. If a live run changes files that this parent will change (from its tickets and its branch), tell the user about the overlap before you start. Then run `node .claude/skills/ticket-swarm/swarm.mjs run <parent>`. It makes `parent/<parent>` from the current branch if missing (`--from <ref>` to pick another) and uses it as the base. One runner per parent: when one is already running, watch it.
+3. **Watch it** with the Monitor tool running `node .claude/skills/ticket-swarm/swarm.mjs watch p<parent>`, with a 30-minute timeout. It prints the stop, need, failure and `PEER` lines and exits by itself after 29 minutes. Never use `tail -F` (on Windows it outlives the Monitor). Re-arm it each time it expires. Check progress at each expiry only (the log tail, and `git status` in a busy worktree); between expiries, wait for events.
+4. **Act on events** as the table in `ticket-swarm` says. A stopped ticket leaves the others running. On `STOP critical`: read the log and the issue comment, find the cause, fix `swarm.mjs`, commit it, and rerun the same command. It resumes from its state file.
+5. **When the runner exits**, read `swarm.mjs status p<parent>`. If tickets are still open and unblocked (a planned model was set late, a blocker was fixed), start the runner again: it resumes from its state file. Its `gc:` lines show the cleanup it did.
+
+6. **Open the PR** when every child is Done. From the default branch, run `swarm.mjs catchup <parent>`: it merges the default branch into `parent/<parent>`, a merger agent settles conflicts, and the repo gates run. On `critical`, fix the script and rerun it. Then push `parent/<parent>`, and open a PR to the default branch with the `pr` skill. Its body closes the parent issue. Then give the user the PR link and ask them to merge it. Merging stays their call.
+
+Done when every child is Done, or each remaining child is held, stopped, blocked by a stopped ticket, or waiting on the user. Stop early only on a critical failure you cannot fix in the script.
+
+## Final report
+
+1. Each ticket's squash commit, rounds and cost.
+2. From the run log and the run data: the swarm steps to cut or merge, and the model to use for each role (coder, tester, reviewer, merger).
+
+Change no code for item 2 until the user confirms it.
+
+## Branches and worktrees
+
+The runner makes and removes all of these. Do not make or delete them by hand: a hand removal can delete the shared dependency install through its link (see Dependencies in `ticket-swarm`).
+
+| Branch              | Worktree                        | Made from         | Used by                        |
+| ------------------- | ------------------------------- | ----------------- | ------------------------------ |
+| `parent/<parent>`   | none (not checked out)          | default branch    | squash target for every ticket |
+| `ticket/<n>-coder`  | `.claude/worktrees/t<n>-coder`  | `parent/<parent>` | coder agent                    |
+| `ticket/<n>-tester` | `.claude/worktrees/t<n>-tester` | `parent/<parent>` | tester agent                   |
+| `ticket/<n>`        | `.claude/worktrees/t<n>-merge`  | `parent/<parent>` | round merge, reviewer, merger  |
+
+- **Create.** When a ticket starts, the runner adds the three worktrees with `git worktree add -b`, then runs the install command in each. Each parallel ticket gets its own three, so agents never share a checkout.
+- **Round.** The coder and tester commit on their own branches. The runner merges base, coder and tester into `ticket/<n>`. From round 2, a rerun role starts from the `ticket/<n>` tip.
+- **Done.** The runner squashes `ticket/<n>` onto the base as one commit. Then it removes the three worktrees (`git worktree remove --force`), deletes the three branches (`git branch -D`) and runs `git worktree prune`.
+- **Stopped** (blocked or exhausted). The runner removes the worktrees but keeps the branches. The work stays on `ticket/<n>` for a person to read.
+- **Critical.** The runner keeps worktrees and branches for diagnosis. A rerun resumes in them.
+- **Leftovers.** At the end of each run, the runner removes the worktrees and branches of every closed ticket and keeps those of open tickets. `swarm.mjs gc` does the same by hand.
+
+## Rules
+
+- Feature code comes only from the swarm agents.
+- The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call.
+- Report a refused command as it is. Run only what the permission guard allows.
+- Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the HUD. Your permission prompts show there too.
+- Run `swarm.mjs allow <rule>` only after the owner approves the rule. See `ask` and Decisions in `ticket-swarm`.
+- Commit fixes with explicit paths and with every hook running.
