@@ -10,13 +10,18 @@
     "bin/",
     "skills/",
     "agents/",
-    "docs/",
     "README.md"
   ],
   "scripts": {
     "test": "node --test \"skills/**/*.test.mjs\"",
     "hud": "node bin/cli.mjs hud",
-    "health": "node bin/cli.mjs health"
+    "health": "node bin/cli.mjs health",
+    "check": "node skills/setup-coding-standards/check.mjs",
+    "check:format": "prettier --check .",
+    "check:lint": "oxlint --deny-warnings bin skills agents",
+    "fix": "node skills/setup-coding-standards/check.mjs --fix",
+    "fix:format": "prettier --write .",
+    "prepare": "lefthook install"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -37,5 +42,10 @@
     "github-projects",
     "agentic-coding"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "lefthook": "^2.2.4",
+    "oxlint": "^1.96.0",
+    "prettier": "^3.10.1"
+  }
 }

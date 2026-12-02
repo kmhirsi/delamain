@@ -4,16 +4,16 @@ Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integrati
 
 ## Views
 
-| Map (all features) | Health (repo readiness) |
-| --- | --- |
+| Map (all features)            | Health (repo readiness)             |
+| ----------------------------- | ----------------------------------- |
 | ![Map](docs/mocks/01-map.png) | ![Health](docs/mocks/08-health.png) |
 
-| Feature graph & inspector | Inbox (permissions, questions, stops) |
-| --- | --- |
-| ![Feature](docs/mocks/02-feature.png) | ![Inbox](docs/mocks/04-inbox.png) |
+| Feature graph & inspector             | Inbox (permissions, questions, stops) |
+| ------------------------------------- | ------------------------------------- |
+| ![Feature](docs/mocks/02-feature.png) | ![Inbox](docs/mocks/04-inbox.png)     |
 
-| Plan (grill → spec → tickets) | Insights (cost, pass rate, retro) |
-| --- | --- |
+| Plan (grill → spec → tickets)   | Insights (cost, pass rate, retro)       |
+| ------------------------------- | --------------------------------------- |
 | ![Plan](docs/mocks/05-plan.png) | ![Insights](docs/mocks/07-insights.png) |
 
 ## Setup with an AI Agent
