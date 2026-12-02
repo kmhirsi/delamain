@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { runInit } from './init.mjs';
+import { runSetup } from './setup.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const PKG = JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
@@ -28,6 +29,7 @@ Usage:
   delamain board <args...>     Read or update the GitHub Projects board
   delamain check [args...]     Run repo coding-standards gates
   delamain init [options]      Install .claude/skills and .claude/agents into a repo
+  delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 
 Health options:
   --json                       Print raw JSON output
@@ -39,7 +41,14 @@ Init options:
   --global                     Install into ~/.claude instead of ./.claude
   --link                       Use symlinks/junctions instead of copying
   --force                      Overwrite existing skills/agents
-  --root <dir>                 Target repo root (default: current directory)`);
+  --root <dir>                 Target repo root (default: current directory)
+
+Setup options:
+  --root <dir>                 Target repo root (default: current directory)
+  --link                       Use symlinks/junctions instead of copying skills/agents
+  --project <number>           Link an existing GitHub Project board number
+  --skip-board                 Skip GitHub Project board creation/linking
+  --no-search                  Skip cocoindex-code (.mcp.json & ccc index) setup`);
 }
 
 function runHealth(argv) {
@@ -103,6 +112,8 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   runHealth(rest);
 } else if (cmd === 'init') {
   runInit(rest);
+} else if (cmd === 'setup') {
+  await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
   forward(SCRIPTS[cmd], rest);
 } else {
