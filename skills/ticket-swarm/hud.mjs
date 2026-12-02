@@ -3,7 +3,7 @@
 // Usage: node hud.mjs [--port 4471] [--no-open] [--root <dir>]
 //   [--shot <out.png> [--view <name>] [--width N] [--theme light|dark]]
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,6 +16,16 @@ export { parseWorktrees } from './hud-git.mjs';
 export { startServer } from './hud-server.mjs';
 
 const DEFAULT_PORT = 4471;
+
+const HELP = `hud.mjs: local server and live page for ticket swarm runs
+  --port <n>            port to listen on (default: swarm.hudPort or ${DEFAULT_PORT})
+  --root <dir>          repository root (default: current git repo)
+  --no-open             do not open the HUD URL in a browser
+  --shot <out.png>      render a screenshot and exit
+  --view <name>         view hash to capture with --shot (e.g. plan)
+  --width <n>           viewport width for --shot (default: 1280)
+  --theme light|dark    color theme for --shot (default: light)
+  -h, --help            show this help`;
 
 /** `swarm.hudPort` of the board config of `root`; the default when there is none. */
 function configPort(root) {
@@ -49,6 +59,7 @@ async function main(argv) {
   const { values } = parseArgs({
     args: argv,
     options: {
+      help: { type: 'boolean', short: 'h' },
       port: { type: 'string' },
       root: { type: 'string' },
       'no-open': { type: 'boolean' },
@@ -58,6 +69,10 @@ async function main(argv) {
       theme: { type: 'string', default: 'light' },
     },
   });
+  if (values.help) {
+    console.log(HELP);
+    return;
+  }
   const root = path.resolve(values.root ?? repoRoot());
   // A fixture (a folder with `hud-data.json`) keeps its plan sessions in its own folder.
   const home = existsSync(path.join(root, 'hud-data.json')) ? root : homedir();
@@ -79,7 +94,18 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     await main(process.argv.slice(2));
   } catch (error) {

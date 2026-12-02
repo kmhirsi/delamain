@@ -1,5 +1,6 @@
 // The health check registry: is a repo ready for agents. Run it as a program with the repo root to print the
 // result as JSON; the HUD server does that, so no check blocks it.
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { contextChecks } from './context.mjs';
@@ -86,7 +87,18 @@ export function runChecks({ root, exec = execFile, only }) {
   return summarize(asked.map((c) => checked(c, root, exec)));
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   const health = runChecks({ root: path.resolve(process.argv[2] ?? '.') });
   process.stdout.write(JSON.stringify(health));
 }
