@@ -1,12 +1,12 @@
 // The commands that need the board config but start no run.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { findClaude } from './agents.mjs';
 import { privateDeps } from './deps.mjs';
 import { gc, staleList } from './gc.mjs';
 import { opt, REQUEST_FILE } from './options.mjs';
 import { pipelineCommand } from './pipeline.mjs';
 import { probeUsage } from './proc.mjs';
+import { getProvider } from './providers/index.mjs';
 import { usageLine } from './usage.mjs';
 import { watch, WATCH_MATCH } from './watch.mjs';
 
@@ -29,8 +29,13 @@ function status(cfg, [key]) {
 }
 
 async function usage(cfg) {
-  const claude = findClaude(cfg);
-  console.log(usageLine(await probeUsage(claude)));
+  const provider = getProvider(cfg);
+  if (!provider.capabilities?.proactiveUsage || !provider.probeArgs) {
+    console.log(`Provider "${provider.displayName}" does not support proactive usage checks.`);
+    return;
+  }
+  const bin = provider.findBin(cfg);
+  console.log(usageLine(await probeUsage(bin, provider.probeArgs)));
 }
 
 async function watchRun(cfg, a) {

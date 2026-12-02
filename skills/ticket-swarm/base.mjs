@@ -2,18 +2,19 @@
 import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../update-gh-board/board.mjs';
-import { AGENT_ALLOW, AGENT_DENY, findClaude } from './agents.mjs';
 import * as history from './history.mjs';
 import { processAlive, readJson, runnerLive } from './webui-files.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
+import { getProvider } from './providers/index.mjs';
 import { heartbeat } from './stream.mjs';
 
 /**
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
  * @typedef {{ slots: number, permissionMode: string, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
- *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, claudeBin?: string,
+ *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
+ *   geminiBin?: string, modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' } }} SwarmConfig
  */
@@ -32,10 +33,6 @@ const DEFAULTS = {
 
 /** The branch of a ticket role. The merge role holds the ticket branch itself. */
 export const branchName = (n, role) => (role === 'merge' ? `ticket/${n}` : `ticket/${n}-${role}`);
-
-/** The `--settings` of every agent: the swarm rules and the repo's `swarm.allow`. */
-const permissionSettings = (allow = []) =>
-  JSON.stringify({ permissions: { allow: [...AGENT_ALLOW, ...allow], deny: AGENT_DENY } });
 
 export class SwarmBase {
   /** True for a process that must not write the state file (`debug`). */
@@ -64,8 +61,10 @@ export class SwarmBase {
     }
     this.state.base ||= base;
     this.base = this.state.base;
-    this.claude = findClaude(cfg);
-    this.agentSettings = permissionSettings(this.sw.allow);
+    this.provider = getProvider(cfg);
+    this.bin = this.provider.findBin(cfg);
+    this.claude = this.bin;
+    this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
     this.testRe = new RegExp(this.sw.testFile, 'u');
   }
   save() {
@@ -224,7 +223,7 @@ export class SwarmBase {
   reloadAllow() {
     try {
       this.sw.allow = loadConfig(this.root).swarm?.allow;
-      this.agentSettings = permissionSettings(this.sw.allow);
+      this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
     } catch (error) {
       console.error(`swarm.allow was not read again: ${error.message}`);
     }
@@ -281,6 +280,9 @@ export class SwarmBase {
     return this.t(n).base ?? this.base;
   }
   coAuthor(model) {
+    if (this.provider.coAuthor) {
+      return this.provider.coAuthor(model, this.cfg);
+    }
     const name = this.sw.coAuthor[model] ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }

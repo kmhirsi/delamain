@@ -1,10 +1,10 @@
-// The health checks of the swarm runtime: the Claude CLI, the plan usage, the agents, the skills and the
+// The health checks of the swarm runtime: the agent CLI, the plan usage, the agents, the skills and the
 // shared install.
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { findClaude } from '../agents.mjs';
 import { depsDir, depsHash, linkedDeps } from '../deps.mjs';
+import { getProvider } from '../providers/index.mjs';
 import { PROBE_ARGS, overLimit, parseUsageText, usageLine, usageText } from '../usage.mjs';
 import { configOf, result } from './shared.mjs';
 
@@ -23,11 +23,15 @@ const SETUP = { skill: '/setup-khalil-skills' };
 const TIMEOUT_MS = 60e3;
 const UNLINK = path.join(import.meta.dirname, 'unlink-deps.mjs');
 
-function claudeBin(root) {
+function providerOf(root) {
+  return getProvider(configOf(root) ?? {});
+}
+
+function providerBin(root, provider) {
   try {
-    return findClaude(configOf(root) ?? {});
+    return provider.findBin(configOf(root) ?? {});
   } catch {
-    return 'claude';
+    return provider.id;
   }
 }
 
@@ -40,8 +44,26 @@ function loggedOut(text) {
   }
 }
 
-function agentCli(root, { exec }) {
-  const bin = claudeBin(root);
+/** Describe the active Gemini CLI auth/API-key source, or null when none is found. */
+function geminiAuthStatus() {
+  if (process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()) {
+    return 'API key configured';
+  }
+  const geminiDir = path.join(homedir(), '.gemini');
+  if (
+    existsSync(path.join(geminiDir, 'oauth_creds.json')) ||
+    existsSync(path.join(geminiDir, 'google_accounts.json'))
+  ) {
+    return 'logged in';
+  }
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS && existsSync(process.env.GOOGLE_APPLICATION_CREDENTIALS)) {
+    return 'ADC configured';
+  }
+  return null;
+}
+
+function claudeCli(root, provider, { exec }) {
+  const bin = providerBin(root, provider);
   const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
   let version;
   try {
@@ -61,8 +83,36 @@ function agentCli(root, { exec }) {
   return result('pass', `${version}, logged in`);
 }
 
+function geminiCli(root, provider, { exec }) {
+  const bin = providerBin(root, provider);
+  const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
+  let version;
+  try {
+    version = run(['--version']);
+  } catch (error) {
+    const command = 'npm install -g @google/gemini-cli';
+    return result('fail', `the CLI does not run: ${error.message}`, { command });
+  }
+  const auth = geminiAuthStatus();
+  if (!auth) {
+    return result('fail', `${version}: not authenticated (set GEMINI_API_KEY or run gemini to sign in)`, {
+      command: 'gemini',
+    });
+  }
+  return result('pass', `${version}, ${auth}`);
+}
+
+function agentCli(root, tools) {
+  const provider = providerOf(root);
+  return provider.id === 'gemini' ? geminiCli(root, provider, tools) : claudeCli(root, provider, tools);
+}
+
 function planUsage(root, { exec }) {
-  const out = String(exec(claudeBin(root), PROBE_ARGS, { timeout: TIMEOUT_MS }));
+  const provider = providerOf(root);
+  if (!provider.capabilities?.proactiveUsage) {
+    return result('skip', `proactive usage polling not supported for ${provider.id}`);
+  }
+  const out = String(exec(providerBin(root, provider), PROBE_ARGS, { timeout: TIMEOUT_MS }));
   const info = parseUsageText(usageText(out));
   if (!info) {
     return result('skip', 'no usage data');
@@ -79,7 +129,9 @@ function agentDefinitions(root) {
 }
 
 function webuiSkills(root) {
-  const homes = [root, homedir()].map((dir) => path.join(dir, '.claude', 'skills'));
+  const provider = providerOf(root);
+  const dotDir = provider.id === 'gemini' ? '.gemini' : '.claude';
+  const homes = [root, homedir()].map((dir) => path.join(dir, dotDir, 'skills'));
   const missing = SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
   return missing.length > 0
     ? result('warn', `missing skills: ${missing.join(', ')}`, SETUP)
