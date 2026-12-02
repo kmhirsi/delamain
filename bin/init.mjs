@@ -14,12 +14,94 @@ import {
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/agents.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 
 function hasCli(cmd, args = ['--version']) {
   const res = spawnSync(cmd, args, { stdio: 'ignore', shell: process.platform === 'win32' });
   return res.status === 0;
+}
+
+function runGh(cmd, args) {
+  return spawnSync(cmd, args, { encoding: 'utf8', shell: process.platform === 'win32' });
+}
+
+function isMissingError(text) {
+  return /ENOENT|not recognized|command not found/iu.test(text);
+}
+
+function hasProjectScope(text) {
+  const matches = [...text.matchAll(/Token scopes:(?<list>.*)/gu)];
+  if (matches.length === 0) {
+    return true;
+  }
+  return matches.some((m) =>
+    m.groups.list
+      .split(',')
+      .map((s) => s.trim().replace(/^['"]|['"]$/gu, ''))
+      .includes('project'),
+  );
+}
+
+export function checkGhAuth(run = runGh) {
+  let res;
+  try {
+    res = run('gh', ['auth', 'status']);
+  } catch (err) {
+    if (err?.code === 'ENOENT' || isMissingError(String(err?.message ?? err))) {
+      return { ok: false, reason: 'missing' };
+    }
+    return { ok: false, reason: 'unauthenticated', fix: 'gh auth login' };
+  }
+
+  if (typeof res === 'string') {
+    return hasProjectScope(res)
+      ? { ok: true }
+      : { ok: false, reason: 'missing-project-scope', fix: 'gh auth refresh -s project' };
+  }
+
+  if (!res) {
+    return { ok: false, reason: 'missing' };
+  }
+
+  const output = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
+  if (
+    res.error?.code === 'ENOENT' ||
+    res.status === 127 ||
+    res.status === 9009 ||
+    (res.status !== 0 && isMissingError(output))
+  ) {
+    return { ok: false, reason: 'missing' };
+  }
+  if (res.error || res.status !== 0) {
+    return { ok: false, reason: 'unauthenticated', fix: 'gh auth login' };
+  }
+  if (!hasProjectScope(output)) {
+    return { ok: false, reason: 'missing-project-scope', fix: 'gh auth refresh -s project' };
+  }
+  return { ok: true };
+}
+
+function hasClaude(findClaudeFn) {
+  try {
+    return Boolean(findClaudeFn({}));
+  } catch {
+    return false;
+  }
+}
+
+function formatGhStatus(gh) {
+  if (gh.ok) {
+    return 'ok';
+  }
+  if (gh.reason === 'unauthenticated') {
+    return `not logged in (run \`${gh.fix ?? 'gh auth login'}\`)`;
+  }
+  if (gh.reason === 'missing-project-scope') {
+    return `missing project scope (run \`${gh.fix ?? 'gh auth refresh -s project'}\`)`;
+  }
+  return gh.fix ? `missing (${gh.fix})` : 'missing (needed for GitHub Projects & PRs)';
 }
 
 function linkOrCopyDir(src, dest, { force, link }) {
@@ -36,8 +118,8 @@ function linkOrCopyDir(src, dest, { force, link }) {
       symlinkSync(src, dest, isDir ? (process.platform === 'win32' ? 'junction' : 'dir') : 'file');
       return 'linked';
     } catch (err) {
-      if (!isDir && err.code === 'EPERM' && process.platform === 'win32') {
-        cpSync(src, dest);
+      if (err.code === 'EPERM' && process.platform === 'win32') {
+        cpSync(src, dest, { recursive: isDir });
         return 'copied';
       }
       throw err;
@@ -75,7 +157,14 @@ function ensureGitignore(targetBase) {
   appendFileSync(file, `${prefix}${missing.join('\n')}\n`);
 }
 
-export function runInit(argv) {
+export function runInit(argv = [], deps = {}) {
+  const {
+    hasCli: checkCli = hasCli,
+    findClaude: resolveClaude = defaultFindClaude,
+    checkGhAuth: resolveGhAuth = checkGhAuth,
+    log = console.log,
+  } = deps;
+
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -105,22 +194,22 @@ export function runInit(argv) {
     ensureGitignore(targetBase);
   }
 
-  console.log(`Target: ${claudeDir}`);
-  console.log(
+  log(`Target: ${claudeDir}`);
+  log(
     `Skills: ${skillsResult.copied} copied, ${skillsResult.linked} linked, ${skillsResult.kept} kept (use --force to overwrite)`,
   );
-  console.log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
+  log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
 
-  console.log('\nPrerequisites:');
-  console.log(`  git:    ${hasCli('git') ? 'ok' : 'missing'}`);
-  console.log(`  gh:     ${hasCli('gh') ? 'ok' : 'missing (needed for GitHub Projects & PRs)'}`);
-  console.log(`  claude: ${hasCli('claude') ? 'ok' : 'missing (needed for swarm & plan sessions)'}`);
-  console.log(`  ccc:    ${hasCli('ccc', ['--help']) ? 'ok' : 'optional (cocoindex-code MCP search)'}`);
+  log('\nPrerequisites:');
+  log(`  git:    ${checkCli('git') ? 'ok' : 'missing'}`);
+  log(`  gh:     ${formatGhStatus(resolveGhAuth())}`);
+  log(`  claude: ${hasClaude(resolveClaude) ? 'ok' : 'missing (needed for swarm & plan sessions)'}`);
+  log(`  ccc:    ${checkCli('ccc', ['--help']) ? 'ok' : 'optional (cocoindex-code MCP search)'}`);
 
   if (!values.global) {
-    console.log('\nNext steps:');
-    console.log('  1. Run `delamain health` to check repo readiness');
-    console.log('  2. Run `delamain hud` to open the dashboard');
-    console.log('  3. Run `/setup-khalil-skills` in Claude Code (or `delamain board init <owner> <num> <owner/repo>`)');
+    log('\nNext steps:');
+    log('  1. Run `delamain health` to check repo readiness');
+    log('  2. Run `delamain hud` to open the dashboard');
+    log('  3. Run `/setup-khalil-skills` in Claude Code (or `delamain board init <owner> <num> <owner/repo>`)');
   }
 }
