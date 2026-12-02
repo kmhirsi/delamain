@@ -9,8 +9,13 @@ const DAY = 24 * 3600e3;
 const WINDOW = 30 * DAY;
 const ROLE_ORDER = ['coder', 'tester', 'reviewer', 'merger', 'optimizer', 'orchestrator'];
 const MODEL_ORDER = ['Haiku', 'Sonnet', 'Opus'];
-const ORCHESTRATOR = { file: '.claude/skills/orchestrate-parent/SKILL.md', access: 'repo root, no worktree' };
+const ORCHESTRATOR = {
+  file: '.claude/skills/orchestrate-parent/SKILL.md',
+  fallback: 'skills/orchestrate-parent/SKILL.md',
+  access: 'repo root, no worktree',
+};
 const RUBRIC = '.claude/skills/update-gh-board/SKILL.md';
+const RUBRIC_FALLBACK = 'skills/update-gh-board/SKILL.md';
 
 /** The rounds of every ticket of the `runs` (the run summaries with their ticket states), oldest first. */
 export const roundsOf = (runs) => runs.flatMap((r) => Object.values(r.tickets).flatMap((T) => roundHistory(T)));
@@ -57,10 +62,15 @@ function accessOf(role, description = '') {
 
 /** The roles: each `swarm-*.md` agent definition, then the orchestrator, with its description and file. */
 export function definitions(root) {
-  const agents = listFiles(path.join(root, '.claude', 'agents'))
-    .map((name) => ({ role: /^swarm-(?<role>.+)\.md$/u.exec(name)?.groups.role, file: `.claude/agents/${name}` }))
+  const claudeAgents = listFiles(path.join(root, '.claude', 'agents'));
+  const agentDir = claudeAgents.length > 0 ? '.claude/agents' : 'agents';
+  const agentFiles = claudeAgents.length > 0 ? claudeAgents : listFiles(path.join(root, 'agents'));
+  const agents = agentFiles
+    .map((name) => ({ role: /^swarm-(?<role>.+)\.md$/u.exec(name)?.groups.role, file: `${agentDir}/${name}` }))
     .filter((d) => d.role);
-  const all = [...agents, { role: 'orchestrator', file: ORCHESTRATOR.file }];
+  const orchText = readText(path.join(root, ORCHESTRATOR.file));
+  const orchFile = orchText ? ORCHESTRATOR.file : ORCHESTRATOR.fallback;
+  const all = [...agents, { role: 'orchestrator', file: orchFile }];
   return all.map(({ role, file }) => {
     const meta = frontmatter(readText(path.join(root, file)));
     return { role, file, description: meta.description ?? '', access: accessOf(role, meta.description) };
@@ -83,7 +93,7 @@ export function roster({ root, usage, history, now }) {
   const pins = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};
   const runs = recent(usage, (r) => r.t, now);
   const rounds = recent(history, (R) => R.startedAt, now);
-  const rubric = planWhenOf(readText(path.join(root, RUBRIC)));
+  const rubric = planWhenOf(readText(path.join(root, RUBRIC)) || readText(path.join(root, RUBRIC_FALLBACK)));
   const roles = definitions(root)
     .toSorted((a, b) => rank(a.role) - rank(b.role) || a.role.localeCompare(b.role))
     .map(({ role, file, description, access }) => {
