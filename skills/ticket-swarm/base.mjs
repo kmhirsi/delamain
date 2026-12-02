@@ -14,6 +14,7 @@ import { heartbeat } from './stream.mjs';
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
  * @typedef {{ slots: number, permissionMode: string, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
+ *   geminiBin?: string, modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' } }} SwarmConfig
  */
@@ -279,6 +280,9 @@ export class SwarmBase {
     return this.t(n).base ?? this.base;
   }
   coAuthor(model) {
+    if (this.provider.coAuthor) {
+      return this.provider.coAuthor(model, this.cfg);
+    }
     const name = this.sw.coAuthor[model] ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }

@@ -74,9 +74,9 @@ process.on('exit', () => {
  * Run a command to its end. Never rejects: the result holds the exit code and the output.
  * `onOut` gets each piece of stdout as it arrives. `cutAgents` kills a `cuttable` run.
  */
-export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cuttable = false } = {}) {
+export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env } = {}) {
   const { promise, resolve } = Promise.withResolvers();
-  const p = spawn(cmd, args, { cwd, shell, windowsHide: true });
+  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, ...(env ? { env } : {}) });
   live.add(p);
   const mark = { cut: false };
   if (cuttable) {
