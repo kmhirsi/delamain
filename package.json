@@ -21,7 +21,7 @@
     "check:lint": "oxlint --deny-warnings bin skills agents",
     "fix": "node skills/setup-coding-standards/check.mjs --fix",
     "fix:format": "prettier --write .",
-    "prepare": "lefthook install"
+    "prepare": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(fs.existsSync('.git')){try{require.resolve('lefthook/package.json')}catch{process.exit(0)}process.exit(cp.spawnSync('lefthook',['install'],{stdio:'inherit',shell:true}).status??0)}\""
   },
   "engines": {
     "node": ">=22.0.0"
