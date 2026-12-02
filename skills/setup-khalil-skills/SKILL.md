@@ -15,9 +15,35 @@ Scaffold the per-repo configuration that the engineering skills assume:
 - **Coding standards**: hand off to `setup-coding-standards` at the end
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 
-This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
+This skill supports two paths:
 
-## Process
+1. **Primary path (standard GitHub repos)**: run `delamain setup` to automate everything in one command.
+2. **Manual walkthrough (fallback)**: use the interactive process below only for non-GitHub trackers (GitLab, local markdown, Jira/Linear) or custom overrides (custom triage labels, multi-context domain docs, custom `board.json` swarm settings).
+
+## Primary Path: `delamain setup`
+
+For a standard GitHub repository, run:
+
+```bash
+npx github:kodawari-gh/delamain setup
+# or, if delamain is installed in devDependencies:
+npx delamain setup
+```
+
+`delamain setup` automatically:
+
+- Installs `.claude/skills` and `.claude/agents`
+- Creates the canonical triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) on GitHub
+- Creates or links the GitHub Projects board (pass `--project <number>` to link an existing board), automatically configures its `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) plus `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings
+- Non-destructively scaffolds `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`
+- Configures `.mcp.json` and runs `ccc index` when `ccc` is installed (skip with `--no-search`)
+- Runs the readiness health check (`delamain health`)
+
+After `delamain setup` finishes, review any remaining health warnings and offer `setup-coding-standards` if the repo has no `check` script. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
+
+## Manual Walkthrough (Non-GitHub Trackers & Custom Overrides)
+
+When the repo uses a non-GitHub tracker or needs custom overrides, explore, present what you found, confirm with the user, then write.
 
 ### 1. Explore
 
@@ -67,7 +93,7 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found monorepo signals. Then confirm which layout they want.
 
-**Section D: Project board.** Only for a GitHub tracker. Recommend one GitHub Projects board per repo. Ask which existing board to use, or create one (`gh project create --owner <owner> --title <repo>`, then `gh project link`). Then run `node .claude/skills/update-gh-board/board.mjs init <owner> <number> <owner/repo>`: it creates the `Planned model`, `Rounds` and `Cost` fields and writes `docs/agents/board.json`. When init names missing `Status` options, have the user add them in the board UI (Backlog, Ready, In progress, In review, Done) and rerun it. Then add the `swarm` block to `board.json`: the swarm log path, the install command, the test-file pattern, the commands that need the machine lock (browser runs, heavy suites), slots, and the co-author names. Done when `board.mjs show <any issue>` prints its status.
+**Section D: Project board.** Only for a GitHub tracker. Recommend one GitHub Projects board per repo. For standard setups, `delamain setup` (or `npx delamain board init <owner> <owner/repo> --create`, or `npx delamain board init <owner> <number> <owner/repo>` for an existing board) automatically creates/links the board, adds any missing `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) via GraphQL, creates the `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings. Only edit the `swarm` block in `docs/agents/board.json` if you need custom overrides (install command, test-file pattern, machine-lock commands, slots, or co-author names), and only add `Status` options manually in the board UI if the GraphQL update is blocked by token permissions. Done when `npx delamain board show <any issue>` (or `node .claude/skills/update-gh-board/board.mjs show <any issue>`) prints its status.
 
 **Section E: Code search.** Recommend the cocoindex-code MCP server. If `ccc` is missing, give the user its install command and wait. Write `.mcp.json` at the repo root (project scope, committed, so every clone gets it):
 

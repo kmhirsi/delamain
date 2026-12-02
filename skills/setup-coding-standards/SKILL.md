@@ -10,12 +10,13 @@ Agents write most of the code, so the standards can be **pedantic**: the stricte
 
 Tool choices per language and per concern: [TOOLS.md](TOOLS.md). Read the rows for the languages you find.
 
-Bundled scripts (this folder, used by the repo through `package.json` scripts):
+Bundled script (this folder, used by the repo through `package.json` scripts):
 
-- `ratchet.mjs <name> -- <command>`: a baseline for any checker that lacks one. Counts violations per file and rule in `.baseline/<name>.json`; fails on new ones and on stale counts. `RATCHET_UPDATE=1` shrinks, `RATCHET_UPDATE=init` writes. Parsers: `tsc oxlint stylelint markdownlint ruff knip cspell`; add one when a tool needs it.
-- `check.mjs [--fix] [--update-baselines]`: runs every `check:*` script in parallel (after every `fix:*` with `--fix`) and prints one line per gate.
+- `check.mjs [--fix] [--only <name,name>]`: runs every `check:*` script in parallel (after every `fix:*` sequentially with `--fix`; `--only` limits to the listed gate names) and prints one line per gate.
 
-Name each gate `check:<gate>` and each fixer `fix:<name>`, then `check`, `fix` and `baseline:update` call `check.mjs`.
+Name each gate `check:<gate>` and each fixer `fix:<name>`, then wire `check` and `fix` to `check.mjs`.
+
+Baselines are not handled by a bundled script: use each tool's native baseline mechanism from [TOOLS.md](TOOLS.md), or add a small repo-local baseline script (counting violations per file and rule in `.baseline/<name>.json`, failing on new or stale counts) for tools that lack one.
 
 ## Steps
 
@@ -53,7 +54,7 @@ For each linter, record today's violations with the baseline mechanism in TOOLS.
 - new code adds a violation, and
 - a baselined violation is gone but still recorded (the baseline must be pruned, so it only shrinks).
 
-Type checker flags: turn on every strict flag in TOOLS.md now, and baseline the errors (`ratchet.mjs tsc` for TypeScript). Any script that ran the bare checker (`typecheck`, `build`) must call the baselined gate instead, or it fails on day one.
+Type checker flags: turn on every strict flag in TOOLS.md now, and baseline the errors (using the tool's native baseline, or a repo-local baseline script when the tool lacks one, such as `tsc`). Any script that ran the bare checker (`typecheck`, `build`) must call the baselined gate instead, or it fails on day one.
 
 Inline suppressions need a reason (`-- <why>` or the tool's equivalent), enforced by a rule where the tool has one.
 

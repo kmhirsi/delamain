@@ -1,8 +1,11 @@
-// Tests for the pure JSON builder of board.mjs. Issues are hand-built in the shape getIssue returns.
+// Tests for board.mjs: pure JSON builder, init(), and detectSwarmDefaults().
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardJson } from './board.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, init } from './board.mjs';
 
 // An Issue as getIssue returns it. Only the fields boardJson reads are set.
 function issue({ n, title = `Ticket ${n}`, state = 'OPEN', item = null, openBlockers = [] } = {}) {
@@ -95,4 +98,445 @@ void test('children keep their input order and the output has exactly two keys',
 
 void test('no children gives an empty array', () => {
   assert.deepEqual(boardJson(issue({ n: 4 }), []).children, []);
+});
+
+function makeTempRoot(t) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'delamain-board-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function flag(args, name) {
+  const idx = args.indexOf(name);
+  return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
+}
+
+function slug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/gu, '_');
+}
+
+function extractGraphqlOptionNames(args) {
+  const joined = args.join('\n');
+  const block = /singleSelectOptions\s*:\s*\[([\s\S]*?)\]/u.exec(joined);
+  if (block) {
+    return [...block[1].matchAll(/name\s*:\s*"([^"]+)"/gu)].map((m) => m[1]);
+  }
+  const bracketNames = [];
+  for (const arg of args) {
+    const m = /\[name\]=(.+)$/u.exec(arg);
+    if (m) {
+      bracketNames.push(m[1]);
+    }
+  }
+  if (bracketNames.length > 0) {
+    return bracketNames;
+  }
+  for (const arg of args) {
+    const eq = arg.indexOf('=');
+    if (
+      eq > 0 &&
+      arg
+        .slice(eq + 1)
+        .trim()
+        .startsWith('[')
+    ) {
+      try {
+        const parsed = JSON.parse(arg.slice(eq + 1));
+        if (Array.isArray(parsed) && parsed.every((o) => typeof o?.name === 'string')) {
+          return parsed.map((o) => o.name);
+        }
+      } catch {
+        // Ignore non-JSON args.
+      }
+    }
+  }
+  return [];
+}
+
+function createFakeGh({
+  number = 5,
+  projectId = 'PVT_test_5',
+  fields = null,
+  createdNumber = 42,
+  createdProjectId = 'PVT_created_42',
+} = {}) {
+  const calls = [];
+  const state = {
+    number,
+    projectId,
+    title: 'Board',
+    fields: fields ?? [
+      {
+        id: 'PVTSSF_status',
+        name: 'Status',
+        options: [
+          { id: 'opt_todo', name: 'Todo', color: 'GRAY', description: '' },
+          { id: 'opt_in_progress', name: 'In Progress', color: 'YELLOW', description: '' },
+          { id: 'opt_done', name: 'Done', color: 'GREEN', description: '' },
+        ],
+      },
+    ],
+  };
+
+  const ghExec = (args) => {
+    calls.push([...args]);
+    const [cmd, sub] = args;
+
+    if (cmd === 'project' && sub === 'create') {
+      state.number = createdNumber;
+      state.projectId = createdProjectId;
+      state.title = flag(args, '--title') ?? state.title;
+      const jq = flag(args, '--jq');
+      if (jq === '.number') {
+        return String(state.number);
+      }
+      if (jq === '.id') {
+        return state.projectId;
+      }
+      return JSON.stringify({ number: state.number, id: state.projectId, title: state.title });
+    }
+
+    if (cmd === 'project' && sub === 'link') {
+      return '';
+    }
+
+    if (cmd === 'project' && sub === 'field-list') {
+      return JSON.stringify({ fields: state.fields });
+    }
+
+    if (cmd === 'project' && sub === 'field-create') {
+      const name = flag(args, '--name');
+      const dataType = flag(args, '--data-type');
+      const rawOpts = flag(args, '--single-select-options');
+      const field = {
+        id: `${dataType === 'SINGLE_SELECT' ? 'PVTSSF' : 'PVTF'}_${slug(name)}`,
+        name,
+      };
+      if (dataType === 'SINGLE_SELECT' && rawOpts) {
+        field.options = rawOpts.split(',').map((opt) => ({
+          id: `opt_${slug(opt)}`,
+          name: opt,
+          color: 'GRAY',
+          description: '',
+        }));
+      }
+      state.fields.push(field);
+      return JSON.stringify(field);
+    }
+
+    if (cmd === 'project' && sub === 'view') {
+      const jq = flag(args, '--jq');
+      if (jq === '.id') {
+        return state.projectId;
+      }
+      return JSON.stringify({ id: state.projectId, number: state.number, title: state.title });
+    }
+
+    if (cmd === 'api' && sub === 'graphql') {
+      const statusField = state.fields.find((f) => f.name.toLowerCase() === 'status');
+      const joined = args.join('\n');
+      if (joined.includes('updateProjectV2Field')) {
+        const names = extractGraphqlOptionNames(args);
+        const existingByLower = new Map((statusField?.options ?? []).map((o) => [o.name.toLowerCase(), o]));
+        const nextOptions = names.map((nm) => {
+          const prev = existingByLower.get(nm.toLowerCase());
+          return prev
+            ? { id: prev.id, name: nm, color: prev.color, description: prev.description }
+            : { id: `opt_${slug(nm)}`, name: nm, color: 'GRAY', description: '' };
+        });
+        if (statusField) {
+          statusField.options = nextOptions;
+        }
+        return JSON.stringify({
+          data: {
+            updateProjectV2Field: {
+              projectV2Field: statusField,
+            },
+          },
+        });
+      }
+      return JSON.stringify({
+        data: {
+          node: statusField,
+        },
+      });
+    }
+
+    throw new Error(`Unexpected gh command: ${args.join(' ')}`);
+  };
+
+  return { ghExec, calls, state };
+}
+
+function fullCanonicalFields() {
+  return [
+    {
+      id: 'PVTSSF_status',
+      name: 'Status',
+      options: STATUSES.map((nm) => ({ id: `opt_${slug(nm)}`, name: nm, color: 'GRAY', description: '' })),
+    },
+    {
+      id: 'PVTSSF_planned',
+      name: 'Planned model',
+      options: PLANNED.map((nm) => ({ id: `opt_${slug(nm)}`, name: nm, color: 'GRAY', description: '' })),
+    },
+    { id: 'PVTF_rounds', name: 'Rounds' },
+    { id: 'PVTF_cost', name: 'Cost' },
+  ];
+}
+
+void test('init calls updateProjectV2Field via gh api graphql when Status is missing canonical options', (t) => {
+  const root = makeTempRoot(t);
+  const { ghExec, calls } = createFakeGh();
+
+  const outPath = init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec });
+
+  const mutationCalls = calls.filter(
+    (a) => a[0] === 'api' && a[1] === 'graphql' && a.join('\n').includes('updateProjectV2Field'),
+  );
+  assert.equal(mutationCalls.length, 1);
+
+  const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
+  assert.equal(outPath, path.join(root, 'docs', 'agents', 'board.json'));
+  assert.equal(cfg.owner, 'acme');
+  assert.equal(cfg.number, 5);
+  assert.equal(cfg.repo, 'acme/app');
+  assert.equal(cfg.projectId, 'PVT_test_5');
+  for (const status of STATUSES) {
+    assert.equal(typeof cfg.fields.status.options[status], 'string');
+    assert.ok(cfg.fields.status.options[status].length > 0, `expected option id for ${status}`);
+  }
+  for (const model of PLANNED) {
+    assert.equal(typeof cfg.fields.planned.options[model], 'string');
+    assert.ok(cfg.fields.planned.options[model].length > 0, `expected option id for ${model}`);
+  }
+  assert.ok(cfg.fields.rounds.id);
+  assert.ok(cfg.fields.cost.id);
+});
+
+void test('init skips updateProjectV2Field when Status already has all canonical options', (t) => {
+  const root = makeTempRoot(t);
+  const { ghExec, calls } = createFakeGh({ fields: fullCanonicalFields() });
+
+  init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec });
+
+  const mutationCalls = calls.filter(
+    (a) => a[0] === 'api' && a[1] === 'graphql' && a.join('\n').includes('updateProjectV2Field'),
+  );
+  assert.equal(mutationCalls.length, 0);
+});
+
+void test('init preserves existing custom Status options when adding missing canonical options', (t) => {
+  const root = makeTempRoot(t);
+  const { ghExec, calls, state } = createFakeGh({
+    fields: [
+      {
+        id: 'PVTSSF_status',
+        name: 'Status',
+        options: [
+          { id: 'opt_triage', name: 'Triage', color: 'PURPLE', description: 'Needs triage' },
+          { id: 'opt_in_progress', name: 'In progress', color: 'YELLOW', description: '' },
+          { id: 'opt_qa', name: 'QA', color: 'ORANGE', description: 'Manual QA' },
+          { id: 'opt_done', name: 'Done', color: 'GREEN', description: '' },
+        ],
+      },
+    ],
+  });
+
+  const outPath = init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec });
+
+  const mutationCalls = calls.filter(
+    (a) => a[0] === 'api' && a[1] === 'graphql' && a.join('\n').includes('updateProjectV2Field'),
+  );
+  assert.equal(mutationCalls.length, 1);
+
+  const statusField = state.fields.find((f) => f.name === 'Status');
+  const optionNames = statusField.options.map((o) => o.name);
+  assert.ok(optionNames.includes('Triage'), 'expected custom option "Triage" to be preserved');
+  assert.ok(optionNames.includes('QA'), 'expected custom option "QA" to be preserved');
+  for (const status of STATUSES) {
+    assert.ok(
+      optionNames.some((nm) => nm.toLowerCase() === status.toLowerCase()),
+      `expected canonical option "${status}" to exist`,
+    );
+  }
+
+  const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
+  for (const status of STATUSES) {
+    assert.ok(cfg.fields.status.options[status], `expected option id for ${status} in board.json`);
+  }
+});
+
+void test('init with create: true creates a project, links it to the repo, configures fields, and writes board.json', (t) => {
+  const root = makeTempRoot(t);
+  const { ghExec, calls } = createFakeGh({ createdNumber: 42, createdProjectId: 'PVT_created_42' });
+
+  const outPath = init({
+    owner: 'acme',
+    repo: 'acme/app',
+    root,
+    create: true,
+    title: 'Acme Delivery Board',
+    ghExec,
+  });
+
+  const createCall = calls.find((a) => a[0] === 'project' && a[1] === 'create');
+  assert.ok(createCall, 'expected gh project create to be called');
+  assert.equal(flag(createCall, '--owner'), 'acme');
+  assert.equal(flag(createCall, '--title'), 'Acme Delivery Board');
+
+  const linkCall = calls.find((a) => a[0] === 'project' && a[1] === 'link');
+  assert.ok(linkCall, 'expected gh project link to be called');
+  assert.equal(linkCall[2], '42');
+  assert.equal(flag(linkCall, '--owner'), 'acme');
+  assert.ok(
+    flag(linkCall, '--repo') === 'acme/app' || flag(linkCall, '--repo') === 'app',
+    `expected --repo to reference acme/app, got ${flag(linkCall, '--repo')}`,
+  );
+
+  const createdFieldNames = new Set(
+    calls.filter((a) => a[0] === 'project' && a[1] === 'field-create').map((a) => flag(a, '--name')),
+  );
+  assert.ok(createdFieldNames.has('Planned model'));
+  assert.ok(createdFieldNames.has('Rounds'));
+  assert.ok(createdFieldNames.has('Cost'));
+
+  const mutationCalls = calls.filter(
+    (a) => a[0] === 'api' && a[1] === 'graphql' && a.join('\n').includes('updateProjectV2Field'),
+  );
+  assert.equal(mutationCalls.length, 1);
+
+  const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
+  assert.equal(cfg.owner, 'acme');
+  assert.equal(cfg.number, 42);
+  assert.equal(cfg.repo, 'acme/app');
+  assert.equal(cfg.projectId, 'PVT_created_42');
+  for (const status of STATUSES) {
+    assert.ok(cfg.fields.status.options[status]);
+  }
+  for (const model of PLANNED) {
+    assert.ok(cfg.fields.planned.options[model]);
+  }
+});
+
+void test('detectSwarmDefaults returns sensible default swarm config keys when package.json is present', (t) => {
+  const root = makeTempRoot(t);
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'sample-app',
+        scripts: {
+          test: 'node --test',
+          check: 'node check.mjs',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ name: 'sample-app', lockfileVersion: 3 }));
+
+  const defaults = detectSwarmDefaults(root);
+  assert.equal(typeof defaults, 'object');
+  assert.ok(defaults !== null && !Array.isArray(defaults));
+  assert.ok(Object.keys(defaults).length > 0, 'expected non-empty swarm defaults for package.json repo');
+  if (defaults.checks !== undefined) {
+    assert.ok(Array.isArray(defaults.checks) && defaults.checks.length > 0);
+    for (const c of defaults.checks) {
+      assert.equal(typeof c, 'string');
+      assert.ok(c.length > 0);
+    }
+  }
+  if (defaults.install !== undefined) {
+    assert.equal(typeof defaults.install, 'string');
+    assert.ok(defaults.install.length > 0);
+  }
+  assert.ok(
+    (Array.isArray(defaults.checks) && defaults.checks.length > 0) || typeof defaults.install === 'string',
+    'expected package.json detection to populate checks or install',
+  );
+});
+
+void test('detectSwarmDefaults handles missing package.json without throwing', (t) => {
+  const root = makeTempRoot(t);
+  const defaults = detectSwarmDefaults(root);
+  assert.equal(typeof defaults, 'object');
+  assert.ok(defaults !== null && !Array.isArray(defaults));
+});
+
+void test('init merges auto-detected swarm defaults into board.json while preserving pre-existing swarm fields', (t) => {
+  const root = makeTempRoot(t);
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'sample-app',
+        scripts: {
+          test: 'node --test',
+          check: 'node check.mjs',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ name: 'sample-app', lockfileVersion: 3 }));
+
+  const detected = detectSwarmDefaults(root);
+  const detectedKeys = Object.keys(detected);
+  assert.ok(detectedKeys.length > 0, 'expected detectSwarmDefaults to return at least one key');
+
+  const overriddenKey = detectedKeys.find((k) => k !== 'slots' && k !== 'log') ?? detectedKeys[0];
+  const sentinelValue = Array.isArray(detected[overriddenKey]) ? ['custom-gate'] : 'custom-override';
+  const boardFile = path.join(root, 'docs', 'agents', 'board.json');
+  mkdirSync(path.dirname(boardFile), { recursive: true });
+  writeFileSync(
+    boardFile,
+    JSON.stringify(
+      {
+        swarm: {
+          slots: 4,
+          log: 'docs/agents/custom-log.md',
+          [overriddenKey]: sentinelValue,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+
+  const { ghExec } = createFakeGh({ fields: fullCanonicalFields() });
+  const outPath = init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec });
+
+  const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
+  assert.equal(typeof cfg.swarm, 'object');
+  assert.ok(cfg.swarm !== null);
+  if (overriddenKey !== 'slots') {
+    assert.equal(cfg.swarm.slots, 4);
+  }
+  if (overriddenKey !== 'log') {
+    assert.equal(cfg.swarm.log, 'docs/agents/custom-log.md');
+  }
+  assert.deepEqual(cfg.swarm[overriddenKey], sentinelValue);
+  for (const key of detectedKeys) {
+    if (key !== overriddenKey && key !== 'slots' && key !== 'log') {
+      assert.deepEqual(cfg.swarm[key], detected[key], `expected detected default "${key}" to be merged`);
+    }
+  }
+});
+
+void test('init writes auto-detected swarm defaults into a fresh board.json', (t) => {
+  const root = makeTempRoot(t);
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ name: 'fresh-app', scripts: { test: 'node --test', check: 'node check.mjs' } }, null, 2),
+  );
+
+  const expectedSwarm = detectSwarmDefaults(root);
+  const { ghExec } = createFakeGh({ fields: fullCanonicalFields() });
+  const outPath = init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec });
+
+  const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
+  assert.deepEqual(cfg.swarm, expectedSwarm);
 });

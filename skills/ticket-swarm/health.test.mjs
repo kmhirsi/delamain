@@ -259,6 +259,55 @@ void test('a doc over the size budget is named in the detail', (t) => {
   assert.match(text.join(' '), /huge\.md/u);
 });
 
+const runDocSizes = (root) => {
+  const result = runChecks({ root, only: ['doc-size', 'doc-sizes'] });
+  const [check] = find(result, CONTEXT['doc sizes']);
+  return check;
+};
+
+void test('a doc over 20 KB listed in health.docSizeIgnore does not warn in doc-sizes', (t) => {
+  const root = repo(t, {
+    files: { 'docs/huge.md': BIG },
+    config: { ...CONFIG, health: { docSizeIgnore: ['docs/huge.md'] } },
+  });
+  const check = runDocSizes(root);
+  assert.equal(check.status, 'pass', check.detail);
+  assert.doesNotMatch(check.detail, /huge\.md/u);
+});
+
+void test('a doc over 20 KB not listed in health.docSizeIgnore still warns and names it', (t) => {
+  const root = repo(t, {
+    files: { 'docs/ignored.md': BIG, 'docs/unlisted.md': BIG },
+    config: { ...CONFIG, health: { docSizeIgnore: ['docs/ignored.md'] } },
+  });
+  const check = runDocSizes(root);
+  assert.equal(check.status, 'warn', check.detail);
+  assert.match(check.detail, /unlisted\.md/u);
+  assert.doesNotMatch(check.detail, /ignored\.md/u);
+});
+
+void test('doc-sizes behaves as before when board.json is missing', (t) => {
+  const clean = runDocSizes(repo(t, { config: null }));
+  assert.equal(clean.status, 'pass', clean.detail);
+
+  const oversized = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: null }));
+  assert.equal(oversized.status, 'warn', oversized.detail);
+  assert.match(oversized.detail, /huge\.md/u);
+});
+
+void test('doc-sizes behaves as before when board.json has no health.docSizeIgnore', (t) => {
+  const withoutHealth = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: CONFIG }));
+  assert.equal(withoutHealth.status, 'warn', withoutHealth.detail);
+  assert.match(withoutHealth.detail, /huge\.md/u);
+
+  const withoutIgnore = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: { ...CONFIG, health: {} } }));
+  assert.equal(withoutIgnore.status, 'warn', withoutIgnore.detail);
+  assert.match(withoutIgnore.detail, /huge\.md/u);
+
+  const clean = runDocSizes(repo(t, { config: { ...CONFIG, health: {} } }));
+  assert.equal(clean.status, 'pass', clean.detail);
+});
+
 void test('gh that is not logged in fails the login check', (t) => {
   const result = run(repo(t), { loggedOut: true });
   assert.ok(find(result, TRACKER['gh login']).some((c) => c.status === 'fail'));

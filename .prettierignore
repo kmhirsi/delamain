@@ -1,0 +1,6 @@
+node_modules/
+.claude/
+.cocoindex_code/
+skills/ticket-swarm/vendor/
+skills/ticket-swarm/fixtures/
+package-lock.json
