@@ -1,7 +1,9 @@
 // The view model of the swarm Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
 // arguments.
 import path from 'node:path';
-import { STATUSES } from '../update-gh-board/board.mjs';
+import { configPath, loadConfig, STATUSES } from '../update-gh-board/board.mjs';
+import { MODELS } from './ladder.mjs';
+import { getProvider } from './providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from './webui-files.mjs';
 import { barsModel } from './webui-hive.mjs';
@@ -169,6 +171,37 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   };
 }
 
+const MODEL_LABELS = {
+  claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
+  gemini: { haiku: 'Flash-Lite', sonnet: 'Flash', opus: 'Pro' },
+};
+
+/** Active provider metadata, model choices (respecting `swarm.modelMap`), and capabilities from `board.json`. */
+function providerModel(root) {
+  let cfg;
+  try {
+    cfg = loadConfig(root);
+  } catch {
+    cfg = readJson(configPath(root)) ?? {};
+  }
+  const provider = getProvider(cfg);
+  const labels = MODEL_LABELS[provider.id] ?? {};
+  const models = MODELS.map((tier) => ({
+    tier,
+    model: provider.mapModel(tier, cfg),
+    label: labels[tier] ?? tier,
+  }));
+  return {
+    id: provider.id,
+    displayName: provider.displayName,
+    models,
+    capabilities: {
+      proactiveUsage: Boolean(provider.capabilities?.proactiveUsage),
+      interactivePermissions: Boolean(provider.capabilities?.interactivePermissions),
+    },
+  };
+}
+
 /**
  * Everything the Web UI page shows: every run, newest change first and the old ones last, the run `key`
  * (default: the first), the live runs (`peers`) and the stale and kept items of `gc` (`stale`). `closed` holds
@@ -204,6 +237,7 @@ export function snapshot(root, now, opts = {}) {
   return {
     ...barsModel({ dir, runs: found, lists, closed, now }),
     ...featuresAndInbox({ root, runs: found, boards, stale, now, closed }),
+    provider: providerModel(root),
     warnings: [...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }), ...unread],
     roster: rosterModel(root, found, now),
     runs: found.map((r) => summary(r)),

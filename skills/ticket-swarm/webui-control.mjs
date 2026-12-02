@@ -2,8 +2,9 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { loadConfig } from '../update-gh-board/board.mjs';
+import { configPath, loadConfig } from '../update-gh-board/board.mjs';
 import { SELF } from './agents.mjs';
+import { geminiProvider } from './providers/gemini.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from './webui-files.mjs';
@@ -32,6 +33,13 @@ function program(root, argv) {
   }
   if (first === 'claude') {
     return [claudeBin(root), rest];
+  }
+  if (first === 'gemini') {
+    try {
+      return [geminiProvider.findBin(boardConfig(root)), rest];
+    } catch {
+      return ['gemini', rest];
+    }
   }
   if (first === 'gh') {
     return ['gh', rest];
@@ -93,8 +101,8 @@ function boardConfig(root) {
   try {
     return loadConfig(root);
   } catch {
-    // A root with no board config has the default limits.
-    return {};
+    // A root with no board config has the default limits; minimal configs still carry swarm settings.
+    return readJson(configPath(root)) ?? {};
   }
 }
 
