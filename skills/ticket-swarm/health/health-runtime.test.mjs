@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { runChecks } from './health/index.mjs';
-import { scheduleChecks } from './health/schedule.mjs';
+import { runChecks } from './index.mjs';
+import { scheduleChecks } from './schedule.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = '1'.repeat(40);

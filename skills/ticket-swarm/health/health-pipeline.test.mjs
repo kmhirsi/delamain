@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { CHECKS, summarize } from './health/index.mjs';
+import { CHECKS, summarize } from './index.mjs';
 
 // The check of the pipeline file is found by its id: it must contain "pipeline".
 const check = CHECKS.find((c) => c.id.includes('pipeline'));
