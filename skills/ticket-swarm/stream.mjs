@@ -108,8 +108,8 @@ export function costOf(stream, model) {
  * @param {ReturnType<typeof readStream>} stream
  * @param {{ t: string, key: string, ticket: number, role: string, model: string, effort: string, limitWaitMs: number }} ctx
  */
-export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }) {
-  const { usd, estimate } = costOf(stream, model);
+export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }, costFn = costOf) {
+  const { usd, estimate } = costFn(stream, model);
   const { usage, durationMs, rateLimit, compactions } = stream;
   return {
     t,

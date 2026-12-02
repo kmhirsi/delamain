@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmBase } from './base.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
-import { LIMIT_PROBE_ARGS, hhmm, overLimit } from './usage.mjs';
+import { hhmm, overLimit } from './usage.mjs';
 
 /** How often a held step looks again; the heartbeat looks too. */
 const HELD_MS = 5e3;
@@ -79,8 +79,12 @@ export class SwarmPause extends SwarmBase {
 
   /** The smallest model call: when it succeeds, the limit is over and the auto pause ends. */
   async probeLimit() {
+    const args = this.provider.limitProbeArgs;
+    if (!args) {
+      return;
+    }
     try {
-      const r = await sh(this.claude, LIMIT_PROBE_ARGS, { cwd: tmpdir(), timeoutMs: 120e3 });
+      const r = await sh(this.bin, args, { cwd: tmpdir(), timeoutMs: 120e3 });
       if (r.code === 0 && !JSON.parse(r.out).is_error && readPauseFile(this.dir, ALL)?.by === 'auto') {
         this.resumeWhy = 'probe ok';
         clearPause(this.dir, ALL);
@@ -157,13 +161,16 @@ export class SwarmPause extends SwarmBase {
     this.checkPause();
   }
 
-  /** Before an agent starts: read a stale plan usage again (`claude -p /usage`: no model call, no cost). */
+  /** Before an agent starts: read a stale plan usage again when the provider supports proactive usage checks. */
   async readStaleUsage() {
+    if (!this.provider.capabilities?.proactiveUsage || !this.provider.probeArgs) {
+      return;
+    }
     if (!this.pauseAt() || (this.usageAt && Date.now() - this.usageAt <= READING_MS)) {
       return;
     }
     // Parallel callers share one read.
-    this.probing ||= probeUsage(this.claude);
+    this.probing ||= probeUsage(this.bin, this.provider.probeArgs);
     try {
       this.noteLimit(await this.probing);
     } finally {
@@ -182,7 +189,7 @@ export class SwarmPause extends SwarmBase {
       this.autoPause(request);
       return true;
     }
-    if (!/hit your .*limit/iu.test(why)) {
+    if (!this.provider.isRateLimited(why)) {
       return false;
     }
     if (why !== limit.why) {

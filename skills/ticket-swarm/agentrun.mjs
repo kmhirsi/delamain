@@ -1,14 +1,13 @@
-// One agent run: the `claude -p` call with its retries, and the prompt facts every role gets.
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+// One agent run: the provider CLI call with its retries, and the prompt facts every role gets.
+import { appendFileSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { SELF, AGENT_TOOLS, agentsJson } from './agents.mjs';
+import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
 import { tierName } from './ladder.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git } from './proc.mjs';
-import { costOf, readStream, usageRecord } from './stream.mjs';
-import { parseStream } from './usage.mjs';
+import { usageRecord } from './stream.mjs';
 
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
 function keepOld(file, old, name) {
@@ -33,7 +32,7 @@ function failureText(r, s) {
 }
 
 /** Writes an agent's output to its stream file and gives each rate-limit event to `onLimit` as it arrives. */
-function streamSink(file, onLimit) {
+function streamSink(file, onLimit, parse) {
   let rest = '';
   return (d) => {
     appendFileSync(file, d);
@@ -41,7 +40,7 @@ function streamSink(file, onLimit) {
     rest = lines.pop() ?? '';
     for (const line of lines.filter((l) => l.includes('"rate_limit_event"'))) {
       try {
-        onLimit(parseStream(line).limit);
+        onLimit(parse(line).limit);
       } catch (error) {
         // A failed pause write must not end the runner from inside a stream handler.
         console.error(`usage reading not taken: ${error.message}`);
@@ -62,34 +61,17 @@ export class SwarmAgents extends SwarmTriggers {
 
   agentArgs(role, tier, { schema, ...who }) {
     const { model, effort } = this.agentTier(role, tier, who);
-    const mcp = path.join(this.root, '.mcp.json'); // the repo's MCP servers only, not the user's
-    return [
-      '-p',
-      '--agents',
-      agentsJson(this.root), // read at each call: a rule fix reaches a live run
-      '--agent',
+    return this.provider.workerArgs({
+      root: this.root,
       role,
-      '--model',
       model,
-      '--effort',
       effort,
-      '--output-format',
-      'stream-json', // carries the plan usage (rate_limit_event) for the usage pause; the last line is the result
-      '--verbose',
-      '--json-schema',
-      JSON.stringify(schema),
-      '--permission-mode',
-      this.sw.permissionMode,
-      '--permission-prompts',
-      'none',
-      '--settings',
-      this.agentSettings,
-      '--tools',
-      AGENT_TOOLS,
-      '--disable-slash-commands',
-      '--strict-mcp-config',
-      ...(existsSync(mcp) ? ['--mcp-config', mcp] : []),
-    ];
+      schema,
+      permissionMode: this.sw.permissionMode,
+      settings: this.agentSettings,
+      allow: this.sw.allow,
+      cfg: this.cfg,
+    });
   }
 
   /** The empty stream file of a new agent run: `.claude/swarm/<key>/<n>-<role>[-<part>].jsonl`. */
@@ -120,10 +102,14 @@ export class SwarmAgents extends SwarmTriggers {
       limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
       const head = git(cwd, 'rev-parse', 'HEAD');
       const file = this.newStreamFile(n, role, part);
-      const onOut = streamSink(file, (info) => this.noteLimit(info));
+      const onOut = streamSink(
+        file,
+        (info) => this.noteLimit(info),
+        (line) => this.provider.parseStream(line),
+      );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
       const began = Date.now();
-      const r = await sh(this.claude, args, { cwd, input: ask, timeoutMs, onOut, cuttable: true });
+      const r = await sh(this.bin, args, { cwd, input: ask, timeoutMs, onOut, cuttable: true });
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
       limitWaitMs = 0;
       const s = this.takeResult({ n, role, tier, as, began }, r);
@@ -193,18 +179,19 @@ export class SwarmAgents extends SwarmTriggers {
       ...this.agentTier(role, tier, { n: ticket, as }),
       limitWaitMs,
     };
-    const s = readStream(out);
-    appendFileSync(path.join(this.dir, 'usage.jsonl'), `${JSON.stringify(usageRecord(s, ctx))}\n`);
+    const s = this.provider.readStream(out);
+    const record = usageRecord(s, ctx, (stream, model) => this.provider.costOf(stream, model));
+    appendFileSync(path.join(this.dir, 'usage.jsonl'), `${JSON.stringify(record)}\n`);
     this.emit(`#${ticket} ${ctx.role} compactions: ${s.compactions}`);
   }
 
   /** What an agent stream says. Notes its usage reading, adds its cost to the ticket and records the attempt. */
   takeResult({ n, role, tier, as, began }, r) {
     const ms = Date.now() - began;
-    const s = readStream(r.out);
-    this.noteUsage(parseStream(r.out).limit); // the usage pause needs every window, not the short form
+    const s = this.provider.readStream(r.out);
+    this.noteUsage(this.provider.parseStream(r.out).limit); // the usage pause needs every window, not the short form
     const ran = this.agentTier(role, tier, { n, as });
-    const { usd, estimate } = costOf(s, ran.model);
+    const { usd, estimate } = this.provider.costOf(s, ran.model);
     if (usd) {
       this.addCost(n, usd);
     }
