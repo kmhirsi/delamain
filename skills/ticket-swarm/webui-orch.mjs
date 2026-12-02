@@ -7,10 +7,10 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from './ask-mcp.mjs';
-import { MODELS } from './ladder.mjs';
 import { AGENT_DENY, SELF } from './providers/claude.mjs';
 import { buildGeminiPolicyToml } from './providers/gemini.mjs';
 import { getProvider } from './providers/index.mjs';
+import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { processAlive, readJson } from './webui-files.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
@@ -124,13 +124,15 @@ function textArg(value) {
 }
 
 /** The `{ action, parent, model?, text? }` requests of the page. */
-function actions(procs) {
+function actions(procs, readCfg) {
   const ACTIONS = {
     start: (parent, { model = 'opus' }) => {
-      if (!MODELS.includes(model)) {
-        throw new OrchError(400, `The model must be one of ${MODELS.join(', ')}.`);
+      const cfg = readCfg();
+      const resolved = resolveModelChoice(model, cfg);
+      if (!resolved) {
+        throw new OrchError(400, `The model must be one of ${allowedModels(cfg).join(', ')}.`);
       }
-      return { record: procs.start(parent, model) };
+      return { record: procs.start(parent, resolved) };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
@@ -169,7 +171,7 @@ export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill 
     startedAt: r.startedAt,
   });
   return {
-    act: actions(procs),
+    act: actions(procs, readCfg),
     drain: procs.drain,
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
     chats: () => readJson(settings)?.chats === true,

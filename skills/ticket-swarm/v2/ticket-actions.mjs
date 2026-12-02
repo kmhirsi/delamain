@@ -3,6 +3,15 @@ import { EFFORTS, MODELS, STOPPED } from '../ladder.mjs';
 import { h } from './dom.mjs';
 
 const ROLES = ['coder', 'tester', 'merger'];
+const DEFAULT_MODELS = MODELS.map((tier) => ({
+  tier,
+  model: tier,
+  label: tier.charAt(0).toUpperCase() + tier.slice(1),
+}));
+
+/** Model choices `{ tier, model, label }` from `model.provider.models`, defaulting to Claude tiers. */
+export const providerModels = (model) =>
+  Array.isArray(model?.provider?.models) && model.provider.models.length > 0 ? model.provider.models : DEFAULT_MODELS;
 
 function button(text, { disabled = false, title = null, click } = {}) {
   const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);
@@ -13,7 +22,7 @@ function button(text, { disabled = false, title = null, click } = {}) {
 }
 
 /** Retry, and in its menu the retry on a model. */
-function retryControl(ticket, act) {
+function retryControl(ticket, act, models) {
   if (!STOPPED.has(ticket.phase)) {
     return button('Retry', { disabled: true, title: 'Only a stopped ticket can retry' });
   }
@@ -27,7 +36,7 @@ function retryControl(ticket, act) {
     };
     return button(text, { click });
   };
-  const onModel = MODELS.map((model) => item(`Retry on ${model}`, { n, model }));
+  const onModel = models.map(({ tier, label }) => item(`Retry on ${label}`, { n, model: tier }));
   menu.append(h('div', {}, item('Retry now', { n }), ...onModel));
   return menu;
 }
@@ -56,15 +65,20 @@ export function ask(title, body, { label = null, submit, disabled = false }) {
 
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
-/** A list of values; with `first`, an empty value of that name comes first. */
+/** A list of values (strings or `{ value, label }`); with `first`, an empty value of that name comes first. */
 function choose(values, first = null) {
-  const options = values.map((v) => h('option', { value: v }, v));
+  const options = values.map((v) =>
+    typeof v === 'string' ? h('option', { value: v }, v) : h('option', { value: v.value }, v.label),
+  );
   return h('select', {}, first ? h('option', { value: '' }, first) : null, ...options);
 }
 
-function debugDialog(n, act) {
+function debugDialog(n, act, models) {
   const role = choose(ROLES);
-  const model = choose(MODELS, 'ladder');
+  const model = choose(
+    models.map(({ tier, label }) => ({ value: tier, label })),
+    'ladder',
+  );
   const effort = choose(EFFORTS, 'ladder');
   const prompt = h('textarea', { required: true, maxlength: 8000, rows: 5, placeholder: 'What must the agent do?' });
   const fields = h('div', { class: 'fields' }, field('Role', role), field('Model', model), field('Effort', effort));
@@ -82,11 +96,11 @@ function debugDialog(n, act) {
   ask(`Debug #${n}`, [fields, field('Prompt', prompt)], { label: 'Next', submit });
 }
 
-function debugControl(ticket, run, act) {
+function debugControl(ticket, run, act, models) {
   const busy = run?.live && ['running', 'resume'].includes(ticket.phase);
   const ended = ['done', 'closed'].includes(ticket.phase);
   const disabled = !ticket.run || busy || ended;
-  return button('Debug…', { disabled, click: () => debugDialog(ticket.n, act) });
+  return button('Debug…', { disabled, click: () => debugDialog(ticket.n, act, models) });
 }
 
 /** Hold answers the open decision of the ticket that offers it: it leaves the inbox and runs nothing. */
@@ -101,12 +115,13 @@ function holdControl(ticket, decisions, act) {
 /** The action buttons of `ticket`; `post` sends a request of the shell. */
 export function ticketActions(ticket, { model, post }) {
   const run = model.runs?.find((r) => r.key === ticket.run);
+  const models = providerModels(model);
   const act = (action, args) => post('/action', { key: ticket.run, action, args });
   return h(
     'div',
     { class: 'insp-actions' },
-    retryControl(ticket, act),
-    debugControl(ticket, run, act),
+    retryControl(ticket, act, models),
+    debugControl(ticket, run, act, models),
     button('Ask for a split', { disabled: true, title: 'No command starts the optimizer by hand yet' }),
     holdControl(ticket, model.decisions, act),
   );
