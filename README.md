@@ -1,13 +1,13 @@
 # Delamain
 
-Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Works on any GitHub repository via `npx`.
+Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Add as a `.delamain/` git submodule (recommended) or run directly via `npx`.
 
 ## Setup with an AI Agent
 
 Copy this prompt into Claude Code (or your coding agent) inside any repository:
 
 ```text
-Set up Delamain (github:kodawari-gh/delamain) in this repository as our agentic workflow, health monitor, and swarm HUD:
+Set up Delamain (https://github.com/kodawari-gh/delamain.git) in this repository as a git submodule at `.delamain`:
 
 1. Check prerequisites on this machine (this repo does not need to be a Node.js project):
    - Node.js >= 22 (`node --version`)
@@ -17,11 +17,13 @@ Set up Delamain (github:kodawari-gh/delamain) in this repository as our agentic 
    - Optional: `ccc` (`cocoindex-code` MCP search)
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
-2. Run `npx github:kodawari-gh/delamain init` in the repo root (use `--force` to update existing skills/agents).
-3. Run `npx github:kodawari-gh/delamain health` and review every FAIL or WARN.
-4. Follow `.claude/skills/setup-khalil-skills/SKILL.md` to scaffold `docs/agents/*`, `docs/agents/board.json` (via `npx github:kodawari-gh/delamain board init <owner> <project-number> <owner/repo>`), `.mcp.json` (if using `ccc`), and the `## Agent skills` section in `CLAUDE.md` (or `AGENTS.md`).
-5. If `package.json` exists, offer to add `"health": "npx github:kodawari-gh/delamain health"` and `"hud": "npx github:kodawari-gh/delamain hud"` to `scripts`.
-6. Re-run `npx github:kodawari-gh/delamain health` until blocking checks pass, then launch `npx github:kodawari-gh/delamain hud` to verify.
+2. Add the submodule and link `.claude/skills` and `.claude/agents`:
+   - `git submodule add https://github.com/kodawari-gh/delamain.git .delamain`
+   - `node .delamain/bin/cli.mjs init --link --force`
+3. Run `node .delamain/bin/cli.mjs health` and review every FAIL or WARN.
+4. Follow `.claude/skills/setup-khalil-skills/SKILL.md` to scaffold `docs/agents/*`, `docs/agents/board.json` (via `node .delamain/bin/cli.mjs board init <owner> <project-number> <owner/repo>`), `.mcp.json` (if using `ccc`), and the `## Agent skills` section in `CLAUDE.md` (or `AGENTS.md`).
+5. If `package.json` exists, offer to add `"health": "node .delamain/bin/cli.mjs health"` and `"hud": "node .delamain/bin/cli.mjs hud"` to `scripts`.
+6. Re-run `node .delamain/bin/cli.mjs health` until blocking checks pass, then launch `node .delamain/bin/cli.mjs hud` to verify.
 ```
 
 ## Requirements
@@ -32,13 +34,23 @@ Set up Delamain (github:kodawari-gh/delamain) in this repository as our agentic 
 
 ## Commands
 
+With `.delamain/` submodule:
+
 ```bash
-npx github:kodawari-gh/delamain health [--json] [--only <id|group>] [--strict]
-npx github:kodawari-gh/delamain hud [--port 4471] [--no-open]
-npx github:kodawari-gh/delamain init [--global] [--link] [--force]
-npx github:kodawari-gh/delamain swarm <args...>
-npx github:kodawari-gh/delamain board <args...>
-npx github:kodawari-gh/delamain check [args...]
+git submodule update --remote .delamain         # update Delamain
+node .delamain/bin/cli.mjs health [--json] [--only <id|group>] [--strict]
+node .delamain/bin/cli.mjs hud [--port 4471] [--no-open]
+node .delamain/bin/cli.mjs init --link [--force]
+node .delamain/bin/cli.mjs swarm <args...>
+node .delamain/bin/cli.mjs board <args...>
+node .delamain/bin/cli.mjs check [args...]
+```
+
+Or one-off via `npx` (no submodule):
+
+```bash
+npx github:kodawari-gh/delamain health
+npx github:kodawari-gh/delamain hud
 ```
 
 ## Docs
