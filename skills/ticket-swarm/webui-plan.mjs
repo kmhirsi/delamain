@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { readJson } from './webui-files.mjs';
 import { after, clear, ID, merge, readStream, runTurn, withStatus } from './webui-plan-turn.mjs';
-import { PLAN_TOOL } from './plan-mcp.mjs';
+import { PLAN_TOOL } from './mcp/plan-mcp.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 
 const TEXT_MAX = 8000;

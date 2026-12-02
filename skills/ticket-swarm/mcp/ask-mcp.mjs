@@ -4,9 +4,9 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { repoRoot } from '../update-gh-board/board.mjs';
-import { createRequest, waitForAnswer } from './ask.mjs';
-import { DEFAULT_TIMEOUT_MIN } from './decisions.mjs';
+import { repoRoot } from '../../update-gh-board/board.mjs';
+import { createRequest, waitForAnswer } from '../ask.mjs';
+import { DEFAULT_TIMEOUT_MIN } from '../decisions.mjs';
 
 export const SERVER = 'swarm-ask';
 export const TOOL = 'approve';

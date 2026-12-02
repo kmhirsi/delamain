@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { handlePrompt } from './ask-mcp.mjs';
-import { openDecisions, writeAnswer } from './decisions.mjs';
+import { openDecisions, writeAnswer } from '../decisions.mjs';
 
 const SERVER = path.join(import.meta.dirname, 'ask-mcp.mjs');
 const REQUEST = { tool_name: 'Bash', input: { command: 'npm run seed' }, tool_use_id: 'use-1' };
