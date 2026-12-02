@@ -6,7 +6,7 @@ Enforced gates for `kodawari-gh/delamain`.
 
 - `npm run check`: Run all read-only gates (`check:format`, `check:lint`) in parallel via `skills/setup-coding-standards/check.mjs`.
 - `npm run fix`: Auto-format with Prettier (`fix:format`), then run `npm run check`.
-- `npm test`: Run the `node --test` suite across `skills/**/*.test.mjs`.
+- `npm test`: Run the `node --test` suite across `bin/**/*.test.mjs` and `skills/**/*.test.mjs`.
 
 ## Tools & Configs
 
