@@ -1,0 +1,36 @@
+{
+  "id": "plan-layout",
+  "root": "C:/work/repo",
+  "idea": "Layout per room",
+  "issue": null,
+  "createdAt": "2026-11-28T09:00:00.000Z",
+  "updatedAt": "2026-11-28T10:00:00.000Z",
+  "claudeSession": null,
+  "costUsd": 0,
+  "error": null,
+  "state": "done",
+  "decisions": [],
+  "outline": [],
+  "draft": {
+    "title": "Layout per room",
+    "body": "Keep one layout for each room.",
+    "tickets": [
+      {
+        "id": "a",
+        "title": "Store the layout",
+        "why": "The other tickets read it.",
+        "body": "## What to build\n\nKeep the layout of each room.\n\n## Test seam\n\n## Acceptance criteria\n\n- [ ] The layout saves per room.\n",
+        "model": "Sonnet",
+        "blockedBy": []
+      },
+      {
+        "id": "b",
+        "title": "Show the layout",
+        "why": "The room view draws it.",
+        "body": "## What to build\n\nDraw the layout of the room.\n\n## Test seam\n\n`drawLayout(room)` in `layout.mjs`.\n\n## Acceptance criteria\n\n- [ ] The layout draws.\n- [ ] The empty room draws.\n- [ ] A wall draws.\n- [ ] A door draws.\n- [ ] A window draws.\n- [ ] The labels draw.\n- [ ] The grid draws.\n",
+        "model": "Haiku",
+        "blockedBy": ["a"]
+      }
+    ]
+  }
+}

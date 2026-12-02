@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","session_id":"t1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"node .claude/skills/ticket-swarm/swarm.mjs lock -- npm run shot"}}]}}

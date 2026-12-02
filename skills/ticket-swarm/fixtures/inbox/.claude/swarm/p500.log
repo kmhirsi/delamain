@@ -1,0 +1,5 @@
+09:00 START parent #500 base parent/500 slots 2
+09:01 #501 NEED planned model (board.mjs planned 501 <Haiku|Sonnet|Opus>)
+09:12 #502 NEED permission: coder needs permission: Bash(npm run generate:*) to write the schema files (add a rule to swarm.allow in board.json, then rerun)
+09:40 #503 STOP exhausted: 5 review failures, the top tier failed
+10:05 #504 STOP blocked: the ticket names no save version; decide whether old saves load

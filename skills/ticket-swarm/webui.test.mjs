@@ -13,7 +13,7 @@ import { parseWorktrees } from './webui.mjs';
 
 const WEBUI = fileURLToPath(new URL('webui.mjs', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('fixtures/webui', import.meta.url));
-const REPO = fileURLToPath(new URL('../../..', import.meta.url));
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
 
 const MAIN = 'C:/work/repo';
 const CODER = 'C:/work/repo/.claude/worktrees/t201-coder';
@@ -183,7 +183,7 @@ function setCost(root, cost) {
 }
 
 void test('the first event of the fixture holds the full model', { timeout: 30e3 }, async (t) => {
-  const { url } = await serve(t, '.claude/skills/ticket-swarm/fixtures/webui');
+  const { url } = await serve(t, 'skills/ticket-swarm/fixtures/webui');
   const models = await events(t, `${url}/events`);
   const { model } = await within(5000, () => models[0], 'first event');
   assert.deepEqual(model.runs.map((r) => r.key).toSorted(), ['p100', 'p200']);

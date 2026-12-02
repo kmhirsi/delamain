@@ -1,0 +1,10 @@
+{
+  "key": "p500",
+  "base": "parent/500",
+  "tickets": {
+    "501": { "phase": "new", "failures": 0, "rounds": 0, "rows": [], "findings": [] },
+    "502": { "phase": "permission", "failures": 0, "rounds": 1, "rows": [], "findings": [] },
+    "503": { "phase": "exhausted", "failures": 5, "rounds": 5, "rows": [], "findings": [] },
+    "504": { "phase": "blocked", "failures": 0, "rounds": 1, "rows": [], "findings": [] }
+  }
+}

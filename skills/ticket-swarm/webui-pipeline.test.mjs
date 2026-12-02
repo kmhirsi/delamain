@@ -6,6 +6,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -288,31 +289,46 @@ async function inspect(t, copy) {
   return { inspector, errors };
 }
 
-void test('the inspector draws 3 workers apart and the check stages in file order', { timeout: 60e3 }, async (t) => {
-  const roles = ['coder', 'tester', 'docs'];
-  const { inspector, errors } = await inspect(t, pipeline(roles, CHECKS));
-  const flow = inspector.getByRole('group', { name: /round flow/iu });
-  const boxes = {};
-  for (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
-    const node = flow.getByLabel(new RegExp(`^${id}: `, 'u'));
-    assert.equal(await node.count(), 1, id);
-    boxes[id] = await node.boundingBox();
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
   }
-  const frame = await flow.boundingBox();
-  const all = Object.entries(boxes);
-  for (const [i, [id, a]] of all.entries()) {
-    assert.ok(a.x >= frame.x - 1 && a.x + a.width <= frame.x + frame.width + 1, `${id} stays in the flow`);
-    for (const [other, b] of all.slice(i + 1)) {
-      const apart =
-        a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
-      assert.ok(apart, `${id} and ${other} do not overlap`);
+})();
+void test(
+  'the inspector draws 3 workers apart and the check stages in file order',
+  { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' },
+  async (t) => {
+    const roles = ['coder', 'tester', 'docs'];
+    const { inspector, errors } = await inspect(t, pipeline(roles, CHECKS));
+    const flow = inspector.getByRole('group', { name: /round flow/iu });
+    const boxes = {};
+    for (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
+      const node = flow.getByLabel(new RegExp(`^${id}: `, 'u'));
+      assert.equal(await node.count(), 1, id);
+      boxes[id] = await node.boundingBox();
     }
-  }
-  const order = ['merge', ...CHECK_IDS, 'land'].map((id) => boxes[id].x);
-  assert.deepEqual(
-    order,
-    order.toSorted((a, b) => a - b),
-    'the stages stand from left to right in file order',
-  );
-  assert.deepEqual(errors, []);
-});
+    const frame = await flow.boundingBox();
+    const all = Object.entries(boxes);
+    for (const [i, [id, a]] of all.entries()) {
+      assert.ok(a.x >= frame.x - 1 && a.x + a.width <= frame.x + frame.width + 1, `${id} stays in the flow`);
+      for (const [other, b] of all.slice(i + 1)) {
+        const apart =
+          a.x + a.width <= b.x + 1 ||
+          b.x + b.width <= a.x + 1 ||
+          a.y + a.height <= b.y + 1 ||
+          b.y + b.height <= a.y + 1;
+        assert.ok(apart, `${id} and ${other} do not overlap`);
+      }
+    }
+    const order = ['merge', ...CHECK_IDS, 'land'].map((id) => boxes[id].x);
+    assert.deepEqual(
+      order,
+      order.toSorted((a, b) => a - b),
+      'the stages stand from left to right in file order',
+    );
+    assert.deepEqual(errors, []);
+  },
+);

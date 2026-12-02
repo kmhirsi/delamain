@@ -4,6 +4,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -120,7 +121,15 @@ void test('a ticket with Tests: none has no tester node and no arrow to one', ()
   assert.deepEqual(backs(t), ['R1 review>coder']);
 });
 
-const OPTIONS = { timeout: 60e3 };
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const OPTIONS = { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' };
 const exec = async () => {
   await setImmediate();
   return { code: 0, out: '' };

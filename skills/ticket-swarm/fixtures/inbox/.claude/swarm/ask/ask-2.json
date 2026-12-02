@@ -1,0 +1,10 @@
+{
+  "source": "ask",
+  "key": "p600",
+  "ticket": null,
+  "text": "The parent branch is behind. Catch up now?",
+  "options": ["Yes", "No"],
+  "interactive": true,
+  "timeoutMin": 52560000,
+  "since": "2026-11-28T09:00:00.000Z"
+}

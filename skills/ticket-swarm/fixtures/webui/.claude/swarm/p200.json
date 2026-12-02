@@ -1,0 +1,97 @@
+{
+  "key": "p200",
+  "base": "parent/200",
+  "tickets": {
+    "201": {
+      "phase": "running",
+      "failures": 1,
+      "softStreak": 0,
+      "rounds": 3,
+      "rows": [],
+      "findings": [
+        { "role": "coder", "size": "small", "file": "src/a.ts", "line": 4, "problem": "The total is off by one." },
+        { "role": "tester", "size": "small", "file": "src/a.test.ts", "problem": "No test for the empty list." }
+      ],
+      "cost": 1.5,
+      "step": "code+test",
+      "stepAt": "2026-11-20T11:40:00.000Z"
+    },
+    "202": {
+      "phase": "permission",
+      "failures": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.25,
+      "step": null,
+      "stepAt": null,
+      "reason": "coder needs permission: npm run seed"
+    },
+    "203": {
+      "phase": "blocked",
+      "failures": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "step": null,
+      "stepAt": null,
+      "reason": "coder blocker: the seam names no export"
+    },
+    "204": {
+      "phase": "exhausted",
+      "failures": 3,
+      "rounds": 3,
+      "rows": [],
+      "findings": [],
+      "step": null,
+      "stepAt": null,
+      "reason": "ladder exhausted"
+    },
+    "205": {
+      "phase": "resume",
+      "failures": 0,
+      "softStreak": 1,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "step": null,
+      "stepAt": null
+    },
+    "206": {
+      "phase": "done",
+      "failures": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "history": [
+        {
+          "round": 1,
+          "tier": { "model": "sonnet", "effort": "medium" },
+          "verdict": "pass",
+          "stage": null,
+          "startedAt": "2026-11-20T11:00:00.000Z",
+          "endedAt": "2026-11-20T11:30:00.000Z",
+          "agents": [
+            { "role": "coder", "model": "sonnet", "effort": "medium", "ms": 900000, "costUsd": 1.1 },
+            { "role": "tester", "model": "sonnet", "effort": "medium", "ms": 300000, "costUsd": 0.5 }
+          ],
+          "gates": [],
+          "findings": []
+        }
+      ],
+      "commit": "a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0",
+      "step": null,
+      "stepAt": null
+    },
+    "207": {
+      "phase": "critical",
+      "failures": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "step": null,
+      "stepAt": null,
+      "reason": "git merge failed"
+    }
+  }
+}

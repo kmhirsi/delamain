@@ -1,6 +1,7 @@
 node_modules/
-.claude/
-.cocoindex_code/
+/.claude/
+/.cocoindex_code/
 *.log
+!skills/ticket-swarm/fixtures/**/*.log
 .DS_Store
 Thumbs.db

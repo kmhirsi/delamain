@@ -4,6 +4,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -12,6 +13,15 @@ import { startServer } from './webui-server.mjs';
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'webui');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
 const BAR = ['map', 'inbox', 'plan', 'agents', 'insights', 'health'];
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const OPTIONS = { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' };
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -103,13 +113,13 @@ async function go(page, hash) {
   }, hash);
 }
 
-void test('the page loads with no error and reads the view model from /events', { timeout: 60e3 }, async (t) => {
+void test('the page loads with no error and reads the view model from /events', OPTIONS, async (t) => {
   const { errors, requests } = await open(t);
   assert.ok(requests.includes('/events'), `requests: ${requests.join(' ')}`);
   assert.deepEqual(errors, []);
 });
 
-void test('each of the 6 views has an activity bar entry that opens its route', { timeout: 60e3 }, async (t) => {
+void test('each of the 6 views has an activity bar entry that opens its route', OPTIONS, async (t) => {
   const { page } = await open(t, { hash: '#health' });
   for (const view of BAR) {
     const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
@@ -119,7 +129,7 @@ void test('each of the 6 views has an activity bar entry that opens its route', 
   }
 });
 
-void test('each hash route shows its view, and an unknown hash shows the map', { timeout: 60e3 }, async (t) => {
+void test('each hash route shows its view, and an unknown hash shows the map', OPTIONS, async (t) => {
   const { page, errors } = await open(t);
   for (const view of VIEWS) {
     await go(page, view);
@@ -132,13 +142,13 @@ void test('each hash route shows its view, and an unknown hash shows the map', {
   assert.deepEqual(errors, []);
 });
 
-void test('a direct link to a route shows that view', { timeout: 60e3 }, async (t) => {
+void test('a direct link to a route shows that view', OPTIONS, async (t) => {
   const map = await open(t, { hash: '#map' });
   const insights = await open(t, { hash: '#insights' });
   assert.ok((await says(insights.page, 'insights')) > (await says(map.page, 'insights')));
 });
 
-void test('each view module renders its name into the element', { timeout: 60e3 }, async (t) => {
+void test('each view module renders its name into the element', OPTIONS, async (t) => {
   const { page } = await open(t);
   for (const view of VIEWS) {
     const text = await page.evaluate(async (name) => {
@@ -182,7 +192,7 @@ const TOKENS = {
 const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 for (const [index, theme] of ['light', 'dark'].entries()) {
-  void test(`the ${theme} theme uses the tokens of SPEC section 2`, { timeout: 60e3 }, async (t) => {
+  void test(`the ${theme} theme uses the tokens of SPEC section 2`, OPTIONS, async (t) => {
     const { page } = await open(t, { theme });
     const shown = await page.evaluate(
       (names) =>

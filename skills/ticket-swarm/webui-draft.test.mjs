@@ -14,7 +14,7 @@ import { publishDraft } from './webui-draft.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'webui');
-const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json');
+const BOARD = path.join(import.meta.dirname, '..', '..', 'docs', 'agents', 'board.json');
 const REPO = 'kodawari-gh/pipeline-city';
 const FIRST_NUMBER = 501;
 const DB = 900_000;
