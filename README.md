@@ -1,6 +1,6 @@
 # Delamain
 
-Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Add as a `.delamain/` git submodule (recommended) or run directly via `npx`.
+Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
 
 ## Views
 
@@ -16,12 +16,39 @@ Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integrati
 | ------------------------------- | --------------------------------------- |
 | ![Plan](docs/mocks/05-plan.png) | ![Insights](docs/mocks/07-insights.png) |
 
+## Install & Update
+
+Run the one-command bootstrap in any repository (no `package.json` required):
+
+```bash
+npx github:kodawari-gh/delamain setup
+```
+
+Or install as a dev dependency in a Node.js repository:
+
+```bash
+npm i -D delamain            # or: npm i -D github:kodawari-gh/delamain
+npx delamain setup
+```
+
+`delamain setup` installs `.claude/skills` and `.claude/agents`, ensures canonical triage labels, creates or links the GitHub Projects board (auto-configuring `Status` options, custom fields, and `docs/agents/board.json`), scaffolds `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`, sets up `.mcp.json` when `ccc` is available, and runs the readiness health check.
+
+**Updating:**
+
+```bash
+# With npx (any repo)
+npx github:kodawari-gh/delamain init --force
+
+# With devDependencies (Node.js repo)
+npm update delamain && npx delamain init --force
+```
+
 ## Setup with an AI Agent
 
 Copy this prompt into Claude Code (or your coding agent) inside any repository:
 
 ```text
-Set up Delamain (https://github.com/kodawari-gh/delamain.git) in this repository as a git submodule at `.delamain`:
+Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
 
 1. Check prerequisites on this machine (this repo does not need to be a Node.js project):
    - Node.js >= 22 (`node --version`)
@@ -31,13 +58,14 @@ Set up Delamain (https://github.com/kodawari-gh/delamain.git) in this repository
    - Optional: `ccc` (`cocoindex-code` MCP search)
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
-2. Add the submodule and link `.claude/skills` and `.claude/agents`:
-   - `git submodule add https://github.com/kodawari-gh/delamain.git .delamain`
-   - `node .delamain/bin/cli.mjs init --link --force`
-3. Run `node .delamain/bin/cli.mjs health` and review every FAIL or WARN.
-4. Follow `.claude/skills/setup-khalil-skills/SKILL.md` to scaffold `docs/agents/*`, `docs/agents/board.json` (via `node .delamain/bin/cli.mjs board init <owner> <project-number> <owner/repo>`), `.mcp.json` (if using `ccc`), and the `## Agent skills` section in `CLAUDE.md` (or `AGENTS.md`).
-5. If `package.json` exists, offer to add `"health": "node .delamain/bin/cli.mjs health"` and `"hud": "node .delamain/bin/cli.mjs hud"` to `scripts`.
-6. Re-run `node .delamain/bin/cli.mjs health` until blocking checks pass, then launch `node .delamain/bin/cli.mjs hud` to verify.
+2. Run the one-command bootstrap:
+   - Any repo: `npx github:kodawari-gh/delamain setup`
+   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D delamain && npx delamain setup` (or `npm i -D github:kodawari-gh/delamain && npx delamain setup`)
+   Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
+
+3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
+4. If `package.json` exists, offer to add `"health": "delamain health"` and `"hud": "delamain hud"` to `scripts`.
+5. Re-run `npx delamain health` (or `npx github:kodawari-gh/delamain health`) until blocking checks pass, then launch `npx delamain hud` (or `npx github:kodawari-gh/delamain hud`) to verify.
 ```
 
 ## Requirements
@@ -48,23 +76,16 @@ Set up Delamain (https://github.com/kodawari-gh/delamain.git) in this repository
 
 ## Commands
 
-With `.delamain/` submodule:
+With `delamain` installed in `devDependencies` (or replace `npx delamain` with `npx github:kodawari-gh/delamain` in any repo):
 
 ```bash
-git submodule update --remote .delamain         # update Delamain
-node .delamain/bin/cli.mjs health [--json] [--only <id|group>] [--strict]
-node .delamain/bin/cli.mjs hud [--port 4471] [--no-open]
-node .delamain/bin/cli.mjs init --link [--force]
-node .delamain/bin/cli.mjs swarm <args...>
-node .delamain/bin/cli.mjs board <args...>
-node .delamain/bin/cli.mjs check [args...]
-```
-
-Or one-off via `npx` (no submodule):
-
-```bash
-npx github:kodawari-gh/delamain health
-npx github:kodawari-gh/delamain hud
+npx delamain setup [--project <number>] [--skip-board] [--no-search] [--link]
+npx delamain health [--json] [--only <id|group>] [--strict]
+npx delamain hud [--port 4471] [--no-open]
+npx delamain init [--link] [--force] [--global]
+npx delamain swarm <args...>
+npx delamain board <args...>
+npx delamain check [args...]
 ```
 
 ## Docs
