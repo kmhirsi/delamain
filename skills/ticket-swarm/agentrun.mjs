@@ -1,5 +1,14 @@
 // One agent run: the provider CLI call with its retries, and the prompt facts every role gets.
-import { appendFileSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
@@ -20,6 +29,19 @@ function keepOld(file, old, name) {
     renameSync(file, path.join(old, `${name}.${Math.round(found.mtimeMs)}.jsonl`));
   } catch {
     // A stream that something holds open is overwritten.
+  }
+}
+
+/** Read a structured result JSON object written by an MCP result server, or null when absent/invalid. */
+function readResultFile(filePath) {
+  if (!filePath || !existsSync(filePath)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
   }
 }
 
@@ -90,9 +112,31 @@ export class SwarmAgents extends SwarmTriggers {
    * `part` keeps the stream files of agents apart that run the same role at the same time.
    */
   async agent({ role, n, cwd, tier, prompt, schema, part, as }) {
-    const args = this.agentArgs(role, tier, { schema, n, as });
+    const { model, effort } = this.agentTier(role, tier, { n, as });
+    const prepared = this.provider.prepareRun
+      ? this.provider.prepareRun({
+          root: this.root,
+          dir: this.dir,
+          key: this.key,
+          n,
+          role,
+          part,
+          model,
+          effort,
+          prompt,
+          schema,
+          permissionMode: this.sw.permissionMode,
+          settings: this.agentSettings,
+          allow: this.sw.allow,
+          cfg: this.cfg,
+        })
+      : null;
+    const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
+    const basePrompt = prepared?.prompt ?? prompt;
+    const env = prepared?.env;
+    const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0 };
-    let ask = prompt;
+    let ask = basePrompt;
     let extra = 3; // timeouts that made a commit and so cost no attempt
     let attempt = 1;
     let limitWaitMs = 0; // waited on a usage limit since the last run
@@ -102,6 +146,9 @@ export class SwarmAgents extends SwarmTriggers {
       limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
       const head = git(cwd, 'rev-parse', 'HEAD');
       const file = this.newStreamFile(n, role, part);
+      if (resultOutPath) {
+        rmSync(resultOutPath, { force: true });
+      }
       const onOut = streamSink(
         file,
         (info) => this.noteLimit(info),
@@ -109,23 +156,27 @@ export class SwarmAgents extends SwarmTriggers {
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
       const began = Date.now();
-      const r = await sh(this.bin, args, { cwd, input: ask, timeoutMs, onOut, cuttable: true });
+      const r = await sh(this.bin, args, { cwd, input: ask, timeoutMs, onOut, cuttable: true, env });
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
       limitWaitMs = 0;
-      const s = this.takeResult({ n, role, tier, as, began }, r);
+      const s = this.takeResult({ n, role, tier, as, began, resultOutPath }, r);
       if (r.code === 0 && s.structured && !s.isError) {
         return this.accept(n, role, s);
       }
       // A run that a hard pause killed is no failure and no attempt.
       if (r.cut) {
-        ask = prompt + this.cutNote({ n, role, cwd }, head);
+        ask = basePrompt + this.cutNote({ n, role, cwd }, head);
         continue;
       }
       const why = failureText(r, s);
+      const limitWhy =
+        s.rateLimit?.status === 'rejected' && !this.provider.isRateLimited(why)
+          ? `${why ? `${why} ` : ''}(429 rate limit)`
+          : why;
       const t0 = Date.now();
-      if (await this.limitPause(why, limit)) {
+      if (await this.limitPause(limitWhy, limit)) {
         // The failed run may have left edits: they are kept and saved like those of a cut run.
-        ask = prompt + this.cutNote({ n, role, cwd }, head);
+        ask = basePrompt + this.cutNote({ n, role, cwd }, head);
         limitWaitMs += Date.now() - t0;
         continue;
       }
@@ -134,7 +185,7 @@ export class SwarmAgents extends SwarmTriggers {
         this.yieldToOptimizer({ n, role, cwd });
       }
       const progress = r.timedOut && git(cwd, 'rev-parse', 'HEAD') !== head;
-      ask = prompt + this.retryNote(cwd, r, progress);
+      ask = basePrompt + this.retryNote(cwd, r, progress);
       if (progress && extra > 0) {
         extra--;
       } else {
@@ -180,18 +231,22 @@ export class SwarmAgents extends SwarmTriggers {
       limitWaitMs,
     };
     const s = this.provider.readStream(out);
-    const record = usageRecord(s, ctx, (stream, model) => this.provider.costOf(stream, model));
+    const record = usageRecord(s, ctx, (stream, model) => this.provider.costOf(stream, model, this.cfg));
     appendFileSync(path.join(this.dir, 'usage.jsonl'), `${JSON.stringify(record)}\n`);
     this.emit(`#${ticket} ${ctx.role} compactions: ${s.compactions}`);
   }
 
   /** What an agent stream says. Notes its usage reading, adds its cost to the ticket and records the attempt. */
-  takeResult({ n, role, tier, as, began }, r) {
+  takeResult({ n, role, tier, as, began, resultOutPath }, r) {
     const ms = Date.now() - began;
     const s = this.provider.readStream(r.out);
+    const fileStructured = readResultFile(resultOutPath);
+    if (fileStructured) {
+      s.structured = fileStructured;
+    }
     this.noteUsage(this.provider.parseStream(r.out).limit); // the usage pause needs every window, not the short form
     const ran = this.agentTier(role, tier, { n, as });
-    const { usd, estimate } = this.provider.costOf(s, ran.model);
+    const { usd, estimate } = this.provider.costOf(s, ran.model, this.cfg);
     if (usd) {
       this.addCost(n, usd);
     }
