@@ -22,7 +22,7 @@ The `ticket-swarm` runner makes all writes during a swarm. Use the CLI for ticke
 
 ## Setup (once per repo)
 
-If `docs/agents/board.json` is missing: ask the user which project (`gh project list --owner <owner>`), then run `node $B init <owner> <number> <owner/repo>`. It creates the `Planned model`, `Rounds` and `Cost` fields if missing and writes the config. The `Status` field needs the five options above; init names any that are missing. Add the `swarm` block by hand (see this repo's `board.json` for the keys: log, install, shareDeps, testFile, locked, checks, rerun (timing-sensitive checks rerun once alone on failure), allow, slots, permissionMode, agentTimeoutMin, checkTimeoutMin (a gate that runs longer is killed and fails; default 20), coAuthor). Commit the file.
+If `docs/agents/board.json` is missing: either create and link a new project in one command with `node $B init --create <owner> <owner/repo> [--title <name>]`, or pick an existing project (`gh project list --owner <owner>`) and run `node $B init <owner> <number> <owner/repo>`. Init creates the `Planned model`, `Rounds`, and `Cost` fields if missing, automatically adds any missing canonical `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) while preserving existing custom options, merges auto-detected default `swarm` settings (without overwriting existing `swarm` keys), and writes `docs/agents/board.json`. Adjust the `swarm` block as needed (keys: log, install, shareDeps, testFile, locked, checks, rerun (timing-sensitive checks rerun once alone on failure), allow, slots, permissionMode, agentTimeoutMin, checkTimeoutMin (a gate that runs longer is killed and fails; default 20), coAuthor). Commit the file.
 
 ## Planned model
 
