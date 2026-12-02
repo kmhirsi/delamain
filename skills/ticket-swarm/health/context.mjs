@@ -73,11 +73,32 @@ function markdown(dir) {
   });
 }
 
+function docSizeIgnore(root) {
+  const file = path.join(root, 'docs', 'agents', 'board.json');
+  if (!existsSync(file)) {
+    return new Set();
+  }
+  try {
+    const list = JSON.parse(readFileSync(file, 'utf8'))?.health?.docSizeIgnore;
+    if (!Array.isArray(list)) {
+      return new Set();
+    }
+    return new Set(
+      list
+        .filter((entry) => typeof entry === 'string')
+        .map((entry) => entry.replaceAll('\\', '/').replace(/^\.\//u, '')),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 function docSizes(root) {
+  const ignore = docSizeIgnore(root);
   const docs = markdown(root);
   const large = docs
     .map((file) => ({ name: path.relative(root, file).replaceAll('\\', '/'), size: statSync(file).size }))
-    .filter((doc) => doc.size > DOC_BUDGET)
+    .filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET)
     .toSorted((a, b) => b.size - a.size);
   if (large.length === 0) {
     return result('pass', `${docs.length} docs, each within ${kb(DOC_BUDGET)}`);

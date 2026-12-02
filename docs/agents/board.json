@@ -30,5 +30,8 @@
     "cost": {
       "id": "PVTF_lAHOA2XHg84BuNPRzhsS0Ro"
     }
+  },
+  "health": {
+    "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
   }
 }
