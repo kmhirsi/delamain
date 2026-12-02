@@ -2,11 +2,11 @@
 import { appendFileSync, closeSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
 import path from 'node:path';
-import { loadConfig } from '../update-gh-board/board.mjs';
+import { configPath, loadConfig } from '../update-gh-board/board.mjs';
 import { findClaude } from './agents.mjs';
+import { getProvider } from './providers/index.mjs';
 import { changedMs, listFiles, readJson } from './webui-files.mjs';
-import { readPart } from './webui-transcripts.mjs';
-import { readTranscript } from './stream.mjs';
+import { readPart, readProviderTranscript } from './webui-transcripts.mjs';
 
 /** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string }} Orch */
 
@@ -19,9 +19,25 @@ export class OrchError extends Error {
   }
 }
 
-/** The line that keeps the owner's message in the stream: `claude -p` does not write it. */
-function userLine(text, sessionId) {
-  const line = { type: 'user', message: { role: 'user', content: text }, timestamp: new Date().toISOString() };
+function safeConfig(root) {
+  try {
+    return loadConfig(root);
+  } catch {
+    return readJson(configPath(root)) ?? {};
+  }
+}
+
+function providerOf(root) {
+  return getProvider(safeConfig(root));
+}
+
+/** The line that keeps the owner's message in the stream: headless print turns do not write it. */
+function userLine(text, sessionId, provider = 'claude') {
+  const timestamp = new Date().toISOString();
+  const line =
+    provider === 'gemini'
+      ? { type: 'message', role: 'user', content: text, timestamp }
+      : { type: 'user', message: { role: 'user', content: text }, timestamp };
   return `\n${JSON.stringify(sessionId ? { ...line, session_id: sessionId } : line)}\n`;
 }
 
@@ -32,6 +48,18 @@ export function claudeBin(root) {
   } catch {
     // The start then fails with the error of the system.
     return 'claude';
+  }
+}
+
+/** The active provider CLI binary for the repo `root`. */
+export function agentBin(root) {
+  const cfg = safeConfig(root);
+  const provider = getProvider(cfg);
+  try {
+    return provider.findBin(cfg);
+  } catch {
+    // The start then fails with the error of the system.
+    return provider.id;
   }
 }
 
@@ -55,7 +83,7 @@ function withSession({ root, store }, record) {
     return record;
   }
   const head = readPart(path.resolve(root, record.stream), 64 * 1024, true);
-  const { sessionId } = readTranscript(head);
+  const { sessionId } = readProviderTranscript(head, providerOf(root).id);
   if (!sessionId) {
     return record;
   }
@@ -71,17 +99,17 @@ function turnEnv(parent) {
   return env;
 }
 
-/** Run `claude <argv>` detached, with its output in `stream`. Returns its pid. */
+/** Run the active provider CLI detached, with its output in `stream`. Returns its pid. */
 function launch({ root, spawn, ended, changed }, { parent, argv, stream }) {
   const out = openSync(stream, 'a');
   const errors = openSync(`${stream}.err`, 'a');
   try {
     const stdio = ['ignore', out, errors];
     const options = { cwd: root, detached: true, stdio, windowsHide: true, env: turnEnv(parent) };
-    const child = spawn(claudeBin(root), argv, options);
+    const child = spawn(agentBin(root), argv, options);
     child.on?.('error', (error) => appendFileSync(`${stream}.err`, `${error.message}\n`));
     if (!child.pid) {
-      throw new OrchError(500, 'Claude did not start.');
+      throw new OrchError(500, `${providerOf(root).displayName} did not start.`);
     }
     ended.delete(`${parent}:${child.pid}`);
     child.on?.('exit', () => {
@@ -109,7 +137,7 @@ function isLive({ root, ended, alive }, record) {
 /** Start a turn of the session of `record` with `text`. */
 function resume(ctx, record, text) {
   const stream = path.resolve(ctx.root, record.stream);
-  appendFileSync(stream, userLine(text, record.sessionId));
+  appendFileSync(stream, userLine(text, record.sessionId, providerOf(ctx.root).id));
   const pid = launch(ctx, { parent: record.parent, argv: ctx.argv.resume(record.sessionId, text), stream });
   ctx.store.put({ ...record, pid });
 }
@@ -121,7 +149,7 @@ function start(ctx, parent, model) {
   mkdirSync(ctx.dir, { recursive: true });
   const startedAt = new Date().toISOString();
   const stream = path.join(ctx.dir, `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}.jsonl`);
-  writeFileSync(stream, userLine(`/orchestrate-parent ${parent}`));
+  writeFileSync(stream, userLine(`/orchestrate-parent ${parent}`, null, providerOf(ctx.root).id));
   const pid = launch(ctx, { parent, argv: ctx.argv.start(parent, model), stream });
   ctx.queues.delete(parent);
   const record = { parent, pid, sessionId: null, stream, startedAt };
