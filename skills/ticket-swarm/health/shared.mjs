@@ -1,15 +1,24 @@
 // What the health check modules share.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 
 export const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
 
 /** The board config of the repo `root`; null with none, or with one that cannot be read. */
 export function configOf(root) {
-  try {
-    return existsSync(configPath(root)) ? loadConfig(root) : null;
-  } catch {
+  const file = configPath(root);
+  if (!existsSync(file)) {
     return null;
+  }
+  try {
+    return loadConfig(root);
+  } catch {
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8'));
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
   }
 }
 

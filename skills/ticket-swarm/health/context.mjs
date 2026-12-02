@@ -1,6 +1,8 @@
 // The health checks of the agent context: the files an agent reads before it works in a repo.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { getProvider } from '../providers/index.mjs';
+import { configOf, result } from './shared.mjs';
 
 const CLAUDE_BUDGET = 10 * 1024;
 const DOC_BUDGET = 20 * 1024;
@@ -20,16 +22,18 @@ function listed(names) {
   return `${names.slice(0, LISTED).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
-const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
-
 function claudeMd(root) {
-  const file = path.join(root, 'CLAUDE.md');
-  if (!existsSync(file)) {
-    return result('fail', 'CLAUDE.md is missing', { skill: '/init' });
+  const provider = getProvider(configOf(root) ?? {});
+  const candidates = provider.id === 'gemini' ? ['GEMINI.md', 'CLAUDE.md'] : ['CLAUDE.md'];
+  const name = candidates.find((candidate) => existsSync(path.join(root, candidate)));
+  if (!name) {
+    const missing = provider.id === 'gemini' ? 'GEMINI.md (or CLAUDE.md)' : 'CLAUDE.md';
+    return result('fail', `${missing} is missing`, { skill: '/init' });
   }
-  const { size } = statSync(file);
-  const detail = `${kb(size)} of ${kb(CLAUDE_BUDGET)}`;
-  return size > CLAUDE_BUDGET ? result('warn', detail, { open: 'CLAUDE.md' }) : result('pass', detail);
+  const { size } = statSync(path.join(root, name));
+  const detail =
+    provider.id === 'gemini' ? `${name}: ${kb(size)} of ${kb(CLAUDE_BUDGET)}` : `${kb(size)} of ${kb(CLAUDE_BUDGET)}`;
+  return size > CLAUDE_BUDGET ? result('warn', detail, { open: name }) : result('pass', detail);
 }
 
 function mapDoc(root) {

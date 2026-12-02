@@ -396,3 +396,60 @@ void test('the view model holds the health score and the blocking count', (t) =>
   assert.equal(view.health.blocking, health.blocking);
   assert.equal(view.health.checks.length, health.checks.length);
 });
+
+const rootGuideCheck = (root) => {
+  const result = runChecks({ root, only: 'context' });
+  const hit = result.checks.find((c) => c.id === 'claude-md' || /claude|gemini|guide/iu.test(`${c.id} ${c.title}`));
+  assert.ok(hit, `no root agent guide check in context: ${result.checks.map((c) => c.id).join(', ')}`);
+  return hit;
+};
+
+void test('gemini provider passes root agent guide check when GEMINI.md is under 10 KB without CLAUDE.md', (t) => {
+  const root = repo(t, {
+    config: { ...CONFIG, swarm: { provider: 'gemini' } },
+    files: { 'CLAUDE.md': null, 'GEMINI.md': '# Widget\n\nShort Gemini agent guide.\n' },
+  });
+  const check = rootGuideCheck(root);
+  assert.equal(check.status, 'pass', check.detail);
+});
+
+void test('gemini provider warns on root agent guide check when GEMINI.md is over 10 KB without CLAUDE.md', (t) => {
+  const root = repo(t, {
+    config: { ...CONFIG, swarm: { provider: 'gemini' } },
+    files: { 'CLAUDE.md': null, 'GEMINI.md': BIG },
+  });
+  const check = rootGuideCheck(root);
+  assert.equal(check.status, 'warn', check.detail);
+  if (check.fix?.open) {
+    assert.equal(check.fix.open, 'GEMINI.md');
+  }
+});
+
+void test('gemini provider accepts CLAUDE.md when GEMINI.md is missing and reports CLAUDE.md', (t) => {
+  const root = repo(t, {
+    config: { ...CONFIG, swarm: { provider: 'gemini' } },
+  });
+  const check = rootGuideCheck(root);
+  assert.equal(check.status, 'pass', check.detail);
+  assert.match(check.detail, /CLAUDE\.md/u);
+});
+
+void test('gemini provider fails root agent guide check when neither GEMINI.md nor CLAUDE.md exists', (t) => {
+  const root = repo(t, {
+    config: { ...CONFIG, swarm: { provider: 'gemini' } },
+    files: { 'CLAUDE.md': null },
+  });
+  const check = rootGuideCheck(root);
+  assert.equal(check.status, 'fail', check.detail);
+});
+
+void test('default claude provider checks CLAUDE.md in context and ignores GEMINI.md when CLAUDE.md is missing', (t) => {
+  const okRoot = repo(t);
+  assert.equal(rootGuideCheck(okRoot).status, 'pass');
+
+  const bigRoot = repo(t, { files: { 'CLAUDE.md': BIG } });
+  assert.equal(rootGuideCheck(bigRoot).status, 'warn');
+
+  const missingRoot = repo(t, { files: { 'CLAUDE.md': null, 'GEMINI.md': '# Widget\n' } });
+  assert.equal(rootGuideCheck(missingRoot).status, 'fail');
+});
