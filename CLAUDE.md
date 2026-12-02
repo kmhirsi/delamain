@@ -13,7 +13,7 @@ Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integrati
 
 ## Commands
 
-- `npm test`: Run the `node --test` suite across `skills/**/*.test.mjs`
+- `npm test`: Run the `node --test` suite across `bin/**/*.test.mjs` and `skills/**/*.test.mjs`
 - `npm run check`: Run formatting and lint gates (`docs/agents/coding-standards.md`)
 - `npm run health`: Run Delamain repo readiness checks
 - `npm run hud`: Launch the Swarm HUD web UI
