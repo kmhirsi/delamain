@@ -23,18 +23,27 @@ function hasCli(cmd, args = ['--version']) {
 }
 
 function linkOrCopyDir(src, dest, { force, link }) {
-  if (existsSync(dest)) {
-    const stat = lstatSync(dest);
-    if (!force && !stat.isSymbolicLink()) {
+  const existing = lstatSync(dest, { throwIfNoEntry: false });
+  if (existing) {
+    if (!force && !existing.isSymbolicLink()) {
       return 'kept';
     }
     rmSync(dest, { recursive: true, force: true });
   }
+  const isDir = lstatSync(src).isDirectory();
   if (link) {
-    symlinkSync(src, dest, process.platform === 'win32' ? 'junction' : 'dir');
-    return 'linked';
+    try {
+      symlinkSync(src, dest, isDir ? (process.platform === 'win32' ? 'junction' : 'dir') : 'file');
+      return 'linked';
+    } catch (err) {
+      if (!isDir && err.code === 'EPERM' && process.platform === 'win32') {
+        cpSync(src, dest);
+        return 'copied';
+      }
+      throw err;
+    }
   }
-  cpSync(src, dest, { recursive: true });
+  cpSync(src, dest, { recursive: isDir });
   return 'copied';
 }
 
@@ -100,9 +109,7 @@ export function runInit(argv) {
   console.log(
     `Skills: ${skillsResult.copied} copied, ${skillsResult.linked} linked, ${skillsResult.kept} kept (use --force to overwrite)`,
   );
-  console.log(
-    `Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`,
-  );
+  console.log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
 
   console.log('\nPrerequisites:');
   console.log(`  git:    ${hasCli('git') ? 'ok' : 'missing'}`);

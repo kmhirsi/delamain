@@ -1,0 +1,45 @@
+# Delamain
+
+Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
+
+## Language
+
+**Swarm**:
+A coordinated run against a parent feature issue that executes its child tickets through stages in isolated worktrees.
+_Avoid_: Batch, job, agent pool
+
+**Feature**:
+A parent GitHub issue whose child issues form a dependency graph executed by a swarm.
+_Avoid_: Epic, milestone
+
+**Ticket**:
+A child GitHub issue belonging to a feature, tracked on the project board with a `Status` and `Planned model`.
+_Avoid_: Task, card, story
+
+**Stage**:
+A single step in a ticket's pipeline (such as `code`, `test`, `review`, or `merge`).
+_Avoid_: Phase, step
+
+**Ladder**:
+The ordered escalation of model and effort tiers a stage tries across rounds when a previous attempt fails.
+_Avoid_: Retry policy, fallback chain
+
+**Board**:
+The GitHub Projects v2 board configured in `docs/agents/board.json` that holds ticket `Status`, `Planned model`, `Rounds`, and `Cost`.
+_Avoid_: Kanban, tracker
+
+**Inbox**:
+The HUD queue of pending human decisions: permission prompts, agent questions, and stopped tickets.
+_Avoid_: Notifications, alerts
+
+**Health check**:
+A readiness check in `skills/ticket-swarm/health/` that scores a repository across context, search, standards, tracker, runtime, git, and pipeline.
+_Avoid_: Doctor, audit
+
+**Pipeline**:
+The editable stage, gate, and ladder configuration in `docs/agents/pipeline.json` (or the built-in default).
+_Avoid_: Workflow, DAG
+
+**Shared install**:
+A single `node_modules` install cached under `.claude/worktrees/` and symlinked into each swarm worktree when dependencies match.
+_Avoid_: Global cache, hoisted modules
