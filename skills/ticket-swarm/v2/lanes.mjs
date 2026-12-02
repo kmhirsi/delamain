@@ -136,16 +136,16 @@ export function blockingFailOf(model) {
  * The head of the lane of `feature`.
  * @param {object} feature a feature of the view model
  * @param {{ runs?: object[], run?: object | null, inbox?: object[],
- *   hud?: { selected?: string, orchestrators?: object[] } }} model
+ *   webui?: { selected?: string, orchestrators?: object[] } }} model
  */
 export function laneInfo(feature, model) {
   const mine = runsOf(feature, model.runs ?? []);
   const live = mine.some((r) => r.live);
   const died = live ? null : (mine.find((r) => r.died) ?? null);
-  const orchestrated = Boolean(model.hud?.orchestrators?.some((o) => o.parent === feature.n && o.live));
+  const orchestrated = Boolean(model.webui?.orchestrators?.some((o) => o.parent === feature.n && o.live));
   const asking = feature.tickets.filter((t) => ['need', 'stopped'].includes(ticketState(t))).length;
   // Only the selected run comes with its agents.
-  const selected = mine.some((r) => r.key === model.hud?.selected);
+  const selected = mine.some((r) => r.key === model.webui?.selected);
   const agents = selected ? (model.run?.agents ?? []).filter((a) => a.state !== 'free').length : 0;
   const context = { feature, mine, live, died, orchestrated };
   return {

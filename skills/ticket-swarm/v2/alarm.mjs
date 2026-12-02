@@ -1,4 +1,4 @@
-// The sound and the desktop notice of a new inbox item. `hud.sound.<name>` = `off` in the storage mutes one.
+// The sound and the desktop notice of a new inbox item. `webui.sound.<name>` = `off` in the storage mutes one.
 
 // A note is [frequency, start, length, end frequency]; times are in seconds.
 const SOUNDS = {
@@ -14,7 +14,7 @@ const SOUNDS = {
 };
 /** An item of these kinds has the same id each time: it is new again after it left the inbox. */
 const REPEATS = /^cleanup$|\|died$/u;
-const STORE = 'hud.v2.played';
+const STORE = 'webui.v2.played';
 
 let context = null;
 
@@ -39,7 +39,7 @@ async function resume() {
 function play(name) {
   let on = true;
   try {
-    on = localStorage.getItem(`hud.sound.${name}`) !== 'off';
+    on = localStorage.getItem(`webui.sound.${name}`) !== 'off';
   } catch {
     /* no storage: the sound stays on */
   }
@@ -105,7 +105,7 @@ let seen = load();
 /** Sounds and notifies each item of `model` that is new. The first read of a new tab is not news. */
 export function alarm(model) {
   const items = model.inbox ?? [];
-  const ready = Boolean(model.hud?.ready);
+  const ready = Boolean(model.webui?.ready);
   const known = seen ?? new Set();
   const fresh = seen ? items.filter((i) => !known.has(i.id)) : [];
   for (const id of known) {

@@ -1,4 +1,4 @@
-// The marks all views of HUD v2 share: the thinking orb, the tier badge, the round pips and the state mark.
+// The marks all views of Web UI v2 share: the thinking orb, the tier badge, the round pips and the state mark.
 // SPEC sections 2 and 4; the styles are in `shell.css`. The import has no DOM access, so Node can test it.
 import { EFFORTS, MODELS, tierAt } from '../ladder.mjs';
 
@@ -254,7 +254,7 @@ function repaint() {
 }
 
 async function loadEngine() {
-  // The HUD server serves the engine at this path.
+  // The Web UI server serves the engine at this path.
   loop.engine = await import('/orbs.js');
   schedule();
 }

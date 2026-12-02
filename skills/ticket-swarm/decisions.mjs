@@ -4,8 +4,8 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../update-gh-board/board.mjs';
-import { listFiles, readJson, readText } from './hud-files.mjs';
-import { logLines } from './hud-log.mjs';
+import { listFiles, readJson, readText } from './webui-files.mjs';
+import { logLines } from './webui-log.mjs';
 import { MODELS } from './ladder.mjs';
 
 /** @typedef {{ run?: string[][], url?: string }} Action */
@@ -186,7 +186,7 @@ function requested(dir, id, now) {
   if (now.getTime() >= ends) {
     return null;
   }
-  // An interactive session cannot be answered from the HUD: it has no buttons.
+  // An interactive session cannot be answered from the Web UI: it has no buttons.
   const labels = request.interactive ? [] : options;
   // The default answer applies at `deadline`; a request with no default has none.
   const deadline = typeof request.default === 'string' ? new Date(ends).toISOString() : null;

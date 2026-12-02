@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A stdio MCP server for `claude -p --permission-prompt-tool`: each permission prompt becomes a decision of
-// the HUD, and the owner's answer goes back to Claude Code.
+// the Web UI, and the owner's answer goes back to Claude Code.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -21,7 +21,7 @@ const FILE_RULES = { Read: 'Read', Edit: 'Edit', Write: 'Edit', NotebookEdit: 'E
 
 /**
  * The answer to the permission prompt `req` (`{ tool_name, input }`). `waitAnswer` gets the request and
- * resolves to the owner's label; only "Allow once" and "Always allow" allow. The HUD adds the rule of
+ * resolves to the owner's label; only "Allow once" and "Always allow" allow. The Web UI adds the rule of
  * "Always allow" before it writes that answer.
  * @param {{ tool_name: string, input: object }} req
  * @param {(req: object) => Promise<string | null | undefined>} waitAnswer
@@ -69,8 +69,8 @@ function ruleFor(tool, input) {
   return /^[\w-]+$/u.test(tool) ? tool : null;
 }
 
-/** Ask the owner through the HUD; "Deny" when no answer comes. */
-function viaHud(dir, key) {
+/** Ask the owner through the Web UI; "Deny" when no answer comes. */
+function viaWebui(dir, key) {
   return async ({ tool_name: tool, input }) => {
     const text = `Allow ${tool}?\n${JSON.stringify(input ?? {}, null, 2)}`.slice(0, TEXT_MAX);
     const rule = ruleFor(tool, input ?? {});
@@ -132,7 +132,7 @@ const send = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
 
 function serve() {
   const dir = path.join(repoRoot(), '.claude', 'swarm');
-  const waitAnswer = viaHud(dir, process.env.SWARM_ASK_KEY || 'orch');
+  const waitAnswer = viaWebui(dir, process.env.SWARM_ASK_KEY || 'orch');
   // Each prompt waits on its own: the next line must not wait for it.
   createInterface({ input: process.stdin }).on('line', (line) => void answerLine(line, waitAnswer, send));
   // Claude Code closed the pipe: no one waits for an answer.

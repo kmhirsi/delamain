@@ -25,7 +25,7 @@ const STATE_NAMES = {
 function headOf(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const { n, title, planned, round, costUsd } = ticket;
-  const repo = model.hud?.repo;
+  const repo = model.webui?.repo;
   const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
   close.setAttribute('aria-label', 'Close');
   close.addEventListener('click', () => nav.go(`#feature/${feature.n}`));
@@ -55,7 +55,7 @@ function branchesFor(branches, { model, nav, key }) {
     const text = h('p', {}, 'It removes the stale worktree and its ticket branch.');
     ask(`Clean up ${name}?`, [text], { label: 'Clean up', submit });
   };
-  return branchBox(branches, { root: model.hud?.root ?? '', clean });
+  return branchBox(branches, { root: model.webui?.root ?? '', clean });
 }
 
 /**
@@ -75,7 +75,7 @@ export function showTicket(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const branches = branchesOf(ticket.n, model);
   const shown = [branches, chosenTab()];
-  const seen = JSON.stringify([ticket, look, live, run?.live, decisions, model.hud?.repo, minute, shown]);
+  const seen = JSON.stringify([ticket, look, live, run?.live, decisions, model.webui?.repo, minute, shown]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
@@ -90,7 +90,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     head.append(box);
   }
   const pipeline = pipelineOf(ticket, model);
-  const at = { key, live, pipeline, root: model.hud?.root ?? '', feature: feature.n, redraw: nav.redraw };
+  const at = { key, live, pipeline, root: model.webui?.root ?? '', feature: feature.n, redraw: nav.redraw };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
   aside.replaceChildren(el);
   if (focus) {

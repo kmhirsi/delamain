@@ -2,12 +2,12 @@
 
 > Scope: This file applies only when working directly in the `kodawari-gh/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/delamain/`.
 
-Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
+Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 
 ## Layout
 
-- `bin/cli.mjs`, `bin/init.mjs`: CLI entry point (`delamain health`, `hud`, `swarm`, `board`, `check`, `init`)
-- `skills/`: Engineering skills and the `ticket-swarm` HUD/runner (`skills/ticket-swarm/`)
+- `bin/cli.mjs`, `bin/init.mjs`: CLI entry point (`delamain health`, `webui`, `swarm`, `board`, `check`, `init`)
+- `skills/`: Engineering skills and the `ticket-swarm` Web UI/runner (`skills/ticket-swarm/`)
 - `agents/`: Swarm agent definitions (`swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-merger`, `swarm-optimizer`)
 - `docs/`: Specifications (`docs/SPEC.md`, `docs/PIPELINE.md`) and per-repo agent configuration (`docs/agents/`)
 
@@ -16,7 +16,7 @@ Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integrati
 - `npm test`: Run the `node --test` suite across `bin/**/*.test.mjs` and `skills/**/*.test.mjs`
 - `npm run check`: Run formatting and lint gates (`docs/agents/coding-standards.md`)
 - `npm run health`: Run Delamain repo readiness checks
-- `npm run hud`: Launch the Swarm HUD web UI
+- `npm run webui`: Launch the Swarm Web UI
 
 ## Agent skills
 

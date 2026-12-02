@@ -1,4 +1,4 @@
-// The shell of HUD v2: the routes, the view model stream, the bars and the bottom panel. A view is the module
+// The shell of Web UI v2: the routes, the view model stream, the bars and the bottom panel. A view is the module
 // `views/<view>.mjs` with `render(el, model, nav)`; the shell needs no change for what a view shows.
 import { perform } from './actions.mjs';
 import { alarm, listenAudio } from './alarm.mjs';
@@ -47,7 +47,7 @@ async function renderView() {
   } else if (mark) {
     view.querySelector(mark)?.focus({ preventScroll: true });
   }
-  if (state.model?.hud.ready) {
+  if (state.model?.webui.ready) {
     document.body.dataset.ready = '';
   }
 }
@@ -198,7 +198,7 @@ function runOfRoute() {
 /** Reads the run of the route in a new stream, when the open one holds another run. */
 function follow() {
   const key = runOfRoute();
-  if (stream.source && key !== stream.key && (key === undefined || key !== state.model.hud.selected)) {
+  if (stream.source && key !== stream.key && (key === undefined || key !== state.model.webui.selected)) {
     connect(key);
   }
 }
@@ -227,7 +227,7 @@ function connect(key) {
 
 /** The stored theme choice; with none, the system theme. */
 function applyTheme() {
-  const theme = localStorage.getItem('hud.theme');
+  const theme = localStorage.getItem('webui.theme');
   if (theme === 'light' || theme === 'dark') {
     document.documentElement.dataset.theme = theme;
   }

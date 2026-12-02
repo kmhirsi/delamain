@@ -1,5 +1,5 @@
 // The health checks of the pipeline file: it is valid, its agent definitions exist, and it is committed.
-// Design: `docs/swarm-hud/PIPELINE.md`.
+// Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadPipeline, PIPELINE_FILE, validatePipeline } from '../pipeline.mjs';

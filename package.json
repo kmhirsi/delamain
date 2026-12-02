@@ -1,7 +1,7 @@
 {
   "name": "delamain",
   "version": "0.1.0",
-  "description": "Autonomous agent swarm HUD, repo health monitor, GitHub board & Claude skills toolkit.",
+  "description": "Autonomous agent swarm Web UI, repo health monitor, GitHub board & Claude skills toolkit.",
   "type": "module",
   "bin": {
     "delamain": "./bin/cli.mjs"
@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "test": "node --test \"bin/**/*.test.mjs\" \"skills/**/*.test.mjs\"",
-    "hud": "node bin/cli.mjs hud",
+    "webui": "node bin/cli.mjs webui",
     "health": "node bin/cli.mjs health",
     "check": "node skills/setup-coding-standards/check.mjs",
     "check:format": "prettier --check .",
@@ -37,7 +37,7 @@
   "keywords": [
     "claude",
     "swarm",
-    "hud",
+    "webui",
     "health-check",
     "github-projects",
     "agentic-coding"

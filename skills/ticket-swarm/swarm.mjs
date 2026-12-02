@@ -33,7 +33,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   resume <key>|--all                             remove the pause
   restart <key>                                  start the runner of a dead run again, detached (output: <key>.out)
   ask --key <key> --question <text> [--option <label>]... [--default <label>] [--timeout <min>] [--ticket <n>]
-                                                 ask the owner in the HUD; print the answer, or the default after the timeout (30)
+                                                 ask the owner in the Web UI; print the answer, or the default after the timeout (30)
   allow <rule>                                   add a permission rule to swarm.allow
   debug <key> <n> --prompt <text> [--role coder|tester|merger] [--model <m>] [--effort <e>]
                                                  one agent in the ticket's worktree with your guidance; no squash, no close

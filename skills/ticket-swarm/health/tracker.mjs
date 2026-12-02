@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PLANNED, STATUSES, configPath, loadConfig } from '../../update-gh-board/board.mjs';
-import { ITEMS_Q } from '../hud-github.mjs';
+import { ITEMS_Q } from '../webui-github.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
 const ROLES = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
