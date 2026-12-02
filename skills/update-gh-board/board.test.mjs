@@ -2,7 +2,17 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, init } from './board.mjs';
@@ -539,4 +549,44 @@ void test('init writes auto-detected swarm defaults into a fresh board.json', (t
 
   const cfg = JSON.parse(readFileSync(outPath, 'utf8'));
   assert.deepEqual(cfg.swarm, expectedSwarm);
+});
+
+function makeSkillLink(t, targetDir, linkName) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'delamain-symlink-test-'));
+  const linkPath = path.join(dir, linkName);
+  t.after(() => {
+    try {
+      unlinkSync(linkPath);
+    } catch {
+      try {
+        rmdirSync(linkPath);
+      } catch {
+        // Already removed.
+      }
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const type = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(targetDir, linkPath, type);
+  return linkPath;
+}
+
+void test('board.mjs --help prints help and exits 0 when invoked through a directory symlink/junction', (t) => {
+  const linkPath = makeSkillLink(t, import.meta.dirname, 'update-gh-board');
+  const out = execFileSync(process.execPath, [path.join(linkPath, 'board.mjs'), '--help'], { encoding: 'utf8' });
+  assert.ok(out.trim().length > 0, 'expected non-empty help output from board.mjs --help');
+});
+
+void test('swarm.mjs --help prints help and exits 0 when invoked through a directory symlink/junction', (t) => {
+  const swarmDir = path.resolve(import.meta.dirname, '..', 'ticket-swarm');
+  const linkPath = makeSkillLink(t, swarmDir, 'ticket-swarm');
+  const out = execFileSync(process.execPath, [path.join(linkPath, 'swarm.mjs'), '--help'], { encoding: 'utf8' });
+  assert.ok(out.trim().length > 0, 'expected non-empty help output from swarm.mjs --help');
+});
+
+void test('hud.mjs --help prints help and exits 0 when invoked through a directory symlink/junction', (t) => {
+  const swarmDir = path.resolve(import.meta.dirname, '..', 'ticket-swarm');
+  const linkPath = makeSkillLink(t, swarmDir, 'ticket-swarm');
+  const out = execFileSync(process.execPath, [path.join(linkPath, 'hud.mjs'), '--help'], { encoding: 'utf8' });
+  assert.ok(out.trim().length > 0, 'expected non-empty help output from hud.mjs --help');
 });
