@@ -2,6 +2,7 @@
 // Ticket swarm runner. Drives coder + tester -> round merge -> reviewer -> squash for tickets on a
 // GitHub Projects board, escalating model and effort per reviewer FAIL. Prints one event line per stage.
 // Config: <repo>/docs/agents/board.json (see update-gh-board). Run with no args for help.
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
 import { allow, ask } from './ask.mjs';
@@ -61,7 +62,7 @@ async function lockCommand(a) {
 
 async function main(argv) {
   const [cmd, ...a] = argv;
-  if (!cmd || cmd === 'help' || cmd === '--help') {
+  if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
     console.log(HELP);
     return;
   }
@@ -87,7 +88,18 @@ async function main(argv) {
   await STARTS[cmd]({ cfg, current }, a);
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     await main(process.argv.slice(2));
   } catch (error) {
