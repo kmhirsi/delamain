@@ -10,7 +10,7 @@ import { snapshot } from './webui-model.mjs';
 import { roster } from './webui-roster.mjs';
 
 const FIXTURE = fileURLToPath(new URL('fixtures/webui', import.meta.url));
-const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const DAY = 24 * 3600e3;
 const PID = 4242;

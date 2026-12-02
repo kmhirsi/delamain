@@ -4,20 +4,29 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
 
 const HERE = import.meta.dirname;
-const REPO = path.join(HERE, '..', '..', '..');
+const REPO = path.join(HERE, '..', '..');
 const FIXTURE = path.join(HERE, 'fixtures', 'webui');
 /** The name of the v1 page, in two parts so that this file does not refer to it. */
 const V1 = ['webui', 'html'].join('.');
 const BAR = ['Map', 'Inbox', 'Plan', 'Agents', 'Insights', 'Health'];
 const HASHES = ['map', 'feature/312', 'feature/312?sel=316', 'inbox', 'plan', 'agents', 'insights', 'health'];
 const PHONE = { width: 390, height: 800 };
-const OPTIONS = { timeout: 60e3 };
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const OPTIONS = { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' };
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -96,7 +105,7 @@ const filesOf = (dir) =>
 void test('the v1 page is deleted and no test, source or doc refers to it', () => {
   assert.equal(existsSync(path.join(HERE, V1)), false, `${V1} still exists`);
   // The swarm log is the history of past reviews: it stays as it is.
-  const named = [path.join(REPO, '.claude', 'skills'), path.join(REPO, 'docs')]
+  const named = [path.join(REPO, 'skills'), path.join(REPO, 'docs')]
     .flatMap((dir) => filesOf(dir))
     .filter((file) => /\.(?:mjs|md|json|html)$/u.test(file) && path.basename(file) !== 'swarm-log.md')
     .filter((file) => readFileSync(file, 'utf8').includes(V1))

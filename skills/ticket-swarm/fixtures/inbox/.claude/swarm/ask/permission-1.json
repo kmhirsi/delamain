@@ -1,0 +1,10 @@
+{
+  "source": "permission",
+  "key": "p500",
+  "ticket": null,
+  "text": "Allow Bash?\n{\n  \"command\": \"git push origin parent/500\",\n  \"description\": \"Push the parent branch\"\n}",
+  "options": ["Allow once", "Deny"],
+  "default": "Deny",
+  "timeoutMin": 52560000,
+  "since": "2026-11-28T08:45:00.000Z"
+}

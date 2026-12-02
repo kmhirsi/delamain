@@ -1,0 +1,10 @@
+{
+  "source": "ask",
+  "key": "p500",
+  "ticket": 504,
+  "text": "Two tickets change the same file. Which one goes first?",
+  "options": ["#503 first", "#504 first", "Run both"],
+  "default": "#503 first",
+  "timeoutMin": 52560000,
+  "since": "2026-11-28T08:30:00.000Z"
+}
