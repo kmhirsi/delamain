@@ -1,0 +1,37 @@
+{
+  "owner": "kodawari-gh",
+  "number": 5,
+  "repo": "kodawari-gh/delamain",
+  "projectId": "PVT_kwHOA2XHg84BuNPR",
+  "fields": {
+    "status": {
+      "id": "PVTSSF_lAHOA2XHg84BuNPRzhsS0H8",
+      "options": {
+        "Backlog": "e9239e15",
+        "Ready": "f137cc44",
+        "In progress": "fa99cc1b",
+        "In review": "66ba6757",
+        "Done": "abe7d951"
+      }
+    },
+    "planned": {
+      "id": "PVTSSF_lAHOA2XHg84BuNPRzhsS0Rg",
+      "options": {
+        "Opus": "bf40cf6e",
+        "Sonnet": "3e424f67",
+        "Haiku": "d6509b4d",
+        "Human": "8ae21c70",
+        "Parent": "d932f515"
+      }
+    },
+    "rounds": {
+      "id": "PVTF_lAHOA2XHg84BuNPRzhsS0Rk"
+    },
+    "cost": {
+      "id": "PVTF_lAHOA2XHg84BuNPRzhsS0Ro"
+    }
+  },
+  "health": {
+    "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
+  }
+}
