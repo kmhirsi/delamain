@@ -2,7 +2,7 @@
 // for each new HEAD of main, under the swarm lock. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
 // and prints the result. The HUD server does that, so no check blocks it.
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { depsHash } from '../deps.mjs';
@@ -155,7 +155,18 @@ function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
     : execFile(cmd, args, { ...(timeout && { timeout }), ...options });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   const checks = scheduleChecks({ root: path.resolve(process.argv[2] ?? '.') });
   let sent = '';
   const step = (again) => {
