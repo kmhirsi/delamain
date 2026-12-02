@@ -1,4 +1,4 @@
-// `delamain init`: install Claude skills & agents into a target repo (or ~/.claude) and check prerequisites.
+// `delamain init`: install agent skills (and Claude agents) into a target repo (or ~/.claude / ~/.gemini) and check prerequisites.
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -17,6 +17,34 @@ import { parseArgs } from 'node:util';
 import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/agents.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
+const VALID_TARGETS = new Set(['claude', 'gemini', 'all']);
+
+export function parseTarget(raw) {
+  const value = raw ?? 'claude';
+  if (!VALID_TARGETS.has(value)) {
+    throw new Error(`Invalid --target value "${value}". Expected one of: claude, gemini, all.`);
+  }
+  return value;
+}
+
+export function findGemini(cfg = {}) {
+  const cands = [process.env.GEMINI_BIN, cfg?.swarm?.geminiBin].filter(Boolean);
+  const cmd = process.platform === 'win32' ? 'where' : 'which';
+  const res = spawnSync(cmd, ['gemini'], { encoding: 'utf8', shell: process.platform === 'win32' });
+  if (res.status === 0 && res.stdout) {
+    for (const line of res.stdout.split(/\r?\n/u)) {
+      const trimmed = line.trim();
+      if (trimmed) {
+        cands.push(trimmed);
+      }
+    }
+  }
+  const hit = cands.find((c) => c && existsSync(c));
+  if (!hit) {
+    throw new Error('gemini CLI not found. Set GEMINI_BIN or swarm.geminiBin in board.json.');
+  }
+  return hit;
+}
 
 function hasCli(cmd, args = ['--version']) {
   const res = spawnSync(cmd, args, { stdio: 'ignore', shell: process.platform === 'win32' });
@@ -91,6 +119,14 @@ function hasClaude(findClaudeFn) {
   }
 }
 
+function hasGemini(findGeminiFn) {
+  try {
+    return Boolean(findGeminiFn({}));
+  } catch {
+    return false;
+  }
+}
+
 function formatGhStatus(gh) {
   if (gh.ok) {
     return 'ok';
@@ -142,14 +178,21 @@ function syncFolder(srcDir, destDir, { force, link, filter }) {
   return counts;
 }
 
-function ensureGitignore(targetBase) {
+function ensureGitignore(targetBase, { includeClaude, includeGemini }) {
   const file = path.join(targetBase, '.gitignore');
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const lines = new Set(existing.split(/\r?\n/u).map((l) => l.trim()));
-  if (lines.has('.claude/') || lines.has('.claude')) {
-    return;
+  const missing = [];
+  if (includeClaude && !lines.has('.claude/') && !lines.has('.claude')) {
+    for (const entry of ['.claude/skills/', '.claude/agents/']) {
+      if (!lines.has(entry)) {
+        missing.push(entry);
+      }
+    }
   }
-  const missing = ['.claude/skills/', '.claude/agents/'].filter((entry) => !lines.has(entry));
+  if (includeGemini && !lines.has('.gemini/') && !lines.has('.gemini') && !lines.has('.gemini/skills/')) {
+    missing.push('.gemini/skills/');
+  }
   if (missing.length === 0) {
     return;
   }
@@ -161,6 +204,7 @@ export function runInit(argv = [], deps = {}) {
   const {
     hasCli: checkCli = hasCli,
     findClaude: resolveClaude = defaultFindClaude,
+    findGemini: resolveGemini = findGemini,
     checkGhAuth: resolveGhAuth = checkGhAuth,
     log = console.log,
   } = deps;
@@ -172,44 +216,76 @@ export function runInit(argv = [], deps = {}) {
       force: { type: 'boolean', default: false },
       link: { type: 'boolean', default: false },
       root: { type: 'string' },
+      target: { type: 'string', default: 'claude' },
     },
     allowPositionals: true,
   });
 
+  const target = parseTarget(values.target);
+  const installClaude = target === 'claude' || target === 'all';
+  const installGemini = target === 'gemini' || target === 'all';
   const targetBase = values.global ? homedir() : path.resolve(values.root ?? process.cwd());
-  const claudeDir = path.join(targetBase, '.claude');
 
-  const skillsResult = syncFolder(path.join(PKG_ROOT, 'skills'), path.join(claudeDir, 'skills'), {
-    force: values.force,
-    link: values.link,
-    filter: (e) => e.isDirectory(),
-  });
-  const agentsResult = syncFolder(path.join(PKG_ROOT, 'agents'), path.join(claudeDir, 'agents'), {
-    force: values.force,
-    link: values.link,
-    filter: (e) => e.isFile() && e.name.endsWith('.md'),
-  });
+  if (installClaude) {
+    const claudeDir = path.join(targetBase, '.claude');
+    const skillsResult = syncFolder(path.join(PKG_ROOT, 'skills'), path.join(claudeDir, 'skills'), {
+      force: values.force,
+      link: values.link,
+      filter: (e) => e.isDirectory(),
+    });
+    const agentsResult = syncFolder(path.join(PKG_ROOT, 'agents'), path.join(claudeDir, 'agents'), {
+      force: values.force,
+      link: values.link,
+      filter: (e) => e.isFile() && e.name.endsWith('.md'),
+    });
 
-  if (values.link && !values.global) {
-    ensureGitignore(targetBase);
+    log(`Target: ${claudeDir}`);
+    log(
+      `Skills: ${skillsResult.copied} copied, ${skillsResult.linked} linked, ${skillsResult.kept} kept (use --force to overwrite)`,
+    );
+    log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
   }
 
-  log(`Target: ${claudeDir}`);
-  log(
-    `Skills: ${skillsResult.copied} copied, ${skillsResult.linked} linked, ${skillsResult.kept} kept (use --force to overwrite)`,
-  );
-  log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
+  if (installGemini) {
+    const geminiDir = path.join(targetBase, '.gemini');
+    const geminiSkillsResult = syncFolder(path.join(PKG_ROOT, 'skills'), path.join(geminiDir, 'skills'), {
+      force: values.force,
+      link: values.link,
+      filter: (e) => e.isDirectory(),
+    });
+
+    log(`Target: ${geminiDir}`);
+    log(
+      `Skills: ${geminiSkillsResult.copied} copied, ${geminiSkillsResult.linked} linked, ${geminiSkillsResult.kept} kept (use --force to overwrite)`,
+    );
+  }
+
+  if (!values.global) {
+    ensureGitignore(targetBase, {
+      includeClaude: installClaude && values.link,
+      includeGemini: installGemini,
+    });
+  }
 
   log('\nPrerequisites:');
   log(`  git:    ${checkCli('git') ? 'ok' : 'missing'}`);
   log(`  gh:     ${formatGhStatus(resolveGhAuth())}`);
-  log(`  claude: ${hasClaude(resolveClaude) ? 'ok' : 'missing (needed for swarm & plan sessions)'}`);
+  if (installClaude) {
+    log(`  claude: ${hasClaude(resolveClaude) ? 'ok' : 'missing (needed for swarm & plan sessions)'}`);
+  }
+  if (installGemini) {
+    log(`  gemini: ${hasGemini(resolveGemini) ? 'ok' : 'missing (install @google/gemini-cli or set GEMINI_BIN)'}`);
+  }
   log(`  ccc:    ${checkCli('ccc', ['--help']) ? 'ok' : 'optional (cocoindex-code MCP search)'}`);
 
   if (!values.global) {
     log('\nNext steps:');
     log('  1. Run `delamain health` to check repo readiness');
     log('  2. Run `delamain webui` to open the dashboard');
-    log('  3. Run `/setup-khalil-skills` in Claude Code (or `delamain board init <owner> <num> <owner/repo>`)');
+    if (installClaude) {
+      log('  3. Run `/setup-khalil-skills` in Claude Code (or `delamain board init <owner> <num> <owner/repo>`)');
+    } else {
+      log('  3. Run `delamain board init <owner> <num> <owner/repo>` to link a GitHub Project board');
+    }
   }
 }

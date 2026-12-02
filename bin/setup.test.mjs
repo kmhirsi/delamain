@@ -278,3 +278,118 @@ void test('runSetup honors --skip-board, --project <number>, and --no-search fla
   const cccCalls = noSearchMock.execCalls.filter((call) => call.cmd === 'ccc');
   assert.equal(cccCalls.length, 0, '--no-search should skip invoking ccc');
 });
+
+function extractFlagValue(argv, flag) {
+  const idx = argv.indexOf(flag);
+  if (idx !== -1) {
+    return argv[idx + 1];
+  }
+  const inline = argv.find((arg) => arg.startsWith(`${flag}=`));
+  return inline ? inline.slice(flag.length + 1) : undefined;
+}
+
+void test('runSetup --target gemini forwards --target gemini to runInit, writes swarm.provider to board.json, and scaffolds GEMINI.md', async (t) => {
+  const root = makeTempDir(t);
+  const { deps, initCalls } = makeDeps(root);
+  const origInitBoard = deps.initBoard;
+  deps.initBoard = (opts) => {
+    const res = origInitBoard(opts);
+    const boardPath = path.join(root, 'docs', 'agents', 'board.json');
+    mkdirSync(path.dirname(boardPath), { recursive: true });
+    writeFileSync(boardPath, `${JSON.stringify({ owner: opts.owner, number: 1, repo: opts.repo }, null, 2)}\n`, 'utf8');
+    return res;
+  };
+
+  const result = await runSetup(['--target', 'gemini', '--root', root], deps);
+
+  assert.equal(initCalls.length, 1, 'runInit should be invoked once');
+  assert.equal(
+    extractFlagValue(initCalls[0], '--target'),
+    'gemini',
+    `expected --target gemini to be forwarded to runInit, got: ${initCalls[0].join(' ')}`,
+  );
+
+  const geminiMdPath = path.join(root, 'GEMINI.md');
+  assert.equal(existsSync(geminiMdPath), true, 'GEMINI.md should be scaffolded');
+  assert.ok(readFileSync(geminiMdPath, 'utf8').trim().length > 0, 'GEMINI.md should be non-empty');
+
+  const createdSet = new Set(result.created.map((p) => normalizeRelPath(p, root)));
+  assert.equal(createdSet.has('GEMINI.md'), true, 'GEMINI.md should be listed in result.created');
+
+  const board = JSON.parse(readFileSync(path.join(root, 'docs', 'agents', 'board.json'), 'utf8'));
+  assert.equal(board.swarm?.provider, 'gemini', 'board.json should set swarm.provider to gemini');
+  assert.equal(board.owner, 'acme', 'board.json should preserve owner');
+  assert.equal(board.repo, 'acme/widget', 'board.json should preserve repo');
+});
+
+void test('runSetup --target gemini preserves existing board.json fields and preserves existing GEMINI.md on re-run', async (t) => {
+  const root = makeTempDir(t);
+  const boardPath = path.join(root, 'docs', 'agents', 'board.json');
+  mkdirSync(path.dirname(boardPath), { recursive: true });
+  writeFileSync(
+    boardPath,
+    `${JSON.stringify(
+      {
+        owner: 'acme',
+        number: 7,
+        repo: 'acme/widget',
+        projectId: 'PVT_existing',
+        swarm: {
+          baseBranch: 'main',
+          maxRounds: 3,
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+
+  const geminiMdPath = path.join(root, 'GEMINI.md');
+  const sentinel = 'CUSTOM GEMINI SENTINEL\n';
+  writeFileSync(geminiMdPath, sentinel, 'utf8');
+
+  const firstMock = makeDeps(root);
+  const firstResult = await runSetup(['--target', 'gemini', '--root', root], firstMock.deps);
+
+  const board = JSON.parse(readFileSync(boardPath, 'utf8'));
+  assert.equal(board.swarm?.provider, 'gemini', 'board.json should have swarm.provider set to gemini');
+  assert.equal(board.owner, 'acme', 'existing board.json owner must not be clobbered');
+  assert.equal(board.number, 7, 'existing board.json number must not be clobbered');
+  assert.equal(board.repo, 'acme/widget', 'existing board.json repo must not be clobbered');
+  assert.equal(board.projectId, 'PVT_existing', 'existing board.json projectId must not be clobbered');
+  assert.equal(board.swarm?.baseBranch, 'main', 'existing board.json swarm.baseBranch must not be clobbered');
+  assert.equal(board.swarm?.maxRounds, 3, 'existing board.json swarm.maxRounds must not be clobbered');
+
+  assert.equal(readFileSync(geminiMdPath, 'utf8'), sentinel, 'existing GEMINI.md must not be overwritten');
+  const firstCreated = new Set(firstResult.created.map((p) => normalizeRelPath(p, root)));
+  const firstSkipped = new Set(firstResult.skipped.map((p) => normalizeRelPath(p, root)));
+  assert.equal(firstCreated.has('GEMINI.md'), false, 'existing GEMINI.md must not be in created');
+  assert.equal(firstSkipped.has('GEMINI.md'), true, 'existing GEMINI.md must be in skipped');
+
+  // Re-running setup should keep GEMINI.md intact
+  const secondMock = makeDeps(root);
+  const secondResult = await runSetup(['--target', 'gemini', '--root', root], secondMock.deps);
+  assert.equal(readFileSync(geminiMdPath, 'utf8'), sentinel, 'GEMINI.md must remain intact on re-run');
+  const secondCreated = new Set(secondResult.created.map((p) => normalizeRelPath(p, root)));
+  const secondSkipped = new Set(secondResult.skipped.map((p) => normalizeRelPath(p, root)));
+  assert.equal(secondCreated.has('GEMINI.md'), false, 'GEMINI.md must not be in created on re-run');
+  assert.equal(secondSkipped.has('GEMINI.md'), true, 'GEMINI.md must be in skipped on re-run');
+});
+
+void test('runSetup rejects invalid --target values', async (t) => {
+  const root = makeTempDir(t);
+  const { deps } = makeDeps(root);
+
+  await assert.rejects(
+    () => runSetup(['--target', 'bogus', '--root', root], deps),
+    (err) => {
+      assert.ok(err instanceof Error);
+      assert.match(err.message, /bogus/u);
+      assert.match(err.message, /claude/iu);
+      assert.match(err.message, /gemini/iu);
+      assert.match(err.message, /all/iu);
+      return true;
+    },
+  );
+});

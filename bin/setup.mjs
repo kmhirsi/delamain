@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
-import { runInit as defaultRunInit } from './init.mjs';
+import { parseTarget, runInit as defaultRunInit } from './init.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const SEED_DIR = path.join(PKG_ROOT, 'skills', 'setup-khalil-skills');
@@ -217,6 +217,34 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
   }
 }
 
+function ensureSwarmProvider(root, provider, { created, log }) {
+  const boardRel = 'docs/agents/board.json';
+  const boardPath = path.join(root, boardRel);
+  const existed = existsSync(boardPath);
+  let data = {};
+  if (existed) {
+    try {
+      const parsed = JSON.parse(readFileSync(boardPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        data = parsed;
+      }
+    } catch (err) {
+      log(`  warn: could not parse ${boardRel}; skipping swarm.provider update: ${String(err?.message || err)}`);
+      return;
+    }
+  }
+
+  const swarm = data.swarm && typeof data.swarm === 'object' && !Array.isArray(data.swarm) ? { ...data.swarm } : {};
+  swarm.provider = provider;
+  const next = { ...data, swarm };
+
+  mkdirSync(path.dirname(boardPath), { recursive: true });
+  writeFileSync(boardPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
+  if (!existed && !created.includes(boardRel)) {
+    created.push(boardRel);
+  }
+}
+
 function setupSearch({ root, noSearch, exec, created, skipped, log }) {
   if (noSearch) {
     log('Skipping code search setup (--no-search).');
@@ -271,10 +299,12 @@ export async function runSetup(argv = [], deps = {}) {
       project: { type: 'string' },
       'skip-board': { type: 'boolean', default: false },
       'no-search': { type: 'boolean', default: false },
+      target: { type: 'string', default: 'claude' },
     },
     allowPositionals: true,
   });
 
+  const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());
   const created = [];
   const skipped = [];
@@ -287,8 +317,8 @@ export async function runSetup(argv = [], deps = {}) {
     log('No GitHub origin remote detected; GitHub labels and board setup will be skipped.');
   }
 
-  // 2. Populate .claude/skills and .claude/agents (copy mode by default, --link when requested)
-  const initArgs = ['--force', '--root', root];
+  // 2. Populate skills (and Claude agents) for the chosen target (copy mode by default, --link when requested)
+  const initArgs = ['--force', '--root', root, '--target', target];
   if (values.link) {
     initArgs.push('--link');
   }
@@ -311,11 +341,20 @@ export async function runSetup(argv = [], deps = {}) {
     log,
   });
 
+  if (target === 'gemini') {
+    ensureSwarmProvider(root, 'gemini', { created, log });
+  }
+
   // 5. Non-destructively scaffold agent & context docs
   scaffoldFile(root, 'docs/agents/issue-tracker.md', readSeed('issue-tracker-github.md'), { created, skipped });
   scaffoldFile(root, 'docs/agents/triage-labels.md', readSeed('triage-labels.md'), { created, skipped });
   scaffoldFile(root, 'docs/agents/domain.md', readSeed('domain.md'), { created, skipped });
-  scaffoldFile(root, 'CLAUDE.md', CLAUDE_MD, { created, skipped });
+  if (target === 'claude' || target === 'all') {
+    scaffoldFile(root, 'CLAUDE.md', CLAUDE_MD, { created, skipped });
+  }
+  if (target === 'gemini' || target === 'all') {
+    scaffoldFile(root, 'GEMINI.md', CLAUDE_MD, { created, skipped });
+  }
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
 
