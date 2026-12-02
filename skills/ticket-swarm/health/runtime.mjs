@@ -9,7 +9,7 @@ import { PROBE_ARGS, overLimit, parseUsageText, usageLine, usageText } from '../
 import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
-/** The skills the HUD starts. */
+/** The skills the Web UI starts. */
 const SKILLS = [
   'grilling',
   'to-spec',
@@ -78,7 +78,7 @@ function agentDefinitions(root) {
     : result('pass', `${AGENTS.length} agent definitions`);
 }
 
-function hudSkills(root) {
+function webuiSkills(root) {
   const homes = [root, homedir()].map((dir) => path.join(dir, '.claude', 'skills'));
   const missing = SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
   return missing.length > 0
@@ -129,6 +129,6 @@ export const runtimeChecks = [
   check('agent-cli', 'Agent CLI version and sign-in', agentCli),
   check('plan-usage', 'Plan usage', planUsage),
   check('agent-definitions', 'Agent definitions', agentDefinitions),
-  check('hud-skills', 'Skills the HUD starts', hudSkills),
+  check('webui-skills', 'Skills the Web UI starts', webuiSkills),
   check('shared-install', 'Shared install matches the lockfile', sharedInstall),
 ];

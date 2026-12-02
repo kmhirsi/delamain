@@ -1,4 +1,4 @@
-/* The tokens of docs/swarm-hud/SPEC.md section 2, and the shell of HUD v2. */
+/* The tokens of docs/SPEC.md section 2, and the shell of Web UI v2. */
 :root {
   color-scheme: light dark;
   --grey: light-dark(#6e7781, #7d8590);

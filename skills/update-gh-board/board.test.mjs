@@ -584,9 +584,9 @@ void test('swarm.mjs --help prints help and exits 0 when invoked through a direc
   assert.ok(out.trim().length > 0, 'expected non-empty help output from swarm.mjs --help');
 });
 
-void test('hud.mjs --help prints help and exits 0 when invoked through a directory symlink/junction', (t) => {
+void test('webui.mjs --help prints help and exits 0 when invoked through a directory symlink/junction', (t) => {
   const swarmDir = path.resolve(import.meta.dirname, '..', 'ticket-swarm');
   const linkPath = makeSkillLink(t, swarmDir, 'ticket-swarm');
-  const out = execFileSync(process.execPath, [path.join(linkPath, 'hud.mjs'), '--help'], { encoding: 'utf8' });
-  assert.ok(out.trim().length > 0, 'expected non-empty help output from hud.mjs --help');
+  const out = execFileSync(process.execPath, [path.join(linkPath, 'webui.mjs'), '--help'], { encoding: 'utf8' });
+  assert.ok(out.trim().length > 0, 'expected non-empty help output from webui.mjs --help');
 });

@@ -2,10 +2,10 @@
 import { DEFAULT_PIPELINE, defaultPipeline, loadPipeline, resolvePipeline } from './pipeline.mjs';
 
 /**
- * What the HUD draws of a pipeline copy: the roles of its `work` stage and its stages; the default with no copy.
- * @returns {import('./v2/stages.mjs').HudPipeline}
+ * What the Web UI draws of a pipeline copy: the roles of its `work` stage and its stages; the default with no copy.
+ * @returns {import('./v2/stages.mjs').WebuiPipeline}
  */
-export function hudPipeline(pipeline) {
+export function webuiPipeline(pipeline) {
   const stages = Array.isArray(pipeline?.stages) ? pipeline.stages : DEFAULT_PIPELINE.stages;
   const work = stages.find((s) => s.kind === 'work');
   return { workers: (work?.agents ?? []).map((a) => a.role), stages };

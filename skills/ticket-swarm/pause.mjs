@@ -1,7 +1,7 @@
 // Pause requests. `<key>.pause.json` pauses one run, `_all.pause.json` every run of the repo.
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson } from './hud-files.mjs';
+import { readJson } from './webui-files.mjs';
 import { limitPercent } from './usage.mjs';
 
 /**
@@ -55,7 +55,7 @@ export function readPause(dir, key, now) {
   return { ...lead, mode: held.some((p) => p.mode === 'hard') ? 'hard' : 'soft' };
 }
 
-/** The pause of run `key`, and whether the `--all` file holds it, for the HUD; null when it is not paused. */
+/** The pause of run `key`, and whether the `--all` file holds it, for the Web UI; null when it is not paused. */
 export function pauseModel(dir, key, now) {
   const pause = readPause(dir, key, now);
   const all = readPauseFile(dir, ALL);

@@ -3,7 +3,7 @@
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
 import { readRuns } from '../gc.mjs';
-import { leftBehind } from '../hud-leftovers.mjs';
+import { leftBehind } from '../webui-leftovers.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', 'swarm.mjs')}" gc`;
@@ -53,7 +53,7 @@ function closedIssues(root, exec) {
 
 /**
  * The local branches that main holds, that no worktree has checked out and that nothing else uses: the rules
- * of the HUD warning.
+ * of the Web UI warning.
  */
 function mergedBranches(root, exec) {
   const main = mainBranch(root, exec);

@@ -1,8 +1,8 @@
-// The commands of manual mode: the owner drives a run with them, from the CLI or from the HUD.
+// The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { debug } from './debug.mjs';
-import { readJson, runnerLive } from './hud-files.mjs';
+import { readJson, runnerLive } from './webui-files.mjs';
 import { MODELS, STOPPED } from './ladder.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';

@@ -85,8 +85,8 @@ function backsOf(round, { workers, stages }) {
 /**
  * The nodes of the loop of `ticket` with their states (`skip`: not run in this round), and the arrows of its
  * failed rounds.
- * @param {import('../hud-features.mjs').Ticket} ticket
- * @param {import('./stages.mjs').HudPipeline | null} [pipeline] that of the run; the default with none
+ * @param {import('../webui-features.mjs').Ticket} ticket
+ * @param {import('./stages.mjs').WebuiPipeline | null} [pipeline] that of the run; the default with none
  * @returns {{ nodes: { id: string, state: 'done' | 'active' | 'skip' | 'todo' }[],
  *   backs: { from: string, to: string, round: number, soft: boolean }[] }}
  */
@@ -228,9 +228,9 @@ function nodeOf(ticket, { state, place }, { width, agents }) {
 
 /**
  * The round flow of `ticket` as an element.
- * @param {import('../hud-features.mjs').Ticket} ticket
+ * @param {import('../webui-features.mjs').Ticket} ticket
  * @param {{ wide?: boolean, agents?: { role: string, model: string | null }[] | null,
- *   pipeline?: import('./stages.mjs').HudPipeline | null }} [options] `wide` fills the width of its place;
+ *   pipeline?: import('./stages.mjs').WebuiPipeline | null }} [options] `wide` fills the width of its place;
  * `agents` are those at work now, else the orbs take the model of the round; `pipeline` is that of the run
  * @returns {HTMLElement}
  */

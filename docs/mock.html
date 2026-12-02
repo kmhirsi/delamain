@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Swarm HUD v2: design mock</title>
+    <title>Swarm Web UI v2: design mock</title>
     <!--
-      Design mock for docs/swarm-hud/SPEC.md. Static sample data, no server.
+      Design mock for docs/SPEC.md. Static sample data, no server.
       Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #health.
       To see the thinking orbs, serve the repo root over http (python -m http.server 8765) and open
-      http://127.0.0.1:8765/docs/swarm-hud/mock.html.
+      http://127.0.0.1:8765/docs/mock.html.
       Query: ?theme=light|dark, ?still (no demo loop), ?sel=<ticket> (open the inspector).
     -->
     <style>
@@ -2148,7 +2148,7 @@
       const FEATURES = [
         {
           n: 312,
-          title: 'Swarm HUD v2: Map and Feature views',
+          title: 'Swarm Web UI v2: Map and Feature views',
           kind: 'live',
           need: 1,
           chip: ['blue', '<span class="dot live"></span>live 1h 12m'],
@@ -2252,7 +2252,7 @@
       };
 
       const SHIPPED = [
-        [277, 'Swarm HUD: watch a swarm run in the browser', '7 tickets · 16 rounds · $21.40 · merged 6 d ago'],
+        [277, 'Swarm Web UI: watch a swarm run in the browser', '7 tickets · 16 rounds · $21.40 · merged 6 d ago'],
         [72, 'In-game menus: restyle to the new look', '9 tickets · 31 rounds · $38.15 · merged 3 wk ago'],
         [50, 'Audio: buses, cues and UI sounds', '8 tickets · 19 rounds · $17.90 · merged 5 wk ago'],
       ];
@@ -2650,7 +2650,7 @@
             <div class="q"><header>${icon('check', 'c-green')}Round 1 · 4 answers<span class="grow"></span><span class="muted" style="font-weight:400">scope, statuses, fix actions, layout</span>${icon('chev', 'faint')}</header></div>
             <div class="row muted" style="font-size:.75rem">${orb('searching', 32, 'sonnet', 'Sonnet: looks up a fact')}<span>An agent looks up a fact: where does the CI status of <span class="mono">main</span> come from?</span></div>
             ${question('Q5', 'Do blocking checks gate Start?', 'A red blocking check can stop a new run, or only warn.', 'Yes. A red blocking check disables Start. One click overrides it and the log records it.')}
-            ${question('Q6', 'Where do the checks live?', 'One file for all checks, or one module per check.', 'One module per check in the HUD folder, plus custom checks in <span class="mono">board.json</span>.')}
+            ${question('Q6', 'Where do the checks live?', 'One file for all checks, or one module per check.', 'One module per check in the Web UI folder, plus custom checks in <span class="mono">board.json</span>.')}
             ${question('Q7', 'When does the slow check run?', '<span class="mono">npm run check</span> takes 30 s and needs the swarm lock.', 'On each new HEAD of main, under the lock. Not on a timer.')}
             <div class="row"><button class="sm accent">Accept all 3 recommended</button><span class="muted" style="font-size:.75rem">3 more decisions open after this round</span></div>
             <div class="composer">${orb('listening', 28, 'opus', 'Opus listens')}<span class="grow">Claude listens. Answer, or change a settled decision…</span><kbd>Enter</kbd></div>
@@ -3174,7 +3174,7 @@
           fly($('.hive .free'), $('.node[data-n="317"]'), () => {
             Object.assign(get(317), { st: 'progress', phase: 0, rounds: 'c', time: '0m', cost: 0.02 });
             get(317).agents = [
-              { role: 'coder', model: 'sonnet', tool: 'Read hud-model.mjs' },
+              { role: 'coder', model: 'sonnet', tool: 'Read webui-model.mjs' },
               { role: 'tester', model: 'sonnet', tool: 'Read ticket #317' },
             ];
             mark(317);

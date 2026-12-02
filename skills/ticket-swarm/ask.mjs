@@ -5,21 +5,21 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath } from '../update-gh-board/api.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile, writeAnswer } from './decisions.mjs';
-import { readJson } from './hud-files.mjs';
+import { readJson } from './webui-files.mjs';
 import { opt } from './options.mjs';
 
 const POLL_MS = 500;
 
 /**
  * True for a session that a person watches: Claude Code names its entry point, and `-p` runs are `sdk-*`.
- * The HUD marks the orchestrators it starts.
+ * The Web UI marks the orchestrators it starts.
  */
 export function interactiveSession(env = process.env) {
   const entry = env.CLAUDE_CODE_ENTRYPOINT ?? '';
   return !env.SWARM_HEADLESS && entry !== '' && !entry.startsWith('sdk');
 }
 
-/** Write a request for the HUD. Returns its id. */
+/** Write a request for the Web UI. Returns its id. */
 export function createRequest(dir, fields) {
   mkdirSync(askDir(dir), { recursive: true });
   const id = `${fields.source}-${Date.now()}-${randomBytes(3).toString('hex')}`;
@@ -29,7 +29,7 @@ export function createRequest(dir, fields) {
 
 /**
  * Wait for the answer of request `id`. When its time ends, `fallback` becomes the answer and goes to the
- * action log of run `key`; the HUD logs the answers it writes.
+ * action log of run `key`; the Web UI logs the answers it writes.
  */
 export async function waitForAnswer(dir, { id, key, timeoutMin, fallback }) {
   const end = Date.now() + timeoutMin * 60e3;

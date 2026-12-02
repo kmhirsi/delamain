@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { autoPauseFor, clearPause, readPause, writePause } from './pause.mjs';
-import { toArgv } from './hud-actions.mjs';
+import { toArgv } from './webui-actions.mjs';
 import { WATCH_MATCH } from './watch.mjs';
 
 const SWARM = fileURLToPath(new URL('swarm.mjs', import.meta.url));
@@ -267,22 +267,22 @@ void test('the help lists the pause and resume commands', () => {
   assert.match(help, /^\s*resume <key>\|--all/mu);
 });
 
-// --- HUD actions, watch, docs ---
+// --- Web UI actions, watch, docs ---
 
 const RUN = { tickets: [201], live: true };
 const argv = (action, args) => toArgv({ key: 'p200', action, args }, RUN, { swarm: {} });
 
-void test('the HUD pause action is a soft pause, with --now for "Pause now"', () => {
+void test('the Web UI pause action is a soft pause, with --now for "Pause now"', () => {
   assert.deepEqual(argv('pause'), ['pause', 'p200']);
   assert.deepEqual(argv('pause', { now: false }), ['pause', 'p200']);
   assert.deepEqual(argv('pause', { now: true }), ['pause', 'p200', '--now']);
 });
 
-void test('the HUD pause action refuses a bad now flag', () => {
+void test('the Web UI pause action refuses a bad now flag', () => {
   assert.throws(() => argv('pause', { now: 'yes' }), { name: 'ActionError' });
 });
 
-void test('the HUD resume action maps to the resume command', () => {
+void test('the Web UI resume action maps to the resume command', () => {
   assert.deepEqual(argv('resume'), ['resume', 'p200']);
 });
 

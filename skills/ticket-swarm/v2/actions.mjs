@@ -17,7 +17,7 @@ function selected(view, route) {
 function viewRun(model, route) {
   const lane = document.activeElement?.closest('.lane[data-n]')?.dataset.n;
   const parent = route.view === 'feature' ? route.arg : lane;
-  return parent ? `p${parent}` : model?.hud.selected;
+  return parent ? `p${parent}` : model?.webui.selected;
 }
 
 /** Runs the command `id` when the model has it. */

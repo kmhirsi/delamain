@@ -209,7 +209,7 @@ export function runInit(argv = [], deps = {}) {
   if (!values.global) {
     log('\nNext steps:');
     log('  1. Run `delamain health` to check repo readiness');
-    log('  2. Run `delamain hud` to open the dashboard');
+    log('  2. Run `delamain webui` to open the dashboard');
     log('  3. Run `/setup-khalil-skills` in Claude Code (or `delamain board init <owner> <num> <owner/repo>`)');
   }
 }

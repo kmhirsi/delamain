@@ -1,4 +1,4 @@
-// What changed between two view models of HUD v2: the events of SPEC section 6 that concern lanes and nodes. Pure,
+// What changed between two view models of Web UI v2: the events of SPEC section 6 that concern lanes and nodes. Pure,
 // with no DOM, so Node can test it.
 import { isDone, ticketState } from './lanes.mjs';
 import { phaseOf } from './node.mjs';
@@ -96,7 +96,7 @@ function landings(prev, next) {
  * @returns {Change[]}
  */
 export function diffModel(prev, next) {
-  if (!prev || !next || prev.hud?.ready === false) {
+  if (!prev || !next || prev.webui?.ready === false) {
     return [];
   }
   return [...ticketChanges(prev, next), ...runChanges(prev, next), ...landings(prev, next)];

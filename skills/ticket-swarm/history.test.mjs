@@ -11,8 +11,8 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
-import { roundHistory } from './hud-history.mjs';
-import { snapshot } from './hud-model.mjs';
+import { roundHistory } from './webui-history.mjs';
+import { snapshot } from './webui-model.mjs';
 import { Swarm } from './loop.mjs';
 
 const REAL = {

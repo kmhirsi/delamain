@@ -1,4 +1,4 @@
-// The Health view of HUD v2: the score, one sentence, and the checks by group. SPEC section 5.8. Above the
+// The Health view of Web UI v2: the score, one sentence, and the checks by group. SPEC section 5.8. Above the
 // groups, one row per thing that finished work left behind (`model.warnings`), with its command.
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
