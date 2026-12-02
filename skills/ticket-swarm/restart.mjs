@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process';
 import { closeSync, openSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { SELF } from './agents.mjs';
-import { readJson, readText, runKeys, runnerLive } from './hud-files.mjs';
-import { logLines, rerunArgv } from './hud-log.mjs';
+import { readJson, readText, runKeys, runnerLive } from './webui-files.mjs';
+import { logLines, rerunArgv } from './webui-log.mjs';
 import { heartbeat } from './stream.mjs';
 
 /** Run `swarm.mjs <argv>` in `root`, detached, with its output appended to `file`. Returns its pid. */

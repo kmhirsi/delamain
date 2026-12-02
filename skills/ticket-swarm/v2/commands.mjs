@@ -1,4 +1,4 @@
-// The entries of the command box and the keys of HUD v2. SPEC section 8. No DOM.
+// The entries of the command box and the keys of Web UI v2. SPEC section 8. No DOM.
 import { blockingFailOf, laneInfo, ticketState } from './lanes.mjs';
 import { VIEWS } from './router.mjs';
 

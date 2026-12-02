@@ -1,4 +1,4 @@
-// The Feature view of HUD v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
+// The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
 import { openChat, restoreChat } from '../chat.mjs';
 import { h } from '../dom.mjs';
@@ -32,7 +32,7 @@ function since(stamp, now = new Date()) {
 
 function runnerChip(feature, model) {
   const info = laneInfo(feature, model);
-  const own = model.hud?.selected === `p${feature.n}` ? model.run : null;
+  const own = model.webui?.selected === `p${feature.n}` ? model.run : null;
   const time = info.live && own?.live ? since(own.startedAt) : '';
   const text = [info.chip.text, time].filter(Boolean).join(' ');
   return h('span', { class: 'chip', 'data-tone': info.chip.tone }, text);

@@ -1,4 +1,4 @@
-// The hash routes of HUD v2: `#<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
+// The hash routes of Web UI v2: `#<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
 
 export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
 

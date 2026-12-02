@@ -1,4 +1,4 @@
-// The keys of HUD v2 on the page: no key acts in a text field; the arrows move the focus between the nodes of
+// The keys of Web UI v2 on the page: no key acts in a text field; the arrows move the focus between the nodes of
 // a graph. `commands.mjs` says what each key does.
 import { keyAction } from './commands.mjs';
 

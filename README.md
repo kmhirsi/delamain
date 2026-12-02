@@ -1,6 +1,6 @@
 # Delamain
 
-Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
+Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
 
 ## Views
 
@@ -64,14 +64,14 @@ Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
    Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
 
 3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
-4. If `package.json` exists, offer to add `"health": "delamain health"` and `"hud": "delamain hud"` to `scripts`.
-5. Re-run `npx delamain health` (or `npx github:kodawari-gh/delamain health`) until blocking checks pass, then launch `npx delamain hud` (or `npx github:kodawari-gh/delamain hud`) to verify.
+4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
+5. Re-run `npx delamain health` (or `npx github:kodawari-gh/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx github:kodawari-gh/delamain webui`) to verify.
 ```
 
 ## Requirements
 
 - **Machine**: Node.js >= 22, Git, `gh` CLI (with `project` scope), `claude` CLI (for swarms, Plan, Retro, Chat).
-- **Optional**: `ccc` (`cocoindex-code` MCP), `playwright-core` + Chrome (only for `hud --shot`).
+- **Optional**: `ccc` (`cocoindex-code` MCP), `playwright-core` + Chrome (only for `webui --shot`).
 - **Target repo**: Any language or stack (no `package.json` required).
 
 ## Commands
@@ -81,7 +81,7 @@ With `delamain` installed in `devDependencies` (or replace `npx delamain` with `
 ```bash
 npx delamain setup [--project <number>] [--skip-board] [--no-search] [--link]
 npx delamain health [--json] [--only <id|group>] [--strict]
-npx delamain hud [--port 4471] [--no-open]
+npx delamain webui [--port 4471] [--no-open]
 npx delamain init [--link] [--force] [--global]
 npx delamain swarm <args...>
 npx delamain board <args...>
@@ -90,6 +90,6 @@ npx delamain check [args...]
 
 ## Docs
 
-- [HUD Spec](docs/SPEC.md) — Views (`map`, `feature`, `inbox`, `plan`, `agents`, `insights`, `health`), components, and keyboard shortcuts
+- [Web UI Spec](docs/SPEC.md) — Views (`map`, `feature`, `inbox`, `plan`, `agents`, `insights`, `health`), components, and keyboard shortcuts
 - [Editable Pipeline](docs/PIPELINE.md) — Customizing `docs/agents/pipeline.json`
 - [Skill Reference](skills/ticket-swarm/SKILL.md) — Swarm loop, ladder, pause/resume, optimizer, and health checks

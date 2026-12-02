@@ -1,24 +1,24 @@
 # Editable swarm pipeline: scope
 
-Status: tickets 1 to 6 of section 7 are built: the model, `pipeline show` and `check`; the `work` stage; the `merge`, `gates` and `review` stages in the order of the file; the way back and the ladder; the pipeline copy in the state (`pipeline`: of the run, and resolved in each ticket); the profiles. Of ticket 7, the HUD draws the round flow, the phase track and the agents of a step from that copy. The editor (ticket 8) is in the Agents view: `GET /pipeline` reads the file, and `POST /pipeline` `{ pipeline, dryRun }` returns `{ errors, diff }` and writes the file only with no error and no dry run. Parent ticket 8 of the build order in [`SPEC.md`](SPEC.md).
+Status: tickets 1 to 6 of section 7 are built: the model, `pipeline show` and `check`; the `work` stage; the `merge`, `gates` and `review` stages in the order of the file; the way back and the ladder; the pipeline copy in the state (`pipeline`: of the run, and resolved in each ticket); the profiles. Of ticket 7, the Web UI draws the round flow, the phase track and the agents of a step from that copy. The editor (ticket 8) is in the Agents view: `GET /pipeline` reads the file, and `POST /pipeline` `{ pipeline, dryRun }` returns `{ errors, diff }` and writes the file only with no error and no dry run. Parent ticket 8 of the build order in [`SPEC.md`](SPEC.md).
 
 ## 1. Problem
 
 The swarm runs each ticket through one loop: coder and tester in parallel, round merge, gates, review, then land or a new round. The shape of this loop is JavaScript:
 
-| What                             | Where it is fixed today                                 |
-| -------------------------------- | ------------------------------------------------------- |
-| The order of the steps           | `ticket.mjs` (`playRound`, `roundMerge`, `roundPasses`) |
-| The roles that work in parallel  | `ticket.mjs`, `worktrees.mjs` (coder, tester)           |
-| Who works again after a FAIL     | `findings.mjs` (`routed`)                               |
-| The tiers and when a FAIL climbs | `ladder.mjs`                                            |
-| The step-to-role map of the HUD  | `hud-agents.mjs` (`STEP_ROLES`), a copy of the above    |
+| What                               | Where it is fixed today                                 |
+| ---------------------------------- | ------------------------------------------------------- |
+| The order of the steps             | `ticket.mjs` (`playRound`, `roundMerge`, `roundPasses`) |
+| The roles that work in parallel    | `ticket.mjs`, `worktrees.mjs` (coder, tester)           |
+| Who works again after a FAIL       | `findings.mjs` (`routed`)                               |
+| The tiers and when a FAIL climbs   | `ladder.mjs`                                            |
+| The step-to-role map of the Web UI | `webui-agents.mjs` (`STEP_ROLES`), a copy of the above  |
 
 A user can change parameters only: the `swarm` block of `docs/agents/board.json`, the agent definitions in `.claude/agents/`, and the ticket line `Tests: none`. A user cannot add a second reviewer, add a worker, change the order of the checks, or see the loop as data.
 
 ## 2. Goal
 
-The loop is one data file. The runner reads it. The HUD draws it and edits it. With no file, the swarm runs as it does today.
+The loop is one data file. The runner reads it. The Web UI draws it and edits it. With no file, the swarm runs as it does today.
 
 ## 3. In scope
 
@@ -82,9 +82,9 @@ Example:
 - The runner builds its rounds from the pipeline: the work stage, the merge, each check stage in order, the land.
 - A run copies its pipeline into its state file when it starts. A resume, a retry and a restart use that copy. A change to the file applies to runs that start after it.
 - Each stage keeps what the fixed loop has today: its step name in the state, its pause point, its timeout, its cost records, its events.
-- The round history records the stage that failed, so the HUD can draw the arrow back.
+- The round history records the stage that failed, so the Web UI can draw the arrow back.
 
-### 3.4 The HUD
+### 3.4 The Web UI
 
 - The round flow (SPEC 4.10), the phase track (4.4) and the agents of a step come from the pipeline of the run. `STEP_ROLES` goes away.
 - Agents view, "How a ticket runs": the round flow at full width is the editor.
@@ -122,8 +122,8 @@ Example:
 5. A pipeline with a second `review` stage runs it only after the first one passes.
 6. An invalid file stops `run` before any agent starts, with the name of the field.
 7. A run that started before a change of the file finishes with the old pipeline, also after a restart.
-8. The HUD draws the round flow of a run from its pipeline, with 1, 2 and 3 workers.
-9. In the HUD, a user adds a reviewer and saves. The file changes, and the next run uses it.
+8. The Web UI draws the round flow of a run from its pipeline, with 1, 2 and 3 workers.
+9. In the Web UI, a user adds a reviewer and saves. The file changes, and the next run uses it.
 
 ## 7. Tickets
 
@@ -135,15 +135,15 @@ Example:
 | 4   | Runner: the way back and the ladder come from the pipeline            | Sonnet  |
 | 5   | Runner: the pipeline copy in the state, resume and retry              | Sonnet  |
 | 6   | Profiles, with `Tests: none` as the built-in one                      | Sonnet  |
-| 7   | HUD: round flow, phase track and step agents from the pipeline        | Sonnet  |
-| 8   | HUD: the editor in the Agents view, validation and save               | Sonnet  |
+| 7   | Web UI: round flow, phase track and step agents from the pipeline     | Sonnet  |
+| 8   | Web UI: the editor in the Agents view, validation and save            | Sonnet  |
 | 9   | Health check, and the stage that failed in the round history          | Haiku   |
 
-Tickets 2 and 3 change the shared core of the runner: they are the risk. Ticket 1 blocks all. Tickets 7 and 8 need the Feature and Agents views of the HUD.
+Tickets 2 and 3 change the shared core of the runner: they are the risk. Ticket 1 blocks all. Tickets 7 and 8 need the Feature and Agents views of the Web UI.
 
 ## 8. Open questions
 
-1. The place of the file: `docs/agents/pipeline.json`, or a `pipeline` key in `board.json`. Recommended: its own file. It has its own schema, and the HUD writes it.
-2. Does the HUD commit the file after a save, or only write it? Recommended: only write it. A commit on the user's branch is the user's act.
+1. The place of the file: `docs/agents/pipeline.json`, or a `pipeline` key in `board.json`. Recommended: its own file. It has its own schema, and the Web UI writes it.
+2. Does the Web UI commit the file after a save, or only write it? Recommended: only write it. A commit on the user's branch is the user's act.
 3. Is a second `work` stage needed (for example a docs writer after the review)? Recommended: no for this scope. It is a second loop.
 4. Does the ladder stay one per repo, or one per profile? Recommended: one per repo first.

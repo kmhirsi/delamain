@@ -1,5 +1,5 @@
 // The history of a ticket's rounds, kept in its state: `history`, oldest first. It records the loop and steers
-// nothing. `hud-history.mjs` reads it.
+// nothing. `webui-history.mjs` reads it.
 
 /** The stage of a round that each runner step belongs to; other steps (squash, none) belong to no round. */
 const STAGES = {

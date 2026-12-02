@@ -10,7 +10,7 @@ import { sh, git } from './proc.mjs';
 import { costOf, readStream, usageRecord } from './stream.mjs';
 import { parseStream } from './usage.mjs';
 
-/** Move the stream of an earlier run to `old`, so the HUD can still list it. */
+/** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
 function keepOld(file, old, name) {
   const found = statSync(file, { throwIfNoEntry: false });
   if (!found?.size) {

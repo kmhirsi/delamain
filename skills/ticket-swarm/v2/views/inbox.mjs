@@ -1,4 +1,4 @@
-// The Inbox view of HUD v2: the list of the items that wait for the owner, and the detail of one with its
+// The Inbox view of Web UI v2: the list of the items that wait for the owner, and the detail of one with its
 // answer buttons and its ticket node. SPEC section 5.4.
 import { permission, askPermission } from '../alarm.mjs';
 import { h, icon } from '../dom.mjs';
@@ -109,7 +109,7 @@ function row(item, selected) {
 /** The ticket of an item with its feature; null for an item of no ticket that the model has. */
 function ticketOf(item, model) {
   // With no board, the selected run still has its tickets.
-  const own = model.hud?.selected === item.key ? model.run?.tickets : [];
+  const own = model.webui?.selected === item.key ? model.run?.tickets : [];
   const parent = Number(/^p(?<n>\d+)/u.exec(item.key)?.groups.n ?? 0);
   const groups = [...model.features, { n: 0, tickets: model.loose ?? [] }, { n: parent, tickets: own }];
   for (const feature of groups) {

@@ -1,0 +1,112 @@
+// What the Web UI server read from git and GitHub. Each part is read again when it is old.
+const BOARD_MS = 2 * 60e3;
+/** The source holds the last health result: the health checks have their own times. */
+const HEALTH_MS = 10e3;
+/** Each read asks GitHub for the state of every ticket. */
+const STALE_MS = 60e3;
+
+/**
+ * A list (or a value, with `empty` null), read again when it is older than `ms` or `force`d. A forced read waits for the one that runs.
+ * A failed read keeps the last one. `items` is null before the first read.
+ */
+function timedCache({ read, ms, label, empty = [] }, changed) {
+  let items = null;
+  let tried = 0;
+  let pending = null;
+  let failure = null;
+  const load = async () => {
+    tried = Date.now();
+    try {
+      items = await read();
+      failure = null;
+    } catch (error) {
+      failure = `${label} not read: ${error.message}`;
+      console.error(failure);
+      items ??= empty;
+    }
+    pending = null;
+    changed();
+  };
+  const refresh = async (force) => {
+    if (force) {
+      await pending;
+    } else if (pending || Date.now() - tried < ms) {
+      return;
+    }
+    pending ??= load();
+    await pending;
+  };
+  /** The items; it waits for the first read. */
+  const first = async () => {
+    if (items === null) {
+      await (pending ?? refresh(true));
+    }
+    return items;
+  };
+  return { refresh, first, items: () => items, error: () => failure };
+}
+
+/** The parts of `source` that are read again when old. */
+function timedCaches(source, changed) {
+  const cache = (options) => timedCache(options, changed);
+  const health = cache({ read: source.health, ms: HEALTH_MS, label: 'health checks', empty: null });
+  /** Runs the health checks again and reads their result. */
+  const recheckHealth = async () => {
+    await source.recheck?.();
+    await health.refresh(true);
+  };
+  return {
+    stale: cache({ read: source.stale, ms: STALE_MS, label: 'stale worktrees' }),
+    closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues' }),
+    branches: cache({ read: source.branches, ms: STALE_MS, label: 'merged branches' }),
+    features: cache({ read: source.features, ms: BOARD_MS, label: 'GitHub features' }),
+    health,
+    recheckHealth,
+  };
+}
+
+/** The git and board data of `source`. `changed` runs after each read. */
+export function dataCache(source, changed) {
+  let worktrees = null;
+  let peers = [];
+  let reading = false;
+  const boards = new Map();
+  const refreshWorktrees = async () => {
+    if (reading) {
+      return;
+    }
+    reading = true;
+    try {
+      [worktrees, peers] = await Promise.all([source.worktrees(), source.peers()]);
+    } finally {
+      reading = false;
+    }
+    changed();
+  };
+  const refreshBoard = async (n, force) => {
+    const entry = boards.get(n) ?? { data: null, at: null, error: null, tried: 0, pending: false };
+    boards.set(n, entry);
+    if (entry.pending || (!force && Date.now() - entry.tried < BOARD_MS)) {
+      return;
+    }
+    Object.assign(entry, { pending: true, tried: Date.now() });
+    changed();
+    try {
+      Object.assign(entry, { data: await source.board(n), at: new Date().toISOString(), error: null });
+    } catch (error) {
+      entry.error = String(error.stderr || error.message).trim();
+    }
+    entry.pending = false;
+    changed();
+  };
+  const board = (n) => boards.get(n) ?? null;
+  return {
+    ...timedCaches(source, changed),
+    refreshWorktrees,
+    refreshBoard,
+    worktrees: () => worktrees,
+    peers: () => peers,
+    board,
+    close: () => source.close?.(),
+  };
+}

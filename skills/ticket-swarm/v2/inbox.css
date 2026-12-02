@@ -1,4 +1,4 @@
-/* The Inbox view: docs/swarm-hud/mocks/04-inbox.png. */
+/* The Inbox view: docs/mocks/04-inbox.png. */
 .inbox {
   display: grid;
   grid-template-columns: 24rem minmax(0, 1fr);

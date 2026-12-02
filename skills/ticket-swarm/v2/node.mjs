@@ -99,7 +99,7 @@ function idle(ticket, { state, segments, halt }) {
  * The phase track of a ticket and the line below it: the active phase and its time, or why nothing runs.
  * @param {{ state?: string | null, status?: string | null, phase?: string | null, step?: string | null,
  *   stepAt?: string | null, round?: number, planned?: string | null, blockedBy?: number[],
- *   openBlockers?: number[], pipeline?: import('./stages.mjs').HudPipeline | null }} ticket the phases come
+ *   openBlockers?: number[], pipeline?: import('./stages.mjs').WebuiPipeline | null }} ticket the phases come
  * from its `pipeline`; the default with none
  * @param {number} [now] the time the line counts to
  * @param {string | null} [halt] why the run cannot work on the ticket, from `haltOf`
@@ -157,7 +157,7 @@ function stateIcon(ticket, { look, agents, model }) {
   if (!first?.model || !['progress', 'review'].includes(look)) {
     return stateMark(look);
   }
-  const selected = model.hud?.selected === ticket.run ? model.run?.agents : null;
+  const selected = model.webui?.selected === ticket.run ? model.run?.agents : null;
   const state = selected?.find((a) => a.ticket === ticket.n && a.role === first.role)?.state;
   const paused = Boolean(model.runs?.find((r) => r.key === ticket.run)?.pause);
   return orb({

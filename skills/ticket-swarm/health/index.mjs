@@ -1,5 +1,5 @@
 // The health check registry: is a repo ready for agents. Run it as a program with the repo root to print the
-// result as JSON; the HUD server does that, so no check blocks it.
+// result as JSON; the Web UI server does that, so no check blocks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';

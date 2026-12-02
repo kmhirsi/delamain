@@ -1,8 +1,8 @@
-# Swarm HUD v2: UI and UX spec
+# Swarm Web UI v2: UI and UX spec
 
-Status: parents 1 to 3 of section 11 are built. It replaced the first one-page HUD (v1).
+Status: parents 1 to 3 of section 11 are built. It replaced the first one-page Web UI (v1).
 
-- Mock: [`mock.html`](mock.html). Open the file in a browser. It has sample data and no server. Views: `#map` `#feature` `#inbox` `#plan` `#agents` `#insights` `#health`. Query: `?theme=light|dark`, `?still` (no demo loop), `?sel=316` (open the inspector). The Feature view runs a demo loop: a ticket lands, the next one is unblocked, an agent goes to it. The thinking orbs load only over http: run `python -m http.server 8765` in the repo root and open `http://127.0.0.1:8765/docs/swarm-hud/mock.html`. Opened as a file, the mock shows a ring with a moving dot in their place.
+- Mock: [`mock.html`](mock.html). Open the file in a browser. It has sample data and no server. Views: `#map` `#feature` `#inbox` `#plan` `#agents` `#insights` `#health`. Query: `?theme=light|dark`, `?still` (no demo loop), `?sel=316` (open the inspector). The Feature view runs a demo loop: a ticket lands, the next one is unblocked, an agent goes to it. The thinking orbs load only over http: run `python -m http.server 8765` in the repo root and open `http://127.0.0.1:8765/docs/mock.html`. Opened as a file, the mock shows a ring with a moving dot in their place.
 - Screenshots: [`mocks/`](mocks). The mock is the reference for sizes, colours and spacing. This file is the reference for behaviour.
 
 ## 1. Goal
@@ -178,7 +178,7 @@ The swarm runs each ticket in rounds. The text of this loop is in `.claude/skill
 - A FAIL draws a red dashed arrow from the step that failed back to each role that the findings name: from review to the coder, to the tester, or to both; from gates to the workers. The arrow has the round and its mark (`R1 ✕`, `R2 ≈`).
 - A ticket with the line `Tests: none` has no tester node. A merge that needs the merger agent shows its orb on the merge node.
 - The phase track of a node (4.4) is the same flow on one line, with no back arrows.
-- Today the loop is fixed in the runner code. [`PIPELINE.md`](PIPELINE.md) is the scope of an editable pipeline: the loop as one data file that the runner reads and the HUD draws and edits. The round flow and the phase track draw the pipeline of the run (the default loop above with no copy); until the editor, they are read-only.
+- Today the loop is fixed in the runner code. [`PIPELINE.md`](PIPELINE.md) is the scope of an editable pipeline: the loop as one data file that the runner reads and the Web UI draws and edits. The round flow and the phase track draw the pipeline of the run (the default loop above with no copy); until the editor, they are read-only.
 
 ## 5. Views
 
@@ -260,7 +260,7 @@ A grill session in the page. It ends in tickets on the board. Steps: **1 Grill, 
 ![Agents](mocks/06-agents.png)
 
 - **Models**: one card per model, in its colour. Letter tile, rungs, mean cost per agent run, round pass rate with its counts, "Plan it when" (the rubric of `update-gh-board`), and "Learned here" (lessons from Insights).
-- **How to read a tier**: the 9 badges in order, then stop, and the person label. It is the legend of the HUD.
+- **How to read a tier**: the 9 badges in order, then stop, and the person label. It is the legend of the Web UI.
 - **How a ticket runs**: the round flow (4.10) at full width with one line per step: who runs, what a FAIL does, when the tier climbs. It is the picture of the swarm for a new user.
 - **Roles**: Coder, Tester, Reviewer, Merger, Optimizer, Orchestrator. The orb pattern of the role, one line on the job, the access (own worktree and which files, or read-only), the tier it runs at (ladder, or pinned by `swarm.roleModels`), and 30-day numbers: runs, mean time, mean cost. A button opens the agent definition file.
 - Later: a table of ticket kind against model with the first-pass rate, when tickets have a kind label.
@@ -301,10 +301,10 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 | Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                  |
 | Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                  |
 | Tracker and board | `gh` login and scopes; `board.json` and the project fields; the triage labels; each open ticket has a planned model (blocking)                                |
-| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the HUD starts; the shared install matches the lockfile                           |
+| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile                        |
 | Git hygiene       | main in sync with origin; the working tree; stale worktrees and merged branches; disk space                                                                   |
 
-- Fast checks run when the HUD starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
+- Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 
 ## 6. Live choreography
@@ -377,7 +377,7 @@ Each line is one parent ticket. Each one ships alone.
 5. **Agents**: roster and numbers.
 6. **Insights**: charts, retro prompt, lessons store.
 7. **Plan**: grill session, design tree, draft, ticket creation. Lessons warn on drafts.
-8. **Editable pipeline**: the loop as a data file, the runner reads it, the HUD edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.
+8. **Editable pipeline**: the loop as a data file, the runner reads it, the Web UI edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.
 
 ## 12. Open questions
 
@@ -390,4 +390,4 @@ Each one has a recommended answer.
 5. Questions in Plan: a tool call with a schema (like `ask-mcp`), or the text format of the `grilling` skill. Recommended: the tool. The cards do not break when the wording changes.
 6. Lessons store: `~/.claude/swarm/lessons.jsonl` for all repos, and the repo notes in `docs/agents/board.md` for this repo. Confirm the places.
 7. More than one repo: the repo switcher shows one repo at a time; only Insights can sum all repos. Recommended: yes for v2.
-8. Code: plain ES modules served by the HUD server with no build step, as v1, split by view. A graph under 50 nodes needs no library. Recommended: yes.
+8. Code: plain ES modules served by the Web UI server with no build step, as v1, split by view. A graph under 50 nodes needs no library. Recommended: yes.

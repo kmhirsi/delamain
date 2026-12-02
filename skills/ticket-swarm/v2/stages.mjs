@@ -1,9 +1,9 @@
-// What the HUD reads of the pipeline of a run: its workers and its check stages. No DOM and no Node, so the
+// What the Web UI reads of the pipeline of a run: its workers and its check stages. No DOM and no Node, so the
 // view model and the page both import it.
 
 /**
  * @typedef {{ id: string, kind: string, agents?: { role: string, agent?: string }[], commands?: string[] }} Stage
- * @typedef {{ workers: string[], stages: Stage[] }} HudPipeline
+ * @typedef {{ workers: string[], stages: Stage[] }} WebuiPipeline
  */
 
 /** The loop of today, for a ticket with no pipeline. */

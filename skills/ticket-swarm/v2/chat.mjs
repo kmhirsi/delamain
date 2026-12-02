@@ -26,7 +26,7 @@ function button(text, click, props = {}) {
 const redraw = (chat) => draw(chat, memory(chat.parent).pick);
 
 async function readSessions(chat) {
-  if (!chat.hud?.chats) {
+  if (!chat.webui?.chats) {
     return;
   }
   try {
@@ -41,10 +41,10 @@ async function readSessions(chat) {
   }
 }
 
-function takeModel(chat, { hud }) {
-  const turned = Boolean(hud.chats) !== Boolean(chat.hud?.chats);
-  chat.hud = hud;
-  if (!hud.chats) {
+function takeModel(chat, { webui }) {
+  const turned = Boolean(webui.chats) !== Boolean(chat.webui?.chats);
+  chat.webui = webui;
+  if (!webui.chats) {
     // Keep no transcript text in the page while the setting is off.
     chat.data = null;
   }
@@ -174,7 +174,7 @@ function elements(chat, post) {
 }
 
 function build({ inspector, post, redraw: redrawView }, parent) {
-  const chat = { parent, hud: null, data: null, sessions: [], opened: new Set(), seen: null, source: null };
+  const chat = { parent, webui: null, data: null, sessions: [], opened: new Set(), seen: null, source: null };
   const parts = elements(chat, post);
   chat.parts = parts;
   const close = () => {

@@ -1,4 +1,4 @@
-// The Insights view of HUD v2: the tiles and the charts of SPEC section 5.7, each with a tooltip and a table view,
+// The Insights view of Web UI v2: the tiles and the charts of SPEC section 5.7, each with a tooltip and a table view,
 // for a time range and a scope, and the Retro card with its lessons. The numbers come from `GET /insights`; the
 // styles are in `insights.css`.
 import { h } from '../dom.mjs';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A stdio MCP server for the plan session (SPEC 5.5): Claude asks the owner through its `ask` tool, not through
-// text. The HUD reads the tool input from the stream of the turn; the tool only checks it.
+// text. The Web UI reads the tool input from the stream of the turn; the tool only checks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';

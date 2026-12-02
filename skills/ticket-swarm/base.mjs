@@ -4,7 +4,7 @@ import path from 'node:path';
 import { loadConfig } from '../update-gh-board/board.mjs';
 import { AGENT_ALLOW, AGENT_DENY, findClaude } from './agents.mjs';
 import * as history from './history.mjs';
-import { processAlive, readJson, runnerLive } from './hud-files.mjs';
+import { processAlive, readJson, runnerLive } from './webui-files.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
