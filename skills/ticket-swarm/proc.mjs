@@ -114,9 +114,9 @@ export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cut
   return promise;
 }
 
-/** The plan usage from `claude -p /usage` (no model call, no cost), or null when it gives none. */
-export async function probeUsage(claude) {
-  const r = await sh(claude, PROBE_ARGS, { cwd: tmpdir(), timeoutMs: 120e3 });
+/** The plan usage from the provider's usage probe (e.g. `claude -p /usage`), or null when it gives none. */
+export async function probeUsage(bin, args = PROBE_ARGS) {
+  const r = await sh(bin, args, { cwd: tmpdir(), timeoutMs: 120e3 });
   return parseUsageText(usageText(r.out));
 }
 
