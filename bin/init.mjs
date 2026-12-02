@@ -1,6 +1,16 @@
 // `delamain init`: install Claude skills & agents into a target repo (or ~/.claude) and check prerequisites.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -41,6 +51,21 @@ function syncFolder(srcDir, destDir, { force, link, filter }) {
   return counts;
 }
 
+function ensureGitignore(targetBase) {
+  const file = path.join(targetBase, '.gitignore');
+  const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const lines = new Set(existing.split(/\r?\n/u).map((l) => l.trim()));
+  if (lines.has('.claude/') || lines.has('.claude')) {
+    return;
+  }
+  const missing = ['.claude/skills/', '.claude/agents/'].filter((entry) => !lines.has(entry));
+  if (missing.length === 0) {
+    return;
+  }
+  const prefix = existing && !existing.endsWith('\n') ? '\n' : '';
+  appendFileSync(file, `${prefix}${missing.join('\n')}\n`);
+}
+
 export function runInit(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -66,6 +91,10 @@ export function runInit(argv) {
     link: values.link,
     filter: (e) => e.isFile() && e.name.endsWith('.md'),
   });
+
+  if (values.link && !values.global) {
+    ensureGitignore(targetBase);
+  }
 
   console.log(`Target: ${claudeDir}`);
   console.log(
