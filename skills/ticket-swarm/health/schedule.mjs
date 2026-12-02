@@ -1,7 +1,7 @@
 // When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
 // for each new HEAD of main, under the swarm lock. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
-// and prints the result. The HUD server does that, so no check blocks it.
+// and prints the result. The Web UI server does that, so no check blocks it.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';

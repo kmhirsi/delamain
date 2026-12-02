@@ -42,7 +42,7 @@ async function watchRun(cfg, a) {
 
 function collect(cfg, a) {
   if (a.includes('--json')) {
-    // The HUD reads the items: a JSON list removes nothing.
+    // The Web UI reads the items: a JSON list removes nothing.
     console.log(JSON.stringify(staleList(cfg)));
     return;
   }

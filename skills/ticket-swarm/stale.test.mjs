@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, promises, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startServer } from './hud-server.mjs';
+import { startServer } from './webui-server.mjs';
 import { staleItems } from './stale.mjs';
 
 const SWARM = fileURLToPath(new URL('swarm.mjs', import.meta.url));
@@ -175,7 +175,7 @@ void test('a commit in no base and no wip ref keeps a branch with no worktree', 
   assertKept(list, { branch: 'ticket/8', name: 'ticket-8' });
 });
 
-// ---- swarm.mjs gc and the HUD on a real repository ----
+// ---- swarm.mjs gc and the Web UI on a real repository ----
 
 /** A preload that answers `gh` calls with the issue states of FAKE_GH, so no test reaches GitHub. */
 const FAKE_GH = `import cp from 'node:child_process';
@@ -206,7 +206,7 @@ function commitFile(cwd, file) {
   git(cwd, 'commit', '-q', '--no-verify', '-m', file);
 }
 
-/** Windows holds a folder while a child process of the HUD runs in it. A folder left in temp is no failure. */
+/** Windows holds a folder while a child process of the Web UI runs in it. A folder left in temp is no failure. */
 async function removeDir(dir) {
   try {
     await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -337,8 +337,8 @@ async function modelWhere(url, ok, ms) {
   return assert.fail('the event stream ended');
 }
 
-/** Run the HUD server of the repo, with the fake `gh` in this process and in its child processes. */
-async function hud(t, r) {
+/** Run the Web UI server of the repo, with the fake `gh` in this process and in its child processes. */
+async function webui(t, r) {
   const before = { FAKE_GH: process.env.FAKE_GH, NODE_OPTIONS: process.env.NODE_OPTIONS };
   Object.assign(process.env, { FAKE_GH: r.env.FAKE_GH, NODE_OPTIONS: r.env.NODE_OPTIONS });
   await import(pathToFileURL(r.preload).href);
@@ -358,25 +358,29 @@ async function hud(t, r) {
 
 const named = (model, name) => model.run?.worktrees.find((w) => w.name === name);
 
-void test('the HUD marks the same worktrees, and Clean up runs gc and updates them', { timeout: 120e3 }, async (t) => {
-  const r = repo(t);
-  const url = await hud(t, r);
-  const model = await modelWhere(url, (m) => named(m, 't5-coder')?.stale === true, 40e3);
-  assert.ok(named(model, 't5-coder').reason);
-  assert.equal(named(model, 'p277-catchup')?.stale, true);
-  for (const name of ['t6-coder', 't7-coder']) {
-    assert.equal(named(model, name).stale, false, name);
-    assert.equal(named(model, name).reason, KEEP, name);
-  }
-  assert.equal(named(model, 't9-coder').stale, false);
+void test(
+  'the Web UI marks the same worktrees, and Clean up runs gc and updates them',
+  { timeout: 120e3 },
+  async (t) => {
+    const r = repo(t);
+    const url = await webui(t, r);
+    const model = await modelWhere(url, (m) => named(m, 't5-coder')?.stale === true, 40e3);
+    assert.ok(named(model, 't5-coder').reason);
+    assert.equal(named(model, 'p277-catchup')?.stale, true);
+    for (const name of ['t6-coder', 't7-coder']) {
+      assert.equal(named(model, name).stale, false, name);
+      assert.equal(named(model, name).reason, KEEP, name);
+    }
+    assert.equal(named(model, 't9-coder').stale, false);
 
-  const response = await fetch(`${url}/action`, {
-    method: 'POST',
-    headers: { origin: url, 'content-type': 'application/json' },
-    body: JSON.stringify({ key: 'p277', action: 'gc', args: {} }),
-  });
-  assert.ok(response.ok, `status ${response.status}`);
-  const after = await modelWhere(url, (m) => m.run && !named(m, 't5-coder') && !named(m, 'p277-catchup'), 60e3);
-  assert.ok(named(after, 't6-coder'));
-  assert.ok(existsSync(path.join(r.shared, 'keep.txt')), 'the shared install stays');
-});
+    const response = await fetch(`${url}/action`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify({ key: 'p277', action: 'gc', args: {} }),
+    });
+    assert.ok(response.ok, `status ${response.status}`);
+    const after = await modelWhere(url, (m) => m.run && !named(m, 't5-coder') && !named(m, 'p277-catchup'), 60e3);
+    assert.ok(named(after, 't6-coder'));
+    assert.ok(existsSync(path.join(r.shared, 'keep.txt')), 'the shared install stays');
+  },
+);

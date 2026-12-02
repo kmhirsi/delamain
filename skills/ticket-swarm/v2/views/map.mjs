@@ -1,4 +1,4 @@
-// The Map view of HUD v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
+// The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
 // SPEC section 5.1.
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
@@ -224,7 +224,7 @@ function countsOf(lanes, shipped) {
 function draw(el, model, nav) {
   view.blocker = blockingFailOf(model);
   // Before the first read of the server, an empty list means nothing.
-  const waits = !model || (model.hud?.ready === false && !model.features?.length);
+  const waits = !model || (model.webui?.ready === false && !model.features?.length);
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);

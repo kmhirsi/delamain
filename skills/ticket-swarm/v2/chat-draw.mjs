@@ -51,7 +51,7 @@ const group = (label, list) => h('optgroup', { label }, ...list.map(([value, tex
 /** The chats to follow: the orchestrator of the feature, the other ones, and the sessions to attach to. */
 function drawPick(chat, picked) {
   const { pick } = chat.parts;
-  const orchestrators = chat.hud?.orchestrators ?? [];
+  const orchestrators = chat.webui?.orchestrators ?? [];
   const own = orchestrators.some((o) => o.parent === chat.parent) ? [] : [{ parent: chat.parent }];
   const mine = [...own, ...orchestrators].map(({ parent, live }) => [`p${parent}`, `#${parent} · ${runState(live)}`]);
   const attach = chat.sessions.map(({ id, t, title }) => {
@@ -103,12 +103,12 @@ function drawState({ parts }, data) {
 
 /** Draws `chat`, which follows the chat id `picked`. While the chats are off, no transcript text shows. */
 export function draw(chat, picked) {
-  const { parts, parent, hud } = chat;
-  const off = Boolean(hud) && !hud.chats;
+  const { parts, parent, webui } = chat;
+  const off = Boolean(webui) && !webui.chats;
   parts.turnOn.hidden = !off;
-  parts.turnOff.hidden = !hud?.chats;
+  parts.turnOff.hidden = !webui?.chats;
   parts.pick.hidden = off;
-  parts.start.hidden = Boolean(hud?.orchestrators?.some((o) => o.parent === parent && o.live));
+  parts.start.hidden = Boolean(webui?.orchestrators?.some((o) => o.parent === parent && o.live));
   drawPick(chat, picked);
   drawState(chat, off ? null : chat.data);
   drawLog(chat, off);

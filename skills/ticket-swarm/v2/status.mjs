@@ -36,7 +36,7 @@ export function lead(model) {
 
 /** The base branch of the selected run, and how far it is behind the default branch when the board says it. */
 function branchText(model) {
-  const base = model.run?.base ?? model.runs.find((r) => r.key === model.hud.selected)?.base;
+  const base = model.run?.base ?? model.runs.find((r) => r.key === model.webui.selected)?.base;
   if (!base) {
     return 'no run';
   }

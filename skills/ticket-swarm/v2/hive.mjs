@@ -1,4 +1,4 @@
-// The hive bar of HUD v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work
+// The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work
 // and one per free slot.
 import { orb, tierBadge } from './marks.mjs';
 
@@ -26,7 +26,7 @@ async function send(key, k) {
 }
 
 async function change(el, k) {
-  const { key } = el.model.hud;
+  const { key } = el.model.webui;
   Object.assign(asked, { key, k, busy: true, error: null });
   draw(el);
   try {
@@ -48,17 +48,17 @@ function button(text, { label, disabled, click }) {
 }
 
 /** The count to show: the one just sent, until the model has it; else the pending one; else the runner's. */
-function slotsOf({ run, hud }) {
+function slotsOf({ run, webui }) {
   const { now, pending } = run.slots;
-  if (asked.key !== hud.selected || asked.k === (pending ?? now) || !run.live) {
+  if (asked.key !== webui.selected || asked.k === (pending ?? now) || !run.live) {
     asked.k = null;
-    asked.error = asked.key === hud.selected ? asked.error : null;
+    asked.error = asked.key === webui.selected ? asked.error : null;
   }
   return asked.k ?? pending ?? now;
 }
 
 function stepper(el) {
-  const { run, hud } = el.model;
+  const { run, webui } = el.model;
   const k = slotsOf(el.model);
   const off = !run.live || asked.busy;
   const count = element('b', '', String(k));
@@ -73,7 +73,7 @@ function stepper(el) {
   step.title = run.live
     ? 'Lowering slots does not stop running agents: the extra agents finish their round first.'
     : 'Only a live run can change its slots.';
-  const box = element('div', 'slots', element('span', 'caps', `${hud.selected} slots`), step);
+  const box = element('div', 'slots', element('span', 'caps', `${webui.selected} slots`), step);
   if (asked.error) {
     box.append(element('span', 'c-red refused', asked.error));
   }
@@ -88,9 +88,9 @@ function cell(className, { mark, head, line }) {
 }
 
 /** A lock wait and a pause hold the orb still. The model of the selected run alone says which agents those are. */
-function agentCell({ key, ticket, role, model, tool }, { run, runs, hud }) {
+function agentCell({ key, ticket, role, model, tool }, { run, runs, webui }) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
-  const state = key === hud.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
+  const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
   const mark = orb({
     model,
     role: state === 'lock' ? 'lock' : role,
@@ -137,11 +137,11 @@ export function hiveBar(el, model) {
     el.append(bar);
   }
   // An unchanged bar stays as it is: a new one would drop the focus of the stepper.
-  const { run, hud } = model;
+  const { run, webui } = model;
   const paused = model.runs?.filter((r) => r.pause).map((r) => r.key);
   const seen = JSON.stringify([
     model.hive,
-    hud.selected,
+    webui.selected,
     run?.live,
     run?.slots,
     run?.agents.map((a) => a.state),

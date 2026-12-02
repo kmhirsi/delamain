@@ -51,6 +51,6 @@ The runner makes and removes all of these. Do not make or delete them by hand: a
 - Feature code comes only from the swarm agents.
 - The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call.
 - Report a refused command as it is. Run only what the permission guard allows.
-- Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the HUD. Your permission prompts show there too.
+- Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the Web UI. Your permission prompts show there too.
 - Run `swarm.mjs allow <rule>` only after the owner approves the rule. See `ask` and Decisions in `ticket-swarm`.
 - Commit fixes with explicit paths and with every hook running.

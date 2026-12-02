@@ -1,5 +1,5 @@
 // The pipeline editor of the Agents view: the round flow of the draft, the settings of the selected stage in the
-// inspector, and the save with its diff. The server checks each change. `docs/swarm-hud/PIPELINE.md` 3.4; the
+// inspector, and the save with its diff. The server checks each change. `docs/PIPELINE.md` 3.4; the
 // styles are in `pipeline.css`. The import has no DOM access.
 import { h } from './dom.mjs';
 import { roundFlow } from './flow.mjs';

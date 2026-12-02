@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, runChecks } from './health/index.mjs';
-import { snapshot } from './hud-model.mjs';
+import { snapshot } from './webui-model.mjs';
 
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];

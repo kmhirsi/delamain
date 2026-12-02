@@ -1,4 +1,4 @@
-// The Plan view of HUD v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
+// The Plan view of Web UI v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
 // tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
 import { h } from '../dom.mjs';
 import { preview } from '../plan-draft.mjs';

@@ -1,6 +1,6 @@
 # Delamain
 
-Autonomous agent swarm HUD, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
+Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 
 ## Language
 
@@ -29,7 +29,7 @@ The GitHub Projects v2 board configured in `docs/agents/board.json` that holds t
 _Avoid_: Kanban, tracker
 
 **Inbox**:
-The HUD queue of pending human decisions: permission prompts, agent questions, and stopped tickets.
+The Web UI queue of pending human decisions: permission prompts, agent questions, and stopped tickets.
 _Avoid_: Notifications, alerts
 
 **Health check**:
