@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A stdio MCP server for the plan session (SPEC 5.5): Claude asks the owner through its `ask` tool, not through
 // text. The HUD reads the tool input from the stream of the turn; the tool only checks it.
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { TICKET_MODELS } from './v2/rubric.mjs';
@@ -139,6 +140,17 @@ function serve() {
   process.stdin.on('end', () => process.exit(0));
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   serve();
 }

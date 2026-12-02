@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A stdio MCP server for `claude -p --permission-prompt-tool`: each permission prompt becomes a decision of
 // the HUD, and the owner's answer goes back to Claude Code.
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { repoRoot } from '../update-gh-board/board.mjs';
@@ -138,6 +139,17 @@ function serve() {
   process.stdin.on('end', () => process.exit(0));
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   serve();
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Board CLI for a GitHub Projects board. Config: <repo>/docs/agents/board.json.
 // Usage: node board.mjs <show|json|status|planned|rounds|done|sync|init> ...  (run with no args for help)
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -387,7 +387,7 @@ function parseInitArgs(argv) {
 
 function main(argv) {
   const [cmd, ...a] = argv;
-  if (!cmd || cmd === 'help' || cmd === '--help') {
+  if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
     console.log(HELP);
     return;
   }
@@ -403,7 +403,18 @@ function main(argv) {
   command(cfg, Number(a[0]), a);
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     main(process.argv.slice(2));
   } catch (error) {
