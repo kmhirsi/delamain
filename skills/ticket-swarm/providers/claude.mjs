@@ -1,0 +1,179 @@
+// Claude Code provider adapter for ticket-swarm: CLI discovery, worker arguments,
+// permissions/settings construction, stream parsing, model mapping, pricing, and rate-limit detection.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { run } from '../../update-gh-board/board.mjs';
+import { costOf, readStream, readTranscript } from '../stream.mjs';
+import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../usage.mjs';
+
+export const SELF = path.resolve(import.meta.dirname, '..', 'swarm.mjs');
+
+/** Permission rules for every swarm agent; `swarm.allow` adds the repo's own commands. */
+export const AGENT_ALLOW = [
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
+  'Bash(git blame:*)',
+  'Bash(git grep:*)',
+  'Bash(git ls-files:*)',
+  'Bash(git rev-parse:*)',
+  'Bash(git merge-base:*)',
+  'Bash(git add:*)',
+  'Bash(git rm:*)',
+  'Bash(git mv:*)',
+  'Bash(git commit:*)',
+  'Bash(git restore:*)',
+  'Bash(git checkout --ours:*)',
+  'Bash(git checkout --theirs:*)',
+  'Bash(git merge --abort)',
+  `Bash(node "${SELF}" lock:*)`,
+  `Bash(node "${SELF}" deps)`,
+];
+
+export const AGENT_DENY = [
+  'Bash(git push:*)',
+  'Bash(git rebase:*)',
+  'Bash(git branch -D:*)',
+  'Bash(git worktree:*)',
+  'Bash(gh issue close:*)',
+  'Bash(gh issue edit:*)',
+  'Bash(gh issue comment:*)',
+  'Bash(gh project:*)',
+  'Bash(gh pr:*)',
+];
+
+/** Nobody reads an agent's text: the runner takes the structured result, and the tool calls show the work. */
+const SILENT_RULE = `Output: write no text between or after tool calls. No plans, progress notes, explanations or recaps. Your only output is tool calls and the structured result. Keep each result field short and actionable.`;
+
+/** The tools an agent gets. Every other tool schema, skill and MCP server only fills its context. */
+export const AGENT_TOOLS = 'Bash,Read,Edit,Write,Grep,Glob,Monitor,TaskStop';
+
+/** Agent definitions read from the main checkout, so worktrees on older bases still get current rules. */
+export function agentsJson(root) {
+  const defs = {};
+  const dir = path.join(root, '.claude', 'agents');
+  for (const f of readdirSync(dir).filter((x) => /^swarm-.*\.md$/u.test(x))) {
+    const txt = readFileSync(path.join(dir, f), 'utf8');
+    const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(txt);
+    const desc = /^description:\s*(?<desc>.*)$/mu.exec(m?.groups.head ?? '')?.groups.desc ?? f;
+    const prompt = [(m?.groups.body ?? txt).trim(), SILENT_RULE].join('\n\n');
+    defs[f.replace(/\.md$/u, '')] = { description: desc, prompt };
+  }
+  return JSON.stringify(defs);
+}
+
+/** The `--settings` JSON of every Claude agent: the swarm rules and the repo's `swarm.allow`. */
+export function permissionSettings(allow = []) {
+  return JSON.stringify({ permissions: { allow: [...AGENT_ALLOW, ...allow], deny: AGENT_DENY } });
+}
+
+/** The claude binaries of the installed VS Code extensions, newest first. */
+function extensionBins(exe) {
+  const ext = path.join(homedir(), '.vscode', 'extensions');
+  if (!existsSync(ext)) {
+    return [];
+  }
+  return readdirSync(ext)
+    .filter((d) => d.startsWith('anthropic.claude-code-'))
+    .toSorted()
+    .toReversed()
+    .map((d) => path.join(ext, d, 'resources', 'native-binary', exe));
+}
+
+/** Locate the Claude Code CLI binary. */
+export function findClaude(cfg = {}) {
+  const exe = process.platform === 'win32' ? 'claude.exe' : 'claude';
+  const cands = [process.env.CLAUDE_BIN, cfg?.swarm?.claudeBin].filter(Boolean);
+  try {
+    cands.push(run(process.platform === 'win32' ? 'where' : 'which', ['claude']).split(/\r?\n/u)[0]);
+  } catch {
+    // Not on PATH: the other places follow.
+  }
+  cands.push(...extensionBins(exe), path.join(homedir(), '.local', 'bin', exe));
+  const hit = cands.find((c) => c && existsSync(c));
+  if (!hit) {
+    throw new Error('claude CLI not found. Set CLAUDE_BIN or swarm.claudeBin in board.json.');
+  }
+  return hit;
+}
+
+const RATE_LIMIT_RE = /hit your .*limit|usage limit reached|(?:5-hour|session|weekly|opus) limit reached/iu;
+
+/** Map a ladder tier model name to the model ID passed to the Claude CLI. */
+function mapModel(tierModel, cfg) {
+  return cfg?.swarm?.modelMap?.[tierModel] ?? tierModel;
+}
+
+/** True when `text` reports a Claude usage/rate limit error. */
+function isRateLimited(text) {
+  return Boolean(text) && RATE_LIMIT_RE.test(String(text));
+}
+
+/** Build the CLI arguments for a Claude Code swarm worker run. */
+function workerArgs(ctx = {}) {
+  const {
+    root,
+    role,
+    model,
+    effort,
+    schema,
+    permissionMode = 'auto',
+    settings,
+    agentSettings,
+    allow,
+    tools = AGENT_TOOLS,
+    agents,
+    mcpConfig,
+    cfg,
+  } = ctx;
+  const resolvedModel = model ? mapModel(model, cfg) : undefined;
+  const agentsArg = agents ?? (root && existsSync(path.join(root, '.claude', 'agents')) ? agentsJson(root) : null);
+  const settingsArg = settings ?? agentSettings ?? permissionSettings(allow);
+  const mcp = mcpConfig ?? (root ? path.join(root, '.mcp.json') : null);
+  return [
+    '-p',
+    ...(agentsArg ? ['--agents', agentsArg] : []),
+    ...(role ? ['--agent', role] : []),
+    ...(resolvedModel ? ['--model', resolvedModel] : []),
+    ...(effort ? ['--effort', effort] : []),
+    '--output-format',
+    'stream-json', // carries the plan usage (rate_limit_event) for the usage pause; the last line is the result
+    '--verbose',
+    ...(schema === undefined ? [] : ['--json-schema', typeof schema === 'string' ? schema : JSON.stringify(schema)]),
+    '--permission-mode',
+    permissionMode,
+    '--permission-prompts',
+    'none',
+    '--settings',
+    settingsArg,
+    '--tools',
+    tools,
+    '--disable-slash-commands',
+    '--strict-mcp-config',
+    ...(mcp && existsSync(mcp) ? ['--mcp-config', mcp] : []),
+  ];
+}
+
+export const claudeProvider = {
+  id: 'claude',
+  displayName: 'Claude Code',
+  models: ['haiku', 'sonnet', 'opus'],
+  capabilities: {
+    proactiveUsage: true,
+    interactivePermissions: true,
+    nativeJsonSchema: true,
+  },
+  findBin: findClaude,
+  workerArgs,
+  parseStream,
+  readStream,
+  readTranscript,
+  costOf,
+  mapModel,
+  isRateLimited,
+  probeArgs: PROBE_ARGS,
+  limitProbeArgs: LIMIT_PROBE_ARGS,
+  permissionSettings,
+};

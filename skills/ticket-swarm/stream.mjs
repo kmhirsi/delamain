@@ -1,5 +1,6 @@
 // Reads the stream-json output of an agent run, also while the run still writes it.
 // The rate-limit data comes in stream events of type `rate_limit_event`, in their `rate_limit_info`.
+import { geminiCostOf, geminiPriceOf } from './providers/gemini-stream.mjs';
 
 /**
  * @typedef {{ name: string, target: string }} ToolCall
@@ -92,6 +93,9 @@ export function costOf(stream, model) {
   if (typeof stream.result?.total_cost_usd === 'number') {
     return { usd: stream.result.total_cost_usd, estimate: false };
   }
+  if (geminiPriceOf(model)) {
+    return geminiCostOf(stream, model);
+  }
   const price = PRICE[/opus|haiku/u.exec(model)?.[0] ?? 'sonnet'];
   const t = stream.turn;
   const usd =
@@ -108,8 +112,8 @@ export function costOf(stream, model) {
  * @param {ReturnType<typeof readStream>} stream
  * @param {{ t: string, key: string, ticket: number, role: string, model: string, effort: string, limitWaitMs: number }} ctx
  */
-export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }) {
-  const { usd, estimate } = costOf(stream, model);
+export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }, costFn = costOf) {
+  const { usd, estimate } = costFn(stream, model);
   const { usage, durationMs, rateLimit, compactions } = stream;
   return {
     t,
