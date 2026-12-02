@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PLAN_TOOL } from './plan-mcp.mjs';
+import { PLAN_TOOL } from './mcp/plan-mcp.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'webui');

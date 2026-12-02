@@ -2,13 +2,13 @@
 // decisions with their status. The session can read the code, but it cannot change the repo or the tracker.
 import path from 'node:path';
 import { claudeBin } from './webui-procs.mjs';
-import { PLAN_TOOL, SERVER } from './plan-mcp.mjs';
+import { PLAN_TOOL, SERVER } from './mcp/plan-mcp.mjs';
 
 const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
-const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, 'plan-mcp.mjs')] };
+const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, 'mcp', 'plan-mcp.mjs')] };
 /** Read-only tools: the code, and the text of an issue. */
 const READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 const ALLOWED = [PLAN_TOOL, 'Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
