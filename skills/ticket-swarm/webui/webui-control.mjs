@@ -56,7 +56,7 @@ function program(root, argv) {
 export const swarmExec = (root) => async (argv, onOut) =>
   new Promise((resolve) => {
     const [file, args, options] = program(root, argv);
-    const child = spawn(file, args, { ...options, cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(file, args, { ...options, cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let out = '';
     const take = (chunk) => {
       out = (out + chunk).slice(-OUT_MAX);
