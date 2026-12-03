@@ -2,7 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { loadPipeline, PIPELINE_FILE, validatePipeline } from '../pipeline.mjs';
+import { loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
 import { result, tryExec } from './shared.mjs';
 
 /** The pipeline file is not there: the swarm runs the default pipeline. */

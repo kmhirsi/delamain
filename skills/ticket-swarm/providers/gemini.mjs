@@ -3,11 +3,11 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { SERVER, TOOL } from '../report-result-mcp.mjs';
+import { SERVER, TOOL } from '../mcp/report-result-mcp.mjs';
 import { AGENT_ALLOW, AGENT_DENY } from './claude.mjs';
 import { geminiCostOf, readGeminiStream, readGeminiTranscript } from './gemini-stream.mjs';
 
-const REPORT_RESULT_MCP = path.resolve(import.meta.dirname, '..', 'report-result-mcp.mjs');
+const REPORT_RESULT_MCP = path.resolve(import.meta.dirname, '..', 'mcp', 'report-result-mcp.mjs');
 
 /** Default logical board tier to Gemini CLI model ID mapping. */
 export const DEFAULT_GEMINI_MODELS = Object.freeze({

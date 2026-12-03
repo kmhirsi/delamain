@@ -1,5 +1,5 @@
 // Reads Gemini CLI `stream-json` JSONL output into the same normalized stream, transcript, and cost
-// shapes used by Claude Code runs (`skills/ticket-swarm/stream.mjs`).
+// shapes used by Claude Code runs (`skills/ticket-swarm/runner/stream.mjs`).
 
 /**
  * @typedef {{ name: string, target: string }} ToolCall

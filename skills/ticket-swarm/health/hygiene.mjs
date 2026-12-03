@@ -2,8 +2,8 @@
 // fetches or removes anything.
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
-import { readRuns } from '../gc.mjs';
-import { leftBehind } from '../webui-leftovers.mjs';
+import { readRuns } from '../runner/gc.mjs';
+import { leftBehind } from '../webui/webui-leftovers.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', 'swarm.mjs')}" gc`;
