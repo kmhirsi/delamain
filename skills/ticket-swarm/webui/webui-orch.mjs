@@ -1,6 +1,5 @@
 // The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
 // chats it can show.
-import { spawn as nodeSpawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -11,7 +10,9 @@ import { AGENT_DENY, SELF } from '../providers/claude.mjs';
 import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
+import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson } from '../runner/files.mjs';
+import { hiddenSpawn } from '../runner/hidden.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
 
@@ -49,6 +50,27 @@ const ORCH_DENY = [
   'Bash(gh issue delete:*)',
   'Bash(gh repo delete:*)',
 ];
+
+/** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
+export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
+
+/** `auto` with `swarm.autoMode` on, else `swarm.permissionMode` (unset: `auto`); any mode outside `ORCH_MODES` is `default`. */
+export function permissionModeOf(cfg) {
+  const wanted = cfg?.swarm?.autoMode === true ? 'auto' : (cfg?.swarm?.permissionMode ?? 'auto');
+  return ORCH_MODES.includes(wanted) ? wanted : 'default';
+}
+
+/** The Claude flags of both turns: the permission mode and the rules of `swarm.allow`. */
+function permissionFlags(cfg) {
+  const allow = cfg?.swarm?.allow ?? [];
+  const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
+  return ['--permission-mode', permissionModeOf(cfg), ...settings];
+}
+
+/** `cfg` with the mode that the owner chose in the Web UI, if any. */
+function withMode(cfg, mode) {
+  return mode ? { ...cfg, swarm: { ...cfg?.swarm, autoMode: false, permissionMode: mode } } : cfg;
+}
 
 function safeConfig(root) {
   try {
@@ -95,7 +117,8 @@ export function orchArgv(parent, model, cfg) {
       ensureOrchPolicy(cfg),
     ];
   }
-  return ['-p', `/orchestrate-parent ${parent}`, ...STREAM_FLAGS, '--model', resolvedModel, ...ASK_FLAGS];
+  const flags = [...STREAM_FLAGS, '--model', resolvedModel, ...permissionFlags(cfg)];
+  return ['-p', `/orchestrate-parent ${parent}`, ...flags, ...ASK_FLAGS];
 }
 
 /** The CLI arguments that send `text` to session `sessionId` for the active provider. */
@@ -104,7 +127,7 @@ export function resumeArgv(sessionId, text, cfg) {
   if (provider.id === 'gemini') {
     return ['--resume', sessionId, '-p', text, '--output-format', 'stream-json', '--policy', ensureOrchPolicy(cfg)];
   }
-  return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...ASK_FLAGS];
+  return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
 }
 
 function parentArg(value) {
@@ -152,16 +175,22 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
  * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
  * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void }} options
  */
-export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill = killOne, changed }) {
+export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed }) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);
   const readCfg = () => safeConfig(root);
   const providerId = () => getProvider(readCfg()).id;
   const folderFor = (provider) => (provider === 'gemini' ? path.join(home, '.gemini') : projectDir(home, root));
+  const saved = () => readJson(settings) ?? {};
+  const save = (change) => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(settings, JSON.stringify({ ...saved(), ...change }));
+  };
+  const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
-    start: (parent, model) => orchArgv(parent, model, readCfg()),
-    resume: (sessionId, text) => resumeArgv(sessionId, text, readCfg()),
+    start: (parent, model) => orchArgv(parent, model, turnCfg()),
+    resume: (sessionId, text) => resumeArgv(sessionId, text, turnCfg()),
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const summary = (r) => ({
@@ -174,10 +203,23 @@ export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill 
     act: actions(procs, readCfg),
     drain: procs.drain,
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
-    chats: () => readJson(settings)?.chats === true,
-    setChats: (on) => {
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(settings, JSON.stringify({ chats: on }));
+    chats: () => saved().chats === true,
+    setChats: (on) => save({ chats: on }),
+    /** The mode of the next turn; null for a provider with no permission modes. */
+    permissionMode: () => (providerId() === 'claude' ? permissionModeOf(turnCfg()) : null),
+    setPermissionMode: (mode) => {
+      if (!ORCH_MODES.includes(mode)) {
+        throw new OrchError(400, `The permission mode must be one of ${ORCH_MODES.join(', ')}.`);
+      }
+      save({ permissionMode: mode });
+    },
+    /** `swarm.autoMerge` of the board config: merge a finished parent into the default branch. */
+    autoMerge: () => autoMergeOn(readCfg()),
+    setAutoMerge: (on) => {
+      if (typeof on !== 'boolean') {
+        throw new OrchError(400, 'The autoMerge setting must be true or false.');
+      }
+      setAutoMerge(root, on);
     },
     /** The orchestrators, with no transcript text; the newest first. */
     list: () =>

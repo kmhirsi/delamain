@@ -50,7 +50,7 @@ function openBrowser(url) {
     'xdg-open',
     url,
   ];
-  const child = spawn(command, args, { stdio: 'ignore', detached: true });
+  const child = spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true });
   child.on('error', () => console.log(`Open ${url} in a browser.`));
   child.unref();
 }

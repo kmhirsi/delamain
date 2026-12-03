@@ -1,9 +1,11 @@
 // Swarm runner state: config, the state file, the event log and the names of a ticket's worktrees.
 import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import * as history from './history.mjs';
-import { processAlive, readJson, runnerLive } from './files.mjs';
+import { changedMs, processAlive, readJson, runnerLive } from './files.mjs';
+import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
@@ -12,12 +14,15 @@ import { heartbeat } from './stream.mjs';
 
 /**
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
- * @typedef {{ slots: number, permissionMode: string, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
+ * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, resultGraceSec: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   geminiBin?: string, modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' } }} SwarmConfig
  */
+
+/** A `<key>.claim` folder older than this was left by a runner that died while it held it. */
+const CLAIM_STALE_MS = 10e3;
 
 const stamp = () => new Date().toTimeString().slice(0, 5);
 
@@ -25,6 +30,7 @@ const DEFAULTS = {
   slots: 2,
   permissionMode: 'auto',
   agentTimeoutMin: 60,
+  resultGraceSec: 30,
   checkTimeoutMin: 20,
   testFile: String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`,
   gateFailsPerTier: 2,
@@ -48,6 +54,10 @@ export class SwarmBase {
     this.root = cfg.root;
     /** @type {SwarmConfig} */
     this.sw = { ...DEFAULTS, locked: [], coAuthor: {}, ...cfg.swarm };
+    // Auto mode never skips the permission checks.
+    if (this.sw.autoMode && this.sw.permissionMode === 'bypassPermissions') {
+      this.sw.permissionMode = 'auto';
+    }
     this.dir = path.join(this.root, '.claude', 'swarm');
     mkdirSync(this.dir, { recursive: true });
     this.key = key;
@@ -91,9 +101,9 @@ export class SwarmBase {
       const content = heartbeat(process.pid, new Date(), cmd);
       writeFileSync(file, JSON.stringify(content));
     };
+    await this.claimRun(file, beat);
     // A drain request is for the run that was live then: a new run does not take an old one.
     rmSync(path.join(this.dir, `${this.key}.drain.json`), { force: true });
-    beat();
     this.tick(); // a run that starts during a pause starts paused
     const timer = setInterval(() => {
       try {
@@ -110,6 +120,41 @@ export class SwarmBase {
       rmSync(file, { force: true });
     } finally {
       clearInterval(timer);
+    }
+  }
+  /**
+   * Take the run with its first beat, or throw when another live runner holds it. The folder `<key>.claim`
+   * makes the check and the beat one step, so of two runners that start at the same moment one refuses.
+   */
+  async claimRun(file, beat) {
+    const claim = path.join(this.dir, `${this.key}.claim`);
+    for (;;) {
+      try {
+        mkdirSync(claim);
+        break;
+      } catch (error) {
+        if (error.code !== 'EEXIST') {
+          throw error;
+        }
+        // A claim is held for a moment: an old one was left by a runner that died while it held it.
+        if (Date.now() - changedMs(claim) > CLAIM_STALE_MS) {
+          rmSync(claim, { recursive: true, force: true });
+        } else {
+          await sleep(100);
+        }
+      }
+    }
+    try {
+      const alive = readJson(file);
+      // `restart` writes the first beat with the pid of the hidden host of this runner (Windows).
+      if (alive && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
+        throw new Error(
+          `${this.key} already has a live runner: pid ${alive.pid} (${alive.cmd || 'no command'}), last beat ${alive.t}. Stop it or wait for it to end.`,
+        );
+      }
+      beat();
+    } finally {
+      rmSync(claim, { recursive: true, force: true });
     }
   }
   /** What a runner does with each heartbeat besides the beat; the pause layer fills it. */

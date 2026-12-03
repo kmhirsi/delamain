@@ -1,9 +1,9 @@
 // The command `restart <key>`: start the runner of a dead run again.
-import { spawn } from 'node:child_process';
 import { closeSync, openSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { SELF } from './agents.mjs';
 import { readJson, readText, runKeys, runnerLive } from './files.mjs';
+import { hiddenSpawn } from './hidden.mjs';
 import { logLines, rerunArgv } from './runlog.mjs';
 import { heartbeat } from './stream.mjs';
 
@@ -12,7 +12,7 @@ function launch(root, argv, file) {
   const out = openSync(file, 'a');
   try {
     const options = { cwd: root, detached: true, stdio: ['ignore', out, out], windowsHide: true };
-    const child = spawn(process.execPath, [SELF, ...argv], options);
+    const child = hiddenSpawn(process.execPath, [SELF, ...argv], options);
     child.on('error', (error) => console.error(error.message));
     if (!child.pid) {
       throw new Error('restart: the runner did not start');

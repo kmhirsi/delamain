@@ -6,6 +6,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
 import { allow, ask } from './runner/ask.mjs';
+import { automergeCommand } from './runner/automerge.mjs';
 import { COMMANDS } from './runner/commands.mjs';
 import { lock, shellJoin } from './runner/lock.mjs';
 import { MANUAL_COMMANDS } from './runner/manual.mjs';
@@ -16,16 +17,19 @@ import { STARTS } from './runner/start.mjs';
 
 export { requestDrain, requestSlots } from './runner/manual.mjs';
 
-const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow };
+const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow, automerge: automergeCommand };
 
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>]   swarm every ready child until none is left
   ticket <n>[,<n>...] [--base <branch>]          swarm the named tickets only
   catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates
+  automerge <parent> [--ci-timeout <min>]        with swarm.autoMerge on: merge the parent's PR into the default branch once
+                                                 every child is closed, blocking parents landed, CI green, no conflicts;
+                                                 prints OFF, WAIT, HELD (a decision in the Web UI) or MERGED
   status [<key>]                                 phase, rounds and tier of each ticket in a run
   retry <key> <n>                                [--model <m>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <m>; else exhausted: one more top-tier round)
   split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
-  slots <key> <k>                                run k tickets at once in a live run, from its next queue scan
+  slots <key> <k>                                run k tickets at once in a live run, within a few seconds
   peers [--json]                                 live runs: key, base, pid, running tickets and the files they change
   drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
   pause <key>|--all [--now] [--until <ISO time>] [--reason <text>]
@@ -45,7 +49,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  or name each wrong field of it
   deps                                           in a swarm worktree: replace shared dependency links with a private install
   lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
-run: base defaults to parent/<parent>, made from --from (default: the current branch) when missing; gc runs at the end.
+run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
+     one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
 --no-install skips the install command in new worktrees. State and event log: .claude/swarm/<key>.{json,log}.`;
 

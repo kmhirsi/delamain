@@ -100,7 +100,7 @@ export async function lock(name, cmd, { timeoutMin = 0 } = {}) {
     process.exit(130);
   });
   const closed = Promise.withResolvers();
-  const child = spawn(cmd, { shell: true, stdio: 'inherit' }).on('close', closed.resolve);
+  const child = spawn(cmd, { shell: true, stdio: 'inherit', windowsHide: true }).on('close', closed.resolve);
   let timedOut = false;
   const timer =
     timeoutMin > 0

@@ -1,6 +1,8 @@
 // The run loop: keep the slots filled until no ticket is left to run.
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { getIssue, sync } from '../../update-gh-board/board.mjs';
+import { readJson } from './files.mjs';
 import { gc } from './gc.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
 import { SwarmTicket } from './ticket.mjs';
@@ -31,9 +33,26 @@ export class Swarm extends SwarmTicket {
       if (running.size === 0 && (this.draining || !this.paused)) {
         break;
       }
-      await Promise.race([...running.values(), sleep(this.paused ? 5e3 : 120e3)]);
+      const wait = new AbortController();
+      await Promise.race([...running.values(), this.nextScan(this.paused ? 5e3 : 120e3, wait.signal)]);
+      wait.abort();
     }
     this.finish(warned);
+  }
+
+  /** Waits up to `ms` for the next queue scan; a slot request ends the wait within a second. */
+  async nextScan(ms, signal) {
+    const request = path.join(this.dir, `${this.key}.slots.json`);
+    try {
+      // `readJson` gives nothing for a file that is still being written.
+      for (let left = ms; left > 0 && !readJson(request); left -= 1e3) {
+        await sleep(Math.min(left, 1e3), null, { signal });
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        throw error;
+      }
+    }
   }
 
   /** A critical or permission stop keeps its worktrees; a rerun resumes it once the cause is fixed. */

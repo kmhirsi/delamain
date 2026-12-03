@@ -17,7 +17,13 @@ Every run is also a pilot of the swarm: keep a **run log** of each problem you s
 4. **Act on events** as the table in `ticket-swarm` says. A stopped ticket leaves the others running. On `STOP critical`: read the log and the issue comment, find the cause, fix `swarm.mjs`, commit it, and rerun the same command. It resumes from its state file.
 5. **When the runner exits**, read `swarm.mjs status p<parent>`. If tickets are still open and unblocked (a planned model was set late, a blocker was fixed), start the runner again: it resumes from its state file. Its `gc:` lines show the cleanup it did.
 
-6. **Open the PR** when every child is Done. From the default branch, run `swarm.mjs catchup <parent>`: it merges the default branch into `parent/<parent>`, a merger agent settles conflicts, and the repo gates run. On `critical`, fix the script and rerun it. Then push `parent/<parent>`, and open a PR to the default branch with the `pr` skill. Its body closes the parent issue. Then give the user the PR link and ask them to merge it. Merging stays their call.
+6. **Open the PR** when every child is Done. From the default branch, run `swarm.mjs catchup <parent>`: it merges the default branch into `parent/<parent>`, a merger agent settles conflicts, and the repo gates run. On `critical`, fix the script and rerun it. Then push `parent/<parent>`, and open a PR with the `pr` skill. Its base is always the default branch (`--base <default>`), never another `parent/<n>`, even when this parent is blocked by another one. Its body closes the parent issue.
+
+7. **Merge.** With `swarm.autoMerge` off (the default) give the user the PR link and ask them to merge it: merging is their call. With it on, run `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent>` in the background and act on the line it prints:
+   - `MERGED`: the commits are on the default branch and the parent is closed. Report it.
+   - `WAIT`: children are still open, or a blocking parent is not on the default branch yet. Rerun it after that one merges (its `PEER done` line, or the next watch expiry).
+   - `HELD`: CI failed or is missing, the PR has conflicts, targets another branch, or the merge failed. The PR stays open and a decision is in the Web UI. Report the reason; never merge by hand.
+   - `OFF`: the setting is off; as above.
 
 Done when every child is Done, or each remaining child is held, stopped, blocked by a stopped ticket, or waiting on the user. Stop early only on a critical failure you cannot fix in the script.
 
@@ -49,7 +55,7 @@ The runner makes and removes all of these. Do not make or delete them by hand: a
 ## Rules
 
 - Feature code comes only from the swarm agents.
-- The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call.
+- The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call, unless `swarm.autoMerge` is on: then only `swarm.mjs automerge` merges it.
 - Report a refused command as it is. Run only what the permission guard allows.
 - Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the Web UI. Your permission prompts show there too.
 - Run `swarm.mjs allow <rule>` only after the owner approves the rule. See `ask` and Decisions in `ticket-swarm`.
