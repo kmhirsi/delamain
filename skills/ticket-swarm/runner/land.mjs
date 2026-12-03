@@ -8,7 +8,7 @@ import { branchName } from './base.mjs';
 import { SwarmCatchUp } from './catchup.mjs';
 import { StopError, critical } from './errors.mjs';
 import { RESUMABLE, tierName } from './ladder.mjs';
-import { git, gitOk } from './proc.mjs';
+import { git, gitOk, gitOptions, refuseDefaultBranch } from './proc.mjs';
 
 const LOG_HEADER = '| Ticket | Round | Tier | Result | Notes |\n| --- | --- | --- | --- | --- |\n';
 
@@ -64,7 +64,7 @@ export class SwarmLand extends SwarmCatchUp {
   commitLog(n, merge) {
     const lp = path.join(merge, this.sw.log);
     // A rerun after a failed log commit starts from the committed log, so rows do not repeat.
-    spawnSync('git', ['checkout', 'HEAD', '--', this.sw.log], { cwd: merge, windowsHide: true });
+    spawnSync('git', ['checkout', 'HEAD', '--', this.sw.log], { ...gitOptions(merge), windowsHide: true });
     if (!existsSync(lp)) {
       mkdirSync(path.dirname(lp), { recursive: true });
       writeFileSync(lp, `# Swarm log\n\n${LOG_HEADER}`);
@@ -78,6 +78,7 @@ export class SwarmLand extends SwarmCatchUp {
   async squash(n, msg) {
     const ref = branchName(n, this.intRole(n));
     const base = this.baseOf(n);
+    refuseDefaultBranch(this.root, base);
     const wl = git(this.root, 'worktree', 'list', '--porcelain');
     // A whole line: the branch `ticket/7` is not `ticket/7-coder`.
     const line = `branch refs/heads/${base}`;

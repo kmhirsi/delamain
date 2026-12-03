@@ -5,7 +5,7 @@ import { run } from '../../update-gh-board/board.mjs';
 import { branchName } from './base.mjs';
 import { removeWorktree } from './deps.mjs';
 import { critical } from './errors.mjs';
-import { sh, git, gitOk, cleanWorktree } from './proc.mjs';
+import { sh, git, gitOk, gitOptions, cleanWorktree } from './proc.mjs';
 import { SwarmInstall } from './sharedinstall.mjs';
 
 /** The roles of the fixed loop: a stop and gc also clean these, whatever the pipeline says. */
@@ -150,8 +150,9 @@ export class SwarmWorktrees extends SwarmInstall {
 
   /** The ref that holds the role's uncommitted work, or null when it could not be saved. */
   saveRoleWip(n, role, p) {
-    const env = { ...process.env, GIT_INDEX_FILE: path.join(this.dir, `wip-${n}-${role}.index`) };
+    const index = path.join(this.dir, `wip-${n}-${role}.index`);
     try {
+      const env = { ...(gitOptions(p).env ?? process.env), GIT_INDEX_FILE: index };
       run('git', ['read-tree', 'HEAD'], { cwd: p, env });
       run('git', ['add', '-A'], { cwd: p, env });
       const tree = run('git', ['write-tree'], { cwd: p, env });
@@ -165,7 +166,7 @@ export class SwarmWorktrees extends SwarmInstall {
       );
       return null;
     } finally {
-      rmSync(env.GIT_INDEX_FILE, { force: true });
+      rmSync(index, { force: true });
     }
   }
 

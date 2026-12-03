@@ -45,7 +45,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  or name each wrong field of it
   deps                                           in a swarm worktree: replace shared dependency links with a private install
   lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
-run: base defaults to parent/<parent>, made from --from (default: the current branch) when missing; gc runs at the end.
+run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
+     one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
 --no-install skips the install command in new worktrees. State and event log: .claude/swarm/<key>.{json,log}.`;
 
