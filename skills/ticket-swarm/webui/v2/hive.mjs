@@ -1,6 +1,7 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work
 // and one per free slot.
 import { orb, tierBadge } from './marks.mjs';
+import { modelsOf } from './provider-mark.mjs';
 
 /** The slot count sent for a run and not yet in the model, and why the last request failed. */
 const asked = { key: null, k: null, busy: false, error: null };
@@ -98,18 +99,20 @@ function cell(className, { mark, head, line }) {
 }
 
 /** A lock wait and a pause hold the orb still. The model of the selected run alone says which agents those are. */
-function agentCell({ key, ticket, role, model, tool }, { run, runs, webui }) {
+function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
   const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
+  const models = modelsOf({ runs, provider }, key);
   const mark = orb({
     model,
+    models,
     role: state === 'lock' ? 'lock' : role,
     size: 40,
     still: paused || state === 'lock' || state === 'paused',
   });
   const head = element('b', '', `${role} · #${ticket}`);
   if (model) {
-    head.append(tierBadge({ model }, null, { mini: true }));
+    head.append(tierBadge({ model }, null, { mini: true, models }));
   }
   const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
   el.title = key;
@@ -166,6 +169,7 @@ export function hiveBar(el, model) {
     run?.slots,
     run?.agents.map((a) => a.state),
     paused,
+    model.runs?.map((r) => r.provider?.id),
   ]);
   bar.model = model;
   if (bar.dataset.seen !== seen) {

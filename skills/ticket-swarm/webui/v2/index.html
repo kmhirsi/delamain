@@ -90,7 +90,13 @@
       </section>
       <footer class="statusbar">
         <a id="lead" href="#inbox" data-tone="grey"><span id="lead-text">Connecting</span></a>
-        <span class="provider-badge" id="status-provider"></span>
+        <button
+          type="button"
+          class="provider-badge"
+          id="status-provider"
+          popovertarget="provider-menu"
+          title="Default Provider of the repo"
+        ></button>
         <span class="mono" id="status-branch"></span>
         <span id="status-live"></span>
         <span id="status-agents"></span>
@@ -114,6 +120,7 @@
           </svg>
         </a>
       </footer>
+      <div id="provider-menu" popover aria-label="Default Provider"></div>
     </div>
   </body>
 </html>

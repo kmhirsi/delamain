@@ -6,6 +6,7 @@ import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { costOf, readStream, readTranscript } from '../runner/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
+import { providerOverride } from './overrides.mjs';
 
 export const SELF = path.resolve(import.meta.dirname, '..', 'swarm.mjs');
 
@@ -103,7 +104,7 @@ const RATE_LIMIT_RE = /hit your .*limit|usage limit reached|(?:5-hour|session|we
 
 /** Map a ladder tier model name to the model ID passed to the Claude CLI. */
 function mapModel(tierModel, cfg) {
-  return cfg?.swarm?.modelMap?.[tierModel] ?? tierModel;
+  return providerOverride(cfg, claudeProvider.id, 'modelMap', tierModel) ?? tierModel;
 }
 
 /** True when `text` reports a Claude usage/rate limit error. */

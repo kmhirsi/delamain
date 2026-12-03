@@ -30,19 +30,19 @@ function ticketArg({ n }, run) {
   return String(n);
 }
 
-/** Allowed model names for the active provider: canonical tiers plus mapped model IDs. */
-export function allowedModels(cfg) {
-  const provider = getProvider(cfg);
+/** Allowed model names for Provider `id` (else the active one): canonical tiers plus mapped model IDs. */
+export function allowedModels(cfg, id) {
+  const provider = getProvider(cfg, id);
   const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
   return [...new Set([...MODELS, ...mapped])];
 }
 
-/** Canonical tier for a model choice (tier name or active provider's mapped model ID); null if invalid. */
-export function resolveModelChoice(value, cfg) {
+/** Canonical tier for a model choice (tier name or a mapped model ID of Provider `id`); null if invalid. */
+export function resolveModelChoice(value, cfg, id) {
   if (MODELS.includes(value)) {
     return value;
   }
-  const provider = getProvider(cfg);
+  const provider = getProvider(cfg, id);
   for (const tier of MODELS) {
     if (provider.mapModel(tier, cfg) === value) {
       return tier;
@@ -52,14 +52,14 @@ export function resolveModelChoice(value, cfg) {
 }
 
 /** `['--model', tier]` for an optional model tier or provider model name; nothing when omitted. */
-function modelArg(args, cfg) {
+function modelArg(args, cfg, id) {
   const value = args.model;
   if (value === undefined || value === null || value === '') {
     return [];
   }
-  const tier = resolveModelChoice(value, cfg);
+  const tier = resolveModelChoice(value, cfg, id);
   if (!tier) {
-    throw new ActionError(`The model must be one of ${allowedModels(cfg).join(', ')}.`);
+    throw new ActionError(`The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
   }
   return ['--model', tier];
 }
@@ -97,7 +97,7 @@ function textArg(value, name) {
 }
 
 const ACTIONS = {
-  retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg)],
+  retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg, run.provider)],
   split: ({ key, args, run }) => ['split', key, ticketArg(args, run)],
   slots: ({ key, args, run, cfg }) => {
     if (!run.live) {
@@ -152,7 +152,7 @@ const ACTIONS = {
       '--prompt',
       prompt,
       ...choiceArg(args, 'role', DEBUG_ROLES),
-      ...modelArg(args, cfg),
+      ...modelArg(args, cfg, run.provider),
       ...choiceArg(args, 'effort', EFFORTS),
     ];
   },
@@ -189,7 +189,7 @@ function healthFix(id, health, cfg) {
  * is then the result of the health checks.
  * Only `gc` and `health-fix` take no run `key`.
  * @param {{ key?: string | null, action: string, id?: string, args?: Record<string, unknown> }} req
- * @param {{ tickets: number[], live: boolean } | import('../health/index.mjs').Health | null} run
+ * @param {{ tickets: number[], live: boolean, provider?: string } | import('../health/index.mjs').Health | null} run
  * @param {{ swarm?: { slotsMax?: number, provider?: string, modelMap?: Record<string, string> } }} cfg
  * @returns {string[]}
  */

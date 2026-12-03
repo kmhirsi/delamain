@@ -29,8 +29,14 @@ function read(orch, { req, res, url }) {
   reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
 }
 
-/** `POST /settings` `{ chats }`, `{ permissionMode }` or `{ autoMerge }`. */
-function changeSettings(orch, body) {
+/** `POST /settings` `{ chats }`, `{ permissionMode }`, `{ autoMerge }` or `{ provider }`. */
+function changeSettings(orch, body, saved) {
+  if (body?.provider !== undefined) {
+    orch.setDefaultProvider(body.provider);
+    // The health checks are those of the default Provider; the answer does not wait for them.
+    void saved?.();
+    return [200, { provider: body.provider }];
+  }
   if (body?.autoMerge !== undefined) {
     orch.setAutoMerge(body.autoMerge);
     return [200, { autoMerge: body.autoMerge }];
@@ -50,14 +56,15 @@ function changeSettings(orch, body) {
  * The chat routes. The handler returns true when it took the request; `changed` runs after a change.
  * @param {ReturnType<import('./webui-orch.mjs').orchestrators>} orch
  * @param {() => void} changed
+ * @param {() => Promise<void>} [saved] runs the health checks again
  */
-export function chatRoutes(orch, changed) {
+export function chatRoutes(orch, changed, saved) {
   const posts = {
     '/orch': (body) => {
       const result = orch.act(body);
       return [body.action === 'stop' ? 200 : 202, result];
     },
-    '/settings': (body) => changeSettings(orch, body),
+    '/settings': (body) => changeSettings(orch, body, saved),
   };
   return (req, res, url) => {
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {

@@ -96,7 +96,7 @@ async function agentFile({ root }, { req, res, url }) {
  *   health: () => Promise<import('../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
  */
 export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed, saved, spawn, home }) {
-  const chat = chatRoutes(orch, changed);
+  const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed });

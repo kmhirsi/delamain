@@ -43,7 +43,7 @@ function checkStreaming(argv) {
 void test('orchArgv runs /orchestrate-parent with the model', () => {
   const argv = orchArgv(293, 'opus');
   checkStreaming(argv);
-  assert.ok(argv.includes('/orchestrate-parent 293'), argv.join(' '));
+  assert.ok(argv.includes('/orchestrate-parent 293 --provider claude'), argv.join(' '));
   assert.equal(after(argv, '--model'), 'opus');
   assert.ok(!argv.includes('--resume'));
 });
@@ -90,7 +90,7 @@ void test('orchArgv builds Gemini CLI arguments without Claude permission flags'
   const argv = orchArgv(42, 'sonnet', { swarm: { provider: 'gemini' } });
   assert.ok(argv.every((a) => typeof a === 'string'));
   assert.ok(argv.includes('-p'), 'no -p');
-  assert.ok(argv.includes('/orchestrate-parent 42'), argv.join(' '));
+  assert.ok(argv.includes('/orchestrate-parent 42 --provider gemini'), argv.join(' '));
   assert.equal(after(argv, '--output-format'), 'stream-json');
   assert.equal(after(argv, '--model'), 'gemini-2.5-flash');
   assert.ok(!argv.includes('--permission-prompt-tool'), 'must not include Claude permission-prompt-tool');
@@ -164,7 +164,7 @@ void test('orchestrators on a Gemini repo launches gemini, captures init session
   assert.equal(turns.length, 1);
   assert.equal(turns[0].command, fakeGemini);
   assert.ok(turns[0].argv.includes('-p'));
-  assert.ok(turns[0].argv.includes('/orchestrate-parent 42'));
+  assert.ok(turns[0].argv.includes('/orchestrate-parent 42 --provider gemini'));
   assert.equal(after(turns[0].argv, '--output-format'), 'stream-json');
   assert.equal(after(turns[0].argv, '--model'), 'gemini-2.5-flash');
   assert.ok(!turns[0].argv.includes('--permission-prompt-tool'));

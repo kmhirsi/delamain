@@ -104,7 +104,7 @@ function lines({ edges, tickets, at, land, size }) {
   return [...links, ...ends];
 }
 
-function miniNode(t, siblings, feature) {
+function miniNode(t, siblings, { feature, modelsFor }) {
   if (t.fold) {
     const label = `${t.fold} done tickets`;
     const props = { class: 'mini fold', 'data-state': 'done', role: 'group', tabindex: '0', 'aria-label': label };
@@ -119,7 +119,7 @@ function miniNode(t, siblings, feature) {
     'data-n': t.n,
     'data-state': state,
     title: `#${t.n} ${title}`,
-    'aria-label': nodeLabel(t, siblings),
+    'aria-label': nodeLabel(t, siblings, modelsFor?.(t)),
     href: feature === null ? null : `#feature/${feature}?sel=${t.n}`,
     // A loose ticket opens nothing, but the arrows reach it.
     role: feature === null ? 'group' : null,
@@ -150,12 +150,12 @@ function landNode(feature) {
 }
 
 /** The graph as a list for screen readers: each ticket, also a folded one, with its blockers. */
-function graphList({ n, tickets }) {
+function graphList({ n, tickets }, modelsFor) {
   const numbers = new Set(tickets.map((t) => t.n));
   const items = tickets.map((t) => {
     const blockers = (t.blockedBy ?? []).filter((b) => numbers.has(b)).map((b) => `#${b}`);
     const after = blockers.length > 0 ? `, blocked by ${blockers.join(' and ')}` : '';
-    return h('li', {}, `${nodeLabel(t, tickets)}${after}`);
+    return h('li', {}, `${nodeLabel(t, tickets, modelsFor?.(t))}${after}`);
   });
   return h('ul', { class: 'sr-only', 'aria-label': `Tickets of #${n}` }, ...items);
 }
@@ -167,7 +167,7 @@ export function graphWidth(tickets, full = false) {
 }
 
 /** The graph of `tickets`, with its land node and its list form. */
-function graphOf(feature, tickets, { sizes, draw }) {
+function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
   const { node: size, land: landSize } = sizes;
   const { nodes, edges } = layout(tickets);
   const placed = places(nodes, size);
@@ -190,23 +190,23 @@ function graphOf(feature, tickets, { sizes, draw }) {
     place(landNode(feature), { x: land.x, y: land.y - landSize.h / 2 }, landSize),
   );
   Object.assign(graph.style, { width: rem(whole.w), height: rem(whole.h) });
-  graph.append(graphList(feature));
+  graph.append(graphList(feature, modelsFor));
   return graph;
 }
 
 /** The graph of a lane of the Map: mini nodes; a large one folds its done tickets. */
-export function featureGraph(feature) {
-  const draw = (t, siblings) => miniNode(t, siblings, feature.n);
-  return graphOf(feature, folded(feature.tickets), { sizes: MINI, draw });
+export function featureGraph(feature, modelsFor) {
+  const draw = (t, siblings) => miniNode(t, siblings, { feature: feature.n, modelsFor });
+  return graphOf(feature, folded(feature.tickets), { sizes: MINI, draw, modelsFor });
 }
 
 /** The graph of all tickets of `feature`: full nodes from `node`, or mini nodes with no `node`. */
-export function wholeGraph(feature, node) {
-  const draw = (t, siblings) => (node ? node(t) : miniNode(t, siblings, feature.n));
-  return graphOf(feature, feature.tickets, { sizes: node ? FULL : MINI, draw });
+export function wholeGraph(feature, node, modelsFor) {
+  const draw = (t, siblings) => (node ? node(t) : miniNode(t, siblings, { feature: feature.n, modelsFor }));
+  return graphOf(feature, feature.tickets, { sizes: node ? FULL : MINI, draw, modelsFor });
 }
 
 /** The loose tickets: mini nodes with no edge and no feature to open. */
-export function looseNodes(tickets) {
-  return h('div', { class: 'loose' }, ...tickets.map((t) => miniNode(t, tickets, null)));
+export function looseNodes(tickets, modelsFor) {
+  return h('div', { class: 'loose' }, ...tickets.map((t) => miniNode(t, tickets, { feature: null, modelsFor })));
 }

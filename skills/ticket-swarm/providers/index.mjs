@@ -1,8 +1,9 @@
 // Provider registry for ticket-swarm: resolves the active agent CLI provider adapter from board config.
 import { claudeProvider } from './claude.mjs';
 import { geminiProvider } from './gemini.mjs';
+import { DEFAULT_PROVIDER } from './overrides.mjs';
 
-export const DEFAULT_PROVIDER = 'claude';
+export { DEFAULT_PROVIDER };
 
 /** @type {Map<string, object>} */
 const providers = new Map();
@@ -22,14 +23,14 @@ export function listProviders() {
 }
 
 /**
- * Resolve the provider adapter configured in `cfg?.swarm?.provider`.
- * Defaults to `"claude"` when omitted; throws an informative error for unknown provider names.
+ * Resolve the provider adapter `id`, else the one in `cfg?.swarm?.provider`, else `"claude"`.
+ * Throws an informative error for unknown provider names.
  */
-export function getProvider(cfg) {
-  const id = cfg?.swarm?.provider || DEFAULT_PROVIDER;
-  const provider = providers.get(id);
+export function getProvider(cfg, id) {
+  const name = id || cfg?.swarm?.provider || DEFAULT_PROVIDER;
+  const provider = providers.get(name);
   if (!provider) {
-    throw new Error(`Unknown swarm provider "${id}". Registered providers: ${listProviders().join(', ')}.`);
+    throw new Error(`Unknown swarm provider "${name}". Registered providers: ${listProviders().join(', ')}.`);
   }
   return provider;
 }

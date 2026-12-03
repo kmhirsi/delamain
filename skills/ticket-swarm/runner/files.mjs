@@ -60,6 +60,10 @@ export function runnerLive(alive, now = new Date(), pidAlive = processAlive) {
   return Boolean(alive && now.getTime() - Date.parse(alive.t) < STALE_MS && pidAlive(alive.pid));
 }
 
+/** True while a ticket of the run `state` is neither done nor closed: its Provider cannot change then. */
+export const unfinished = (state) =>
+  Object.values(state?.tickets ?? {}).some((T) => !['done', 'closed'].includes(T.phase));
+
 /** When `file` last changed, in ms; 0 when it is missing. */
 export function changedMs(file) {
   try {

@@ -115,39 +115,48 @@ async function fixJob(root, body, health) {
 
 /**
  * The job of a start: the orchestrator of the parent starts. A blocking check that fails turns Start off, unless
- * the request sets `override: true`; the override goes to the log.
+ * the request sets `override: true`; the override goes to the log. `provider` picks the Provider, and
+ * `startChecks` runs the checks of that one.
  */
-async function startJob(body, { health, start }) {
+async function startJob(body, { health, start, startChecks }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
+  const { parent, model = 'opus', provider } = body;
   const found = await health();
-  const failed = found?.checks.filter((c) => c.blocking && c.status === 'fail') ?? [];
+  const own = await startChecks(parent, provider);
+  // A check of the selected Provider replaces the one of the repo default.
+  const rest = (found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id));
+  const failed = [...rest, ...own].filter((c) => c.blocking && c.status === 'fail');
   if (failed.length > 0 && body.override !== true) {
     throw new RefusalError(
       409,
       `Start is off: the blocking check "${failed[0].title}" fails. Start anyway to override.`,
     );
   }
-  const { parent, model = 'opus' } = body;
-  start(parent, model);
+  start(parent, model, provider);
   const overrode = failed.length > 0 && body.override === true;
-  const log = { parent, model, ...(overrode ? { override: true, checks: failed.map((c) => c.id) } : {}) };
+  const log = {
+    parent,
+    model,
+    ...(provider && { provider }),
+    ...(overrode ? { override: true, checks: failed.map((c) => c.id) } : {}),
+  };
   return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs: [], log };
 }
 
 /** The job of a health fix or a start, or null for any other request. */
-async function ownJob(root, body, { health, start }) {
+async function ownJob(root, body, { health, start, startChecks }) {
   if (body?.action === 'health-fix') {
     return fixJob(root, body, health);
   }
-  return body?.action === 'start' ? startJob(body, { health, start }) : null;
+  return body?.action === 'start' ? startJob(body, { health, start, startChecks }) : null;
 }
 
 /** The job of a request: the commands that it stands for, run one after the other. */
-async function parse(root, req, { health, start }) {
+async function parse(root, req, tools) {
   const body = await readBody(req);
-  const own = await ownJob(root, body, { health, start });
+  const own = await ownJob(root, body, tools);
   if (own) {
     return own;
   }
@@ -170,6 +179,7 @@ async function parse(root, req, { health, start }) {
   const run = {
     tickets: Object.keys(state?.tickets ?? {}).map(Number),
     live: runnerLive(readJson(path.join(dir, `${key}.alive`))),
+    provider: state?.provider,
   };
   const argv = toArgv(body, run, boardConfig(root));
   const { action } = body;
@@ -257,13 +267,15 @@ async function perform({ root, exec, publish, running }, job, id) {
 
 /**
  * The handler of `POST /action`. It answers when the command starts; `publish` gets its output and its end.
- * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model)` starts the
- * orchestrator of a parent: the Start action.
+ * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider)`
+ * starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
- *   start: (parent: number, model: string) => unknown }} options
+ *   start: (parent: number, model: string, provider?: string) => unknown,
+ *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
+ *     status: string, blocking: boolean }[]> }} options
  */
-export function control({ root, exec = swarmExec(root), publish, health, start }) {
+export function control({ root, exec = swarmExec(root), publish, health, start, startChecks = async () => [] }) {
   /** The `<key>/<action>` of each command that runs now. */
   const running = new Set();
   let count = 0;
@@ -271,7 +283,7 @@ export function control({ root, exec = swarmExec(root), publish, health, start }
   return async (req, res, origin) => {
     try {
       guard(req, origin);
-      const job = await parse(root, req, { health, start });
+      const job = await parse(root, req, { health, start, startChecks });
       if (running.has(job.kind)) {
         throw new RefusalError(409, `A ${job.action} action${job.key ? ' of this run' : ''} still runs.`);
       }

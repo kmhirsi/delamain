@@ -8,6 +8,7 @@ import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
+import { providerChecks } from './webui-health.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { ownHost, pageRoutes } from './webui-routes.mjs';
 
@@ -221,8 +222,16 @@ async function parts({ root, exec, spawn, kill, home }) {
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
   hub = streams(root, (changed) => dataCache(source, changed), orch);
   const health = () => hub.cache.health.first();
-  const start = (parent, model) => orch.act({ action: 'start', parent, model });
-  const act = control({ root, exec, publish: hub.publish, health, start });
+  const start = (parent, model, provider) => orch.act({ action: 'start', parent, model, provider });
+  // Recorded data has recorded health: there only a named Provider is checked.
+  const startChecks = async (parent, asked) => {
+    const id = orch.providerOf(parent, asked);
+    if (source.providerChecks) {
+      return source.providerChecks(id);
+    }
+    return asked ? providerChecks(root, id) : [];
+  };
+  const act = control({ root, exec, publish: hub.publish, health, start, startChecks });
   // The health checks say at once that the saved pipeline is not committed.
   const saved = async () => {
     try {

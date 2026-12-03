@@ -186,26 +186,26 @@ function rolesAt(ticket, { kind, roles }) {
 }
 
 /** The orbs of the agents of an active node. With a list of live agents, only an agent in it has one. */
-function orbsOf(ticket, place, agents) {
+function orbsOf(ticket, place, { agents, models }) {
   return rolesAt(ticket, place).flatMap((role) => {
     if (!agents) {
-      return [orb({ model: ticket.history?.at(-1)?.tier?.model ?? ticket.tier?.model, role })];
+      return [orb({ model: ticket.history?.at(-1)?.tier?.model ?? ticket.tier?.model, models, role })];
     }
     const agent = agents.find((a) => a.role === role);
-    return agent ? [orb({ model: agent.model, role })] : [];
+    return agent ? [orb({ model: agent.model, models, role })] : [];
   });
 }
 
 const STATE_TEXT = { done: 'done', active: 'active', skip: 'not rerun', todo: 'to do' };
 const STATE_MARKS = { done: '✓', skip: '⊖' };
 
-function nodeOf(ticket, { state, place }, { width, agents }) {
+function nodeOf(ticket, { state, place }, { width, agents, models }) {
   const { id, kind, x, w, y } = place;
   const unit = (value) => `${(value / width) * 100}cqw`;
   const top = y - NODE_HEIGHT / 2;
   const mark = STATE_MARKS[state] ? h('span', { class: 'flow-mark', 'aria-hidden': 'true' }, STATE_MARKS[state]) : null;
   const label = `${id}: ${STATE_TEXT[state]}`;
-  const orbs = state === 'active' ? orbsOf(ticket, place, agents) : [];
+  const orbs = state === 'active' ? orbsOf(ticket, place, { agents, models }) : [];
   const note = state === 'skip' ? h('small', {}, STATE_TEXT.skip) : null;
   return h(
     'span',
@@ -230,11 +230,13 @@ function nodeOf(ticket, { state, place }, { width, agents }) {
  * The round flow of `ticket` as an element.
  * @param {import('../webui-features.mjs').Ticket} ticket
  * @param {{ wide?: boolean, agents?: { role: string, model: string | null }[] | null,
- *   pipeline?: import('./stages.mjs').WebuiPipeline | null }} [options] `wide` fills the width of its place;
- * `agents` are those at work now, else the orbs take the model of the round; `pipeline` is that of the run
+ *   pipeline?: import('./stages.mjs').WebuiPipeline | null,
+ *   models?: { tier: string, label: string }[] }} [options] `wide` fills the width of its place;
+ * `agents` are those at work now, else the orbs take the model of the round; `pipeline` is that of the run and
+ * `models` name its tiers
  * @returns {HTMLElement}
  */
-export function roundFlow(ticket, { wide = false, agents = null, pipeline = ticket.pipeline } = {}) {
+export function roundFlow(ticket, { wide = false, agents = null, pipeline = ticket.pipeline, models } = {}) {
   const { nodes, backs } = flowModel(agents ? { ...ticket, agents } : ticket, pipeline);
   const workers = workersOf(ticket, pipeline).map((id) => ({ id, kind: 'work', roles: [id] }));
   const checks = checkStages(pipeline).map(({ id, kind, agents: own = [] }) => ({
@@ -252,7 +254,7 @@ export function roundFlow(ticket, { wide = false, agents = null, pipeline = tick
     ...backArrows(backs, layout),
     ...edgesOf(states, layout),
   );
-  const drawn = nodes.map(({ state }, i) => nodeOf(ticket, { state, place: places[i] }, { width, agents }));
+  const drawn = nodes.map(({ state }, i) => nodeOf(ticket, { state, place: places[i] }, { width, agents, models }));
   const said = backs.map((back) => `${markOf(back)} from ${back.from} to the ${back.to}`).join(', ');
   return h(
     'div',

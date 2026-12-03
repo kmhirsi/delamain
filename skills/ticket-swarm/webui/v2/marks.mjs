@@ -116,11 +116,14 @@ function effortBars(bars) {
   return el;
 }
 
-function modelLabel({ model, bars }, mini) {
+/** The name of the tier `tier` in the model list `models` of a Provider. */
+export const modelName = (tier, models) => models?.find((m) => m.tier === tier)?.label ?? capital(tier);
+
+function modelLabel({ model, bars }, { mini, models }) {
   if (model === 'human') {
     return element('span', 'mp', icon('person'), ...(mini ? [] : ['Human']));
   }
-  const name = model ? capital(model) : '?';
+  const name = model ? modelName(model, models) : '?';
   const label = element('span', `mp ${model ?? ''}`, mini ? name.charAt(0) : name);
   if (bars > 0) {
     label.append(effortBars(bars));
@@ -129,7 +132,7 @@ function modelLabel({ model, bars }, mini) {
 }
 
 /** The text for the tooltip and the screen reader: the model never depends on colour alone. */
-function tierText({ model, bars, climbed }) {
+function tierText({ model, bars, climbed }, models) {
   if (model === 'human') {
     return 'A person does this';
   }
@@ -138,23 +141,23 @@ function tierText({ model, bars, climbed }) {
   }
   const effort = bars > 0 ? ` · ${EFFORTS[bars - 1]}` : '';
   const climb = climbed > 0 ? `, climbed ${climbed} from the planned tier` : '';
-  return `${capital(model)}${effort}${climb}`;
+  return `${modelName(model, models)}${effort}${climb}`;
 }
 
 /**
  * The tier badge: the model label with its effort bars, the effort word and `↑N`. A mini badge has the letter
  * of the model and no effort word.
  */
-export function tierBadge(tier, planned, { mini = false } = {}) {
+export function tierBadge(tier, planned, { mini = false, models } = {}) {
   const label = tierLabel(tier, planned);
-  const el = element('span', 'tier', modelLabel(label, mini));
+  const el = element('span', 'tier', modelLabel(label, { mini, models }));
   if (!mini && label.bars > 0) {
     el.append(element('span', '', EFFORTS[label.bars - 1]));
   }
   if (label.climbed > 0) {
     el.append(element('span', 'climb', `↑${label.climbed}`));
   }
-  return describe(el, tierText(label));
+  return describe(el, tierText(label, models));
 }
 
 /** The round pips of a ticket, from its round history: `{ round, verdict }` entries (see `roundPips`). */
@@ -284,7 +287,7 @@ function start() {
  *   pattern?: string }} agent `size` in CSS px; `plain` is the white mark of a role (the text colour), in place of
  * blue; `pattern` draws a work that is no role (the `listening` of the Plan view)
  */
-export function orb({ model, role, size = 20, still = false, plain = false, pattern: work }) {
+export function orb({ model, models, role, size = 20, still = false, plain = false, pattern: work }) {
   start();
   const name = (model ?? '').toLowerCase();
   const unknown = plain ? 'text' : 'blue';
@@ -295,5 +298,5 @@ export function orb({ model, role, size = 20, still = false, plain = false, patt
   const pattern = work ?? (Object.hasOwn(PATTERNS, role) ? PATTERNS[role] : 'breathing');
   orbs.set(canvas, { canvas, size, pattern, still, seen: false, painted: false });
   schedule();
-  return describe(canvas, tone === unknown ? role : `${capital(tone)} ${role}`);
+  return describe(canvas, tone === unknown ? role : `${modelName(tone, models)} ${role}`);
 }
