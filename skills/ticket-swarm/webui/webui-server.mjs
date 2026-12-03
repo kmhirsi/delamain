@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { allDecisions, repoOf } from '../decisions.mjs';
+import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
@@ -18,8 +18,8 @@ const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/index.html', 'text/html; charset=utf-8'],
   '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
-  // `v2/marks.mjs` imports it as `../../ladder.mjs`, which a browser resolves to `/ladder.mjs`.
-  '/ladder.mjs': ['../ladder.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/marks.mjs` imports it as `../../runner/ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
+  '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
 };
 const V2 = path.join(import.meta.dirname, 'v2');
 const V2_TYPES = {

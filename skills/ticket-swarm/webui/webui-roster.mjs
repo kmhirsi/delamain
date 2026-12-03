@@ -3,7 +3,7 @@
 // `update-gh-board`.
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
-import { listFiles, readJson, readText } from './webui-files.mjs';
+import { listFiles, readJson, readText } from '../runner/files.mjs';
 
 const DAY = 24 * 3600e3;
 const WINDOW = 30 * DAY;

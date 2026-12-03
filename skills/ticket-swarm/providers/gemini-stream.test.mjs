@@ -1,7 +1,7 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costOf, readStream } from '../stream.mjs';
+import { costOf, readStream } from '../runner/stream.mjs';
 import { geminiCostOf, readGeminiStream, readGeminiTranscript } from './gemini-stream.mjs';
 
 const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };

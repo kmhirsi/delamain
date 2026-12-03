@@ -97,6 +97,30 @@ void test('each module and style of v2/ is served with its type', async (t) => {
   }
 });
 
+void test('every module the page imports is served, as a browser resolves it', async (t) => {
+  const url = await webui(t);
+  const queue = assets()
+    .filter((file) => file.endsWith('.mjs'))
+    .map((file) => `/v2/${file}`);
+  const seen = new Set(queue);
+  const broken = [];
+  for (const route of queue) {
+    const answer = await rawGet(url, route);
+    if (answer.status !== 200 || !TYPES['.mjs'].test(answer.type)) {
+      broken.push(route);
+      continue;
+    }
+    const specs = answer.body.matchAll(/^(?:import|export)\s(?:[^'";]*?\sfrom\s)?\s*['"](\.{0,2}\/[^'"]+)['"]/gmu);
+    for (const [, spec] of specs) {
+      const target = new URL(spec, `${url}${route}`).pathname;
+      if (seen.has(target)) continue;
+      seen.add(target);
+      queue.push(target);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
 void test('a path outside the v2/ folder, or with no file, gives 404', async (t) => {
   assert.ok(existsSync(path.join(V2, 'index.html')), 'v2/index.html exists');
   const url = await webui(t);

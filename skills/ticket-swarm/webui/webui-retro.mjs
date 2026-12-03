@@ -3,11 +3,11 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson, readLines, readText, runKeys } from './webui-files.mjs';
+import { readJson, readLines, readText, runKeys } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';
-import { logLines } from './webui-log.mjs';
+import { logLines } from '../runner/runlog.mjs';
 import { claudeBin } from './webui-procs.mjs';
 
 const RETRO_MODEL = 'sonnet';

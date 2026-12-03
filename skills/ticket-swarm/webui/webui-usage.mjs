@@ -1,6 +1,6 @@
 // The spend figures of the Web UI, from the records of `usage.jsonl`.
 import path from 'node:path';
-import { readLines } from './webui-files.mjs';
+import { readLines } from '../runner/files.mjs';
 import { roster, roundsOf } from './webui-roster.mjs';
 
 const HOUR = 3600e3;

@@ -2,8 +2,8 @@
 // view model and the page both import it.
 
 /**
- * @typedef {{ id: string, kind: string, agents?: { role: string, agent?: string }[], commands?: string[] }} Stage
- * @typedef {{ workers: string[], stages: Stage[] }} WebuiPipeline
+ * @typedef {import('../../runner/pipeline-copy.mjs').Stage} Stage
+ * @typedef {import('../../runner/pipeline-copy.mjs').WebuiPipeline} WebuiPipeline
  */
 
 /** The loop of today, for a ticket with no pipeline. */

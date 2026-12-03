@@ -1,6 +1,6 @@
 // The Agents view of Web UI v2: the models, the legend of the tier badge, how a ticket runs, and the roles. SPEC
 // section 5.6; the styles are in `agents.css`.
-import { EFFORTS, MODELS } from '../../../ladder.mjs';
+import { EFFORTS, MODELS } from '../../../runner/ladder.mjs';
 import { h, icon } from '../dom.mjs';
 import { orb, tierBadge } from '../marks.mjs';
 import { pipelineEditor } from '../pipeline-editor.mjs';

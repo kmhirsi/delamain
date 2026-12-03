@@ -4,56 +4,18 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
-import { listFiles, readJson } from './webui-files.mjs';
+import { listFiles, readJson } from '../runner/files.mjs';
+import { diffTotals, parseWorktrees } from '../runner/gitparse.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { healthSource } from './webui-health.mjs';
 
-/** @typedef {import('./webui-model.mjs').Worktree} Worktree */
+/** @typedef {import('../runner/gitparse.mjs').Worktree} Worktree */
+
+export { parseWorktrees } from '../runner/gitparse.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
 const SWARM_WORKTREE = /^(?:t(?<n>\d+)-(?<role>[a-z]+)|p\d+-catchup)$/u;
-
-/** The files, added lines and deleted lines of `git diff --numstat` output. A binary file adds no line. */
-function diffTotals(text) {
-  const totals = { dirtyFiles: 0, added: 0, deleted: 0 };
-  for (const row of text.split(/\r?\n/u).filter(Boolean)) {
-    const [added, deleted] = row.split('\t');
-    totals.dirtyFiles += 1;
-    totals.added += Number(added) || 0;
-    totals.deleted += Number(deleted) || 0;
-  }
-  return totals;
-}
-
-/**
- * The worktrees of `git worktree list --porcelain`. `numstat` holds the `git diff --numstat` output of each
- * worktree, by its path or its folder name. The subject and the wip ref are empty: git names them elsewhere.
- * @param {string} porcelain
- * @param {Record<string, string>} numstat
- * @returns {Worktree[]}
- */
-export function parseWorktrees(porcelain, numstat) {
-  return porcelain.split(/\r?\n\r?\n/u).flatMap((block) => {
-    const lines = block.split(/\r?\n/u);
-    const value = (key) => lines.find((l) => l.startsWith(`${key} `))?.slice(key.length + 1) ?? '';
-    const dir = value('worktree');
-    if (!dir || lines.includes('bare')) {
-      return [];
-    }
-    const name = path.posix.basename(dir.replaceAll('\\', '/'));
-    return [
-      {
-        name,
-        branch: value('branch').replace(/^refs\/heads\//u, ''),
-        sha: value('HEAD'),
-        subject: '',
-        ...diffTotals(numstat[dir] ?? numstat[name] ?? ''),
-        wipRef: null,
-      },
-    ];
-  });
-}
 
 /** The standard output of a program. Rejects with its error output when the program fails. */
 async function output(file, args, options = {}) {
@@ -272,8 +234,8 @@ function recordedSource(root) {
 
 /**
  * Where the worktrees, live runs, boards and closed issues of `root` come from.
- * @returns {Promise<{ worktrees: () => Promise<Worktree[]>, peers: () => Promise<import('../peers.mjs').Peer[]>,
- *   stale: () => Promise<import('../stale.mjs').StaleItem[]>, board: (n: number) => Promise<object | null>,
+ * @returns {Promise<{ worktrees: () => Promise<Worktree[]>, peers: () => Promise<import('../runner/peers.mjs').Peer[]>,
+ *   stale: () => Promise<import('../runner/stale.mjs').StaleItem[]>, board: (n: number) => Promise<object | null>,
  *   closed: () => Promise<number[]>, branches: () => Promise<import('./webui-leftovers.mjs').MergedBranch[]>,
  *   features: () => Promise<import('./webui-features.mjs').FeatureBoard[]>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, recheck?: () => Promise<void>,

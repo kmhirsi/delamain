@@ -3,10 +3,10 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { SELF } from '../agents.mjs';
+import { SELF } from '../runner/agents.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
-import { readJson, runKeys, runnerLive } from './webui-files.mjs';
+import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
 import { claudeBin } from './webui-procs.mjs';
 
 /** @typedef {(argv: string[], onOut?: (text: string) => void) => Promise<{ code: number, out: string }>} Exec */

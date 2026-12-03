@@ -1,7 +1,7 @@
 // The actions of the Web UI: each one is a `swarm.mjs` command, or the fix of a health check. Checks every
 // argument of a request.
-import { DEBUG_ROLES } from '../debug.mjs';
-import { EFFORTS, MODELS } from '../ladder.mjs';
+import { DEBUG_ROLES } from '../runner/debug.mjs';
+import { EFFORTS, MODELS } from '../runner/ladder.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
 
 const DEFAULT_SLOTS_MAX = 8;

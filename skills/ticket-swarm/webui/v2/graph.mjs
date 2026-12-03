@@ -1,5 +1,5 @@
 // The places of the tickets of a graph: columns by dependency depth, and the label of a node. No DOM.
-import { EFFORTS } from '../../ladder.mjs';
+import { EFFORTS } from '../../runner/ladder.mjs';
 import { STATES, ticketState } from './lanes.mjs';
 import { tierLabel } from './marks.mjs';
 

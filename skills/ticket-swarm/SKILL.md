@@ -68,7 +68,7 @@ Per ticket, per round:
 
 **Stops**: before a stop, the runner saves each worktree's uncommitted work as a commit under `refs/swarm/wip/<n>-<role>` (no hooks run). `gc` deletes these refs when the ticket is closed, unless the ref alone holds commits that no base has.
 
-**Stale** (`stale.mjs`; `gc` and the Web UI use the same rules): a `t<n>-<role>` worktree or `ticket/*` branch is stale when its ticket is closed, its branch is in a base (as an ancestor, or its changes), or no runner of its run is live and the ticket is open in no run. A `p<n>-catchup` worktree is stale with no merge in progress and its HEAD in a base. Uncommitted work, or a commit in no base and no wip ref, keeps the item (`keep: unsaved work`). `gc` skips what a live runner or a `debug` agent may use.
+**Stale** (`runner/stale.mjs`; `gc` and the Web UI use the same rules): a `t<n>-<role>` worktree or `ticket/*` branch is stale when its ticket is closed, its branch is in a base (as an ancestor, or its changes), or no runner of its run is live and the ticket is open in no run. A `p<n>-catchup` worktree is stale with no merge in progress and its HEAD in a base. Uncommitted work, or a commit in no base and no wip ref, keeps the item (`keep: unsaved work`). `gc` skips what a live runner or a `debug` agent may use.
 
 **Agent failures**: a failed or timed-out agent run gets one retry, then the ticket stops as critical. A timeout that made a new commit costs no retry (at most 3 per agent call). The retry is told to keep the work in its worktree.
 
@@ -94,7 +94,7 @@ Per ticket, per round:
 
 **Resume**: after a cut-off run, a role worktree keeps its uncommitted work when the round tip fast-forwards over it, and the agent is told to finish it. The wip ref holds a copy. The runner does not run a ticket whose issue is closed.
 
-State and events live in `.claude/swarm/<key>.{json,log}`. A rerun of the same command resumes from the state file. Each agent run writes its stream to `.claude/swarm/<key>/<n>-<role>.jsonl` as the lines arrive (a split review adds `-<part>`); the next run of that role resets the file. `stream.mjs` reads it.
+State and events live in `.claude/swarm/<key>.{json,log}`. A rerun of the same command resumes from the state file. Each agent run writes its stream to `.claude/swarm/<key>/<n>-<role>.jsonl` as the lines arrive (a split review adds `-<part>`); the next run of that role resets the file. `runner/stream.mjs` reads it.
 
 Live data for a Web UI: each ticket in the state file has `step` (`code`, `test`, `code+test`, `merge`, `merger`, `gates`, `review`, `squash` or `null`) and `stepAt`. A runner writes `.claude/swarm/<key>.alive` (`{ pid, t, cmd }`) every 10 s and removes it on a normal exit; a crash leaves it stale. Each agent run appends one line to `.claude/swarm/usage.jsonl`. `webui/webui-model.mjs` (`snapshot`) reads these files into the Web UI's view model.
 

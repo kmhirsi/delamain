@@ -5,10 +5,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
-import { processAlive, readJson } from './webui-files.mjs';
+import { processAlive, readJson } from '../runner/files.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
-import { MODELS } from '../ladder.mjs';
+import { MODELS } from '../runner/ladder.mjs';
 
 const TEXT_MAX = 8000;
 const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];

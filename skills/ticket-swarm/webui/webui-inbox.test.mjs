@@ -7,15 +7,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ask } from '../ask.mjs';
-import { writeAnswer } from '../decisions.mjs';
+import { ask } from '../runner/ask.mjs';
+import { writeAnswer } from '../runner/decisions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
-import { REASONS } from '../stale.mjs';
+import { REASONS } from '../runner/stale.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/inbox', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../fixtures/webui', import.meta.url));

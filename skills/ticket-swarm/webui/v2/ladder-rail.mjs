@@ -1,6 +1,6 @@
 // The ladder rail of the inspector: the 9 rungs of the model and effort ladder, and where a ticket stands on
 // them. SPEC section 4.2. The import has no DOM access, so Node can test it.
-import { EFFORTS, MODELS, tierAt } from '../../ladder.mjs';
+import { EFFORTS, MODELS, tierAt } from '../../runner/ladder.mjs';
 import { h } from './dom.mjs';
 
 const LADDER = Array.from({ length: MODELS.length * EFFORTS.length }, (_, i) => tierAt(MODELS[0], i));

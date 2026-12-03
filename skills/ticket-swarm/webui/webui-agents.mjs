@@ -2,14 +2,14 @@
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { slotsMax } from './webui-actions.mjs';
-import { changedMs, listFiles, readJson, readText } from './webui-files.mjs';
-import { slotCount } from './webui-log.mjs';
-import { overlap } from '../peers.mjs';
-import { webuiPipeline } from '../pipeline-copy.mjs';
-import { readStream, streamEvents } from '../stream.mjs';
+import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
+import { slotCount } from '../runner/runlog.mjs';
+import { overlap } from '../runner/peers.mjs';
+import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { readStream, streamEvents } from '../runner/stream.mjs';
 import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/stages.mjs';
 
-export { pauseModel } from '../pause.mjs';
+export { pauseModel } from '../runner/pause.mjs';
 
 /** The slot limit of the board config; a root with no config has the default one. */
 function maxSlots(root) {

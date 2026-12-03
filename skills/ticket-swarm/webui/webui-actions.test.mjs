@@ -110,3 +110,17 @@ void test('debug refuses a bad ticket, prompt, role, model or effort', () => {
   refused('debug', { ...good, model: 'gpt' });
   refused('debug', { ...good, effort: 'max' });
 });
+
+void test('the Web UI pause action is a soft pause, with --now for "Pause now"', () => {
+  assert.deepEqual(argv('pause'), ['pause', 'p200']);
+  assert.deepEqual(argv('pause', { now: false }), ['pause', 'p200']);
+  assert.deepEqual(argv('pause', { now: true }), ['pause', 'p200', '--now']);
+});
+
+void test('the Web UI pause action refuses a bad now flag', () => {
+  refused('pause', { now: 'yes' });
+});
+
+void test('the Web UI resume action maps to the resume command', () => {
+  assert.deepEqual(argv('resume'), ['resume', 'p200']);
+});

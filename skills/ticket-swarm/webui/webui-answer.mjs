@@ -1,9 +1,9 @@
 // The action `answer` of the Web UI: the commands of a decision's option, then its answer file.
 import path from 'node:path';
-import { allDecisions, answeredIds, writeAnswer } from '../decisions.mjs';
+import { allDecisions, answeredIds, writeAnswer } from '../runner/decisions.mjs';
 import { ActionError } from './webui-actions.mjs';
-import { readJson, readText } from './webui-files.mjs';
-import { holdId, logLines, ticketAlerts } from './webui-log.mjs';
+import { readJson, readText } from '../runner/files.mjs';
+import { holdId, logLines, ticketAlerts } from '../runner/runlog.mjs';
 
 /** The open stop of run `key` whose Hold is `id`, as a decision: Hold runs nothing. Null with no such stop. */
 function heldStop(dir, key, id) {

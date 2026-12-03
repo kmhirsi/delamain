@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { readJson } from './webui-files.mjs';
+import { readJson } from '../runner/files.mjs';
 import { after, clear, ID, merge, readStream, runTurn, withStatus } from './webui-plan-turn.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { RUBRIC } from './v2/rubric.mjs';

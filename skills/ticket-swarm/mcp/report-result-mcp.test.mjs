@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { MERGE_SCHEMA, OPTIMIZER_SCHEMA, REVIEW_SCHEMA, WORK_SCHEMA } from '../schemas.mjs';
+import { MERGE_SCHEMA, OPTIMIZER_SCHEMA, REVIEW_SCHEMA, WORK_SCHEMA } from '../runner/schemas.mjs';
 import { RESULT_TOOL, SERVER, TOOL, handleReport, validateSchema } from './report-result-mcp.mjs';
 
 const SERVER_SCRIPT = path.join(import.meta.dirname, 'report-result-mcp.mjs');
