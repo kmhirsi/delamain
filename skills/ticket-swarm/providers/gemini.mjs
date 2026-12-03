@@ -12,9 +12,9 @@ const REPORT_RESULT_MCP = path.resolve(import.meta.dirname, '..', 'mcp', 'report
 
 /** Default logical board tier to Gemini CLI model ID mapping. */
 export const DEFAULT_GEMINI_MODELS = Object.freeze({
-  haiku: 'gemini-2.5-flash-lite',
-  sonnet: 'gemini-2.5-flash',
-  opus: 'gemini-2.5-pro',
+  haiku: 'gemini-4-hydrogen',
+  sonnet: 'gemini-4-neon',
+  opus: 'gemini-4-carbon',
 });
 
 /** Nobody reads an agent's text: the runner takes the structured result, and the tool calls show the work. */

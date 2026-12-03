@@ -254,10 +254,10 @@ function assertGeminiRound(root, key, runs) {
   assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
   for (const r of runs) {
     assert.equal(r.bin, 'gemini', `${r.role} must run on gemini`);
-    assert.equal(r.model, 'gemini-2.5-flash', `${r.role} must not get the flat modelMap`);
+    assert.equal(r.model, 'gemini-4-neon', `${r.role} must not get the flat modelMap`);
     assert.doesNotMatch(r.prompt, /Flat Author|noreply@anthropic\.com/u);
   }
-  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Gemini \(gemini-2\.5-flash\)/u);
+  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Gemini \(gemini-4-neon\)/u);
   const records = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
     .trim()
     .split(/\r?\n/u)
@@ -281,7 +281,7 @@ void test('getProvider takes the id, else the configured default, else claude', 
 
 void test('getProvider with an id keeps the flat overrides on the default Provider', () => {
   const cfg = { swarm: { ...FLAT } };
-  assert.equal(getProvider(cfg, 'gemini').mapModel('sonnet', cfg), 'gemini-2.5-flash');
+  assert.equal(getProvider(cfg, 'gemini').mapModel('sonnet', cfg), 'gemini-4-neon');
   assert.equal(getProvider(cfg, 'claude').mapModel('sonnet', cfg), 'flat-sonnet');
   assert.equal(cfg.swarm.provider, undefined);
 });
@@ -350,8 +350,8 @@ void test('model and co-author overrides follow the Provider of the run', (t) =>
   const root = makeRepo(t);
   const cfg = configOf(root, { ...FLAT });
   const other = new Swarm(cfg, 't200', 'base', { provider: 'gemini' });
-  assert.equal(other.provider.mapModel('sonnet', other.cfg), 'gemini-2.5-flash');
-  assert.equal(other.coAuthor('sonnet'), 'Co-Authored-By: Gemini (gemini-2.5-flash) <noreply@google.com>');
+  assert.equal(other.provider.mapModel('sonnet', other.cfg), 'gemini-4-neon');
+  assert.equal(other.coAuthor('sonnet'), 'Co-Authored-By: Gemini (gemini-4-neon) <noreply@google.com>');
   const usual = new Swarm(cfg, 't201', 'base');
   assert.equal(usual.provider.mapModel('sonnet', usual.cfg), 'flat-sonnet');
   assert.match(usual.coAuthor('sonnet'), /Flat Author/u);

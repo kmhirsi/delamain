@@ -102,7 +102,7 @@ function fakeCli(repo) {
     const [, out] = options.stdio;
     const text = `reply ${turns.length + 1}`;
     if (command === repo.gemini) {
-      writeSync(out, line({ type: 'init', session_id: GEMINI_SESSION, model: 'gemini-2.5-pro' }));
+      writeSync(out, line({ type: 'init', session_id: GEMINI_SESSION, model: 'gemini-4-carbon' }));
       writeSync(out, line({ type: 'message', role: 'assistant', content: text }));
       writeSync(out, line({ type: 'result', status: 'success' }));
     } else {
@@ -146,7 +146,7 @@ void test('orchArgv with a Provider uses its flags, whatever the repo default', 
   const gemini = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'gemini');
   assertGeminiArgv(gemini);
   assert.equal(after(gemini, '-p'), prompt(7, 'gemini'));
-  assert.equal(after(gemini, '--model'), 'gemini-2.5-pro');
+  assert.equal(after(gemini, '--model'), 'gemini-4-carbon');
 
   const claude = orchArgv(7, 'opus', { swarm: { provider: 'gemini' } }, 'claude');
   assertClaudeArgv(claude);

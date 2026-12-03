@@ -14,7 +14,7 @@ import { providerModels } from './v2/ticket-actions.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const TIERS = ['haiku', 'sonnet', 'opus'];
-const GEMINI = { haiku: 'gemini-2.5-flash-lite', sonnet: 'gemini-2.5-flash', opus: 'gemini-2.5-pro' };
+const GEMINI = { haiku: 'gemini-4-hydrogen', sonnet: 'gemini-4-neon', opus: 'gemini-4-carbon' };
 
 function write(file, value) {
   mkdirSync(path.dirname(file), { recursive: true });

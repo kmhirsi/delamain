@@ -223,9 +223,9 @@ const GEMINI_PROVIDER = {
   id: 'gemini',
   displayName: 'Gemini CLI',
   models: [
-    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
-    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
-    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
+    { tier: 'haiku', model: 'gemini-4-hydrogen', label: 'Hydrogen' },
+    { tier: 'sonnet', model: 'gemini-4-neon', label: 'Neon' },
+    { tier: 'opus', model: 'gemini-4-carbon', label: 'Carbon' },
   ],
   capabilities: { proactiveUsage: false, interactivePermissions: false },
 };
@@ -451,9 +451,9 @@ void test('ticketActions renders Gemini model labels in Retry and Debug while se
 
   const buttons = walk(el, (node) => node.tagName === 'BUTTON');
   for (const [tier, label] of [
-    ['haiku', 'Flash-Lite'],
-    ['sonnet', 'Flash'],
-    ['opus', 'Pro'],
+    ['haiku', 'Hydrogen'],
+    ['sonnet', 'Neon'],
+    ['opus', 'Carbon'],
   ]) {
     const btn = buttons.find((b) => b.textContent.trim().endsWith(` ${label}`));
     assert.ok(btn, `Retry menu has a button labelled ${label}`);
@@ -475,9 +475,9 @@ void test('ticketActions renders Gemini model labels in Retry and Debug while se
     options.map((o) => o.value),
     ['haiku', 'sonnet', 'opus'],
   );
-  assert.match(options[0].textContent, /Flash-Lite/u);
-  assert.match(options[1].textContent, /Flash/u);
-  assert.match(options[2].textContent, /Pro/u);
+  assert.match(options[0].textContent, /Hydrogen/u);
+  assert.match(options[1].textContent, /Neon/u);
+  assert.match(options[2].textContent, /Carbon/u);
 });
 
 void test('chat model picker shows Gemini model labels with canonical tier values', async (t) => {
@@ -503,9 +503,9 @@ void test('chat model picker shows Gemini model labels with canonical tier value
     options.map((o) => o.value),
     ['haiku', 'sonnet', 'opus'],
   );
-  assert.match(options[0].textContent, /Flash-Lite/u);
-  assert.match(options[1].textContent, /Flash/u);
-  assert.match(options[2].textContent, /Pro/u);
+  assert.match(options[0].textContent, /Hydrogen/u);
+  assert.match(options[1].textContent, /Neon/u);
+  assert.match(options[2].textContent, /Carbon/u);
 });
 
 void test('orchestrator chat panel shows a policy-governed note when interactivePermissions is false', async (t) => {

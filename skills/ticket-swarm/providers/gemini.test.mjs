@@ -310,23 +310,23 @@ void test('buildGeminiPolicyToml generates valid TOML with deny, allow, custom a
 });
 
 void test('geminiProvider.mapModel maps haiku, sonnet, opus and respects cfg.swarm.modelMap overrides', () => {
-  assert.equal(geminiProvider.mapModel('haiku'), 'gemini-2.5-flash-lite');
-  assert.equal(geminiProvider.mapModel('sonnet'), 'gemini-2.5-flash');
-  assert.equal(geminiProvider.mapModel('opus'), 'gemini-2.5-pro');
+  assert.equal(geminiProvider.mapModel('haiku'), 'gemini-4-hydrogen');
+  assert.equal(geminiProvider.mapModel('sonnet'), 'gemini-4-neon');
+  assert.equal(geminiProvider.mapModel('opus'), 'gemini-4-carbon');
 
   const cfg = {
     swarm: {
       provider: 'gemini',
       modelMap: {
-        sonnet: 'gemini-2.5-pro',
+        sonnet: 'gemini-4-carbon',
         opus: 'gemini-3-pro-preview',
       },
     },
   };
-  assert.equal(geminiProvider.mapModel('sonnet', cfg), 'gemini-2.5-pro');
+  assert.equal(geminiProvider.mapModel('sonnet', cfg), 'gemini-4-carbon');
   assert.equal(geminiProvider.mapModel('opus', cfg), 'gemini-3-pro-preview');
-  assert.equal(geminiProvider.mapModel('haiku', cfg), 'gemini-2.5-flash-lite');
-  assert.equal(geminiProvider.mapModel('gemini-2.5-flash', cfg), 'gemini-2.5-flash');
+  assert.equal(geminiProvider.mapModel('haiku', cfg), 'gemini-4-hydrogen');
+  assert.equal(geminiProvider.mapModel('gemini-4-neon', cfg), 'gemini-4-neon');
 });
 
 void test('geminiProvider.isRateLimited detects 429, RESOURCE_EXHAUSTED, and quota errors only', () => {
@@ -334,7 +334,7 @@ void test('geminiProvider.isRateLimited detects 429, RESOURCE_EXHAUSTED, and quo
     'Error: HTTP 429 Too Many Requests',
     'Request failed with status 429',
     'RESOURCE_EXHAUSTED: Quota exceeded for quota metric',
-    'API error: quota exhausted for model gemini-2.5-pro',
+    'API error: quota exhausted for model gemini-4-carbon',
     'You have exceeded your quota for today',
   ];
   for (const sample of limited) {
@@ -357,11 +357,11 @@ void test('geminiProvider.workerArgs produces --output-format stream-json and --
   const sonnetArgs = geminiProvider.workerArgs({ model: 'sonnet', cfg: {} });
   assert.ok(Array.isArray(sonnetArgs) && sonnetArgs.every((a) => typeof a === 'string'));
   checkFlag(sonnetArgs, '--output-format', 'stream-json');
-  checkFlag(sonnetArgs, '--model', 'gemini-2.5-flash');
+  checkFlag(sonnetArgs, '--model', 'gemini-4-neon');
 
   const opusArgs = geminiProvider.workerArgs({ model: 'opus', cfg: {} });
   checkFlag(opusArgs, '--output-format', 'stream-json');
-  checkFlag(opusArgs, '--model', 'gemini-2.5-pro');
+  checkFlag(opusArgs, '--model', 'gemini-4-carbon');
 
   const mappedArgs = geminiProvider.workerArgs({
     model: 'haiku',

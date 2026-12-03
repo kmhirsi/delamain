@@ -10,7 +10,7 @@ import { pinSessions } from './webui-plan.mjs';
 
 const MODEL_LABELS = {
   claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
-  gemini: { haiku: 'Flash-Lite', sonnet: 'Flash', opus: 'Pro' },
+  gemini: { haiku: 'Hydrogen', sonnet: 'Neon', opus: 'Carbon' },
 };
 
 const INSTALL = {

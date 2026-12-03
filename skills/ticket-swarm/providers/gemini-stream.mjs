@@ -15,6 +15,10 @@ const DENIAL_RE = /denied|rejected|disallowed|forbidden|policy|permission|not al
 
 /** Price in US dollars per million tokens, by Gemini model family: input, output, cache read, cache write. */
 export const GEMINI_PRICE = {
+  // Gemini 4, standard paid tier (aistudio.google.com/docs/pricing, read 2026-12-03).
+  hydrogen: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
+  neon: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 },
+  carbon: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 0 },
   'flash-lite': { input: 0.1, output: 0.4, cacheRead: 0.025, cacheWrite: 0 },
   flash: { input: 0.3, output: 2.5, cacheRead: 0.075, cacheWrite: 0 },
   pro: { input: 1.25, output: 10, cacheRead: 0.3125, cacheWrite: 0 },
@@ -23,6 +27,10 @@ export const GEMINI_PRICE = {
 /** Resolve a Gemini model name to its pricing entry, or null if it is not a Gemini model. */
 export function geminiPriceOf(model) {
   const name = String(model ?? '').toLowerCase();
+  const element = /hydrogen|neon|carbon/u.exec(name)?.[0];
+  if (element) {
+    return GEMINI_PRICE[element];
+  }
   if (/flash[-_]?lite/u.test(name)) {
     return GEMINI_PRICE['flash-lite'];
   }

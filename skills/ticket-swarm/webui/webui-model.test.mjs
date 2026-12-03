@@ -685,9 +685,9 @@ void test('snapshot includes Gemini CLI provider when board.json sets swarm.prov
   assert.equal(provider.id, 'gemini');
   assert.equal(provider.displayName, 'Gemini CLI');
   assert.deepEqual(provider.models, [
-    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
-    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
-    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
+    { tier: 'haiku', model: 'gemini-4-hydrogen', label: 'Hydrogen' },
+    { tier: 'sonnet', model: 'gemini-4-neon', label: 'Neon' },
+    { tier: 'opus', model: 'gemini-4-carbon', label: 'Carbon' },
   ]);
   assert.equal(provider.capabilities.proactiveUsage, false);
   assert.equal(provider.capabilities.interactivePermissions, false);

@@ -308,7 +308,7 @@ void test('chatOf renders live and completed Gemini stream-json transcripts iden
   const ts = '2026-12-02T10:00:00.000Z';
   const gemStream = path.join(orchDir, 'p42-20261202-100000.jsonl');
   const liveLines = [
-    { type: 'init', timestamp: ts, session_id: 'gem-sess-live', model: 'gemini-2.5-flash' },
+    { type: 'init', timestamp: ts, session_id: 'gem-sess-live', model: 'gemini-4-neon' },
     { type: 'message', timestamp: ts, role: 'user', content: '/orchestrate-parent 42' },
     { type: 'message', timestamp: ts, role: 'assistant', content: 'Checking ', delta: true },
     { type: 'message', timestamp: ts, role: 'assistant', content: 'status.', delta: true },
@@ -425,7 +425,7 @@ void test('sessionList discovers recent interactive Gemini logs while Claude kee
     writeFileSync(
       file,
       [
-        { type: 'init', timestamp: ts, session_id: sessionId, model: 'gemini-2.5-flash' },
+        { type: 'init', timestamp: ts, session_id: sessionId, model: 'gemini-4-neon' },
         { type: 'message', timestamp: ts, role: 'user', content: prompt },
         { type: 'message', timestamp: ts, role: 'assistant', content: 'Checking now.' },
       ]

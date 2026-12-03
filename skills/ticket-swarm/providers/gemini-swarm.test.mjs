@@ -220,7 +220,7 @@ void test(
         const role = detectRole(args, opts, prompt);
         const index = runs.filter((r) => r.role === role).length + 1;
         const modelIdx = args.indexOf('--model');
-        const model = modelIdx >= 0 ? args[modelIdx + 1] : 'gemini-2.5-flash';
+        const model = modelIdx >= 0 ? args[modelIdx + 1] : 'gemini-4-neon';
         const run = { role, index, cwd: opts.cwd, args: [...args], model, prompt };
         runs.push(run);
         const out = defaultOut(run);
@@ -271,7 +271,7 @@ void test(
     for (const r of runs) {
       const fmtIdx = r.args.indexOf('--output-format');
       assert.ok(fmtIdx >= 0 && r.args[fmtIdx + 1] === 'stream-json', `${r.role} must use --output-format stream-json`);
-      assert.equal(r.model, 'gemini-2.5-flash', `${r.role} should map sonnet to gemini-2.5-flash`);
+      assert.equal(r.model, 'gemini-4-neon', `${r.role} should map sonnet to gemini-4-neon`);
     }
 
     // Claude's `/usage` probe was never invoked.

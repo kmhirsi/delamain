@@ -347,3 +347,12 @@ void test('costOf preserves Claude pricing and explicit total_cost_usd', () => {
   const exact = readStream(`${claudeTurn}\n{"type":"result","subtype":"success","total_cost_usd":0.5}`);
   assert.deepEqual(costOf(exact, 'sonnet'), { usd: 0.5, estimate: false });
 });
+
+void test('Gemini 4 models are priced by their own rates, not as Flash', () => {
+  const stats = { input_tokens: 1_000_000, output_tokens: 1_000_000, cached: 0, duration_ms: 1 };
+  const stream = readGeminiStream(jsonl(initEvent(), resultEvent(stats)));
+  const usd = (model) => geminiCostOf(stream, model).usd;
+  assert.equal(usd('gemini-4-hydrogen'), 9);
+  assert.equal(usd('gemini-4-neon'), 18);
+  assert.equal(usd('gemini-4-carbon'), 24);
+});

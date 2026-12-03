@@ -92,7 +92,7 @@ void test('orchArgv builds Gemini CLI arguments without Claude permission flags'
   assert.ok(argv.includes('-p'), 'no -p');
   assert.ok(argv.includes('/orchestrate-parent 42 --provider gemini'), argv.join(' '));
   assert.equal(after(argv, '--output-format'), 'stream-json');
-  assert.equal(after(argv, '--model'), 'gemini-2.5-flash');
+  assert.equal(after(argv, '--model'), 'gemini-4-neon');
   assert.ok(!argv.includes('--permission-prompt-tool'), 'must not include Claude permission-prompt-tool');
   assert.ok(!argv.includes('--resume'), 'start must not include --resume');
 });
@@ -141,7 +141,7 @@ void test('orchestrators on a Gemini repo launches gemini, captures init session
     const now = new Date().toISOString();
     writeSync(
       out,
-      `${JSON.stringify({ type: 'init', timestamp: now, session_id: sessionId, model: 'gemini-2.5-flash' })}\n`,
+      `${JSON.stringify({ type: 'init', timestamp: now, session_id: sessionId, model: 'gemini-4-neon' })}\n`,
     );
     writeSync(
       out,
@@ -166,7 +166,7 @@ void test('orchestrators on a Gemini repo launches gemini, captures init session
   assert.ok(turns[0].argv.includes('-p'));
   assert.ok(turns[0].argv.includes('/orchestrate-parent 42 --provider gemini'));
   assert.equal(after(turns[0].argv, '--output-format'), 'stream-json');
-  assert.equal(after(turns[0].argv, '--model'), 'gemini-2.5-flash');
+  assert.equal(after(turns[0].argv, '--model'), 'gemini-4-neon');
   assert.ok(!turns[0].argv.includes('--permission-prompt-tool'));
 
   turns[0].end();

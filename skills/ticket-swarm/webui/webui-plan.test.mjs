@@ -440,7 +440,7 @@ const DRAFT = {
 };
 
 const geminiInit = (sessionId = GEMINI_SESSION) =>
-  line({ type: 'init', timestamp: GEMINI_TS, session_id: sessionId, model: 'gemini-2.5-pro' });
+  line({ type: 'init', timestamp: GEMINI_TS, session_id: sessionId, model: 'gemini-4-carbon' });
 const geminiSays = (content) =>
   line({ type: 'message', timestamp: GEMINI_TS, role: 'assistant', content, delta: true });
 const geminiToolUse = (toolName, parameters, toolId = 'gem-call-1') =>
@@ -528,12 +528,12 @@ void test('planArgv builds Gemini arguments with stream-json, Pro model, and --r
   const cfg = { swarm: { provider: 'gemini' } };
   const turn1 = planArgv(null, cfg);
   assert.deepEqual(valuesOf(turn1, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(turn1, '--model'), ['gemini-2.5-pro']);
+  assert.deepEqual(valuesOf(turn1, '--model'), ['gemini-4-carbon']);
   assert.ok(!turn1.includes('--resume'), 'turn 1 omits --resume');
 
   const turn2 = planArgv(GEMINI_SESSION, cfg);
   assert.deepEqual(valuesOf(turn2, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(turn2, '--model'), ['gemini-2.5-pro']);
+  assert.deepEqual(valuesOf(turn2, '--model'), ['gemini-4-carbon']);
   assert.deepEqual(valuesOf(turn2, '--resume'), [GEMINI_SESSION]);
 
   const claudeTurn1 = planArgv(null);
@@ -599,7 +599,7 @@ void test('runTurn runs a multi-turn Gemini plan session with plan-mcp, read-onl
   assert.match(path.basename(fake.calls[0].command), /gemini/iu, 'turn 1 spawns gemini');
   assert.doesNotMatch(path.basename(fake.calls[0].command), /claude/iu, 'turn 1 does not spawn claude');
   assert.deepEqual(valuesOf(fake.calls[0].argv, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(fake.calls[0].argv, '--model'), ['gemini-2.5-pro']);
+  assert.deepEqual(valuesOf(fake.calls[0].argv, '--model'), ['gemini-4-carbon']);
   assert.ok(!fake.calls[0].argv.includes('--resume'), 'turn 1 omits --resume');
   assert.ok(
     fake.calls[0].stdin.includes(IDEA) || fake.calls[0].argv.some((a) => a.includes(IDEA)),
