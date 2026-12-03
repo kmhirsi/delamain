@@ -316,6 +316,7 @@ void test('geminiProvider.mapModel maps haiku, sonnet, opus and respects cfg.swa
 
   const cfg = {
     swarm: {
+      provider: 'gemini',
       modelMap: {
         sonnet: 'gemini-2.5-pro',
         opus: 'gemini-3-pro-preview',
@@ -364,7 +365,7 @@ void test('geminiProvider.workerArgs produces --output-format stream-json and --
 
   const mappedArgs = geminiProvider.workerArgs({
     model: 'haiku',
-    cfg: { swarm: { modelMap: { haiku: 'gemini-custom-lite' } } },
+    cfg: { swarm: { provider: 'gemini', modelMap: { haiku: 'gemini-custom-lite' } } },
   });
   checkFlag(mappedArgs, '--output-format', 'stream-json');
   checkFlag(mappedArgs, '--model', 'gemini-custom-lite');
