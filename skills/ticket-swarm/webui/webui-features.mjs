@@ -1,7 +1,7 @@
 // The view model of all features: each open parent of the board with its child tickets, the loose tickets and
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
 import path from 'node:path';
-import { readJson, readText } from '../runner/files.mjs';
+import { readJson, readText, unfinished } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
 import { ladderTier, MODELS } from '../runner/ladder.mjs';
@@ -161,6 +161,12 @@ function laneOf(feature, { runs, closed }) {
   return pr?.state === 'OPEN' || finished ? 'pr' : 'planned';
 }
 
+/** The saved Provider of the unfinished run `p<n>`, which a start of the feature cannot change; else null. */
+function lockedProviderOf(root, n) {
+  const state = readJson(path.join(root, '.claude', 'swarm', `p${n}.json`));
+  return unfinished(state) ? (state.provider ?? null) : null;
+}
+
 function featureOf({ parent, children = [] }, context) {
   const cards = children.map((c) => ticketOf(c, context));
   const tickets = withOpen(cards, context.closed);
@@ -177,6 +183,7 @@ function featureOf({ parent, children = [] }, context) {
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd'),
     tickets,
+    lockedProvider: lockedProviderOf(context.root, parent.n),
   };
   return { ...feature, lane: laneOf(feature, context) };
 }
@@ -202,7 +209,7 @@ function shippedOf({ parent, children = [] }, context) {
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
 export function featuresModel({ root, runs = [], boards = [], closed = new Set() }) {
-  const context = { runs: runs.map((r) => withContent(root, r)), closed };
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);
