@@ -237,6 +237,7 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 | Clean up    | stale worktrees and branches | Clean up (shows the list first)                |
 
 - Left: the list, newest first, with kind icon, title, run and ticket, age. Right: the detail with the reason, the command or the output, the answer buttons with key hints, and the ticket node.
+- "Always allow" saves the rule in `swarm.allow`, and the same command is not asked again. A prompt with no derivable rule has no "Always allow".
 - A timer chip shows the time to the default answer (`auto-deny in 24m`).
 - `J` `K` move, the letter on the button answers. An answer opens the next item.
 - Worktrees have no panel. Clean up is one Inbox item and one Health row. Nothing else shows worktrees, apart from the Branches of a ticket.
@@ -340,6 +341,8 @@ Each change takes 600 ms or less. Two changes on one node run in order, not at t
 | Board panel                    | Segmented bar of the lane head; the states of the nodes                    |
 | Usage meter                    | Status bar; Insights                                                       |
 | Orchestrator chat              | Chat in the inspector                                                      |
+
+The chat shows the permission mode of the orchestrator (Ask for permission, Accept edits, Auto mode) and the owner can change it from the next turn on. It starts as Auto mode when `swarm.autoMode` is true, else as `swarm.permissionMode`, else as Auto mode. No mode skips the permission checks.
 
 ## 8. Keyboard
 

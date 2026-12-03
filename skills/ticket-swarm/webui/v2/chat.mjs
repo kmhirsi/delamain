@@ -159,6 +159,23 @@ function startRow(chat, post) {
   return { model, start: h('div', { class: 'chat-bar' }, model, go) };
 }
 
+const MODES = [
+  ['default', 'Ask for permission'],
+  ['acceptEdits', 'Accept edits'],
+  ['auto', 'Auto mode'],
+];
+
+/** The permission mode of the orchestrators; a change counts from their next turn. */
+function modeSelect(post) {
+  const mode = h(
+    'select',
+    { 'aria-label': 'Permission mode', title: 'Permission mode of the next orchestrator turn', hidden: true },
+    ...MODES.map(([value, label]) => h('option', { value }, label)),
+  );
+  mode.addEventListener('change', () => void post('/settings', { permissionMode: mode.value }));
+  return mode;
+}
+
 function elements(chat, post) {
   const pick = h('select', { 'aria-label': 'Chat to follow' });
   pick.addEventListener('change', () => pickChat(chat, pick.value));
@@ -173,6 +190,7 @@ function elements(chat, post) {
     turnOn: button('Show orchestrator chats', () => void post('/settings', { chats: true })),
     turnOff: button('Hide chats', () => void post('/settings', { chats: false }), { class: 'ghost' }),
     ...startRow(chat, post),
+    mode: modeSelect(post),
     log: h('div', { class: 'chat-log', tabindex: '0', 'aria-label': 'Chat' }),
     note: h('p', { class: 'chat-note', hidden: true }),
     ...sendForm(chat, post),
@@ -210,7 +228,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
       parts.stop,
       button('Close', close, { class: 'ghost' }),
     ),
-    h('div', { class: 'chat-bar' }, parts.pick, parts.turnOn, parts.turnOff),
+    h('div', { class: 'chat-bar' }, parts.pick, parts.mode, parts.turnOn, parts.turnOff),
     parts.start,
     parts.log,
     parts.note,

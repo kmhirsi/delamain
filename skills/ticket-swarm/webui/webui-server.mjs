@@ -59,7 +59,7 @@ function message({ root, cache, orch }, key) {
   const lazy = [cache.stale, cache.closed, cache.branches, cache.features].map((c) => c.items());
   const read = [cache.worktrees(), ...lazy].every((list) => list !== null);
   const ready = read && (parent === null || Boolean(board && !board.pending));
-  const auto = { chats: orch.chats(), orchestrators: orch.list() };
+  const auto = { chats: orch.chats(), permissionMode: orch.permissionMode(), orchestrators: orch.list() };
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
   const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready };
