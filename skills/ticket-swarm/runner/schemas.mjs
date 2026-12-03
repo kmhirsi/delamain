@@ -29,6 +29,11 @@ export const REVIEW_SCHEMA = {
   properties: {
     verdict: { type: 'string', enum: ['PASS', 'FAIL'] },
     commands: { type: 'array', items: { type: 'string' }, description: 'per check: the command and pass or fail' },
+    skipped: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'per check of the ticket that you could not run (a screenshot with no browser): the check and why',
+    },
     findings: {
       type: 'array',
       items: {

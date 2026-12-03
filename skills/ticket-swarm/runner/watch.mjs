@@ -3,7 +3,7 @@ import { existsSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|critical|PAUSED|RESUMED|PEER';
+export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|not run|critical|PAUSED|RESUMED|PEER';
 
 const sizeOf = (file) => (existsSync(file) ? statSync(file).size : 0);
 

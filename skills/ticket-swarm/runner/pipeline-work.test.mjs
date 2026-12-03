@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from './loop.mjs';
+import { WATCH_MATCH } from './watch.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -121,7 +122,7 @@ const pass = { verdict: 'PASS', commands: ['check: ok'], findings: [], permissio
 /** Each worker commits one file of its role; the reviewer passes. */
 function act(run, writes) {
   if (run.role === 'reviewer') {
-    return pass;
+    return writes.skipped ? { ...pass, skipped: writes.skipped } : pass;
   }
   commitFile(run.cwd, `${run.role}.txt`, `${run.role} round ${run.index}\n`);
   // A file the worker wrote and never committed.
@@ -373,3 +374,15 @@ void test('work a worker leaves uncommitted is committed on its branch and lands
   assert.ok(run.files.includes('left.txt'), run.log);
   assert.match(run.log, /#100 uncommitted coder work committed on ticket\/100-coder/u);
 });
+
+void test(
+  'a check the reviewer could not run shows in the log and in watch, and the ticket lands',
+  OPTIONS,
+  async (t) => {
+    const run = await runSwarm(t, { writes: { skipped: ['screenshot: no browser'] } });
+    const line = run.log.split(/\r?\n/u).find((l) => l.includes('#100 check not run: screenshot: no browser'));
+    assert.ok(line, run.log);
+    assert.match(line, new RegExp(WATCH_MATCH, 'u'));
+    assert.equal(run.tracker.is.state, 'CLOSED');
+  },
+);
