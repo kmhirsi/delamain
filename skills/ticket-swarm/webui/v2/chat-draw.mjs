@@ -122,6 +122,16 @@ function drawState({ parts, provider }, data) {
   parts.note.hidden = parts.note.textContent === '';
 }
 
+function drawMode({ parts: { mode }, webui }) {
+  if (!mode) {
+    return;
+  }
+  mode.hidden = !webui?.permissionMode;
+  if (webui?.permissionMode) {
+    mode.value = webui.permissionMode;
+  }
+}
+
 /** Draws `chat`, which follows the chat id `picked`. While the chats are off, no transcript text shows. */
 export function draw(chat, picked) {
   const { parts, parent, webui } = chat;
@@ -131,6 +141,7 @@ export function draw(chat, picked) {
   parts.pick.hidden = off;
   parts.start.hidden = Boolean(webui?.orchestrators?.some((o) => o.parent === parent && o.live));
   drawModels(chat);
+  drawMode(chat);
   drawPick(chat, picked);
   drawState(chat, off ? null : chat.data);
   drawLog(chat, off);

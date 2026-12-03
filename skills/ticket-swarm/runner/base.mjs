@@ -13,7 +13,7 @@ import { heartbeat } from './stream.mjs';
 
 /**
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
- * @typedef {{ slots: number, permissionMode: string, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
+ * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   geminiBin?: string, modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
@@ -52,6 +52,10 @@ export class SwarmBase {
     this.root = cfg.root;
     /** @type {SwarmConfig} */
     this.sw = { ...DEFAULTS, locked: [], coAuthor: {}, ...cfg.swarm };
+    // Auto mode never skips the permission checks.
+    if (this.sw.autoMode && this.sw.permissionMode === 'bypassPermissions') {
+      this.sw.permissionMode = 'auto';
+    }
     this.dir = path.join(this.root, '.claude', 'swarm');
     mkdirSync(this.dir, { recursive: true });
     this.key = key;

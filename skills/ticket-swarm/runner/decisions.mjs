@@ -37,7 +37,8 @@ export function writeAnswer(dir, id, label) {
 
 /** The permission rule for what a `NEED permission` line asks for: a rule, a quoted command, or the command. */
 export function permissionRule(asked) {
-  const rule = /(?:Bash|Read|Edit|Write|WebFetch|WebSearch)\([^()]*(?:\([^()]*\))?[^()]*\)|mcp__[\w-]+/u.exec(asked);
+  const rule =
+    /(?:Bash|PowerShell|Read|Edit|Write|WebFetch|WebSearch)\([^()]*(?:\([^()]*\))?[^()]*\)|mcp__[\w-]+/u.exec(asked);
   if (rule) {
     return rule[0];
   }
