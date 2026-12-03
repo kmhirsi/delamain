@@ -7,6 +7,7 @@ import { hiveBar } from '../hive.mjs';
 import { showTicket } from '../inspector.mjs';
 import { laneInfo } from '../lanes.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
+import { targetWarning } from '../status.mjs';
 
 const MINUTE = 60e3;
 
@@ -67,11 +68,13 @@ function headOf(feature, model, nav) {
   const key = `p${n}`;
   const run = model.runs?.find((r) => r.key === key);
   const catchUp = () => nav.post('/action', { key, action: 'catchup', args: {} });
+  const wrong = targetWarning(feature);
   return [
     h('a', { class: 'crumb', href: '#map' }, 'Map'),
     h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›'),
     h('h1', { title }, h('code', {}, `#${n}`), ' ', title ?? ''),
     runnerChip(feature, model),
+    wrong ? h('span', { class: 'chip', 'data-tone': 'amber' }, wrong) : null,
     h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
     h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,

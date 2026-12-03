@@ -7,6 +7,12 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
+/** What is wrong with the target of the parent PR of a feature or a shipped parent; null when nothing is. */
+export function targetWarning(feature) {
+  const warning = feature?.warning;
+  return warning ? `PR #${warning.pr} targets ${warning.target}, not ${warning.expected}` : null;
+}
+
 /** The number of things that wait for the owner. */
 export const inboxCount = (model) => model.inbox?.length ?? 0;
 
