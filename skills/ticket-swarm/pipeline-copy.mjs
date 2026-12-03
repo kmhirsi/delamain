@@ -3,7 +3,7 @@ import { DEFAULT_PIPELINE, defaultPipeline, loadPipeline, resolvePipeline } from
 
 /**
  * What the Web UI draws of a pipeline copy: the roles of its `work` stage and its stages; the default with no copy.
- * @returns {import('./v2/stages.mjs').WebuiPipeline}
+ * @returns {import('./webui/v2/stages.mjs').WebuiPipeline}
  */
 export function webuiPipeline(pipeline) {
   const stages = Array.isArray(pipeline?.stages) ? pipeline.stages : DEFAULT_PIPELINE.stages;

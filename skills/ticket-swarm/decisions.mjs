@@ -4,8 +4,8 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../update-gh-board/board.mjs';
-import { listFiles, readJson, readText } from './webui-files.mjs';
-import { logLines } from './webui-log.mjs';
+import { listFiles, readJson, readText } from './webui/webui-files.mjs';
+import { logLines } from './webui/webui-log.mjs';
 import { MODELS } from './ladder.mjs';
 
 /** @typedef {{ run?: string[][], url?: string }} Action */

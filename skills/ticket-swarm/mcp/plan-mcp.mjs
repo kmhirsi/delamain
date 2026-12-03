@@ -4,7 +4,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { TICKET_MODELS } from '../v2/rubric.mjs';
+import { TICKET_MODELS } from '../webui/v2/rubric.mjs';
 
 export const SERVER = 'swarm-plan';
 export const TOOL = 'ask';

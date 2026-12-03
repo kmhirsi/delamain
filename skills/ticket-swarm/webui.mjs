@@ -8,12 +8,12 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
-import { listSessions } from './webui-plan.mjs';
-import { startServer } from './webui-server.mjs';
-import { shoot } from './webui-shot.mjs';
+import { listSessions } from './webui/webui-plan.mjs';
+import { startServer } from './webui/webui-server.mjs';
+import { shoot } from './webui/webui-shot.mjs';
 
-export { parseWorktrees } from './webui-git.mjs';
-export { startServer } from './webui-server.mjs';
+export { parseWorktrees } from './webui/webui-git.mjs';
+export { startServer } from './webui/webui-server.mjs';
 
 const DEFAULT_PORT = 4471;
 
@@ -55,7 +55,7 @@ function openBrowser(url) {
   child.unref();
 }
 
-async function main(argv) {
+export async function main(argv) {
   const { values } = parseArgs({
     args: argv,
     options: {

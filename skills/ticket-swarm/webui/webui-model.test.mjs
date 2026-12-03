@@ -1,0 +1,658 @@
+/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { snapshot } from './webui-model.mjs';
+
+const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
+const NOW = new Date('2026-11-20T12:00:00.000Z');
+const OLD = new Date('2026-11-20T08:22:00.000Z');
+const PID = 4242;
+const pidAlive = (pid) => pid === PID;
+const STEP_AT = '2026-11-20T11:40:00.000Z';
+
+const worktree = (name, extra = {}) => ({
+  name,
+  branch: `ticket/${name.slice(1)}`,
+  sha: 'abc1234',
+  subject: `work in ${name}`,
+  dirtyFiles: 2,
+  added: 10,
+  deleted: 3,
+  wipRef: null,
+  ...extra,
+});
+const WORKTREES = [
+  worktree('t201-coder'),
+  worktree('t201-tester'),
+  worktree('t201-merge'),
+  worktree('t202-coder', { wipRef: 'refs/swarm/wip/202-coder', dirtyFiles: 0 }),
+];
+
+const child = (n, status, planned) => ({
+  n,
+  title: `Title of ${n}`,
+  state: status === 'Done' ? 'CLOSED' : 'OPEN',
+  status,
+  planned,
+  rounds: null,
+  cost: null,
+  openBlockers: [],
+});
+const BOARD = {
+  parent: { n: 200, title: 'Parent', state: 'OPEN', status: 'In progress' },
+  children: [
+    child(201, 'In progress', 'Sonnet'),
+    child(202, 'Backlog', 'Haiku'),
+    child(203, 'Backlog', 'Opus'),
+    child(204, 'Backlog', 'Opus'),
+    child(205, 'Ready', 'Haiku'),
+    child(206, 'Done', 'Sonnet'),
+    child(207, 'Backlog', 'Sonnet'),
+  ],
+};
+
+/** Set the file times of the run `key` (state, log, heartbeat, streams) to `at`. */
+function touch(dir, key, at) {
+  for (const name of readdirSync(dir, { recursive: true })) {
+    if (String(name).startsWith(key)) {
+      utimesSync(path.join(dir, String(name)), at, at);
+    }
+  }
+}
+
+/** A private copy of the fixture, with fixed file times. `t` removes it at the end of the test. */
+function fixture(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(FIXTURE, root, { recursive: true });
+  const dir = path.join(root, '.claude', 'swarm');
+  touch(dir, 'p100', OLD);
+  touch(dir, 'p200', new Date(NOW.getTime() - 5000));
+  const file = (name) => path.join(dir, name);
+  return {
+    root,
+    file,
+    read: (name) => readFileSync(file(name), 'utf8'),
+    write: (name, text) => writeFileSync(file(name), text),
+    state: (key) => JSON.parse(readFileSync(file(`${key}.json`), 'utf8')),
+  };
+}
+
+const view = (root, opts = {}) => snapshot(root, NOW, { board: BOARD, worktrees: WORKTREES, pidAlive, ...opts });
+const ticket = (v, n) => v.run.tickets.find((x) => x.n === n);
+const beat = (ageMs, pid = PID) =>
+  JSON.stringify({ pid, t: new Date(NOW.getTime() - ageMs).toISOString(), cmd: 'run 200' });
+const ms = (v) => new Date(v).getTime();
+/** A log time as local HH:MM, from the stamp itself or from a date. */
+function clock(v) {
+  if (/^\d\d:\d\d$/u.test(String(v))) {
+    return String(v);
+  }
+  const d = new Date(v);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+const tokenCount = (v) => (typeof v === 'number' ? v : Object.values(v).reduce((a, b) => a + b, 0));
+const alertsOf = (v, kind) => v.run.alerts.filter((a) => a.kind === kind);
+
+void test('runs lists every run, the newest change first', (t) => {
+  const { runs } = view(fixture(t).root);
+  assert.deepEqual(
+    runs.map((r) => r.key),
+    ['p200', 'p100'],
+  );
+  const [live, old] = runs;
+  assert.deepEqual(
+    {
+      base: live.base,
+      live: live.live,
+      died: live.died,
+      done: live.done,
+      total: live.total,
+      costUsd: live.costUsd,
+    },
+    { base: 'parent/200', live: true, died: false, done: 1, total: 7, costUsd: 1.75 },
+  );
+  assert.deepEqual(
+    {
+      base: old.base,
+      live: old.live,
+      died: old.died,
+      done: old.done,
+      total: old.total,
+      costUsd: old.costUsd,
+    },
+    { base: 'parent/100', live: false, died: false, done: 1, total: 1, costUsd: 6.125 },
+  );
+  assert.ok(ms(live.changedAt) > ms(old.changedAt));
+});
+
+void test('run is the newest run by default, and opts.key selects another', (t) => {
+  const { root } = fixture(t);
+  const first = view(root);
+  assert.equal(first.run.live, true);
+  assert.equal(first.run.died, false);
+  assert.ok(ticket(first, 201));
+  const other = view(root, { key: 'p100' });
+  assert.deepEqual(
+    other.run.tickets.map((x) => x.n),
+    [101],
+  );
+  assert.equal(other.run.live, false);
+  assert.equal(other.run.died, false);
+  assert.deepEqual(other.run.alerts, []);
+  assert.deepEqual(
+    other.run.agents.filter((a) => a.state !== 'free'),
+    [],
+  );
+});
+
+void test('a ticket row holds its title, phase, step, tier, cost, commit and reason', (t) => {
+  const v = view(fixture(t).root);
+  assert.deepEqual(
+    v.run.tickets.map((x) => x.n).toSorted((a, b) => a - b),
+    [201, 202, 203, 204, 205, 206, 207],
+  );
+  const a = ticket(v, 201);
+  assert.equal(a.title, 'Title of 201');
+  assert.equal(a.phase, 'running');
+  assert.equal(a.step, 'code+test');
+  assert.equal(ms(a.stepAt), ms(STEP_AT));
+  assert.equal(a.round, 3);
+  assert.deepEqual(a.tier, { model: 'sonnet', effort: 'high' });
+  assert.equal(a.ladderIndex, 4);
+  assert.equal(a.softFails, 0);
+  assert.equal(a.costUsd, 1.5);
+  assert.ok(!a.commit);
+  assert.ok(!a.reason);
+  const b = ticket(v, 202);
+  assert.equal(b.phase, 'permission');
+  assert.equal(b.step, null);
+  assert.equal(b.stepAt, null);
+  assert.equal(b.reason, 'coder needs permission: npm run seed');
+  assert.deepEqual(b.tier, { model: 'haiku', effort: 'medium' });
+  assert.equal(b.ladderIndex, 0);
+  assert.equal(ticket(v, 205).softFails, 1);
+  assert.equal(ticket(v, 206).commit, 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0');
+  assert.equal(ticket(v, 206).costUsd, 0);
+  assert.equal(ticket(v, 203).ladderIndex, 6);
+  assert.equal(ticket(v, 204).ladderIndex, 8);
+});
+
+void test('ladderIndex follows the ladder from haiku medium to opus xhigh', (t) => {
+  const fx = fixture(t);
+  const ladder = ['haiku', 'sonnet', 'opus'].flatMap((model) =>
+    ['medium', 'high', 'xhigh'].map((effort) => ({ model, effort })),
+  );
+  const board = { ...BOARD, children: [child(201, 'In progress', 'Haiku')] };
+  for (const [i, tier] of ladder.entries()) {
+    const state = fx.state('p200');
+    state.tickets = { 201: { ...state.tickets[201], failures: i, rounds: i + 1 } };
+    fx.write('p200.json', JSON.stringify(state));
+    fx.write('p200.log', `11:40 #201 round ${i + 1} ${tier.model} ${tier.effort}: coder + tester\n`);
+    const row = ticket(view(fx.root, { board }), 201);
+    assert.equal(row.ladderIndex, i, `${tier.model} ${tier.effort}`);
+    assert.deepEqual(row.tier, tier);
+  }
+});
+
+void test('agents holds one entry per running role, and the free slot with the next ticket', (t) => {
+  const { agents } = view(fixture(t).root).run;
+  const busy = agents.filter((a) => a.state !== 'free');
+  assert.deepEqual(
+    busy.map((a) => a.role).toSorted((a, b) => a.localeCompare(b)),
+    ['coder', 'tester'],
+  );
+  for (const a of busy) {
+    assert.equal(a.ticket, 201);
+    assert.equal(a.model, 'sonnet');
+    assert.equal(a.effort, 'high');
+    assert.equal(a.round, 3);
+    assert.equal(ms(a.since), ms(STEP_AT));
+  }
+  const coder = busy.find((a) => a.role === 'coder');
+  assert.equal(coder.state, 'working');
+  assert.deepEqual(coder.lastTool, { name: 'Edit', target: 'src/a.ts' });
+  const tester = busy.find((a) => a.role === 'tester');
+  assert.equal(tester.state, 'lock');
+  assert.equal(tester.lastTool.name, 'Bash');
+  assert.match(tester.lastTool.target, /lock -- npm run shot/u);
+  const free = agents.filter((a) => a.state === 'free');
+  assert.equal(free.length, 2);
+  assert.equal(free[0].next, 205);
+});
+
+const freeCount = (v) => v.run.agents.filter((a) => a.state === 'free').length;
+
+/** Write the board config of `root`, with the `swarm` part. */
+function boardConfig(root, swarm) {
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r', swarm }));
+}
+
+void test('slots.now comes from the slots now line, with no pending request', (t) => {
+  assert.deepEqual(view(fixture(t).root).run.slots, { now: 3, pending: null, max: 8 });
+});
+
+void test('slots.now comes from the START line when the log has no slots now line', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.log', '09:55 START parent #200 base parent/200 slots 5\n10:05 #201 round 1 sonnet medium: coder\n');
+  assert.equal(view(fx.root).run.slots.now, 5);
+});
+
+void test('slots.now is the last slots now line', (t) => {
+  const fx = fixture(t);
+  appendFileSync(fx.file('p200.log'), '11:50 slots now 6\n11:55 slots now 4\n');
+  assert.equal(view(fx.root).run.slots.now, 4);
+});
+
+void test('slots.pending is the count of an untaken request file', (t) => {
+  const { root } = fixture(t);
+  assert.deepEqual(view(root, { key: 'p100' }).run.slots, { now: 2, pending: 4, max: 8 });
+});
+
+void test('a request file gives pending until the runner takes it', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.slots.json', JSON.stringify({ slots: 5 }));
+  assert.deepEqual(view(fx.root).run.slots, { now: 3, pending: 5, max: 8 });
+  assert.deepEqual(
+    view(fx.root)
+      .runs.map((r) => r.key)
+      .toSorted((a, b) => a.localeCompare(b)),
+    ['p100', 'p200'],
+  );
+  rmSync(fx.file('p200.slots.json'));
+  appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
+  assert.deepEqual(view(fx.root).run.slots, { now: 5, pending: null, max: 8 });
+});
+
+void test('a half-written slots request file gives no pending count', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.slots.json', '{"slots":');
+  assert.equal(view(fx.root).run.slots.pending, null);
+});
+
+void test('slots.max is swarm.slotsMax of the board config, else 8', (t) => {
+  const { root } = fixture(t);
+  boardConfig(root, { slotsMax: 4 });
+  assert.equal(view(root).run.slots.max, 4);
+  boardConfig(root, { slots: 3 });
+  assert.equal(view(root).run.slots.max, 8);
+});
+
+void test('the free slots follow slots.now, not the pending count', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.slots.json', JSON.stringify({ slots: 5 }));
+  assert.equal(freeCount(view(fx.root)), 2);
+  rmSync(fx.file('p200.slots.json'));
+  appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
+  assert.equal(freeCount(view(fx.root)), 4);
+});
+
+void test('a role whose stream has its result is no longer an agent', (t) => {
+  const fx = fixture(t);
+  appendFileSync(fx.file('p200/201-coder.jsonl'), '{"type":"result","is_error":false,"result":"Done."}\n');
+  appendFileSync(fx.file('p200.log'), '11:50 #201 coder abc1234: done\n');
+  const busy = view(fx.root).run.agents.filter((a) => a.state !== 'free');
+  assert.deepEqual(
+    busy.map((a) => a.role),
+    ['tester'],
+  );
+});
+
+void test('a review step gives a reviewer agent that works in the merge worktree', (t) => {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.tickets[201].step = 'review';
+  fx.write('p200.json', JSON.stringify(state));
+  fx.write(
+    'p200/201-reviewer.jsonl',
+    '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"src/a.ts"}}]}}\n',
+  );
+  const { run } = view(fx.root);
+  const busy = run.agents.filter((a) => a.state !== 'free');
+  assert.deepEqual(
+    busy.map((a) => a.role),
+    ['reviewer'],
+  );
+  assert.deepEqual(busy[0].lastTool, { name: 'Read', target: 'src/a.ts' });
+  assert.deepEqual(
+    run.worktrees.filter((w) => w.busy).map((w) => w.name),
+    ['t201-merge'],
+  );
+});
+
+void test('failures lists FAIL, gate failure, NEED and STOP events, newest first', (t) => {
+  const { failures } = view(fixture(t).root).run;
+  assert.deepEqual(
+    failures.map((f) => [clock(f.t), f.ticket, f.kind]),
+    [
+      ['11:10', 207, 'STOP'],
+      ['10:55', 203, 'STOP'],
+      ['10:45', 202, 'NEED'],
+      ['10:35', 204, 'STOP'],
+      ['10:30', 201, 'FAIL'],
+      ['10:20', 201, 'GATE'],
+    ],
+  );
+  assert.match(failures[0].text, /git merge failed/u);
+  assert.match(failures[2].text, /npm run seed/u);
+  assert.match(failures[5].text, /npm run check/u);
+  const { findings } = failures.find((f) => f.kind === 'FAIL');
+  assert.deepEqual(
+    findings.map((f) => [f.role, f.size]),
+    [
+      ['coder', 'small'],
+      ['tester', 'small'],
+    ],
+  );
+  assert.match(findings[0].text, /The total is off by one\./u);
+  assert.match(findings[1].text, /No test for the empty list\./u);
+  assert.ok(failures.every((f) => Array.isArray(f.findings)));
+});
+
+void test('failures keeps only the last 20', (t) => {
+  const fx = fixture(t);
+  const lines = Array.from(
+    { length: 25 },
+    (_, i) => `11:${String(i).padStart(2, '0')} #201 check failed (1s): npm run gate${i}.`,
+  );
+  fx.write('p200.log', `${lines.join('\n')}\n`);
+  const { failures } = view(fx.root).run;
+  assert.equal(failures.length, 20);
+  assert.match(failures[0].text, /gate24\./u);
+  assert.match(failures[19].text, /gate5\./u);
+});
+
+void test('events gives the log lines with their ticket and kind', (t) => {
+  const { events } = view(fixture(t).root).run;
+  assert.equal(events.length, 19);
+  const at = (time) => events.find((e) => clock(e.t) === time);
+  assert.equal(at('10:12').ticket, 206);
+  assert.equal(at('10:12').kind, 'pass');
+  assert.match(at('10:12').text, /reviewer PASS/u);
+  assert.equal(at('10:30').kind, 'fail');
+  assert.equal(at('10:20').kind, 'fail');
+  assert.equal(at('10:45').kind, 'need');
+  assert.equal(at('10:05').kind, 'info');
+  const done = view(fixture(t).root, { key: 'p100' }).run.events;
+  const end = done.find((e) => e.text.includes('FINISHED'));
+  assert.equal(end.ticket, null);
+  assert.equal(end.kind, 'info');
+});
+
+void test('events keeps only the last 50 lines', (t) => {
+  const fx = fixture(t);
+  const lines = Array.from({ length: 60 }, (_, i) => `11:${String(i).padStart(2, '0')} #201 note number${i}.`);
+  fx.write('p200.log', `${lines.join('\n')}\n`);
+  const texts = view(fx.root).run.events.map((e) => e.text);
+  assert.equal(texts.length, 50);
+  assert.ok(texts.some((x) => x.includes('number59.')));
+  assert.ok(texts.some((x) => x.includes('number10.')));
+  assert.ok(!texts.some((x) => x.includes('number9.')));
+});
+
+void test('a NEED permission line gives a need alert with the rerun command', (t) => {
+  const v = view(fixture(t).root);
+  const [need, ...more] = alertsOf(v, 'need');
+  assert.equal(more.length, 0);
+  assert.equal(need.ticket, 202);
+  assert.match(need.text, /npm run seed/u);
+  assert.match(need.command, /swarm\.mjs.*\b(?:run 200|ticket 202)\b/u);
+});
+
+void test('stopped tickets give blocked, exhausted and critical alerts', (t) => {
+  const v = view(fixture(t).root);
+  const one = (kind) => {
+    const found = alertsOf(v, kind);
+    assert.equal(found.length, 1, kind);
+    return found[0];
+  };
+  assert.equal(one('blocked').ticket, 203);
+  assert.match(one('blocked').text, /the seam names no export/u);
+  assert.match(one('blocked').command, /retry p200 203/u);
+  assert.equal(one('exhausted').ticket, 204);
+  assert.match(one('exhausted').command, /retry p200 204/u);
+  assert.equal(one('critical').ticket, 207);
+  assert.match(one('critical').text, /git merge failed/u);
+  assert.match(one('critical').command, /swarm\.mjs/u);
+  assert.deepEqual(alertsOf(v, 'died'), []);
+});
+
+void test('a heartbeat under 30 s old with a live pid is live', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.alive', beat(29_000));
+  const v = view(fx.root);
+  assert.equal(v.run.live, true);
+  assert.equal(v.run.died, false);
+});
+
+for (const [name, content] of [
+  ['a stale heartbeat', beat(31_000)],
+  ['a dead pid', beat(1000, 999)],
+]) {
+  void test(`${name} with no FINISHED line means the run died`, (t) => {
+    const fx = fixture(t);
+    fx.write('p200.alive', content);
+    const v = view(fx.root);
+    assert.equal(v.run.live, false);
+    assert.equal(v.run.died, true);
+    assert.equal(v.runs.find((r) => r.key === 'p200').died, true);
+    const [died] = alertsOf(v, 'died');
+    assert.equal(died.ticket, null);
+    assert.ok(died.text);
+  });
+}
+
+void test('a stale heartbeat after FINISHED is not a death', (t) => {
+  const fx = fixture(t);
+  fx.write('p100.alive', beat(3_600_000));
+  const v = view(fx.root, { key: 'p100' });
+  assert.equal(v.run.live, false);
+  assert.equal(v.run.died, false);
+  assert.deepEqual(alertsOf(v, 'died'), []);
+});
+
+void test('a new start after FINISHED that stops with no FINISHED died', (t) => {
+  const fx = fixture(t);
+  appendFileSync(
+    fx.file('p100.log'),
+    '09:00 START parent #100 base parent/100 slots 2\n09:00 #101 resuming at round 2\n09:01 #101 round 2 opus medium: coder\n',
+  );
+  fx.write('p100.alive', beat(3_600_000));
+  assert.equal(view(fx.root, { key: 'p100' }).run.died, true);
+});
+
+// A catch-up run logs no START line: its merge line is the start.
+for (const [name, again, died] of [
+  ['a finished catch-up run is not a death', '', false],
+  ['a catch-up rerun after catch-up DONE that stops died', '09:00 #100 catch-up: merge main into parent/100\n', true],
+]) {
+  void test(name, (t) => {
+    const fx = fixture(t);
+    fx.write('p100-catchup.json', JSON.stringify({ key: 'p100-catchup', base: 'parent/100', tickets: {} }));
+    fx.write(
+      'p100-catchup.log',
+      `08:30 #100 catch-up: merge main into parent/100\n08:40 #100 catch-up DONE: parent/100 at abc1234\n${again}`,
+    );
+    fx.write('p100-catchup.alive', beat(3_600_000));
+    assert.equal(view(fx.root, { key: 'p100-catchup' }).run.died, died);
+  });
+}
+
+void test('worktrees keep the passed data and mark the busy ones', (t) => {
+  const { worktrees } = view(fixture(t).root).run;
+  assert.equal(worktrees.length, WORKTREES.length);
+  for (const given of WORKTREES) {
+    const busy = given.name === 't201-coder' || given.name === 't201-tester';
+    assert.deepEqual(
+      worktrees.find((w) => w.name === given.name),
+      { ...given, busy },
+    );
+  }
+});
+
+void test('board is reduced to column counts, or null', (t) => {
+  const { root } = fixture(t);
+  const { board } = view(root).run;
+  const counts = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((c) => board[c] ?? 0);
+  assert.deepEqual(counts, [4, 1, 1, 0, 1]);
+  assert.equal(view(root, { board: null }).run.board, null);
+});
+
+void test('usage totals cover the run, today and the last 7 days', (t) => {
+  const { usage } = view(fixture(t).root).run;
+  assert.equal(usage.run.costUsd, 1.75);
+  assert.equal(usage.today.costUsd, 1.875);
+  assert.equal(usage.week.costUsd, 3.875);
+});
+
+void test('usage splits the run by model and into 10-minute buckets', (t) => {
+  const { usage } = view(fixture(t).root).run;
+  const models = Object.fromEntries(usage.byModel.map((m) => [m.model, [m.costUsd, tokenCount(m.tokens)]]));
+  assert.deepEqual(models, { sonnet: [1.5, 1380], haiku: [0.25, 46] });
+  const spent = usage.series.filter((p) => p.costUsd > 0).map((p) => [ms(p.t), p.costUsd]);
+  assert.deepEqual(spent, [
+    [ms('2026-11-20T11:00:00.000Z'), 0.75],
+    [ms('2026-11-20T11:30:00.000Z'), 1],
+  ]);
+  assert.ok(usage.burnUsdPerHour > 0 && Number.isFinite(usage.burnUsdPerHour));
+});
+
+void test('usage counts the limit waits and keeps the rate limit', (t) => {
+  const { usage } = view(fixture(t).root).run;
+  assert.equal(usage.limitWaits, 2);
+  assert.equal(usage.limitWaitMs, 90_000);
+  assert.equal(usage.rateLimit.status, 'allowed');
+  assert.equal(usage.rateLimit.utilization, 0.5);
+  assert.equal(ms(usage.rateLimit.resetsAt), ms('2026-11-20T15:00:00.000Z'));
+});
+
+void test('usage today and week use the given time, not the system clock', (t) => {
+  const { root } = fixture(t);
+  const at = (now) => snapshot(root, new Date(now), { pidAlive }).run.usage;
+  const later = at('2027-01-20T12:00:00.000Z');
+  assert.equal(later.today.costUsd, 0);
+  assert.equal(later.week.costUsd, 0);
+  const earlier = at('2026-11-17T13:00:00.000Z');
+  assert.equal(earlier.today.costUsd, 2);
+});
+
+void test('a root with no swarm files gives no runs', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-empty-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.deepEqual(snapshot(root, NOW, { pidAlive }).runs, []);
+});
+
+void test('cut-off lines are left out', (t) => {
+  const fx = fixture(t);
+  appendFileSync(fx.file('usage.jsonl'), '{"t":"2026-11-20T11:50:00.000Z","key":"p200","costUsd":9');
+  appendFileSync(fx.file('p200/201-coder.jsonl'), '{"type":"assistant","message":{"content":[{"type":"tool_');
+  const v = view(fx.root);
+  assert.equal(v.run.usage.run.costUsd, 1.75);
+  const coder = v.run.agents.find((a) => a.role === 'coder');
+  assert.deepEqual(coder.lastTool, { name: 'Edit', target: 'src/a.ts' });
+});
+
+void test('missing streams, log, usage and heartbeat give empty parts', (t) => {
+  const fx = fixture(t);
+  for (const name of ['p200', 'p200.log', 'p200.alive', 'usage.jsonl']) {
+    rmSync(fx.file(name), { recursive: true });
+  }
+  const { run } = view(fx.root, { key: 'p200', worktrees: undefined, board: undefined });
+  assert.equal(run.tickets.length, 7);
+  assert.equal(run.live, false);
+  assert.deepEqual(run.events, []);
+  assert.deepEqual(run.failures, []);
+  assert.deepEqual(run.worktrees, []);
+  assert.equal(run.board, null);
+  assert.equal(run.usage.run.costUsd, 0);
+  assert.deepEqual(run.usage.byModel, []);
+  assert.equal(run.usage.rateLimit, null);
+  assert.ok(run.agents.every((a) => !a.lastTool));
+});
+
+void test('a half-written state file or heartbeat never throws', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.alive', '{"pid":42');
+  assert.equal(view(fx.root, { key: 'p200' }).run.live, false);
+  fx.write('p200.json', '{"key":"p200","tickets":{"201":');
+  assert.doesNotThrow(() => view(fx.root));
+  assert.doesNotThrow(() => view(fx.root, { key: 'p200' }));
+});
+
+const idsOf = (v) => v.run.alerts.map((a) => a.id);
+
+void test('each alert id holds the run key, the log line time, the kind and the ticket', (t) => {
+  const { alerts } = view(fixture(t).root).run;
+  const times = { 202: '10:45', 203: '10:55', 204: '10:35', 207: '11:10' };
+  assert.equal(alerts.length, 4);
+  for (const { id, kind, ticket: n } of alerts) {
+    assert.equal(typeof id, 'string');
+    for (const part of ['p200', times[n], kind, String(n)]) {
+      assert.ok(id.includes(part), `${id} has no ${part}`);
+    }
+  }
+  assert.equal(new Set(alerts.map((a) => a.id)).size, alerts.length);
+});
+
+void test('alert ids stay the same on a later snapshot with more log lines', (t) => {
+  const fx = fixture(t);
+  const before = idsOf(view(fx.root));
+  appendFileSync(fx.file('p200.log'), '11:50 #201 note more work.\n');
+  const later = snapshot(fx.root, new Date(NOW.getTime() + 600_000), { board: BOARD, pidAlive });
+  assert.ok(before.every((id) => typeof id === 'string' && id));
+  assert.deepEqual(
+    idsOf(later).filter((id) => before.includes(id)),
+    before,
+  );
+});
+
+void test('a later NEED line of the same ticket gets a new alert id', (t) => {
+  const fx = fixture(t);
+  const [first] = alertsOf(view(fx.root), 'need');
+  appendFileSync(
+    fx.file('p200.log'),
+    '11:50 #202 round 2 haiku medium: coder\n11:55 #202 NEED permission: coder needs permission: npm run seed\n',
+  );
+  const [second] = alertsOf(view(fx.root), 'need');
+  assert.ok(first.id && second.id);
+  assert.notEqual(second.id, first.id);
+});
+
+void test('the died alert has a stable id of its own', (t) => {
+  const fx = fixture(t);
+  fx.write('p200.alive', beat(31_000));
+  const [died] = alertsOf(view(fx.root), 'died');
+  const later = new Date(NOW.getTime() + 600_000);
+  const [again] = alertsOf(snapshot(fx.root, later, { pidAlive }), 'died');
+  assert.equal(typeof died.id, 'string');
+  assert.ok(died.id.includes('p200'));
+  assert.equal(again.id, died.id);
+  const ids = idsOf(view(fx.root));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+void test('SKILL.md has a Web UI section with the command, the options and the read-only note', () => {
+  const text = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8').replaceAll('\r', '');
+  const section = text.split(/^(?=#{2,3} )/mu).find((s) => /^#{2,3} .*\bWeb UI\b/u.test(s));
+  assert.ok(section, 'no Web UI heading');
+  for (const word of ['webui.mjs', '--root', '--shot', '--width', '--theme', '.claude/swarm']) {
+    assert.ok(section.includes(word), `the Web UI section has no ${word}`);
+  }
+  assert.match(section, /read[- ]only/iu);
+});

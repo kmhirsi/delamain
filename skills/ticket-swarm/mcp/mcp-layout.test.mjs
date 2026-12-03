@@ -67,7 +67,7 @@ test('no caller keeps a stale root path to a moved server', () => {
 });
 
 test('callers spawn the servers from mcp/', () => {
-  const callers = ['webui-orch.mjs', 'webui-plan-turn.mjs', 'webui-plan.mjs', 'providers/gemini.mjs'];
+  const callers = ['webui/webui-orch.mjs', 'webui/webui-plan-turn.mjs', 'webui/webui-plan.mjs', 'providers/gemini.mjs'];
   for (const rel of callers) {
     const source = readFileSync(path.join(SKILL_DIR, rel), 'utf8');
     const referencesServer = SERVERS.some((name) => source.includes(name));

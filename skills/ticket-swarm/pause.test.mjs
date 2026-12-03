@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { autoPauseFor, clearPause, readPause, writePause } from './pause.mjs';
-import { toArgv } from './webui-actions.mjs';
+import { toArgv } from './webui/webui-actions.mjs';
 import { WATCH_MATCH } from './watch.mjs';
 
 const SWARM = fileURLToPath(new URL('swarm.mjs', import.meta.url));

@@ -2,7 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson } from './webui-files.mjs';
+import { readJson } from './webui/webui-files.mjs';
 import { DEFAULT_LADDER } from './ladder.mjs';
 import { BUILTIN_PROFILES, profileErrors } from './pipeline-profiles.mjs';
 import { isObject, schemaErrors } from './pipeline-schema.mjs';

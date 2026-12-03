@@ -6,13 +6,13 @@ Status: tickets 1 to 6 of section 7 are built: the model, `pipeline show` and `c
 
 The swarm runs each ticket through one loop: coder and tester in parallel, round merge, gates, review, then land or a new round. The shape of this loop is JavaScript:
 
-| What                               | Where it is fixed today                                 |
-| ---------------------------------- | ------------------------------------------------------- |
-| The order of the steps             | `ticket.mjs` (`playRound`, `roundMerge`, `roundPasses`) |
-| The roles that work in parallel    | `ticket.mjs`, `worktrees.mjs` (coder, tester)           |
-| Who works again after a FAIL       | `findings.mjs` (`routed`)                               |
-| The tiers and when a FAIL climbs   | `ladder.mjs`                                            |
-| The step-to-role map of the Web UI | `webui-agents.mjs` (`STEP_ROLES`), a copy of the above  |
+| What                               | Where it is fixed today                                      |
+| ---------------------------------- | ------------------------------------------------------------ |
+| The order of the steps             | `ticket.mjs` (`playRound`, `roundMerge`, `roundPasses`)      |
+| The roles that work in parallel    | `ticket.mjs`, `worktrees.mjs` (coder, tester)                |
+| Who works again after a FAIL       | `findings.mjs` (`routed`)                                    |
+| The tiers and when a FAIL climbs   | `ladder.mjs`                                                 |
+| The step-to-role map of the Web UI | `webui/webui-agents.mjs` (`STEP_ROLES`), a copy of the above |
 
 A user can change parameters only: the `swarm` block of `docs/agents/board.json`, the agent definitions in `.claude/agents/`, and the ticket line `Tests: none`. A user cannot add a second reviewer, add a worker, change the order of the checks, or see the loop as data.
 

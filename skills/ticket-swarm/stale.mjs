@@ -4,7 +4,7 @@ import path from 'node:path';
 /**
  * A worktree of `webui-model.mjs`, with what the rules need besides: its folder (`path`), `dirty` (any
  * uncommitted or untracked file) and `merging` (a merge is in progress).
- * @typedef {Partial<import('./webui-model.mjs').Worktree> &
+ * @typedef {Partial<import('./webui/webui-model.mjs').Worktree> &
  *   { name: string, path?: string, dirty?: boolean, merging?: boolean }} StaleWorktree
  */
 

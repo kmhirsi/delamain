@@ -12,7 +12,7 @@ Target domain layout and dependency rules are defined in [ADR-0002](adr/0002-tic
 - **Root entrypoints (kept)**: `SKILL.md`, `swarm.mjs`, `webui.mjs`.
 - **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `optimizer*.mjs`, `worktrees.mjs`.
 - **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
-- **Web UI v2 UI** (`webui/v2/`, currently `skills/ticket-swarm/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
+- **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
 - **Health checks** (`health/`): `skills/ticket-swarm/health/` (`index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `git.mjs`, `pipeline.mjs`).
 - **Target-only folders** (per ADR-0002, not yet created): `mcp/`, `providers/`, `fixtures/`, `vendor/`.
 
