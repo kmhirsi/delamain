@@ -10,6 +10,7 @@ import { AGENT_DENY, SELF } from '../providers/claude.mjs';
 import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
+import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
@@ -211,6 +212,14 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         throw new OrchError(400, `The permission mode must be one of ${ORCH_MODES.join(', ')}.`);
       }
       save({ permissionMode: mode });
+    },
+    /** `swarm.autoMerge` of the board config: merge a finished parent into the default branch. */
+    autoMerge: () => autoMergeOn(readCfg()),
+    setAutoMerge: (on) => {
+      if (typeof on !== 'boolean') {
+        throw new OrchError(400, 'The autoMerge setting must be true or false.');
+      }
+      setAutoMerge(root, on);
     },
     /** The orchestrators, with no transcript text; the newest first. */
     list: () =>

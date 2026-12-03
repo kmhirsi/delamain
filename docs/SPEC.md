@@ -344,6 +344,8 @@ Each change takes 600 ms or less. Two changes on one node run in order, not at t
 
 The chat shows the permission mode of the orchestrator (Ask for permission, Accept edits, Auto mode) and the owner can change it from the next turn on. It starts as Auto mode when `swarm.autoMode` is true, else as `swarm.permissionMode`, else as Auto mode. No mode skips the permission checks.
 
+The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `board.json` (`POST /settings` `{ autoMerge }` writes it), off by default. While it is off, a finished parent opens a PR and waits for the owner. While it is on, the orchestrator runs `swarm.mjs automerge <parent>`, a script with fixed checks: the PR targets the default branch (never another `parent/<n>`), every child is closed (`Human` ones too), every blocking parent's commits are on the default branch (else it waits), the branch is caught up with the default branch and pushed (so CI reruns), the PR reads at the pushed head, CI is green on it, and the PR has no conflicts. Then it merges, confirms the commits are on the default branch and closes the parent. Failing or missing CI, a conflict or a failed merge leaves the PR open and raises a decision in the Inbox.
+
 ## 8. Keyboard
 
 `Ctrl K` command box. `G` then `M`, `I`, `P`, `A`, `N`, `H`: go to Map, Inbox, Plan, Agents, Insights, Health. Arrows move between nodes along the edges. `Enter` opens, `Esc` closes. `0` fits the graph. `R` retries the selected ticket. `Space` pauses or resumes the run of the view. `Ctrl J` opens the Panel. In the Inbox: `J` `K` and the answer letters. In Plan: `Y` accepts the recommended answer.

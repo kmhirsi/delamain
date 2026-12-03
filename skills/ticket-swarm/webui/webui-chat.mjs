@@ -29,8 +29,12 @@ function read(orch, { req, res, url }) {
   reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
 }
 
-/** `POST /settings` `{ chats }` or `{ permissionMode }`. */
+/** `POST /settings` `{ chats }`, `{ permissionMode }` or `{ autoMerge }`. */
 function changeSettings(orch, body) {
+  if (body?.autoMerge !== undefined) {
+    orch.setAutoMerge(body.autoMerge);
+    return [200, { autoMerge: body.autoMerge }];
+  }
   if (body?.permissionMode !== undefined) {
     orch.setPermissionMode(body.permissionMode);
     return [200, { permissionMode: body.permissionMode }];

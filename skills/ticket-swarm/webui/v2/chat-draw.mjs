@@ -132,6 +132,12 @@ function drawMode({ parts: { mode }, webui }) {
   }
 }
 
+function drawAutoMerge({ parts: { autoMerge }, webui }) {
+  if (autoMerge) {
+    autoMerge.checked = webui?.autoMerge === true;
+  }
+}
+
 /** Draws `chat`, which follows the chat id `picked`. While the chats are off, no transcript text shows. */
 export function draw(chat, picked) {
   const { parts, parent, webui } = chat;
@@ -142,6 +148,7 @@ export function draw(chat, picked) {
   parts.start.hidden = Boolean(webui?.orchestrators?.some((o) => o.parent === parent && o.live));
   drawModels(chat);
   drawMode(chat);
+  drawAutoMerge(chat);
   drawPick(chat, picked);
   drawState(chat, off ? null : chat.data);
   drawLog(chat, off);

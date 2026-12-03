@@ -176,6 +176,21 @@ function modeSelect(post) {
   return mode;
 }
 
+/** The setting `swarm.autoMerge`: merge a finished parent into the default branch with no question. */
+function autoMergeBox(post) {
+  const box = h('input', { type: 'checkbox', 'aria-label': 'Auto merge' });
+  box.addEventListener('change', () => void post('/settings', { autoMerge: box.checked }));
+  return {
+    autoMerge: box,
+    autoMergeLabel: h(
+      'label',
+      { title: 'Merge a finished parent into the default branch, in dependency order, once its checks pass' },
+      box,
+      ' Auto merge',
+    ),
+  };
+}
+
 function elements(chat, post) {
   const pick = h('select', { 'aria-label': 'Chat to follow' });
   pick.addEventListener('change', () => pickChat(chat, pick.value));
@@ -191,6 +206,7 @@ function elements(chat, post) {
     turnOff: button('Hide chats', () => void post('/settings', { chats: false }), { class: 'ghost' }),
     ...startRow(chat, post),
     mode: modeSelect(post),
+    ...autoMergeBox(post),
     log: h('div', { class: 'chat-log', tabindex: '0', 'aria-label': 'Chat' }),
     note: h('p', { class: 'chat-note', hidden: true }),
     ...sendForm(chat, post),
@@ -228,7 +244,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
       parts.stop,
       button('Close', close, { class: 'ghost' }),
     ),
-    h('div', { class: 'chat-bar' }, parts.pick, parts.mode, parts.turnOn, parts.turnOff),
+    h('div', { class: 'chat-bar' }, parts.pick, parts.mode, parts.autoMergeLabel, parts.turnOn, parts.turnOff),
     parts.start,
     parts.log,
     parts.note,
