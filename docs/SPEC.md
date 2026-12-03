@@ -154,7 +154,7 @@ v1 has animated orbs (`vendor/thinking-orbs`). In v2 **the orb is the agent.** I
 | No frame, no glow       | The orb sits on the surface like an icon. It replaces the icon of the thing that thinks; it is never an extra ornament.                                                 |
 | 20 px or more           | Below 20 px the dots do not read. A small orb gets more ink (alpha × 2 at 28 px or less).                                                                               |
 | One orb per thing       | A ticket has one orb (its state icon) even with two agents. Each agent has its own orb in the hive bar.                                                                 |
-| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends: the state icon comes back.                                                               |
+| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends (its process has exited, not only returned its result): the state icon comes back.        |
 | One loop                | One animation loop paints all orbs. It stops when the tab is hidden. Reduced motion or "animations off": one still frame.                                               |
 
 Places and sizes:

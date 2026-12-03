@@ -14,7 +14,7 @@ import { heartbeat } from './stream.mjs';
 
 /**
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
- * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, checkTimeoutMin: number, testFile: string, locked: string[],
+ * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, resultGraceSec: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   geminiBin?: string, modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
@@ -30,6 +30,7 @@ const DEFAULTS = {
   slots: 2,
   permissionMode: 'auto',
   agentTimeoutMin: 60,
+  resultGraceSec: 30,
   checkTimeoutMin: 20,
   testFile: String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`,
   gateFailsPerTier: 2,

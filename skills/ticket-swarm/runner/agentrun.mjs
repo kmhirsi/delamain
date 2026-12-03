@@ -156,7 +156,8 @@ export class SwarmAgents extends SwarmTriggers {
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
       const began = Date.now();
-      const r = await sh(this.bin, args, { cwd, input: ask, timeoutMs, onOut, cuttable: true, env });
+      const r = await this.runCli(file, args, { cwd, input: ask, timeoutMs, onOut, env }, resultOutPath);
+      this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
       limitWaitMs = 0;
       const s = this.takeResult({ n, role, tier, as, began, resultOutPath }, r);
@@ -193,6 +194,36 @@ export class SwarmAgents extends SwarmTriggers {
       }
     }
     throw critical(`${role} agent failed twice`);
+  }
+
+  /**
+   * One provider CLI process, ended when it stays silent after its result. `<stream>.open` exists until it has
+   * exited: the Web UI shows the agent while the runner waits for it.
+   */
+  async runCli(file, args, options, resultOutPath) {
+    const isFinal = (out) => {
+      const s = this.provider.readStream(out);
+      return !s.isError && Boolean(s.structured || readResultFile(resultOutPath));
+    };
+    const afterResult = { graceMs: this.sw.resultGraceSec * 1000, isFinal };
+    writeFileSync(`${file}.open`, '');
+    try {
+      return await sh(this.bin, args, { ...options, cuttable: true, afterResult });
+    } finally {
+      rmSync(`${file}.open`, { force: true });
+    }
+  }
+
+  /** Log the processes the runner had to end after an agent run. */
+  reportEnded(n, role, { ended, leftovers }) {
+    if (ended) {
+      this.emit(
+        `#${n} ${role}: returned its result but did not exit in ${this.sw.resultGraceSec} s: process tree ended`,
+      );
+    }
+    if (leftovers) {
+      this.emit(`#${n} ${role}: ended ${leftovers} leftover process(es)`);
+    }
   }
 
   /** Note that a pause holds a worker of this round, so a restart goes on with the round and counts no new one. */

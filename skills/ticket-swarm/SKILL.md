@@ -72,6 +72,8 @@ Per ticket, per round:
 
 **Agent failures**: a failed or timed-out agent run gets one retry, then the ticket stops as critical. A timeout that made a new commit costs no retry (at most 3 per agent call). The retry is told to keep the work in its worktree.
 
+**Agent end**: an agent whose process stays silent for `swarm.resultGraceSec` (default 30) after its successful result has its whole process tree ended, and the run counts as successful. Output that shows more work after a result calls this off. After every agent run, the processes it left behind are ended too, also those a tree walk misses (a Git Bash `tail | grep`): they are found by the run id in `SWARM_RUN_ID` (Windows and Linux). The log says when processes were ended this way. The Web UI shows the agent until its process has exited (`<stream>.open`).
+
 **Too big or too weak**: split a ticket whose agents time out or leave work undone because of its size. Do not raise its model for that. A higher model helps only when the work that was done is wrong, forgotten or poor. With `swarm.optimizer`, the runner does this.
 
 **Optimizer**: the `swarm-optimizer` agent role writes no product code. It returns a split into sub-tickets, one new planned model, or "keep", with the reason. The runner checks the answer, applies it to the tracker and comments the reason and the numbers on the issue. An invalid answer changes nothing.
