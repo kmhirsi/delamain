@@ -19,7 +19,12 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
  * A parent with its children. A board with no parent holds the loose tickets.
  * @typedef {{ parent: { n: number, title?: string, state?: string, status?: string | null,
  *   closedAt?: string | null, base?: string | null, behind?: number | null,
- *   pr?: { n: number, url: string, state: string } | null } | null, children?: Card[] }} FeatureBoard
+ *   pr?: { n: number, url: string, state: string } | null, warning?: TargetWarning | null } | null,
+ *   children?: Card[] }} FeatureBoard
+ */
+/**
+ * A parent PR with another target than the default branch.
+ * @typedef {{ pr: number, url: string, target: string, expected: string }} TargetWarning
  */
 /**
  * `state` is the phase of the run that holds the ticket; with no run, the board status.
@@ -35,11 +40,12 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 /**
  * @typedef {{ n: number, title: string | null, status: string | null,
  *   pr: { n: number, url: string, state: string } | null, base: string, behind: number | null, done: number,
- *   total: number, costUsd: number, lane: Lane, tickets: Ticket[] }} Feature
+ *   total: number, costUsd: number, lane: Lane, tickets: Ticket[], warning: TargetWarning | null }} Feature
  */
 /**
  * @typedef {{ n: number, title: string | null, total: number, rounds: number, costUsd: number,
- *   closedAt: string | null, pr: { n: number, url: string, state: string } | null }} Shipped
+ *   closedAt: string | null, pr: { n: number, url: string, state: string } | null,
+ *   warning: TargetWarning | null }} Shipped
  */
 
 const LANES = ['needs-you', 'live', 'pr', 'planned'];
@@ -166,6 +172,7 @@ function featureOf({ parent, children = [] }, context) {
     pr: parent.pr ?? null,
     base: parent.base ?? run?.base ?? `parent/${parent.n}`,
     behind: parent.behind ?? null,
+    warning: parent.warning ?? null,
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd'),
@@ -184,6 +191,7 @@ function shippedOf({ parent, children = [] }, context) {
     costUsd: sum(tickets, 'costUsd'),
     closedAt: parent.closedAt ?? null,
     pr: parent.pr ?? null,
+    warning: parent.warning ?? null,
   };
 }
 

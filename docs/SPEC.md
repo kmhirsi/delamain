@@ -193,6 +193,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age).
 - Filters: All, Live, Needs you, Planned, Shipped.
+- Wrong target: when the newest PR from `parent/<n>` does not target the default branch, the lane head, the Feature head and the shipped line show `PR #<pr> targets <target>, not <expected>`. It shows while the PR is open, and after a merge while the default branch (as last fetched) does not hold the head commit of the PR; a commit that is not present locally counts as missing. It clears once those commits reach the default branch (a squash of them does not count). A PR that targets the default branch never warns.
 - A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
 - A lane with more than 4 columns or 4 rows folds its done tickets into one `+5 done` node.
 - Empty: "No feature yet" and the **New feature** button.

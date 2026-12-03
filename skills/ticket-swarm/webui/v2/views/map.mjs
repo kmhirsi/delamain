@@ -4,6 +4,7 @@ import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
+import { targetWarning } from '../status.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
@@ -92,6 +93,12 @@ function stateBar(tickets) {
   return h('div', { class: 'state-bar', role: 'img', 'aria-label': parts.map((p) => p.title).join(', ') }, ...parts);
 }
 
+/** The chip of a parent PR with a wrong target; null with none. */
+function targetChip(parent) {
+  const text = targetWarning(parent);
+  return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
+}
+
 function laneHead(feature, info) {
   const { n, title, done, total, costUsd, base } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
@@ -110,6 +117,7 @@ function laneHead(feature, info) {
       { class: 'chips' },
       h('span', { class: 'chip', 'data-tone': info.chip.tone }, info.chip.text),
       info.needs ? h('span', { class: 'chip', 'data-tone': 'amber' }, `${info.needs} needs you`) : null,
+      targetChip(feature),
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
@@ -146,7 +154,8 @@ function looseLane(tickets) {
   return h('section', { class: 'lane', 'data-kind': 'loose' }, head, looseNodes(tickets));
 }
 
-function shippedLine({ n, title, total, rounds, costUsd, closedAt }) {
+function shippedLine(line) {
+  const { n, title, total, rounds, costUsd, closedAt } = line;
   const merged = age(closedAt);
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
   return h(
@@ -155,6 +164,7 @@ function shippedLine({ n, title, total, rounds, costUsd, closedAt }) {
     h('code', {}, `#${n}`),
     h('b', {}, title ?? ''),
     h('span', {}, numbers.filter(Boolean).join(' · ')),
+    targetChip(line),
   );
 }
 
