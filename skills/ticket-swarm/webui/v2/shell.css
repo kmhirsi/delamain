@@ -434,6 +434,33 @@ main {
   align-self: flex-start;
 }
 
+/* The neutral icon and name of the Provider of a run or chat. */
+.provider-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.provider-tag svg,
+.chat option svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+
+/* Only a styled select shows the icon of an option. */
+@supports (appearance: base-select) {
+  .chat select[aria-label='Chat to follow'],
+  .chat select[aria-label='Chat to follow']::picker(select) {
+    appearance: base-select;
+  }
+}
+
 #lead[data-tone='red'] {
   --tone: var(--red);
 }

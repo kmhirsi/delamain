@@ -1,6 +1,7 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
 import { openChat, restoreChat } from '../chat.mjs';
+import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
 import { empty } from '../empty.mjs';
 import { hiveBar } from '../hive.mjs';
@@ -74,6 +75,7 @@ function headOf(feature, model, nav) {
     h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›'),
     h('h1', { title }, h('code', {}, `#${n}`), ' ', title ?? ''),
     runnerChip(feature, model),
+    ...providerTags(featureRuns(feature, model)),
     wrong ? h('span', { class: 'chip', 'data-tone': 'amber' }, wrong) : null,
     h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
     h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
@@ -113,7 +115,14 @@ export function render(el, model, nav) {
   // A line with a time changes each minute.
   const minute = Math.floor(Date.now() / MINUTE);
   const run = model.runs?.find((r) => r.key === `p${n}`);
-  const seen = JSON.stringify([feature, minute, run?.live, run?.pause, model.run?.startedAt]);
+  const seen = JSON.stringify([
+    feature,
+    minute,
+    run?.live,
+    run?.pause,
+    model.run?.startedAt,
+    featureRuns(feature, model).map((r) => r.provider),
+  ]);
   const head = box.querySelector(':scope > .feature-head');
   // An unchanged head stays: a new one would close the Pause menu.
   if (head.dataset.seen !== seen) {
@@ -123,9 +132,19 @@ export function render(el, model, nav) {
   const selected = Number(nav.query?.sel) || null;
   const mine = (model.hive?.agents ?? []).filter((a) => feature.tickets.some((t) => t.n === a.ticket));
   const halts = feature.tickets.map((t) => haltOf(t, model));
-  const graph = JSON.stringify([feature, minute, selected, mine, model.run?.agents, run?.pause, halts]);
+  const graph = JSON.stringify([
+    feature,
+    minute,
+    selected,
+    mine,
+    model.run?.agents,
+    run?.pause,
+    halts,
+    model.runs?.map((r) => r.provider),
+  ]);
   const node = (ticket) => ticketNode(ticket, { feature, model, selected });
-  canvases.get(box).update(feature, node, graph);
+  const modelsFor = (t) => modelsOf(model, t.run ?? `p${n}`);
+  canvases.get(box).update(feature, node, graph, modelsFor);
   const ticket = feature.tickets.find((t) => t.n === selected);
   if (ticket) {
     showTicket(ticket, { feature, model, nav });

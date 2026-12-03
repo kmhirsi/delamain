@@ -2,6 +2,7 @@
 // line. SPEC sections 4.4 and 4.5. The import has no DOM access, so Node can test it.
 import { h } from './dom.mjs';
 import { nodeLabel } from './graph.mjs';
+import { modelsOf } from './provider-mark.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { orb, pips, stateMark, tierBadge } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
@@ -152,7 +153,7 @@ export function agentsOf(ticket, model) {
 }
 
 /** The orb of the agent while a model works on the ticket, else the state mark. */
-function stateIcon(ticket, { look, agents, model }) {
+function stateIcon(ticket, { look, agents, model, models }) {
   const [first] = agents;
   if (!first?.model || !['progress', 'review'].includes(look)) {
     return stateMark(look);
@@ -162,6 +163,7 @@ function stateIcon(ticket, { look, agents, model }) {
   const paused = Boolean(model.runs?.find((r) => r.key === ticket.run)?.pause);
   return orb({
     model: first.model,
+    models,
     role: state === 'lock' ? 'lock' : first.role,
     still: paused || state === 'lock' || state === 'paused',
   });
@@ -191,6 +193,7 @@ export function ticketNode(ticket, { feature, model, selected }) {
   // A dead runner has no agent at work.
   const agents = halt ? [] : agentsOf(ticket, model);
   const pipeline = pipelineOf(ticket, model);
+  const models = modelsOf(model, ticket.run ?? `p${feature.n}`);
   const { segments, line } = phaseOf({ ...ticket, pipeline }, Date.now(), halt);
   const title = ticket.title ?? '';
   const cells = segments.map((segment) => h('i', { class: segment }));
@@ -208,15 +211,15 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'data-state': look,
       href: `#feature/${feature.n}?sel=${ticket.n}`,
       title: `#${ticket.n} ${title}`,
-      'aria-label': `${nodeLabel(ticket, feature.tickets)}, ${line}`,
+      'aria-label': `${nodeLabel(ticket, feature.tickets, models)}, ${line}`,
       'aria-current': selected === ticket.n ? 'true' : null,
     },
-    h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model }), name),
+    h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models }), name),
     h('span', { class: 'node-phase' }, bar, line),
     h(
       'span',
       { class: 'node-meta' },
-      tierBadge(ticket.tier, ticket.planned),
+      tierBadge(ticket.tier, ticket.planned, { models }),
       h('span', { class: 'grow' }),
       ...rounds,
       cost,

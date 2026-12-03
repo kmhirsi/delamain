@@ -2,7 +2,7 @@
 // arguments.
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../update-gh-board/board.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, listProviders } from '../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
 import { barsModel } from './webui-hive.mjs';
@@ -58,6 +58,7 @@ function readRun(dir, key, { now, pidAlive, closed }) {
   return {
     key,
     base: state?.base ?? null,
+    providerId: state?.provider ?? null,
     pause: pauseModel(dir, key, now),
     pipeline: runPipeline(state),
     tickets,
@@ -70,11 +71,12 @@ function readRun(dir, key, { now, pidAlive, closed }) {
   };
 }
 
-function summary({ key, base, pause, pipeline, live, old, died, changedAt, tickets }) {
+function summary({ key, base, pause, pipeline, live, old, died, changedAt, tickets }, provider) {
   const all = Object.values(tickets);
   return {
     key,
     base,
+    provider,
     pipeline,
     pause,
     live,
@@ -168,7 +170,10 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   };
 }
 
-/** The repo default Provider (`provider`, `defaultProvider`) and the state of every Provider. */
+/**
+ * The repo default Provider (`provider`, `defaultProvider`) and the state of every Provider (`fields`), and the
+ * Provider of a run with saved id `id` (`of`): the default one when it has none or an unknown one.
+ */
 function providerModel(root) {
   let cfg;
   try {
@@ -177,11 +182,13 @@ function providerModel(root) {
     cfg = readJson(configPath(root)) ?? {};
   }
   const provider = getProvider(cfg);
-  return {
+  const fields = {
     provider: providerInfo(provider, cfg),
     defaultProvider: provider.id,
     providers: providerStatus(root, cfg),
   };
+  const of = (id) => providerInfo(getProvider(cfg, listProviders().includes(id) ? id : provider.id), cfg);
+  return { fields, of };
 }
 
 /**
@@ -216,14 +223,17 @@ export function snapshot(root, now, opts = {}) {
       const own = (r === selected && board) || boardOf(r, boards);
       return { key: r.key, agents: crew(root, r, { now, board: own }).agents };
     });
+  const providers = providerModel(root);
   return {
     ...barsModel({ dir, runs: found, lists, closed, now }),
     ...featuresAndInbox({ root, runs: found, boards, stale, now, closed }),
-    ...providerModel(root),
+    ...providers.fields,
     warnings: [...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }), ...unread],
     roster: rosterModel(root, found, now),
-    runs: found.map((r) => summary(r)),
-    run: selected ? runModel(root, selected, { now, board, worktrees, stale }) : null,
+    runs: found.map((r) => summary(r, providers.of(r.providerId))),
+    run: selected
+      ? { ...runModel(root, selected, { now, board, worktrees, stale }), provider: providers.of(selected.providerId) }
+      : null,
     peers: liveRuns(peers),
     stale: stale ?? [],
     health,

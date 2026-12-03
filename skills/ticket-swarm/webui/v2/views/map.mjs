@@ -6,6 +6,7 @@ import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { providerPicker } from '../provider-picker.mjs';
+import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
@@ -121,7 +122,7 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-function laneHead(feature, info) {
+function laneHead(feature, info, model) {
   const { n, title, done, total, costUsd, base } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
   return h(
@@ -140,19 +141,20 @@ function laneHead(feature, info) {
       h('span', { class: 'chip', 'data-tone': info.chip.tone }, info.chip.text),
       info.needs ? h('span', { class: 'chip', 'data-tone': 'amber' }, `${info.needs} needs you`) : null,
       targetChip(feature),
+      ...providerTags(featureRuns(feature, model)),
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
   );
 }
 
-function lane(feature, info, nav) {
+function lane(feature, info, { model, nav }) {
   const action = info.action ? [actionOf(feature, info.action)].flat() : [];
   const el = h(
     'section',
     { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },
-    laneHead(feature, info),
-    featureGraph(feature),
+    laneHead(feature, info, model),
+    featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`)),
     h('div', { class: 'lane-go' }, ...action),
   );
   el.addEventListener('click', (event) => {
@@ -163,7 +165,7 @@ function lane(feature, info, nav) {
   return el;
 }
 
-function looseLane(tickets) {
+function looseLane(tickets, model) {
   const mark = icon('planned');
   const name = h('span', {}, 'Loose tickets');
   const base = h('code', {}, 'main');
@@ -172,11 +174,17 @@ function looseLane(tickets) {
     { class: 'lane-head' },
     h('div', { class: 'lane-title' }, mark, name),
     h('div', { class: 'lane-numbers' }, 'Tickets with no parent feature. Base: ', base),
+    h('div', { class: 'chips' }, ...providerTags(featureRuns({ tickets }, model))),
   );
-  return h('section', { class: 'lane', 'data-kind': 'loose' }, head, looseNodes(tickets));
+  return h(
+    'section',
+    { class: 'lane', 'data-kind': 'loose' },
+    head,
+    looseNodes(tickets, (t) => modelsOf(model, t.run)),
+  );
 }
 
-function shippedLine(line) {
+function shippedLine(line, model) {
   const { n, title, total, rounds, costUsd, closedAt } = line;
   const merged = age(closedAt);
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
@@ -187,6 +195,7 @@ function shippedLine(line) {
     h('b', {}, title ?? ''),
     h('span', {}, numbers.filter(Boolean).join(' · ')),
     targetChip(line),
+    ...providerTags(featureRuns(line, model)),
   );
 }
 
@@ -237,10 +246,10 @@ function trunk(model, lanes, nav) {
     { class: 'trunk' },
     h('div', { class: 'trunk-head' }, h('span', { class: 'ref' }, 'main')),
     features.length === 0 ? noFeature() : null,
-    ...kept.map(([feature, info]) => lane(feature, info, nav)),
-    filter === 'all' && loose.length > 0 ? looseLane(loose) : null,
+    ...kept.map(([feature, info]) => lane(feature, info, { model, nav })),
+    filter === 'all' && loose.length > 0 ? looseLane(loose, model) : null,
     lines.length > 0 ? h('h2', { class: 'caps' }, 'Shipped') : null,
-    ...lines.map((line) => shippedLine(line)),
+    ...lines.map((line) => shippedLine(line, model)),
   );
 }
 
