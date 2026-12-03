@@ -1,5 +1,5 @@
 // The features of the GitHub board for the Web UI: each parent with its children, blockers, PR and the commits
-// its base branch is behind the default branch.
+// its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 
@@ -80,10 +80,37 @@ function grouped(items, cfg) {
 
 /** The newest PR of each head branch. */
 async function pulls(root, { output }) {
-  const args = ['pr', 'list', '--state', 'all', '--limit', '500', '--json', 'number,url,state,headRefName'];
+  const fields = 'number,url,state,headRefName,baseRefName,headRefOid';
+  const args = ['pr', 'list', '--state', 'all', '--limit', '500', '--json', fields];
   const list = JSON.parse(await output('gh', args, { cwd: root, timeout: 60e3 }));
   const newest = list.toSorted((a, b) => a.number - b.number);
-  return new Map(newest.map((p) => [p.headRefName, { n: p.number, url: p.url, state: p.state }]));
+  return new Map(newest.map((p) => [p.headRefName, p]));
+}
+
+/** True when `base` holds the commit `sha`; false also when the commit is not present here. */
+async function holds(root, sha, { output, base }) {
+  try {
+    await output('git', ['-C', root, 'merge-base', '--is-ancestor', sha, base]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The warning of a PR that targets another branch than the default one, while it is open or its merged commits
+ * are missing from the default branch; else null.
+ */
+async function warningOf(root, pr, tools) {
+  const expected = tools.base.replace(/^origin\//u, '');
+  if (!pr?.baseRefName || pr.baseRefName === expected) {
+    return null;
+  }
+  const missing = pr.state === 'MERGED' && !(await holds(root, pr.headRefOid, tools));
+  if (pr.state !== 'OPEN' && !missing) {
+    return null;
+  }
+  return { pr: pr.number, url: pr.url, target: pr.baseRefName, expected };
 }
 
 /** The commits of the default branch that `branch` does not hold; null when there is no such branch. */
@@ -116,7 +143,10 @@ export async function readFeatures(root, tools) {
       .map(async ({ parent }) => {
         const branch = `parent/${parent.n}`;
         const behind = parent.state === 'OPEN' ? await behindOf(root, branch, tools) : null;
-        Object.assign(parent, { base: branch, behind, pr: prs.get(branch) ?? null });
+        const found = prs.get(branch);
+        const pr = found ? { n: found.number, url: found.url, state: found.state } : null;
+        const warning = await warningOf(root, found, tools);
+        Object.assign(parent, { base: branch, behind, pr, warning });
       }),
   );
   return boards;

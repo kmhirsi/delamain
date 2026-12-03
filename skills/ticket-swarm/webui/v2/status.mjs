@@ -7,6 +7,12 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
+/** What is wrong with the target of the parent PR of a feature or a shipped parent; null when nothing is. */
+export function targetWarning(feature) {
+  const warning = feature?.warning;
+  return warning ? `PR #${warning.pr} targets ${warning.target}, not ${warning.expected}` : null;
+}
+
 /** The number of things that wait for the owner. */
 export const inboxCount = (model) => model.inbox?.length ?? 0;
 
@@ -78,6 +84,14 @@ export const pipelineDirty = ({ health }) =>
 export function eventTime(t) {
   const date = new Date(t);
   return Number.isNaN(date.getTime()) ? String(t ?? '') : date.toTimeString().slice(0, 5);
+}
+
+/** The Refresh button: off while a refresh runs, and when GitHub was last read. */
+export function refreshState(webui) {
+  const { at = null, error = null, refreshing = false } = webui?.read ?? {};
+  const last = at ? `GitHub read ${eventTime(at)}` : 'GitHub not read yet';
+  const settled = error ? `GitHub read failed · ${at ? `last read ${eventTime(at)}` : 'never read'}` : last;
+  return { disabled: refreshing, text: refreshing ? 'Reading GitHub…' : settled, failed: Boolean(error) };
 }
 
 /** The active provider badge text (e.g. "Claude Code" or "Gemini CLI"). */

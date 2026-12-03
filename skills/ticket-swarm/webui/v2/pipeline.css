@@ -4,7 +4,9 @@
   gap: 0.5rem;
 }
 
-.statusbar > #status-pipeline {
+.statusbar > #status-pipeline,
+.statusbar > #status-origin,
+.statusbar > #status-read[data-failed='true'] {
   color: var(--amber);
 }
 
