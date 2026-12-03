@@ -356,6 +356,8 @@ The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
 
+The server runs `git fetch --prune origin` at its start and then about every 60 s, and reads the merged branches and the features again after each fetch, so "N behind main" and merged branches follow a merge on GitHub. It is on by default. The fetch changes only the remote-tracking refs, never the working tree or a local branch. It never asks for a credential, stops after 60 s and never overlaps another fetch. A failed fetch keeps the last data and shows a warning in the status bar (`webui.originError`). A repo with no `origin` remote and recorded (fixture) data get no fetch.
+
 On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
 
 ## 10. Data the server must add
