@@ -32,7 +32,7 @@ const cuttableRuns = new Map();
 
 /** Every process below `pid`, from `ps` (not on Windows: `taskkill /T` walks the tree there). */
 function descendants(pid) {
-  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' });
+  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', windowsHide: true });
   const rows = (r.stdout ?? '').split('\n').map((l) => l.trim().split(/\s+/u).map(Number));
   const found = [pid];
   for (const parent of found) {

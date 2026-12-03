@@ -14,6 +14,7 @@ export function run(cmd, args, opts = {}) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 64 << 20,
+    windowsHide: true,
     ...opts,
   }).trim();
 }

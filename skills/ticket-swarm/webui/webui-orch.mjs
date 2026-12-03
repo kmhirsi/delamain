@@ -1,6 +1,5 @@
 // The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
 // chats it can show.
-import { spawn as nodeSpawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -12,6 +11,7 @@ import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { processAlive, readJson } from '../runner/files.mjs';
+import { hiddenSpawn } from '../runner/hidden.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
 
@@ -174,7 +174,7 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
  * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
  * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void }} options
  */
-export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill = killOne, changed }) {
+export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed }) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);

@@ -1,0 +1,28 @@
+// A detached start that shows no terminal window on Windows.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+
+const HOST = path.join(import.meta.dirname, 'hidden-host.mjs');
+
+/** The variable in which the hidden host gives its pid to the program it runs. */
+export const HOST_PID_ENV = 'SWARM_HOST_PID';
+
+/**
+ * The pid of the hidden host that runs this process, or null. The processes further below inherit the variable,
+ * so it counts only in the host's own child.
+ */
+export function ownHostPid(env = process.env, parent = process.ppid) {
+  return Number(env[HOST_PID_ENV]) === parent ? parent : null;
+}
+
+/**
+ * `spawn` for a detached program. On Windows a detached process has no console, so each console program it starts
+ * opens a window. There `hidden-host.mjs` is the detached process, and it runs the program on a hidden console
+ * that every process below inherits. The pid is the one of the host: ending it ends the program, not the
+ * processes the program started.
+ */
+export function hiddenSpawn(command, args, options) {
+  return process.platform === 'win32'
+    ? spawn(process.execPath, [HOST, command, ...args], { ...options, windowsHide: true })
+    : spawn(command, args, options);
+}

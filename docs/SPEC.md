@@ -354,6 +354,8 @@ The chat shows the permission mode of the orchestrator (Ask for permission, Acce
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
 
+On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
+
 ## 10. Data the server must add
 
 v1 has the run files, the worktrees, the live runs, one board and the usage records. v2 also needs:

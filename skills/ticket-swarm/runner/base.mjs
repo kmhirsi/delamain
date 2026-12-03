@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import * as history from './history.mjs';
 import { changedMs, processAlive, readJson, runnerLive } from './files.mjs';
+import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
@@ -144,7 +145,8 @@ export class SwarmBase {
     }
     try {
       const alive = readJson(file);
-      if (alive && alive.pid !== process.pid && runnerLive(alive)) {
+      // `restart` writes the first beat with the pid of the hidden host of this runner (Windows).
+      if (alive && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
         throw new Error(
           `${this.key} already has a live runner: pid ${alive.pid} (${alive.cmd || 'no command'}), last beat ${alive.t}. Stop it or wait for it to end.`,
         );
