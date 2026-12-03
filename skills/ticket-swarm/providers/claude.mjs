@@ -4,8 +4,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { costOf, readStream, readTranscript } from '../stream.mjs';
-import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../usage.mjs';
+import { costOf, readStream, readTranscript } from '../runner/stream.mjs';
+import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
 
 export const SELF = path.resolve(import.meta.dirname, '..', 'swarm.mjs');
 

@@ -1,0 +1,299 @@
+// The marks all views of Web UI v2 share: the thinking orb, the tier badge, the round pips and the state mark.
+// SPEC sections 2 and 4; the styles are in `shell.css`. The import has no DOM access, so Node can test it.
+import { EFFORTS, MODELS, tierAt } from '../../runner/ladder.mjs';
+
+/** The pattern of an orb is the role of the agent. */
+export const PATTERNS = {
+  coder: 'working',
+  tester: 'composing',
+  reviewer: 'searching',
+  merger: 'weaving',
+  optimizer: 'solving',
+  orchestrator: 'connecting',
+};
+
+const rung = ({ model, effort }) => MODELS.indexOf(model) * EFFORTS.length + EFFORTS.indexOf(effort);
+
+/**
+ * What a tier badge says: the model, the number of effort bars, and the rungs climbed above the planned tier.
+ * With no tier yet, it is the first tier of the planned model.
+ * @param {{ model: string, effort: string } | null | undefined} tier
+ * @param {string | null | undefined} planned the planned model of the board, or `Human`
+ */
+export function tierLabel(tier, planned) {
+  const plan = (planned ?? '').toLowerCase();
+  if (plan === 'human') {
+    return { model: 'human', bars: 0, climbed: 0 };
+  }
+  const first = MODELS.includes(plan) ? tierAt(plan, 0) : null;
+  const now = tier ?? first;
+  if (!now) {
+    return { model: null, bars: 0, climbed: 0 };
+  }
+  const model = now.model.toLowerCase();
+  const climbed = first ? Math.max(0, rung({ model, effort: now.effort }) - rung(first)) : 0;
+  return { model, bars: EFFORTS.indexOf(now.effort) + 1, climbed };
+}
+
+const PIPS = {
+  fail: { mark: '✕', name: 'FAIL' },
+  soft: { mark: '≈', name: 'soft FAIL' },
+  running: { mark: '●', name: 'running' },
+  pass: { mark: '✓', name: 'PASS' },
+};
+
+/**
+ * One pip per round, in order. An entry with an unknown verdict has no pip.
+ * @param {{ round: number, verdict: string }[] | null | undefined} rounds the round history of a ticket;
+ * `verdict` is `fail`, `soft`, `running` or `pass`
+ * @returns {('fail' | 'soft' | 'running' | 'pass')[]}
+ */
+export function roundPips(rounds) {
+  return (rounds ?? []).map(({ verdict }) => verdict).filter((verdict) => Object.hasOwn(PIPS, verdict));
+}
+
+function element(tag, className, ...kids) {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.append(...kids);
+  return el;
+}
+
+function describe(el, text) {
+  el.title = text;
+  el.setAttribute('aria-label', text);
+  el.setAttribute('role', 'img');
+  return el;
+}
+
+// Icons on a 16 px grid. Fixed texts, not data.
+const ICONS = {
+  lock: '<path d="M4 7.5h8v6H4zM5.75 7.5v-2a2.25 2.25 0 0 1 4.5 0v2"/>',
+  issue: '<circle cx="8" cy="8" r="6.25"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/>',
+  progress:
+    '<circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/>',
+  eye: '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.75"/>',
+  done: '<circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/>',
+  alert: '<path d="M8 2 14.5 13.5h-13zM8 6.5V10M8 11.9v.2"/>',
+  stop: '<circle cx="8" cy="8" r="6.25"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/>',
+  person: '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.5-3 2.5-4 5-4s4.5 1 5 4"/>',
+};
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+const STATES = {
+  blocked: { icon: 'lock', tone: 'grey', text: 'Blocked' },
+  held: { icon: 'lock', tone: 'grey', text: 'Held' },
+  ready: { icon: 'issue', tone: 'text', text: 'Ready' },
+  progress: { icon: 'progress', tone: 'blue', text: 'In progress' },
+  review: { icon: 'eye', tone: 'purple', text: 'In review' },
+  done: { icon: 'done', tone: 'green', text: 'Done' },
+  needs: { icon: 'alert', tone: 'amber', text: 'Needs you' },
+  stopped: { icon: 'stop', tone: 'red', text: 'Stopped' },
+};
+
+/**
+ * The state icon of a ticket. While a model works on the ticket, a view shows the orb in its place.
+ * @param {keyof typeof STATES} state
+ */
+export function stateMark(state) {
+  const { icon: name, tone, text } = STATES[state];
+  return describe(element('span', `state-mark c-${tone}`, icon(name)), text);
+}
+
+const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+function effortBars(bars) {
+  const el = element('span', `eff e${bars}`, ...[0, 1, 2].map(() => document.createElement('i')));
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+
+function modelLabel({ model, bars }, mini) {
+  if (model === 'human') {
+    return element('span', 'mp', icon('person'), ...(mini ? [] : ['Human']));
+  }
+  const name = model ? capital(model) : '?';
+  const label = element('span', `mp ${model ?? ''}`, mini ? name.charAt(0) : name);
+  if (bars > 0) {
+    label.append(effortBars(bars));
+  }
+  return label;
+}
+
+/** The text for the tooltip and the screen reader: the model never depends on colour alone. */
+function tierText({ model, bars, climbed }) {
+  if (model === 'human') {
+    return 'A person does this';
+  }
+  if (!model) {
+    return 'No tier';
+  }
+  const effort = bars > 0 ? ` · ${EFFORTS[bars - 1]}` : '';
+  const climb = climbed > 0 ? `, climbed ${climbed} from the planned tier` : '';
+  return `${capital(model)}${effort}${climb}`;
+}
+
+/**
+ * The tier badge: the model label with its effort bars, the effort word and `↑N`. A mini badge has the letter
+ * of the model and no effort word.
+ */
+export function tierBadge(tier, planned, { mini = false } = {}) {
+  const label = tierLabel(tier, planned);
+  const el = element('span', 'tier', modelLabel(label, mini));
+  if (!mini && label.bars > 0) {
+    el.append(element('span', '', EFFORTS[label.bars - 1]));
+  }
+  if (label.climbed > 0) {
+    el.append(element('span', 'climb', `↑${label.climbed}`));
+  }
+  return describe(el, tierText(label));
+}
+
+/** The round pips of a ticket, from its round history: `{ round, verdict }` entries (see `roundPips`). */
+export function pips(rounds) {
+  const list = roundPips(rounds);
+  const el = element('span', 'pips', ...list.map((kind) => element('span', kind, PIPS[kind].mark)));
+  return describe(el, `Rounds: ${list.map((kind) => PIPS[kind].name).join(', ') || 'none'}`);
+}
+
+// Orbs: one animation loop paints all of them.
+
+/** The time of a still frame, in seconds. */
+const STILL_AT = 0.6;
+
+/** The orbs of the page, by canvas. */
+const orbs = new Map();
+const loop = { frame: 0, engine: null, reduced: null };
+
+function paint({ canvas, size, pattern }, seconds) {
+  const { MODE_FRAMES, resolvePreset } = loop.engine;
+  // The engine draws two designs: a small one and a large one.
+  const base = size >= 72 ? 64 : 20;
+  const px = Math.round(size * Math.min(2, devicePixelRatio || 1));
+  if (canvas.width !== px) {
+    canvas.width = px;
+    canvas.height = px;
+  }
+  const preset = resolvePreset(pattern, base);
+  const { dots, lines } = MODE_FRAMES[preset.mode](base, seconds * preset.speed, preset.opts);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(px / base, 0, 0, px / base, 0, 0);
+  ctx.clearRect(0, 0, base, base);
+  const { color } = getComputedStyle(canvas);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  // A small orb has few pixels: it gets more ink.
+  const boost = size <= 28 ? 2 : 1.2;
+  const ink = (p) => Math.min(1, (p.a ?? 1) * (1 - 0.8 * Math.min(1, Math.max(0, p.white))) * boost);
+  for (const line of lines) {
+    ctx.globalAlpha = ink(line);
+    ctx.lineWidth = line.w;
+    ctx.beginPath();
+    ctx.moveTo(line.x1, line.y1);
+    ctx.lineTo(line.x2, line.y2);
+    ctx.stroke();
+  }
+  for (const dot of dots) {
+    ctx.globalAlpha = ink(dot);
+    ctx.beginPath();
+    ctx.arc(dot.x, dot.y, Math.max(0, dot.r), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Paint one orb. True when it needs the next frame: it moves, or it is not in the page yet. */
+function step(entry, ms) {
+  if (!entry.canvas.isConnected) {
+    // An orb that left the page is gone. A new one waits for its place.
+    if (entry.seen) {
+      orbs.delete(entry.canvas);
+    }
+    return !entry.seen;
+  }
+  entry.seen = true;
+  const moves = !entry.still && !loop.reduced.matches;
+  if (moves || !entry.painted) {
+    paint(entry, moves ? ms / 1000 : STILL_AT);
+    entry.painted = true;
+  }
+  return moves;
+}
+
+function tick(ms) {
+  loop.frame = 0;
+  let again = false;
+  for (const entry of orbs.values()) {
+    again = step(entry, ms) || again;
+  }
+  if (again) {
+    schedule();
+  }
+}
+
+/** Ask for the next frame of the one loop. A hidden tab gets none. */
+function schedule() {
+  if (!loop.frame && loop.engine && document.visibilityState !== 'hidden') {
+    loop.frame = requestAnimationFrame(tick);
+  }
+}
+
+/** Paint each orb again: its colour or its motion changed. */
+function repaint() {
+  for (const entry of orbs.values()) {
+    entry.painted = false;
+  }
+  schedule();
+}
+
+async function loadEngine() {
+  // The Web UI server serves the engine at this path.
+  loop.engine = await import('/orbs.js');
+  schedule();
+}
+
+function start() {
+  if (loop.reduced) {
+    return;
+  }
+  loop.reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  loop.reduced.addEventListener('change', repaint);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
+  new MutationObserver(repaint).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      cancelAnimationFrame(loop.frame);
+      loop.frame = 0;
+    } else {
+      schedule();
+    }
+  });
+  void loadEngine();
+}
+
+/**
+ * The orb of an agent that thinks: its colour is the model (blue with no model), its pattern is the role.
+ * @param {{ model?: string | null, role: string, size?: number, still?: boolean, plain?: boolean,
+ *   pattern?: string }} agent `size` in CSS px; `plain` is the white mark of a role (the text colour), in place of
+ * blue; `pattern` draws a work that is no role (the `listening` of the Plan view)
+ */
+export function orb({ model, role, size = 20, still = false, plain = false, pattern: work }) {
+  start();
+  const name = (model ?? '').toLowerCase();
+  const unknown = plain ? 'text' : 'blue';
+  const tone = MODELS.includes(name) ? name : unknown;
+  const canvas = element('canvas', `orb c-${tone}`);
+  canvas.style.width = `${size / 16}rem`;
+  canvas.style.height = canvas.style.width;
+  const pattern = work ?? (Object.hasOwn(PATTERNS, role) ? PATTERNS[role] : 'breathing');
+  orbs.set(canvas, { canvas, size, pattern, still, seen: false, painted: false });
+  schedule();
+  return describe(canvas, tone === unknown ? role : `${capital(tone)} ${role}`);
+}

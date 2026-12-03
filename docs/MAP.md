@@ -7,10 +7,22 @@
 
 ## Swarm & Web UI (`skills/ticket-swarm/`)
 
-- **Runner**: `swarm.mjs`, `start.mjs`, `loop.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `optimizer*.mjs`, `worktrees.mjs`.
-- **Web UI server & model**: `webui.mjs`, `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
-- **Web UI v2 UI**: `skills/ticket-swarm/v2/` (`index.html`, `shell.mjs`, `views/*.mjs`, `*.css`).
-- **Health checks**: `skills/ticket-swarm/health/` (`index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `git.mjs`, `pipeline.mjs`).
+Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swarm-domain-layout.md).
+
+- **Root entrypoints**: `SKILL.md`, `swarm.mjs` (thin CLI over `runner/`), `webui.mjs`.
+- **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `ticket.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `pipeline*.mjs`, `pipeline.schema.json`, `optimizer*.mjs`, `worktrees.mjs`; `files.mjs`, `runlog.mjs`, `gitparse.mjs` are shared with `webui/`.
+- **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
+- **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
+- **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`.
+- **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`, `report-result-mcp.mjs`.
+- **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `gemini.mjs`.
+- **Test data and third-party code**: `fixtures/`, `vendor/`.
+
+Domain boundaries:
+
+- `webui/` may import from `runner/`, `providers/`, `health/`, `mcp/`.
+- `runner/` never imports from `webui/`.
+- Tests are co-located in each domain folder as `*.test.mjs`; `node --test "bin/**/*.test.mjs" "skills/**/*.test.mjs"` finds them.
 
 ## Board & Standards
 

@@ -5,9 +5,9 @@
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { depsHash } from '../deps.mjs';
-import { withLock } from '../lock.mjs';
-import { sh } from '../proc.mjs';
+import { depsHash } from '../runner/deps.mjs';
+import { withLock } from '../runner/lock.mjs';
+import { sh } from '../runner/proc.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 

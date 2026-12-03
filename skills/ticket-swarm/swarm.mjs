@@ -5,16 +5,16 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
-import { allow, ask } from './ask.mjs';
-import { COMMANDS } from './commands.mjs';
-import { lock, shellJoin } from './lock.mjs';
-import { MANUAL_COMMANDS } from './manual.mjs';
-import { opt } from './options.mjs';
-import { showPeers } from './peers.mjs';
-import { git } from './proc.mjs';
-import { STARTS } from './start.mjs';
+import { allow, ask } from './runner/ask.mjs';
+import { COMMANDS } from './runner/commands.mjs';
+import { lock, shellJoin } from './runner/lock.mjs';
+import { MANUAL_COMMANDS } from './runner/manual.mjs';
+import { opt } from './runner/options.mjs';
+import { showPeers } from './runner/peers.mjs';
+import { git } from './runner/proc.mjs';
+import { STARTS } from './runner/start.mjs';
 
-export { requestDrain, requestSlots } from './manual.mjs';
+export { requestDrain, requestSlots } from './runner/manual.mjs';
 
 const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow };
 

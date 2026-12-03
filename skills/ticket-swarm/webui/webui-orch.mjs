@@ -1,0 +1,197 @@
+// The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
+// chats it can show.
+import { spawn as nodeSpawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
+import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
+import { AGENT_DENY, SELF } from '../providers/claude.mjs';
+import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
+import { getProvider } from '../providers/index.mjs';
+import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
+import { processAlive, readJson } from '../runner/files.mjs';
+import { OrchError, processes, records } from './webui-procs.mjs';
+import { chatOf, sessionList } from './webui-transcripts.mjs';
+
+const TEXT_MAX = 8000;
+const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
+const ASK_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')] };
+/** A headless turn cannot show a permission prompt: it goes to the Web UI. `--mcp-config` takes many values: keep it last. */
+const ASK_FLAGS = [
+  '--permission-prompt-tool',
+  PROMPT_TOOL,
+  '--mcp-config',
+  JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
+];
+const BOARD = path.resolve(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
+const ORCH_ALLOW = [
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
+  'Bash(git rev-parse:*)',
+  'Bash(git merge-base:*)',
+  'Bash(git ls-files:*)',
+  'Bash(git branch:*)',
+  `Bash(node "${SELF}":*)`,
+  'Bash(node skills/ticket-swarm/swarm.mjs:*)',
+  `Bash(node "${BOARD}":*)`,
+  'Bash(node skills/update-gh-board/board.mjs:*)',
+  'Bash(gh issue view:*)',
+  'Bash(gh issue list:*)',
+];
+const ORCH_DENY = [
+  ...AGENT_DENY,
+  'Bash(git reset --hard:*)',
+  'Bash(git clean:*)',
+  'Bash(gh issue delete:*)',
+  'Bash(gh repo delete:*)',
+];
+
+function safeConfig(root) {
+  try {
+    return loadConfig(root);
+  } catch {
+    return readJson(configPath(root)) ?? {};
+  }
+}
+
+/** Write (once per ruleset hash) and return the Gemini Policy Engine TOML path for Orchestrator runs. */
+function ensureOrchPolicy(cfg) {
+  const toml = buildGeminiPolicyToml({
+    allow: [...ORCH_ALLOW, ...(cfg?.swarm?.allow ?? [])],
+    deny: ORCH_DENY,
+  });
+  const hash = createHash('sha256').update(toml).digest('hex').slice(0, 12);
+  const policyDir = path.join(tmpdir(), 'delamain-swarm');
+  const policyPath = path.join(policyDir, `orch-policy-${hash}.toml`);
+  if (!existsSync(policyPath)) {
+    mkdirSync(policyDir, { recursive: true });
+    writeFileSync(policyPath, toml, 'utf8');
+  }
+  return policyPath;
+}
+
+/** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
+export function projectDir(home, root) {
+  return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
+}
+
+/** The CLI arguments that start the orchestrator of `parent` for the active provider. */
+export function orchArgv(parent, model, cfg) {
+  const provider = getProvider(cfg);
+  const resolvedModel = provider.mapModel(model, cfg);
+  if (provider.id === 'gemini') {
+    return [
+      '-p',
+      `/orchestrate-parent ${parent}`,
+      '--output-format',
+      'stream-json',
+      '--model',
+      resolvedModel,
+      '--policy',
+      ensureOrchPolicy(cfg),
+    ];
+  }
+  return ['-p', `/orchestrate-parent ${parent}`, ...STREAM_FLAGS, '--model', resolvedModel, ...ASK_FLAGS];
+}
+
+/** The CLI arguments that send `text` to session `sessionId` for the active provider. */
+export function resumeArgv(sessionId, text, cfg) {
+  const provider = getProvider(cfg);
+  if (provider.id === 'gemini') {
+    return ['--resume', sessionId, '-p', text, '--output-format', 'stream-json', '--policy', ensureOrchPolicy(cfg)];
+  }
+  return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...ASK_FLAGS];
+}
+
+function parentArg(value) {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new OrchError(400, 'The parent must be an issue number.');
+  }
+  return value;
+}
+
+function textArg(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  // A text that starts with "-" would be read as an option of claude.
+  if (!text || text.length > TEXT_MAX || text.includes('\0') || text.startsWith('-')) {
+    throw new OrchError(400, `Write a message of at most ${TEXT_MAX} characters that does not start with "-".`);
+  }
+  return text;
+}
+
+/** The `{ action, parent, model?, text? }` requests of the page. */
+function actions(procs, readCfg) {
+  const ACTIONS = {
+    start: (parent, { model = 'opus' }) => {
+      const cfg = readCfg();
+      const resolved = resolveModelChoice(model, cfg);
+      if (!resolved) {
+        throw new OrchError(400, `The model must be one of ${allowedModels(cfg).join(', ')}.`);
+      }
+      return { record: procs.start(parent, resolved) };
+    },
+    send: (parent, { text }) => procs.send(parent, textArg(text)),
+    stop: (parent) => procs.stop(parent),
+  };
+  return (body) => {
+    if (!Object.hasOwn(ACTIONS, body?.action ?? '')) {
+      throw new OrchError(400, `Unknown action "${body?.action}".`);
+    }
+    return ACTIONS[body.action](parentArg(body.parent), body);
+  };
+}
+
+/** Ends one process, not its children. */
+const killOne = (pid) => process.kill(pid, 'SIGKILL');
+
+/**
+ * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
+ * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void }} options
+ */
+export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill = killOne, changed }) {
+  const dir = path.join(root, '.claude', 'swarm', 'orch');
+  const settings = path.join(dir, 'settings.json');
+  const store = records(dir);
+  const readCfg = () => safeConfig(root);
+  const providerId = () => getProvider(readCfg()).id;
+  const folderFor = (provider) => (provider === 'gemini' ? path.join(home, '.gemini') : projectDir(home, root));
+  const argv = {
+    start: (parent, model) => orchArgv(parent, model, readCfg()),
+    resume: (sessionId, text) => resumeArgv(sessionId, text, readCfg()),
+  };
+  const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
+  const summary = (r) => ({
+    parent: r.parent,
+    live: procs.live(r),
+    queued: procs.queued(r.parent),
+    startedAt: r.startedAt,
+  });
+  return {
+    act: actions(procs, readCfg),
+    drain: procs.drain,
+    /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
+    chats: () => readJson(settings)?.chats === true,
+    setChats: (on) => {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(settings, JSON.stringify({ chats: on }));
+    },
+    /** The orchestrators, with no transcript text; the newest first. */
+    list: () =>
+      store
+        .all()
+        .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
+        .map((record) => summary(record)),
+    chat: (id) => {
+      const provider = providerId();
+      return chatOf({ root, folder: folderFor(provider), store, procs, provider }, id);
+    },
+    sessions: () => {
+      const provider = providerId();
+      return sessionList(folderFor(provider), new Set(store.all().map((r) => r.sessionId)), provider);
+    },
+  };
+}

@@ -1,0 +1,117 @@
+// `swarm.mjs lock`: run a command under a machine-wide mutex.
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { run } from '../../update-gh-board/board.mjs';
+import { killTree } from './proc.mjs';
+
+const STALE_MS = 30 * 60e3;
+
+/**
+ * Join argv into one shell line and quote each word that holds a space or a shell character,
+ * so `--click "a|b"` stays one argument and the shell never sees the `|` as a pipe.
+ */
+export function shellJoin(args, platform = process.platform) {
+  if (args.length === 1) {
+    return args[0];
+  }
+  return args
+    .map((a) => {
+      if (a !== '' && !/[\s"'`$&|<>^%()!;*?\\]/u.test(a)) {
+        return a;
+      }
+      return platform === 'win32'
+        ? `"${a.replaceAll('"', String.raw`\"`)}"`
+        : `'${a.replaceAll("'", String.raw`'\''`)}'`;
+    })
+    .join(' ');
+}
+
+/** True when the holder of lock `dir` is gone or held it too long. */
+function isDead(dir) {
+  try {
+    const o = JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
+    let dead = false;
+    try {
+      process.kill(o.pid, 0);
+    } catch {
+      dead = true;
+    }
+    return dead || Date.now() - o.t > STALE_MS;
+  } catch {
+    return Date.now() - statSync(dir).mtimeMs > 60e3;
+  }
+}
+
+async function acquire(dir, name) {
+  for (let waited = 0; ; waited++) {
+    try {
+      mkdirSync(dir);
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        throw error;
+      }
+      if (isDead(dir)) {
+        rmSync(dir, { recursive: true, force: true });
+        continue;
+      }
+      if (waited % 30 === 0) {
+        console.error(`[lock ${name}] waiting...`);
+      }
+      await sleep(2000);
+    }
+  }
+}
+
+/** Take the lock `name` of the repo at `cwd` for `cmd`. Returns the release function. */
+async function take(name, cmd, cwd = process.cwd()) {
+  const common = path.resolve(cwd, run('git', ['rev-parse', '--git-common-dir'], { cwd }));
+  const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
+  await acquire(dir, name);
+  writeFileSync(path.join(dir, 'owner.json'), JSON.stringify({ pid: process.pid, t: Date.now(), cmd }));
+  return () => rmSync(dir, { recursive: true, force: true });
+}
+
+/** Run the function `job` under the lock `name` of the repo at `cwd`. */
+export async function withLock(name, job, { cwd } = {}) {
+  const release = await take(name, 'withLock', cwd);
+  try {
+    return await job();
+  } finally {
+    release();
+  }
+}
+
+/** Exit code of a command the lock killed at its time limit, as `timeout(1)` gives. */
+export const TIMED_OUT = 124;
+
+/**
+ * Run `cmd` under the lock `name`. With `timeoutMin`, the command tree is killed that long after the lock
+ * is taken (the wait does not count): a hung command must not hold the lock for every other ticket.
+ */
+export async function lock(name, cmd, { timeoutMin = 0 } = {}) {
+  const release = await take(name, cmd);
+  process.on('SIGINT', () => {
+    release();
+    process.exit(130);
+  });
+  const closed = Promise.withResolvers();
+  const child = spawn(cmd, { shell: true, stdio: 'inherit' }).on('close', closed.resolve);
+  let timedOut = false;
+  const timer =
+    timeoutMin > 0
+      ? setTimeout(() => {
+          timedOut = true;
+          console.error(`swarm lock: "${cmd}" ran over ${timeoutMin} min and was killed.`);
+          killTree(child);
+        }, timeoutMin * 60e3)
+      : null;
+  const code = await closed.promise;
+  clearTimeout(timer);
+  release();
+  process.exit(timedOut ? TIMED_OUT : (code ?? 1));
+}

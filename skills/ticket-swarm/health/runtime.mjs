@@ -3,9 +3,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { depsDir, depsHash, linkedDeps } from '../deps.mjs';
+import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
 import { getProvider } from '../providers/index.mjs';
-import { PROBE_ARGS, overLimit, parseUsageText, usageLine, usageText } from '../usage.mjs';
+import { PROBE_ARGS, overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
