@@ -49,7 +49,7 @@ export class SwarmBase {
   /** The round recorder: here, so the runner layers above need no import of their own. */
   history = history;
 
-  constructor(cfg, key, base) {
+  constructor(cfg, key, base, { provider } = {}) {
     this.cfg = cfg;
     /** @type {string} */
     this.root = cfg.root;
@@ -72,11 +72,30 @@ export class SwarmBase {
     }
     this.state.base ||= base;
     this.base = this.state.base;
-    this.provider = getProvider(cfg);
+    this.provider = this.runProvider(provider);
+    this.state.provider = this.provider.id;
     this.bin = this.provider.findBin(cfg);
     this.claude = this.bin;
     this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
     this.testRe = new RegExp(this.sw.testFile, 'u');
+  }
+  /**
+   * The Provider of this run: the saved one (of a catch-up: that of the parent's run), else the repo default.
+   * `asked` replaces the saved one only when every ticket is done or closed.
+   */
+  runProvider(asked) {
+    if (asked !== undefined) {
+      getProvider(this.cfg, asked); // an unknown name is refused as such, not as a conflict
+    }
+    const parent = /^(?<run>p\d+)-catchup$/u.exec(this.key)?.groups.run;
+    const saved = parent ? readJson(path.join(this.dir, `${parent}.json`))?.provider : this.state.provider;
+    const open = Object.values(this.state.tickets).some((T) => !['done', 'closed'].includes(T.phase));
+    if (asked && saved && asked !== saved && open) {
+      throw new Error(
+        `Run ${this.key} uses provider "${saved}", not "${asked}". It can change when every ticket is done or closed.`,
+      );
+    }
+    return getProvider(this.cfg, asked || saved);
   }
   save() {
     if (!this.readOnly) {
