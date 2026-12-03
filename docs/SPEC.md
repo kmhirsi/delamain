@@ -140,7 +140,7 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 
 ### 4.8 Hive bar
 
-One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run (same request as `swarm.mjs slots`). The hive bar is the stage of the orbs: all the agents that think are in one row.
+One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
 
 ### 4.9 Thinking orb
 
