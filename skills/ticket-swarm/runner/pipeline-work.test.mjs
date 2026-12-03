@@ -119,11 +119,15 @@ const work = { commit: '', summary: 'done', unmet: [], blocker: '', permission: 
 const pass = { verdict: 'PASS', commands: ['check: ok'], findings: [], permission: '' };
 
 /** Each worker commits one file of its role; the reviewer passes. */
-function act(run) {
+function act(run, writes) {
   if (run.role === 'reviewer') {
     return pass;
   }
   commitFile(run.cwd, `${run.role}.txt`, `${run.role} round ${run.index}\n`);
+  // A file the worker wrote and never committed.
+  if (writes[run.role]) {
+    writeFileSync(path.join(run.cwd, writes[run.role]), 'left\n');
+  }
   return work;
 }
 
@@ -362,4 +366,10 @@ void test('the round merge settles a conflict in a file of the third worker for 
   assert.equal(run.tracker.is.state, 'CLOSED', run.log);
   const text = git(run.root, 'show', 'base:docs.txt');
   assert.match(text, /^docs round/u);
+});
+
+void test('work a worker leaves uncommitted is committed on its branch and lands', OPTIONS, async (t) => {
+  const run = await runSwarm(t, { writes: { coder: 'left.txt' } });
+  assert.ok(run.files.includes('left.txt'), run.log);
+  assert.match(run.log, /#100 uncommitted coder work committed on ticket\/100-coder/u);
 });
