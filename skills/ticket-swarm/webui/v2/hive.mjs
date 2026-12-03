@@ -26,7 +26,7 @@ async function send(key, k) {
 }
 
 async function change(el, k) {
-  const { key } = el.model.webui;
+  const { selected: key } = el.model.webui;
   Object.assign(asked, { key, k, busy: true, error: null });
   draw(el);
   try {
@@ -38,11 +38,10 @@ async function change(el, k) {
   draw(el);
 }
 
-function button(text, { label, disabled, click }) {
+function button(text, { label, click }) {
   const el = element('button', '', text);
   el.type = 'button';
   el.setAttribute('aria-label', label);
-  el.disabled = disabled;
   el.addEventListener('click', click);
   return el;
 }
@@ -57,27 +56,38 @@ function slotsOf({ run, webui }) {
   return asked.k ?? pending ?? now;
 }
 
+/** The stepper box, made once: a button that a redraw replaces or moves between press and release gets no click. */
 function stepper(el) {
+  const move = (by) => async () => change(el, slotsOf(el.model) + by);
+  const less = button('−', { label: 'One slot less', click: move(-1) });
+  const more = button('+', { label: 'One slot more', click: move(1) });
+  const count = element('b', '');
+  count.setAttribute('aria-live', 'polite');
+  const waits = element('span', 'waits');
+  waits.setAttribute('role', 'status');
+  const step = element('span', 'step', less, count, more);
+  return element('div', 'slots', element('span', 'caps'), step, waits, element('span', 'c-red refused'));
+}
+
+/** Brings the stepper `box` up to date, in place. */
+function fill(box, el) {
   const { run, webui } = el.model;
   const k = slotsOf(el.model);
   const off = !run.live || asked.busy;
-  const count = element('b', '', String(k));
-  count.setAttribute('aria-live', 'polite');
-  const step = element(
-    'span',
-    'step',
-    button('−', { label: 'One slot less', disabled: off || k <= 1, click: async () => change(el, k - 1) }),
-    count,
-    button('+', { label: 'One slot more', disabled: off || k >= run.slots.max, click: async () => change(el, k + 1) }),
-  );
+  const [label, step, waits, refused] = box.children;
+  const [less, count, more] = step.children;
+  label.textContent = `${webui.selected} slots`;
+  count.textContent = String(k);
+  less.disabled = off || k <= 1;
+  more.disabled = off || k >= run.slots.max;
   step.title = run.live
     ? 'Lowering slots does not stop running agents: the extra agents finish their round first.'
     : 'Only a live run can change its slots.';
-  const box = element('div', 'slots', element('span', 'caps', `${webui.selected} slots`), step);
-  if (asked.error) {
-    box.append(element('span', 'c-red refused', asked.error));
-  }
-  return box;
+  // The runner has not taken the shown count yet.
+  waits.hidden = !run.live || k === run.slots.now;
+  waits.textContent = waits.hidden ? '' : `pending: ${run.slots.now} → ${k}`;
+  refused.hidden = !asked.error;
+  refused.textContent = asked.error ?? '';
 }
 
 /** A cell: its mark, then a head over one line in mono. */
@@ -118,11 +128,21 @@ function freeCell({ key, next }) {
 function draw(el) {
   const { model } = el;
   const { hive, run } = model;
-  el.replaceChildren(
-    ...(run ? [stepper(el)] : []),
-    ...hive.agents.map((a) => agentCell(a, model)),
-    ...hive.free.map((f) => freeCell(f)),
-  );
+  let box = el.querySelector(':scope > .slots');
+  if (!run) {
+    box?.remove();
+  } else {
+    if (!box) {
+      box = stepper(el);
+      el.prepend(box);
+    }
+    fill(box, el);
+  }
+  // Only the cells are new: the stepper stays where it is.
+  for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
+    old.remove();
+  }
+  el.append(...hive.agents.map((a) => agentCell(a, model)), ...hive.free.map((f) => freeCell(f)));
 }
 
 /** Puts the hive bar at the end of the view `el`, or brings it up to date. */
@@ -136,7 +156,7 @@ export function hiveBar(el, model) {
     bar.setAttribute('aria-label', 'Hive');
     el.append(bar);
   }
-  // An unchanged bar stays as it is: a new one would drop the focus of the stepper.
+  // An unchanged bar stays as it is.
   const { run, webui } = model;
   const paused = model.runs?.filter((r) => r.pause).map((r) => r.key);
   const seen = JSON.stringify([

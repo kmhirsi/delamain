@@ -1,0 +1,383 @@
+/* oxlint-disable max-classes-per-file, class-methods-use-this -- a small fake DOM in the test file */
+// The slot stepper of the hive bar: one click counts while agents work, and a pending count is marked. A fake DOM
+// that, as a browser, gives no click to a button that left the page while it was pressed.
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { setImmediate as tick } from 'node:timers/promises';
+
+// The orb engine is served by the Web UI server: here it is an empty module.
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === '/orbs.js'
+      ? { url: 'data:text/javascript,export const MODE_FRAMES = {};', shortCircuit: true }
+      : next(specifier, context),
+});
+
+class FakeEl {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.attrs = new Map();
+    this.dataset = {};
+    this.style = {};
+    this.childNodes = [];
+    this.parentElement = null;
+    this.listeners = new Map();
+    this.className = '';
+    this.title = '';
+    this.disabled = false;
+    this.hidden = false;
+    /** How many times this element was taken out of its parent. */
+    this.detached = 0;
+  }
+
+  get children() {
+    return this.childNodes.filter((c) => c instanceof FakeEl);
+  }
+
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
+
+  get classList() {
+    const names = () => this.className.split(/\s+/u).filter(Boolean);
+    const set = (list) => {
+      this.className = list.join(' ');
+    };
+    return {
+      contains: (n) => names().includes(n),
+      add: (...n) => set([...new Set([...names(), ...n])]),
+      remove: (...n) => set(names().filter((x) => !n.includes(x))),
+      toggle: (n, force = !names().includes(n)) => {
+        set(force ? [...new Set([...names(), n])] : names().filter((x) => x !== n));
+        return force;
+      },
+    };
+  }
+
+  get textContent() {
+    return this.childNodes.map((c) => (c instanceof FakeEl ? c.textContent : c)).join('');
+  }
+
+  set textContent(text) {
+    this.replaceChildren(...(text === null || text === undefined || text === '' ? [] : [String(text)]));
+  }
+
+  setAttribute(name, value) {
+    this.attrs.set(name, String(value));
+    if (name === 'class') {
+      this.className = String(value);
+    } else if (name === 'disabled' || name === 'hidden') {
+      this[name] = true;
+    } else if (name === 'title') {
+      this.title = String(value);
+    }
+  }
+
+  getAttribute(name) {
+    return name === 'class' ? this.className : (this.attrs.get(name) ?? null);
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+    if (name === 'disabled' || name === 'hidden') {
+      this[name] = false;
+    }
+  }
+
+  toggleAttribute(name, force = !this.attrs.has(name)) {
+    if (force) {
+      this.setAttribute(name, '');
+    } else {
+      this.removeAttribute(name);
+    }
+    return force;
+  }
+
+  detach(child) {
+    const i = this.childNodes.indexOf(child);
+    if (i !== -1) {
+      this.childNodes.splice(i, 1);
+      if (child instanceof FakeEl) {
+        child.parentElement = null;
+        child.detached += 1;
+      }
+    }
+  }
+
+  insert(at, kids) {
+    const nodes = kids.map((kid) => (kid instanceof FakeEl ? kid : String(kid)));
+    for (const kid of nodes) {
+      if (kid instanceof FakeEl) {
+        kid.parentElement?.detach(kid);
+        kid.parentElement = this;
+      }
+    }
+    const i = at === null ? this.childNodes.length : this.childNodes.indexOf(at);
+    this.childNodes.splice(i, 0, ...nodes);
+  }
+
+  append(...kids) {
+    this.insert(null, kids);
+  }
+
+  appendChild(kid) {
+    this.insert(null, [kid]);
+    return kid;
+  }
+
+  prepend(...kids) {
+    this.insert(this.childNodes[0] ?? null, kids);
+  }
+
+  insertBefore(kid, ref) {
+    this.insert(ref ?? null, [kid]);
+    return kid;
+  }
+
+  before(...kids) {
+    this.parentElement.insert(this, kids);
+  }
+
+  after(...kids) {
+    const next = this.parentElement.childNodes[this.parentElement.childNodes.indexOf(this) + 1];
+    this.parentElement.insert(next ?? null, kids);
+  }
+
+  replaceWith(...kids) {
+    if (kids.length === 1 && kids[0] === this) {
+      return;
+    }
+    this.before(...kids);
+    this.remove();
+  }
+
+  replaceChild(kid, old) {
+    old.replaceWith(kid);
+    return old;
+  }
+
+  removeChild(kid) {
+    this.detach(kid);
+    return kid;
+  }
+
+  remove() {
+    this.parentElement?.detach(this);
+  }
+
+  replaceChildren(...kids) {
+    while (this.childNodes.length > 0) {
+      this.detach(this.childNodes[0]);
+    }
+    this.append(...kids);
+  }
+
+  contains(node) {
+    return node === this || this.children.some((c) => c.contains(node));
+  }
+
+  /** Simple selectors only: `:scope > x`, a tag, `.class`, `[attr="value"]` and `:not(x)`. */
+  matches(selector) {
+    return selector.split(',').some((one) => {
+      const parts = one.trim().match(/:not\([^)]*\)|^[a-z]+|\.[\w-]+|\[[^\]]+\]/giu) ?? [];
+      return (
+        parts.length > 0 &&
+        parts.every((part) => {
+          if (part.startsWith(':not(')) {
+            return !this.matches(part.slice(5, -1));
+          }
+          if (part.startsWith('.')) {
+            return this.classList.contains(part.slice(1));
+          }
+          if (part.startsWith('[')) {
+            const [name, value] = part.slice(1, -1).split('=');
+            const got = this.getAttribute(name);
+            return value === undefined ? got !== null : got === value.replaceAll(/["']/gu, '');
+          }
+          return this.tagName === part.toUpperCase();
+        })
+      );
+    });
+  }
+
+  querySelectorAll(selector) {
+    const scoped = /^:scope\s*>\s*/u;
+    if (scoped.test(selector)) {
+      return this.children.filter((c) => c.matches(selector.replace(scoped, '')));
+    }
+    // The last step of a descendant selector; a space inside `[...]` is no step.
+    const last = selector
+      .trim()
+      .split(/\s+(?![^[]*\])/u)
+      .at(-1);
+    return this.children.flatMap((c) => [...(c.matches(last) ? [c] : []), ...c.querySelectorAll(last)]);
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  closest(selector) {
+    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
+  }
+
+  addEventListener(type, fn) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+  }
+
+  removeEventListener(type, fn) {
+    this.listeners.set(
+      type,
+      (this.listeners.get(type) ?? []).filter((f) => f !== fn),
+    );
+  }
+
+  focus() {}
+}
+
+/** Send event `type` to `target`; it bubbles to the ancestors. */
+function fire(target, type) {
+  const event = { type, target, button: 0, preventDefault: () => {}, stopPropagation: () => {} };
+  const path = [];
+  for (let el = target; el; el = el.parentElement) {
+    path.push(el);
+  }
+  path.push(globalThis.document);
+  for (const el of path) {
+    for (const fn of el.listeners.get(type) ?? []) {
+      fn({ ...event, currentTarget: el });
+    }
+  }
+}
+
+const documentListeners = new Map();
+globalThis.document = {
+  listeners: documentListeners,
+  visibilityState: 'hidden',
+  documentElement: new FakeEl('html'),
+  activeElement: null,
+  createElement: (tag) => new FakeEl(tag),
+  createElementNS: (_ns, tag) => new FakeEl(tag),
+  addEventListener: (type, fn) => documentListeners.set(type, [...(documentListeners.get(type) ?? []), fn]),
+  removeEventListener: (type, fn) =>
+    documentListeners.set(
+      type,
+      (documentListeners.get(type) ?? []).filter((f) => f !== fn),
+    ),
+};
+globalThis.window = globalThis.document;
+globalThis.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+globalThis.MutationObserver = class {
+  observe() {}
+};
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+
+const { hiveBar } = await import('./v2/hive.mjs');
+
+/** The model of a live run with one agent at work. */
+function model(key, { slots = { now: 2, pending: null, max: 8 }, target = 'a.mjs' } = {}) {
+  return {
+    hive: {
+      agents: [{ key, ticket: 7, role: 'coder', model: 'sonnet', tool: { name: 'Read', target } }],
+      free: [{ key, next: null }],
+    },
+    run: { live: true, slots, agents: [{ ticket: 7, role: 'coder', state: 'run' }] },
+    runs: [{ key, pause: null }],
+    webui: { selected: key },
+  };
+}
+
+/** Record the `slots` requests the page sends; the server accepts each one. */
+function fakeFetch(t) {
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    sent.push({ url, ...JSON.parse(options.body) });
+    return { ok: true, status: 202, json: async () => ({}) };
+  });
+  return sent;
+}
+
+const button = (view, label) => view.querySelector(`button[aria-label="${label}"]`);
+
+/** The elements from `el` up to `view`, with the times each one left its parent. */
+function place(view, el) {
+  const chain = [];
+  for (let at = el; at && at !== view; at = at.parentElement) {
+    chain.push({ at, detached: at.detached });
+  }
+  return chain;
+}
+
+/**
+ * Press the button, let the model change under the pointer, then release. As in a browser, the click comes only
+ * when the button stayed in the page all the time.
+ */
+function clickAcrossUpdate(view, el, update) {
+  const chain = place(view, el);
+  fire(el, 'pointerdown');
+  fire(el, 'mousedown');
+  update();
+  fire(el, 'pointerup');
+  fire(el, 'mouseup');
+  const stayed = view.contains(el) && chain.every(({ at, detached }) => at.detached === detached);
+  if (stayed && !el.disabled) {
+    fire(el, 'click');
+  }
+}
+
+for (const [label, key, k] of [
+  ['One slot more', 'p201', 3],
+  ['One slot less', 'p202', 1],
+]) {
+  void test(`one click on "${label}" counts while the activity of an agent changes`, async (t) => {
+    const sent = fakeFetch(t);
+    const view = new FakeEl('div');
+    hiveBar(view, model(key));
+    clickAcrossUpdate(view, button(view, label), () => hiveBar(view, model(key, { target: 'b.mjs' })));
+    await tick();
+    assert.deepEqual(sent, [{ url: '/action', key, action: 'slots', args: { k } }]);
+    assert.match(view.textContent, /b\.mjs/u, 'the bar shows the new activity after the click');
+  });
+}
+
+void test('the bar still shows new agent activity when no button is pressed', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, model('p203'));
+  hiveBar(view, model('p203', { target: 'c.mjs' }));
+  assert.match(view.textContent, /c\.mjs/u);
+  assert.doesNotMatch(view.textContent, /a\.mjs/u);
+});
+
+void test('a pending count is marked until the runner takes it', () => {
+  const view = new FakeEl('div');
+  const key = 'p204';
+  hiveBar(view, model(key));
+  assert.doesNotMatch(view.textContent, /→/u);
+  hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 } }));
+  assert.match(view.textContent, /2\s*→\s*3/u);
+  // An agent changes while the request waits: the mark stays.
+  hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 }, target: 'b.mjs' }));
+  assert.match(view.textContent, /2\s*→\s*3/u);
+  hiveBar(view, model(key, { slots: { now: 3, pending: null, max: 8 } }));
+  assert.doesNotMatch(view.textContent, /→/u);
+  assert.match(view.textContent, /slots\D*3/u);
+});
+
+void test('a click on a pending count asks for one more than the pending one', async (t) => {
+  const sent = fakeFetch(t);
+  const view = new FakeEl('div');
+  hiveBar(view, model('p205', { slots: { now: 2, pending: 3, max: 8 } }));
+  fire(button(view, 'One slot more'), 'click');
+  await tick();
+  assert.deepEqual(
+    sent.map((s) => s.args.k),
+    [4],
+  );
+});
