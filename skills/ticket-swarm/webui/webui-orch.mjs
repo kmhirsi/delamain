@@ -8,17 +8,20 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
 import { AGENT_DENY, SELF } from '../providers/claude.mjs';
 import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, listProviders } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
-import { processAlive, readJson } from '../runner/files.mjs';
+import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
-import { OrchError, processes, records } from './webui-procs.mjs';
+import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
 
 const TEXT_MAX = 8000;
 const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
-const ASK_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')] };
+const ASK_SERVER = {
+  command: process.execPath,
+  args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
+};
 /** A headless turn cannot show a permission prompt: it goes to the Web UI. `--mcp-config` takes many values: keep it last. */
 const ASK_FLAGS = [
   '--permission-prompt-tool',
@@ -101,14 +104,15 @@ export function projectDir(home, root) {
   return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
 }
 
-/** The CLI arguments that start the orchestrator of `parent` for the active provider. */
-export function orchArgv(parent, model, cfg) {
-  const provider = getProvider(cfg);
+/** The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default). */
+export function orchArgv(parent, model, cfg, providerId) {
+  const provider = getProvider(cfg, providerId);
+  const prompt = orchPrompt(parent, provider.id);
   const resolvedModel = provider.mapModel(model, cfg);
   if (provider.id === 'gemini') {
     return [
       '-p',
-      `/orchestrate-parent ${parent}`,
+      prompt,
       '--output-format',
       'stream-json',
       '--model',
@@ -118,12 +122,12 @@ export function orchArgv(parent, model, cfg) {
     ];
   }
   const flags = [...STREAM_FLAGS, '--model', resolvedModel, ...permissionFlags(cfg)];
-  return ['-p', `/orchestrate-parent ${parent}`, ...flags, ...ASK_FLAGS];
+  return ['-p', prompt, ...flags, ...ASK_FLAGS];
 }
 
-/** The CLI arguments that send `text` to session `sessionId` for the active provider. */
-export function resumeArgv(sessionId, text, cfg) {
-  const provider = getProvider(cfg);
+/** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
+export function resumeArgv(sessionId, text, cfg, providerId) {
+  const provider = getProvider(cfg, providerId);
   if (provider.id === 'gemini') {
     return ['--resume', sessionId, '-p', text, '--output-format', 'stream-json', '--policy', ensureOrchPolicy(cfg)];
   }
@@ -146,16 +150,33 @@ function textArg(value) {
   return text;
 }
 
-/** The `{ action, parent, model?, text? }` requests of the page. */
-function actions(procs, readCfg) {
+/**
+ * The Provider of a new orchestrator of `parent`: `asked`, else the saved one of run `p<parent>`, else the repo
+ * default. `asked` replaces the saved one only when every ticket of the run is done or closed.
+ */
+function providerArg(root, cfg, parent, asked) {
+  const given = asked !== undefined && asked !== null && asked !== '';
+  if (given && !listProviders().includes(asked)) {
+    throw new OrchError(400, `The provider must be one of ${listProviders().join(', ')}.`);
+  }
+  const run = readJson(path.join(root, '.claude', 'swarm', `p${parent}.json`));
+  if (given && run?.provider && asked !== run.provider && unfinished(run)) {
+    throw new OrchError(400, `Run p${parent} uses provider "${run.provider}", not "${asked}", until it is finished.`);
+  }
+  return getProvider(cfg, given ? asked : run?.provider).id;
+}
+
+/** The `{ action, parent, model?, provider?, text? }` requests of the page. */
+function actions(root, procs, readCfg) {
   const ACTIONS = {
-    start: (parent, { model = 'opus' }) => {
+    start: (parent, { model = 'opus', provider }) => {
       const cfg = readCfg();
-      const resolved = resolveModelChoice(model, cfg);
+      const id = providerArg(root, cfg, parent, provider);
+      const resolved = resolveModelChoice(model, cfg, id);
       if (!resolved) {
-        throw new OrchError(400, `The model must be one of ${allowedModels(cfg).join(', ')}.`);
+        throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
-      return { record: procs.start(parent, resolved) };
+      return { record: procs.start(parent, resolved, id) };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
@@ -189,8 +210,8 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
-    start: (parent, model) => orchArgv(parent, model, turnCfg()),
-    resume: (sessionId, text) => resumeArgv(sessionId, text, turnCfg()),
+    start: (parent, model, id) => orchArgv(parent, model, turnCfg(), id),
+    resume: (sessionId, text, id) => resumeArgv(sessionId, text, turnCfg(), id),
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const summary = (r) => ({
@@ -200,7 +221,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     startedAt: r.startedAt,
   });
   return {
-    act: actions(procs, readCfg),
+    act: actions(root, procs, readCfg),
     drain: procs.drain,
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
     chats: () => saved().chats === true,
@@ -227,13 +248,15 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
-    chat: (id) => {
-      const provider = providerId();
-      return chatOf({ root, folder: folderFor(provider), store, procs, provider }, id);
-    },
+    chat: (id) => chatOf({ root, folderFor, store, procs, fallback: providerId() }, id),
+    /** The interactive sessions of every Provider, the newest first. */
     sessions: () => {
-      const provider = providerId();
-      return sessionList(folderFor(provider), new Set(store.all().map((r) => r.sessionId)), provider);
+      const skip = new Set(store.all().map((r) => r.sessionId));
+      return listProviders()
+        .flatMap((provider) =>
+          sessionList(folderFor(provider), skip, provider).map((s) => Object.assign(s, { provider })),
+        )
+        .toSorted((a, b) => b.t.localeCompare(a.t));
     },
   };
 }

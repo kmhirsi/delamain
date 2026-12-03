@@ -4,7 +4,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import * as history from './history.mjs';
-import { changedMs, processAlive, readJson, runnerLive } from './files.mjs';
+import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
@@ -89,8 +89,7 @@ export class SwarmBase {
     }
     const parent = /^(?<run>p\d+)-catchup$/u.exec(this.key)?.groups.run;
     const saved = parent ? readJson(path.join(this.dir, `${parent}.json`))?.provider : this.state.provider;
-    const open = Object.values(this.state.tickets).some((T) => !['done', 'closed'].includes(T.phase));
-    if (asked && saved && asked !== saved && open) {
+    if (asked && saved && asked !== saved && unfinished(this.state)) {
       throw new Error(
         `Run ${this.key} uses provider "${saved}", not "${asked}". It can change when every ticket is done or closed.`,
       );

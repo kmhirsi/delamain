@@ -73,7 +73,7 @@ function fakeClaude() {
   const turns = [];
   const spawn = (command, argv, options) => {
     const exits = [];
-    const pid = argv.includes('/orchestrate-parent 202') ? process.ppid : process.pid;
+    const pid = argv.includes('/orchestrate-parent 202 --provider claude') ? process.ppid : process.pid;
     const child = { pid, on: (event, run) => event === 'exit' && exits.push(run) };
     const [, out] = options.stdio;
     writeSync(out, line({ type: 'system', subtype: 'init', session_id: SESSION }));

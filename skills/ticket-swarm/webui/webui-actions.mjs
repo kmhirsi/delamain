@@ -30,19 +30,19 @@ function ticketArg({ n }, run) {
   return String(n);
 }
 
-/** Allowed model names for the active provider: canonical tiers plus mapped model IDs. */
-export function allowedModels(cfg) {
-  const provider = getProvider(cfg);
+/** Allowed model names for Provider `id` (else the active one): canonical tiers plus mapped model IDs. */
+export function allowedModels(cfg, id) {
+  const provider = getProvider(cfg, id);
   const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
   return [...new Set([...MODELS, ...mapped])];
 }
 
-/** Canonical tier for a model choice (tier name or active provider's mapped model ID); null if invalid. */
-export function resolveModelChoice(value, cfg) {
+/** Canonical tier for a model choice (tier name or a mapped model ID of Provider `id`); null if invalid. */
+export function resolveModelChoice(value, cfg, id) {
   if (MODELS.includes(value)) {
     return value;
   }
-  const provider = getProvider(cfg);
+  const provider = getProvider(cfg, id);
   for (const tier of MODELS) {
     if (provider.mapModel(tier, cfg) === value) {
       return tier;
