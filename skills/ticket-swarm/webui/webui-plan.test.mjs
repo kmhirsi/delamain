@@ -606,7 +606,7 @@ void test('runTurn runs a multi-turn Gemini plan session with plan-mcp, read-onl
     'turn 1 sends the idea to gemini',
   );
   assert.ok(
-    fake.calls[0].settingsText && fake.calls[0].settingsText.includes('plan-mcp.mjs'),
+    fake.calls[0].settingsText && /mcp[\\/]+plan-mcp\.mjs/u.test(fake.calls[0].settingsText),
     'registers plan-mcp in Gemini settings',
   );
   assert.ok(fake.calls[0].settingsJson?.mcpServers?.[SERVER], 'registers swarm-plan MCP server');
