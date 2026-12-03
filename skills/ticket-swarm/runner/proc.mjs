@@ -1,10 +1,12 @@
 // Child processes and git calls.
 import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { StopError } from './errors.mjs';
+import { RUN_ENV, killLeftovers } from './leftovers.mjs';
 import { OptimizeSignalError } from './signal.mjs';
 import { PROBE_ARGS, parseUsageText, usageText } from './usage.mjs';
 
@@ -27,6 +29,10 @@ export async function settleWorkers(jobs, blockers) {
 
 /** Live child processes. The runner kills them on exit, so no agent outlives it in a worktree. */
 const live = new Set();
+/** The run id of each live agent, to find what it started. */
+const runIds = new Map();
+/** How long the output of an ended agent may take: a process it left behind can hold the pipes open. */
+const DRAIN_MS = 1000;
 /** The children that a hard pause kills (the agents), each with the mark its result reads. */
 const cuttableRuns = new Map();
 
@@ -67,21 +73,87 @@ export function cutAgents() {
 process.on('exit', () => {
   for (const p of live) {
     killTree(p);
+    if (runIds.has(p)) {
+      killLeftovers(runIds.get(p));
+    }
   }
 });
 
+/** Stream lines that show an agent at work again after a result. */
+const BUSY_TYPES = new Set(['assistant', 'user', 'stream_event', 'message', 'tool_use', 'tool_result', 'init']);
+
+/** What a stream line says: the agent gave a result, it is at work, or neither. */
+function lineKind(line) {
+  let event;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (event?.type === 'result') {
+    return 'result';
+  }
+  return BUSY_TYPES.has(event?.type) || event?.subtype === 'init' ? 'busy' : null;
+}
+
+/**
+ * Calls `end` when a stream stays silent for `graceMs` after a result line for which `isFinal` is true. A line
+ * that shows more work calls it off. `armed` says whether such a result is the last word so far.
+ */
+function resultWatch({ graceMs, isFinal }, end) {
+  let rest = '';
+  let out = '';
+  let timer = null;
+  let armed = false;
+  return {
+    armed: () => armed,
+    stop: () => clearTimeout(timer),
+    feed(d) {
+      out += d;
+      const lines = (rest + d).split('\n');
+      rest = lines.pop() ?? '';
+      for (const kind of lines.map(lineKind)) {
+        if (kind) {
+          armed = kind === 'result' && isFinal(out);
+        }
+      }
+      clearTimeout(timer);
+      if (armed) {
+        timer = setTimeout(end, graceMs);
+      }
+    },
+  };
+}
+
 /**
  * Run a command to its end. Never rejects: the result holds the exit code and the output.
- * `onOut` gets each piece of stdout as it arrives. `cutAgents` kills a `cuttable` run.
+ * `onOut` gets each piece of stdout as it arrives. `cutAgents` kills a `cuttable` run, and what a `cuttable`
+ * run leaves behind is killed with it (`leftovers`: how many). With `afterResult` ({ graceMs, isFinal }) a
+ * run that stays silent after its result is ended and counts as exit 0 (`ended`).
  */
-export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env } = {}) {
+export function sh(
+  cmd,
+  args,
+  { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env, afterResult } = {},
+) {
   const { promise, resolve } = Promise.withResolvers();
-  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, ...(env ? { env } : {}) });
+  const runId = cuttable ? randomUUID() : null;
+  const childEnv = runId ? { ...(env ?? process.env), [RUN_ENV]: runId } : env;
+  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, ...(childEnv ? { env: childEnv } : {}) });
   live.add(p);
   const mark = { cut: false };
   if (cuttable) {
     cuttableRuns.set(p, mark);
+    runIds.set(p, runId);
   }
+  let ended = false;
+  const end = () => {
+    ended = true;
+    killTree(p);
+  };
+  const watch = afterResult ? resultWatch(afterResult, end) : null;
+  let leftovers = 0;
+  let drain = null;
   let out = '';
   let err = '';
   let timedOut = false;
@@ -89,12 +161,19 @@ export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cut
   p.stdout.on('data', (d) => {
     out += d;
     onOut?.(d);
+    if (!ended) {
+      watch?.feed(d);
+    }
   });
   p.stderr.on('data', (d) => {
     err += d;
   });
   const t = timeoutMs
     ? setTimeout(() => {
+        if (watch?.armed()) {
+          end(); // The result is in hand: no timeout.
+          return;
+        }
         timedOut = true;
         killTree(p);
       }, timeoutMs)
@@ -102,13 +181,30 @@ export function sh(cmd, args, { cwd, input, timeoutMs, shell = false, onOut, cut
   p.on('error', (error) => {
     err += String(error);
   });
-  p.on('close', (code) => {
-    live.delete(p);
-    cuttableRuns.delete(p);
+  p.on('exit', () => {
+    watch?.stop();
     if (t) {
       clearTimeout(t);
     }
-    resolve({ code: timedOut ? -1 : code, out, err, timedOut, cut: mark.cut });
+    if (runId) {
+      leftovers = killLeftovers(runId);
+      drain = setTimeout(() => {
+        p.stdout.destroy();
+        p.stderr.destroy();
+      }, DRAIN_MS);
+    }
+  });
+  p.on('close', (code) => {
+    live.delete(p);
+    cuttableRuns.delete(p);
+    runIds.delete(p);
+    watch?.stop();
+    clearTimeout(drain);
+    if (t) {
+      clearTimeout(t);
+    }
+    const exit = ended ? 0 : code;
+    resolve({ code: timedOut ? -1 : exit, out, err, timedOut, cut: mark.cut, ended, leftovers });
   });
   p.stdin.end(input ?? undefined);
   return promise;
