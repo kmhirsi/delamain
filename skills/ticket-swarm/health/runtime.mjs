@@ -10,7 +10,7 @@ import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
 /** The skills the Web UI starts. */
-const SKILLS = [
+export const SKILLS = [
   'grilling',
   'to-spec',
   'to-tickets',
@@ -23,8 +23,16 @@ const SETUP = { skill: '/setup-khalil-skills' };
 const TIMEOUT_MS = 60e3;
 const UNLINK = path.join(import.meta.dirname, 'unlink-deps.mjs');
 
-function providerOf(root) {
-  return getProvider(configOf(root) ?? {});
+/** The Provider `id` of the repo `root`; its default with none. */
+function providerOf(root, id) {
+  return getProvider(configOf(root) ?? {}, id);
+}
+
+/** The skills of `SKILLS` that Provider `providerId` has neither in the repo `root` nor in the home folder. */
+export function missingSkills(root, providerId) {
+  const dotDir = providerId === 'gemini' ? '.gemini' : '.claude';
+  const homes = [root, homedir()].map((dir) => path.join(dir, dotDir, 'skills'));
+  return SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
 }
 
 function providerBin(root, provider) {
@@ -103,12 +111,12 @@ function geminiCli(root, provider, { exec }) {
 }
 
 function agentCli(root, tools) {
-  const provider = providerOf(root);
+  const provider = providerOf(root, tools.provider);
   return provider.id === 'gemini' ? geminiCli(root, provider, tools) : claudeCli(root, provider, tools);
 }
 
-function planUsage(root, { exec }) {
-  const provider = providerOf(root);
+function planUsage(root, { exec, provider: id }) {
+  const provider = providerOf(root, id);
   if (!provider.capabilities?.proactiveUsage) {
     return result('skip', `proactive usage polling not supported for ${provider.id}`);
   }
@@ -128,14 +136,14 @@ function agentDefinitions(root) {
     : result('pass', `${AGENTS.length} agent definitions`);
 }
 
-function webuiSkills(root) {
-  const provider = providerOf(root);
-  const dotDir = provider.id === 'gemini' ? '.gemini' : '.claude';
-  const homes = [root, homedir()].map((dir) => path.join(dir, dotDir, 'skills'));
-  const missing = SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
-  return missing.length > 0
-    ? result('warn', `missing skills: ${missing.join(', ')}`, SETUP)
-    : result('pass', `${SKILLS.length} skills`);
+/** For a named Provider (a start on it) a missing skill fails; else it only warns. */
+function webuiSkills(root, { provider: id }) {
+  const missing = missingSkills(root, providerOf(root, id).id);
+  if (missing.length === 0) {
+    return result('pass', `${SKILLS.length} skills`);
+  }
+  const detail = `missing skills: ${missing.join(', ')}`;
+  return id ? result('fail', detail, { command: `delamain init --target ${id}` }) : result('warn', detail, SETUP);
 }
 
 /**

@@ -4,12 +4,24 @@ import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
+import { pickerState } from '../provider-pick.mjs';
+import { providerPicker } from '../provider-picker.mjs';
 import { targetWarning } from '../status.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
-/** What stays between two draws: the filter, the last draw, the start request of each parent, and the failing blocking check. */
-const view = { filter: 'all', draw: null, sent: new Map(), blocker: null };
+/**
+ * What stays between two draws: the filter, the last draw, the start request and the picked Provider of each parent,
+ * the failing blocking check, and the Providers of the model.
+ */
+const view = { filter: 'all', draw: null, sent: new Map(), picked: new Map(), blocker: null, providers: {} };
+
+/** The Provider picker of `feature`; null with a model that names no Providers. */
+function pickOf(feature) {
+  const { providers, defaultProvider } = view.providers;
+  const { n, lockedProvider } = feature;
+  return providers ? pickerState({ providers, defaultProvider, lockedProvider, selected: view.picked.get(n) }) : null;
+}
 
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
@@ -19,13 +31,14 @@ const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
  * Starts the orchestrator of `parent`. Start swarm goes through `/action`, which checks the blocking checks; a
  * failing one is overridden here by the click. Restart runner goes to `/orch`: it restarts a dead runner.
  */
-async function start(parent, action) {
+async function start(parent, action, provider) {
+  // A refused start is one of the checks of the Provider, too: the next click overrides it.
+  const override = action === 'start' && (view.blocker || view.sent.get(parent)?.refused) ? { override: true } : {};
   view.sent.set(parent, { busy: true });
   view.draw();
-  const override = action === 'start' && view.blocker ? { override: true } : {};
   const request =
     action === 'start'
-      ? ['/action', { action: 'start', parent, model: 'opus', ...override }]
+      ? ['/action', { action: 'start', parent, model: 'opus', ...(provider && { provider }), ...override }]
       : ['/orch', { action: 'start', parent, model: 'opus' }];
   try {
     const response = await fetch(request[0], {
@@ -37,7 +50,7 @@ async function start(parent, action) {
       view.sent.delete(parent);
     } else {
       const { error } = await response.json();
-      view.sent.set(parent, { error });
+      view.sent.set(parent, { error, refused: response.status === 409 });
     }
   } catch (error) {
     view.sent.set(parent, { error: error.message });
@@ -45,9 +58,9 @@ async function start(parent, action) {
   view.draw();
 }
 
-/** The text of the lane button: Start swarm, Start anyway while a blocking check fails, or Restart runner. */
-function startLabel(action, why) {
-  if (why) {
+/** The text of the lane button: Start swarm, Start anyway after or before a refusal, or Restart runner. */
+function startLabel(action, anyway) {
+  if (anyway) {
     return 'Start anyway';
   }
   return action === 'start' ? 'Start swarm' : 'Restart runner';
@@ -62,20 +75,29 @@ function actionOf(feature, action) {
   const sent = view.sent.get(feature.n);
   // A failing blocking check turns Start off: the button says which one, and one click starts anyway.
   const why = action === 'start' && view.blocker ? `Start off: "${view.blocker.title}" fails` : null;
+  const pick = action === 'start' ? pickOf(feature) : null;
   const button = h(
     'button',
     {
       type: 'button',
       class: action === 'start' ? 'primary' : null,
-      disabled: sent?.busy,
+      disabled: sent?.busy || pick?.canStart === false,
       title: why,
       'aria-label': why,
     },
-    startLabel(action, why),
+    startLabel(action, why || sent?.refused),
   );
-  button.addEventListener('click', () => void start(feature.n, action));
+  button.addEventListener('click', () => void start(feature.n, action, pick?.selected));
   const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
-  return [reason, button, sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null];
+  const picker = pick
+    ? providerPicker(feature.n, pick, (id) => {
+        view.picked.set(feature.n, id);
+        view.sent.delete(feature.n);
+        view.draw();
+      })
+    : null;
+  const error = sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null;
+  return [reason, picker, button, error];
 }
 
 function stateBar(tickets) {
@@ -134,7 +156,7 @@ function lane(feature, info, nav) {
     h('div', { class: 'lane-go' }, ...action),
   );
   el.addEventListener('click', (event) => {
-    if (!event.target.closest('a, button')) {
+    if (!event.target.closest('a, button, .provider-pick')) {
       nav.go(`#feature/${feature.n}`);
     }
   });
@@ -233,6 +255,7 @@ function countsOf(lanes, shipped) {
 
 function draw(el, model, nav) {
   view.blocker = blockingFailOf(model);
+  view.providers = { providers: model?.providers, defaultProvider: model?.defaultProvider };
   // Before the first read of the server, an empty list means nothing.
   const waits = !model || (model.webui?.ready === false && !model.features?.length);
   const features = model?.features ?? [];

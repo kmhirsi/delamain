@@ -2,6 +2,7 @@
 // result as JSON; the Web UI server does that, so no check blocks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { run } from '../../update-gh-board/board.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
@@ -18,7 +19,7 @@ import { trackerChecks } from './tracker.mjs';
  * @typedef {{ command?: string, skill?: string, open?: string }} Fix
  * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip', detail: string, fix?: Fix }} Outcome
  * @typedef {{ id: string, group: string, title: string, blocking: boolean,
- *   run: (root: string, tools: { exec: Exec }) => Outcome }} Check
+ *   run: (root: string, tools: { exec: Exec, provider?: string }) => Outcome }} Check
  * @typedef {Omit<Check, 'run'> & Outcome} Checked
  * @typedef {{ checks: Checked[], score: number, blocking: number }} Health
  */
@@ -37,6 +38,9 @@ export const CHECKS = [
   ...pipelineChecks,
 ];
 
+/** The checks that block a start on a named Provider: its CLI and its skills. */
+export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
+
 const TIMEOUT_MS = 60e3;
 /** What each status adds to the score. A skipped check does not count. */
 const WORTH = { pass: 1, warn: 0.5, fail: 0 };
@@ -45,10 +49,11 @@ const WORTH = { pass: 1, warn: 0.5, fail: 0 };
 export const execFile = (cmd, args, options) => run(cmd, args, { timeout: TIMEOUT_MS, ...options });
 
 /** @returns {Checked} */
-function checked({ id, group, title, blocking, run: runCheck }, root, exec) {
-  const head = { id, group, title, blocking };
+function checked({ id, group, title, blocking, run: runCheck }, root, tools) {
+  const named = Boolean(tools.provider) && PROVIDER_CHECKS.includes(id);
+  const head = { id, group, title, blocking: blocking || named };
   try {
-    const outcome = runCheck(root, { exec });
+    const outcome = runCheck(root, tools);
     if (outcome.status !== 'skip' && !Object.hasOwn(WORTH, outcome.status)) {
       throw new Error(`unknown status "${outcome.status}"`);
     }
@@ -76,15 +81,16 @@ export function summarize(checks) {
 }
 
 /**
- * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups.
- * @param {{ root: string, exec?: Exec, only?: string | string[] }} opts
+ * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups. `provider` runs
+ * them against this Provider instead of the repo default, and makes `PROVIDER_CHECKS` blocking.
+ * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string }} opts
  * @returns {Health}
  */
-export function runChecks({ root, exec = execFile, only }) {
+export function runChecks({ root, exec = execFile, only, provider }) {
   const wanted = only && new Set([only].flat());
   const all = [...CHECKS, ...customChecks(root)];
   const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
-  return summarize(asked.map((c) => checked(c, root, exec)));
+  return summarize(asked.map((c) => checked(c, root, { exec, provider })));
 }
 
 function isMain() {
@@ -99,6 +105,9 @@ function isMain() {
 }
 
 if (isMain()) {
-  const health = runChecks({ root: path.resolve(process.argv[2] ?? '.') });
+  const options = { provider: { type: 'string' }, only: { type: 'string' } };
+  const { values, positionals } = parseArgs({ options, allowPositionals: true });
+  const root = path.resolve(positionals[0] ?? '.');
+  const health = runChecks({ root, provider: values.provider, only: values.only?.split(',') });
   process.stdout.write(JSON.stringify(health));
 }

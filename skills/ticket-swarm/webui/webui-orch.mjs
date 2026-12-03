@@ -222,6 +222,9 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   });
   return {
     act: actions(root, procs, readCfg),
+    /** The Provider that a start of `parent` with `asked` uses; throws an OrchError for a refused one. */
+    providerOf: (parent, asked) => providerArg(root, readCfg(), parent, asked),
+    config: readCfg,
     drain: procs.drain,
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
     chats: () => saved().chats === true,
