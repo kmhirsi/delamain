@@ -31,6 +31,53 @@ async function output(file, args, options = {}) {
   return stdout;
 }
 
+/**
+ * Runs `git fetch --prune origin` in `root`. It changes only the remote-tracking refs. It never waits for a prompt:
+ * a missing credential fails it, and so does a run longer than `timeoutMs`.
+ */
+export async function fetchOrigin(root, { spawn: start = spawn, timeoutMs = 60_000 } = {}) {
+  // An SSH command of the user stays; `BatchMode` makes SSH fail where it would ask.
+  const own = process.env.GIT_SSH_COMMAND || (await git(root, 'config', 'core.sshCommand')).trim();
+  const env = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: '0',
+    GCM_INTERACTIVE: 'never',
+    // Empty: git runs no askpass window, from the environment or from `core.askPass`.
+    GIT_ASKPASS: '',
+    GIT_SSH_COMMAND: `${own || 'ssh'} -o BatchMode=yes`,
+    SSH_ASKPASS_REQUIRE: 'never',
+  };
+  const child = start('git', ['-C', root, 'fetch', '--prune', '--quiet', 'origin'], {
+    windowsHide: true,
+    stdio: ['ignore', 'ignore', 'pipe'],
+    env,
+  });
+  let stderr = '';
+  child.stderr?.on('data', (chunk) => {
+    stderr += chunk;
+  });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      child.kill();
+      // A helper of git may hold the pipe open: it must not keep the server waiting.
+      child.stderr?.destroy();
+      reject(new Error(`git fetch timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+    child.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`git fetch failed (${code}): ${stderr.trim()}`));
+      }
+    });
+  });
+}
+
 /** The output of a git command in `cwd`; '' when it fails. */
 export async function git(cwd, ...args) {
   try {
@@ -186,6 +233,12 @@ function liveSource(root) {
     closed: readClosed.bind(null, root),
     branches: readBranches.bind(null, root),
     features: async () => readFeatures(root, { output, git, base: await defaultRef(root) }),
+    fetch: async () => {
+      const remotes = await git(root, 'remote');
+      if (remotes.split(/\r?\n/u).includes('origin')) {
+        await fetchOrigin(root);
+      }
+    },
     ...healthSource(root),
   };
 }
@@ -237,7 +290,7 @@ function recordedSource(root) {
  * @returns {Promise<{ worktrees: () => Promise<Worktree[]>, peers: () => Promise<import('../runner/peers.mjs').Peer[]>,
  *   stale: () => Promise<import('../runner/stale.mjs').StaleItem[]>, board: (n: number) => Promise<object | null>,
  *   closed: () => Promise<number[]>, branches: () => Promise<import('./webui-leftovers.mjs').MergedBranch[]>,
- *   features: () => Promise<import('./webui-features.mjs').FeatureBoard[]>,
+ *   features: () => Promise<import('./webui-features.mjs').FeatureBoard[]>, fetch?: () => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, recheck?: () => Promise<void>,
  *   close?: () => void }>}
  */

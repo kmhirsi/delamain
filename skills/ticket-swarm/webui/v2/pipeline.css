@@ -4,7 +4,8 @@
   gap: 0.5rem;
 }
 
-.statusbar > #status-pipeline {
+.statusbar > #status-pipeline,
+.statusbar > #status-origin {
   color: var(--amber);
 }
 

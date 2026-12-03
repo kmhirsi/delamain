@@ -4,6 +4,7 @@ const BOARD_MS = 2 * 60e3;
 const HEALTH_MS = 10e3;
 /** Each read asks GitHub for the state of every ticket. */
 const STALE_MS = 60e3;
+const FETCH_MS = 60e3;
 
 /**
  * A list (or a value, with `empty` null), read again when it is older than `ms` or `force`d. A forced read waits for the one that runs.
@@ -65,6 +66,40 @@ function timedCaches(source, changed) {
   };
 }
 
+/**
+ * Fetches from origin when the last fetch is old, then reads what a fetch changes. A source with no `fetch`
+ * (recorded data) has nothing to do. A failed fetch keeps the data and sets `error`.
+ */
+function originCache(source, { branches, features }, changed) {
+  let tried = 0;
+  let pending = null;
+  let failure = null;
+  const load = async () => {
+    tried = Date.now();
+    try {
+      await source.fetch();
+      failure = null;
+      await Promise.all([branches.refresh(true), features.refresh(true)]);
+    } catch (error) {
+      failure = `origin not fetched: ${error.message}`;
+      console.error(failure);
+    }
+    pending = null;
+    changed();
+  };
+  const refresh = async (force) => {
+    if (!source.fetch) {
+      return;
+    }
+    // A forced call joins the fetch that runs: two fetches never run at once.
+    if (!pending && (force || Date.now() - tried >= FETCH_MS)) {
+      pending = load();
+    }
+    await pending;
+  };
+  return { refresh, error: () => failure };
+}
+
 /** The git and board data of `source`. `changed` runs after each read. */
 export function dataCache(source, changed) {
   let worktrees = null;
@@ -100,8 +135,10 @@ export function dataCache(source, changed) {
     changed();
   };
   const board = (n) => boards.get(n) ?? null;
+  const timed = timedCaches(source, changed);
   return {
-    ...timedCaches(source, changed),
+    ...timed,
+    origin: originCache(source, timed, changed),
     refreshWorktrees,
     refreshBoard,
     worktrees: () => worktrees,

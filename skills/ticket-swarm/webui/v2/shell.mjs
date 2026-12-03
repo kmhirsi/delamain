@@ -86,6 +86,9 @@ function renderBars() {
   badge('inbox-count', inboxCount(model));
   renderHealth(healthMark(model));
   byId('status-pipeline').hidden = !pipelineDirty(model);
+  const originError = model?.webui.originError ?? null;
+  byId('status-origin').hidden = !originError;
+  byId('status-origin').title = originError ?? '';
   const first = lead(model);
   byId('lead').dataset.tone = first.tone;
   byId('lead-text').textContent = first.text;

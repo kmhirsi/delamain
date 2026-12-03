@@ -67,7 +67,8 @@ function message({ root, cache, orch }, key) {
   };
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
-  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready };
+  const originError = cache.origin.error();
+  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready, originError };
   return { ...model, decisions, webui };
 }
 
@@ -251,10 +252,12 @@ export async function startServer({ root, port, ...options }) {
   const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
   // The health checks are slow: `loaded` does not wait for them.
   void cache.health.refresh(true);
+  // Nor for the first fetch: the network may be slow.
+  void cache.origin.refresh(true);
   // The tick also shows a runner whose heartbeat grew stale: no file changes then.
   const timer = setInterval(() => {
     void cache.refreshWorktrees();
-    for (const c of [...timed, cache.health]) {
+    for (const c of [...timed, cache.health, cache.origin]) {
       void c.refresh(false);
     }
     hub.schedule();
