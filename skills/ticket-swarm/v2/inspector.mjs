@@ -75,7 +75,17 @@ export function showTicket(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const branches = branchesOf(ticket.n, model);
   const shown = [branches, chosenTab()];
-  const seen = JSON.stringify([ticket, look, live, run?.live, decisions, model.webui?.repo, minute, shown]);
+  const seen = JSON.stringify([
+    ticket,
+    look,
+    live,
+    run?.live,
+    decisions,
+    model.webui?.repo,
+    model.provider,
+    minute,
+    shown,
+  ]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
