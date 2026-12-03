@@ -1,8 +1,14 @@
-// One turn of a plan session (SPEC 5.5): the `claude` arguments, the run, the read of its stream, and the
+// One turn of a plan session (SPEC 5.5): the provider CLI arguments, the run, the read of its stream, and the
 // decisions with their status. The session can read the code, but it cannot change the repo or the tracker.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { claudeBin } from './webui-procs.mjs';
-import { PLAN_TOOL, SERVER } from '../mcp/plan-mcp.mjs';
+import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import { PLAN_TOOL, SERVER, TOOL } from '../mcp/plan-mcp.mjs';
+import { AGENT_DENY } from '../providers/claude.mjs';
+import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
+import { getProvider } from '../providers/index.mjs';
+import { readJson } from '../runner/files.mjs';
 
 const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
@@ -13,6 +19,26 @@ const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.di
 const READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 const ALLOWED = [PLAN_TOOL, 'Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
 const DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
+const GEMINI_DENIED = ['Edit', 'Write', ...AGENT_DENY];
+
+/** Load board config for `root`, falling back to raw JSON or `{}` when `board.json` is absent or minimal. */
+export function readBoardConfig(root) {
+  if (!root) {
+    return {};
+  }
+  try {
+    return loadConfig(root);
+  } catch {
+    return readJson(configPath(root)) ?? {};
+  }
+}
+
+function isPlanTool(name) {
+  if (typeof name !== 'string' || !name) {
+    return false;
+  }
+  return name === PLAN_TOOL || name === TOOL || name === `${SERVER}__${TOOL}` || name.endsWith(`__${TOOL}`);
+}
 
 /** Each decision gets its status from its answer and the answers of the decisions it depends on. */
 export function withStatus(decisions) {
@@ -104,22 +130,38 @@ export function merge(session, rounds) {
   return { ...session, decisions: withStatus(decisions), outline, draft };
 }
 
-/** The tool calls, the Claude session id and the result of the stream-json text of a turn. */
-export function readStream(text) {
+/** The tool calls, the provider session id and the result of the stream-json text of a turn. */
+export function readStream(text, providerId) {
   const rounds = [];
   let sessionId = null;
   let result = null;
-  for (const line of text.split(/\r?\n/u)) {
+  const allowClaude = !providerId || providerId === 'claude';
+  const allowGemini = !providerId || providerId === 'gemini';
+  for (const line of String(text ?? '').split(/\r?\n/u)) {
     let value = null;
     try {
       value = JSON.parse(line);
     } catch {
       continue;
     }
-    sessionId = typeof value?.session_id === 'string' ? value.session_id : sessionId;
-    if (value?.type === 'assistant') {
-      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && c.name === PLAN_TOOL);
+    const sid =
+      typeof value?.session_id === 'string'
+        ? value.session_id
+        : typeof value?.sessionId === 'string'
+          ? value.sessionId
+          : null;
+    if (sid) {
+      sessionId = sid;
+    }
+    if (allowClaude && value?.type === 'assistant') {
+      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && isPlanTool(c.name));
       rounds.push(...calls.map((c) => c.input));
+    } else if (allowGemini && value?.type === 'tool_use') {
+      const name = value.tool_name ?? value.name;
+      const input = value.parameters ?? value.input ?? value.args;
+      if (isPlanTool(name) && input && typeof input === 'object') {
+        rounds.push(input);
+      }
     } else if (value?.type === 'result') {
       result = value;
     }
@@ -127,12 +169,43 @@ export function readStream(text) {
   return { rounds, sessionId, result };
 }
 
+/** Write the read-only Gemini Policy Engine TOML and `plan-mcp` settings JSON for a plan turn. */
+function prepareGeminiPlan(root) {
+  const dir = root ? path.join(root, '.claude', 'swarm', 'plan') : path.join(tmpdir(), 'delamain-swarm-plan');
+  mkdirSync(dir, { recursive: true });
+  const policyPath = path.join(dir, 'plan.policy.toml');
+  writeFileSync(policyPath, buildGeminiPolicyToml({ allow: ALLOWED, deny: GEMINI_DENIED, readOnly: true }), 'utf8');
+  const settingsPath = path.join(dir, 'plan.gemini-settings.json');
+  writeFileSync(settingsPath, `${JSON.stringify({ mcpServers: { [SERVER]: PLAN_SERVER } }, null, 2)}\n`, 'utf8');
+  return { policyPath, settingsPath };
+}
+
 /**
- * The `claude` arguments of a turn. The message goes in on stdin. Only read tools and the `ask` tool run; with no
- * permission prompt, each other call is refused. `--mcp-config` takes many values: keep it last.
- * @param {string | null} sessionId the Claude session to resume, or null for a new one
+ * The CLI arguments of a plan turn for the configured provider. The message goes in on stdin. Only read tools and the
+ * `ask` tool run; with no permission prompt, each other call is refused.
+ * @param {string | null} sessionId the provider session to resume, or null for a new one
+ * @param {object} [cfg] board config selecting the provider and model mapping
+ * @param {{ policyPath?: string }} [opts]
  */
-export function planArgv(sessionId) {
+export function planArgv(sessionId, cfg, opts) {
+  const provider = getProvider(cfg);
+  const model = provider.mapModel(PLAN_MODEL, cfg);
+  if (provider.id === 'gemini') {
+    const policyPath = opts?.policyPath ?? prepareGeminiPlan(cfg?.root).policyPath;
+    return [
+      '-p',
+      '',
+      ...(sessionId ? ['--resume', sessionId] : []),
+      '--output-format',
+      'stream-json',
+      '--model',
+      model,
+      '--policy',
+      policyPath,
+      '--allowed-mcp-server-names',
+      SERVER,
+    ];
+  }
   return [
     '-p',
     ...(sessionId ? ['--resume', sessionId] : []),
@@ -140,7 +213,7 @@ export function planArgv(sessionId) {
     'stream-json',
     '--verbose',
     '--model',
-    PLAN_MODEL,
+    model,
     '--tools',
     READ_TOOLS.join(','),
     '--allowedTools',
@@ -154,14 +227,36 @@ export function planArgv(sessionId) {
   ];
 }
 
-function planEnv() {
-  const env = { ...process.env, SWARM_HEADLESS: '1' };
+function providerBin(provider, cfg) {
+  try {
+    return provider.findBin(cfg);
+  } catch {
+    // The start then fails with the error of the system (or uses a fake spawn in tests).
+    return provider.id;
+  }
+}
+
+function planEnv(extra = {}) {
+  const env = { ...process.env, SWARM_HEADLESS: '1', ...extra };
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
 }
 
-/** Run one Claude turn with `message` on stdin; resolves to its stdout text. */
-export async function runTurn({ root, spawn }, sessionId, message) {
+/** Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. */
+export async function runTurn({ root, spawn, cfg }, sessionId, message) {
+  const resolvedCfg = cfg ?? readBoardConfig(root);
+  const provider = getProvider(resolvedCfg);
+  const bin = providerBin(provider, resolvedCfg);
+  let argv;
+  let env;
+  if (provider.id === 'gemini') {
+    const { policyPath, settingsPath } = prepareGeminiPlan(root);
+    argv = planArgv(sessionId, resolvedCfg, { policyPath });
+    env = planEnv({ GEMINI_CLI_SYSTEM_SETTINGS_PATH: settingsPath });
+  } else {
+    argv = planArgv(sessionId, resolvedCfg);
+    env = planEnv();
+  }
   return new Promise((resolve) => {
     let out = '';
     let ended = 0;
@@ -170,14 +265,14 @@ export async function runTurn({ root, spawn }, sessionId, message) {
       ended += 1;
       if (ended === 2) {
         clearTimeout(timer);
-        resolve(out);
+        resolve(readStream(out, provider.id));
       }
     };
-    const options = { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: planEnv() };
-    const child = spawn(claudeBin(root), planArgv(sessionId), options);
+    const options = { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env };
+    const child = spawn(bin, argv, options);
     timer = setTimeout(() => {
       child.kill?.();
-      resolve(out);
+      resolve(readStream(out, provider.id));
     }, TURN_MS);
     timer.unref?.();
     child.stdout?.on?.('data', (chunk) => {
@@ -188,10 +283,11 @@ export async function runTurn({ root, spawn }, sessionId, message) {
     child.once?.('close', end);
     child.once?.('error', (error) => {
       clearTimeout(timer);
-      resolve(`${out}\n${JSON.stringify({ type: 'result', is_error: true, result: error.message })}`);
+      const errLine = JSON.stringify({ type: 'result', is_error: true, result: error.message });
+      resolve(readStream(`${out}\n${errLine}`, provider.id));
     });
     child.stdin?.on?.('error', () => {
-      // Claude ended before it read the message: the result tells why.
+      // Provider CLI ended before it read the message: the result tells why.
     });
     child.stdin?.end?.(message);
   });

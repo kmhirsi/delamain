@@ -656,3 +656,39 @@ void test('SKILL.md has a Web UI section with the command, the options and the r
   }
   assert.match(section, /read[- ]only/iu);
 });
+
+void test('snapshot includes provider defaulting to Claude Code with 3 models and full capabilities', (t) => {
+  const { provider } = view(fixture(t).root);
+  assert.ok(provider, 'snapshot has provider');
+  assert.equal(provider.id, 'claude');
+  assert.equal(provider.displayName, 'Claude Code');
+  assert.equal(provider.models.length, 3);
+  assert.deepEqual(
+    provider.models.map((m) => m.tier),
+    ['haiku', 'sonnet', 'opus'],
+  );
+  for (const entry of provider.models) {
+    assert.equal(typeof entry.model, 'string');
+    assert.ok(entry.model.length > 0);
+    assert.equal(typeof entry.label, 'string');
+    assert.ok(entry.label.length > 0);
+  }
+  assert.equal(provider.capabilities.proactiveUsage, true);
+  assert.equal(provider.capabilities.interactivePermissions, true);
+});
+
+void test('snapshot includes Gemini CLI provider when board.json sets swarm.provider to gemini', (t) => {
+  const { root } = fixture(t);
+  boardConfig(root, { provider: 'gemini' });
+  const { provider } = view(root);
+  assert.ok(provider, 'snapshot has provider');
+  assert.equal(provider.id, 'gemini');
+  assert.equal(provider.displayName, 'Gemini CLI');
+  assert.deepEqual(provider.models, [
+    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
+    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
+    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
+  ]);
+  assert.equal(provider.capabilities.proactiveUsage, false);
+  assert.equal(provider.capabilities.interactivePermissions, false);
+});

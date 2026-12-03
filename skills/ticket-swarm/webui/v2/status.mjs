@@ -80,14 +80,19 @@ export function eventTime(t) {
   return Number.isNaN(date.getTime()) ? String(t ?? '') : date.toTimeString().slice(0, 5);
 }
 
-/** The texts of the status bar, and the share of the plan limit (null when no run read it). */
+/** The active provider badge text (e.g. "Claude Code" or "Gemini CLI"). */
+export const providerBadge = (model) => model?.provider?.displayName ?? 'Claude Code';
+
+/** The texts of the status bar, and the share of the plan limit (null when no run read it or unsupported). */
 export function statusTexts(model) {
-  const { status } = model;
+  const { status, provider } = model;
+  const proactiveUsage = provider?.capabilities?.proactiveUsage ?? true;
   return {
+    provider: providerBadge(model),
     branch: branchText(model),
     live: plural(status.live, 'run live', 'runs live'),
     agents: `${plural(status.agents, 'agent')} · ${plural(status.free, 'free slot')}`,
-    share: status.usage,
+    share: proactiveUsage ? status.usage : null,
     spend: `${money(status.spendToday)} today · ${money(status.spendPerHour)}/h`,
     last: lastEvent(status.lastEvent),
   };

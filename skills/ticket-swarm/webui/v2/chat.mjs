@@ -1,8 +1,8 @@
 // The orchestrator chat of a feature in the inspector: start, stop, send, attach and the stream of messages.
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
-import { MODELS } from '../../runner/ladder.mjs';
 import { draw } from './chat-draw.mjs';
 import { h } from './dom.mjs';
+import { providerModels } from './ticket-actions.mjs';
 
 /** What the page keeps per feature, `{ open, pick }`, and the unsent text of each chat id. */
 const kept = new Map();
@@ -41,9 +41,10 @@ async function readSessions(chat) {
   }
 }
 
-function takeModel(chat, { webui }) {
+function takeModel(chat, { webui, provider }) {
   const turned = Boolean(webui.chats) !== Boolean(chat.webui?.chats);
   chat.webui = webui;
+  chat.provider = provider ?? null;
   if (!webui.chats) {
     // Keep no transcript text in the page while the setting is off.
     chat.data = null;
@@ -141,7 +142,12 @@ function confirmStop(chat, post) {
 }
 
 function startRow(chat, post) {
-  const model = h('select', { 'aria-label': 'Model' }, ...MODELS.map((m) => h('option', { value: m }, m)));
+  const models = providerModels(chat);
+  const model = h(
+    'select',
+    { 'aria-label': 'Model' },
+    ...models.map(({ tier, label }) => h('option', { value: tier }, label)),
+  );
   model.value = 'opus';
   const start = async () => {
     const { parent } = chat;
@@ -150,7 +156,7 @@ function startRow(chat, post) {
     }
   };
   const go = button('Start orchestrator', () => void start(), { class: 'primary' });
-  return h('div', { class: 'chat-bar' }, model, go);
+  return { model, start: h('div', { class: 'chat-bar' }, model, go) };
 }
 
 function elements(chat, post) {
@@ -166,7 +172,7 @@ function elements(chat, post) {
     }),
     turnOn: button('Show orchestrator chats', () => void post('/settings', { chats: true })),
     turnOff: button('Hide chats', () => void post('/settings', { chats: false }), { class: 'ghost' }),
-    start: startRow(chat, post),
+    ...startRow(chat, post),
     log: h('div', { class: 'chat-log', tabindex: '0', 'aria-label': 'Chat' }),
     note: h('p', { class: 'chat-note', hidden: true }),
     ...sendForm(chat, post),
@@ -174,7 +180,16 @@ function elements(chat, post) {
 }
 
 function build({ inspector, post, redraw: redrawView }, parent) {
-  const chat = { parent, webui: null, data: null, sessions: [], opened: new Set(), seen: null, source: null };
+  const chat = {
+    parent,
+    webui: null,
+    provider: null,
+    data: null,
+    sessions: [],
+    opened: new Set(),
+    seen: null,
+    source: null,
+  };
   const parts = elements(chat, post);
   chat.parts = parts;
   const close = () => {

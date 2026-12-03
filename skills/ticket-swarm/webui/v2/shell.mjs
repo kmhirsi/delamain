@@ -93,6 +93,7 @@ function renderBars() {
   for (const [name, text] of Object.entries(texts)) {
     byId(`status-${name}`).textContent = text;
   }
+  byId('status-provider').dataset.provider = model?.provider?.id ?? 'claude';
   byId('usage').hidden = share === null;
   byId('usage-meter').value = share ?? 0;
   byId('usage-text').textContent = `${Math.round((share ?? 0) * 100)}%`;

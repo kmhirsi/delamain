@@ -1,14 +1,19 @@
-// The orchestrators of the Web UI (auto mode): one detached `claude -p` turn at a time per parent, and the
+// The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
 // chats it can show.
 import { spawn as nodeSpawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
+import { AGENT_DENY, SELF } from '../providers/claude.mjs';
+import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
+import { getProvider } from '../providers/index.mjs';
+import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { processAlive, readJson } from '../runner/files.mjs';
 import { OrchError, processes, records } from './webui-procs.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
-import { MODELS } from '../runner/ladder.mjs';
 
 const TEXT_MAX = 8000;
 const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
@@ -20,19 +25,85 @@ const ASK_FLAGS = [
   '--mcp-config',
   JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
 ];
+const BOARD = path.resolve(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
+const ORCH_ALLOW = [
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
+  'Bash(git rev-parse:*)',
+  'Bash(git merge-base:*)',
+  'Bash(git ls-files:*)',
+  'Bash(git branch:*)',
+  `Bash(node "${SELF}":*)`,
+  'Bash(node skills/ticket-swarm/swarm.mjs:*)',
+  `Bash(node "${BOARD}":*)`,
+  'Bash(node skills/update-gh-board/board.mjs:*)',
+  'Bash(gh issue view:*)',
+  'Bash(gh issue list:*)',
+];
+const ORCH_DENY = [
+  ...AGENT_DENY,
+  'Bash(git reset --hard:*)',
+  'Bash(git clean:*)',
+  'Bash(gh issue delete:*)',
+  'Bash(gh repo delete:*)',
+];
+
+function safeConfig(root) {
+  try {
+    return loadConfig(root);
+  } catch {
+    return readJson(configPath(root)) ?? {};
+  }
+}
+
+/** Write (once per ruleset hash) and return the Gemini Policy Engine TOML path for Orchestrator runs. */
+function ensureOrchPolicy(cfg) {
+  const toml = buildGeminiPolicyToml({
+    allow: [...ORCH_ALLOW, ...(cfg?.swarm?.allow ?? [])],
+    deny: ORCH_DENY,
+  });
+  const hash = createHash('sha256').update(toml).digest('hex').slice(0, 12);
+  const policyDir = path.join(tmpdir(), 'delamain-swarm');
+  const policyPath = path.join(policyDir, `orch-policy-${hash}.toml`);
+  if (!existsSync(policyPath)) {
+    mkdirSync(policyDir, { recursive: true });
+    writeFileSync(policyPath, toml, 'utf8');
+  }
+  return policyPath;
+}
 
 /** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
 export function projectDir(home, root) {
   return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
 }
 
-/** The `claude` arguments that start the orchestrator of `parent`. */
-export function orchArgv(parent, model) {
-  return ['-p', `/orchestrate-parent ${parent}`, ...STREAM_FLAGS, '--model', model, ...ASK_FLAGS];
+/** The CLI arguments that start the orchestrator of `parent` for the active provider. */
+export function orchArgv(parent, model, cfg) {
+  const provider = getProvider(cfg);
+  const resolvedModel = provider.mapModel(model, cfg);
+  if (provider.id === 'gemini') {
+    return [
+      '-p',
+      `/orchestrate-parent ${parent}`,
+      '--output-format',
+      'stream-json',
+      '--model',
+      resolvedModel,
+      '--policy',
+      ensureOrchPolicy(cfg),
+    ];
+  }
+  return ['-p', `/orchestrate-parent ${parent}`, ...STREAM_FLAGS, '--model', resolvedModel, ...ASK_FLAGS];
 }
 
-/** The `claude` arguments that send `text` to session `sessionId`. */
-export function resumeArgv(sessionId, text) {
+/** The CLI arguments that send `text` to session `sessionId` for the active provider. */
+export function resumeArgv(sessionId, text, cfg) {
+  const provider = getProvider(cfg);
+  if (provider.id === 'gemini') {
+    return ['--resume', sessionId, '-p', text, '--output-format', 'stream-json', '--policy', ensureOrchPolicy(cfg)];
+  }
   return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...ASK_FLAGS];
 }
 
@@ -53,13 +124,15 @@ function textArg(value) {
 }
 
 /** The `{ action, parent, model?, text? }` requests of the page. */
-function actions(procs) {
+function actions(procs, readCfg) {
   const ACTIONS = {
     start: (parent, { model = 'opus' }) => {
-      if (!MODELS.includes(model)) {
-        throw new OrchError(400, `The model must be one of ${MODELS.join(', ')}.`);
+      const cfg = readCfg();
+      const resolved = resolveModelChoice(model, cfg);
+      if (!resolved) {
+        throw new OrchError(400, `The model must be one of ${allowedModels(cfg).join(', ')}.`);
       }
-      return { record: procs.start(parent, model) };
+      return { record: procs.start(parent, resolved) };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
@@ -81,10 +154,15 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
  */
 export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill = killOne, changed }) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
-  const folder = projectDir(home, root);
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);
-  const argv = { start: orchArgv, resume: resumeArgv };
+  const readCfg = () => safeConfig(root);
+  const providerId = () => getProvider(readCfg()).id;
+  const folderFor = (provider) => (provider === 'gemini' ? path.join(home, '.gemini') : projectDir(home, root));
+  const argv = {
+    start: (parent, model) => orchArgv(parent, model, readCfg()),
+    resume: (sessionId, text) => resumeArgv(sessionId, text, readCfg()),
+  };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const summary = (r) => ({
     parent: r.parent,
@@ -93,7 +171,7 @@ export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill 
     startedAt: r.startedAt,
   });
   return {
-    act: actions(procs),
+    act: actions(procs, readCfg),
     drain: procs.drain,
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
     chats: () => readJson(settings)?.chats === true,
@@ -107,7 +185,13 @@ export function orchestrators({ root, home = homedir(), spawn = nodeSpawn, kill 
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
-    chat: (id) => chatOf({ root, folder, store, procs }, id),
-    sessions: () => sessionList(folder, new Set(store.all().map((r) => r.sessionId))),
+    chat: (id) => {
+      const provider = providerId();
+      return chatOf({ root, folder: folderFor(provider), store, procs, provider }, id);
+    },
+    sessions: () => {
+      const provider = providerId();
+      return sessionList(folderFor(provider), new Set(store.all().map((r) => r.sessionId)), provider);
+    },
   };
 }

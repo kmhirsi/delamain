@@ -7,8 +7,9 @@ import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { readJson } from '../runner/files.mjs';
-import { after, clear, ID, merge, readStream, runTurn, withStatus } from './webui-plan-turn.mjs';
+import { after, clear, ID, merge, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { getProvider } from '../providers/index.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 
 const TEXT_MAX = 8000;
@@ -62,15 +63,19 @@ async function turn({ home, spawn }, session, message) {
   const file = fileOf(home, session.id);
   running.add(file);
   try {
-    const text = await runTurn({ root: session.root, spawn }, session.claudeSession, message);
-    const { rounds, sessionId, result } = readStream(text);
+    const { rounds, sessionId, result } = await runTurn({ root: session.root, spawn }, session.claudeSession, message);
     // A turn gives a new draft: an old one does not fit the new answers.
     const merged = merge({ ...session, draft: null }, rounds);
-    const failed = !result || result.is_error;
+    const failed =
+      !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
-    const error = failed
-      ? `Claude gave no result${result?.result ? `: ${String(result.result).slice(0, 300)}` : ''}.`
-      : null;
+    const detail =
+      (typeof result?.result === 'string' && result.result) ||
+      (typeof result?.error === 'string' ? result.error : result?.error?.message) ||
+      '';
+    const provider = getProvider(readBoardConfig(session.root));
+    const who = provider.id === 'claude' ? 'Claude' : provider.displayName;
+    const error = failed ? `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.` : null;
     return save(home, {
       ...merged,
       claudeSession: sessionId ?? session.claudeSession,
