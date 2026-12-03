@@ -1,5 +1,5 @@
 // End-to-end Swarm runner integration test with `swarm.provider: "gemini"` and a fake `gemini` CLI.
-// Modeled on `skills/ticket-swarm/history.test.mjs`.
+// Modeled on `skills/ticket-swarm/runner/history.test.mjs`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -9,7 +9,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
-import { Swarm } from '../loop.mjs';
+import { Swarm } from '../runner/loop.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,

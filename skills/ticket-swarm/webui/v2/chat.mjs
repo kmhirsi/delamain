@@ -1,6 +1,6 @@
 // The orchestrator chat of a feature in the inspector: start, stop, send, attach and the stream of messages.
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
-import { MODELS } from '../../ladder.mjs';
+import { MODELS } from '../../runner/ladder.mjs';
 import { draw } from './chat-draw.mjs';
 import { h } from './dom.mjs';
 

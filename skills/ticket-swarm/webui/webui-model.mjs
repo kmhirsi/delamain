@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { STATUSES } from '../../update-gh-board/board.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
-import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from './webui-files.mjs';
+import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
 import { barsModel } from './webui-hive.mjs';
 import {
   alertId,
@@ -14,18 +14,15 @@ import {
   startedAt,
   ticketAlerts,
   unfinished,
-} from './webui-log.mjs';
+} from '../runner/runlog.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { rosterModel, usageModel } from './webui-usage.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
-/** @typedef {import('../peers.mjs').Peer} Peer */
+/** @typedef {import('../runner/peers.mjs').Peer} Peer */
 
-/**
- * @typedef {{ name: string, branch: string, sha: string, subject: string, dirtyFiles: number, added: number,
- *   deleted: number, wipRef: string | null, total?: { added: number, deleted: number } }} Worktree
- */
+/** @typedef {import('../runner/gitparse.mjs').Worktree} Worktree */
 
 /**
  * True when nobody waits for this run: no runner, and its parent issue is closed. A run with no parent is old
@@ -179,7 +176,7 @@ function runModel(root, run, { now, board, worktrees, stale }) {
  * @param {string} root the repo root
  * @param {Date} now
  * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
- *   stale?: import('../stale.mjs').StaleItem[], closed?: Set<number>,
+ *   stale?: import('../runner/stale.mjs').StaleItem[], closed?: Set<number>,
  *   branches?: import('./webui-leftovers.mjs').MergedBranch[], pidAlive?: (pid: number) => boolean,
  *   boards?: import('./webui-features.mjs').FeatureBoard[], boardsError?: string | null,
  *   health?: import('../health/index.mjs').Health | null }} opts

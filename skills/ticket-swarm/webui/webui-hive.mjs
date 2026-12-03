@@ -1,10 +1,10 @@
 // The hive bar and the status bar of Web UI v2: the agents and free slots of every live run, and the global state.
 import path from 'node:path';
-import { allDecisions } from '../decisions.mjs';
-import { changedMs, readLines } from './webui-files.mjs';
-import { events, ticketAlerts } from './webui-log.mjs';
+import { allDecisions } from '../runner/decisions.mjs';
+import { changedMs, readLines } from '../runner/files.mjs';
+import { events, ticketAlerts } from '../runner/runlog.mjs';
 import { spendModel } from './webui-usage.mjs';
-import { STOPPED } from '../ladder.mjs';
+import { STOPPED } from '../runner/ladder.mjs';
 
 /**
  * One entry per agent at work and one per free slot, from the agent lists of the live runs.

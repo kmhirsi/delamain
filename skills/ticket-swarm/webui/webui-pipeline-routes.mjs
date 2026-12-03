@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFile
 import path from 'node:path';
 import { ownHost } from './webui-chat.mjs';
 import { guard, readBody, reply } from './webui-control.mjs';
-import { readJson } from './webui-files.mjs';
-import { isObject } from '../pipeline-schema.mjs';
-import { pipelineText, textDiff } from '../pipeline-text.mjs';
-import { completed, loadPipeline, PIPELINE_FILE, validatePipeline } from '../pipeline.mjs';
+import { readJson } from '../runner/files.mjs';
+import { isObject } from '../runner/pipeline-schema.mjs';
+import { pipelineText, textDiff } from '../runner/pipeline-text.mjs';
+import { completed, loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
 
 const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));
 

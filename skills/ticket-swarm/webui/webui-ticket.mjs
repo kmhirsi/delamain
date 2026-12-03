@@ -1,12 +1,12 @@
 // The tickets of the Web UI view model, from the state, the log and the board, and the detail of one ticket.
 import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
-import { changedMs, listFiles, readJson } from './webui-files.mjs';
+import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
-import { loggedTier } from './webui-log.mjs';
-import { ladderTier, tierAt, MODELS, STOPPED } from '../ladder.mjs';
-import { webuiPipeline } from '../pipeline-copy.mjs';
+import { loggedTier } from '../runner/runlog.mjs';
+import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
+import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 
 /** Every tier, haiku medium first. */
 const LADDER = Array.from({ length: MODELS.length * 3 }, (_, i) => tierAt(MODELS[0], i));

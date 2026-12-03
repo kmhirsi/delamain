@@ -1,7 +1,7 @@
 // The first step of the shared-install fix: remove the dependency links of the checkout `argv[2]`, never their
 // targets. An install through such a link empties the shared install that other worktrees use.
 import path from 'node:path';
-import { unlinkDeps } from '../deps.mjs';
+import { unlinkDeps } from '../runner/deps.mjs';
 import { configOf } from './shared.mjs';
 
 const root = path.resolve(process.argv[2] ?? '.');

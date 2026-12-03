@@ -3,10 +3,10 @@ import { appendFileSync, closeSync, mkdirSync, openSync, writeFileSync } from 'n
 import { uptime } from 'node:os';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { findClaude } from '../agents.mjs';
-import { changedMs, listFiles, readJson } from './webui-files.mjs';
+import { findClaude } from '../runner/agents.mjs';
+import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart } from './webui-transcripts.mjs';
-import { readTranscript } from '../stream.mjs';
+import { readTranscript } from '../runner/stream.mjs';
 
 /** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string }} Orch */
 

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './webui-server.mjs';
-import { DEFAULT_PIPELINE, loadPipeline, resolvePipeline, validatePipeline } from '../pipeline.mjs';
+import { DEFAULT_PIPELINE, loadPipeline, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));

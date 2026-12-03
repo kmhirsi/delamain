@@ -59,7 +59,7 @@ function branchWarning(branches, inUse) {
 }
 
 /**
- * @param {{ stale: import('../stale.mjs').StaleItem[], branches: MergedBranch[], closed: Set<number>,
+ * @param {{ stale: import('../runner/stale.mjs').StaleItem[], branches: MergedBranch[], closed: Set<number>,
  *   liveBases: Set<string> }} input
  * @returns {Warning[]}
  */

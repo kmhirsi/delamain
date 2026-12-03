@@ -1,11 +1,11 @@
 // The view model of all features: each open parent of the board with its child tickets, the loose tickets and
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
 import path from 'node:path';
-import { readJson, readText } from './webui-files.mjs';
+import { readJson, readText } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
-import { loggedTier, logLines, ticketAlerts } from './webui-log.mjs';
-import { ladderTier, MODELS } from '../ladder.mjs';
-import { webuiPipeline } from '../pipeline-copy.mjs';
+import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
+import { ladderTier, MODELS } from '../runner/ladder.mjs';
+import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 
 /** @typedef {{ role: string, model: string | null, tool: { name: string, target: string } | null }} Worker */
 /**

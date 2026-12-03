@@ -1,0 +1,226 @@
+// The Decisions inbox: runner events from the log, and questions from `swarm.mjs ask`.
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { openDecisions, writeAnswer } from './decisions.mjs';
+
+const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
+
+/** A temporary repository with a board config and an empty swarm folder. */
+function repo(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'decisions-'));
+  const children = [];
+  const ends = [];
+  t.after(async () => {
+    for (const child of children) {
+      child.kill();
+    }
+    await Promise.all(ends);
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  const config = path.join(root, 'docs', 'agents', 'board.json');
+  mkdirSync(path.dirname(config), { recursive: true });
+  writeFileSync(config, JSON.stringify({ repo: 'o/r', swarm: { allow: ['Bash(npm test)'] } }));
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+
+  /** Start `swarm.mjs <args>`; `done` resolves with its exit code and output. */
+  const run = (...args) => {
+    // Headless, whatever session runs the tests: an interactive question has no answer buttons.
+    const env = { ...process.env, SWARM_HEADLESS: '1' };
+    const child = spawn(process.execPath, [SWARM, ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (c) => {
+      out += c;
+    });
+    child.stderr.on('data', (c) => {
+      err += c;
+    });
+    const done = new Promise((resolve) => {
+      child.on('close', (code) => resolve({ code, out, err }));
+    });
+    const handle = { done, kill: () => child.kill() };
+    children.push(handle);
+    ends.push(done);
+    return handle;
+  };
+  return { root, dir, config, run };
+}
+
+/** The first open decision that `match` accepts, within 10 s. */
+async function appears(dir, match) {
+  const end = Date.now() + 10e3;
+  for (;;) {
+    const found = openDecisions(dir, [], new Date()).find((d) => match(d));
+    if (found) {
+      return found;
+    }
+    assert.ok(Date.now() < end, 'the decision did not appear within 10 s');
+    await sleep(50);
+  }
+}
+
+const labels = (d) => d.options.map((o) => o.label);
+const option = (d, re) => {
+  const found = d.options.find((o) => re.test(o.label));
+  assert.ok(found, `no option ${re} in ${labels(d).join(', ')}`);
+  return found;
+};
+const actionText = (o) => JSON.stringify(o.action) ?? '';
+
+const LOG = [
+  '09:55 START parent #200 base parent/200 slots 2',
+  '10:00 #201 round 1 sonnet medium: coder + tester',
+  '10:35 #204 STOP exhausted: ladder exhausted',
+  '10:45 #202 NEED permission: coder needs permission: npm run seed (add a rule to swarm.allow in board.json, then rerun)',
+  '10:55 #203 STOP blocked: coder blocker: the seam names no export',
+  '11:00 #205 NEED planned model (board.mjs planned 205 <Haiku|Sonnet|Opus>)',
+];
+
+/** The runner decision of ticket `n` for the fixture log. */
+function runnerDecision(t, n, lines = LOG) {
+  const { dir } = repo(t);
+  const found = openDecisions(dir, lines, new Date()).filter((d) => d.ticket === n);
+  assert.equal(found.length, 1, `decisions of #${n}`);
+  assert.equal(found[0].source, 'runner');
+  return found[0];
+}
+
+void test('each runner event is one decision with an id, a text and a time', (t) => {
+  const { dir } = repo(t);
+  const all = openDecisions(dir, LOG, new Date());
+  assert.deepEqual(
+    all.map((d) => d.ticket).toSorted((a, b) => a - b),
+    [202, 203, 204, 205],
+  );
+  assert.equal(new Set(all.map((d) => d.id)).size, 4);
+  for (const d of all) {
+    assert.equal(d.source, 'runner');
+    assert.ok(d.text, 'text');
+    assert.ok(d.since, 'since');
+  }
+});
+
+void test('a quiet log has no decision', (t) => {
+  const { dir } = repo(t);
+  assert.deepEqual(openDecisions(dir, LOG.slice(0, 2), new Date()), []);
+});
+
+void test('NEED planned model offers each model and runs board.mjs planned', (t) => {
+  const d = runnerDecision(t, 205);
+  for (const model of ['haiku', 'sonnet', 'opus']) {
+    const o = option(d, new RegExp(model, 'iu'));
+    assert.match(actionText(o), /planned/u);
+    assert.match(actionText(o).toLowerCase(), new RegExp(model, 'u'));
+  }
+});
+
+void test('NEED permission offers Always allow, with the command, and Deny', (t) => {
+  const d = runnerDecision(t, 202);
+  assert.match(d.text, /npm run seed/u);
+  const allow = option(d, /^always allow$/iu);
+  assert.match(actionText(allow), /allow/u);
+  assert.match(actionText(allow), /npm run seed/u);
+  assert.doesNotMatch(actionText(option(d, /^deny/iu)), /retry|npm run seed/u);
+});
+
+void test('STOP exhausted offers Retry, Retry on a model and Hold', (t) => {
+  const d = runnerDecision(t, 204);
+  assert.match(actionText(option(d, /^retry$/iu)), /retry/u);
+  const onModel = d.options.filter((o) => /opus|sonnet|haiku|model/iu.test(o.label));
+  assert.ok(onModel.length > 0, `no model retry in ${labels(d).join(', ')}`);
+  assert.match(actionText(onModel[0]), /retry|model/u);
+  assert.doesNotMatch(actionText(option(d, /^hold/iu)), /retry/u);
+});
+
+void test('STOP blocked shows the reason and offers Edit ticket and Retry', (t) => {
+  const d = runnerDecision(t, 203);
+  assert.match(d.text, /the seam names no export/u);
+  option(d, /^edit ticket/iu);
+  assert.match(actionText(option(d, /^retry$/iu)), /retry/u);
+});
+
+void test('a later round or retry of the ticket closes its runner decision', (t) => {
+  const { dir } = repo(t);
+  const lines = [...LOG, '11:10 #204 retry taken', '11:11 #202 round 2 haiku medium: coder'];
+  const open = openDecisions(dir, lines, new Date()).map((d) => d.ticket);
+  assert.deepEqual(
+    open.toSorted((a, b) => a - b),
+    [203, 205],
+  );
+});
+
+void test('an answered runner decision leaves the inbox', (t) => {
+  const { dir } = repo(t);
+  const d = openDecisions(dir, LOG, new Date()).find((x) => x.ticket === 204);
+  assert.ok(d);
+  writeAnswer(dir, d.id, option(d, /^hold/iu).label);
+  const open = openDecisions(dir, LOG, new Date()).map((x) => x.ticket);
+  assert.deepEqual(
+    open.toSorted((a, b) => a - b),
+    [202, 203, 205],
+  );
+});
+
+const ASK = ['ask', '--key', 'p200', '--question', 'Which base branch?', '--option', 'main', '--option', 'next'];
+const isAsk = (d) => d.source === 'ask';
+
+void test('ask shows as a decision, then prints the answer', { timeout: 30e3 }, async (t) => {
+  const { dir, run } = repo(t);
+  const asked = run(...ASK, '--default', 'main', '--timeout', '5');
+  const d = await appears(dir, isAsk);
+  assert.equal(d.key, 'p200');
+  assert.equal(d.ticket, null);
+  assert.match(d.text, /Which base branch\?/u);
+  assert.deepEqual(labels(d), ['main', 'next']);
+  assert.ok(d.since);
+  assert.ok(existsSync(path.join(dir, 'ask', `${d.id}.json`)), 'request file');
+
+  writeAnswer(dir, d.id, 'next');
+  assert.ok(existsSync(path.join(dir, 'ask', `${d.id}.answer.json`)), 'answer file');
+  assert.deepEqual(openDecisions(dir, [], new Date()), []);
+  const { code, out, err } = await asked.done;
+  assert.equal(code, 0, err);
+  assert.equal(out.trim(), 'next');
+});
+
+void test('ask prints the default after the timeout and leaves the inbox', { timeout: 30e3 }, async (t) => {
+  const { dir, run } = repo(t);
+  const { code, out, err } = await run(...ASK, '--default', 'next', '--timeout', '0.02').done;
+  assert.equal(code, 0, err);
+  assert.equal(out.trim(), 'next');
+  assert.deepEqual(openDecisions(dir, [], new Date()), []);
+});
+
+void test('ask with no default prints the first option after the timeout', { timeout: 30e3 }, async (t) => {
+  const { run } = repo(t);
+  const { code, out, err } = await run(...ASK, '--timeout', '0.02').done;
+  assert.equal(code, 0, err);
+  assert.equal(out.trim(), 'main');
+});
+
+void test('a question past its timeout is not open', { timeout: 30e3 }, async (t) => {
+  const { dir, run } = repo(t);
+  run(...ASK, '--default', 'main');
+  const d = await appears(dir, isAsk);
+  const after = (min) => openDecisions(dir, [], new Date(Date.now() + min * 60e3)).map((x) => x.id);
+  // The default timeout is 30 min.
+  assert.deepEqual(after(25), [d.id]);
+  assert.deepEqual(after(31), []);
+});
+
+void test('allow adds the rule to swarm.allow and keeps the old rules', { timeout: 30e3 }, async (t) => {
+  const { config, run } = repo(t);
+  const { code, err } = await run('allow', 'Bash(npm run seed:*)').done;
+  assert.equal(code, 0, err);
+  const { swarm } = JSON.parse(readFileSync(config, 'utf8'));
+  assert.deepEqual(swarm.allow.toSorted(), ['Bash(npm run seed:*)', 'Bash(npm test)']);
+});

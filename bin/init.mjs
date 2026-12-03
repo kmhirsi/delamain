@@ -14,7 +14,7 @@ import {
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/agents.mjs';
+import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/agents.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const VALID_TARGETS = new Set(['claude', 'gemini', 'all']);
