@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, promises, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startServer } from './webui-server.mjs';
+import { startServer } from './webui/webui-server.mjs';
 import { staleItems } from './stale.mjs';
 
 const SWARM = fileURLToPath(new URL('swarm.mjs', import.meta.url));

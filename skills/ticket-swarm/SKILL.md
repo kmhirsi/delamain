@@ -96,7 +96,7 @@ Per ticket, per round:
 
 State and events live in `.claude/swarm/<key>.{json,log}`. A rerun of the same command resumes from the state file. Each agent run writes its stream to `.claude/swarm/<key>/<n>-<role>.jsonl` as the lines arrive (a split review adds `-<part>`); the next run of that role resets the file. `stream.mjs` reads it.
 
-Live data for a Web UI: each ticket in the state file has `step` (`code`, `test`, `code+test`, `merge`, `merger`, `gates`, `review`, `squash` or `null`) and `stepAt`. A runner writes `.claude/swarm/<key>.alive` (`{ pid, t, cmd }`) every 10 s and removes it on a normal exit; a crash leaves it stale. Each agent run appends one line to `.claude/swarm/usage.jsonl`. `webui-model.mjs` (`snapshot`) reads these files into the Web UI's view model.
+Live data for a Web UI: each ticket in the state file has `step` (`code`, `test`, `code+test`, `merge`, `merger`, `gates`, `review`, `squash` or `null`) and `stepAt`. A runner writes `.claude/swarm/<key>.alive` (`{ pid, t, cmd }`) every 10 s and removes it on a normal exit; a crash leaves it stale. Each agent run appends one line to `.claude/swarm/usage.jsonl`. `webui/webui-model.mjs` (`snapshot`) reads these files into the Web UI's view model.
 
 **Health**: `health/` holds the checks that say whether the repo is ready for agents (agent context, code search, standards on main, tracker and board, swarm runtime, git hygiene); the Web UI runs them at its start, each 5 min and after a fix, its Health view shows them (Fix shows the command and runs it after a confirm; one with a `<value>` runs only in a terminal), and `node health/index.mjs <root>` prints the result. The Web UI also runs `swarm.checks` once for each new HEAD of main, in the worktree `.claude/worktrees/health-gates`, under the `gates` lock. A fix is a command or a skill that the check only names and never runs. A repo adds its own in the board config: `"swarm": { "health": [{ "id": "db", "title": "Database up", "command": "npm run db:ping", "blocking": true }] }`. The command runs in the repo root and passes when it exits 0.
 
@@ -148,7 +148,7 @@ Decisions: each open decision is an Inbox item with its run, ticket, age, questi
 
 `retry` only writes the request: with no live runner, rerun the run command.
 
-The view model's `inbox` (`webui-inbox.mjs`) lists all that waits for the owner. A `STOP critical`, and a stopped ticket that the log says nothing of, is no decision. Its Hold sends `answer` too: nothing runs, and the item leaves the inbox until the ticket is retried or stops again. "Restart runner" of a dead run sends `restart`. In the Inbox view, `J` `K` move, the letter of a button answers, `O` opens the ticket. Only a new item plays a sound and a desktop notice.
+The view model's `inbox` (`webui/webui-inbox.mjs`) lists all that waits for the owner. A `STOP critical`, and a stopped ticket that the log says nothing of, is no decision. Its Hold sends `answer` too: nothing runs, and the item leaves the inbox until the ticket is retried or stops again. "Restart runner" of a dead run sends `restart`. In the Inbox view, `J` `K` move, the letter of a button answers, `O` opens the ticket. Only a new item plays a sound and a desktop notice.
 
 ## Events to act on
 

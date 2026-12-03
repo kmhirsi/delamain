@@ -1,7 +1,7 @@
 // Pause requests. `<key>.pause.json` pauses one run, `_all.pause.json` every run of the repo.
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson } from './webui-files.mjs';
+import { readJson } from './webui/webui-files.mjs';
 import { limitPercent } from './usage.mjs';
 
 /**

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmS
 import path from 'node:path';
 import { loadConfig } from '../update-gh-board/board.mjs';
 import * as history from './history.mjs';
-import { processAlive, readJson, runnerLive } from './webui-files.mjs';
+import { processAlive, readJson, runnerLive } from './webui/webui-files.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';

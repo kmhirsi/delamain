@@ -5,7 +5,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath } from '../update-gh-board/api.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile, writeAnswer } from './decisions.mjs';
-import { readJson } from './webui-files.mjs';
+import { readJson } from './webui/webui-files.mjs';
 import { opt } from './options.mjs';
 
 const POLL_MS = 500;
