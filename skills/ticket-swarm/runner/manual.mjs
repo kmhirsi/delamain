@@ -17,7 +17,7 @@ export function requestDrain(root, key) {
   writeFileSync(path.join(dir, `${key}.drain.json`), JSON.stringify({ t: new Date().toISOString() }));
 }
 
-/** Ask the runner of run `key` to run `k` tickets at once: it takes the file at its next queue scan. */
+/** Ask the runner of run `key` to run `k` tickets at once: it takes the file within a few seconds. */
 export function requestSlots(root, key, k) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
@@ -74,7 +74,7 @@ function slots(cfg, [key, count]) {
   }
   // A request file, as for retry: the live runner takes it at its next queue scan.
   requestSlots(cfg.root, key, k);
-  console.log(`${key}: ${k} slots from the next queue scan (within 2 min); a new run uses swarm.slots or --slots`);
+  console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
 /** The pause file name that `<key>|--all` stands for. */

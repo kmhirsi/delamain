@@ -1,4 +1,4 @@
-// The chat API of the Web UI: the orchestrators (`POST /orch`), the chat setting and the transcripts.
+// The chat API of the Web UI: the orchestrators (`POST /orch`), their settings and the transcripts.
 import { guard, readBody, reply } from './webui-control.mjs';
 import { OrchError } from './webui-procs.mjs';
 
@@ -29,6 +29,23 @@ function read(orch, { req, res, url }) {
   reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
 }
 
+/** `POST /settings` `{ chats }`, `{ permissionMode }` or `{ autoMerge }`. */
+function changeSettings(orch, body) {
+  if (body?.autoMerge !== undefined) {
+    orch.setAutoMerge(body.autoMerge);
+    return [200, { autoMerge: body.autoMerge }];
+  }
+  if (body?.permissionMode !== undefined) {
+    orch.setPermissionMode(body.permissionMode);
+    return [200, { permissionMode: body.permissionMode }];
+  }
+  if (typeof body?.chats !== 'boolean') {
+    throw new OrchError(400, 'The chats setting must be true or false.');
+  }
+  orch.setChats(body.chats);
+  return [200, { chats: body.chats }];
+}
+
 /**
  * The chat routes. The handler returns true when it took the request; `changed` runs after a change.
  * @param {ReturnType<import('./webui-orch.mjs').orchestrators>} orch
@@ -40,13 +57,7 @@ export function chatRoutes(orch, changed) {
       const result = orch.act(body);
       return [body.action === 'stop' ? 200 : 202, result];
     },
-    '/settings': (body) => {
-      if (typeof body?.chats !== 'boolean') {
-        throw new OrchError(400, 'The chats setting must be true or false.');
-      }
-      orch.setChats(body.chats);
-      return [200, { chats: body.chats }];
-    },
+    '/settings': (body) => changeSettings(orch, body),
   };
   return (req, res, url) => {
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {

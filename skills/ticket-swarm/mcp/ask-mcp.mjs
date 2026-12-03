@@ -4,9 +4,10 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { repoRoot } from '../../update-gh-board/board.mjs';
+import { configPath, repoRoot } from '../../update-gh-board/board.mjs';
 import { createRequest, waitForAnswer } from '../runner/ask.mjs';
 import { DEFAULT_TIMEOUT_MIN } from '../runner/decisions.mjs';
+import { readJson } from '../runner/files.mjs';
 
 export const SERVER = 'swarm-ask';
 export const TOOL = 'approve';
@@ -22,7 +23,7 @@ const FILE_RULES = { Read: 'Read', Edit: 'Edit', Write: 'Edit', NotebookEdit: 'E
 /**
  * The answer to the permission prompt `req` (`{ tool_name, input }`). `waitAnswer` gets the request and
  * resolves to the owner's label; only "Allow once" and "Always allow" allow. The Web UI adds the rule of
- * "Always allow" before it writes that answer.
+ * "Always allow" before it writes that answer. A call whose rule `swarm.allow` holds is not asked again.
  * @param {{ tool_name: string, input: object }} req
  * @param {(req: object) => Promise<string | null | undefined>} waitAnswer
  * @returns {Promise<{ behavior: 'allow', updatedInput: object } | { behavior: 'deny', message: string }>}
@@ -69,11 +70,18 @@ function ruleFor(tool, input) {
   return /^[\w-]+$/u.test(tool) ? tool : null;
 }
 
-/** Ask the owner through the Web UI; "Deny" when no answer comes. */
-function viaWebui(dir, key) {
+/**
+ * Ask the owner through the Web UI; "Deny" when no answer comes. A saved rule answers by itself: the running
+ * session does not read new rules, and Claude Code matches a compound command by its parts, not as a whole.
+ */
+function viaWebui(root, key) {
+  const dir = path.join(root, '.claude', 'swarm');
   return async ({ tool_name: tool, input }) => {
-    const text = `Allow ${tool}?\n${JSON.stringify(input ?? {}, null, 2)}`.slice(0, TEXT_MAX);
     const rule = ruleFor(tool, input ?? {});
+    if (rule && readJson(configPath(root))?.swarm?.allow?.includes(rule)) {
+      return ONCE;
+    }
+    const text = `Allow ${tool}?\n${JSON.stringify(input ?? {}, null, 2)}`.slice(0, TEXT_MAX);
     // With no rule to add, there is no "Always allow".
     const options = PROMPT_OPTIONS.filter((label) => rule || label !== ALWAYS);
     const fields = { source: 'permission', key, ticket: null, text, options, rule };
@@ -131,8 +139,7 @@ async function answerLine(line, waitAnswer, send) {
 const send = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
 
 function serve() {
-  const dir = path.join(repoRoot(), '.claude', 'swarm');
-  const waitAnswer = viaWebui(dir, process.env.SWARM_ASK_KEY || 'orch');
+  const waitAnswer = viaWebui(repoRoot(), process.env.SWARM_ASK_KEY || 'orch');
   // Each prompt waits on its own: the next line must not wait for it.
   createInterface({ input: process.stdin }).on('line', (line) => void answerLine(line, waitAnswer, send));
   // Claude Code closed the pipe: no one waits for an answer.

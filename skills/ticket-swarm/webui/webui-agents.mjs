@@ -1,4 +1,5 @@
 // The agents at work in a live run, from its ticket steps and agent streams, and its free slots.
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { slotsMax } from './webui-actions.mjs';
@@ -84,7 +85,8 @@ function agentState(text, lastTool) {
 }
 
 /**
- * The newest stream of the agent of `role` that has no result yet (a split review has one per part). Null when
+ * The newest stream of the agent of `role` that has no result yet, or whose process the runner still waits for
+ * (`<stream>.open`); a split review has one per part. Null when
  * every stream ended; '' when there is none. A role with the agent definition of another name has it in the
  * stream name before its own.
  */
@@ -97,8 +99,11 @@ function openStream(dir, n, { role, agent: definition = `swarm-${role}` }) {
     .filter((f) => name.test(f))
     .map((f) => path.join(dir, f))
     .toSorted((a, b) => changedMs(b) - changedMs(a));
-  const open = files.map((f) => readText(f)).find((text) => !readStream(text).result);
-  return open ?? (files.length > 0 ? null : '');
+  const open = files.find((f) => existsSync(`${f}.open`) || !readStream(readText(f)).result);
+  if (open) {
+    return readText(open);
+  }
+  return files.length > 0 ? null : '';
 }
 
 function agent({ dir, ticket }, worker) {

@@ -140,7 +140,7 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 
 ### 4.8 Hive bar
 
-One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run (same request as `swarm.mjs slots`). The hive bar is the stage of the orbs: all the agents that think are in one row.
+One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
 
 ### 4.9 Thinking orb
 
@@ -154,7 +154,7 @@ v1 has animated orbs (`vendor/thinking-orbs`). In v2 **the orb is the agent.** I
 | No frame, no glow       | The orb sits on the surface like an icon. It replaces the icon of the thing that thinks; it is never an extra ornament.                                                 |
 | 20 px or more           | Below 20 px the dots do not read. A small orb gets more ink (alpha × 2 at 28 px or less).                                                                               |
 | One orb per thing       | A ticket has one orb (its state icon) even with two agents. Each agent has its own orb in the hive bar.                                                                 |
-| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends: the state icon comes back.                                                               |
+| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends (its process has exited, not only returned its result): the state icon comes back.        |
 | One loop                | One animation loop paints all orbs. It stops when the tab is hidden. Reduced motion or "animations off": one still frame.                                               |
 
 Places and sizes:
@@ -190,6 +190,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
 - Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
 - Lane action, only when one is due: **Start swarm**, **Restart runner**, **Review PR**.
+- One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age).
 - Filters: All, Live, Needs you, Planned, Shipped.
 - A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
@@ -236,6 +237,7 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 | Clean up    | stale worktrees and branches | Clean up (shows the list first)                |
 
 - Left: the list, newest first, with kind icon, title, run and ticket, age. Right: the detail with the reason, the command or the output, the answer buttons with key hints, and the ticket node.
+- "Always allow" saves the rule in `swarm.allow`, and the same command is not asked again. A prompt with no derivable rule has no "Always allow".
 - A timer chip shows the time to the default answer (`auto-deny in 24m`).
 - `J` `K` move, the letter on the button answers. An answer opens the next item.
 - Worktrees have no panel. Clean up is one Inbox item and one Health row. Nothing else shows worktrees, apart from the Branches of a ticket.
@@ -340,6 +342,10 @@ Each change takes 600 ms or less. Two changes on one node run in order, not at t
 | Usage meter                    | Status bar; Insights                                                       |
 | Orchestrator chat              | Chat in the inspector                                                      |
 
+The chat shows the permission mode of the orchestrator (Ask for permission, Accept edits, Auto mode) and the owner can change it from the next turn on. It starts as Auto mode when `swarm.autoMode` is true, else as `swarm.permissionMode`, else as Auto mode. No mode skips the permission checks.
+
+The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `board.json` (`POST /settings` `{ autoMerge }` writes it), off by default. While it is off, a finished parent opens a PR and waits for the owner. While it is on, the orchestrator runs `swarm.mjs automerge <parent>`, a script with fixed checks: the PR targets the default branch (never another `parent/<n>`), every child is closed (`Human` ones too), every blocking parent's commits are on the default branch (else it waits), the branch is caught up with the default branch and pushed (so CI reruns), the PR reads at the pushed head, CI is green on it, and the PR has no conflicts. Then it merges, confirms the commits are on the default branch and closes the parent. Failing or missing CI, a conflict or a failed merge leaves the PR open and raises a decision in the Inbox.
+
 ## 8. Keyboard
 
 `Ctrl K` command box. `G` then `M`, `I`, `P`, `A`, `N`, `H`: go to Map, Inbox, Plan, Agents, Insights, Health. Arrows move between nodes along the edges. `Enter` opens, `Esc` closes. `0` fits the graph. `R` retries the selected ticket. `Space` pauses or resumes the run of the view. `Ctrl J` opens the Panel. In the Inbox: `J` `K` and the answer letters. In Plan: `Y` accepts the recommended answer.
@@ -349,6 +355,8 @@ Each change takes 600 ms or less. Two changes on one node run in order, not at t
 - Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone.
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
+
+On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
 
 ## 10. Data the server must add
 

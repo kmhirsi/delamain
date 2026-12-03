@@ -4,13 +4,38 @@ import path from 'node:path';
 import { Swarm } from './loop.mjs';
 import { opt } from './options.mjs';
 import { checkPipelineFile } from './pipeline.mjs';
-import { git, gitOk } from './proc.mjs';
+import { git, gitOk, refuseDefaultBranch } from './proc.mjs';
 
-/** The parent's base branch parent/<n>, made from `from` when missing. Never checked out. */
-function parentBranch(root, parent, from) {
+/**
+ * The ref a new parent branch is cut from: `from` when given, else the default branch fetched from origin.
+ * The checkout can be stale or diverged; a parent cut from it would miss merged work.
+ */
+export function parentStart(root, from) {
+  if (from) {
+    return from;
+  }
+  const fetched = gitOk(root, 'fetch', '--quiet', 'origin');
+  const branch = fetched ? originDefault(root) : '';
+  if (!branch) {
+    throw new Error('Could not fetch the default branch from origin: pass --from <ref> to cut the parent branch');
+  }
+  return `refs/remotes/origin/${branch}`;
+}
+
+/** The default branch of origin after a fetch: what origin/HEAD names, else origin's `main` or `master`. */
+function originDefault(root) {
+  try {
+    return git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//u, '');
+  } catch {
+    return ['main', 'master'].find((b) => gitOk(root, 'rev-parse', '-q', '--verify', `refs/remotes/origin/${b}`)) ?? '';
+  }
+}
+
+/** The parent's base branch parent/<n>, made when missing (see `parentStart`). Never checked out. */
+export function parentBranch(root, parent, from) {
   const b = `parent/${parent}`;
   if (!gitOk(root, 'rev-parse', '--verify', `refs/heads/${b}`)) {
-    git(root, 'branch', b, from);
+    git(root, 'branch', '--no-track', b, parentStart(root, from));
   }
   return b;
 }
@@ -30,20 +55,23 @@ function parentNumber(cmd, a) {
   return parent;
 }
 
-async function run({ cfg, current }, a) {
+async function run({ cfg }, a) {
   const parent = parentNumber('run', a);
   const key = `p${parent}`;
   checkNewRun(cfg.root, key);
-  const s = new Swarm(
-    cfg,
-    key,
-    opt(a, '--base') ?? parentBranch(cfg.root, parent, opt(a, '--from', current === '' ? 'HEAD' : current)),
-  );
+  const base = opt(a, '--base');
+  // The parent branch is fetched and cut only once this runner holds the run: a second runner refuses first.
+  const s = new Swarm(cfg, key, base ?? `parent/${parent}`);
   if (a.includes('--slots')) {
     s.sw.slots = Number(opt(a, '--slots'));
   }
-  s.emit(`START parent #${parent} base ${s.base} slots ${s.sw.slots}`);
-  await s.holdRun(async () => s.loop({ parent }));
+  await s.holdRun(async () => {
+    if (!base) {
+      parentBranch(cfg.root, parent, opt(a, '--from'));
+    }
+    s.emit(`START parent #${parent} base ${s.base} slots ${s.sw.slots}`);
+    await s.loop({ parent });
+  });
 }
 
 async function catchup({ cfg, current }, a) {
@@ -63,12 +91,15 @@ async function ticket({ cfg, current }, a) {
     throw new Error('No base branch: pass --base');
   }
   const only = String(a[0]).split(',').map(Number).filter(Boolean);
+  refuseDefaultBranch(cfg.root, base);
   const key = `t${only.join('-')}`;
   checkNewRun(cfg.root, key);
   const s = new Swarm(cfg, key, base);
   s.sw.slots = Math.max(s.sw.slots, only.length);
-  s.emit(`START tickets ${only.map((n) => `#${n}`).join(' ')} base ${s.base}`);
-  await s.holdRun(async () => s.loop({ only }));
+  await s.holdRun(async () => {
+    s.emit(`START tickets ${only.map((n) => `#${n}`).join(' ')} base ${s.base}`);
+    await s.loop({ only });
+  });
 }
 
 export const STARTS = { run, catchup, ticket };
