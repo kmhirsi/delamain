@@ -89,7 +89,8 @@ function fixture(t) {
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
   const preload = path.join(top, 'fake-gh.mjs');
   writeFileSync(preload, FAKE_GH);
-  const env = { ...ENV, NODE_OPTIONS: `--import ${pathToFileURL(preload).href}` };
+  // CI has no claude CLI. No agent starts here: the faked `gh` fails first.
+  const env = { ...ENV, CLAUDE_BIN: process.execPath, NODE_OPTIONS: `--import ${pathToFileURL(preload).href}` };
   return { root, origin, start, merged, localOnly, env };
 }
 

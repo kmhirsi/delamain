@@ -137,6 +137,7 @@ syncBuiltinESMExports();
   );
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   env.NODE_OPTIONS = `--import ${pathToFileURL(preload).href}`;
+  env.CLAUDE_BIN = process.execPath; // CI has no claude CLI. No test here starts an agent.
   const spawns = () =>
     readFileSync(log, 'utf8')
       .split('\n')
