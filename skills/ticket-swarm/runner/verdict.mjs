@@ -27,6 +27,10 @@ export class SwarmVerdict extends SwarmOptimize {
     if (rv.verdict === 'FAIL') {
       this.logRow(n, tier, rv);
     }
+    // A skipped check does not fail the branch: say so, so that a person can run it.
+    for (const check of rv.skipped ?? []) {
+      this.emit(`#${n} check not run: ${clip(check.replaceAll(/\r?\n/gu, ' '), 200)}`);
+    }
     this.emit(`#${n} reviewer ${rv.verdict}${rv.verdict === 'FAIL' ? `: ${rv.findings.length} finding(s)` : ''}`);
     return rv;
   }

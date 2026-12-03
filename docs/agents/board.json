@@ -31,6 +31,10 @@
       "id": "PVTF_lAHOA2XHg84BuNPRzhsS0Ro"
     }
   },
+  "swarm": {
+    "checks": ["npm run check", "npm test"],
+    "rerun": ["npm test"]
+  },
   "health": {
     "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
   }

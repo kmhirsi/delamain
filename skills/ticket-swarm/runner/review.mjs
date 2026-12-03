@@ -39,5 +39,6 @@ export function mergeReviews(reviews) {
     findings: reviews.flatMap((r) => r.findings ?? []),
     commands: reviews.flatMap((r) => r.commands ?? []),
     ...(reviews.some((r) => r.unfinished) && { unfinished: true }),
+    ...(reviews.some((r) => r.skipped?.length) && { skipped: reviews.flatMap((r) => r.skipped ?? []) }),
   };
 }
