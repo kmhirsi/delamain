@@ -10,6 +10,7 @@ import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
 import { getProvider } from '../providers/index.mjs';
+import { providerOverride } from '../providers/overrides.mjs';
 import { heartbeat } from './stream.mjs';
 
 /**
@@ -328,7 +329,8 @@ export class SwarmBase {
     if (this.provider.coAuthor) {
       return this.provider.coAuthor(model, this.cfg);
     }
-    const name = this.sw.coAuthor[model] ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
+    const override = providerOverride(this.cfg, this.provider.id, 'coAuthor', model);
+    const name = override ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }
   /** Repo gates as a quoted list, or '' when `swarm.checks` is empty. */

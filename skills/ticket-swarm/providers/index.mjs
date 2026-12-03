@@ -1,8 +1,9 @@
 // Provider registry for ticket-swarm: resolves the active agent CLI provider adapter from board config.
 import { claudeProvider } from './claude.mjs';
 import { geminiProvider } from './gemini.mjs';
+import { DEFAULT_PROVIDER } from './overrides.mjs';
 
-export const DEFAULT_PROVIDER = 'claude';
+export { DEFAULT_PROVIDER };
 
 /** @type {Map<string, object>} */
 const providers = new Map();
