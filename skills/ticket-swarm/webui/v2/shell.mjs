@@ -7,11 +7,18 @@ import * as stage from './choreography.mjs';
 import { commandBox } from './command-box.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { parseHash } from './router.mjs';
-import { eventTime, healthMark, inboxCount, lead, pipelineDirty, statusTexts } from './status.mjs';
+import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 // `focus` is the ticket of a new route that waits for its node.
-const state = { model: null, route: parseHash(location.hash), tab: 'log', actions: new Map(), focus: null };
+const state = {
+  model: null,
+  route: parseHash(location.hash),
+  tab: 'log',
+  actions: new Map(),
+  focus: null,
+  refreshing: false,
+};
 /** The open event stream, and the run it asks for (undefined: the server picks one). */
 const stream = { source: null, key: undefined };
 
@@ -81,8 +88,30 @@ function renderHealth(mark) {
   status.title = mark?.text ?? '';
 }
 
+function renderRefresh() {
+  const webui = state.model?.webui;
+  const { disabled, text, failed } = refreshState(webui);
+  const button = byId('refresh');
+  // `refreshing` covers the time until the model says that the server reads.
+  button.disabled = disabled || state.refreshing;
+  button.title = webui?.read?.error ?? text;
+  const status = byId('status-read');
+  status.textContent = text;
+  status.title = webui?.read?.error ?? '';
+  status.dataset.failed = String(failed);
+}
+
+async function refresh() {
+  state.refreshing = true;
+  renderRefresh();
+  await post('/refresh', {});
+  state.refreshing = false;
+  renderRefresh();
+}
+
 function renderBars() {
   const { model } = state;
+  renderRefresh();
   badge('inbox-count', inboxCount(model));
   renderHealth(healthMark(model));
   byId('status-pipeline').hidden = !pipelineDirty(model);
@@ -184,6 +213,7 @@ function listen() {
   addEventListener('hashchange', changeRoute);
   listenCommands();
   byId('panel-close').addEventListener('click', togglePanel);
+  byId('refresh').addEventListener('click', () => void refresh());
   for (const button of document.querySelectorAll('[data-tab]')) {
     button.addEventListener('click', () => {
       state.tab = button.dataset.tab;

@@ -27,6 +27,7 @@
         <button class="ghost" disabled>This repo</button>
         <button class="cmd" id="command"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
         <button class="ghost" disabled>Pause all</button>
+        <button id="refresh" title="Read GitHub and git again">Refresh</button>
         <a class="primary" href="#plan">New feature</a>
       </header>
       <nav class="activity" aria-label="Views">
@@ -105,6 +106,7 @@
         </a>
         <a id="status-pipeline" href="#agents" hidden>Pipeline changed, not committed</a>
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
+        <span id="status-read"></span>
         <span class="last" id="status-last"></span>
         <a href="#inbox" title="Notifications" aria-label="Notifications">
           <svg viewBox="0 0 16 16" aria-hidden="true">

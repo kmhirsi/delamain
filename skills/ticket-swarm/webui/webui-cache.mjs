@@ -10,7 +10,7 @@ const FETCH_MS = 60e3;
  * A list (or a value, with `empty` null), read again when it is older than `ms` or `force`d. A forced read waits for the one that runs.
  * A failed read keeps the last one. `items` is null before the first read.
  */
-function timedCache({ read, ms, label, empty = [] }, changed) {
+function timedCache({ read, ms, label, empty = [], done }, changed) {
   let items = null;
   let tried = 0;
   let pending = null;
@@ -20,6 +20,7 @@ function timedCache({ read, ms, label, empty = [] }, changed) {
     try {
       items = await read();
       failure = null;
+      done?.();
     } catch (error) {
       failure = `${label} not read: ${error.message}`;
       console.error(failure);
@@ -47,8 +48,8 @@ function timedCache({ read, ms, label, empty = [] }, changed) {
   return { refresh, first, items: () => items, error: () => failure };
 }
 
-/** The parts of `source` that are read again when old. */
-function timedCaches(source, changed) {
+/** The parts of `source` that are read again when old. `done` runs after each good read of GitHub. */
+function timedCaches(source, changed, done) {
   const cache = (options) => timedCache(options, changed);
   const health = cache({ read: source.health, ms: HEALTH_MS, label: 'health checks', empty: null });
   /** Runs the health checks again and reads their result. */
@@ -58,9 +59,9 @@ function timedCaches(source, changed) {
   };
   return {
     stale: cache({ read: source.stale, ms: STALE_MS, label: 'stale worktrees' }),
-    closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues' }),
-    branches: cache({ read: source.branches, ms: STALE_MS, label: 'merged branches' }),
-    features: cache({ read: source.features, ms: BOARD_MS, label: 'GitHub features' }),
+    closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues', done }),
+    branches: cache({ read: source.branches, ms: STALE_MS, label: 'merged branches', done }),
+    features: cache({ read: source.features, ms: BOARD_MS, label: 'GitHub features', done }),
     health,
     recheckHealth,
   };
@@ -70,7 +71,7 @@ function timedCaches(source, changed) {
  * Fetches from origin when the last fetch is old, then reads what a fetch changes. A source with no `fetch`
  * (recorded data) has nothing to do. A failed fetch keeps the data and sets `error`.
  */
-function originCache(source, { branches, features }, changed) {
+function originCache(source, { branches, features }, changed, done) {
   let tried = 0;
   let pending = null;
   let failure = null;
@@ -80,6 +81,7 @@ function originCache(source, { branches, features }, changed) {
       await source.fetch();
       failure = null;
       await Promise.all([branches.refresh(true), features.refresh(true)]);
+      done();
     } catch (error) {
       failure = `origin not fetched: ${error.message}`;
       console.error(failure);
@@ -100,50 +102,144 @@ function originCache(source, { branches, features }, changed) {
   return { refresh, error: () => failure };
 }
 
-/** The git and board data of `source`. `changed` runs after each read. */
-export function dataCache(source, changed) {
+/**
+ * When GitHub was last read, and what failed. `errors` gives the failure of each GitHub part, null for none.
+ * `all` reads everything again: calls made while it runs share it.
+ */
+function readTracker({ errors, all, changed }) {
+  let at = null;
+  let pending = null;
+  const error = () => errors().find(Boolean) ?? null;
+  const stamp = () => {
+    if (!error()) {
+      at = new Date().toISOString();
+    }
+  };
+  const run = async () => {
+    try {
+      await all();
+      stamp();
+    } finally {
+      pending = null;
+      changed();
+    }
+  };
+  return {
+    // A full refresh stamps once, at its end: a part that reads well must not hide one that fails after it.
+    partRead: () => {
+      if (!pending) {
+        stamp();
+      }
+    },
+    refreshAll: () => {
+      if (!pending) {
+        pending = run();
+        changed();
+      }
+      return pending;
+    },
+    readState: () => ({ at, error: error(), refreshing: pending !== null }),
+  };
+}
+
+/** The worktrees and live runs of `source`. */
+function worktreeCache(source, changed) {
   let worktrees = null;
   let peers = [];
-  let reading = false;
-  const boards = new Map();
-  const refreshWorktrees = async () => {
-    if (reading) {
-      return;
-    }
-    reading = true;
+  let reading = null;
+  const load = async () => {
     try {
       [worktrees, peers] = await Promise.all([source.worktrees(), source.peers()]);
     } finally {
-      reading = false;
+      reading = null;
     }
     changed();
   };
-  const refreshBoard = async (n, force) => {
-    const entry = boards.get(n) ?? { data: null, at: null, error: null, tried: 0, pending: false };
+  /** Does nothing while a read runs. */
+  const refresh = async () => {
+    if (!reading) {
+      reading = load();
+      await reading;
+    }
+  };
+  /** Reads after the read that runs. A failed read keeps the last one: these are no data of GitHub. */
+  const reread = async () => {
+    try {
+      await reading;
+      await refresh();
+    } catch (error) {
+      console.error(`worktrees not read: ${error.message}`);
+    }
+  };
+  return { refresh, reread, worktrees: () => worktrees, peers: () => peers };
+}
+
+/** The board of each parent that was asked for. `done` runs after each good read. */
+function boardCache(source, changed, done) {
+  const boards = new Map();
+  const load = async (n, entry) => {
+    try {
+      Object.assign(entry, { data: await source.board(n), at: new Date().toISOString(), error: null });
+      entry.pending = false;
+      done();
+    } catch (error) {
+      entry.error = String(error.stderr || error.message).trim();
+      entry.pending = false;
+    }
+    changed();
+  };
+  /** A forced read waits for the one that runs, then reads again. */
+  const refresh = async (n, force) => {
+    const entry = boards.get(n) ?? { data: null, at: null, error: null, tried: 0, pending: false, running: null };
     boards.set(n, entry);
-    if (entry.pending || (!force && Date.now() - entry.tried < BOARD_MS)) {
+    if (force) {
+      while (entry.pending) {
+        await entry.running;
+      }
+    } else if (entry.pending || Date.now() - entry.tried < BOARD_MS) {
       return;
     }
     Object.assign(entry, { pending: true, tried: Date.now() });
     changed();
-    try {
-      Object.assign(entry, { data: await source.board(n), at: new Date().toISOString(), error: null });
-    } catch (error) {
-      entry.error = String(error.stderr || error.message).trim();
-    }
-    entry.pending = false;
-    changed();
+    entry.running = load(n, entry);
+    await entry.running;
   };
-  const board = (n) => boards.get(n) ?? null;
-  const timed = timedCaches(source, changed);
+  return {
+    refresh,
+    get: (n) => boards.get(n) ?? null,
+    refreshAll: () => Promise.all(Array.from(boards.keys(), (n) => refresh(n, true))),
+    errors: () => Array.from(boards, ([n, { error }]) => error && `board ${n} not read: ${error}`),
+  };
+}
+
+/** The git and board data of `source`. `changed` runs after each read. */
+export function dataCache(source, changed) {
+  let tracker = null;
+  const done = () => tracker.partRead();
+  const trees = worktreeCache(source, changed);
+  const boards = boardCache(source, changed, done);
+  const timed = timedCaches(source, changed, done);
+  const { closed, branches, features } = timed;
+  const origin = originCache(source, timed, changed, done);
+  tracker = readTracker({
+    errors: () => [origin, closed, branches, features].map((c) => c.error()).concat(boards.errors()),
+    all: async () => {
+      await origin.refresh(true);
+      const parts = [closed, branches, features].map((c) => c.refresh(true));
+      await Promise.all([...parts, boards.refreshAll(), trees.reread()]);
+    },
+    changed,
+  });
   return {
     ...timed,
-    origin: originCache(source, timed, changed),
-    refreshWorktrees,
-    refreshBoard,
-    worktrees: () => worktrees,
-    peers: () => peers,
-    board,
+    origin,
+    refreshAll: tracker.refreshAll,
+    readState: tracker.readState,
+    refreshWorktrees: trees.refresh,
+    refreshBoard: boards.refresh,
+    worktrees: trees.worktrees,
+    peers: trees.peers,
+    board: boards.get,
     close: () => source.close?.(),
   };
 }

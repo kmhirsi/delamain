@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
-import { control } from './webui-control.mjs';
+import { control, refreshRoute } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { orchestrators } from './webui-orch.mjs';
@@ -68,7 +68,7 @@ function message({ root, cache, orch }, key) {
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
   const originError = cache.origin.error();
-  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready, originError };
+  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready, originError, read: cache.readState() };
   return { ...model, decisions, webui };
 }
 
@@ -185,8 +185,11 @@ function route({ hub, act, chat }, req, res) {
   if (chat(req, res, url)) {
     return;
   }
+  const origin = `http://${HOST}:${req.socket.localPort}`;
   if (req.method === 'POST' && url.pathname === '/action') {
-    void act(req, res, `http://${HOST}:${req.socket.localPort}`);
+    void act(req, res, origin);
+  } else if (req.method === 'POST' && url.pathname === '/refresh') {
+    void refreshRoute({ req, res, origin }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
   } else if (url.pathname === '/events') {
