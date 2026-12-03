@@ -96,6 +96,8 @@ Per ticket, per round:
 
 **Debug**: `debug <key> <n> --prompt <text>` runs one agent (default role `coder`, at the ticket's ladder step) in that ticket's worktree. It gets the ticket text, your text as "Guidance from the owner", and the permissions of its role. The command logs `#<n> debug <role>: <summary>` and adds the cost to the ticket (a live run takes it at its next scan). It never squashes or closes: a later `retry` takes the work in. It refuses a done or closed ticket and one that a live run works on; no run starts the ticket while the agent works.
 
+**Uncommitted work**: what a coder or tester leaves uncommitted at the end of its run, new files included, the runner commits on its branch (no hooks run), so the round merge, gates and review take it.
+
 **Resume**: after a cut-off run, a role worktree keeps its uncommitted work when the round tip fast-forwards over it, and the agent is told to finish it. The wip ref holds a copy. The runner does not run a ticket whose issue is closed.
 
 State and events live in `.claude/swarm/<key>.{json,log}`. A rerun of the same command resumes from the state file. Each agent run writes its stream to `.claude/swarm/<key>/<n>-<role>.jsonl` as the lines arrive (a split review adds `-<part>`); the next run of that role resets the file. `runner/stream.mjs` reads it.

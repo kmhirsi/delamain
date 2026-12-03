@@ -132,7 +132,7 @@ export class SwarmWorktrees extends SwarmInstall {
     }
   }
 
-  /** Commit the uncommitted work of a timed-out agent on its ticket branch. No hooks run: it can be half done. */
+  /** Commit the uncommitted work an agent left on its ticket branch. No hooks run: it can be half done. */
   commitWip(n, cwd) {
     if (!git(cwd, 'status', '--porcelain')) {
       return;

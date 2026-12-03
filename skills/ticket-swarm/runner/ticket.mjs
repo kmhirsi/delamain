@@ -22,10 +22,8 @@ function workStep(roles, workers) {
 }
 
 function workerLine(p, out) {
-  const dirty = git(p, 'status', '--porcelain', '--untracked-files=no');
   const unmet = out.unmet.length > 0 ? ` | unmet: ${out.unmet.length}` : '';
-  const warning = dirty ? ' | WARNING: uncommitted changes dropped' : '';
-  return `${git(p, 'rev-parse', '--short', 'HEAD')}: ${out.summary.split(/\r?\n/u)[0].slice(0, 160)}${unmet}${warning}`;
+  return `${git(p, 'rev-parse', '--short', 'HEAD')}: ${out.summary.split(/\r?\n/u)[0].slice(0, 160)}${unmet}`;
 }
 
 export class SwarmTicket extends SwarmVerdict {
@@ -240,6 +238,8 @@ export class SwarmTicket extends SwarmVerdict {
     const T = this.t(n);
     T.roundDone = [...(T.roundDone ?? []), role];
     this.save();
+    // The merge takes only commits, and the next round resets the worktree.
+    this.commitWip(n, p);
     this.emit(`#${n} ${role} ${workerLine(p, out)}`);
   }
 
