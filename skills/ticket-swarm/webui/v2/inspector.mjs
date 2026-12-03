@@ -3,6 +3,7 @@
 import { branchBox, branchesOf } from './branches.mjs';
 import { h } from './dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
+import { modelsOf, providerTag } from './provider-mark.mjs';
 import { pips, stateMark } from './marks.mjs';
 import { agentsOf, lookOf } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
@@ -42,10 +43,20 @@ function headOf(ticket, { feature, model, nav }) {
   const top = h('div', { class: 'insp-line' }, state, h('code', {}, `#${n}`), gap, link, close);
   const count = h('span', {}, `Round ${round ?? 0}`);
   const rest = h('span', {}, `· ${numbers.join(' · ')}`);
-  const totals = h('div', { class: 'insp-line insp-numbers' }, count, pips(ticket.history), rest);
+  const run = model.runs?.find((r) => r.key === ticket.run);
+  const tag = providerTag(run?.provider);
+  const totals = h('div', { class: 'insp-line insp-numbers' }, count, pips(ticket.history), rest, tag);
   const actions = ticketActions(ticket, { model, post: nav.post });
   const heading = h('h2', {}, title ?? '');
-  return h('header', { class: 'insp-head' }, top, heading, ladderRail(ticket), totals, actions);
+  return h(
+    'header',
+    { class: 'insp-head' },
+    top,
+    heading,
+    ladderRail(ticket, modelsOf(model, ticket.run ?? `p${feature.n}`)),
+    totals,
+    actions,
+  );
 }
 
 /** The Branches box, with the confirm of a clean up. */
@@ -80,6 +91,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     look,
     live,
     run?.live,
+    run?.provider,
     decisions,
     model.webui?.repo,
     model.provider,
@@ -100,7 +112,15 @@ export function showTicket(ticket, { feature, model, nav }) {
     head.append(box);
   }
   const pipeline = pipelineOf(ticket, model);
-  const at = { key, live, pipeline, root: model.webui?.root ?? '', feature: feature.n, redraw: nav.redraw };
+  const at = {
+    key,
+    live,
+    pipeline,
+    root: model.webui?.root ?? '',
+    feature: feature.n,
+    redraw: nav.redraw,
+    models: modelsOf(model, key),
+  };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
   aside.replaceChildren(el);
   if (focus) {

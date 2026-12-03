@@ -20,8 +20,8 @@ export { requestDrain, requestSlots } from './runner/manual.mjs';
 const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow, automerge: automergeCommand };
 
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
-  run <parent> [--base <branch>] [--from <ref>] [--slots <k>]   swarm every ready child until none is left
-  ticket <n>[,<n>...] [--base <branch>]          swarm the named tickets only
+  run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>]   swarm every ready child until none is left
+  ticket <n>[,<n>...] [--base <branch>] [--provider <id>]   swarm the named tickets only
   catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates
   automerge <parent> [--ci-timeout <min>]        with swarm.autoMerge on: merge the parent's PR into the default branch once
                                                  every child is closed, blocking parents landed, CI green, no conflicts;
@@ -52,6 +52,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
 run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
      one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
+--provider (claude, gemini): the agent CLI of every agent of the run; default: the saved one, else swarm.provider. The run
+     keeps it; another one is refused until every ticket is done or closed. catchup and automerge use that of run p<parent>.
 --no-install skips the install command in new worktrees. State and event log: .claude/swarm/<key>.{json,log}.`;
 
 async function lockCommand(a) {

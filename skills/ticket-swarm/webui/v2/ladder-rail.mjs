@@ -2,6 +2,7 @@
 // them. SPEC section 4.2. The import has no DOM access, so Node can test it.
 import { EFFORTS, MODELS, tierAt } from '../../runner/ladder.mjs';
 import { h } from './dom.mjs';
+import { modelName } from './marks.mjs';
 
 const LADDER = Array.from({ length: MODELS.length * EFFORTS.length }, (_, i) => tierAt(MODELS[0], i));
 
@@ -60,17 +61,15 @@ export function rungs(ticket) {
   return { rungs: LADDER.map(({ model, effort }, i) => ({ model, effort, state: stateOf(i) })), left };
 }
 
-const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-
 const MARKS = { failed: '✕', current: '●' };
 
-function bar({ model, effort, state }, i) {
-  const title = `${capital(model)} ${effort}: ${state}`;
+function bar({ model, effort, state }, i, models) {
+  const title = `${modelName(model, models)} ${effort}: ${state}`;
   return h('i', { class: state, 'data-m': MARKS[state] ?? '', 'data-i': i, title });
 }
 
 /** What the rail says beside its bars: the tier, the rung and the rungs left. */
-function words(list, left) {
+function words(list, left, models) {
   const current = list.findIndex((r) => r.state === 'current');
   const at = current === -1 ? list.findLastIndex((r) => r.state === 'failed') : current;
   if (at === -1) {
@@ -78,24 +77,24 @@ function words(list, left) {
   }
   const { model, effort } = list[at];
   return [
-    h('b', {}, `${capital(model)} · ${effort}`),
+    h('b', {}, `${modelName(model, models)} · ${effort}`),
     h('span', {}, `rung ${at + 1} of ${list.length}`),
     h('span', {}, `${left} left before a stop`),
   ];
 }
 
 /** The ladder rail of `ticket`. */
-export function ladderRail(ticket) {
+export function ladderRail(ticket, models) {
   const { rungs: list, left } = rungs(ticket);
   const groups = MODELS.map((model, m) => {
     const own = list.slice(m * EFFORTS.length, (m + 1) * EFFORTS.length);
-    const bars = own.map((r, i) => bar(r, m * EFFORTS.length + i));
+    const bars = own.map((r, i) => bar(r, m * EFFORTS.length + i, models));
     return h(
       'div',
       { class: `grp c-${model}` },
       h('div', { class: 'rungs' }, ...bars),
-      h('span', { class: `mp ${model}` }, capital(model)),
+      h('span', { class: `mp ${model}` }, modelName(model, models)),
     );
   });
-  return h('div', { class: 'ladder' }, ...groups, h('div', { class: 'say' }, ...words(list, left)));
+  return h('div', { class: 'ladder' }, ...groups, h('div', { class: 'say' }, ...words(list, left, models)));
 }

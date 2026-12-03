@@ -4,12 +4,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import * as history from './history.mjs';
-import { changedMs, processAlive, readJson, runnerLive } from './files.mjs';
+import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
 import { getProvider } from '../providers/index.mjs';
+import { providerOverride } from '../providers/overrides.mjs';
 import { heartbeat } from './stream.mjs';
 
 /**
@@ -48,7 +49,7 @@ export class SwarmBase {
   /** The round recorder: here, so the runner layers above need no import of their own. */
   history = history;
 
-  constructor(cfg, key, base) {
+  constructor(cfg, key, base, { provider } = {}) {
     this.cfg = cfg;
     /** @type {string} */
     this.root = cfg.root;
@@ -71,11 +72,29 @@ export class SwarmBase {
     }
     this.state.base ||= base;
     this.base = this.state.base;
-    this.provider = getProvider(cfg);
+    this.provider = this.runProvider(provider);
+    this.state.provider = this.provider.id;
     this.bin = this.provider.findBin(cfg);
     this.claude = this.bin;
     this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
     this.testRe = new RegExp(this.sw.testFile, 'u');
+  }
+  /**
+   * The Provider of this run: the saved one (of a catch-up: that of the parent's run), else the repo default.
+   * `asked` replaces the saved one only when every ticket is done or closed.
+   */
+  runProvider(asked) {
+    if (asked !== undefined) {
+      getProvider(this.cfg, asked); // an unknown name is refused as such, not as a conflict
+    }
+    const parent = /^(?<run>p\d+)-catchup$/u.exec(this.key)?.groups.run;
+    const saved = parent ? readJson(path.join(this.dir, `${parent}.json`))?.provider : this.state.provider;
+    if (asked && saved && asked !== saved && unfinished(this.state)) {
+      throw new Error(
+        `Run ${this.key} uses provider "${saved}", not "${asked}". It can change when every ticket is done or closed.`,
+      );
+    }
+    return getProvider(this.cfg, asked || saved);
   }
   save() {
     if (!this.readOnly) {
@@ -328,7 +347,8 @@ export class SwarmBase {
     if (this.provider.coAuthor) {
       return this.provider.coAuthor(model, this.cfg);
     }
-    const name = this.sw.coAuthor[model] ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
+    const override = providerOverride(this.cfg, this.provider.id, 'coAuthor', model);
+    const name = override ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }
   /** Repo gates as a quoted list, or '' when `swarm.checks` is empty. */

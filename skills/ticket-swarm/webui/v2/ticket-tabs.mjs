@@ -131,7 +131,7 @@ function content(data, at) {
 export function ticketTabs(ticket, at) {
   const bar = tabBar(at.redraw);
   if (chosen === 'Timeline') {
-    return [bar, timeline(ticket, at.live, at.pipeline)];
+    return [bar, timeline(ticket, at.live, at.pipeline, at.models)];
   }
   const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
   const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);

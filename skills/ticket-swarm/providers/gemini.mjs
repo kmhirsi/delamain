@@ -6,6 +6,7 @@ import { run } from '../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../mcp/report-result-mcp.mjs';
 import { AGENT_ALLOW, AGENT_DENY } from './claude.mjs';
 import { geminiCostOf, readGeminiStream, readGeminiTranscript } from './gemini-stream.mjs';
+import { providerOverride } from './overrides.mjs';
 
 const REPORT_RESULT_MCP = path.resolve(import.meta.dirname, '..', 'mcp', 'report-result-mcp.mjs');
 
@@ -59,7 +60,8 @@ function mapModel(tierModel, cfg) {
   if (!tierModel) {
     return tierModel;
   }
-  return cfg?.swarm?.modelMap?.[tierModel] ?? DEFAULT_GEMINI_MODELS[tierModel] ?? tierModel;
+  const override = providerOverride(cfg, geminiProvider.id, 'modelMap', tierModel);
+  return override ?? DEFAULT_GEMINI_MODELS[tierModel] ?? tierModel;
 }
 
 /** True when `text` reports a Gemini HTTP 429 / RESOURCE_EXHAUSTED / quota / rate-limit error. */
@@ -69,7 +71,7 @@ function isRateLimited(text) {
 
 /** Commit Co-Authored-By trailer for Gemini CLI runs. */
 function coAuthor(tierModel, cfg) {
-  const custom = cfg?.swarm?.coAuthor?.[tierModel];
+  const custom = providerOverride(cfg, geminiProvider.id, 'coAuthor', tierModel);
   if (custom) {
     return custom.includes('<') ? `Co-Authored-By: ${custom}` : `Co-Authored-By: ${custom} <noreply@google.com>`;
   }

@@ -134,7 +134,7 @@ function startsRunner(argv, key) {
   if (catchup) {
     return name === 'catchup' && target === n;
   }
-  return (name === 'run' && target === n) || words.includes(`/orchestrate-parent ${n}`);
+  return (name === 'run' && target === n) || words.some((w) => w.startsWith(`/orchestrate-parent ${n} --provider `));
 }
 
 /** A root whose one run `key` has a log that started and did not finish. */

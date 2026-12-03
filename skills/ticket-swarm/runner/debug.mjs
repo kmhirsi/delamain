@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../update-gh-board/board.mjs';
 import { SwarmBase } from './base.mjs';
-import { MODELS, ladderTier } from './ladder.mjs';
+import { EFFORTS, MODELS, ladderTier } from './ladder.mjs';
 import { opt } from './options.mjs';
 import { MERGE_SCHEMA, WORK_SCHEMA } from './schemas.mjs';
 import { SwarmTicket } from './ticket.mjs';

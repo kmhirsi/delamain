@@ -5,6 +5,7 @@ import { Swarm } from './loop.mjs';
 import { opt } from './options.mjs';
 import { checkPipelineFile } from './pipeline.mjs';
 import { git, gitOk, refuseDefaultBranch } from './proc.mjs';
+import { listProviders } from '../providers/index.mjs';
 
 /**
  * The ref a new parent branch is cut from: `from` when given, else the default branch fetched from origin.
@@ -55,13 +56,25 @@ function parentNumber(cmd, a) {
   return parent;
 }
 
+/** The `--provider` of a start command; undefined without the flag. */
+function providerFlag(a) {
+  if (!a.includes('--provider')) {
+    return undefined;
+  }
+  const id = opt(a, '--provider');
+  if (!id || id.startsWith('--')) {
+    throw new Error(`--provider needs a name: ${listProviders().join(', ')}`);
+  }
+  return id;
+}
+
 async function run({ cfg }, a) {
   const parent = parentNumber('run', a);
   const key = `p${parent}`;
   checkNewRun(cfg.root, key);
   const base = opt(a, '--base');
   // The parent branch is fetched and cut only once this runner holds the run: a second runner refuses first.
-  const s = new Swarm(cfg, key, base ?? `parent/${parent}`);
+  const s = new Swarm(cfg, key, base ?? `parent/${parent}`, { provider: providerFlag(a) });
   if (a.includes('--slots')) {
     s.sw.slots = Number(opt(a, '--slots'));
   }
@@ -94,7 +107,7 @@ async function ticket({ cfg, current }, a) {
   refuseDefaultBranch(cfg.root, base);
   const key = `t${only.join('-')}`;
   checkNewRun(cfg.root, key);
-  const s = new Swarm(cfg, key, base);
+  const s = new Swarm(cfg, key, base, { provider: providerFlag(a) });
   s.sw.slots = Math.max(s.sw.slots, only.length);
   await s.holdRun(async () => {
     s.emit(`START tickets ${only.map((n) => `#${n}`).join(' ')} base ${s.base}`);

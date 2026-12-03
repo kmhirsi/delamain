@@ -1,17 +1,28 @@
 // The health result of the Web UI, from a child process that runs while the server does: the checks wait for their
 // programs.
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { promisify } from 'node:util';
+import { PROVIDER_CHECKS } from '../health/index.mjs';
 
 const HEALTH = path.join(import.meta.dirname, '..', 'health', 'schedule.mjs');
+const INDEX = path.join(import.meta.dirname, '..', 'health', 'index.mjs');
+const CHECK_MS = 3 * 60e3;
+
+/** The CLI and skill checks of Provider `id`, run now in a child process. */
+export async function providerChecks(root, id) {
+  const args = [INDEX, root, '--provider', id, '--only', PROVIDER_CHECKS.join(',')];
+  const { stdout } = await promisify(execFile)(process.execPath, args, { windowsHide: true, timeout: CHECK_MS });
+  return JSON.parse(stdout).checks;
+}
 
 /**
  * `health` gives the last result the child printed, and waits for the first one. A child that ended starts
  * again. `recheck` runs the fast checks now and waits for their result. `close` ends the child.
  * @returns {{ health: () => Promise<import('../health/index.mjs').Health | null>,
- *   recheck: () => Promise<void>, close: () => void }}
+ *   recheck: () => Promise<void>, providerChecks: (id: string) => Promise<object[]>, close: () => void }}
  */
 export function healthSource(root) {
   let child = null;
@@ -41,6 +52,7 @@ export function healthSource(root) {
     });
   };
   return {
+    providerChecks: async (id) => providerChecks(root, id),
     health: async () => {
       if (!child && !closed) {
         start();

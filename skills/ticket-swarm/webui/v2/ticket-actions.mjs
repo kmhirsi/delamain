@@ -9,9 +9,13 @@ const DEFAULT_MODELS = MODELS.map((tier) => ({
   label: tier.charAt(0).toUpperCase() + tier.slice(1),
 }));
 
-/** Model choices `{ tier, model, label }` from `model.provider.models`, defaulting to Claude tiers. */
+/**
+ * Model choices `{ tier, model, label }` of the selected run (`model.run.provider`), else of `model.provider`,
+ * defaulting to Claude tiers.
+ */
 export const providerModels = (model) =>
-  Array.isArray(model?.provider?.models) && model.provider.models.length > 0 ? model.provider.models : DEFAULT_MODELS;
+  [model?.run?.provider?.models, model?.provider?.models].find((m) => Array.isArray(m) && m.length > 0) ??
+  DEFAULT_MODELS;
 
 function button(text, { disabled = false, title = null, click } = {}) {
   const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);
@@ -115,7 +119,8 @@ function holdControl(ticket, decisions, act) {
 /** The action buttons of `ticket`; `post` sends a request of the shell. */
 export function ticketActions(ticket, { model, post }) {
   const run = model.runs?.find((r) => r.key === ticket.run);
-  const models = providerModels(model);
+  // The ticket's run need not be the selected one.
+  const models = providerModels(run?.provider ? { provider: run.provider } : model);
   const act = (action, args) => post('/action', { key: ticket.run, action, args });
   return h(
     'div',
