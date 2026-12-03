@@ -24,7 +24,7 @@ function fitZoom({ el, feature }) {
 
 /** Draws the graph when its content or its kind of node changed, and puts it at its zoom and place. */
 function apply(canvas) {
-  const { el, stage, feature, node, seen } = canvas;
+  const { el, stage, feature, node, seen, modelsFor } = canvas;
   const place = kept.get(feature.n);
   const zoom = place.zoom ?? fitZoom(canvas);
   const mini = zoom < MINI_BELOW;
@@ -32,7 +32,7 @@ function apply(canvas) {
   if (stage.dataset.seen !== mark) {
     stage.dataset.seen = mark;
     const held = stage.contains(document.activeElement) ? document.activeElement.dataset.n : null;
-    stage.replaceChildren(wholeGraph(feature, mini ? null : node));
+    stage.replaceChildren(wholeGraph(feature, mini ? null : node, modelsFor));
     if (held) {
       stage.querySelector(`:is(.mini, .node)[data-n="${held}"]`)?.focus({ preventScroll: true });
     }
@@ -80,11 +80,11 @@ function drag(canvas, down) {
   el.addEventListener('lostpointercapture', end, { once: true });
 }
 
-/** A new canvas. `update(feature, node, seen)` draws its graph; `seen` changes when the graph does. */
+/** A new canvas. `update(feature, node, seen, modelsFor)` draws its graph; `seen` changes when the graph does. */
 export function graphCanvas() {
   const stage = h('div', { class: 'stage' });
   const el = h('div', { class: 'canvas' }, stage);
-  const canvas = { el, stage, feature: null, node: null, seen: '', now: null };
+  const canvas = { el, stage, feature: null, node: null, seen: '', now: null, modelsFor: null };
   el.addEventListener(
     'wheel',
     (event) => {
@@ -108,11 +108,11 @@ export function graphCanvas() {
   resized.observe(el);
   return {
     el,
-    update(feature, node, seen) {
+    update(feature, node, seen, modelsFor) {
       if (!kept.has(feature.n)) {
         kept.set(feature.n, { zoom: null, at: null });
       }
-      Object.assign(canvas, { feature, node, seen });
+      Object.assign(canvas, { feature, node, seen, modelsFor });
       apply(canvas);
     },
   };

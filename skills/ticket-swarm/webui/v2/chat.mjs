@@ -1,6 +1,6 @@
 // The orchestrator chat of a feature in the inspector: start, stop, send, attach and the stream of messages.
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
-import { draw } from './chat-draw.mjs';
+import { draw, parentProvider } from './chat-draw.mjs';
 import { h } from './dom.mjs';
 import { providerModels } from './ticket-actions.mjs';
 
@@ -41,10 +41,12 @@ async function readSessions(chat) {
   }
 }
 
-function takeModel(chat, { webui, provider }) {
+function takeModel(chat, { webui, provider, providers, runs }) {
   const turned = Boolean(webui.chats) !== Boolean(chat.webui?.chats);
   chat.webui = webui;
-  chat.provider = provider ?? null;
+  Object.assign(chat, { providers, runs, defaultProvider: provider });
+  // The model list of the Start row is that of the Provider a start uses.
+  chat.provider = parentProvider(chat, chat.parent);
   if (!webui.chats) {
     // Keep no transcript text in the page while the setting is off.
     chat.data = null;
@@ -197,6 +199,7 @@ function elements(chat, post) {
   pick.addEventListener('focus', () => void readSessions(chat));
   return {
     pick,
+    tag: h('span', {}),
     state: h('span', { class: 'chip', hidden: true }),
     stop: button('Stop', () => confirmStop(chat, post), {
       title: 'End the orchestrator process; its runner keeps running',
@@ -218,6 +221,9 @@ function build({ inspector, post, redraw: redrawView }, parent) {
     parent,
     webui: null,
     provider: null,
+    providers: [],
+    runs: [],
+    defaultProvider: null,
     data: null,
     sessions: [],
     opened: new Set(),
@@ -240,6 +246,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
       'header',
       {},
       h('h2', {}, `Orchestrator of #${parent}`),
+      parts.tag,
       parts.state,
       parts.stop,
       button('Close', close, { class: 'ghost' }),

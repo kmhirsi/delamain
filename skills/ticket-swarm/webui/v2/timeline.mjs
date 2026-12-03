@@ -95,12 +95,12 @@ function rowsOf(round) {
 }
 
 /** The agents that work now, each with its orb and its last tool. */
-function liveRows(agents, stepAt) {
+function liveRows(agents, stepAt, models) {
   return agents.map(({ role, model, tool }) =>
     h(
       'li',
       { class: 'live' },
-      orb({ model, role, size: 32 }),
+      orb({ model, models, role, size: 32 }),
       h(
         'span',
         { class: 'ev-text' },
@@ -151,7 +151,7 @@ function verdictChip({ verdict, stage }) {
   return h('span', { class: 'verdict', 'data-tone': own.tone }, own.text);
 }
 
-function card(round, { ticket, next, live, pipeline }) {
+function card(round, { ticket, next, live, pipeline, models }) {
   const { planned, stepAt } = ticket;
   const running = round.verdict === 'running';
   return h(
@@ -161,13 +161,13 @@ function card(round, { ticket, next, live, pipeline }) {
       'header',
       {},
       h('h3', {}, `Round ${round.round}`),
-      tierBadge(round.tier, planned),
+      tierBadge(round.tier, planned, { models }),
       h('span', { class: 'grow' }),
       verdictChip(round),
     ),
     softNote(round, next),
-    running ? roundFlow(ticket, { agents: live, pipeline }) : null,
-    h('ul', { class: 'events' }, ...rowsOf(round), ...(running ? liveRows(live, stepAt) : [])),
+    running ? roundFlow(ticket, { agents: live, pipeline, models }) : null,
+    h('ul', { class: 'events' }, ...rowsOf(round), ...(running ? liveRows(live, stepAt, models) : [])),
     findingList(round.findings),
   );
 }
@@ -178,10 +178,11 @@ function card(round, { ticket, next, live, pipeline }) {
  * @param {{ role: string, model: string | null, tool: { name: string, target: string } | null }[]} live the
  * agents that work on the ticket now
  * @param {import('./stages.mjs').WebuiPipeline | null} [pipeline] that of the ticket
+ * @param {{ tier: string, label: string }[]} [models] those of the Provider of its run
  */
-export function timeline(ticket, live, pipeline) {
+export function timeline(ticket, live, pipeline, models) {
   const history = ticket.history ?? [];
-  const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline }));
+  const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline, models }));
   const none = h('p', { class: 'muted' }, 'No round is recorded.');
   return h('div', { class: 'timeline' }, ...(cards.length > 0 ? cards.toReversed() : [none]));
 }

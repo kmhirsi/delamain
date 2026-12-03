@@ -1,5 +1,6 @@
 // What the orchestrator chat shows: the picker, the state, the notes and the messages.
-import { h } from './dom.mjs';
+import { h, icon } from './dom.mjs';
+import { providerTag } from './provider-mark.mjs';
 import { providerModels } from './ticket-actions.mjs';
 
 function message(chat, { t, kind, text, tool }) {
@@ -47,17 +48,46 @@ function runState(live) {
   return live ? 'live' : 'ended';
 }
 
-const group = (label, list) => h('optgroup', { label }, ...list.map(([value, text]) => h('option', { value }, text)));
+/** An entry of the picker; a browser with no styled select shows its text only. */
+const entry = ([value, text, provider]) =>
+  h(
+    'option',
+    { value },
+    provider ? icon(`provider-${provider.id}`) : null,
+    provider ? `${text} · ${provider.displayName}` : text,
+  );
+
+const group = (label, list) => h('optgroup', { label }, ...list.map((item) => entry(item)));
+
+const known = (chat, id) => chat.providers?.find((p) => p.id === id) ?? null;
+
+/** The Provider of run `p<parent>`, else the default one: that of an orchestrator which has not started. */
+export const parentProvider = (chat, parent) =>
+  chat.runs?.find((r) => r.key === `p${parent}`)?.provider ?? chat.defaultProvider ?? null;
+
+/** The Provider of the chat id `picked`: that of its session or orchestrator. */
+export function chatProvider(chat, picked) {
+  if (picked.startsWith('s:')) {
+    return known(chat, chat.sessions.find((s) => `s:${s.id}` === picked)?.provider);
+  }
+  const parent = Number(picked.slice(1));
+  const own = chat.webui?.orchestrators?.find((o) => o.parent === parent);
+  return known(chat, own?.provider) ?? parentProvider(chat, parent);
+}
 
 /** The chats to follow: the orchestrator of the feature, the other ones, and the sessions to attach to. */
 function drawPick(chat, picked) {
   const { pick } = chat.parts;
   const orchestrators = chat.webui?.orchestrators ?? [];
   const own = orchestrators.some((o) => o.parent === chat.parent) ? [] : [{ parent: chat.parent }];
-  const mine = [...own, ...orchestrators].map(({ parent, live }) => [`p${parent}`, `#${parent} · ${runState(live)}`]);
+  const mine = [...own, ...orchestrators].map(({ parent, live }) => [
+    `p${parent}`,
+    `#${parent} · ${runState(live)}`,
+    chatProvider(chat, `p${parent}`),
+  ]);
   const attach = chat.sessions.map(({ id, t, title }) => {
     const time = new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return [`s:${id}`, `${time} · ${title || id}`];
+    return [`s:${id}`, `${time} · ${title || id}`, chatProvider(chat, `s:${id}`)];
   });
   const seen = JSON.stringify([mine, attach]);
   if (pick.dataset.seen !== seen) {
@@ -110,7 +140,14 @@ function drawModels(chat) {
   model.value = list.some((m) => m.tier === prev) ? prev : 'opus';
 }
 
-function drawState({ parts, provider }, data) {
+function drawProvider({ parts: { tag } }, provider) {
+  if (tag && tag.dataset.seen !== (provider?.id ?? '')) {
+    tag.dataset.seen = provider?.id ?? '';
+    tag.replaceChildren(...[providerTag(provider)].filter(Boolean));
+  }
+}
+
+function drawState({ parts }, data, provider) {
   parts.state.hidden = !data;
   if (data) {
     parts.state.textContent = stateLabel(data);
@@ -150,6 +187,8 @@ export function draw(chat, picked) {
   drawMode(chat);
   drawAutoMerge(chat);
   drawPick(chat, picked);
-  drawState(chat, off ? null : chat.data);
+  const provider = chatProvider(chat, picked);
+  drawProvider(chat, provider);
+  drawState(chat, off ? null : chat.data, provider);
   drawLog(chat, off);
 }

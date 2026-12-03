@@ -1,26 +1,25 @@
 // The places of the tickets of a graph: columns by dependency depth, and the label of a node. No DOM.
 import { EFFORTS } from '../../runner/ladder.mjs';
 import { STATES, ticketState } from './lanes.mjs';
-import { tierLabel } from './marks.mjs';
-
-const capital = (word) => `${word[0].toUpperCase()}${word.slice(1)}`;
+import { modelName, tierLabel } from './marks.mjs';
 
 /** The tier in words: `Haiku high`, `Human`, or empty. */
-function tierWords({ tier, planned }) {
+function tierWords({ tier, planned }, models) {
   const { model, bars } = tierLabel(tier, planned);
-  return model ? [capital(model), EFFORTS[bars - 1]].filter(Boolean).join(' ') : '';
+  return model ? [modelName(model, models), EFFORTS[bars - 1]].filter(Boolean).join(' ') : '';
 }
 
 /**
  * The full label of a node: `#316, Feature graph, in review, round 3, Haiku high`.
  * @param {object} ticket a ticket of the view model
  * @param {object[]} [siblings] the tickets of its graph: an open one among its blockers makes it blocked
+ * @param {{ tier: string, label: string }[]} [models] those of the Provider of its run
  * @returns {string}
  */
-export function nodeLabel(ticket, siblings = []) {
+export function nodeLabel(ticket, siblings = [], models = undefined) {
   const { n, title, round } = ticket;
   const { word } = STATES[ticketState(ticket, siblings)];
-  const parts = [`#${n}`, title, word, round ? `round ${round}` : '', tierWords(ticket)];
+  const parts = [`#${n}`, title, word, round ? `round ${round}` : '', tierWords(ticket, models)];
   return parts.filter(Boolean).join(', ');
 }
 

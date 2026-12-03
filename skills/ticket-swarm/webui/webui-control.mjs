@@ -179,6 +179,7 @@ async function parse(root, req, tools) {
   const run = {
     tickets: Object.keys(state?.tickets ?? {}).map(Number),
     live: runnerLive(readJson(path.join(dir, `${key}.alive`))),
+    provider: state?.provider,
   };
   const argv = toArgv(body, run, boardConfig(root));
   const { action } = body;

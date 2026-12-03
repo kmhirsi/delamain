@@ -220,6 +220,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     live: procs.live(r),
     queued: procs.queued(r.parent),
     startedAt: r.startedAt,
+    provider: r.provider ?? providerId(),
   });
   return {
     act: actions(root, procs, readCfg),
