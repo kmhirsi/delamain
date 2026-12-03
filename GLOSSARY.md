@@ -16,6 +16,10 @@ _Avoid_: Epic, milestone
 A child GitHub issue belonging to a feature, tracked on the project board with a `Status` and `Planned model`.
 _Avoid_: Task, card, story
 
+**Provider**:
+The agent CLI that runs a swarm's agents (Claude Code or Gemini CLI).
+_Avoid_: Backend, engine, model
+
 **Stage**:
 A single step in a ticket's pipeline (such as `code`, `test`, `review`, or `merge`).
 _Avoid_: Phase, step
