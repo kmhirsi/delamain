@@ -359,6 +359,8 @@ The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `
 
 The server runs `git fetch --prune origin` at its start and then about every 60 s, and reads the merged branches and the features again after each fetch, so "N behind main" and merged branches follow a merge on GitHub. It is on by default. The fetch changes only the remote-tracking refs, never the working tree or a local branch. It never asks for a credential, stops after 60 s and never overlaps another fetch. A failed fetch keeps the last data and shows a warning in the status bar (`webui.originError`). A repo with no `origin` remote and recorded (fixture) data get no fetch.
 
+The **Refresh** button of the title bar (`POST /refresh`) fetches from origin, then reads closed issues, merged branches, features (with their PRs), every board read so far and the worktrees again, so a PR merged on GitHub shows as merged when it ends. The button is off while a refresh runs, and requests made meanwhile share that run. The status bar says when GitHub was last read without error, and says if a read failed (`webui.read`: `at`, `error`, `refreshing`). Only the page of the Web UI's own address may trigger it, by the rule of `POST /action`; the answer is `webui.read` after the refresh.
+
 On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
 
 ## 10. Data the server must add

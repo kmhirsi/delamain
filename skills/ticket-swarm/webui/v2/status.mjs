@@ -86,6 +86,14 @@ export function eventTime(t) {
   return Number.isNaN(date.getTime()) ? String(t ?? '') : date.toTimeString().slice(0, 5);
 }
 
+/** The Refresh button: off while a refresh runs, and when GitHub was last read. */
+export function refreshState(webui) {
+  const { at = null, error = null, refreshing = false } = webui?.read ?? {};
+  const last = at ? `GitHub read ${eventTime(at)}` : 'GitHub not read yet';
+  const settled = error ? `GitHub read failed · ${at ? `last read ${eventTime(at)}` : 'never read'}` : last;
+  return { disabled: refreshing, text: refreshing ? 'Reading GitHub…' : settled, failed: Boolean(error) };
+}
+
 /** The active provider badge text (e.g. "Claude Code" or "Gemini CLI"). */
 export const providerBadge = (model) => model?.provider?.displayName ?? 'Claude Code';
 

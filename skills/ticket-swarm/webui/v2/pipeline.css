@@ -5,7 +5,8 @@
 }
 
 .statusbar > #status-pipeline,
-.statusbar > #status-origin {
+.statusbar > #status-origin,
+.statusbar > #status-read[data-failed='true'] {
   color: var(--amber);
 }
 
