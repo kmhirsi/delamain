@@ -120,7 +120,25 @@ export async function probeUsage(bin, args = PROBE_ARGS) {
   return parseUsageText(usageText(r.out));
 }
 
-export const git = (cwd, ...args) => run('git', args, { cwd });
+/** A ticket worktree: a folder right under `.claude/worktrees`. */
+const WORKTREE_RE = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+[\\/]?$/u;
+
+/**
+ * Refuse a git call meant for a ticket worktree that is missing or has no `.git`: git would walk up and
+ * act on the main checkout (on #33 a merge meant for a ticket worktree moved the local default branch).
+ * Returns the options for `run`: git may not look above the worktree for a repository.
+ */
+export function gitOptions(cwd) {
+  if (!cwd || !WORKTREE_RE.test(cwd)) {
+    return { cwd };
+  }
+  if (!existsSync(path.join(cwd, '.git'))) {
+    throw new StopError(`${cwd} is not a git worktree (missing or broken): git refused there`, 'critical');
+  }
+  return { cwd, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(path.resolve(cwd)) } };
+}
+
+export const git = (cwd, ...args) => run('git', args, gitOptions(cwd));
 export const gitOk = (cwd, ...args) => {
   try {
     git(cwd, ...args);
@@ -130,9 +148,25 @@ export const gitOk = (cwd, ...args) => {
   }
 };
 
-/** Abort a merge in progress and drop every uncommitted change of worktree `p`. */
+/** The default branch of the repo at `cwd`: what origin/HEAD names, else a local `main` or `master`; '' when none. */
+export function defaultBranch(cwd) {
+  try {
+    return git(cwd, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//u, '');
+  } catch {
+    return ['main', 'master'].find((b) => gitOk(cwd, 'rev-parse', '-q', '--verify', `refs/heads/${b}`)) ?? '';
+  }
+}
+
+/** Refuse a step that would move the local default branch: a swarm lands only on its own branches. */
+export function refuseDefaultBranch(cwd, branch) {
+  if (branch && branch === defaultBranch(cwd)) {
+    throw new StopError(`${branch} is the default branch: a swarm never moves it`, 'critical');
+  }
+}
+
+/** Abort a merge in progress and drop every uncommitted change of worktree `p`. A missing worktree throws. */
 export function cleanWorktree(p) {
-  if (existsSync(path.join(p, '.git')) && gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
+  if (gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
     gitOk(p, 'merge', '--abort');
   }
   git(p, 'reset', '--hard', 'HEAD');

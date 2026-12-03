@@ -190,6 +190,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
 - Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
 - Lane action, only when one is due: **Start swarm**, **Restart runner**, **Review PR**.
+- One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age).
 - Filters: All, Live, Needs you, Planned, Shipped.
 - A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
