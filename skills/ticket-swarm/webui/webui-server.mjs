@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
-import { control } from './webui-control.mjs';
+import { control, refreshRoute } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { orchestrators } from './webui-orch.mjs';
@@ -67,7 +67,8 @@ function message({ root, cache, orch }, key) {
   };
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
-  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready };
+  const originError = cache.origin.error();
+  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready, originError, read: cache.readState() };
   return { ...model, decisions, webui };
 }
 
@@ -184,8 +185,11 @@ function route({ hub, act, chat }, req, res) {
   if (chat(req, res, url)) {
     return;
   }
+  const origin = `http://${HOST}:${req.socket.localPort}`;
   if (req.method === 'POST' && url.pathname === '/action') {
-    void act(req, res, `http://${HOST}:${req.socket.localPort}`);
+    void act(req, res, origin);
+  } else if (req.method === 'POST' && url.pathname === '/refresh') {
+    void refreshRoute({ req, res, origin }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
   } else if (url.pathname === '/events') {
@@ -251,10 +255,12 @@ export async function startServer({ root, port, ...options }) {
   const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
   // The health checks are slow: `loaded` does not wait for them.
   void cache.health.refresh(true);
+  // Nor for the first fetch: the network may be slow.
+  void cache.origin.refresh(true);
   // The tick also shows a runner whose heartbeat grew stale: no file changes then.
   const timer = setInterval(() => {
     void cache.refreshWorktrees();
-    for (const c of [...timed, cache.health]) {
+    for (const c of [...timed, cache.health, cache.origin]) {
       void c.refresh(false);
     }
     hub.schedule();

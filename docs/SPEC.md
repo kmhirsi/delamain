@@ -193,6 +193,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age).
 - Filters: All, Live, Needs you, Planned, Shipped.
+- Wrong target: when the newest PR from `parent/<n>` does not target the default branch, the lane head, the Feature head and the shipped line show `PR #<pr> targets <target>, not <expected>`. It shows while the PR is open, and after a merge while the default branch (as last fetched) does not hold the head commit of the PR; a commit that is not present locally counts as missing. It clears once those commits reach the default branch (a squash of them does not count). A PR that targets the default branch never warns.
 - A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
 - A lane with more than 4 columns or 4 rows folds its done tickets into one `+5 done` node.
 - Empty: "No feature yet" and the **New feature** button.
@@ -355,6 +356,10 @@ The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `
 - Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone.
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
+
+The server runs `git fetch --prune origin` at its start and then about every 60 s, and reads the merged branches and the features again after each fetch, so "N behind main" and merged branches follow a merge on GitHub. It is on by default. The fetch changes only the remote-tracking refs, never the working tree or a local branch. It never asks for a credential, stops after 60 s and never overlaps another fetch. A failed fetch keeps the last data and shows a warning in the status bar (`webui.originError`). A repo with no `origin` remote and recorded (fixture) data get no fetch.
+
+The **Refresh** button of the title bar (`POST /refresh`) fetches from origin, then reads closed issues, merged branches, features (with their PRs), every board read so far and the worktrees again, so a PR merged on GitHub shows as merged when it ends. The button is off while a refresh runs, and requests made meanwhile share that run. The status bar says when GitHub was last read without error, and says if a read failed (`webui.read`: `at`, `error`, `refreshing`). Only the page of the Web UI's own address may trigger it, by the rule of `POST /action`; the answer is `webui.read` after the refresh.
 
 On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
 

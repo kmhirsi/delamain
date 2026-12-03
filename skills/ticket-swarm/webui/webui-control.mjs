@@ -182,6 +182,20 @@ export function reply(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
+/**
+ * `POST /refresh`: `refresh` reads GitHub and git again; the answer is `state()` when it ended. The rule of
+ * `POST /action` says who may ask.
+ */
+export async function refreshRoute({ req, res, origin }, { refreshAll, readState }) {
+  try {
+    guard(req, origin);
+    await refreshAll();
+    reply(res, 200, readState());
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 /** Append one action to `.claude/swarm/<key>.actions.jsonl`; one with no run goes to `actions.jsonl`. */
 function logAction(root, key, line) {
   const dir = path.join(root, '.claude', 'swarm');
