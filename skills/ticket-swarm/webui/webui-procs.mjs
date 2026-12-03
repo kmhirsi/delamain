@@ -8,7 +8,11 @@ import { getProvider } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart, readProviderTranscript } from './webui-transcripts.mjs';
 
-/** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string }} Orch */
+/** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string,
+ *   provider?: string }} Orch */
+
+/** The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`. */
+export const orchPrompt = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
 
 /** A request that the orchestrators refuse, with its HTTP status. */
 export class OrchError extends Error {
@@ -27,8 +31,9 @@ function safeConfig(root) {
   }
 }
 
-function providerOf(root) {
-  return getProvider(safeConfig(root));
+/** The Provider `id` of the repo `root`; its default for a record that has none. */
+function providerOf(root, id) {
+  return getProvider(safeConfig(root), id);
 }
 
 /** The line that keeps the owner's message in the stream: headless print turns do not write it. */
@@ -51,10 +56,10 @@ export function claudeBin(root) {
   }
 }
 
-/** The active provider CLI binary for the repo `root`. */
-export function agentBin(root) {
+/** The CLI binary of Provider `id` (else the repo default) for the repo `root`. */
+export function agentBin(root, id) {
   const cfg = safeConfig(root);
-  const provider = getProvider(cfg);
+  const provider = getProvider(cfg, id);
   try {
     return provider.findBin(cfg);
   } catch {
@@ -83,7 +88,7 @@ function withSession({ root, store }, record) {
     return record;
   }
   const head = readPart(path.resolve(root, record.stream), 64 * 1024, true);
-  const { sessionId } = readProviderTranscript(head, providerOf(root).id);
+  const { sessionId } = readProviderTranscript(head, providerOf(root, record.provider).id);
   if (!sessionId) {
     return record;
   }
@@ -99,17 +104,17 @@ function turnEnv(parent) {
   return env;
 }
 
-/** Run the active provider CLI detached, with its output in `stream`. Returns its pid. */
-function launch({ root, spawn, ended, changed }, { parent, argv, stream }) {
+/** Run the CLI of Provider `provider` detached, with its output in `stream`. Returns its pid. */
+function launch({ root, spawn, ended, changed }, { parent, provider, argv, stream }) {
   const out = openSync(stream, 'a');
   const errors = openSync(`${stream}.err`, 'a');
   try {
     const stdio = ['ignore', out, errors];
     const options = { cwd: root, detached: true, stdio, windowsHide: true, env: turnEnv(parent) };
-    const child = spawn(agentBin(root), argv, options);
+    const child = spawn(agentBin(root, provider), argv, options);
     child.on?.('error', (error) => appendFileSync(`${stream}.err`, `${error.message}\n`));
     if (!child.pid) {
-      throw new OrchError(500, `${providerOf(root).displayName} did not start.`);
+      throw new OrchError(500, `${providerOf(root, provider).displayName} did not start.`);
     }
     ended.delete(`${parent}:${child.pid}`);
     child.on?.('exit', () => {
@@ -137,22 +142,24 @@ function isLive({ root, ended, alive }, record) {
 /** Start a turn of the session of `record` with `text`. */
 function resume(ctx, record, text) {
   const stream = path.resolve(ctx.root, record.stream);
-  appendFileSync(stream, userLine(text, record.sessionId, providerOf(ctx.root).id));
-  const pid = launch(ctx, { parent: record.parent, argv: ctx.argv.resume(record.sessionId, text), stream });
-  ctx.store.put({ ...record, pid });
+  const provider = providerOf(ctx.root, record.provider).id;
+  appendFileSync(stream, userLine(text, record.sessionId, provider));
+  const argv = ctx.argv.resume(record.sessionId, text, provider);
+  const pid = launch(ctx, { parent: record.parent, provider, argv, stream });
+  ctx.store.put({ ...record, provider, pid });
 }
 
-function start(ctx, parent, model) {
+function start(ctx, parent, model, provider) {
   if (isLive(ctx, ctx.store.get(parent))) {
     throw new OrchError(409, `The orchestrator of #${parent} is already live.`);
   }
   mkdirSync(ctx.dir, { recursive: true });
   const startedAt = new Date().toISOString();
   const stream = path.join(ctx.dir, `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}.jsonl`);
-  writeFileSync(stream, userLine(`/orchestrate-parent ${parent}`, null, providerOf(ctx.root).id));
-  const pid = launch(ctx, { parent, argv: ctx.argv.start(parent, model), stream });
+  writeFileSync(stream, userLine(orchPrompt(parent, provider), null, provider));
+  const pid = launch(ctx, { parent, provider, argv: ctx.argv.start(parent, model, provider), stream });
   ctx.queues.delete(parent);
-  const record = { parent, pid, sessionId: null, stream, startedAt };
+  const record = { parent, pid, sessionId: null, stream, startedAt, provider };
   ctx.store.put(record);
   return record;
 }
@@ -211,11 +218,11 @@ function drain(ctx) {
 }
 
 /**
- * The orchestrator processes of `ctx.root`. `argv` builds the `claude` arguments.
+ * The orchestrator processes of `ctx.root`. `argv` builds the CLI arguments of a Provider.
  * @param {{ root: string, dir: string, store: ReturnType<typeof records>, spawn: Function,
  *   kill: (pid: number) => void, alive: (pid: number) => boolean, changed: () => void,
- *   argv: { start: (parent: number, model: string) => string[],
- *     resume: (sessionId: string, text: string) => string[] } }} options
+ *   argv: { start: (parent: number, model: string, provider: string) => string[],
+ *     resume: (sessionId: string, text: string, provider: string) => string[] } }} options
  */
 export function processes(options) {
   // `ended` holds `<parent>:<pid>` of each process that ended: the system can give its pid to another one.
@@ -224,7 +231,7 @@ export function processes(options) {
     live: (record) => isLive(ctx, record),
     withSession: (record) => withSession(ctx, record),
     queued: (parent) => ctx.queues.get(parent)?.length ?? 0,
-    start: (parent, model) => start(ctx, parent, model),
+    start: (parent, model, provider) => start(ctx, parent, model, provider),
     send: (parent, text) => send(ctx, parent, text),
     stop: (parent) => stop(ctx, parent),
     drain: () => drain(ctx),

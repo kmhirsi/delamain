@@ -2,6 +2,7 @@
 import { closeSync, fstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { readGeminiTranscript } from '../providers/gemini-stream.mjs';
+import { listProviders } from '../providers/index.mjs';
 import { readTranscript, streamEvents } from '../runner/stream.mjs';
 import { changedMs, listFiles, readText } from '../runner/files.mjs';
 
@@ -228,11 +229,25 @@ function sessionChat(folder, session, provider) {
   return { id: `s:${session}`, readOnly: true, live: false, busy, queued: 0, note: '', messages };
 }
 
-/** The chat `id`: `p<parent>` of an orchestrator, `s:<session>` of an attached transcript; null for no such one. */
-export function chatOf({ root, folder, store, procs, provider }, id) {
+/** The attached chat of the Provider that holds `session`; null when none does. */
+function anySessionChat(folderFor, session) {
+  for (const provider of listProviders()) {
+    const chat = sessionChat(folderFor(provider), session, provider);
+    if (chat) {
+      return chat;
+    }
+  }
+  return null;
+}
+
+/**
+ * The chat `id`: `p<parent>` of an orchestrator, `s:<session>` of an attached transcript; null for no such one.
+ * Each is read with its own Provider; `fallback` is that of a record with none.
+ */
+export function chatOf({ root, folderFor, store, procs, fallback }, id) {
   const session = /^s:(?<id>[\w-]+)$/u.exec(id)?.groups.id;
   if (session) {
-    return sessionChat(folder, session, provider);
+    return anySessionChat(folderFor, session);
   }
   const parent = /^p(?<n>\d+)$/u.exec(id)?.groups.n;
   const record = parent && procs.withSession(store.get(Number(parent)));
@@ -240,7 +255,7 @@ export function chatOf({ root, folder, store, procs, provider }, id) {
     return null;
   }
   const stream = path.resolve(root, record.stream);
-  const { busy, messages } = transcriptOf(stream, provider);
+  const { busy, messages } = transcriptOf(stream, record.provider ?? fallback);
   const live = procs.live(record);
   const note = !live && busy ? failureNote(stream) : '';
   return { id, readOnly: false, live, busy: live, queued: procs.queued(record.parent), note, messages };
