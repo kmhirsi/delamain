@@ -401,8 +401,37 @@ main {
 }
 
 .statusbar > .provider-badge {
+  display: flex;
+  align-items: center;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--muted);
+  font: inherit;
   font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#provider-menu {
+  inset: auto auto 1.75rem 0.5rem;
+  margin: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+}
+
+#provider-menu .provider-pick {
+  align-items: stretch;
+  text-align: left;
+}
+
+#provider-menu .seg {
+  align-self: flex-start;
 }
 
 #lead[data-tone='red'] {

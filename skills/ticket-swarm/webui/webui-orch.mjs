@@ -14,6 +14,7 @@ import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
+import { setDefaultProvider } from './webui-providers.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
 
 const TEXT_MAX = 8000;
@@ -244,6 +245,13 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         throw new OrchError(400, 'The autoMerge setting must be true or false.');
       }
       setAutoMerge(root, on);
+    },
+    /** `swarm.provider` of the board config: the default Provider of new runs and chats. */
+    setDefaultProvider: (id) => {
+      if (!listProviders().includes(id)) {
+        throw new OrchError(400, `The provider must be one of ${listProviders().join(', ')}.`);
+      }
+      setDefaultProvider(root, id, { home });
     },
     /** The orchestrators, with no transcript text; the newest first. */
     list: () =>

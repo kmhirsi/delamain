@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { readJson } from '../runner/files.mjs';
+import { listFiles, readJson } from '../runner/files.mjs';
 import { after, clear, ID, merge, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
@@ -61,11 +61,17 @@ function save(home, session) {
 /** Run a turn of `session` with `message` and save what it gave. */
 async function turn({ home, spawn }, session, message) {
   const file = fileOf(home, session.id);
+  // A chat saved with no Provider runs on the default and keeps it, also when the default changes during the turn.
+  const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   running.add(file);
   try {
-    const { rounds, sessionId, result } = await runTurn({ root: session.root, spawn }, session.claudeSession, message);
+    const { rounds, sessionId, result } = await runTurn(
+      { root: session.root, spawn, provider: pinned },
+      session.claudeSession,
+      message,
+    );
     // A turn gives a new draft: an old one does not fit the new answers.
-    const merged = merge({ ...session, draft: null }, rounds);
+    const merged = merge({ ...session, provider: pinned, draft: null }, rounds);
     const failed =
       !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
@@ -73,7 +79,7 @@ async function turn({ home, spawn }, session, message) {
       (typeof result?.result === 'string' && result.result) ||
       (typeof result?.error === 'string' ? result.error : result?.error?.message) ||
       '';
-    const provider = getProvider(readBoardConfig(session.root));
+    const provider = getProvider(readBoardConfig(session.root), pinned);
     const who = provider.id === 'claude' ? 'Claude' : provider.displayName;
     const error = failed ? `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.` : null;
     return save(home, {
@@ -85,6 +91,25 @@ async function turn({ home, spawn }, session, message) {
     });
   } finally {
     running.delete(file);
+  }
+}
+
+/**
+ * Give `provider` to each saved session of the repo `root` that has none; its other fields stay as saved.
+ * @param {{ home?: string, root: string, provider: string }} input
+ */
+export function pinSessions({ home = homedir(), root, provider }) {
+  const dir = plansDir(home);
+  for (const name of listFiles(dir).filter((f) => f.endsWith('.json'))) {
+    const file = path.join(dir, name);
+    const session = readJson(file);
+    if (session?.root === path.resolve(root) && !session.provider) {
+      writeFileSync(
+        file,
+        `${JSON.stringify({ ...session, provider }, null, 2)}
+`,
+      );
+    }
   }
 }
 
@@ -134,7 +159,9 @@ export async function createSession({ home = homedir(), root, idea, issue, spawn
   const id = `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   const createdAt = new Date().toISOString();
   const base = { id, root: path.resolve(root), ...fields, createdAt, claudeSession: null, costUsd: 0, error: null };
-  const session = save(home, { ...base, state: 'thinking', decisions: [], outline: [] });
+  // The chat keeps this Provider when the repo default changes.
+  const provider = getProvider(readBoardConfig(base.root)).id;
+  const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [] });
   return turn({ home, spawn }, session, startMessage(fields));
 }
 

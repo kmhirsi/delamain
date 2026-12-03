@@ -185,10 +185,10 @@ function prepareGeminiPlan(root) {
  * `ask` tool run; with no permission prompt, each other call is refused.
  * @param {string | null} sessionId the provider session to resume, or null for a new one
  * @param {object} [cfg] board config selecting the provider and model mapping
- * @param {{ policyPath?: string }} [opts]
+ * @param {{ policyPath?: string, provider?: string }} [opts] `provider` is that of the session
  */
 export function planArgv(sessionId, cfg, opts) {
-  const provider = getProvider(cfg);
+  const provider = getProvider(cfg, opts?.provider);
   const model = provider.mapModel(PLAN_MODEL, cfg);
   if (provider.id === 'gemini') {
     const policyPath = opts?.policyPath ?? prepareGeminiPlan(cfg?.root).policyPath;
@@ -243,18 +243,18 @@ function planEnv(extra = {}) {
 }
 
 /** Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. */
-export async function runTurn({ root, spawn, cfg }, sessionId, message) {
+export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, message) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
-  const provider = getProvider(resolvedCfg);
+  const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
   let argv;
   let env;
   if (provider.id === 'gemini') {
     const { policyPath, settingsPath } = prepareGeminiPlan(root);
-    argv = planArgv(sessionId, resolvedCfg, { policyPath });
+    argv = planArgv(sessionId, resolvedCfg, { policyPath, provider: provider.id });
     env = planEnv({ GEMINI_CLI_SYSTEM_SETTINGS_PATH: settingsPath });
   } else {
-    argv = planArgv(sessionId, resolvedCfg);
+    argv = planArgv(sessionId, resolvedCfg, { provider: provider.id });
     env = planEnv();
   }
   return new Promise((resolve) => {

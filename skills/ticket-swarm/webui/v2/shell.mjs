@@ -6,6 +6,7 @@ import { diffModel } from './changes.mjs';
 import * as stage from './choreography.mjs';
 import { commandBox } from './command-box.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
+import { drawProviderMenu } from './provider-menu.mjs';
 import { parseHash } from './router.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
@@ -126,6 +127,7 @@ function renderBars() {
     byId(`status-${name}`).textContent = text;
   }
   byId('status-provider').dataset.provider = model?.provider?.id ?? 'claude';
+  drawProviderMenu(byId('provider-menu'), model, post);
   byId('usage').hidden = share === null;
   byId('usage-meter').value = share ?? 0;
   byId('usage-text').textContent = `${Math.round((share ?? 0) * 100)}%`;
