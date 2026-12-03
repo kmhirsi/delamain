@@ -110,3 +110,56 @@ void test('debug refuses a bad ticket, prompt, role, model or effort', () => {
   refused('debug', { ...good, model: 'gpt' });
   refused('debug', { ...good, effort: 'max' });
 });
+
+void test('health-fix for a skill check uses gemini or claude according to swarm.provider', () => {
+  const health = {
+    checks: [
+      { id: 'glossary-doc', fix: { skill: '/domain-modeling' } },
+      { id: 'token-scope', fix: { command: 'gh auth refresh -s project' } },
+    ],
+  };
+  const geminiCfg = { root: '.', swarm: { provider: 'gemini' } };
+  const claudeCfg = { root: '.', swarm: { provider: 'claude' } };
+
+  const geminiArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, geminiCfg);
+  assert.equal(geminiArgv[0], 'gemini');
+  assert.ok(geminiArgv.includes('/domain-modeling'), `gemini argv includes skill: ${JSON.stringify(geminiArgv)}`);
+
+  const claudeArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, claudeCfg);
+  assert.equal(claudeArgv[0], 'claude');
+  assert.ok(claudeArgv.includes('/domain-modeling'), `claude argv includes skill: ${JSON.stringify(claudeArgv)}`);
+
+  const defaultArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, {});
+  assert.equal(defaultArgv[0], 'claude');
+  assert.ok(defaultArgv.includes('/domain-modeling'), `default argv includes skill: ${JSON.stringify(defaultArgv)}`);
+
+  assert.deepEqual(toArgv({ action: 'health-fix', id: 'token-scope' }, health, geminiCfg), [
+    'shell',
+    'gh auth refresh -s project',
+  ]);
+});
+
+void test('retry and debug accept all canonical tiers and reject invalid models for any provider', () => {
+  for (const cfg of [CFG, { root: '.', swarm: { provider: 'gemini' } }]) {
+    for (const model of ['haiku', 'sonnet', 'opus']) {
+      assert.deepEqual(toArgv({ key: 'p200', action: 'retry', args: { n: 201, model } }, RUN, cfg), [
+        'retry',
+        'p200',
+        '201',
+        '--model',
+        model,
+      ]);
+      const debugArgv = toArgv({ key: 'p200', action: 'debug', args: { n: 201, prompt: 'check it', model } }, RUN, cfg);
+      assert.equal(valueOf(debugArgv, '--model'), model);
+    }
+    for (const bad of ['gpt', 'unknown-model', 'opus medium', '--dry']) {
+      assert.throws(() => toArgv({ key: 'p200', action: 'retry', args: { n: 201, model: bad } }, RUN, cfg), {
+        name: 'ActionError',
+      });
+      assert.throws(
+        () => toArgv({ key: 'p200', action: 'debug', args: { n: 201, prompt: 'check it', model: bad } }, RUN, cfg),
+        { name: 'ActionError' },
+      );
+    }
+  }
+});
