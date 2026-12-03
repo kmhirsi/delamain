@@ -218,3 +218,320 @@ void test('--shot with no --view shoots the Map', { timeout: 60e3 }, (t) => {
   assert.equal(url.pathname, '/');
   assert.ok(['', '#map'].includes(url.hash), `hash "${url.hash}"`);
 });
+
+const GEMINI_PROVIDER = {
+  id: 'gemini',
+  displayName: 'Gemini CLI',
+  models: [
+    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
+    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
+    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
+  ],
+  capabilities: { proactiveUsage: false, interactivePermissions: false },
+};
+
+const CLAUDE_PROVIDER = {
+  id: 'claude',
+  displayName: 'Claude Code',
+  models: [
+    { tier: 'haiku', model: 'haiku', label: 'Haiku' },
+    { tier: 'sonnet', model: 'sonnet', label: 'Sonnet' },
+    { tier: 'opus', model: 'opus', label: 'Opus' },
+  ],
+  capabilities: { proactiveUsage: true, interactivePermissions: true },
+};
+
+function makeModel(provider, extra = {}) {
+  return {
+    provider,
+    status: {
+      lead: 'blue',
+      live: 1,
+      agents: 2,
+      free: 1,
+      usage: 0.42,
+      spendToday: 1.5,
+      spendPerHour: 0.5,
+      lastEvent: null,
+    },
+    runs: [{ key: 'p200', base: 'parent/200', live: true, died: false, old: false }],
+    run: { base: 'parent/200', tickets: [] },
+    features: [],
+    inbox: [],
+    decisions: [],
+    hive: [],
+    answeredAt: null,
+    webui: { selected: 'p200', chats: true },
+    ...extra,
+  };
+}
+
+/** Minimal fake DOM element for pure unit tests of v2 modules in Node without Playwright. */
+class FakeEl {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.attrs = new Map();
+    this.dataset = {};
+    this.children = [];
+    this.parentElement = null;
+    this.listeners = new Map();
+    this.hidden = false;
+    this.open = false;
+    this.value = '';
+    this.scrollTop = 0;
+    this.scrollHeight = 0;
+    this.clientHeight = 0;
+  }
+
+  get firstElementChild() {
+    return this.children.find((child) => child instanceof FakeEl) ?? null;
+  }
+
+  get textContent() {
+    return this.children.map((child) => (child instanceof FakeEl ? child.textContent : String(child))).join('');
+  }
+
+  set textContent(text) {
+    this.children = text === '' || text === null || text === undefined ? [] : [String(text)];
+  }
+
+  setAttribute(name, value) {
+    const str = String(value);
+    this.attrs.set(name, str);
+    if (name === 'value') {
+      this.value = str;
+    } else if (name === 'hidden') {
+      this.hidden = true;
+    } else if (name === 'open') {
+      this.open = true;
+    } else if (name.startsWith('data-')) {
+      const key = name.slice(5).replaceAll(/-([a-z])/gu, (_, ch) => ch.toUpperCase());
+      this.dataset[key] = str;
+    }
+  }
+
+  getAttribute(name) {
+    return this.attrs.get(name) ?? null;
+  }
+
+  append(...kids) {
+    for (const kid of kids) {
+      if (kid instanceof FakeEl) {
+        kid.parentElement = this;
+      }
+      this.children.push(kid);
+    }
+  }
+
+  replaceChildren(...kids) {
+    this.children = [];
+    this.append(...kids);
+  }
+
+  remove() {
+    if (this.parentElement) {
+      this.parentElement.children = this.parentElement.children.filter((c) => c !== this);
+      this.parentElement = null;
+    }
+  }
+
+  addEventListener(type, fn) {
+    const list = this.listeners.get(type) ?? [];
+    list.push(fn);
+    this.listeners.set(type, list);
+  }
+
+  click() {
+    for (const fn of this.listeners.get('click') ?? []) {
+      fn({ target: this, preventDefault: () => {} });
+    }
+  }
+
+  showModal() {
+    this.open = true;
+  }
+
+  close() {
+    this.open = false;
+    for (const fn of this.listeners.get('close') ?? []) {
+      fn({ target: this });
+    }
+  }
+
+  // oxlint-disable-next-line class-methods-use-this
+  querySelector() {
+    return null;
+  }
+
+  // oxlint-disable-next-line class-methods-use-this
+  scrollIntoView() {}
+
+  // oxlint-disable-next-line class-methods-use-this
+  focus() {}
+}
+
+function walk(root, predicate, found = []) {
+  if (!(root instanceof FakeEl)) {
+    return found;
+  }
+  if (predicate(root)) {
+    found.push(root);
+  }
+  for (const child of root.children) {
+    walk(child, predicate, found);
+  }
+  return found;
+}
+
+/** Installs a minimal `document` (and optional `EventSource`) on `globalThis` for the duration of test `t`. */
+function withFakeDom(t, { eventSources = null } = {}) {
+  const prevDoc = globalThis.document;
+  const prevES = globalThis.EventSource;
+  const body = new FakeEl('body');
+  globalThis.document = {
+    body,
+    activeElement: null,
+    createElement: (tag) => new FakeEl(tag),
+    createElementNS: (_ns, tag) => new FakeEl(tag),
+  };
+  if (eventSources) {
+    globalThis.EventSource = class FakeEventSource {
+      constructor(url) {
+        this.url = url;
+        this.listeners = new Map();
+        this.closed = false;
+        eventSources.push(this);
+      }
+
+      addEventListener(type, fn) {
+        const list = this.listeners.get(type) ?? [];
+        list.push(fn);
+        this.listeners.set(type, list);
+      }
+
+      emit(type, payload) {
+        for (const fn of this.listeners.get(type) ?? []) {
+          fn({ data: JSON.stringify(payload) });
+        }
+      }
+
+      close() {
+        this.closed = true;
+      }
+    };
+  }
+  t.after(() => {
+    globalThis.document = prevDoc;
+    globalThis.EventSource = prevES;
+  });
+  return { body };
+}
+
+void test('statusTexts exposes provider displayName and gates usage share on proactiveUsage', async () => {
+  const { statusTexts } = await import('./v2/status.mjs');
+  const gemini = statusTexts(makeModel(GEMINI_PROVIDER));
+  assert.equal(gemini.provider, 'Gemini CLI');
+  assert.equal(gemini.share, null);
+
+  const claude = statusTexts(makeModel(CLAUDE_PROVIDER));
+  assert.equal(claude.provider, 'Claude Code');
+  assert.equal(claude.share, 0.42);
+});
+
+void test('ticketActions renders Gemini model labels in Retry and Debug while sending canonical tiers', async (t) => {
+  const { body } = withFakeDom(t);
+  const { ticketActions } = await import('./v2/ticket-actions.mjs');
+  const posted = [];
+  const post = (route, payload) => {
+    posted.push({ route, payload });
+    return Promise.resolve(true);
+  };
+  const ticket = { n: 201, run: 'p200', phase: 'blocked' };
+  const el = ticketActions(ticket, { model: makeModel(GEMINI_PROVIDER), post });
+
+  const buttons = walk(el, (node) => node.tagName === 'BUTTON');
+  for (const [tier, label] of [
+    ['haiku', 'Flash-Lite'],
+    ['sonnet', 'Flash'],
+    ['opus', 'Pro'],
+  ]) {
+    const btn = buttons.find((b) => b.textContent.trim().endsWith(` ${label}`));
+    assert.ok(btn, `Retry menu has a button labelled ${label}`);
+    btn.click();
+    assert.deepEqual(posted.at(-1), {
+      route: '/action',
+      payload: { key: 'p200', action: 'retry', args: { n: 201, model: tier } },
+    });
+  }
+
+  const debugBtn = buttons.find((b) => b.textContent.includes('Debug'));
+  assert.ok(debugBtn, 'Debug button exists');
+  debugBtn.click();
+  const selects = walk(body, (node) => node.tagName === 'SELECT');
+  const modelSelect = selects.find((sel) => walk(sel, (o) => o.tagName === 'OPTION' && o.value === 'haiku').length > 0);
+  assert.ok(modelSelect, 'Debug dialog has model select');
+  const options = walk(modelSelect, (o) => o.tagName === 'OPTION' && o.value !== '');
+  assert.deepEqual(
+    options.map((o) => o.value),
+    ['haiku', 'sonnet', 'opus'],
+  );
+  assert.match(options[0].textContent, /Flash-Lite/u);
+  assert.match(options[1].textContent, /Flash/u);
+  assert.match(options[2].textContent, /Pro/u);
+});
+
+void test('chat model picker shows Gemini model labels with canonical tier values', async (t) => {
+  const sources = [];
+  withFakeDom(t, { eventSources: sources });
+  const { openChat, dismissChat } = await import('./v2/chat.mjs');
+  const inspector = new FakeEl('aside');
+  const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
+  openChat(nav, 200);
+  t.after(() => {
+    dismissChat(inspector);
+    for (const src of sources) {
+      src.close();
+    }
+  });
+  assert.ok(sources.length > 0, 'chat opened an EventSource');
+  sources.at(-1).emit('message', makeModel(GEMINI_PROVIDER));
+
+  const selects = walk(inspector, (node) => node.tagName === 'SELECT' && node.getAttribute('aria-label') === 'Model');
+  assert.equal(selects.length, 1, 'chat has a Model select');
+  const options = walk(selects[0], (o) => o.tagName === 'OPTION');
+  assert.deepEqual(
+    options.map((o) => o.value),
+    ['haiku', 'sonnet', 'opus'],
+  );
+  assert.match(options[0].textContent, /Flash-Lite/u);
+  assert.match(options[1].textContent, /Flash/u);
+  assert.match(options[2].textContent, /Pro/u);
+});
+
+void test('orchestrator chat panel shows a policy-governed note when interactivePermissions is false', async (t) => {
+  const sources = [];
+  withFakeDom(t, { eventSources: sources });
+  const { openChat, dismissChat } = await import('./v2/chat.mjs');
+  const inspector = new FakeEl('aside');
+  const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
+  openChat(nav, 201);
+  t.after(() => {
+    dismissChat(inspector);
+    for (const src of sources) {
+      src.close();
+    }
+  });
+  assert.ok(sources.length > 0, 'chat opened an EventSource');
+
+  const source = sources.at(-1);
+  const note = walk(inspector, (node) => node.getAttribute('class') === 'chat-note')[0];
+  assert.ok(note, 'chat panel renders a note element');
+
+  source.emit('message', makeModel(GEMINI_PROVIDER));
+  assert.equal(note.hidden, false, 'policy-governed note is visible for Gemini');
+  assert.match(note.textContent, /policy/iu);
+
+  source.emit('message', makeModel(CLAUDE_PROVIDER));
+  assert.equal(note.hidden, true, 'policy-governed note is hidden for Claude');
+  assert.doesNotMatch(note.textContent, /policy/iu);
+});

@@ -21,12 +21,12 @@ const STATUS = {
   skip: { word: 'Skipped', icon: 'skip', tone: 'grey' },
 };
 
-/** The view's navigation of the last draw: a dialog posts through it. */
-const state = { nav: null };
+/** The view's navigation and provider of the last draw: a dialog posts through it. */
+const state = { nav: null, providerId: 'claude' };
 
 /** Shows the exact command; it runs only after the owner confirms it. */
 function confirmFix({ id, title, fix }) {
-  const line = fixLine(fix);
+  const line = fixLine(fix, state.providerId);
   const blocked = Boolean(fix.command) && needsValue(line);
   const note = blocked
     ? 'Replace each <value> and run the command in a terminal.'
@@ -52,7 +52,7 @@ async function openFile({ id, title }) {
 
 /** The one action of a check: Fix runs a command or a skill, Open shows the file. Null for none. */
 function actionOf(check) {
-  if (fixLine(check.fix)) {
+  if (fixLine(check.fix, state.providerId)) {
     return { word: 'Fix', run: () => confirmFix(check) };
   }
   return check.fix?.open ? { word: 'Open', run: () => void openFile(check) } : null;
@@ -183,9 +183,10 @@ function hero(health) {
 
 export function render(el, model, nav) {
   state.nav = nav;
+  state.providerId = model?.provider?.id ?? 'claude';
   const health = model?.health;
   const warnings = model?.warnings ?? [];
-  const seen = JSON.stringify([health ?? null, warnings]);
+  const seen = JSON.stringify([health ?? null, warnings, state.providerId]);
   // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;

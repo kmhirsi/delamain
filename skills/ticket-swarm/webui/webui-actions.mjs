@@ -2,6 +2,7 @@
 // argument of a request.
 import { DEBUG_ROLES } from '../runner/debug.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
+import { getProvider } from '../providers/index.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
 
 const DEFAULT_SLOTS_MAX = 8;
@@ -27,6 +28,40 @@ function ticketArg({ n }, run) {
     throw new ActionError(`Ticket ${String(n)} is not in the run.`);
   }
   return String(n);
+}
+
+/** Allowed model names for the active provider: canonical tiers plus mapped model IDs. */
+export function allowedModels(cfg) {
+  const provider = getProvider(cfg);
+  const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
+  return [...new Set([...MODELS, ...mapped])];
+}
+
+/** Canonical tier for a model choice (tier name or active provider's mapped model ID); null if invalid. */
+export function resolveModelChoice(value, cfg) {
+  if (MODELS.includes(value)) {
+    return value;
+  }
+  const provider = getProvider(cfg);
+  for (const tier of MODELS) {
+    if (provider.mapModel(tier, cfg) === value) {
+      return tier;
+    }
+  }
+  return null;
+}
+
+/** `['--model', tier]` for an optional model tier or provider model name; nothing when omitted. */
+function modelArg(args, cfg) {
+  const value = args.model;
+  if (value === undefined || value === null || value === '') {
+    return [];
+  }
+  const tier = resolveModelChoice(value, cfg);
+  if (!tier) {
+    throw new ActionError(`The model must be one of ${allowedModels(cfg).join(', ')}.`);
+  }
+  return ['--model', tier];
 }
 
 /** `[flag, value]` for an optional value from `list`; nothing when it is not given. */
@@ -62,7 +97,7 @@ function textArg(value, name) {
 }
 
 const ACTIONS = {
-  retry: ({ key, args, run }) => ['retry', key, ticketArg(args, run), ...choiceArg(args, 'model', MODELS)],
+  retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg)],
   split: ({ key, args, run }) => ['split', key, ticketArg(args, run)],
   slots: ({ key, args, run, cfg }) => {
     if (!run.live) {
@@ -104,7 +139,7 @@ const ACTIONS = {
     }
     return ['gc', ...(dry ? ['--dry'] : []), ...(only ? ['--only', only] : [])];
   },
-  debug: ({ key, args, run }) => {
+  debug: ({ key, args, run, cfg }) => {
     const n = ticketArg(args, run);
     const prompt = textArg(args.prompt, 'prompt');
     if (!prompt) {
@@ -117,19 +152,20 @@ const ACTIONS = {
       '--prompt',
       prompt,
       ...choiceArg(args, 'role', DEBUG_ROLES),
-      ...choiceArg(args, 'model', MODELS),
+      ...modelArg(args, cfg),
       ...choiceArg(args, 'effort', EFFORTS),
     ];
   },
 };
 
 /**
- * The fix of the check `id`: `['shell', <command>]`, or `['claude', ...]` for a skill. Only the registry
+ * The fix of the check `id`: `['shell', <command>]`, or `[<provider>, ...]` for a skill. Only the registry
  * gives the command: the request names the check and nothing else.
  * @param {unknown} id
  * @param {import('../health/index.mjs').Health | null} health
+ * @param {{ swarm?: { provider?: string, modelMap?: Record<string, string> } } | null | undefined} cfg
  */
-function healthFix(id, health) {
+function healthFix(id, health, cfg) {
   const check = health?.checks.find((c) => c.id === id);
   if (!check) {
     throw new ActionError('No such health check.');
@@ -142,7 +178,8 @@ function healthFix(id, health) {
     return ['shell', command];
   }
   if (skill) {
-    return ['claude', ...skillArgs(skill)];
+    const provider = getProvider(cfg);
+    return [provider.id, ...skillArgs(skill, provider.id)];
   }
   throw new ActionError('This check has no fix to run.');
 }
@@ -153,13 +190,13 @@ function healthFix(id, health) {
  * Only `gc` and `health-fix` take no run `key`.
  * @param {{ key?: string | null, action: string, id?: string, args?: Record<string, unknown> }} req
  * @param {{ tickets: number[], live: boolean } | import('../health/index.mjs').Health | null} run
- * @param {{ swarm?: { slotsMax?: number } }} cfg
+ * @param {{ swarm?: { slotsMax?: number, provider?: string, modelMap?: Record<string, string> } }} cfg
  * @returns {string[]}
  */
 export function toArgv(req, run, cfg) {
   const { key, action, args } = req ?? {};
   if (action === 'health-fix') {
-    return healthFix(req.id, run);
+    return healthFix(req.id, run, cfg);
   }
   const noRun = key === null && action === 'gc';
   if (!noRun && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {

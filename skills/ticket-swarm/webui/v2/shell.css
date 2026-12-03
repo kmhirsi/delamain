@@ -400,6 +400,11 @@ main {
   font-weight: 600;
 }
 
+.statusbar > .provider-badge {
+  color: var(--muted);
+  font-weight: 500;
+}
+
 #lead[data-tone='red'] {
   --tone: var(--red);
 }

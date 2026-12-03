@@ -1,5 +1,6 @@
 // What the orchestrator chat shows: the picker, the state, the notes and the messages.
 import { h } from './dom.mjs';
+import { providerModels } from './ticket-actions.mjs';
 
 function message(chat, { t, kind, text, tool }) {
   if (kind === 'user' || kind === 'assistant') {
@@ -66,8 +67,12 @@ function drawPick(chat, picked) {
   pick.value = picked;
 }
 
-function notesOf(data) {
+/** The note text for the chat panel, including policy-governed permission notice when interactive approvals are unsupported. */
+export function notesOf(data, provider = null) {
   const notes = [];
+  if (provider?.capabilities?.interactivePermissions === false) {
+    notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'Gemini'}.`);
+  }
   if (data?.readOnly) {
     notes.push('Attached session: you can read it, not write to it.');
   } else if (data?.busy) {
@@ -89,7 +94,23 @@ function stateLabel({ readOnly, busy, live }) {
   return runState(Boolean(live));
 }
 
-function drawState({ parts }, data) {
+function drawModels(chat) {
+  const { model } = chat.parts;
+  if (!model) {
+    return;
+  }
+  const list = providerModels(chat);
+  const seen = JSON.stringify(list);
+  if (model.dataset.seen === seen) {
+    return;
+  }
+  const prev = model.value || 'opus';
+  model.dataset.seen = seen;
+  model.replaceChildren(...list.map(({ tier, label }) => h('option', { value: tier }, label)));
+  model.value = list.some((m) => m.tier === prev) ? prev : 'opus';
+}
+
+function drawState({ parts, provider }, data) {
   parts.state.hidden = !data;
   if (data) {
     parts.state.textContent = stateLabel(data);
@@ -97,7 +118,7 @@ function drawState({ parts }, data) {
   }
   parts.stop.hidden = !data?.live;
   parts.form.hidden = !data || data.readOnly;
-  parts.note.textContent = notesOf(data);
+  parts.note.textContent = notesOf(data, provider);
   parts.note.hidden = parts.note.textContent === '';
 }
 
@@ -109,6 +130,7 @@ export function draw(chat, picked) {
   parts.turnOff.hidden = !webui?.chats;
   parts.pick.hidden = off;
   parts.start.hidden = Boolean(webui?.orchestrators?.some((o) => o.parent === parent && o.live));
+  drawModels(chat);
   drawPick(chat, picked);
   drawState(chat, off ? null : chat.data);
   drawLog(chat, off);
