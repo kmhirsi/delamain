@@ -1,6 +1,5 @@
 // The round flow of a ticket: the swarm loop as a graph (SPEC section 4.10). A ticket with the line
 // `Tests: none` reaches the view model as `noTests: true`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -221,7 +220,7 @@ async function draw(page, subject, { width = 400, wide = false } = {}) {
 
 void test('each node of an agent at work has its orb; other nodes have none', OPTIONS, async (t) => {
   const { page, errors } = await open(t);
-  for (const [step, roles] of [
+  for await (const [step, roles] of [
     ['code+test', ['coder', 'tester']],
     ['merger', ['merger']],
     ['gates', []],
@@ -232,7 +231,7 @@ void test('each node of an agent at work has its orb; other nodes have none', OP
       assert.match(text, new RegExp(id, 'iu'), step);
     }
     assert.equal(await box.locator('canvas').count(), roles.length, step);
-    for (const role of roles) {
+    for await (const role of roles) {
       assert.equal(await box.getByRole('img', { name: new RegExp(`sonnet ${role}`, 'iu') }).count(), 1, role);
     }
   }
@@ -259,7 +258,7 @@ void test('the graph fits the inspector width and a full width', OPTIONS, async 
   const { page } = await open(t);
   const failed = round(1, 'fail', { stage: 'review', roles: ['coder', 'tester'] });
   const subject = ticket('code+test', [failed, round(2, 'running', { stage: 'build' })]);
-  for (const [width, wide] of [
+  for await (const [width, wide] of [
     [360, false],
     [800, true],
     [1200, true],

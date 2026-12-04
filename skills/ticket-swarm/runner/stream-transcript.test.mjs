@@ -1,5 +1,4 @@
 // readTranscript of stream.mjs. Apart from stream.test.mjs, which is at the line limit.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

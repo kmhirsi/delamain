@@ -20,6 +20,7 @@ import { tierName } from './ladder.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
 function keepOld(file, old, name) {
@@ -148,16 +149,10 @@ export class SwarmAgents extends SwarmTriggers {
     let extra = 3; // timeouts that made a commit and so cost no attempt
     let attempt = 1;
     let limitWaitMs = 0; // waited on a usage limit since the last run
-    while (attempt <= 2) {
+    for await (const _ of loopWhile(() => attempt <= 2)) {
       await this.readStaleUsage(n);
       // Last before the start: no pause can come between the gate and the spawn.
-      let waited = 0;
-      do {
-        limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
-        this.switchAfterWait(n, limit);
-        waited = await this.waitReset(n, provider.id, () => this.holdRole(n, role));
-        limitWaitMs += waited;
-      } while (waited);
+      limitWaitMs += await this.holdStart(n, role, provider.id, limit);
       const head = git(cwd, 'rev-parse', 'HEAD');
       const file = this.newStreamFile(n, role, part);
       if (resultOutPath) {
@@ -211,6 +206,19 @@ export class SwarmAgents extends SwarmTriggers {
       }
     }
     throw critical(`${role} agent failed twice`);
+  }
+
+  /** Holds an agent start until no pause and no usage wait is left; gives the ms waited. */
+  async holdStart(n, role, providerId, limit) {
+    let total = 0;
+    let waited = 0;
+    for await (const _ of loopWhile((at) => at === 0 || waited)) {
+      total += await this.pauseGate(() => this.holdRole(n, role));
+      this.switchAfterWait(n, limit);
+      waited = await this.waitReset(n, providerId, () => this.holdRole(n, role));
+      total += waited;
+    }
+    return total;
   }
 
   /**

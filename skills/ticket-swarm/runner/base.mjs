@@ -13,6 +13,7 @@ import { newState, ticketPipeline } from './pipeline-copy.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { providerOverride } from '../providers/overrides.mjs';
 import { heartbeat } from './stream.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /**
  * @typedef {{ keys: string[], dirs: string[] }} ShareDeps
@@ -216,7 +217,7 @@ export class SwarmBase {
    */
   async claimRun(file, beat) {
     const claim = path.join(this.dir, `${this.key}.claim`);
-    for (;;) {
+    for await (const _ of loopWhile()) {
       try {
         mkdirSync(claim);
         break;

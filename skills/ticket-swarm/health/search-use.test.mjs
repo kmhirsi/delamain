@@ -1,6 +1,5 @@
 // The `search-use` health check (#132): how much the agent runs of the last 7 days used code search, from the
 // `tools` of the records of `usage.jsonl`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

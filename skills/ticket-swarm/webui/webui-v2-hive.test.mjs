@@ -1,7 +1,5 @@
-/* oxlint-disable max-classes-per-file, class-methods-use-this -- a small fake DOM in the test file */
 // The slot stepper of the hive bar: one click counts while agents work, and a pending count is marked. A fake DOM
 // that, as a browser, gives no click to a button that left the page while it was pressed.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';

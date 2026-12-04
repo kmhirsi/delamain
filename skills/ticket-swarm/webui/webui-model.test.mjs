@@ -1,5 +1,3 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

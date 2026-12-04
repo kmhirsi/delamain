@@ -1,6 +1,5 @@
 // The ticket inspector: its head, the round cards, the actions and Esc. SPEC sections 4.2 and 5.3.
 // The rungs of the ladder rail are in webui-v2-ladder-rail.test.mjs.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 
@@ -154,7 +154,6 @@ async function open(t) {
 
 /** The visible text of the inspector on one line. */
 const textOf = async (locator) => {
-  // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
   const text = await locator.innerText();
   return text.replaceAll(/\s+/gu, ' ');
 };
@@ -170,7 +169,7 @@ async function card(inspector, n) {
 }
 
 async function sentAfter(page, sent, count = 1) {
-  for (let i = 0; i < 100 && sent.length < count; i++) {
+  for await (const _ of loopWhile((i) => i < 100 && sent.length < count)) {
     await page.waitForTimeout(50);
   }
   assert.equal(sent.length, count, `requests: ${JSON.stringify(sent)}`);
@@ -280,7 +279,7 @@ void test('Debug asks for a prompt and sends the debug action', OPTIONS, async (
   const prompt = page.locator('textarea:visible').last();
   await prompt.fill('Look at the edges');
   // The dialog of v1 confirms in 2 steps.
-  for (let step = 0; step < 2 && sent.length === 0; step++) {
+  for await (const _ of loopWhile((step) => step < 2 && sent.length === 0)) {
     await page
       .getByRole('button', { name: /^(?:next|run agent|run|start|send|debug)$/iu })
       .last()

@@ -1,6 +1,5 @@
 // The insight numbers of the Web UI (SPEC 5.7): the tiles, the spend per day, the passing round, the causes of failed
 // rounds, the planned against the passed model and the tokens per agent run. Also the `/insights` route.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
@@ -9,6 +8,7 @@ import path from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
 import { insights } from './webui-insights.mjs';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
@@ -252,7 +252,7 @@ const oneRound = [round({ startedAt: at(now - HOUR), endedAt: at(now - HOUR + 10
 
 void test('GET /insights answers each range with the tiles and the blocks', async (t) => {
   const get = await serve(t, repo(t, [...recent, old], oneRound));
-  for (const range of ['24h', '7d', '30d', 'all']) {
+  for await (const range of ['24h', '7d', '30d', 'all']) {
     const { status, body } = await get(`/insights?range=${range}&scope=repo`);
     assert.equal(status, 200, range);
     for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'tokensByRole']) {
@@ -460,7 +460,7 @@ const wordsOf = (el) =>
 
 /** Waits until the reads and the redraws of the view are done. */
 async function settle() {
-  for (let i = 0; i < 5; i += 1) {
+  for await (const _ of loopWhile((i) => i < 5)) {
     await tick();
   }
 }
@@ -534,9 +534,9 @@ void test('the toggle switches the spend columns between stacking by Provider an
         ['BUTTON', 'INPUT'].includes(e.tagName) && !/table-toggle/u.test(e.className) && !/retro/iu.test(e.textContent),
     );
   const switchTo = async (want) => {
-    for (let i = 0; i < controls().length && stack() !== want; i += 1) {
+    for await (const i of loopWhile((n) => n < controls().length && stack() !== want)) {
       const control = controls()[i];
-      for (const type of control.tagName === 'INPUT' ? ['click', 'change'] : ['click']) {
+      for await (const type of control.tagName === 'INPUT' ? ['click', 'change'] : ['click']) {
         if (stack() !== want) {
           for (const fn of control.listeners.get(type) ?? []) {
             fn({ type, target: control, currentTarget: control, preventDefault: () => {} });

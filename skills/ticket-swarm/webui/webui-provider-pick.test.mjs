@@ -1,5 +1,4 @@
 // The Provider picker next to Start swarm: availability, the locked Provider, the picker state and the start.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,7 +33,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });
@@ -241,7 +240,7 @@ const state = (more = {}) =>
   pick({ providers: PROVIDERS, defaultProvider: 'claude', lockedProvider: null, selected: null, ...more });
 
 void test('the picker is preselected to the repo default and offers both Providers', async () => {
-  for (const id of ['claude', 'standin']) {
+  for await (const id of ['claude', 'standin']) {
     const s = await state({ defaultProvider: id });
     assert.equal(s.selected, id);
     assert.equal(s.locked, false);

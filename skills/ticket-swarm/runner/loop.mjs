@@ -6,13 +6,14 @@ import { readJson } from './files.mjs';
 import { gc } from './gc.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
 import { SwarmTicket } from './ticket.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 export class Swarm extends SwarmTicket {
   async loop({ parent, only }) {
     const running = new Map();
     const warned = new Set();
     this.resumeStopped();
-    for (;;) {
+    for await (const _ of loopWhile()) {
       this.takeRetries(running);
       this.takeSlots();
       this.takeCosts();
@@ -45,8 +46,8 @@ export class Swarm extends SwarmTicket {
     const request = path.join(this.dir, `${this.key}.slots.json`);
     try {
       // `readJson` gives nothing for a file that is still being written.
-      for (let left = ms; left > 0 && !readJson(request); left -= 1e3) {
-        await sleep(Math.min(left, 1e3), null, { signal });
+      for await (const i of loopWhile((at) => ms - at * 1e3 > 0 && !readJson(request))) {
+        await sleep(Math.min(ms - i * 1e3, 1e3), null, { signal });
       }
     } catch (error) {
       if (error.name !== 'AbortError') {

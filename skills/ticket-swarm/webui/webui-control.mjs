@@ -268,7 +268,7 @@ async function runAll(exec, runs, output) {
     output.out = (output.out + text).slice(-OUT_MAX);
     output.changed();
   };
-  for (const argv of runs) {
+  for await (const argv of runs) {
     const before = output.out;
     const { code, out } = await exec(argv, add);
     // The whole output of a command replaces the parts that it streamed.

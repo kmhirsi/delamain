@@ -1,5 +1,4 @@
 // The permission prompt tool of a headless orchestrator, with no Claude Code.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -10,6 +9,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { handlePrompt } from './ask-mcp.mjs';
 import { openDecisions, writeAnswer } from '../runner/decisions.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const SERVER = path.join(import.meta.dirname, 'ask-mcp.mjs');
 const REQUEST = { tool_name: 'Bash', input: { command: 'npm run seed' }, tool_use_id: 'use-1' };
@@ -99,7 +99,7 @@ function server(t, env = {}) {
 /** The first open permission decision, within 10 s. */
 async function permissionDecision(dir) {
   const end = Date.now() + 10e3;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = openDecisions(dir, [], new Date()).find((d) => d.source === 'permission');
     if (found) {
       return found;
@@ -215,7 +215,7 @@ async function questionServer(t, env) {
 /** The first open decision that is not a permission prompt, within 10 s. */
 async function questionDecision(dir) {
   const end = Date.now() + 10e3;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = openDecisions(dir, [], new Date()).find((d) => d.source !== 'permission');
     if (found) {
       return found;

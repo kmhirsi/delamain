@@ -1,10 +1,10 @@
 // The 'Code search vs grep' block of the Insights view (#132): the calls per day of code search against Grep and
 // Glob in the selected range, as a chart and as a table. The view is drawn on a small fake DOM.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as tick } from 'node:timers/promises';
 import { insights } from './webui-insights.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const DAY = 24 * 3600e3;
 const NOON1 = Date.parse('2026-11-10T12:00:00Z');
@@ -133,7 +133,7 @@ class El {
 const all = (el) => [el, ...el.children.flatMap((c) => all(c))];
 
 async function settle() {
-  for (let i = 0; i < 5; i += 1) {
+  for await (const _ of loopWhile((i) => i < 5)) {
     await tick();
   }
 }

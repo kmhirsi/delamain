@@ -23,6 +23,7 @@ import { getProvider } from '../providers/index.mjs';
 import { debug } from './debug.mjs';
 import { Swarm } from './loop.mjs';
 import { STARTS } from './start.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /** The `--settings` of a stand-in agent carry this mark, to tell its permissions apart from Claude Code's. */
 const STAND_IN_RULES = 'stand-in-rules';
@@ -1046,7 +1047,7 @@ void test('a new attempt waiting for a near reset does not hold the ticket on th
   let deadline = 0;
   fakeClock(t, root, async () => {
     deadline ||= performance.now() + 30_000;
-    while (!finished() && performance.now() < deadline) {
+    for await (const _ of loopWhile(() => !finished() && performance.now() < deadline)) {
       await REAL.sleep(20);
     }
   });
