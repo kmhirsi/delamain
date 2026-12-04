@@ -42,6 +42,9 @@ function status(cfg, [key]) {
     : [];
   for (const f of files) {
     const s = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
+    if (!s.tickets) {
+      continue; // not a run state
+    }
     console.log(`${s.key} (base ${s.base})`);
     for (const line of choiceLines(cfg, s)) {
       console.log(line);

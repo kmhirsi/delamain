@@ -586,3 +586,42 @@ a.commit:focus-visible > svg {
 .land.ready b {
   color: var(--purple);
 }
+
+/* A stuck landing wins over the purple of an open PR. */
+.land[data-landing='bad'] {
+  border-color: var(--red);
+}
+
+.land[data-landing='bad'] > span:last-child {
+  color: var(--red);
+}
+
+.land-bars {
+  display: flex;
+  gap: 2px;
+}
+
+.land-bars i {
+  width: 1rem;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: var(--line);
+}
+
+.land-bars i[data-bar='done'] {
+  background: var(--green);
+}
+
+.land-bars i[data-bar='run'] {
+  background: var(--blue);
+}
+
+.land-bars i[data-bar='bad'] {
+  background: var(--red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .land-bars i[data-bar='run'] {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}

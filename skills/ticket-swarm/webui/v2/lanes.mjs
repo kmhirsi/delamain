@@ -1,5 +1,6 @@
 // What the Map says about a feature of the view model: the states of its tickets, its runner and its due
 // action. No DOM.
+import { landingView } from './landing.mjs';
 
 const DONE = new Set(['done', 'closed', 'Done']);
 const STOPPED = new Set(['blocked', 'exhausted', 'critical']);
@@ -80,11 +81,20 @@ function dueAction({ feature, live, died, orchestrated }) {
   return lane === 'planned' && tickets.some((t) => !isDone(t)) ? 'start' : null;
 }
 
+/** The landing of `feature` to show; null with no record, and while a ticket is open (the record is old). */
+export function landingOf(feature, now = Date.now()) {
+  return (feature.tickets ?? []).every(isDone) ? landingView(feature.landing, now) : null;
+}
+
 function chipOf({ feature, mine, live, died }) {
   const pause = died ? null : mine.find((r) => r.pause)?.pause;
   if (pause) {
     const why = pause.reason || (pause.by === 'auto' ? 'waits for a slot' : `by ${pause.by ?? 'you'}`);
     return { tone: 'grey', text: `paused: ${why}` };
+  }
+  const landing = landingOf(feature);
+  if (landing?.chip) {
+    return { tone: landing.tone === 'bad' ? 'red' : 'blue', text: landing.chip };
   }
   if (live) {
     return { tone: 'blue', text: 'live' };
