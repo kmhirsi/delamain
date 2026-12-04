@@ -33,7 +33,8 @@
   },
   "swarm": {
     "checks": ["npm run check", "npm test"],
-    "rerun": ["npm test"]
+    "rerun": ["npm test"],
+    "allow": ["Bash(npx oxlint:*)"]
   },
   "health": {
     "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
