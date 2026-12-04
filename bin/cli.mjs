@@ -29,7 +29,7 @@ Usage:
   delamain swarm <args...>     Run or manage a ticket swarm
   delamain board <args...>     Read or update the GitHub Projects board
   delamain check [args...]     Run repo coding-standards gates
-  delamain init [options]      Install agent skills (and Claude agents) into a repo
+  delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 
 Health options:
@@ -39,14 +39,14 @@ Health options:
   --strict                     Exit 1 if any blocking check fails
 
 Init options:
-  --target <claude|all>        Target CLI to install for (default: claude)
-  --global                     Install into ~/.claude instead of repo
+  --target <name>              claude, antigravity or all (default: claude)
+  --global                     Install into ~/.claude or ~/.agents instead of repo
   --link                       Use symlinks/junctions instead of copying
   --force                      Overwrite existing skills/agents
   --root <dir>                 Target repo root (default: current directory)
 
 Setup options:
-  --target <claude|all>        Target CLI to set up (default: claude)
+  --target <name>              claude, antigravity or all (default: claude)
   --root <dir>                 Target repo root (default: current directory)
   --link                       Use symlinks/junctions instead of copying skills/agents
   --project <number>           Link an existing GitHub Project board number

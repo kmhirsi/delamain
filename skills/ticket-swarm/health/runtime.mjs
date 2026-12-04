@@ -28,9 +28,34 @@ function providerOf(root, id) {
   return getProvider(configOf(root) ?? {}, id);
 }
 
-/** The skills of `SKILLS` that are neither in the repo `root` nor in the home folder. */
-export function missingSkills(root) {
-  const homes = [root, homedir()].map((dir) => path.join(dir, '.claude', 'skills'));
+/** What differs between the agent CLIs: its program, its skills folder, its install and its sign-in. */
+const CLIS = {
+  claude: {
+    bin: 'claude',
+    skills: '.claude',
+    install: 'npm install -g @anthropic-ai/claude-code',
+    status: ['auth', 'status'],
+    signIn: 'claude auth login',
+  },
+  antigravity: {
+    bin: 'agy',
+    skills: '.agents',
+    install:
+      process.platform === 'win32'
+        ? 'powershell -c "irm https://antigravity.google/cli/install.ps1 | iex"'
+        : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    // `agy` has no auth command: its usage command needs a signed-in account.
+    status: ['usage'],
+    signIn: 'agy',
+  },
+};
+
+const cliOf = (id) => CLIS[id] ?? CLIS.claude;
+
+/** The skills of `SKILLS` that Provider `providerId` finds neither in the repo `root` nor in the home folder. */
+export function missingSkills(root, providerId) {
+  const folder = cliOf(providerOf(root, providerId).id).skills;
+  const homes = [root, homedir()].map((dir) => path.join(dir, folder, 'skills'));
   return SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
 }
 
@@ -38,33 +63,35 @@ function providerBin(root, provider) {
   try {
     return provider.findBin(configOf(root) ?? {});
   } catch {
-    return provider.id;
+    return CLIS[provider.id]?.bin ?? provider.id;
   }
 }
 
-/** True when `claude auth status` says nobody is logged in. */
+const AGY_SIGNED_OUT = /not (?:logged|signed) in|please (?:sign|log) ?in|unauthenticated|authentication required/iu;
+
+/** True when `claude auth status` (or `agy usage`) says nobody is logged in. */
 function loggedOut(text) {
   try {
     return JSON.parse(text).loggedIn === false;
   } catch {
-    return /not logged in/iu.test(text);
+    return AGY_SIGNED_OUT.test(text);
   }
 }
 
 function agentCli(root, { exec, provider: id }) {
   const provider = providerOf(root, id);
+  const cli = cliOf(provider.id);
   const bin = providerBin(root, provider);
   const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
   let version;
   try {
     version = run(['--version']);
   } catch (error) {
-    const command = 'npm install -g @anthropic-ai/claude-code';
-    return result('fail', `the CLI does not run: ${error.message}`, { command });
+    return result('fail', `the CLI does not run: ${error.message}`, { command: cli.install });
   }
-  const fix = { command: 'claude auth login' };
+  const fix = { command: cli.signIn };
   try {
-    if (loggedOut(run(['auth', 'status']))) {
+    if (loggedOut(run(cli.status))) {
       return result('fail', `${version}: not logged in`, fix);
     }
   } catch (error) {
@@ -96,12 +123,17 @@ function agentDefinitions(root) {
 
 /** For a named Provider (a start on it) a missing skill fails; else it only warns. */
 function webuiSkills(root, { provider: id }) {
-  const missing = missingSkills(root);
+  const provider = providerOf(root, id).id;
+  const missing = missingSkills(root, provider);
   if (missing.length === 0) {
     return result('pass', `${SKILLS.length} skills`);
   }
   const detail = `missing skills: ${missing.join(', ')}`;
-  return id ? result('fail', detail, { command: `delamain init --target ${id}` }) : result('warn', detail, SETUP);
+  const command = `delamain init --target ${provider}`;
+  if (id) {
+    return result('fail', detail, { command });
+  }
+  return result('warn', detail, provider === 'antigravity' ? { command } : SETUP);
 }
 
 /**

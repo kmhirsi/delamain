@@ -33,6 +33,8 @@ npx delamain setup
 
 `delamain setup` installs `.claude/skills` and `.claude/agents`, ensures canonical triage labels, creates or links the GitHub Projects board (auto-configuring `Status` options, custom fields, and `docs/agents/board.json`), scaffolds `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`, sets up `.mcp.json` when `ccc` is available, and runs the readiness health check.
 
+`--target antigravity` (or `all`, for both) gives Antigravity (`agy`) the skills in `.agents/skills/`, the rules in `AGENTS.md` (`agy` does not read `CLAUDE.md`) and the `.mcp.json` servers in `.agents/mcp_config.json`. Git ignores these generated files, and a rerun keeps your edits to `AGENTS.md` and the MCP config.
+
 **Updating:**
 
 ```bash
@@ -79,10 +81,10 @@ Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
 With `delamain` installed in `devDependencies` (or replace `npx delamain` with `npx github:kodawari-gh/delamain` in any repo):
 
 ```bash
-npx delamain setup [--project <number>] [--skip-board] [--no-search] [--link]
+npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]
 npx delamain health [--json] [--only <id|group>] [--strict]
 npx delamain webui [--port 4471] [--no-open]
-npx delamain init [--link] [--force] [--global]
+npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
 npx delamain swarm <args...>
 npx delamain board <args...>
 npx delamain check [args...]
