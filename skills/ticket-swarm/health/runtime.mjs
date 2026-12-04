@@ -40,10 +40,11 @@ const CLIS = {
   antigravity: {
     bin: 'agy',
     skills: '.agents',
-    install:
-      process.platform === 'win32'
+    get install() {
+      return process.platform === 'win32'
         ? 'powershell -c "irm https://antigravity.google/cli/install.ps1 | iex"'
-        : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+        : 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
+    },
     // `agy` has no auth command: its usage command needs a signed-in account.
     status: ['usage'],
     signIn: 'agy',
