@@ -103,6 +103,21 @@ export function providerBadge(model) {
   return `${displayName} · ${mode === 'turbo' ? '⚠ Turbo' : mode}`;
 }
 
+/** The numbers of the tickets of the live run that are at the repo gates. */
+const gateTickets = (model) =>
+  model.run?.live ? (model.run.tickets ?? []).filter((T) => T.step === 'gates').map((T) => T.n) : [];
+
+/** The agents segment: the agents at work, or the tickets the runner tests while no agent runs; then the free slots. */
+function agentsText(model) {
+  const { status } = model;
+  const gates = gateTickets(model);
+  const free = plural(status.free, 'free slot');
+  if (status.agents === 0 && gates.length > 0) {
+    return `runner testing ${gates.map((n) => `#${n}`).join(', ')} · ${free}`;
+  }
+  return `${plural(status.agents, 'agent')} · ${free}`;
+}
+
 /** The texts of the status bar, and the share of the plan limit (null when no run read it or unsupported). */
 export function statusTexts(model) {
   const { status, provider } = model;
@@ -111,7 +126,7 @@ export function statusTexts(model) {
     provider: providerBadge(model),
     branch: branchText(model),
     live: plural(status.live, 'run live', 'runs live'),
-    agents: `${plural(status.agents, 'agent')} · ${plural(status.free, 'free slot')}`,
+    agents: agentsText(model),
     share: proactiveUsage ? status.usage : null,
     spend: `${money(status.spendToday)} today · ${money(status.spendPerHour)}/h`,
     last: lastEvent(status.lastEvent),

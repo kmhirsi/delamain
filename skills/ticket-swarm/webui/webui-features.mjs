@@ -3,6 +3,7 @@
 import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
 import path from 'node:path';
 import { readJson, readText, unfinished } from '../runner/files.mjs';
+import { readLanding } from '../runner/landing.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
 import { ladderTier, MODELS } from '../runner/ladder.mjs';
@@ -41,7 +42,8 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 /**
  * @typedef {{ n: number, title: string | null, status: string | null,
  *   pr: { n: number, url: string, state: string } | null, base: string, behind: number | null, done: number,
- *   total: number, costUsd: number, lane: Lane, tickets: Ticket[], warning: TargetWarning | null }} Feature
+ *   total: number, costUsd: number, lane: Lane, tickets: Ticket[], warning: TargetWarning | null,
+ *   landing: object | null }} Feature
  */
 /**
  * @typedef {{ n: number, title: string | null, total: number, rounds: number, costUsd: number,
@@ -189,6 +191,7 @@ function featureOf({ parent, children = [] }, context) {
     base: parent.base ?? run?.base ?? `parent/${parent.n}`,
     behind: parent.behind ?? null,
     warning: parent.warning ?? null,
+    landing: readLanding(context.root, parent.n),
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd'),

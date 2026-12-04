@@ -2,11 +2,13 @@
 // sizes and nodes. SPEC sections 4.6 and 4.7.
 import { h, icon, s } from './dom.mjs';
 import { layout, nodeLabel } from './graph.mjs';
-import { isDone, STATES, ticketState } from './lanes.mjs';
+import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 
 // The sizes of the mock, in px of a 16 px rem.
 const MINI = { node: { w: 160, h: 46, gx: 32, gy: 8 }, land: { w: 120, h: 40 } };
 const FULL = { node: { w: 264, h: 132, gx: 72, gy: 16 }, land: { w: 136, h: 48 } };
+/** The height that the bars of a landing add to the land node. */
+const BARS = 8;
 /** The room between two edges that go around the nodes. */
 const CHANNEL = 6;
 /** A lane with more columns or rows than this folds its done tickets. */
@@ -138,14 +140,23 @@ const place = (el, { x, y }, { w, h: height }) => {
   return el;
 };
 
-function landNode(feature) {
+/** The land node; with a landing, its four bars and its line take the place of the second line. */
+function landNode(feature, landing) {
   const { pr, total } = feature;
   const ready = pr?.state === 'OPEN';
+  const bars = landing && h('span', { class: 'land-bars', 'aria-hidden': 'true' });
+  bars?.append(...landing.bars.map((bar) => h('i', { 'data-bar': bar })));
+  const line = ready ? 'ready for review' : `opens at ${total} of ${total}`;
   return h(
     'div',
-    { class: ready ? 'land ready' : 'land' },
+    {
+      class: ready ? 'land ready' : 'land',
+      'data-landing': landing?.tone ?? null,
+      title: landing?.tone === 'bad' ? (feature.landing.reason ?? landing.label) : null,
+    },
     h('b', {}, icon('pr'), ready ? `PR #${pr.n}` : 'PR → main'),
-    h('span', {}, ready ? 'ready for review' : `opens at ${total} of ${total}`),
+    ...(bars ? [bars] : []),
+    h('span', {}, landing?.label ?? line),
   );
 }
 
@@ -168,7 +179,9 @@ export function graphWidth(tickets, full = false) {
 
 /** The graph of `tickets`, with its land node and its list form. */
 function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
-  const { node: size, land: landSize } = sizes;
+  const { node: size } = sizes;
+  const landing = landingOf(feature);
+  const landSize = landing ? { ...sizes.land, h: sizes.land.h + BARS } : sizes.land;
   const { nodes, edges } = layout(tickets);
   const placed = places(nodes, size);
   const { at, cols } = placed;
@@ -187,7 +200,7 @@ function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
     { class: 'graph' },
     svg,
     ...tickets.map((t) => place(draw(t, tickets), at.get(t.n), size)),
-    place(landNode(feature), { x: land.x, y: land.y - landSize.h / 2 }, landSize),
+    place(landNode(feature, landing), { x: land.x, y: land.y - landSize.h / 2 }, landSize),
   );
   Object.assign(graph.style, { width: rem(whole.w), height: rem(whole.h) });
   graph.append(graphList(feature, modelsFor));

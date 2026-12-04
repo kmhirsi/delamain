@@ -6,7 +6,7 @@ import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { showTicket } from '../inspector.mjs';
-import { laneInfo } from '../lanes.mjs';
+import { landingOf, laneInfo } from '../lanes.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { targetWarning } from '../status.mjs';
 
@@ -35,7 +35,8 @@ function since(stamp, now = new Date()) {
 function runnerChip(feature, model) {
   const info = laneInfo(feature, model);
   const own = model.webui?.selected === `p${feature.n}` ? model.run : null;
-  const time = info.live && own?.live ? since(own.startedAt) : '';
+  // The chip of a landing has no run time: the PR node shows the age of its step.
+  const time = info.live && own?.live && !landingOf(feature)?.chip ? since(own.startedAt) : '';
   const text = [info.chip.text, time].filter(Boolean).join(' ');
   return h('span', { class: 'chip', 'data-tone': info.chip.tone }, text);
 }

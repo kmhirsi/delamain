@@ -62,6 +62,13 @@ async function renderView() {
   }
 }
 
+// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner died` need a draw.
+setInterval(() => {
+  if (state.model?.features?.some((f) => f.landing?.state === 'run')) {
+    void renderView();
+  }
+}, 30e3);
+
 function markActivity() {
   const { view } = state.route;
   const current = view === 'feature' ? 'map' : view;
