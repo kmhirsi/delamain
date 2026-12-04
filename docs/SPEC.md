@@ -81,15 +81,15 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 ![Map](mocks/01-map.png)
 
-| Part         | Content                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                    |
-| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                 |
-| View         | The selected view.                                                                                                                                 |
-| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                 |
-| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                    |
-| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                   |
-| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter, spend today and per hour, Health score, last event, bell. |
+| Part         | Content                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                                                                             |
+| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                                                                          |
+| View         | The selected view.                                                                                                                                                                                          |
+| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                          |
+| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                                                                             |
+| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                                                                            |
+| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter (the highest used share across Providers, with its name), spend today and per hour, Health score, last event, bell. |
 
 The lead segment of the status bar takes the colour of the worst state: red (a runner died or a ticket stopped), amber (something needs you), blue (live), grey (idle). A click opens the Inbox. This is the VS Code debug-colour idiom.
 
@@ -145,7 +145,7 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 
 ### 4.8 Hive bar
 
-One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
+One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. The last cell shows the highest used share of a plan limit across Providers, with the name of that Provider; there is no such cell when no run read one. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
 
 ### 4.9 Thinking orb
 
@@ -286,14 +286,15 @@ A grill session in the page. It ends in tickets on the board. Steps: **1 Grill, 
 
 Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos). Each chart has a tooltip and a table view.
 
-| Block                | Form                                 | Question it answers                                                                          |
-| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 6 tiles              | Number, with a change where it helps | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
-| Spend per day        | Stacked columns by model             | Where does the money go                                                                      |
-| Round that passed    | Columns: round 1, 2, 3, 4, 5+        | The success rate per round                                                                   |
-| Why rounds fail      | Bars, sorted                         | What to fix first                                                                            |
-| Planned → passed     | 3 × 3 table of counts                | Are the planned models right                                                                 |
-| Tokens per agent run | Dots per role, with the mean         | Which conversations are too large                                                            |
+| Block                | Form                                                      | Question it answers                                                                          |
+| -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 6 tiles              | Number, with a change where it helps                      | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
+| Plan usage           | One bar per Provider: used % and reset time; merged spend | How close is each plan to its limit                                                          |
+| Spend per day        | Stacked columns by Provider, or by model                  | Where does the money go                                                                      |
+| Round that passed    | Columns: round 1, 2, 3, 4, 5+                             | The success rate per round                                                                   |
+| Why rounds fail      | Bars, sorted                                              | What to fix first                                                                            |
+| Planned → passed     | 3 × 3 table of counts                                     | Are the planned models right                                                                 |
+| Tokens per agent run | Dots per role, with the mean                              | Which conversations are too large                                                            |
 
 **Retro** (right column). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
 

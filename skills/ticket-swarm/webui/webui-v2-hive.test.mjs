@@ -355,6 +355,25 @@ void test('the bar still shows new agent activity when no button is pressed', ()
   assert.doesNotMatch(view.textContent, /a\.mjs/u);
 });
 
+void test('the bar shows the highest used share with its Provider, and none without a reading', () => {
+  const view = new FakeEl('div');
+  const key = 'p206';
+  const read = (usage, usageProvider) => ({
+    ...model(key),
+    providers: [{ id: 'antigravity', displayName: 'Antigravity' }],
+    status: { usage, usageProvider },
+  });
+  hiveBar(view, read(null, null));
+  assert.doesNotMatch(view.textContent, /% used/u);
+  hiveBar(view, read(0.8, 'antigravity'));
+  assert.match(view.textContent, /Antigravity\s*80% used/u);
+  hiveBar(view, read(0.9, 'claude'));
+  assert.match(view.textContent, /Claude\s*90% used/u);
+  assert.doesNotMatch(view.textContent, /Antigravity/u);
+  hiveBar(view, read(null, null));
+  assert.doesNotMatch(view.textContent, /% used/u);
+});
+
 void test('a pending count is marked until the runner takes it', () => {
   const view = new FakeEl('div');
   const key = 'p204';
@@ -380,4 +399,41 @@ void test('a click on a pending count asks for one more than the pending one', a
     sent.map((s) => s.args.k),
     [4],
   );
+});
+
+/** The text a person sees: no hidden element. */
+const seenText = (el) => (el.hidden ? '' : el.childNodes.map((c) => (c instanceof FakeEl ? seenText(c) : c)).join(' '));
+
+/** A model whose status holds the highest used share of a plan limit and its Provider. */
+const withUsage = (key, usage, usageProvider) => ({
+  ...model(key),
+  status: { usage, usageProvider },
+  providers: [
+    { id: 'claude', displayName: 'Claude Code' },
+    { id: 'codex', displayName: 'Codex CLI' },
+  ],
+});
+
+void test('the hive bar shows the highest used share and names its Provider, as the readings change', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, withUsage('p206', 0.87, 'codex'));
+  assert.match(seenText(view), /87\s*%/u);
+  assert.match(seenText(view), /Codex CLI/u);
+  // Only the reading changes: the bar follows it.
+  hiveBar(view, withUsage('p206', 0.91, 'codex'));
+  assert.match(seenText(view), /91\s*%/u);
+  assert.doesNotMatch(seenText(view), /87\s*%/u);
+  hiveBar(view, withUsage('p206', 0.91, 'claude'));
+  assert.match(seenText(view), /Claude Code/u);
+  assert.doesNotMatch(seenText(view), /Codex CLI/u);
+});
+
+void test('the hive bar shows no usage when there is no reading', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, withUsage('p207', null, null));
+  assert.doesNotMatch(seenText(view), /%|Claude Code|Codex CLI/u);
+  // A reading that goes away leaves the bar.
+  hiveBar(view, withUsage('p207', 0.87, 'codex'));
+  hiveBar(view, withUsage('p207', null, null));
+  assert.doesNotMatch(seenText(view), /%|Codex CLI/u);
 });

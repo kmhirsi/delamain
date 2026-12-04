@@ -103,6 +103,12 @@ export function providerBadge(model) {
   return `${displayName} · ${mode === 'turbo' ? '⚠ Turbo' : mode}`;
 }
 
+/** The name of the Provider `id`, from the Providers of the model; else its id. */
+export function providerNameOf(model, id) {
+  const known = [...(model?.providers ?? []), model?.provider].find((p) => p?.id === id);
+  return known?.displayName ?? id.charAt(0).toUpperCase() + id.slice(1);
+}
+
 /** The numbers of the tickets of the live run that are at the repo gates. */
 const gateTickets = (model) =>
   model.run?.live ? (model.run.tickets ?? []).filter((T) => T.step === 'gates').map((T) => T.n) : [];
@@ -118,16 +124,21 @@ function agentsText(model) {
   return `${plural(status.agents, 'agent')} · ${free}`;
 }
 
-/** The texts of the status bar, and the share of the plan limit (null when no run read it or unsupported). */
+/**
+ * The texts of the status bar, and the highest share of a plan limit with the name of its Provider. The share is
+ * null when no run read one, or no Provider is named and the default one is unsupported.
+ */
 export function statusTexts(model) {
   const { status, provider } = model;
-  const proactiveUsage = provider?.capabilities?.proactiveUsage ?? true;
+  const { usageProvider } = status;
+  const shown = Boolean(usageProvider) || (provider?.capabilities?.proactiveUsage ?? true);
   return {
     provider: providerBadge(model),
     branch: branchText(model),
     live: plural(status.live, 'run live', 'runs live'),
     agents: agentsText(model),
-    share: proactiveUsage ? status.usage : null,
+    share: shown ? status.usage : null,
+    usageName: usageProvider ? providerNameOf(model, usageProvider) : '',
     spend: `${money(status.spendToday)} today · ${money(status.spendPerHour)}/h`,
     last: lastEvent(status.lastEvent),
   };
