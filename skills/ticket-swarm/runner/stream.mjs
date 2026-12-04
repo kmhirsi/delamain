@@ -116,6 +116,18 @@ export function costOf(stream, model) {
   return { usd, estimate: true };
 }
 
+const SEARCH_TOOL = /^mcp__.*cocoindex/iu;
+
+/**
+ * The code search, Grep and Glob calls in the `tools` counts of a usage record. A search tool is any
+ * `mcp__*cocoindex*` name.
+ * @param {Record<string, number>} [tools]
+ */
+export function searchCalls(tools = {}) {
+  const search = Object.entries(tools).reduce((n, [name, calls]) => n + (SEARCH_TOOL.test(name) ? calls : 0), 0);
+  return { search, grep: tools.Grep ?? 0, glob: tools.Glob ?? 0 };
+}
+
 /**
  * One line of `usage.jsonl`: what an agent run used.
  * @param {ReturnType<typeof readStream>} stream

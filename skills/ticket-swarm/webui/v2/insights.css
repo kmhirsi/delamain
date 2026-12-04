@@ -147,6 +147,14 @@
   --series: var(--muted);
 }
 
+.insights [data-tool='search'] {
+  --series: var(--blue);
+}
+
+.insights [data-tool='grep'] {
+  --series: var(--muted);
+}
+
 .insights [data-model='haiku'] {
   --series: var(--haiku);
 }
@@ -253,7 +261,8 @@
 }
 
 .row-top,
-.row-low {
+.row-low,
+.row-search {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 1rem;
@@ -563,7 +572,8 @@
   }
 
   .row-top,
-  .row-low {
+  .row-low,
+  .row-search {
     grid-template-columns: minmax(0, 1fr);
   }
 }

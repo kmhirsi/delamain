@@ -1,4 +1,4 @@
-// The plan usage and the five charts of the Insights view (SPEC section 5.7), each with its table view.
+// The plan usage and the six charts of the Insights view (SPEC section 5.7), each with its table view.
 import { MODELS } from '../../runner/ladder.mjs';
 import { h } from './dom.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
@@ -66,19 +66,21 @@ export function planBlock({ providers, total: merged }, { tables, providerName }
 
 const noon = (day) => Date.parse(`${day}T12:00:00Z`);
 
-/** The days from the first to the last day with a cost; a day with none has a cost of zero. */
-function daysOf(spendByDay) {
-  if (spendByDay.length === 0) {
+/** The days from the first to the last day of `list`; a day it does not hold is `none` of that day. */
+function daysOf(list, none) {
+  if (list.length === 0) {
     return [];
   }
-  const known = new Map(spendByDay.map((d) => [d.day, d]));
-  const first = noon(spendByDay[0].day);
-  const count = 1 + Math.round((noon(spendByDay.at(-1).day) - first) / DAY_MS);
+  const known = new Map(list.map((d) => [d.day, d]));
+  const first = noon(list[0].day);
+  const count = 1 + Math.round((noon(list.at(-1).day) - first) / DAY_MS);
   return Array.from({ length: count }, (_, i) => {
     const day = new Date(first + i * DAY_MS).toISOString().slice(0, 10);
-    return known.get(day) ?? { day, costUsd: 0, models: {}, providers: {} };
+    return known.get(day) ?? none(day);
   });
 }
+
+const noSpend = (day) => ({ day, costUsd: 0, models: {}, providers: {} });
 
 /** The field of a day that holds the costs of each `stack`. */
 const FIELD = { provider: 'providers', model: 'models' };
@@ -96,8 +98,8 @@ const legend = ({ series, stack, name }) =>
 
 const dollars = (v) => `$${Number(v.toFixed(2))}`;
 
-function yAxis(max) {
-  const ticks = [1, 0.5, 0].map((f) => h('span', { style: `bottom:${100 * f}%` }, dollars(max * f)));
+function yAxis(max, text = dollars) {
+  const ticks = [1, 0.5, 0].map((f) => h('span', { style: `bottom:${100 * f}%` }, text(max * f)));
   return h('div', { class: 'y-axis', 'aria-hidden': 'true' }, ...ticks);
 }
 
@@ -133,7 +135,7 @@ function stackToggle({ stack, onStack }) {
 }
 
 function spendBlock({ spendByDay }, { stack, onStack, providerName }) {
-  const days = daysOf(spendByDay);
+  const days = daysOf(spendByDay, noSpend);
   const name = stack === 'model' ? capital : providerName;
   const look = { series: seriesOf(days, stack), stack, name };
   return {
@@ -278,8 +280,42 @@ function tokensBlock({ tokensByRole }) {
   };
 }
 
+// ---- Code search vs grep ----
+
+const TOOLS = { search: 'Code search', grep: 'Grep+Glob' };
+
+function toolColumn(d, max, label) {
+  const tip = `${d.day}: ${TOOLS.search} ${d.search}, ${TOOLS.grep} ${d.grep}`;
+  const bars = Object.keys(TOOLS)
+    .filter((k) => d[k] > 0)
+    .map((k) => h('i', { 'data-tool': k, style: `height:${(100 * d[k]) / max}%` }));
+  return h('li', {}, marked('div', { class: 'stack', tip }, ...bars), h('span', { 'aria-hidden': 'true' }, label));
+}
+
+function toolChart(days) {
+  const max = niceMax(Math.max(...days.map((d) => d.search + d.grep)));
+  const step = Math.ceil(days.length / 14);
+  const columns = days.map((d, i) => toolColumn(d, max, i % step === 0 ? Number(d.day.slice(8)) : ''));
+  const axis = yAxis(max, (v) => String(Number(v.toFixed(1))));
+  return [h('div', { class: 'columns' }, axis, h('ol', {}, ...columns))];
+}
+
+function searchBlock({ searchByDay }) {
+  const days = daysOf(searchByDay, (day) => ({ day, search: 0, grep: 0 }));
+  const keys = Object.entries(TOOLS).map(([k, name]) => h('li', { 'data-tool': k }, name));
+  return {
+    id: 'search',
+    title: 'Code search vs grep',
+    extra: h('ul', { class: 'viz-legend' }, ...keys),
+    empty: days.length === 0,
+    chart: () => toolChart(days),
+    head: ['Day', ...Object.values(TOOLS)],
+    rows: () => days.map((d) => [d.day, d.search, d.grep]),
+  };
+}
+
 /**
- * The two rows of charts. `tables` shows each chart as its table; `spend` says how the spend columns stack.
+ * The three rows of charts. `tables` shows each chart as its table; `spend` says how the spend columns stack.
  * @param {object} data
  * @param {{ tables: boolean, stack: 'provider' | 'model', onStack: (stack: string) => void,
  *   providerName: (id: string) => string }} options
@@ -289,5 +325,6 @@ export function charts(data, { tables, ...spend }) {
   return [
     h('div', { class: 'row-top' }, draw(spendBlock), draw(passBlock)),
     h('div', { class: 'row-low' }, draw(causesBlock), draw(matrixBlock), draw(tokensBlock)),
+    h('div', { class: 'row-search' }, draw(searchBlock)),
   ];
 }
