@@ -129,12 +129,34 @@ async function fixJob(root, body, health) {
   return { key: null, action, kind: `${action}/${id}`, n: null, runs: [argv], log: { id, argv } };
 }
 
+const blockingFails = (checks) => checks.filter((c) => c.blocking && c.status === 'fail');
+
+/**
+ * The blocking checks that fail for a start. `own` are the checks of the Provider, run now. The saved health
+ * result can be out of date: when it would refuse the start, `recheck` gives a fresh one to judge.
+ */
+async function startFails({ health, own, override, recheck }) {
+  // A check of the selected Provider replaces the one of the repo default.
+  const restOf = (found) => (found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id));
+  let rest = restOf(await health());
+  if (recheck && override !== true && blockingFails(rest).length > 0) {
+    try {
+      const fresh = await recheck();
+      // With no fresh result, the saved one decides.
+      rest = fresh ? restOf(fresh) : rest;
+    } catch (error) {
+      console.error(`health not checked again: ${error.message}`);
+    }
+  }
+  return blockingFails([...rest, ...own]);
+}
+
 /**
  * The job of a start: the orchestrator of the parent starts. A blocking check that fails turns Start off, unless
  * the request sets `override: true`; the override goes to the log. `provider` picks the Provider, and
  * `startChecks` runs the checks of that one.
  */
-async function startJob(body, { health, start, startChecks }) {
+async function startJob(body, { health, start, startChecks, recheck }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
@@ -142,11 +164,8 @@ async function startJob(body, { health, start, startChecks }) {
   if (backup !== undefined && typeof backup !== 'boolean') {
     throw new RefusalError(400, 'The backup flag must be true or false.');
   }
-  const found = await health();
   const own = await startChecks(parent, provider);
-  // A check of the selected Provider replaces the one of the repo default.
-  const rest = (found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id));
-  const failed = [...rest, ...own].filter((c) => c.blocking && c.status === 'fail');
+  const failed = await startFails({ health, own, override: body.override, recheck });
   if (failed.length > 0 && body.override !== true) {
     throw new RefusalError(
       409,
@@ -184,14 +203,14 @@ function terminalJob(body, terminal) {
 }
 
 /** The job of a health fix, a start or a terminal, or null for any other request. */
-async function ownJob(root, body, { health, start, startChecks, terminal }) {
+async function ownJob(root, body, { health, start, startChecks, recheck, terminal }) {
   if (body?.action === 'terminal') {
     return terminalJob(body, terminal);
   }
   if (body?.action === 'health-fix') {
     return fixJob(root, body, health);
   }
-  return body?.action === 'start' ? startJob(body, { health, start, startChecks }) : null;
+  return body?.action === 'start' ? startJob(body, { health, start, startChecks, recheck }) : null;
 }
 
 /** The job of a request: the commands that it stands for, run one after the other. */
@@ -310,16 +329,18 @@ async function perform({ root, exec, publish, running }, job, id) {
  * The handler of `POST /action`. It answers when the command starts; `publish` gets its output and its end.
  * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider, backup)`
  * starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
+ * `recheck()` runs the health checks again and gives their result: a start that the saved result would refuse.
  * `terminal(chat)` gives the `[provider, ...args]` that opens a chat in a terminal: the `terminal` action.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
  *   start: (parent: number, model: string, provider?: string, backup?: boolean) => unknown,
  *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
  *     status: string, blocking: boolean }[]>,
+ *   recheck?: () => Promise<import('../health/index.mjs').Health | null>,
  *   terminal?: (chat: string) => string[] | null }} options
  */
 export function control({ root, exec = swarmExec(root), publish, health, start, ...optional }) {
-  const { startChecks = async () => [], terminal = () => null } = optional;
+  const { startChecks = async () => [], recheck, terminal = () => null } = optional;
   /** The `<key>/<action>` of each command that runs now. */
   const running = new Set();
   let count = 0;
@@ -327,7 +348,7 @@ export function control({ root, exec = swarmExec(root), publish, health, start, 
   return async (req, res, origin) => {
     try {
       guard(req, origin);
-      const job = await parse(root, req, { health, start, startChecks, terminal });
+      const job = await parse(root, req, { health, start, startChecks, recheck, terminal });
       if (running.has(job.kind)) {
         throw new RefusalError(409, `A ${job.action} action${job.key ? ' of this run' : ''} still runs.`);
       }
