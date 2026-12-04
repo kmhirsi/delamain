@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmS
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { backupOf, chooseProvider } from './backup.mjs';
+import { BACKUP_WAIT_MIN, backupOf, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
 import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
@@ -21,7 +21,7 @@ import { heartbeat } from './stream.mjs';
  *   modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' },
- *   backup?: boolean | string }} SwarmConfig
+ *   backup?: boolean | string, backupWaitMin?: number }} SwarmConfig
  */
 
 /** A `<key>.claim` folder older than this was left by a runner that died while it held it. */
@@ -38,6 +38,7 @@ const DEFAULTS = {
   testFile: String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`,
   gateFailsPerTier: 2,
   reviewMaxLines: 4000,
+  backupWaitMin: BACKUP_WAIT_MIN,
 };
 
 /** The branch of a ticket role. The merge role holds the ticket branch itself. */
@@ -123,8 +124,13 @@ export class SwarmBase {
   }
   /** The Provider id a new ticket attempt takes: the priority one, else the backup while the priority is out. */
   attemptProvider() {
-    const choice = { priority: this.provider.id, backup: this.backup, limits: this.limits, now: Date.now() };
-    return chooseProvider(choice) ?? this.provider.id;
+    return this.chooseNow() ?? this.provider.id;
+  }
+  /** `chooseProvider` on the limits known now: null when the swarm has to wait for a reset. */
+  chooseNow() {
+    const { limits, backup } = this;
+    const waitMin = this.sw.backupWaitMin;
+    return chooseProvider({ priority: this.provider.id, backup, limits, now: Date.now(), waitMin });
   }
   /** The CLI binary of `provider`, found once. */
   binOf(provider) {

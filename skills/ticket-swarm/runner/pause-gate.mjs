@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { providerEnv } from '../providers/index.mjs';
 import { SwarmBase } from './base.mjs';
-import { SwitchError, UNKNOWN_RESET_MS, chooseProvider } from './backup.mjs';
+import { SwitchError, UNKNOWN_RESET_MS, firstReset, nearReset, out } from './backup.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
 import { hhmm, overLimit } from './usage.mjs';
@@ -27,6 +27,8 @@ function joined(old, next) {
 export class SwarmPause extends SwarmBase {
   /** @type {import('./pause.mjs').Pause | null} The pause that holds now. */
   paused = null;
+  /** @type {Promise<void> | null} The usage read of the priority Provider at the start. */
+  startReading = null;
 
   /** Runs with each heartbeat. */
   tick() {
@@ -133,7 +135,7 @@ export class SwarmPause extends SwarmBase {
 
   /**
    * A usage reading of `provider`: pause every run when a window is at the threshold. With the backup on and
-   * usage left on the other Provider, only `provider` counts as out: new attempts take the other one.
+   * usage left on the other Provider, only `provider` counts as out and no pause is written.
    */
   noteLimit(info, provider = this.provider) {
     this.noteUsage(info);
@@ -142,10 +144,15 @@ export class SwarmPause extends SwarmBase {
     if (!over || (this.ignoreUntil && over.resetsAt <= Date.parse(this.ignoreUntil))) {
       return;
     }
-    if (this.backup && this.markOut(provider.id, over.resetsAt)) {
-      return;
+    if (this.backup) {
+      this.markOut(provider.id, over.resetsAt);
+      if (!this.bothOut()) {
+        return;
+      }
     }
-    const limit = { percent: over.percent, window: over.window, resetsAt: new Date(over.resetsAt).toISOString() };
+    // With the backup on, nothing to switch to: the pause ends at the first reset.
+    const resetsAt = (this.backup && this.nextReset()) || over.resetsAt;
+    const limit = { percent: over.percent, window: over.window, resetsAt: new Date(resetsAt).toISOString() };
     this.autoPause(autoPauseFor(limit, null, this.cfg));
   }
 
@@ -208,7 +215,10 @@ export class SwarmPause extends SwarmBase {
    */
   async limitPause(why, limit, n) {
     const used = await this.usedUp(n);
-    this.switchOnLimit(n, why, used);
+    if (await this.switchOnLimit(n, why, used)) {
+      limit.waited = why;
+      return true;
+    }
     if (used) {
       this.emit(`${limit.who} usage limit hit, no quota left in ${used.window}: ${why}`);
       this.noteLimit(this.usage, this.providerFor(n)); // with `swarm.autoPause`, pauses until the reset
@@ -223,29 +233,138 @@ export class SwarmPause extends SwarmBase {
     return this.providerFor(n).isRateLimited(why) && this.waitLimit(why, limit);
   }
 
-  /**
-   * Note Provider `id` out of usage until `resetsAt` (ms or ISO text; null: unknown, counted as one hour).
-   * Returns the Provider a new attempt takes now, or null when none has usage left.
-   */
+  /** Note Provider `id` out of usage until `resetsAt` (ms or ISO text; null: unknown, counted as one hour). */
   markOut(id, resetsAt) {
     this.limits.set(id, resetsAt ?? Date.now() + UNKNOWN_RESET_MS);
-    return chooseProvider({ priority: this.provider.id, backup: this.backup, limits: this.limits, now: Date.now() });
+  }
+
+  /** True when the priority and the backup Provider are both out of usage. */
+  bothOut() {
+    const now = Date.now();
+    return [this.provider.id, this.backup].every((id) => out(id, this.limits, now));
+  }
+
+  /**
+   * The ms ticket `n` alone has to wait for Provider `id`: its reset is near and the other Provider has usage.
+   * Else null (with both out the whole swarm pauses instead).
+   */
+  ownWait(id) {
+    return this.backup && !this.bothOut() ? nearReset(id, this.limits, Date.now(), this.sw.backupWaitMin) : null;
+  }
+
+  /**
+   * Hold ticket `n`, and no other, until the near reset of Provider `id`. `onHold` runs once when it has to wait.
+   * Returns the milliseconds it waited.
+   */
+  async waitReset(n, id, onHold) {
+    let ms = this.ownWait(id);
+    if (ms === null) {
+      return 0;
+    }
+    onHold?.();
+    const t0 = Date.now();
+    while (ms !== null) {
+      this.emit(`#${n} ${id} out of usage: waiting for its reset at ${hhmm(Date.now() + ms)}`);
+      await sleep(ms);
+      ms = this.ownWait(id);
+    }
+    this.emit(`#${n} RESUMED (${id} reset)`);
+    return Date.now() - t0;
   }
 
   /**
    * With the backup on, ticket `n` out of usage on its Provider (a usage reading `used` with no quota left, or a
    * usage-limit error `why`) throws a SwitchError to start again on the other one. A crash, a sign-in error or
-   * a failed run is no usage limit: it does not switch. Both out: no switch, the pause goes on as before.
+   * a failed run is no usage limit: it does not switch. With a reset at most `swarm.backupWaitMin` away this
+   * ticket waits instead, and with both Providers out the swarm pauses: true when the agent must run again on the
+   * same Provider.
    */
-  switchOnLimit(n, why, used) {
+  async switchOnLimit(n, why, used) {
     const provider = this.providerFor(n);
     if (!this.backup || !(used || provider.isRateLimited(why))) {
+      return false;
+    }
+    this.markOut(provider.id, used?.resetsAt ?? resetOf(why, new Date()));
+    if (this.bothOut()) {
+      return this.pauseUntilReset() !== null;
+    }
+    if (await this.waitReset(n, provider.id)) {
+      return true;
+    }
+    const next = this.chooseNow();
+    if (!next || next === provider.id) {
+      return false;
+    }
+    this.emit(`#${n} ${provider.id} out of usage: switching to ${next}`);
+    throw new SwitchError(provider.id, next, why);
+  }
+
+  /** After a wait for a reset: switch ticket `n` when the other Provider reset first and its own is still far off. */
+  switchAfterWait(n, limit) {
+    const why = limit.waited;
+    limit.waited = '';
+    if (!why) {
       return;
     }
-    const next = this.markOut(provider.id, used?.resetsAt ?? resetOf(why, new Date()));
-    if (next && next !== provider.id) {
-      this.emit(`#${n} ${provider.id} out of usage: switching to ${next}`);
-      throw new SwitchError(provider.id, next, why);
+    const { id } = this.providerFor(n);
+    const next = this.chooseNow();
+    const now = Date.now();
+    const stays = !out(id, this.limits, now) || nearReset(id, this.limits, now, this.sw.backupWaitMin) !== null;
+    if (next && next !== id && !stays) {
+      this.emit(`#${n} ${id} out of usage: switching to ${next}`);
+      throw new SwitchError(id, next, why);
+    }
+  }
+
+  /** The first reset to come of the priority and the backup Provider, as ms; null when neither is out. */
+  nextReset() {
+    return firstReset([this.provider.id, this.backup], this.limits, Date.now());
+  }
+
+  /** Pause until the first reset; the pause ends by itself. Returns that time as ms, null when none is to come. */
+  pauseUntilReset() {
+    const at = this.nextReset();
+    if (at !== null) {
+      const reason = 'out of usage, waiting for a reset';
+      this.autoPause({ mode: 'soft', until: new Date(at).toISOString(), reason, by: 'auto' });
+    }
+    return at;
+  }
+
+  /** With the backup on, read the usage of the priority Provider: empty at the start, it counts as out. */
+  async readStartUsage() {
+    const { id, probeArgs, parseUsage } = this.provider;
+    if (!probeArgs) {
+      return;
+    }
+    const info = await probeUsage(this.bin, probeArgs, parseUsage, providerEnv(this.provider));
+    const over = overLimit(info, this.pauseAt() || 100);
+    if (over) {
+      this.markOut(id, over.resetsAt);
+      this.emit(`${id} out of usage at start until ${hhmm(over.resetsAt)}`);
+    } else {
+      this.noteUsage(info);
+    }
+  }
+
+  /** Before a new attempt at ticket `n` takes its Provider: wait while `chooseProvider` has none. */
+  async awaitProvider(n) {
+    if (!this.backup || this.t(n).provider) {
+      return;
+    }
+    this.startReading ||= this.readStartUsage(); // parallel tickets share one read
+    await this.startReading;
+    while (!this.chooseNow()) {
+      if (!this.bothOut()) {
+        await this.waitReset(n, this.provider.id); // the backup has usage: only this attempt waits
+        continue;
+      }
+      const until = this.pauseUntilReset();
+      await this.pauseGate();
+      // Resumed before the reset: the owner wants the attempt to start now.
+      if (until === null || Date.now() < until) {
+        return;
+      }
     }
   }
 

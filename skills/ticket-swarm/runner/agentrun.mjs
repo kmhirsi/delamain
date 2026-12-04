@@ -143,7 +143,7 @@ export class SwarmAgents extends SwarmTriggers {
     const env = providerEnv(provider, prepared?.env);
     const toInput = prepared?.input ?? ((text) => text); // a Provider may frame the prompt on stdin
     const resultOutPath = prepared?.resultOutPath ?? null;
-    const limit = { who: `#${n} ${role}`, why: '', waits: 0 };
+    const limit = { who: `#${n} ${role}`, why: '', waits: 0, waited: '' };
     let ask = basePrompt;
     let extra = 3; // timeouts that made a commit and so cost no attempt
     let attempt = 1;
@@ -151,7 +151,13 @@ export class SwarmAgents extends SwarmTriggers {
     while (attempt <= 2) {
       await this.readStaleUsage(n);
       // Last before the start: no pause can come between the gate and the spawn.
-      limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
+      let waited = 0;
+      do {
+        limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
+        this.switchAfterWait(n, limit);
+        waited = await this.waitReset(n, provider.id, () => this.holdRole(n, role));
+        limitWaitMs += waited;
+      } while (waited);
       const head = git(cwd, 'rev-parse', 'HEAD');
       const file = this.newStreamFile(n, role, part);
       if (resultOutPath) {
