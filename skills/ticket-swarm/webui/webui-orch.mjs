@@ -7,6 +7,7 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { ORCH_MODES, permissionModeOf } from '../providers/claude.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
+import { deliverAnswers } from './webui-answer.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
@@ -136,7 +137,14 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     /** The Provider that a start of `parent` with `asked` uses; throws an OrchError for a refused one. */
     providerOf: (parent, asked) => providerArg(root, readCfg(), parent, asked),
     config: readCfg,
-    drain: procs.drain,
+    /** Send the queued messages, then each answer to a question that its tool call no longer waits for. */
+    drain: () => {
+      procs.drain();
+      deliverAnswers(root, {
+        live: (parent) => procs.live(store.get(parent)) || procs.queued(parent) > 0,
+        send: (parent, text) => procs.send(parent, text),
+      });
+    },
     /** The setting "Show orchestrator chats": no transcript text leaves the server while it is off. */
     chats: () => saved().chats === true,
     setChats: (on) => save({ chats: on }),

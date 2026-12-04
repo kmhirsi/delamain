@@ -69,6 +69,9 @@ export const ORCH_DENY = [
 /** Nobody reads an agent's text: the runner takes the structured result, and the tool calls show the work. */
 const SILENT_RULE = `Output: write no text between or after tool calls. No plans, progress notes, explanations or recaps. Your only output is tool calls and the structured result. Keep each result field short and actionable.`;
 
+/** A swarm agent runs with no one to answer: a question it needs answered stops its ticket. */
+const NO_ASK_RULE = `Questions: no one answers during a run, and no question tool works. When you cannot go on without an answer, stop and give the question as the reason (\`blocker\` where your result has one).`;
+
 /** The tools an agent gets. Every other tool schema, skill and MCP server only fills its context. */
 export const AGENT_TOOLS = 'Bash,Read,Edit,Write,Grep,Glob,Monitor,TaskStop';
 
@@ -80,7 +83,7 @@ export function agentsJson(root) {
     const txt = readFileSync(path.join(dir, f), 'utf8');
     const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(txt);
     const desc = /^description:\s*(?<desc>.*)$/mu.exec(m?.groups.head ?? '')?.groups.desc ?? f;
-    const prompt = [(m?.groups.body ?? txt).trim(), SILENT_RULE].join('\n\n');
+    const prompt = [(m?.groups.body ?? txt).trim(), NO_ASK_RULE, SILENT_RULE].join('\n\n');
     defs[f.replace(/\.md$/u, '')] = { description: desc, prompt };
   }
   return JSON.stringify(defs);
@@ -183,7 +186,10 @@ const ASK_SERVER = {
   command: process.execPath,
   args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
 };
-/** A headless turn cannot show a permission prompt: it goes to the Web UI. `--mcp-config` takes many values: keep it last. */
+/**
+ * A headless turn cannot show a permission prompt: it goes to the Web UI, whose prompt tool refuses Claude Code's own
+ * question tool in favour of the `ask` tool. `--mcp-config` takes many values: keep it last.
+ */
 const ASK_FLAGS = [
   '--permission-prompt-tool',
   PROMPT_TOOL,
