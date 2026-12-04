@@ -40,6 +40,10 @@ One shape has one meaning in every view.
 | Line              | "blocked by", drawn from blocker to blocked |
 | Left colour bar   | The state of the work                       |
 
+### Provider icons
+
+Wherever a Provider's icon shows, it is the logo its owner publishes (`webui/v2/logos/<id>.png`: Claude Code and Antigravity), never redrawn or recoloured. A Provider with no logo shows a neutral icon.
+
 ### Colour
 
 One colour has one meaning. Text never uses a state colour alone: an icon or a word goes with it.
@@ -190,7 +194,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
 - Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
 - Lane action, only when one is due: **Start swarm**, **Restart runner**, **Review PR**.
-- Next to **Start swarm**, a picker names the Provider (our own neutral icon beside each name), preselected to the repo default. An unavailable one (no CLI, or no skills) is disabled with the reason and the fix. It is locked to the saved Provider while the run has unfinished tickets. The blocking health checks at start include the CLI and skills of the selected Provider.
+- Next to **Start swarm**, a picker names the Provider (its icon beside each name, §2), preselected to the repo default. An unavailable one (no CLI, or no skills) is disabled with the reason and the fix. It is locked to the saved Provider while the run has unfinished tickets. The blocking health checks at start include the CLI and skills of the selected Provider.
 - The Provider badge of the status bar opens a menu that changes the repo default. It writes `swarm.provider` in `docs/agents/board.json` (a file change in git, for everyone once committed); flat `swarm.modelMap` and `swarm.coAuthor` move to `swarm.providers.<old>`. Saved runs and chats keep their Provider.
 - One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age). A line opens the GitHub issue of its feature in a new tab; with no repo known it is not a link.

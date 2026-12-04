@@ -295,6 +295,13 @@
   margin-right: 0;
 }
 
+.provider-pick img {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: contain;
+}
+
 .provider-pick p {
   margin: 0;
   color: var(--muted);
