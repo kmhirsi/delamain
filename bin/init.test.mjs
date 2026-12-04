@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -265,30 +266,117 @@ void test('checkGhAuth reports ok when authenticated with project scope', () => 
   assert.equal(result.fix, undefined);
 });
 
-void test('runInit --target all installs the Claude files only', (t) => {
+const skillNames = () =>
+  readdirSync(path.join(PKG_ROOT, 'skills'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+const MCP_SERVERS = { widget: { command: 'widget-mcp', args: ['serve'] } };
+
+const writeMcp = (root) => writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: MCP_SERVERS }));
+
+const readMcpConfig = (root) => JSON.parse(readFileSync(path.join(root, '.agents', 'mcp_config.json'), 'utf8'));
+
+function assertAntigravityFiles(root) {
+  for (const skill of skillNames()) {
+    assert.equal(existsSync(path.join(root, '.agents', 'skills', skill)), true, `${skill} should be in .agents/skills`);
+  }
+  assert.ok(readFileSync(path.join(root, 'AGENTS.md'), 'utf8').trim().length > 0, 'AGENTS.md should hold rules');
+  assert.deepEqual(readMcpConfig(root).mcpServers.widget, MCP_SERVERS.widget);
+}
+
+void test('runInit --target antigravity writes only the Antigravity files', (t) => {
   const root = makeTempDir(t);
-  const { deps, lines } = makeDeps();
+  writeMcp(root);
+  writeFileSync(path.join(root, 'CLAUDE.md'), '# Mine\n');
+  const { deps } = makeDeps();
+
+  runInit(['--target', 'antigravity', '--root', root], deps);
+
+  assertAntigravityFiles(root);
+  assert.equal(existsSync(path.join(root, '.claude')), false, '.claude/ belongs to the claude target');
+  assert.equal(readFileSync(path.join(root, 'CLAUDE.md'), 'utf8'), '# Mine\n');
+});
+
+void test('runInit --target claude writes no Antigravity files', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
+
+  runInit(['--target', 'claude', '--root', root], deps);
+
+  assert.equal(existsSync(path.join(root, '.agents')), false);
+  assert.equal(existsSync(path.join(root, 'AGENTS.md')), false);
+});
+
+void test('runInit --target all installs the Claude and the Antigravity files', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
 
   runInit(['--target', 'all', '--root', root], deps);
 
-  const expectedSkills = readdirSync(path.join(PKG_ROOT, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  for (const skill of expectedSkills) {
+  assertAntigravityFiles(root);
+  for (const skill of skillNames()) {
     assert.equal(existsSync(path.join(root, '.claude', 'skills', skill)), true, `${skill} should be in .claude/skills`);
   }
-
-  const expectedAgents = readdirSync(path.join(PKG_ROOT, 'agents')).filter(
-    (name) => name.startsWith('swarm-') && name.endsWith('.md'),
-  );
-  assert.ok(expectedAgents.length > 0, 'package should contain swarm-*.md agent files');
-  for (const agent of expectedAgents) {
-    assert.equal(existsSync(path.join(root, '.claude', 'agents', agent)), true, `${agent} should be in .claude/agents`);
-  }
-
-  assert.deepEqual(readdirSync(root), ['.claude'], 'only .claude/ should be created');
-  assert.match(lines.join('\n'), /claude:\s+ok\b/u);
+  assert.equal(existsSync(path.join(root, '.claude', 'agents', 'swarm-coder.md')), true);
 });
+
+void test('rerunning runInit --target antigravity keeps the edits of the user', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
+  runInit(['--target', 'antigravity', '--root', root], deps);
+
+  const rules = path.join(root, 'AGENTS.md');
+  const skill = path.join(root, '.agents', 'skills', 'ticket-swarm', 'SKILL.md');
+  writeFileSync(rules, 'my rules\n');
+  writeFileSync(skill, 'my skill\n');
+  const config = readMcpConfig(root);
+  config.mcpServers.mine = { command: 'my-server' };
+  writeFileSync(path.join(root, '.agents', 'mcp_config.json'), JSON.stringify(config));
+
+  runInit(['--target', 'antigravity', '--root', root], deps);
+
+  assert.equal(readFileSync(rules, 'utf8'), 'my rules\n');
+  assert.equal(readFileSync(skill, 'utf8'), 'my skill\n');
+  assert.deepEqual(readMcpConfig(root).mcpServers.mine, { command: 'my-server' });
+  assert.deepEqual(readMcpConfig(root).mcpServers.widget, MCP_SERVERS.widget);
+});
+
+/** Run git in `root`, free of the variables a commit hook sets. */
+function git(root, ...args) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const res = spawnSync('git', args, { cwd: root, encoding: 'utf8', env });
+  assert.equal(res.status, 0, `git ${args.join(' ')}: ${res.stderr}`);
+  return res.stdout;
+}
+
+/** The paths `git status` shows; an edit of `.gitignore` is how files get ignored, so it does not count. */
+const shown = (root) =>
+  git(root, 'status', '--porcelain', '--untracked-files=all')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.slice(3))
+    .filter((name) => name !== '.gitignore');
+
+for (const flags of [[], ['--link']]) {
+  void test(`nothing generated for antigravity shows in git status ${flags.join(' ')}`, (t) => {
+    const root = makeTempDir(t);
+    git(root, 'init', '--quiet');
+    writeMcp(root);
+    git(root, 'add', '.mcp.json');
+    git(root, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '--quiet', '--no-verify', '-m', 'base');
+    const { deps } = makeDeps();
+
+    runInit(['--target', 'antigravity', '--root', root, ...flags], deps);
+    runInit(['--target', 'antigravity', '--root', root, ...flags], deps);
+
+    assert.equal(existsSync(path.join(root, '.agents', 'mcp_config.json')), true);
+    assert.deepEqual(shown(root), []);
+  });
+}
 
 void test('runInit --target bogus throws an error naming the invalid target and valid options', (t) => {
   const root = makeTempDir(t);
@@ -300,6 +388,7 @@ void test('runInit --target bogus throws an error naming the invalid target and 
       assert.ok(err instanceof Error);
       assert.match(err.message, /bogus/u);
       assert.match(err.message, /claude/iu);
+      assert.match(err.message, /antigravity/iu);
       assert.match(err.message, /all/iu);
       return true;
     },

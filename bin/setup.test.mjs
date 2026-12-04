@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { runInit } from './init.mjs';
 import { parseGitHubRemote, runSetup } from './setup.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
@@ -289,8 +290,52 @@ void test('runSetup rejects invalid --target values', async (t) => {
       assert.ok(err instanceof Error);
       assert.match(err.message, /bogus/u);
       assert.match(err.message, /claude/iu);
+      assert.match(err.message, /antigravity/iu);
       assert.match(err.message, /all/iu);
       return true;
     },
   );
+});
+
+/** The deps of `makeDeps` with the real init, its prerequisite probes faked. */
+function realInitDeps(root) {
+  const { deps } = makeDeps(root);
+  const probes = { hasCli: () => true, findClaude: () => 'claude', checkGhAuth: () => ({ ok: true }) };
+  return { ...deps, runInit: (argv) => runInit(argv, { ...probes, log: () => {} }) };
+}
+
+const mcpServersOf = (root) =>
+  JSON.parse(readFileSync(path.join(root, '.agents', 'mcp_config.json'), 'utf8')).mcpServers;
+
+void test('delamain --help names the antigravity target', () => {
+  const res = spawnSync(process.execPath, [path.join(PKG_ROOT, 'bin', 'cli.mjs'), '--help'], { encoding: 'utf8' });
+
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /antigravity/u);
+});
+
+void test('runSetup --target antigravity gives agy the skills, rules and the .mcp.json it scaffolds', async (t) => {
+  const root = makeTempDir(t);
+
+  await runSetup(['--target', 'antigravity', '--root', root], realInitDeps(root));
+
+  assert.equal(existsSync(path.join(root, '.agents', 'skills', 'ticket-swarm', 'SKILL.md')), true);
+  assert.equal(existsSync(path.join(root, 'AGENTS.md')), true);
+  assert.equal(mcpServersOf(root)['cocoindex-code']?.command, 'ccc');
+  assert.equal(existsSync(path.join(root, '.claude', 'skills')), false, 'no Claude skills');
+  assert.equal(existsSync(path.join(root, '.claude', 'agents')), false, 'no Claude agents');
+});
+
+void test('rerunning runSetup --target antigravity keeps the rules and MCP edits of the user', async (t) => {
+  const root = makeTempDir(t);
+  await runSetup(['--target', 'antigravity', '--root', root], realInitDeps(root));
+
+  writeFileSync(path.join(root, 'AGENTS.md'), 'my rules\n');
+  const servers = { ...mcpServersOf(root), mine: { command: 'my-server' } };
+  writeFileSync(path.join(root, '.agents', 'mcp_config.json'), JSON.stringify({ mcpServers: servers }));
+
+  await runSetup(['--target', 'antigravity', '--root', root], realInitDeps(root));
+
+  assert.equal(readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), 'my rules\n');
+  assert.deepEqual(mcpServersOf(root).mine, { command: 'my-server' });
 });
