@@ -1,7 +1,14 @@
 // Reads the swarm files for the runner and the Web UI. A missing or half-written file gives an empty value, never a throw.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { REQUEST_FILE } from './options.mjs';
 import { streamEvents } from './stream.mjs';
+
+/**
+ * The resolved form of a folder path (no link, no 8.3 short name), to compare what git prints with a path built
+ * here. A path that does not exist is only made absolute.
+ */
+export const realDir = (p) => (existsSync(p) ? realpathSync.native(p) : path.resolve(p));
 
 /** The text of `file`; '' when it cannot be read. */
 export function readText(file) {

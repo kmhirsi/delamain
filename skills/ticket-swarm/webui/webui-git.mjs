@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
-import { listFiles, readJson } from '../runner/files.mjs';
+import { listFiles, readJson, realDir } from '../runner/files.mjs';
 import { diffTotals, parseWorktrees } from '../runner/gitparse.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { healthSource } from './webui-health.mjs';
@@ -91,7 +91,8 @@ export async function git(cwd, ...args) {
 async function isCheckout(root) {
   const out = await git(root, 'rev-parse', '--show-toplevel');
   const top = out.trim();
-  return top !== '' && path.relative(top, root) === '';
+  // Git prints the resolved path; `root` may go through a link or an 8.3 short name.
+  return top !== '' && path.relative(realDir(top), realDir(root)) === '';
 }
 
 /** The branch that ticket `n` forks from, as a run state says; null when no run holds it. */
