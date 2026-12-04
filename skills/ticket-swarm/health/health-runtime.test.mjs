@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { runChecks } from './index.mjs';
-import { SKILLS, missingSkills } from './runtime.mjs';
+import { SKILLS, installCommand, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
 
 const MINUTE = 60e3;
@@ -650,6 +650,18 @@ for (const [name, mode] of [
     assert.doesNotMatch(cli.fix.command, /claude/iu);
   });
 }
+
+void test('a missing agy is repaired with the install command of this platform', (t) => {
+  const root = agyRepo(t);
+  const cli = runtimeCheck(agyChecks(root, agyExec({ missing: true })), 'agent-cli');
+  const expected =
+    process.platform === 'win32'
+      ? 'powershell -c "irm https://antigravity.google/cli/install.ps1 | iex"'
+      : 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
+
+  assert.equal(cli.fix?.command, expected);
+  assert.equal(installCommand('antigravity'), expected);
+});
 
 void test('antigravity health reports missing skills with the init command', (t) => {
   const root = agyRepo(t, skillFiles('.claude/skills'));

@@ -1,9 +1,9 @@
 // Remove what finished work left behind: the worktrees and branches that `stale.mjs` calls stale.
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../update-gh-board/board.mjs';
 import { gcDeps, removeWorktree } from './deps.mjs';
-import { listFiles, processAlive, readJson, runnerLive } from './files.mjs';
+import { listFiles, processAlive, readJson, realDir, runnerLive } from './files.mjs';
 import { parseWorktrees } from './gitparse.mjs';
 import { REQUEST_FILE } from './options.mjs';
 import { git, gitOk } from './proc.mjs';
@@ -80,9 +80,6 @@ function baseCheck(root, runs) {
   };
 }
 
-/** The long form of a folder path, to compare what git prints with what this script builds. */
-const real = (p) => (existsSync(p) ? realpathSync.native(p) : path.resolve(p));
-
 /** The registered worktrees of the repo, split into the swarm's own and the branches the others hold. */
 function readTrees(root) {
   const home = path.resolve(root, '.claude', 'worktrees');
@@ -94,7 +91,7 @@ function readTrees(root) {
       continue;
     }
     const dir = path.join(home, w.name);
-    const listed = path.relative(real(/^worktree (?<dir>.+)$/mu.exec(block).groups.dir.trim()), real(dir)) === '';
+    const listed = path.relative(realDir(/^worktree (?<dir>.+)$/mu.exec(block).groups.dir.trim()), realDir(dir)) === '';
     if (!listed || !(TICKET_WORKTREE.test(w.name) || CATCH_UP_WORKTREE.test(w.name))) {
       foreign.add(w.branch);
       continue;

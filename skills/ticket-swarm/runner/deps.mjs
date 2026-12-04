@@ -14,6 +14,7 @@ import {
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { realDir } from './files.mjs';
 import { sh, git, gitOk } from './proc.mjs';
 
 /** Short hash of the dependency key files in worktree `p`. */
@@ -160,7 +161,7 @@ export async function privateDeps(cfg) {
     return;
   }
   const p = path.resolve(git(process.cwd(), 'rev-parse', '--show-toplevel'));
-  if (p === path.resolve(cfg.root)) {
+  if (path.relative(realDir(p), realDir(cfg.root)) === '') {
     throw new Error('deps runs only in a swarm worktree');
   }
   unlinkDeps(share, p);
