@@ -72,6 +72,27 @@ function allowRule(rule) {
 /** The roles that only read: `agy` refuses them its file-writing tool. */
 const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-optimizer']);
 
+/**
+ * The `tools:` list of the definition of `role`: without one, `agy` gives a custom agent no tool at all.
+ * It exits 3 on a name it does not know.
+ */
+function agentTools(role) {
+  const writeTools = READ_ONLY_ROLES.has(role)
+    ? []
+    : ['write_to_file', 'replace_file_content', 'multi_replace_file_content'];
+  return [
+    'view_file',
+    'list_dir',
+    'grep_search',
+    'find_by_name',
+    ...writeTools,
+    'run_command',
+    'command_status',
+    'send_command_input',
+    'finish',
+  ];
+}
+
 /** The message of a tool step that a deny rule refused; other tool errors are not refusals. */
 const REFUSED_RE = /Matches user-configured deny rule/u;
 
@@ -120,8 +141,8 @@ function orchArgs({ prompt, model, cfg }) {
 
 /** The CLI arguments of an Orchestrator turn that sends `text` to conversation `sessionId`; it keeps its model. */
 function resumeArgs({ sessionId, text, cfg }) {
-  // `-p` takes the next argument as its prompt.
-  return ['-p', text, '--conversation', sessionId, ...ORCH_FLAGS(cfg)];
+  // `-p` takes the next argument as its prompt, so the text follows it directly.
+  return ['--resume', sessionId, '-p', text, ...ORCH_FLAGS(cfg)];
 }
 
 /** The CLI arguments that open conversation `sessionId` in a terminal. */
@@ -210,7 +231,10 @@ function writeAgent(root, cwd, role) {
   const dir = path.join(cwd, AGENTS_DIR);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, '.gitignore'), '*\n');
-  const head = `---\nname: ${role}\ndescription: ${JSON.stringify(def.description)}\n---\n`;
+  const tools = agentTools(role)
+    .map((tool) => `  - ${tool}\n`)
+    .join('');
+  const head = `---\nname: ${role}\ndescription: ${JSON.stringify(def.description)}\ntools:\n${tools}---\n`;
   writeFileSync(path.join(dir, `${role}.md`), `${head}\n${def.prompt}\n`);
   return true;
 }
