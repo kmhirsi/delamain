@@ -71,6 +71,45 @@ function denyRule(rule) {
   return `command(regex:.*${re}.*)`;
 }
 
+/** The shell forms a deny rule also refuses: a shell running the command as its `-c` script. */
+const SHELL_FORMS = ['sh -c', 'bash -c', 'bash -lc'];
+
+/** One word of a Bash rule's command as a regex: `*` is any text, every other character is literal. */
+const wordRe = (word) => word.split('*').map(escapeRe).join('.*');
+
+/**
+ * The rules a deny entry adds to `denyRule`, found by a real `agy` to match word by word:
+ * - a git entry also refuses one option before its subcommand: `git -C . push`, `git -c a=b push`, `git --x push`;
+ * - every shell command entry also refuses a shell wrapper: `sh -c "git push"`, `bash -c ...`, `bash -lc ...`.
+ * Not covered: two options of different kinds (`git -C . -c a=b push`), and other indirections
+ * (a script file, a variable). The list is a guard against mistakes, not a sandbox.
+ */
+function wrappedRules(rule) {
+  const cmd = bashCommand(rule);
+  if (cmd === null) {
+    return [];
+  }
+  const words = cmd.replace(/:\*$/u, '').split(' ').map(wordRe);
+  const rules = [];
+  if (words[0] === 'git') {
+    const rest = words.slice(1).join(' ');
+    for (const option of ['git -C .*', 'git -c .*', 'git --.*']) {
+      rules.push(`command(regex:.*${option} ${rest}.*)`);
+    }
+  }
+  // A quoted script is one word for `agy`, so its words are joined with `.+`, never with a space.
+  const script = words.join('.+');
+  for (const shell of SHELL_FORMS) {
+    rules.push(`command(regex:.*${shell} .*${script}.*)`);
+  }
+  return rules;
+}
+
+/** The deny rules of one swarm entry: its `denyRule`, and the rules that reword it. */
+function denyRules(rule) {
+  return [denyRule(rule), ...wrappedRules(rule)];
+}
+
 function allowRule(rule) {
   const cmd = bashCommand(rule);
   return cmd === null ? rule : `command(${cmd})`;
@@ -107,7 +146,7 @@ const REFUSED_RE = /Matches user-configured deny rule/u;
 export function agyPermissions(role, allow = []) {
   return {
     allow: [...AGENT_ALLOW, ...(allow ?? [])].map(allowRule),
-    deny: [...AGENT_DENY.map(denyRule), ...(READ_ONLY_ROLES.has(role) ? ['write_file(*)'] : [])],
+    deny: [...AGENT_DENY.flatMap(denyRules), ...(READ_ONLY_ROLES.has(role) ? ['write_file(*)'] : [])],
   };
 }
 
@@ -125,7 +164,7 @@ function permissionSettings(allow = []) {
 
 /** The `agy` rules of the Orchestrator: the repo's own `swarm.allow`, and `ORCH_DENY`. */
 export function orchPermissions(allow = []) {
-  return { allow: (allow ?? []).map(allowRule), deny: ORCH_DENY.map(denyRule) };
+  return { allow: (allow ?? []).map(allowRule), deny: ORCH_DENY.flatMap(denyRules) };
 }
 
 /** The `--settings` JSON of an Orchestrator turn: turbo (sandbox left off) and its deny list. */
