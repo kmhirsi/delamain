@@ -94,7 +94,7 @@ export function refreshState(webui) {
   return { disabled: refreshing, text: refreshing ? 'Reading GitHub…' : settled, failed: Boolean(error) };
 }
 
-/** The active provider badge text (e.g. "Claude Code" or "Gemini CLI"). */
+/** The active provider badge text (e.g. "Claude Code"). */
 export const providerBadge = (model) => model?.provider?.displayName ?? 'Claude Code';
 
 /** The texts of the status bar, and the share of the plan limit (null when no run read it or unsupported). */

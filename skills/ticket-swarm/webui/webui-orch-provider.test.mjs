@@ -41,15 +41,13 @@ function tempDir(t, prefix) {
 }
 
 function clearEnv(t) {
-  for (const key of ['CLAUDE_BIN', 'GEMINI_BIN']) {
-    const value = process.env[key];
-    delete process.env[key];
-    defer(t, () => {
-      if (value !== undefined) {
-        process.env[key] = value;
-      }
-    });
-  }
+  const value = process.env.CLAUDE_BIN;
+  delete process.env.CLAUDE_BIN;
+  defer(t, () => {
+    if (value !== undefined) {
+      process.env.CLAUDE_BIN = value;
+    }
+  });
 }
 
 const line = (value) => `${JSON.stringify(value)}\n`;
@@ -73,13 +71,6 @@ function assertClaudeArgv(argv) {
 /** The stand-in is run as Claude Code is; its model ID and prompt tell it apart. */
 function assertStandInArgv(argv) {
   assertClaudeArgv(argv);
-}
-
-function assertGeminiArgv(argv) {
-  assert.equal(after(argv, '--output-format'), 'stream-json');
-  assert.ok(existsSync(after(argv, '--policy')), 'the policy file exists');
-  assert.ok(!argv.includes('--permission-mode'), argv.join(' '));
-  assert.ok(!argv.includes('--permission-prompt-tool'), argv.join(' '));
 }
 
 /** A repo whose board names a fake binary for each Provider. `defaultTo` changes the default Provider. */
@@ -144,18 +135,6 @@ function seedRun(root, parent, provider, phases) {
 }
 
 const is400 = (error) => error.status === 400;
-
-void test('orchArgv and resumeArgv for Gemini use its flags and policy, whatever the repo default', () => {
-  const started = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'gemini');
-  assertGeminiArgv(started);
-  assert.equal(after(started, '-p'), prompt(7, 'gemini'));
-  assert.equal(after(started, '--model'), 'gemini-2.5-pro');
-
-  const resumed = resumeArgv('sess-1', 'go on', { swarm: { provider: 'claude' } }, 'gemini');
-  assertGeminiArgv(resumed);
-  assert.equal(after(resumed, '--resume'), 'sess-1');
-  assert.ok(resumed.includes('go on'));
-});
 
 void test('orchArgv with a Provider uses its flags, whatever the repo default', () => {
   const standin = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'standin');
@@ -303,7 +282,7 @@ void test('a record with no provider takes the default', (t) => {
   assertStandInArgv(s.turns[0].argv);
 });
 
-/** One interactive session of each Provider under `home`. */
+/** One interactive Claude Code session under `home`. */
 function writeSessions(home, root) {
   const claude = projectDir(home, root);
   mkdirSync(claude, { recursive: true });
@@ -311,25 +290,19 @@ function writeSessions(home, root) {
     path.join(claude, 'claude-interactive.jsonl'),
     line({ type: 'user', message: { role: 'user', content: 'hello from claude' } }),
   );
-  const gemini = path.join(home, '.gemini', 'tmp', 'demo', 'chats');
-  mkdirSync(gemini, { recursive: true });
-  writeFileSync(
-    path.join(gemini, 'session-gemini-interactive.json'),
-    JSON.stringify({ sessionId: 'gemini-interactive', messages: [{ type: 'user', content: 'hello from gemini' }] }),
-  );
 }
 
-for (const repoDefault of ['claude', 'gemini']) {
+for (const repoDefault of ['claude', 'standin']) {
   void test(`sessions of both Providers are listed and read on a ${repoDefault} repo`, (t) => {
     const s = setup(t, repoDefault);
     writeSessions(s.home, s.root);
-    // The stand-in reads the Claude folder, so it lists those sessions a second time.
-    const sessions = s.orch.sessions().filter((x) => x.provider !== STAND_IN_ID);
+    // The stand-in reads the Claude folder, so it lists that session a second time.
+    const sessions = s.orch.sessions();
     assert.deepEqual(
-      sessions.map((x) => [x.id, x.provider, x.title]).toSorted((a, b) => a[0].localeCompare(b[0])),
+      sessions.map((x) => [x.id, x.provider, x.title]).toSorted((a, b) => a[1].localeCompare(b[1])),
       [
         ['claude-interactive', 'claude', 'hello from claude'],
-        ['gemini-interactive', 'gemini', 'hello from gemini'],
+        ['claude-interactive', STAND_IN_ID, 'hello from claude'],
       ],
     );
     for (const { id, title } of sessions) {
@@ -388,13 +361,10 @@ void test('GET /sessions lists both Providers, each with a provider field', { ti
   await s.post('/settings', { chats: true });
   const { status, body } = await s.get('/sessions');
   assert.equal(status, 200);
-  assert.deepEqual(
-    body.sessions
-      .filter((x) => x.provider !== STAND_IN_ID)
-      .map((x) => `${x.id}:${x.provider}`)
-      .toSorted(),
-    ['claude-interactive:claude', 'gemini-interactive:gemini'],
-  );
+  assert.deepEqual(body.sessions.map((x) => `${x.id}:${x.provider}`).toSorted(), [
+    'claude-interactive:claude',
+    `claude-interactive:${STAND_IN_ID}`,
+  ]);
 });
 
 void test('the orchestrate-parent skill takes --provider and passes it to swarm.mjs run', () => {

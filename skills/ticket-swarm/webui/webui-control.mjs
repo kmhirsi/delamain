@@ -4,7 +4,6 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { SELF } from '../runner/agents.mjs';
-import { geminiProvider } from '../providers/gemini.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
@@ -33,13 +32,6 @@ function program(root, argv) {
   }
   if (first === 'claude') {
     return [claudeBin(root), rest];
-  }
-  if (first === 'gemini') {
-    try {
-      return [geminiProvider.findBin(boardConfig(root)), rest];
-    } catch {
-      return ['gemini', rest];
-    }
   }
   if (first === 'gh') {
     return ['gh', rest];

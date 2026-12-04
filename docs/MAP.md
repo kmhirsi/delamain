@@ -14,8 +14,8 @@ Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swa
 - **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
 - **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
 - **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`.
-- **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`, `report-result-mcp.mjs`.
-- **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `gemini.mjs`.
+- **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`.
+- **Providers** (`providers/`): `index.mjs`, `claude.mjs`.
 - **Test data and third-party code**: `fixtures/`, `vendor/`.
 
 Domain boundaries:

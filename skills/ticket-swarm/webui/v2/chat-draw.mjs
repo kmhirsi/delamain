@@ -101,7 +101,7 @@ function drawPick(chat, picked) {
 export function notesOf(data, provider = null) {
   const notes = [];
   if (provider?.capabilities?.interactivePermissions === false) {
-    notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'Gemini'}.`);
+    notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'this Provider'}.`);
   }
   if (data?.readOnly) {
     notes.push('Attached session: you can read it, not write to it.');
