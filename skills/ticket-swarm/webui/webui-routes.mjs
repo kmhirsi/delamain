@@ -90,7 +90,7 @@ async function agentFile({ root }, { req, res, url }) {
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file` and
  * `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
- * lessons for all repos; `saved` runs after a write of the pipeline.
+ * lessons for all repos; `saved` runs after a write of the pipeline or the tracker.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
@@ -99,7 +99,7 @@ export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
-  const plans = planRoutes({ root, home, exec, spawn, changed });
+  const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const reads = {
     '/ticket': async (request) => ticket({ root, exec }, request),
     '/health-file': async (request) => healthFile({ root, health }, request),
