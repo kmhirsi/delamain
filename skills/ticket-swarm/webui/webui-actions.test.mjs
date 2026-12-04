@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toArgv } from './webui-actions.mjs';
+import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+
+registerStandInProvider();
 
 const CFG = { root: '.', swarm: { slotsMax: 4 } };
 const RUN = { tickets: [201, 202], live: true };
@@ -125,19 +128,19 @@ void test('the Web UI resume action maps to the resume command', () => {
   assert.deepEqual(argv('resume'), ['resume', 'p200']);
 });
 
-void test('health-fix for a skill check uses gemini or claude according to swarm.provider', () => {
+void test('health-fix for a skill check uses the stand-in or claude according to swarm.provider', () => {
   const health = {
     checks: [
       { id: 'glossary-doc', fix: { skill: '/domain-modeling' } },
       { id: 'token-scope', fix: { command: 'gh auth refresh -s project' } },
     ],
   };
-  const geminiCfg = { root: '.', swarm: { provider: 'gemini' } };
+  const standInCfg = { root: '.', swarm: { provider: 'standin' } };
   const claudeCfg = { root: '.', swarm: { provider: 'claude' } };
 
-  const geminiArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, geminiCfg);
-  assert.equal(geminiArgv[0], 'gemini');
-  assert.ok(geminiArgv.includes('/domain-modeling'), `gemini argv includes skill: ${JSON.stringify(geminiArgv)}`);
+  const standInArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, standInCfg);
+  assert.equal(standInArgv[0], 'standin');
+  assert.ok(standInArgv.includes('/domain-modeling'), `stand-in argv includes skill: ${JSON.stringify(standInArgv)}`);
 
   const claudeArgv = toArgv({ action: 'health-fix', id: 'glossary-doc' }, health, claudeCfg);
   assert.equal(claudeArgv[0], 'claude');
@@ -147,14 +150,14 @@ void test('health-fix for a skill check uses gemini or claude according to swarm
   assert.equal(defaultArgv[0], 'claude');
   assert.ok(defaultArgv.includes('/domain-modeling'), `default argv includes skill: ${JSON.stringify(defaultArgv)}`);
 
-  assert.deepEqual(toArgv({ action: 'health-fix', id: 'token-scope' }, health, geminiCfg), [
+  assert.deepEqual(toArgv({ action: 'health-fix', id: 'token-scope' }, health, standInCfg), [
     'shell',
     'gh auth refresh -s project',
   ]);
 });
 
 void test('retry and debug accept all canonical tiers and reject invalid models for any provider', () => {
-  for (const cfg of [CFG, { root: '.', swarm: { provider: 'gemini' } }]) {
+  for (const cfg of [CFG, { root: '.', swarm: { provider: 'standin' } }]) {
     for (const model of ['haiku', 'sonnet', 'opus']) {
       assert.deepEqual(toArgv({ key: 'p200', action: 'retry', args: { n: 201, model } }, RUN, cfg), [
         'retry',

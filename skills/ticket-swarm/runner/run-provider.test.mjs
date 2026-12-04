@@ -8,10 +8,13 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
+import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { debug } from './debug.mjs';
 import { Swarm } from './loop.mjs';
 import { STARTS } from './start.mjs';
+
+registerStandInProvider(OWN_CHOICES);
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -20,7 +23,7 @@ const REAL = {
 };
 
 for (const name of Object.keys(process.env)) {
-  if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'GEMINI_BIN' || name === 'SWARM_EFFORT') {
+  if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'SWARM_EFFORT') {
     Reflect.deleteProperty(process.env, name);
   }
 }
@@ -31,7 +34,6 @@ syncBuiltinESMExports();
 const N = 200;
 const PARENT = 7;
 const OPTIONS = { timeout: 120_000 };
-const TS = '2026-12-02T12:00:00.000Z';
 const UNFINISHED = ['new', 'running', 'resume', 'split', 'critical'];
 
 const git = (cwd, ...args) => REAL.execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -63,7 +65,7 @@ function makeRepo(t) {
     writeFileSync(path.join(agents, `swarm-${role}.md`), `---\nname: swarm-${role}\n---\nfake\n`);
   }
   writeFileSync(path.join(root, '.claude', 'claude-fake'), '');
-  writeFileSync(path.join(root, '.claude', 'gemini-fake'), '');
+  writeFileSync(path.join(root, '.claude', 'standin-fake'), '');
   return root;
 }
 
@@ -90,7 +92,7 @@ function configOf(root, swarm = {}) {
     fields: FIELDS,
     swarm: {
       claudeBin: path.join(root, '.claude', 'claude-fake'),
-      geminiBin: path.join(root, '.claude', 'gemini-fake'),
+      standinBin: path.join(root, '.claude', 'standin-fake'),
       autoPause: false,
       slots: 1,
       checks: [],
@@ -177,29 +179,22 @@ function resultOf(role, cwd, index) {
   return { commit, summary: 'done', unmet: [], blocker: '', permission: '' };
 }
 
-function geminiStream(out, model) {
+function standInStream(out, model) {
   const events = [
-    { type: 'init', timestamp: TS, session_id: 'gem', model },
-    { type: 'tool_use', timestamp: TS, tool_name: 'report_result', tool_id: 'c1', parameters: out },
-    { type: 'tool_result', timestamp: TS, tool_id: 'c1', status: 'success', output: 'ok' },
-    {
-      type: 'result',
-      timestamp: TS,
-      status: 'success',
-      stats: { total_tokens: 110_000, input_tokens: 100_000, output_tokens: 10_000, cached: 0, duration_ms: 100 },
-    },
+    { type: 'system', subtype: 'init', session_id: 'stand-in', model },
+    { type: 'result', subtype: 'success', structured_output: out, duration_ms: 100 },
   ];
   return `${events.map((e) => JSON.stringify(e)).join('\n')}\n`;
 }
 
 /**
  * Fake `gh` and both agent CLIs. Returns the list of agent runs: `{ bin, role, model, prompt }`.
- * Only the fake Gemini answers with a result; a run of the fake Claude is only recorded and fails.
+ * Only the fake stand-in answers with a result; a run of the fake Claude is only recorded and fails.
  */
 function fakeCli(t, root) {
   const bins = new Map([
     [path.join(root, '.claude', 'claude-fake'), 'claude'],
-    [path.join(root, '.claude', 'gemini-fake'), 'gemini'],
+    [path.join(root, '.claude', 'standin-fake'), 'standin'],
   ]);
   const gh = fakeTracker();
   const runs = [];
@@ -220,9 +215,9 @@ function fakeCli(t, root) {
         const model = at >= 0 ? args[at + 1] : '';
         runs.push({ bin, role, model, prompt: String(prompt) });
         await REAL.sleep(0);
-        if (bin === 'gemini') {
+        if (bin === 'standin') {
           const index = runs.filter((r) => r.role === role).length;
-          p.stdout.emit('data', geminiStream(resultOf(role, opts.cwd, index), model));
+          p.stdout.emit('data', standInStream(resultOf(role, opts.cwd, index), model));
           p.emit('close', 0);
         } else {
           p.emit('close', 1);
@@ -242,64 +237,64 @@ function fakeCli(t, root) {
   return runs;
 }
 
-/** Overrides of the default Provider (claude): a Gemini run must use none of them. */
+/** Overrides of the default Provider (claude): a stand-in run must use none of them. */
 const FLAT = { modelMap: { sonnet: 'flat-sonnet' }, coAuthor: { sonnet: 'Flat Author' } };
 
-/** Every agent of a full ticket round ran on Gemini, with Gemini models, co-author and cost estimates. */
-function assertGeminiRound(root, key, runs) {
+/** Every agent of a full ticket round ran on the stand-in, with its models, co-author and cost estimates. */
+function assertStandInRound(root, key, runs) {
   const log = readFileSync(path.join(root, '.claude', 'swarm', `${key}.log`), 'utf8');
   const state = readState(root, key);
-  assert.equal(state.provider, 'gemini', log);
+  assert.equal(state.provider, 'standin', log);
   assert.equal(state.tickets[N].phase, 'done', log);
   assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
   for (const r of runs) {
-    assert.equal(r.bin, 'gemini', `${r.role} must run on gemini`);
-    assert.equal(r.model, 'gemini-2.5-flash', `${r.role} must not get the flat modelMap`);
+    assert.equal(r.bin, 'standin', `${r.role} must run on the stand-in`);
+    assert.equal(r.model, 'standin-sonnet', `${r.role} must not get the flat modelMap`);
     assert.doesNotMatch(r.prompt, /Flat Author|noreply@anthropic\.com/u);
   }
-  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Gemini \(gemini-2\.5-flash\)/u);
+  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(standin-sonnet\)/u);
   const records = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
     .trim()
     .split(/\r?\n/u)
     .map((line) => JSON.parse(line));
   assert.equal(records.length, 3);
   for (const rec of records) {
-    assert.equal(rec.costEstimate, true, 'Gemini cost is an estimate');
+    assert.equal(rec.costEstimate, true, 'the cost comes from the stand-in');
     assert.ok(rec.costUsd > 0);
   }
   assert.ok(state.tickets[N].cost > 0);
 }
 
 void test('getProvider takes the id, else the configured default, else claude', () => {
-  const cfg = { swarm: { provider: 'gemini' } };
+  const cfg = { swarm: { provider: 'standin' } };
   assert.equal(getProvider(cfg, 'claude').id, 'claude');
-  assert.equal(getProvider({}, 'gemini').id, 'gemini');
-  assert.equal(getProvider(cfg).id, 'gemini');
+  assert.equal(getProvider({}, 'standin').id, 'standin');
+  assert.equal(getProvider(cfg).id, 'standin');
   assert.equal(getProvider({}).id, 'claude');
-  assert.throws(() => getProvider({}, 'nope'), /nope[\s\S]*claude, gemini/u);
+  assert.throws(() => getProvider({}, 'nope'), /nope[\s\S]*claude,[\s\S]*standin/u);
 });
 
 void test('getProvider with an id keeps the flat overrides on the default Provider', () => {
   const cfg = { swarm: { ...FLAT } };
-  assert.equal(getProvider(cfg, 'gemini').mapModel('sonnet', cfg), 'gemini-2.5-flash');
+  assert.equal(getProvider(cfg, 'standin').mapModel('sonnet', cfg), 'standin-sonnet');
   assert.equal(getProvider(cfg, 'claude').mapModel('sonnet', cfg), 'flat-sonnet');
   assert.equal(cfg.swarm.provider, undefined);
 });
 
 void test('a new run takes the given Provider and save() records it', (t) => {
   const root = makeRepo(t);
-  const swarm = new Swarm(configOf(root), 't200', 'base', { provider: 'gemini' });
-  assert.equal(swarm.provider.id, 'gemini');
+  const swarm = new Swarm(configOf(root), 't200', 'base', { provider: 'standin' });
+  assert.equal(swarm.provider.id, 'standin');
   swarm.save();
-  assert.equal(readState(root, 't200').provider, 'gemini');
+  assert.equal(readState(root, 't200').provider, 'standin');
 });
 
 void test('with no flag and nothing saved, the repo default is used and saved', (t) => {
   const root = makeRepo(t);
-  const fresh = new Swarm(configOf(root, { provider: 'gemini' }), 't200', 'base');
-  assert.equal(fresh.provider.id, 'gemini');
+  const fresh = new Swarm(configOf(root, { provider: 'standin' }), 't200', 'base');
+  assert.equal(fresh.provider.id, 'standin');
   fresh.save();
-  assert.equal(readState(root, 't200').provider, 'gemini');
+  assert.equal(readState(root, 't200').provider, 'standin');
 
   seedState(root, 't201', { phases: ['resume'] });
   const old = new Swarm(configOf(root), 't201', 'base');
@@ -313,7 +308,7 @@ void test('a saved Provider wins over a changed default', (t) => {
   const first = new Swarm(configOf(root), 't200', 'base');
   first.t(N).phase = 'critical';
   first.save();
-  const again = new Swarm(configOf(root, { provider: 'gemini' }), 't200', 'base');
+  const again = new Swarm(configOf(root, { provider: 'standin' }), 't200', 'base');
   assert.equal(again.provider.id, 'claude');
   again.save();
   assert.equal(readState(root, 't200').provider, 'claude');
@@ -323,17 +318,17 @@ void test('a different --provider is refused while a ticket is unfinished, namin
   const root = makeRepo(t);
   for (const [i, phase] of UNFINISHED.entries()) {
     const key = `t${300 + i}`;
-    seedState(root, key, { provider: 'gemini', phases: ['done', phase] });
+    seedState(root, key, { provider: 'standin', phases: ['done', phase] });
     const before = readFileSync(stateFile(root, key), 'utf8');
-    assert.throws(() => new Swarm(configOf(root), key, 'base', { provider: 'claude' }), /gemini/u, phase);
+    assert.throws(() => new Swarm(configOf(root), key, 'base', { provider: 'claude' }), /standin/u, phase);
     assert.equal(readFileSync(stateFile(root, key), 'utf8'), before, `${phase}: state unchanged`);
-    assert.equal(new Swarm(configOf(root), key, 'base', { provider: 'gemini' }).provider.id, 'gemini');
+    assert.equal(new Swarm(configOf(root), key, 'base', { provider: 'standin' }).provider.id, 'standin');
   }
 });
 
 void test('when every ticket is done or closed, a new --provider replaces the saved one', (t) => {
   const root = makeRepo(t);
-  seedState(root, 't200', { provider: 'gemini', phases: ['done', 'closed'] });
+  seedState(root, 't200', { provider: 'standin', phases: ['done', 'closed'] });
   const swarm = new Swarm(configOf(root), 't200', 'base', { provider: 'claude' });
   assert.equal(swarm.provider.id, 'claude');
   swarm.save();
@@ -342,16 +337,19 @@ void test('when every ticket is done or closed, a new --provider replaces the sa
 
 void test('an unknown Provider is refused with the registered ones and writes no state', (t) => {
   const root = makeRepo(t);
-  assert.throws(() => new Swarm(configOf(root), 't200', 'base', { provider: 'nope' }), /nope[\s\S]*claude, gemini/u);
+  assert.throws(
+    () => new Swarm(configOf(root), 't200', 'base', { provider: 'nope' }),
+    /nope[\s\S]*claude,[\s\S]*standin/u,
+  );
   assert.equal(existsSync(stateFile(root, 't200')), false);
 });
 
 void test('model and co-author overrides follow the Provider of the run', (t) => {
   const root = makeRepo(t);
   const cfg = configOf(root, { ...FLAT });
-  const other = new Swarm(cfg, 't200', 'base', { provider: 'gemini' });
-  assert.equal(other.provider.mapModel('sonnet', other.cfg), 'gemini-2.5-flash');
-  assert.equal(other.coAuthor('sonnet'), 'Co-Authored-By: Gemini (gemini-2.5-flash) <noreply@google.com>');
+  const other = new Swarm(cfg, 't200', 'base', { provider: 'standin' });
+  assert.equal(other.provider.mapModel('sonnet', other.cfg), 'standin-sonnet');
+  assert.equal(other.coAuthor('sonnet'), 'Co-Authored-By: Stand-in (standin-sonnet) <noreply@example.com>');
   const usual = new Swarm(cfg, 't201', 'base');
   assert.equal(usual.provider.mapModel('sonnet', usual.cfg), 'flat-sonnet');
   assert.match(usual.coAuthor('sonnet'), /Flat Author/u);
@@ -360,68 +358,68 @@ void test('model and co-author overrides follow the Provider of the run', (t) =>
 void test('`run <parent> --provider` saves the Provider in the run state', OPTIONS, async (t) => {
   const root = makeRepo(t);
   fakeCli(t, root);
-  const args = [String(PARENT), '--base', 'base', '--provider', 'gemini'];
+  const args = [String(PARENT), '--base', 'base', '--provider', 'standin'];
   await STARTS.run({ cfg: configOf(root), current: '' }, args);
-  assert.equal(readState(root, `p${PARENT}`).provider, 'gemini');
+  assert.equal(readState(root, `p${PARENT}`).provider, 'standin');
 });
 
 void test('`run` and `ticket` refuse a conflicting or unknown --provider', OPTIONS, async (t) => {
   const root = makeRepo(t);
   const runs = fakeCli(t, root);
   const env = { cfg: configOf(root), current: '' };
-  seedState(root, `p${PARENT}`, { provider: 'gemini', phases: ['critical'] });
-  seedState(root, `t${N}`, { provider: 'gemini', phases: ['critical'] });
+  seedState(root, `p${PARENT}`, { provider: 'standin', phases: ['critical'] });
+  seedState(root, `t${N}`, { provider: 'standin', phases: ['critical'] });
   await assert.rejects(
     async () => STARTS.run(env, [String(PARENT), '--base', 'base', '--provider', 'claude']),
-    /gemini/u,
+    /standin/u,
   );
   await assert.rejects(
     async () => STARTS.ticket(env, [String(N), '--base', 'base', '--provider', 'claude']),
-    /gemini/u,
+    /standin/u,
   );
   await assert.rejects(
     async () => STARTS.run(env, ['8', '--base', 'base', '--provider', 'nope']),
-    /nope[\s\S]*claude, gemini/u,
+    /nope[\s\S]*claude,[\s\S]*standin/u,
   );
   await assert.rejects(
     async () => STARTS.ticket(env, ['201', '--base', 'base', '--provider', 'nope']),
-    /nope[\s\S]*claude, gemini/u,
+    /nope[\s\S]*claude,[\s\S]*standin/u,
   );
   assert.equal(existsSync(stateFile(root, 'p8')), false);
   assert.equal(existsSync(stateFile(root, 't201')), false);
   assert.equal(runs.length, 0);
 });
 
-void test('`ticket <n> --provider gemini` runs every agent and cost record on Gemini', OPTIONS, async (t) => {
+void test('`ticket <n> --provider standin` runs every agent and cost record on the stand-in', OPTIONS, async (t) => {
   const root = makeRepo(t);
   const runs = fakeCli(t, root);
-  const args = [String(N), '--base', 'base', '--provider', 'gemini'];
+  const args = [String(N), '--base', 'base', '--provider', 'standin'];
   await STARTS.ticket({ cfg: configOf(root, { ...FLAT }), current: '' }, args);
-  assertGeminiRound(root, `t${N}`, runs);
+  assertStandInRound(root, `t${N}`, runs);
 });
 
 void test('a rerun resumes a stopped ticket on the saved Provider, not the default', OPTIONS, async (t) => {
   const root = makeRepo(t);
   const runs = fakeCli(t, root);
-  const first = new Swarm(configOf(root, { ...FLAT }), `t${N}`, 'base', { provider: 'gemini' });
+  const first = new Swarm(configOf(root, { ...FLAT }), `t${N}`, 'base', { provider: 'standin' });
   first.t(N).phase = 'critical';
   first.save();
   await STARTS.ticket({ cfg: configOf(root, { ...FLAT }), current: '' }, [String(N), '--base', 'base']);
-  assertGeminiRound(root, `t${N}`, runs);
+  assertStandInRound(root, `t${N}`, runs);
 });
 
 void test('debug runs its agent on the saved Provider', OPTIONS, async (t) => {
   const root = makeRepo(t);
   const runs = fakeCli(t, root);
-  const first = new Swarm(configOf(root), `t${N}`, 'base', { provider: 'gemini' });
+  const first = new Swarm(configOf(root), `t${N}`, 'base', { provider: 'standin' });
   first.t(N).phase = 'critical';
   first.save();
   await debug(configOf(root), [`t${N}`, String(N), '--prompt', 'look again']);
   assert.deepEqual(
     runs.map((r) => r.bin),
-    ['gemini'],
+    ['standin'],
   );
-  assert.equal(readState(root, `t${N}`).provider, 'gemini');
+  assert.equal(readState(root, `t${N}`).provider, 'standin');
 });
 
 void test('catch-up uses the Provider saved in the run of the parent', OPTIONS, async (t) => {
@@ -432,7 +430,7 @@ void test('catch-up uses the Provider saved in the run of the parent', OPTIONS, 
   commitFile(root, 'clash.txt', 'parent side\n');
   git(root, 'checkout', '-q', 'main');
   commitFile(root, 'clash.txt', 'main side\n');
-  seedState(root, `p${PARENT}`, { base: branch, provider: 'gemini', phases: ['done'] });
+  seedState(root, `p${PARENT}`, { base: branch, provider: 'standin', phases: ['done'] });
   // The fake merger does not settle the conflict, so the catch-up stops.
   await assert.rejects(
     async () => STARTS.catchup({ cfg: configOf(root, { ...FLAT }), current: 'main' }, [String(PARENT)]),
@@ -440,9 +438,9 @@ void test('catch-up uses the Provider saved in the run of the parent', OPTIONS, 
   );
   assert.deepEqual(
     runs.map((r) => r.bin),
-    ['gemini'],
+    ['standin'],
   );
-  assert.match(runs[0].prompt, /Co-Authored-By: Gemini \(/u);
+  assert.match(runs[0].prompt, /Co-Authored-By: Stand-in \(/u);
 });
 
 void test('the command help and the ticket-swarm skill document --provider', () => {

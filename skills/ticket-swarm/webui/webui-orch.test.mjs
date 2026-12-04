@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { orchArgv, orchestrators, projectDir, resumeArgv } from './webui-orch.mjs';
 import { agentBin } from './webui-procs.mjs';
+
+registerStandInProvider();
 
 const slashes = (file) => file.replaceAll('\\', '/').replace(/\/$/u, '');
 
@@ -106,17 +109,17 @@ void test('resumeArgv builds Gemini CLI resume arguments with stream-json and te
   assert.ok(!argv.includes('--permission-prompt-tool'), 'must not include Claude permission-prompt-tool');
 });
 
-void test('agentBin resolves configured Gemini binary on Gemini repo and Claude binary on Claude repo', (t) => {
-  clearEnv(t, ['GEMINI_BIN', 'CLAUDE_BIN']);
+void test('agentBin resolves configured stand-in binary on a stand-in repo and Claude binary on Claude repo', (t) => {
+  clearEnv(t, ['CLAUDE_BIN']);
   const bins = tempDir(t, 'webui-bins-');
-  const fakeGemini = path.join(bins, 'gemini');
+  const fakeStandIn = path.join(bins, 'standin');
   const fakeClaude = path.join(bins, 'claude');
-  writeFileSync(fakeGemini, '');
+  writeFileSync(fakeStandIn, '');
   writeFileSync(fakeClaude, '');
 
-  const geminiRoot = tempDir(t, 'webui-gemini-repo-');
-  writeBoard(geminiRoot, { provider: 'gemini', geminiBin: fakeGemini });
-  assert.equal(agentBin(geminiRoot), fakeGemini);
+  const standInRoot = tempDir(t, 'webui-standin-repo-');
+  writeBoard(standInRoot, { provider: 'standin', standinBin: fakeStandIn });
+  assert.equal(agentBin(standInRoot), fakeStandIn);
 
   const claudeRoot = tempDir(t, 'webui-claude-repo-');
   writeBoard(claudeRoot, { provider: 'claude', claudeBin: fakeClaude });
