@@ -454,6 +454,8 @@ export const antigravityProvider = {
     nativeJsonSchema: true,
   },
   findBin: findAgy,
+  // Its background updater opens a window, also under `windowsHide`.
+  env: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
   workerArgs,
   prepareRun,
   parseStream,

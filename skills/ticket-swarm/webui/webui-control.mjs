@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import { claudeProvider } from '../providers/claude.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { SELF } from '../runner/agents.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
@@ -27,10 +29,17 @@ class RefusalError extends Error {
 /** A new terminal window that runs the CLI of Provider `id` with `args`. Its output is not read. */
 function terminalProgram(root, [id, ...args]) {
   const bin = agentBin(root, id);
-  const options = { stdio: 'ignore' };
+  const env = providerEnv(getProvider({}, id));
+  const options = { stdio: 'ignore', ...(env && { env }) };
   return process.platform === 'win32'
     ? ['cmd.exe', ['/d', '/c', 'start', '', bin, ...args], options]
     : ['x-terminal-emulator', ['-e', bin, ...args], options];
+}
+
+/** The options of a shell run of `command`: the Antigravity Provider's env when it runs `agy`. */
+function shellOptions(command) {
+  const env = /^agy(?:\s|$)/u.test(command) ? providerEnv(getProvider({}, 'antigravity')) : undefined;
+  return { shell: true, ...(env && { env }) };
 }
 
 /** The `[program, args, options]` of an `argv` of `toArgv`, or of a `terminal` one. */
@@ -40,10 +49,11 @@ function program(root, argv) {
     return terminalProgram(root, rest);
   }
   if (first === 'shell') {
-    return [rest[0], [], { shell: true }];
+    return [rest[0], [], shellOptions(rest[0])];
   }
   if (first === 'claude') {
-    return [claudeBin(root), rest];
+    const env = providerEnv(claudeProvider);
+    return [claudeBin(root), rest, env && { env }];
   }
   if (first === 'gh') {
     return ['gh', rest];

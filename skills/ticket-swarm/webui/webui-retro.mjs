@@ -3,6 +3,8 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { claudeProvider } from '../providers/claude.mjs';
+import { providerEnv } from '../providers/index.mjs';
 import { readJson, readLines, readText, runKeys } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
@@ -184,7 +186,12 @@ async function runClaude({ root, spawn }, prompt, file) {
   let piped = '';
   try {
     const code = await new Promise((resolve, reject) => {
-      const options = { cwd: root, stdio: ['pipe', out, errors], windowsHide: true, env: retroEnv() };
+      const options = {
+        cwd: root,
+        stdio: ['pipe', out, errors],
+        windowsHide: true,
+        env: providerEnv(claudeProvider, retroEnv()),
+      };
       const child = spawn(claudeBin(root), retroArgv(), options);
       const timer = setTimeout(() => {
         child.kill?.();

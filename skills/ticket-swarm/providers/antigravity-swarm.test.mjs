@@ -17,10 +17,15 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
+import { COMMANDS } from '../runner/commands.mjs';
 import { Swarm } from '../runner/loop.mjs';
 import { ALL, clearPause, readPauseFile } from '../runner/pause.mjs';
 import { STARTS } from '../runner/start.mjs';
-import { agyPermissions } from './antigravity.mjs';
+import { agyPermissions, antigravityProvider } from './antigravity.mjs';
+import { claudeProvider } from './claude.mjs';
+
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -249,10 +254,12 @@ function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}, quota = {}) {
   const agy = path.join(root, '.claude', 'agy-fake');
   const gh = fakeTracker(planned);
   const runs = [];
+  runs.spawns = []; // every start of the fake, the usage query too
   childProcess.spawn = (cmd, args, opts) => {
     if (cmd !== agy) {
       return REAL.spawn(cmd, args, opts);
     }
+    runs.spawns.push({ args: [...args], env: opts.env });
     const p = new EventEmitter();
     p.pid = 900_000_002;
     p.stdout = Object.assign(new EventEmitter(), { setEncoding: () => null });
@@ -261,6 +268,7 @@ function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}, quota = {}) {
     const defsDir = path.join(opts.cwd, '.agents', 'agents');
     const run = {
       role: roleOf(opts),
+      env: opts.env,
       args: [...args],
       cwd: opts.cwd,
       defs: existsSync(defsDir) ? readdirSync(defsDir) : [],
@@ -602,4 +610,54 @@ void test('a failure with Gemini quota left is a failed attempt, whatever the ot
   assert.equal(pause, null, log);
   assert.match(log, /coder attempt 1 failed/u);
   assert.equal(state.tickets[N].phase, 'done', log);
+});
+
+/** The run gets the updater switch, and loses nothing of the environment of this process. */
+function assertAgyEnv(env, more = {}) {
+  assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', 'agy starts with its updater off');
+  for (const [name, value] of Object.entries({ PATH: process.env.PATH ?? process.env.Path, ...more })) {
+    assert.equal(env[name] ?? env.Path, value, `${name} is kept`);
+  }
+}
+
+/** Names that differ between two environments: a failure must not print the values. */
+const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+
+void test('only the Antigravity Provider adds to the environment of its CLI', () => {
+  assert.deepEqual(antigravityProvider.env, { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' });
+  assert.deepEqual(claudeProvider.env ?? {}, {});
+});
+
+void test('each swarm agent and each usage read of a run starts agy with its updater off', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  fakeHome(t);
+  const runs = fakeCli(t, root);
+  const cfg = configOf(root, { autoPause: { atPercent: 95 } });
+  await STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base', '--provider', 'antigravity']);
+  assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester']);
+  for (const r of runs) {
+    assertAgyEnv(r.env);
+  }
+  const usage = runs.spawns.filter((s) => s.args[0] === 'usage');
+  assert.ok(usage.length > 0, 'the run reads the plan usage');
+  for (const s of usage) {
+    assertAgyEnv(s.env);
+  }
+});
+
+void test('the usage command starts agy with its updater off', async (t) => {
+  const root = makeRepo(t);
+  const runs = fakeCli(t, root);
+  await COMMANDS.usage(configOf(root, { provider: 'antigravity' }));
+  assert.equal(runs.spawns.length, 1);
+  assertAgyEnv(runs.spawns[0].env);
+});
+
+void test('the usage command starts Claude Code with the environment it had', async (t) => {
+  const root = makeRepo(t);
+  const runs = fakeCli(t, root);
+  // The fake stands in for the program named as the Claude Code binary.
+  await COMMANDS.usage(configOf(root, { provider: 'claude', claudeBin: path.join(root, '.claude', 'agy-fake') }));
+  assert.equal(runs.spawns.length, 1);
+  assert.deepEqual(differs(runs.spawns[0].env ?? process.env, process.env), []);
 });
