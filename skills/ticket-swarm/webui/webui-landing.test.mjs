@@ -2,11 +2,15 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { runKeys } from '../runner/files.mjs';
+import { REQUEST_FILE } from '../runner/options.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { inboxModel } from './webui-inbox.mjs';
+import { snapshot } from './webui-model.mjs';
 import { landingView } from './v2/landing.mjs';
 import { laneInfo } from './v2/lanes.mjs';
 import { featureGraph, wholeGraph } from './v2/mini-graph.mjs';
@@ -123,6 +127,22 @@ for (const [name, rec, bars, label] of [
   });
 }
 
+void test('a done tests step reads "tests passed", with no age', () => {
+  assert.deepEqual(landingView(record('tests', 'done', { since: 190 * MINUTE, beat: 190 * MINUTE }), NOW), {
+    bars: ['done', 'done', 'wait', 'wait'],
+    label: 'tests passed',
+    tone: 'done',
+    chip: null,
+  });
+});
+
+for (const step of ['catchup', 'tests', 'ci', 'merged']) {
+  void test(`the done step ${step} shows no minutes`, () => {
+    const view = landingView(record(step, 'done', { since: 190 * MINUTE, beat: 190 * MINUTE }), NOW);
+    assert.doesNotMatch(view.label, /\bmin\b/u);
+  });
+}
+
 // --- the view model ---------------------------------------------------------------------------------
 
 function tempRoot(t) {
@@ -148,6 +168,59 @@ void test('the feature of the view model carries the landing record, or null', (
   const rec = record('ci', 'run', { checks: CHECKS });
   writeFileSync(path.join(root, '.claude', 'swarm', 'p7-landing.json'), JSON.stringify(rec));
   assert.deepEqual(featuresModel({ root, boards: [board] }).features[0].landing, rec);
+});
+
+// --- the record is no run ---------------------------------------------------------------------------
+
+/** A root whose swarm folder holds a landing record of parent 7. */
+function landingRoot(t) {
+  const root = tempRoot(t);
+  const dir = path.join(root, '.claude', 'swarm');
+  writeFileSync(path.join(dir, 'p7-landing.json'), JSON.stringify(record('tests', 'done', { now: Date.now() })));
+  return { root, dir };
+}
+
+const writeState = (dir) =>
+  writeFileSync(path.join(dir, 'p7.json'), JSON.stringify({ key: 'p7', base: 'parent/7', tickets: {} }));
+
+void test('the landing record counts as a file that is no run state', () => {
+  assert.equal(REQUEST_FILE.test('p7-landing.json'), true);
+  assert.equal(REQUEST_FILE.test('p7.json'), false);
+});
+
+void test('a landing record is no run key, with or without a run of its parent', (t) => {
+  const { dir } = landingRoot(t);
+  assert.deepEqual(runKeys(dir), []);
+  writeState(dir);
+  assert.deepEqual(runKeys(dir), ['p7']);
+});
+
+void test('the Web UI snapshot lists no run for a landing record', (t) => {
+  const { root, dir } = landingRoot(t);
+  const alone = snapshot(root, new Date(), {});
+  assert.deepEqual(alone.runs, []);
+  assert.equal(alone.run, null);
+  writeState(dir);
+  assert.deepEqual(
+    snapshot(root, new Date(), {}).runs.map((r) => r.key),
+    ['p7'],
+  );
+});
+
+void test('swarm.mjs status, peers and gc list no run for a landing record', (t) => {
+  const { root } = landingRoot(t);
+  // A git hook exports GIT_* variables: they would point the commands at the real repository.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, env, stdio: 'pipe' });
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r' }));
+  const script = path.join(import.meta.dirname, '..', 'swarm.mjs');
+  const swarm = (...args) =>
+    execFileSync(process.execPath, [script, ...args], { cwd: root, env, encoding: 'utf8', stdio: 'pipe' });
+  assert.equal(swarm('status').trim(), '');
+  assert.equal(swarm('status', 'p7-landing').trim(), '');
+  assert.deepEqual(JSON.parse(swarm('peers', '--json')), []);
+  assert.doesNotMatch(swarm('gc', '--dry'), /p7-landing/u);
 });
 
 // --- the inbox --------------------------------------------------------------------------------------
@@ -249,6 +322,16 @@ for (const [name, graph] of GRAPHS) {
       titles(node).some((title) => title.includes(reason)),
       `no tooltip with the reason: ${JSON.stringify(titles(node))}`,
     );
+  });
+}
+
+for (const [name, graph] of GRAPHS) {
+  void test(`the PR node of the ${name} reads "tests passed" for done tests, with no age`, (t) => {
+    fakeDom(t);
+    const landing = live({ step: 'tests', state: 'done', since: 190 * MINUTE, beat: 190 * MINUTE });
+    const text = textOf(landOf(graph(feature(landing))));
+    assert.match(text, /tests passed/u);
+    assert.doesNotMatch(text, /\bmin\b/u);
   });
 }
 
