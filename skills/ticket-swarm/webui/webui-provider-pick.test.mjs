@@ -6,14 +6,21 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
+import { listProviders } from '../providers/index.mjs';
 import { startServer } from './webui-server.mjs';
+
+registerStandInProvider();
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const SKILLS_DIR = path.join(import.meta.dirname, '..', '..');
 const SKILL_NAMES = readdirSync(SKILLS_DIR, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
+// The checks of a named Provider run in a child process, which registers the stand-in itself.
+const REGISTER = pathToFileURL(path.join(import.meta.dirname, '..', 'fixtures', 'stand-in-register.mjs')).href;
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];
 
 // The modules under test load in each test, so one that is missing fails only its own tests.
@@ -74,20 +81,34 @@ function installSkills(root, id) {
   }
 }
 
+/** The stand-in is checked as Claude Code is: `node auth status` runs the `auth.js` of the working folder. */
+function signIn(t) {
+  const dir = tempDir(t, 'provider-pick-cli-');
+  write(
+    path.join(dir, 'auth.js'),
+    `console.log('{"loggedIn":true}');
+`,
+  );
+  const before = process.cwd();
+  process.chdir(dir);
+  defer(t, () => process.chdir(before));
+}
+
 /**
- * A repo with its own empty user home. Node stands in for both CLIs: it answers `--version`. The Gemini sign-in
- * is an API key.
+ * A repo with its own empty user home. Node stands in for every CLI: it answers `--version`.
  */
 function makeRepo(t, { provider = 'claude', installed = [] } = {}) {
   const home = tempDir(t, 'provider-pick-home-');
-  setEnv(t, { HOME: home, USERPROFILE: home, CLAUDE_BIN: undefined, GEMINI_BIN: undefined, GEMINI_API_KEY: 'k' });
+  setEnv(t, { HOME: home, USERPROFILE: home, CLAUDE_BIN: undefined });
   const root = tempDir(t, 'provider-pick-');
   cpSync(FIXTURE, root, { recursive: true });
   const cfg = {
     repo: 'acme/demo',
-    swarm: { provider, claudeBin: process.execPath, geminiBin: process.execPath },
+    swarm: { provider, claudeBin: process.execPath, standinBin: process.execPath },
   };
   write(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(cfg));
+  signIn(t);
+  setEnv(t, { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${REGISTER}` });
   // The recorded health has a failing blocking check, which would turn every Start off.
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
@@ -105,12 +126,12 @@ const byId = (list, id) => list.find((p) => p.id === id);
 const filled = (value) => typeof value === 'string' && value.trim().length > 0;
 
 void test('providerStatus lists both Providers as available, with their data', async (t) => {
-  const { root, cfg } = makeRepo(t, { installed: ['claude', 'gemini'] });
+  const { root, cfg } = makeRepo(t, { installed: ['claude'] });
   const list = await status(root, cfg, { findBin: found });
-  assert.deepEqual(list.map((p) => p.id).toSorted(), ['claude', 'gemini']);
+  assert.deepEqual(list.map((p) => p.id).toSorted(), listProviders().toSorted());
   assert.equal(byId(list, 'claude').displayName, 'Claude Code');
-  assert.equal(byId(list, 'gemini').displayName, 'Gemini CLI');
-  for (const p of list) {
+  assert.equal(byId(list, 'standin').displayName, 'Stand-in');
+  for (const p of [byId(list, 'claude'), byId(list, 'standin')]) {
     assert.equal(p.available, true, `${p.id}: ${p.reason}`);
     assert.ok(!p.reason, `${p.id} has no reason`);
     assert.ok(!p.fix, `${p.id} has no fix`);
@@ -118,50 +139,53 @@ void test('providerStatus lists both Providers as available, with their data', a
   }
   assert.equal(byId(list, 'claude').capabilities.interactivePermissions, true);
   assert.equal(byId(list, 'claude').capabilities.proactiveUsage, true);
-  assert.equal(byId(list, 'gemini').capabilities.interactivePermissions, false);
-  assert.equal(byId(list, 'gemini').capabilities.proactiveUsage, false);
+  assert.equal(byId(list, 'standin').capabilities.interactivePermissions, false);
+  assert.equal(byId(list, 'standin').capabilities.proactiveUsage, false);
 });
 
-const noGeminiBin = (provider) => {
-  if (provider.id === 'gemini') {
-    throw new Error('gemini CLI not found');
+const noClaudeBin = (provider) => {
+  if (provider.id === 'claude') {
+    throw new Error('claude CLI not found');
   }
   return process.execPath;
 };
 
 void test('a Provider whose CLI is not found is unavailable, with a reason and a fix', async (t) => {
-  const { root, cfg } = makeRepo(t, { installed: ['claude', 'gemini'] });
-  const list = await status(root, cfg, { findBin: noGeminiBin });
-  const gemini = byId(list, 'gemini');
-  assert.equal(gemini.available, false);
-  assert.ok(filled(gemini.reason), 'a reason');
-  assert.ok(filled(gemini.fix), 'a fix command');
-  assert.equal(byId(list, 'claude').available, true);
+  const { root, cfg } = makeRepo(t, { installed: ['claude'] });
+  const list = await status(root, cfg, { findBin: noClaudeBin });
+  const claude = byId(list, 'claude');
+  assert.equal(claude.available, false);
+  assert.ok(filled(claude.reason), 'a reason');
+  assert.ok(filled(claude.fix), 'a fix command');
+  assert.equal(byId(list, 'standin').available, true);
 });
 
-for (const [missing, present] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
-]) {
-  void test(`${missing} with no skills is unavailable and fixed by delamain init`, async (t) => {
-    const { root, cfg } = makeRepo(t, { installed: [present] });
-    const list = await status(root, cfg, { findBin: found });
-    const p = byId(list, missing);
-    assert.equal(p.available, false);
-    assert.ok(filled(p.reason), 'a reason');
-    assert.equal(p.fix, `delamain init --target ${missing}`);
-    assert.equal(byId(list, present).available, true, byId(list, present).reason);
-  });
-}
+void test('a stand-in whose CLI is not found is unavailable, with a reason', async (t) => {
+  const { root, cfg } = makeRepo(t, { installed: ['claude'] });
+  delete cfg.swarm.standinBin;
+  const list = await status(root, cfg, { findBin: (provider) => provider.findBin(cfg) });
+  const standin = byId(list, 'standin');
+  assert.equal(standin.available, false);
+  assert.ok(filled(standin.reason), 'a reason');
+});
+
+void test('claude with no skills is unavailable and fixed by delamain init', async (t) => {
+  const { root, cfg } = makeRepo(t);
+  const list = await status(root, cfg, { findBin: found });
+  const p = byId(list, 'claude');
+  assert.equal(p.available, false);
+  assert.ok(filled(p.reason), 'a reason');
+  assert.equal(p.fix, 'delamain init --target claude');
+});
 
 for (const [asked, repoDefault] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
+  ['standin', 'claude'],
+  ['claude', 'standin'],
 ]) {
   void test(`runChecks with provider ${asked} on a ${repoDefault} repo checks the ${asked} CLI`, (t) => {
     const { root, cfg } = makeRepo(t, { provider: repoDefault });
     const bins = tempDir(t, 'provider-pick-bin-');
-    for (const id of ['claude', 'gemini']) {
+    for (const id of ['claude', 'standin']) {
       cfg.swarm[`${id}Bin`] = path.join(bins, id);
       write(cfg.swarm[`${id}Bin`]);
     }
@@ -176,15 +200,15 @@ for (const [asked, repoDefault] of [
     assert.ok(ran.length > 0);
     assert.deepEqual([...new Set(ran)], [cfg.swarm[`${asked}Bin`]]);
   });
-
-  void test(`runChecks with provider ${asked} looks for the ${asked} skills`, (t) => {
-    const { root } = makeRepo(t, { provider: repoDefault, installed: [repoDefault] });
-    const skills = () => runChecks({ root, only: 'webui-skills', provider: asked }).checks[0];
-    assert.notEqual(skills().status, 'pass');
-    installSkills(root, asked);
-    assert.equal(skills().status, 'pass', skills().detail);
-  });
 }
+
+void test('runChecks with provider claude looks for the claude skills', (t) => {
+  const { root } = makeRepo(t, { provider: 'standin' });
+  const skills = () => runChecks({ root, only: 'webui-skills', provider: 'claude' }).checks[0];
+  assert.notEqual(skills().status, 'pass');
+  installSkills(root, 'claude');
+  assert.equal(skills().status, 'pass', skills().detail);
+});
 
 const PROVIDERS = [
   {
@@ -197,8 +221,8 @@ const PROVIDERS = [
     capabilities: { proactiveUsage: true, interactivePermissions: true },
   },
   {
-    id: 'gemini',
-    displayName: 'Gemini CLI',
+    id: 'standin',
+    displayName: 'Stand-in',
     available: true,
     reason: null,
     fix: null,
@@ -207,16 +231,16 @@ const PROVIDERS = [
   },
 ];
 const changed = (id, more) => PROVIDERS.map((p) => (p.id === id ? { ...p, ...more } : p));
-const noGemini = changed('gemini', {
+const noStandIn = changed('standin', {
   available: false,
   reason: 'skills are not installed',
-  fix: 'delamain init --target gemini',
+  fix: 'delamain init --target standin',
 });
 const state = (more = {}) =>
   pick({ providers: PROVIDERS, defaultProvider: 'claude', lockedProvider: null, selected: null, ...more });
 
 void test('the picker is preselected to the repo default and offers both Providers', async () => {
-  for (const id of ['claude', 'gemini']) {
+  for (const id of ['claude', 'standin']) {
     const s = await state({ defaultProvider: id });
     assert.equal(s.selected, id);
     assert.equal(s.locked, false);
@@ -225,47 +249,47 @@ void test('the picker is preselected to the repo default and offers both Provide
       s.options.map((o) => [o.id, o.label, o.disabled]),
       [
         ['claude', 'Claude Code', false],
-        ['gemini', 'Gemini CLI', false],
+        ['standin', 'Stand-in', false],
       ],
     );
   }
 });
 
 void test('the choice of the operator replaces the default', async () => {
-  const s = await state({ selected: 'gemini' });
-  assert.equal(s.selected, 'gemini');
+  const s = await state({ selected: 'standin' });
+  assert.equal(s.selected, 'standin');
   assert.equal(s.canStart, true);
 });
 
 void test('an unavailable option is disabled and shows its reason and fix', async () => {
-  const s = await state({ providers: noGemini });
-  const gemini = byId(s.options, 'gemini');
-  assert.equal(gemini.disabled, true);
-  assert.equal(gemini.reason, 'skills are not installed');
-  assert.equal(gemini.fix, 'delamain init --target gemini');
+  const s = await state({ providers: noStandIn });
+  const standin = byId(s.options, 'standin');
+  assert.equal(standin.disabled, true);
+  assert.equal(standin.reason, 'skills are not installed');
+  assert.equal(standin.fix, 'delamain init --target standin');
   assert.equal(byId(s.options, 'claude').disabled, false);
   assert.equal(s.canStart, true);
 });
 
 void test('Start is off when the selected Provider is unavailable', async () => {
-  const asDefault = await state({ providers: noGemini, defaultProvider: 'gemini' });
-  assert.equal(asDefault.selected, 'gemini');
+  const asDefault = await state({ providers: noStandIn, defaultProvider: 'standin' });
+  assert.equal(asDefault.selected, 'standin');
   assert.equal(asDefault.canStart, false);
-  const asLocked = await state({ providers: noGemini, lockedProvider: 'gemini' });
+  const asLocked = await state({ providers: noStandIn, lockedProvider: 'standin' });
   assert.equal(asLocked.canStart, false);
 });
 
 void test('a locked picker shows the saved Provider, whatever was selected', async () => {
-  const s = await state({ lockedProvider: 'gemini', selected: 'claude' });
+  const s = await state({ lockedProvider: 'standin', selected: 'claude' });
   assert.equal(s.locked, true);
-  assert.equal(s.selected, 'gemini');
+  assert.equal(s.selected, 'standin');
   assert.equal(s.canStart, true);
 });
 
-void test('Gemini shows a note on permission prompts and usage checks; Claude Code shows none', async () => {
-  const gemini = await state({ selected: 'gemini' });
-  assert.match(gemini.note, /permission/iu);
-  assert.match(gemini.note, /usage/iu);
+void test('the stand-in shows a note on permission prompts and usage checks; Claude Code shows none', async () => {
+  const standin = await state({ selected: 'standin' });
+  assert.match(standin.note, /permission/iu);
+  assert.match(standin.note, /usage/iu);
   const claude = await state({ selected: 'claude' });
   assert.ok(!claude.note, `no note, got ${claude.note}`);
 });
@@ -275,7 +299,7 @@ const caps = (proactiveUsage, interactivePermissions) => ({
 });
 
 void test('the note follows the capabilities, not the Provider id', async () => {
-  const full = await state({ providers: changed('gemini', caps(true, true)), selected: 'gemini' });
+  const full = await state({ providers: changed('standin', caps(true, true)), selected: 'standin' });
   assert.ok(!full.note, `no note, got ${full.note}`);
   const noPrompts = await state({ providers: changed('claude', caps(true, false)) });
   assert.match(noPrompts.note, /permission/iu);
@@ -352,30 +376,37 @@ function seedRun(root, parent, provider, phases) {
 
 const featureOf = (model, n) => model.features.find((f) => f.n === n);
 
-void test('the Web UI data has defaultProvider and providers', async (t) => {
-  const repo = makeRepo(t, { provider: 'gemini', installed: ['gemini'] });
+void test('the Web UI data names a stand-in default and lists it as a Provider', async (t) => {
+  const repo = makeRepo(t, { provider: 'standin', installed: ['claude'] });
   const { model } = await webui(t, repo);
-  assert.equal(model.defaultProvider, 'gemini');
-  assert.deepEqual(model.providers.map((p) => p.id).toSorted(), ['claude', 'gemini']);
+  assert.equal(model.defaultProvider, 'standin');
+  assert.deepEqual(model.providers.map((p) => p.id).toSorted(), listProviders().toSorted());
+  assert.equal(byId(model.providers, 'standin').available, true, byId(model.providers, 'standin').reason);
+});
+
+void test('the Web UI data has defaultProvider and providers', async (t) => {
+  const repo = makeRepo(t, { provider: 'standin' });
+  const { model } = await webui(t, repo);
+  assert.equal(model.defaultProvider, 'standin');
+  assert.deepEqual(model.providers.map((p) => p.id).toSorted(), listProviders().toSorted());
   for (const p of model.providers) {
     for (const key of ['id', 'displayName', 'available', 'reason', 'fix', 'models', 'capabilities']) {
       assert.ok(Object.hasOwn(p, key), `${p.id} has ${key}`);
     }
   }
-  assert.equal(byId(model.providers, 'gemini').available, true, byId(model.providers, 'gemini').reason);
   assert.equal(byId(model.providers, 'claude').available, false);
   assert.equal(byId(model.providers, 'claude').fix, 'delamain init --target claude');
 });
 
 for (const [name, phases, locked] of [
-  ['an unfinished run locks its Feature to the saved Provider', ['done', 'running'], 'gemini'],
+  ['an unfinished run locks its Feature to the saved Provider', ['done', 'running'], 'standin'],
   ['a finished run locks nothing', ['done', 'done'], null],
   ['a Feature with no run has no locked Provider', null, null],
 ]) {
   void test(name, async (t) => {
-    const repo = makeRepo(t, { installed: ['claude', 'gemini'] });
+    const repo = makeRepo(t, { installed: ['claude'] });
     if (phases) {
-      seedRun(repo.root, 312, 'gemini', phases);
+      seedRun(repo.root, 312, 'standin', phases);
     }
     const { model } = await webui(t, repo);
     assert.equal(featureOf(model, 312).lockedProvider, locked);
@@ -383,50 +414,54 @@ for (const [name, phases, locked] of [
 }
 
 const start = (more = {}) => ({ action: 'start', parent: 200, model: 'opus', ...more });
-const isGemini = ({ argv }) => argv.includes('--policy') && argv.some((a) => a.includes('--provider gemini'));
+const isStandIn = ({ argv }) => argv.some((a) => a.includes('--provider standin'));
 
-void test('start with provider gemini runs the checks of Gemini and starts it on a claude repo', async (t) => {
-  // The default Provider has no skills: its checks must not stop a Gemini start.
-  const repo = makeRepo(t, { provider: 'claude', installed: ['gemini'] });
+void test('start with provider standin runs its checks and starts it on a claude repo', async (t) => {
+  // The default Provider has a CLI that does not run: its checks must not stop a stand-in start.
+  const repo = makeRepo(t, { provider: 'claude', installed: ['claude'] });
+  const broken = path.join(repo.root, 'broken-claude');
+  write(broken);
+  repo.cfg.swarm.claudeBin = broken;
+  write(path.join(repo.root, 'docs', 'agents', 'board.json'), JSON.stringify(repo.cfg));
   const { post, spawned } = await webui(t, repo);
-  const answer = await post(start({ provider: 'gemini' }));
+  const answer = await post(start({ provider: 'standin' }));
   assert.equal(answer.status, 202, answer.text);
   assert.equal(spawned.length, 1);
-  assert.ok(isGemini(spawned[0]), spawned[0].argv.join(' '));
+  assert.ok(isStandIn(spawned[0]), spawned[0].argv.join(' '));
 });
 
 void test('start with no provider takes the repo default', async (t) => {
-  const repo = makeRepo(t, { provider: 'gemini', installed: ['gemini'] });
+  const repo = makeRepo(t, { provider: 'standin', installed: ['claude'] });
   const { post, spawned } = await webui(t, repo);
   const answer = await post(start());
   assert.equal(answer.status, 202, answer.text);
   assert.equal(spawned.length, 1);
-  assert.ok(isGemini(spawned[0]), spawned[0].argv.join(' '));
+  assert.ok(isStandIn(spawned[0]), spawned[0].argv.join(' '));
 });
 
 void test('start refuses a Provider whose skills are not installed', async (t) => {
-  const repo = makeRepo(t, { provider: 'claude', installed: ['claude'] });
+  const repo = makeRepo(t, { provider: 'claude', installed: [] });
   const { post, spawned } = await webui(t, repo);
-  const answer = await post(start({ provider: 'gemini' }));
+  const answer = await post(start({ provider: 'standin' }));
   assert.equal(answer.status, 409, answer.text);
   assert.equal(spawned.length, 0);
 });
 
 void test('start refuses a Provider whose CLI does not run', async (t) => {
-  const repo = makeRepo(t, { provider: 'claude', installed: ['claude', 'gemini'] });
+  const repo = makeRepo(t, { provider: 'claude', installed: ['claude'] });
   // The file exists, so it is found, but it is no program.
-  const broken = path.join(repo.root, 'broken-gemini');
+  const broken = path.join(repo.root, 'broken-standin');
   write(broken);
-  repo.cfg.swarm.geminiBin = broken;
+  repo.cfg.swarm.standinBin = broken;
   write(path.join(repo.root, 'docs', 'agents', 'board.json'), JSON.stringify(repo.cfg));
   const { post, spawned } = await webui(t, repo);
-  const answer = await post(start({ provider: 'gemini' }));
+  const answer = await post(start({ provider: 'standin' }));
   assert.equal(answer.status, 409, answer.text);
   assert.equal(spawned.length, 0);
 });
 
 void test('start refuses an unknown provider and starts nothing', async (t) => {
-  const repo = makeRepo(t, { installed: ['claude', 'gemini'] });
+  const repo = makeRepo(t, { installed: ['claude'] });
   const { post, spawned } = await webui(t, repo);
   const answer = await post(start({ provider: 'nope' }));
   assert.ok(answer.status >= 400 && answer.status < 500, `${answer.status} ${answer.text}`);

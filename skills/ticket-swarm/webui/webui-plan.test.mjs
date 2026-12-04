@@ -4,13 +4,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, promises } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PLAN_TOOL, SERVER } from '../mcp/plan-mcp.mjs';
-import { planArgv, readStream, runTurn } from './webui-plan-turn.mjs';
+import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { planArgv, readStream } from './webui-plan-turn.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
@@ -420,221 +420,22 @@ void test('a plan request from another page is refused', async (t) => {
   assert.equal(server.calls.length, 0, 'no Claude turn');
 });
 
-// --- Gemini provider adapter ---
+// --- provider arguments and stream ---
 
-const GEMINI_SESSION = 'gem-plan-session-7777-8888';
-const GEMINI_TS = '2026-12-02T12:00:00.000Z';
-const DRAFT = {
-  title: 'Save board layout per room',
-  body: 'Persist each room layout in the save file as JSON.',
-  tickets: [
-    {
-      id: 'layout-store',
-      title: 'Persist room layout in save file',
-      body: 'Store layout JSON per room.',
-      model: 'Sonnet',
-      why: 'Touches save schema and serialization.',
-      blockedBy: [],
-    },
-  ],
-};
-
-const geminiInit = (sessionId = GEMINI_SESSION) =>
-  line({ type: 'init', timestamp: GEMINI_TS, session_id: sessionId, model: 'gemini-2.5-pro' });
-const geminiSays = (content) =>
-  line({ type: 'message', timestamp: GEMINI_TS, role: 'assistant', content, delta: true });
-const geminiToolUse = (toolName, parameters, toolId = 'gem-call-1') =>
-  line({ type: 'tool_use', timestamp: GEMINI_TS, tool_name: toolName, tool_id: toolId, parameters });
-const geminiToolResult = (toolId = 'gem-call-1', output = 'ok') =>
-  line({ type: 'tool_result', timestamp: GEMINI_TS, tool_id: toolId, status: 'success', output });
-const geminiResult = (extra = {}) =>
-  line({
-    type: 'result',
-    timestamp: GEMINI_TS,
-    status: 'success',
-    stats: { input_tokens: 1000, output_tokens: 200, cached: 0, duration_ms: 500, tool_calls: 1 },
-    ...extra,
-  });
-
-function fakeGeminiSpawn(streams) {
-  const calls = [];
-  const queue = [...streams];
-  const spawn = (command, argv, options = {}) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
-    const child = new EventEmitter();
-    child.pid = process.pid;
-    child.stdout = new PassThrough();
-    child.stderr = new PassThrough();
-    child.stdin = new PassThrough();
-    child.kill = () => true;
-    const policyIdx = Array.isArray(argv) ? argv.indexOf('--policy') : -1;
-    const policyPath = policyIdx >= 0 ? argv[policyIdx + 1] : null;
-    const settingsPath = options?.env?.GEMINI_CLI_SYSTEM_SETTINGS_PATH ?? null;
-    const policyText = policyPath && existsSync(policyPath) ? readFileSync(policyPath, 'utf8') : null;
-    const settingsText = settingsPath && existsSync(settingsPath) ? readFileSync(settingsPath, 'utf8') : null;
-    let settingsJson = null;
-    if (settingsText) {
-      try {
-        settingsJson = JSON.parse(settingsText);
-      } catch {
-        settingsJson = null;
-      }
-    }
-    const call = { command, argv, options, stdin: '', policyText, settingsText, settingsJson };
-    calls.push(call);
-    child.stdin.on('data', (chunk) => {
-      call.stdin += String(chunk);
-    });
-    const output = queue.shift() ?? [geminiInit(), geminiResult()].join('');
-    setImmediate(() => {
-      child.stdout.end(output);
-      child.stderr.end();
-      setImmediate(() => {
-        child.exitCode = 0;
-        child.emit('exit', 0, null);
-        child.emit('close', 0, null);
-      });
-    });
-    return child;
-  };
-  return { calls, spawn };
-}
-
-function geminiRepo(t) {
-  const root = tempDir(t, 'webui-plan-gemini-');
-  const claudeDir = path.join(root, '.claude');
-  const boardDir = path.join(root, 'docs', 'agents');
-  mkdirSync(claudeDir, { recursive: true });
-  mkdirSync(boardDir, { recursive: true });
-  const fakeBin = path.join(root, 'gemini-fake');
-  writeFileSync(fakeBin, '');
-  writeFileSync(
-    path.join(boardDir, 'board.json'),
-    `${JSON.stringify({ swarm: { provider: 'gemini', geminiBin: fakeBin } }, null, 2)}\n`,
-  );
-  const prevBin = process.env.GEMINI_BIN;
-  Reflect.deleteProperty(process.env, 'GEMINI_BIN');
-  t.after(() => {
-    if (prevBin === undefined) {
-      Reflect.deleteProperty(process.env, 'GEMINI_BIN');
-    } else {
-      process.env.GEMINI_BIN = prevBin;
-    }
-  });
-  return root;
-}
-
-void test('planArgv builds Gemini arguments with stream-json, Pro model, and --resume only after turn 1', () => {
-  const cfg = { swarm: { provider: 'gemini' } };
-  const turn1 = planArgv(null, cfg);
+void test('planArgv builds Claude arguments, with --resume only after turn 1', () => {
+  const turn1 = planArgv(null);
   assert.deepEqual(valuesOf(turn1, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(turn1, '--model'), ['gemini-2.5-pro']);
-  assert.ok(!turn1.includes('--resume'), 'turn 1 omits --resume');
-
-  const turn2 = planArgv(GEMINI_SESSION, cfg);
-  assert.deepEqual(valuesOf(turn2, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(turn2, '--model'), ['gemini-2.5-pro']);
-  assert.deepEqual(valuesOf(turn2, '--resume'), [GEMINI_SESSION]);
-
-  const claudeTurn1 = planArgv(null);
-  assert.deepEqual(valuesOf(claudeTurn1, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(claudeTurn1, '--model'), ['opus']);
-  assert.ok(!claudeTurn1.includes('--resume'));
+  assert.deepEqual(valuesOf(turn1, '--model'), ['opus']);
+  assert.ok(!turn1.includes('--resume'));
   assert.deepEqual(valuesOf(planArgv(CLAUDE_SESSION), '--resume'), [CLAUDE_SESSION]);
 });
 
-void test('readStream extracts Gemini init sessionId, plan-mcp tool_use rounds, and result while keeping Claude behavior', () => {
+void test('readStream extracts the Claude sessionId, plan-mcp rounds and result', () => {
   const round1 = { questions: [STORAGE, FORMAT, SCOPE], lookups: [LOOKUP], outline: OUTLINE };
-  const round2 = { questions: [], draft: DRAFT };
-  const geminiStream = [
-    geminiInit(GEMINI_SESSION),
-    geminiSays('I read the code.'),
-    geminiToolUse('read_file', { file_path: 'src/app/save.ts' }, 'gem-read-1'),
-    geminiToolResult('gem-read-1', 'export function save() {}'),
-    geminiToolUse(PLAN_TOOL, round1, 'gem-ask-1'),
-    geminiToolResult('gem-ask-1', 'ok'),
-    geminiToolUse(PLAN_TOOL, round2, 'gem-ask-2'),
-    geminiToolResult('gem-ask-2', 'ok'),
-    geminiResult(),
-  ].join('');
-
-  const parsed = readStream(geminiStream, 'gemini');
-  assert.equal(parsed.sessionId, GEMINI_SESSION);
-  assert.equal(parsed.rounds.length, 2, 'only plan-mcp tool calls become rounds');
+  const parsed = readStream(FIRST);
+  assert.equal(parsed.sessionId, CLAUDE_SESSION);
+  assert.equal(parsed.rounds.length, 1);
   assert.deepEqual(parsed.rounds[0], round1);
-  assert.deepEqual(parsed.rounds[1], round2);
-  assert.ok(parsed.result, 'final result event is extracted');
-  assert.equal(parsed.result.type, 'result');
-  assert.ok(!parsed.result.is_error, 'successful Gemini result is not an error');
-
-  const claudeParsed = readStream(FIRST);
-  assert.equal(claudeParsed.sessionId, CLAUDE_SESSION);
-  assert.equal(claudeParsed.rounds.length, 1);
-  assert.deepEqual(claudeParsed.rounds[0], round1);
-  assert.equal(claudeParsed.result?.type, 'result');
-  assert.equal(claudeParsed.result?.is_error, false);
-});
-
-void test('runTurn runs a multi-turn Gemini plan session with plan-mcp, read-only policy, and --resume', async (t) => {
-  const root = geminiRepo(t);
-  const turn1Round = { questions: [STORAGE, FORMAT], lookups: [LOOKUP], outline: OUTLINE };
-  const turn2Round = { questions: [], draft: DRAFT };
-  const stream1 = [
-    geminiInit(GEMINI_SESSION),
-    geminiSays('Checking the codebase.'),
-    geminiToolUse(PLAN_TOOL, turn1Round, 'gem-turn-1'),
-    geminiToolResult('gem-turn-1', 'ok'),
-    geminiResult(),
-  ].join('');
-  const stream2 = [
-    geminiInit(GEMINI_SESSION),
-    geminiToolUse(PLAN_TOOL, turn2Round, 'gem-turn-2'),
-    geminiToolResult('gem-turn-2', 'ok'),
-    geminiResult(),
-  ].join('');
-  const fake = fakeGeminiSpawn([stream1, stream2]);
-
-  const parsed1 = await runTurn({ root, spawn: fake.spawn }, null, `IDEA:\n${IDEA}\n`);
-  assert.equal(fake.calls.length, 1);
-  assert.match(path.basename(fake.calls[0].command), /gemini/iu, 'turn 1 spawns gemini');
-  assert.doesNotMatch(path.basename(fake.calls[0].command), /claude/iu, 'turn 1 does not spawn claude');
-  assert.deepEqual(valuesOf(fake.calls[0].argv, '--output-format'), ['stream-json']);
-  assert.deepEqual(valuesOf(fake.calls[0].argv, '--model'), ['gemini-2.5-pro']);
-  assert.ok(!fake.calls[0].argv.includes('--resume'), 'turn 1 omits --resume');
-  assert.ok(
-    fake.calls[0].stdin.includes(IDEA) || fake.calls[0].argv.some((a) => a.includes(IDEA)),
-    'turn 1 sends the idea to gemini',
-  );
-  assert.ok(
-    fake.calls[0].settingsText && /mcp[\\/]+plan-mcp\.mjs/u.test(fake.calls[0].settingsText),
-    'registers plan-mcp in Gemini settings',
-  );
-  assert.ok(fake.calls[0].settingsJson?.mcpServers?.[SERVER], 'registers swarm-plan MCP server');
-  assert.ok(fake.calls[0].policyText, 'passes a read-only --policy TOML file');
-  assert.match(
-    fake.calls[0].policyText,
-    /toolName\s*=\s*"write_file"[\s\S]*?decision\s*=\s*"deny"/u,
-    'policy denies write_file',
-  );
-  assert.match(
-    fake.calls[0].policyText,
-    /toolName\s*=\s*"replace"[\s\S]*?decision\s*=\s*"deny"/u,
-    'policy denies replace',
-  );
-  assert.equal(parsed1.sessionId, GEMINI_SESSION);
-  assert.equal(parsed1.rounds.length, 1);
-  assert.deepEqual(parsed1.rounds[0], turn1Round);
-
-  const parsed2 = await runTurn(
-    { root, spawn: fake.spawn },
-    parsed1.sessionId,
-    'ANSWERS:\n- storage: In the save file\n- format: JSON\n',
-  );
-  assert.equal(fake.calls.length, 2);
-  assert.match(path.basename(fake.calls[1].command), /gemini/iu, 'turn 2 spawns gemini');
-  assert.deepEqual(valuesOf(fake.calls[1].argv, '--resume'), [GEMINI_SESSION], 'turn 2 passes --resume <sessionId>');
-  assert.equal(parsed2.sessionId, GEMINI_SESSION);
-  assert.equal(parsed2.rounds.length, 1);
-  assert.deepEqual(parsed2.rounds[0].draft, DRAFT, 'turn 2 returns the ticket draft');
-  assert.ok(parsed2.result && !parsed2.result.is_error);
+  assert.equal(parsed.result?.type, 'result');
+  assert.equal(parsed.result?.is_error, false);
 });

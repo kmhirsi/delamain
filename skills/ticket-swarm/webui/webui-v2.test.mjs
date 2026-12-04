@@ -219,16 +219,18 @@ void test('--shot with no --view shoots the Map', { timeout: 60e3 }, (t) => {
   assert.ok(['', '#map'].includes(url.hash), `hash "${url.hash}"`);
 });
 
-const GEMINI_PROVIDER = {
-  id: 'gemini',
-  displayName: 'Gemini CLI',
+const STAND_IN_PROVIDER = {
+  id: 'standin',
+  displayName: 'Stand-in',
   models: [
-    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
-    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
-    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
+    { tier: 'haiku', model: 'standin-haiku', label: 'Flash-Lite' },
+    { tier: 'sonnet', model: 'standin-sonnet', label: 'Flash' },
+    { tier: 'opus', model: 'standin-opus', label: 'Pro' },
   ],
   capabilities: { proactiveUsage: false, interactivePermissions: false },
 };
+// The chat picker draws an icon by Provider id and has none for the stand-in: it takes that of Claude Code.
+const STAND_IN_CHAT = { ...STAND_IN_PROVIDER, id: 'claude' };
 
 const CLAUDE_PROVIDER = {
   id: 'claude',
@@ -429,16 +431,16 @@ function withFakeDom(t, { eventSources = null } = {}) {
 
 void test('statusTexts exposes provider displayName and gates usage share on proactiveUsage', async () => {
   const { statusTexts } = await import('./v2/status.mjs');
-  const gemini = statusTexts(makeModel(GEMINI_PROVIDER));
-  assert.equal(gemini.provider, 'Gemini CLI');
-  assert.equal(gemini.share, null);
+  const standIn = statusTexts(makeModel(STAND_IN_PROVIDER));
+  assert.equal(standIn.provider, 'Stand-in');
+  assert.equal(standIn.share, null);
 
   const claude = statusTexts(makeModel(CLAUDE_PROVIDER));
   assert.equal(claude.provider, 'Claude Code');
   assert.equal(claude.share, 0.42);
 });
 
-void test('ticketActions renders Gemini model labels in Retry and Debug while sending canonical tiers', async (t) => {
+void test('ticketActions renders the model labels of a second Provider in Retry and Debug while sending canonical tiers', async (t) => {
   const { body } = withFakeDom(t);
   const { ticketActions } = await import('./v2/ticket-actions.mjs');
   const posted = [];
@@ -447,7 +449,7 @@ void test('ticketActions renders Gemini model labels in Retry and Debug while se
     return Promise.resolve(true);
   };
   const ticket = { n: 201, run: 'p200', phase: 'blocked' };
-  const el = ticketActions(ticket, { model: makeModel(GEMINI_PROVIDER), post });
+  const el = ticketActions(ticket, { model: makeModel(STAND_IN_PROVIDER), post });
 
   const buttons = walk(el, (node) => node.tagName === 'BUTTON');
   for (const [tier, label] of [
@@ -480,7 +482,7 @@ void test('ticketActions renders Gemini model labels in Retry and Debug while se
   assert.match(options[2].textContent, /Pro/u);
 });
 
-void test('chat model picker shows Gemini model labels with canonical tier values', async (t) => {
+void test('chat model picker shows the model labels of a second Provider with canonical tier values', async (t) => {
   const sources = [];
   withFakeDom(t, { eventSources: sources });
   const { openChat, dismissChat } = await import('./v2/chat.mjs');
@@ -494,7 +496,7 @@ void test('chat model picker shows Gemini model labels with canonical tier value
     }
   });
   assert.ok(sources.length > 0, 'chat opened an EventSource');
-  sources.at(-1).emit('message', makeModel(GEMINI_PROVIDER));
+  sources.at(-1).emit('message', makeModel(STAND_IN_CHAT));
 
   const selects = walk(inspector, (node) => node.tagName === 'SELECT' && node.getAttribute('aria-label') === 'Model');
   assert.equal(selects.length, 1, 'chat has a Model select');
@@ -527,8 +529,8 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   const note = walk(inspector, (node) => node.getAttribute('class') === 'chat-note')[0];
   assert.ok(note, 'chat panel renders a note element');
 
-  source.emit('message', makeModel(GEMINI_PROVIDER));
-  assert.equal(note.hidden, false, 'policy-governed note is visible for Gemini');
+  source.emit('message', makeModel(STAND_IN_CHAT));
+  assert.equal(note.hidden, false, 'policy-governed note is visible for the stand-in');
   assert.match(note.textContent, /policy/iu);
 
   source.emit('message', makeModel(CLAUDE_PROVIDER));

@@ -217,34 +217,6 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
   }
 }
 
-function ensureSwarmProvider(root, provider, { created, log }) {
-  const boardRel = 'docs/agents/board.json';
-  const boardPath = path.join(root, boardRel);
-  const existed = existsSync(boardPath);
-  let data = {};
-  if (existed) {
-    try {
-      const parsed = JSON.parse(readFileSync(boardPath, 'utf8'));
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        data = parsed;
-      }
-    } catch (err) {
-      log(`  warn: could not parse ${boardRel}; skipping swarm.provider update: ${String(err?.message || err)}`);
-      return;
-    }
-  }
-
-  const swarm = data.swarm && typeof data.swarm === 'object' && !Array.isArray(data.swarm) ? { ...data.swarm } : {};
-  swarm.provider = provider;
-  const next = { ...data, swarm };
-
-  mkdirSync(path.dirname(boardPath), { recursive: true });
-  writeFileSync(boardPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
-  if (!existed && !created.includes(boardRel)) {
-    created.push(boardRel);
-  }
-}
-
 function setupSearch({ root, noSearch, exec, created, skipped, log }) {
   if (noSearch) {
     log('Skipping code search setup (--no-search).');
@@ -341,20 +313,11 @@ export async function runSetup(argv = [], deps = {}) {
     log,
   });
 
-  if (target === 'gemini') {
-    ensureSwarmProvider(root, 'gemini', { created, log });
-  }
-
   // 5. Non-destructively scaffold agent & context docs
   scaffoldFile(root, 'docs/agents/issue-tracker.md', readSeed('issue-tracker-github.md'), { created, skipped });
   scaffoldFile(root, 'docs/agents/triage-labels.md', readSeed('triage-labels.md'), { created, skipped });
   scaffoldFile(root, 'docs/agents/domain.md', readSeed('domain.md'), { created, skipped });
-  if (target === 'claude' || target === 'all') {
-    scaffoldFile(root, 'CLAUDE.md', CLAUDE_MD, { created, skipped });
-  }
-  if (target === 'gemini' || target === 'all') {
-    scaffoldFile(root, 'GEMINI.md', CLAUDE_MD, { created, skipped });
-  }
+  scaffoldFile(root, 'CLAUDE.md', CLAUDE_MD, { created, skipped });
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
 

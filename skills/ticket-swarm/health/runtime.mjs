@@ -28,10 +28,9 @@ function providerOf(root, id) {
   return getProvider(configOf(root) ?? {}, id);
 }
 
-/** The skills of `SKILLS` that Provider `providerId` has neither in the repo `root` nor in the home folder. */
-export function missingSkills(root, providerId) {
-  const dotDir = providerId === 'gemini' ? '.gemini' : '.claude';
-  const homes = [root, homedir()].map((dir) => path.join(dir, dotDir, 'skills'));
+/** The skills of `SKILLS` that are neither in the repo `root` nor in the home folder. */
+export function missingSkills(root) {
+  const homes = [root, homedir()].map((dir) => path.join(dir, '.claude', 'skills'));
   return SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
 }
 
@@ -52,25 +51,8 @@ function loggedOut(text) {
   }
 }
 
-/** Describe the active Gemini CLI auth/API-key source, or null when none is found. */
-function geminiAuthStatus() {
-  if (process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()) {
-    return 'API key configured';
-  }
-  const geminiDir = path.join(homedir(), '.gemini');
-  if (
-    existsSync(path.join(geminiDir, 'oauth_creds.json')) ||
-    existsSync(path.join(geminiDir, 'google_accounts.json'))
-  ) {
-    return 'logged in';
-  }
-  if (process.env.GOOGLE_APPLICATION_CREDENTIALS && existsSync(process.env.GOOGLE_APPLICATION_CREDENTIALS)) {
-    return 'ADC configured';
-  }
-  return null;
-}
-
-function claudeCli(root, provider, { exec }) {
+function agentCli(root, { exec, provider: id }) {
+  const provider = providerOf(root, id);
   const bin = providerBin(root, provider);
   const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
   let version;
@@ -89,30 +71,6 @@ function claudeCli(root, provider, { exec }) {
     return result('fail', `${version}: ${String(error.stderr || error.message).trim()}`, fix);
   }
   return result('pass', `${version}, logged in`);
-}
-
-function geminiCli(root, provider, { exec }) {
-  const bin = providerBin(root, provider);
-  const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
-  let version;
-  try {
-    version = run(['--version']);
-  } catch (error) {
-    const command = 'npm install -g @google/gemini-cli';
-    return result('fail', `the CLI does not run: ${error.message}`, { command });
-  }
-  const auth = geminiAuthStatus();
-  if (!auth) {
-    return result('fail', `${version}: not authenticated (set GEMINI_API_KEY or run gemini to sign in)`, {
-      command: 'gemini',
-    });
-  }
-  return result('pass', `${version}, ${auth}`);
-}
-
-function agentCli(root, tools) {
-  const provider = providerOf(root, tools.provider);
-  return provider.id === 'gemini' ? geminiCli(root, provider, tools) : claudeCli(root, provider, tools);
 }
 
 function planUsage(root, { exec, provider: id }) {
@@ -138,7 +96,7 @@ function agentDefinitions(root) {
 
 /** For a named Provider (a start on it) a missing skill fails; else it only warns. */
 function webuiSkills(root, { provider: id }) {
-  const missing = missingSkills(root, providerOf(root, id).id);
+  const missing = missingSkills(root);
   if (missing.length === 0) {
     return result('pass', `${SKILLS.length} skills`);
   }

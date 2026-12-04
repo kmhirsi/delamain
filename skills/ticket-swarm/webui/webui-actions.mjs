@@ -179,7 +179,7 @@ function healthFix(id, health, cfg) {
   }
   if (skill) {
     const provider = getProvider(cfg);
-    return [provider.id, ...skillArgs(skill, provider.id)];
+    return [provider.id, ...skillArgs(skill)];
   }
   throw new ActionError('This check has no fix to run.');
 }
