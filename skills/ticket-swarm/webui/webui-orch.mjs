@@ -1,6 +1,6 @@
 // The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
 // chats it can show.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
@@ -30,10 +30,13 @@ function safeConfig(root) {
   }
 }
 
-/** The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default). */
-export function orchArgv(parent, model, cfg, providerId) {
+/**
+ * The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default); its
+ * runner uses Provider `run` (else the same one).
+ */
+export function orchArgv(parent, model, cfg, providerId, run) {
   const provider = getProvider(cfg, providerId);
-  return provider.orchArgs({ prompt: orchPrompt(parent, provider.id), model, cfg });
+  return provider.orchArgs({ prompt: orchPrompt(parent, run ?? provider.id), model, cfg });
 }
 
 /** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
@@ -73,6 +76,58 @@ function providerArg(root, cfg, parent, asked) {
   return getProvider(cfg, given ? asked : run?.provider).id;
 }
 
+/**
+ * The Provider that the orchestrator of run `run` belongs on: the backup while a ticket runs on it, else the
+ * priority one.
+ */
+function wantedProvider(run) {
+  const away = Object.values(run.tickets ?? {}).find(
+    (T) => T.phase === 'running' && T.provider && T.provider !== run.provider,
+  );
+  return away?.provider ?? run.provider;
+}
+
+/**
+ * The move that the orchestrator `record` has to make after a Provider switch of its run, else null. It returns to
+ * the priority Provider only from a session that a switch started. A stopped one stays, and so does a live turn of
+ * the owner's message.
+ */
+function dueMove(root, procs, record) {
+  const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.json`));
+  if (!run?.provider || record.stopped || (record.mode === 'chat' && procs.live(record))) {
+    return null;
+  }
+  const to = wantedProvider(run);
+  const back = to === run.provider;
+  return to === record.provider || (back && !record.moved) ? null : { provider: to, run: run.provider };
+}
+
+/** Moves each orchestrator after its run switched Provider. A move that failed is not tried again. */
+function follower({ root, store, procs, readCfg }) {
+  const failed = new Set();
+  const moveOne = (record) => {
+    const due = dueMove(root, procs, record);
+    const key = `${record.parent}:${record.startedAt}:${due?.provider}`;
+    if (!due || failed.has(key)) {
+      return;
+    }
+    try {
+      const cfg = readCfg();
+      const choice = record.model ?? 'opus';
+      const model = resolveModelChoice(choice, cfg, due.provider) ?? resolveModelChoice('opus', cfg, due.provider);
+      procs.move(record, { ...due, model, choice });
+    } catch (error) {
+      failed.add(key);
+      appendFileSync(`${path.resolve(root, record.stream)}.err`, `${error.message}\n`);
+    }
+  };
+  return () => {
+    for (const record of store.all()) {
+      moveOne(record);
+    }
+  };
+}
+
 /** The `{ action, parent, model?, provider?, text? }` requests of the page. */
 function actions(root, procs, readCfg) {
   const ACTIONS = {
@@ -83,7 +138,7 @@ function actions(root, procs, readCfg) {
       if (!resolved) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
-      return { record: procs.start(parent, resolved, id) };
+      return { record: procs.start({ parent, model: resolved, choice: model, provider: id }) };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
@@ -121,10 +176,11 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
-    start: (parent, model, id) => orchArgv(parent, model, turnCfg(), id),
+    start: (parent, model, id, run) => orchArgv(parent, model, turnCfg(), id, run),
     resume: (sessionId, text, id) => resumeArgv(sessionId, text, turnCfg(), id),
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
+  const follow = follower({ root, store, procs, readCfg });
   const summary = (r) => ({
     parent: r.parent,
     live: procs.live(r),
@@ -137,8 +193,12 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     /** The Provider that a start of `parent` with `asked` uses; throws an OrchError for a refused one. */
     providerOf: (parent, asked) => providerArg(root, readCfg(), parent, asked),
     config: readCfg,
-    /** Send the queued messages, then each answer to a question that its tool call no longer waits for. */
+    /**
+     * Follow each Provider switch, send the queued messages, then each answer to a question that its tool call no
+     * longer waits for.
+     */
     drain: () => {
+      follow();
       procs.drain();
       deliverAnswers(root, {
         live: (parent) => procs.live(store.get(parent)) || procs.queued(parent) > 0,
@@ -181,7 +241,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     terminal: (id) => terminalOf({ folderFor, adapter, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */
     sessions: () => {
-      const skip = new Set(store.all().map((r) => r.sessionId));
+      const skip = new Set(store.all().flatMap((r) => [r, ...(r.earlier ?? [])].map((s) => s.sessionId)));
       return listProviders()
         .flatMap((provider) =>
           sessionList(folderFor(provider), skip, adapter(provider)).map((s) => Object.assign(s, { provider })),

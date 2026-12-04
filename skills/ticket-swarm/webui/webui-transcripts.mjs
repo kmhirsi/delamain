@@ -85,6 +85,10 @@ function anySessionChat(folderFor, adapter, session) {
   return null;
 }
 
+/** The messages of the orchestrator sessions that a Provider switch replaced, the oldest first. */
+const earlierMessages = (root, adapter, record) =>
+  (record.earlier ?? []).flatMap((s) => transcriptOf(path.resolve(root, s.stream), adapter?.(s.provider)).messages);
+
 /**
  * The chat `id`: `p<parent>` of an orchestrator, `s:<session>` of an attached transcript; null for no such one.
  */
@@ -100,7 +104,8 @@ export function chatOf({ root, folderFor, adapter, store, procs }, id) {
   }
   const stream = path.resolve(root, record.stream);
   const own = adapter?.(record.provider);
-  const { busy, messages } = transcriptOf(stream, own);
+  const { busy, messages: last } = transcriptOf(stream, own);
+  const messages = [...earlierMessages(root, adapter, record), ...last].slice(-MESSAGES_MAX);
   const live = procs.live(record);
   const note = !live && busy ? failureNote(stream) : '';
   const queued = procs.queued(record.parent);
