@@ -17,6 +17,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
+import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+
+registerStandInProvider(OWN_CHOICES);
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -677,18 +680,17 @@ void test('snapshot includes provider defaulting to Claude Code with 3 models an
   assert.equal(provider.capabilities.interactivePermissions, true);
 });
 
-void test('snapshot includes Gemini CLI provider when board.json sets swarm.provider to gemini', (t) => {
+void test('snapshot includes the stand-in provider when board.json sets swarm.provider to it', (t) => {
   const { root } = fixture(t);
-  boardConfig(root, { provider: 'gemini' });
+  boardConfig(root, { provider: 'standin' });
   const { provider } = view(root);
   assert.ok(provider, 'snapshot has provider');
-  assert.equal(provider.id, 'gemini');
-  assert.equal(provider.displayName, 'Gemini CLI');
-  assert.deepEqual(provider.models, [
-    { tier: 'haiku', model: 'gemini-2.5-flash-lite', label: 'Flash-Lite' },
-    { tier: 'sonnet', model: 'gemini-2.5-flash', label: 'Flash' },
-    { tier: 'opus', model: 'gemini-2.5-pro', label: 'Pro' },
-  ]);
+  assert.equal(provider.id, 'standin');
+  assert.equal(provider.displayName, 'Stand-in');
+  assert.deepEqual(
+    provider.models.map((m) => [m.tier, m.model]),
+    ['haiku', 'sonnet', 'opus'].map((tier) => [tier, `standin-${tier}`]),
+  );
   assert.equal(provider.capabilities.proactiveUsage, false);
   assert.equal(provider.capabilities.interactivePermissions, false);
 });

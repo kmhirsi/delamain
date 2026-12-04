@@ -27,7 +27,6 @@ function makeDeps(overrides = {}) {
   const deps = {
     hasCli: () => true,
     findClaude: () => '/fake/bin/claude',
-    findGemini: () => '/fake/bin/gemini',
     checkGhAuth: () => ({ ok: true }),
     log: (line = '') => lines.push(String(line)),
     ...overrides,
@@ -266,83 +265,9 @@ void test('checkGhAuth reports ok when authenticated with project scope', () => 
   assert.equal(result.fix, undefined);
 });
 
-void test('runInit --target gemini installs bundled skills into .gemini/skills/, does not create .claude/, and reports gemini: ok', (t) => {
+void test('runInit --target all installs the Claude files only', (t) => {
   const root = makeTempDir(t);
-  const { deps, lines } = makeDeps({
-    findGemini: () => '/fake/bin/gemini',
-  });
-
-  runInit(['--target', 'gemini', '--root', root], deps);
-
-  const expectedSkills = readdirSync(path.join(PKG_ROOT, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  assert.ok(expectedSkills.length > 0, 'package should contain skill directories');
-
-  for (const skill of expectedSkills) {
-    const dest = path.join(root, '.gemini', 'skills', skill);
-    assert.equal(existsSync(dest), true, `skill ${skill} should exist in .gemini/skills`);
-    assert.equal(existsSync(path.join(dest, 'SKILL.md')), true, `skill ${skill} should contain SKILL.md`);
-  }
-
-  assert.equal(existsSync(path.join(root, '.claude')), false, '.claude/ must not be created for --target gemini');
-
-  const output = lines.join('\n');
-  assert.match(output, /gemini:\s+ok\b/u);
-  assert.doesNotMatch(output, /gemini:\s+missing\b/u);
-});
-
-void test('runInit --target gemini --link adds .gemini/skills/ to .gitignore and does not create .claude/', (t) => {
-  const root = makeTempDir(t);
-  const { deps } = makeDeps({
-    findGemini: () => '/fake/bin/gemini',
-  });
-
-  runInit(['--target', 'gemini', '--link', '--root', root], deps);
-
-  const expectedSkills = readdirSync(path.join(PKG_ROOT, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  for (const skill of expectedSkills) {
-    const dest = path.join(root, '.gemini', 'skills', skill);
-    assert.equal(existsSync(dest), true, `skill ${skill} should exist in .gemini/skills`);
-    assert.equal(existsSync(path.join(dest, 'SKILL.md')), true, `skill ${skill} should contain SKILL.md`);
-  }
-
-  assert.equal(existsSync(path.join(root, '.claude')), false, '.claude/ must not be created for --target gemini');
-
-  const gitignorePath = path.join(root, '.gitignore');
-  assert.equal(existsSync(gitignorePath), true, '.gitignore should be created');
-  const gitignoreLines = new Set(
-    readFileSync(gitignorePath, 'utf8')
-      .split(/\r?\n/u)
-      .map((line) => line.trim()),
-  );
-  assert.equal(gitignoreLines.has('.gemini/skills/'), true, '.gitignore should include .gemini/skills/');
-  assert.equal(gitignoreLines.has('.claude/skills/'), false, '.gitignore should not include .claude/skills/');
-});
-
-void test('runInit --target gemini reports gemini: missing when findGemini throws', (t) => {
-  const root = makeTempDir(t);
-  const { deps, lines } = makeDeps({
-    findGemini: () => {
-      throw new Error('gemini CLI not found');
-    },
-  });
-
-  runInit(['--target', 'gemini', '--root', root], deps);
-
-  const output = lines.join('\n');
-  assert.match(output, /gemini:\s+missing\b/u);
-  assert.doesNotMatch(output, /gemini:\s+ok\b/u);
-});
-
-void test('runInit --target all installs into both .claude/ and .gemini/skills/ and reports both statuses', (t) => {
-  const root = makeTempDir(t);
-  const { deps, lines } = makeDeps({
-    findClaude: () => '/fake/bin/claude',
-    findGemini: () => '/fake/bin/gemini',
-  });
+  const { deps, lines } = makeDeps();
 
   runInit(['--target', 'all', '--root', root], deps);
 
@@ -351,7 +276,6 @@ void test('runInit --target all installs into both .claude/ and .gemini/skills/ 
     .map((entry) => entry.name);
   for (const skill of expectedSkills) {
     assert.equal(existsSync(path.join(root, '.claude', 'skills', skill)), true, `${skill} should be in .claude/skills`);
-    assert.equal(existsSync(path.join(root, '.gemini', 'skills', skill)), true, `${skill} should be in .gemini/skills`);
   }
 
   const expectedAgents = readdirSync(path.join(PKG_ROOT, 'agents')).filter(
@@ -362,22 +286,8 @@ void test('runInit --target all installs into both .claude/ and .gemini/skills/ 
     assert.equal(existsSync(path.join(root, '.claude', 'agents', agent)), true, `${agent} should be in .claude/agents`);
   }
 
-  const output = lines.join('\n');
-  assert.match(output, /claude:\s+ok\b/u);
-  assert.match(output, /gemini:\s+ok\b/u);
-
-  const mixedRoot = makeTempDir(t);
-  const mixed = makeDeps({
-    findClaude: () => '/fake/bin/claude',
-    findGemini: () => {
-      throw new Error('gemini CLI not found');
-    },
-  });
-  runInit(['--target', 'all', '--root', mixedRoot], mixed.deps);
-
-  const mixedOutput = mixed.lines.join('\n');
-  assert.match(mixedOutput, /claude:\s+ok\b/u);
-  assert.match(mixedOutput, /gemini:\s+missing\b/u);
+  assert.deepEqual(readdirSync(root), ['.claude'], 'only .claude/ should be created');
+  assert.match(lines.join('\n'), /claude:\s+ok\b/u);
 });
 
 void test('runInit --target bogus throws an error naming the invalid target and valid options', (t) => {
@@ -390,7 +300,6 @@ void test('runInit --target bogus throws an error naming the invalid target and 
       assert.ok(err instanceof Error);
       assert.match(err.message, /bogus/u);
       assert.match(err.message, /claude/iu);
-      assert.match(err.message, /gemini/iu);
       assert.match(err.message, /all/iu);
       return true;
     },

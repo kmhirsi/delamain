@@ -10,12 +10,10 @@ import { pinSessions } from './webui-plan.mjs';
 
 const MODEL_LABELS = {
   claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
-  gemini: { haiku: 'Flash-Lite', sonnet: 'Flash', opus: 'Pro' },
 };
 
 const INSTALL = {
   claude: 'npm install -g @anthropic-ai/claude-code',
-  gemini: 'npm install -g @google/gemini-cli',
 };
 
 /** A search of a CLI starts a program: its answer stays this long. */
@@ -24,8 +22,8 @@ const found = new Map();
 
 /** The CLI path of `provider`; throws when it is not found. */
 function cachedBin(provider, cfg) {
-  const { CLAUDE_BIN, GEMINI_BIN, PATH } = process.env;
-  const key = JSON.stringify([provider.id, cfg?.swarm?.claudeBin, cfg?.swarm?.geminiBin, CLAUDE_BIN, GEMINI_BIN, PATH]);
+  const { CLAUDE_BIN, PATH } = process.env;
+  const key = JSON.stringify([provider.id, cfg?.swarm?.claudeBin, CLAUDE_BIN, PATH]);
   let hit = found.get(key);
   if (!hit || Date.now() - hit.at > FOUND_MS) {
     try {
@@ -62,7 +60,7 @@ function problem(root, cfg, provider, findBin) {
   } catch (error) {
     return { reason: error.message, fix: INSTALL[provider.id] ?? null };
   }
-  const missing = missingSkills(root, provider.id);
+  const missing = missingSkills(root);
   return missing.length > 0
     ? { reason: `missing skills: ${missing.join(', ')}`, fix: `delamain init --target ${provider.id}` }
     : { reason: null, fix: null };

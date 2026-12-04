@@ -39,14 +39,14 @@ Health options:
   --strict                     Exit 1 if any blocking check fails
 
 Init options:
-  --target <claude|gemini|all> Target CLI to install for (default: claude)
-  --global                     Install into ~/.claude or ~/.gemini instead of repo
+  --target <claude|all>        Target CLI to install for (default: claude)
+  --global                     Install into ~/.claude instead of repo
   --link                       Use symlinks/junctions instead of copying
   --force                      Overwrite existing skills/agents
   --root <dir>                 Target repo root (default: current directory)
 
 Setup options:
-  --target <claude|gemini|all> Target CLI to set up (default: claude)
+  --target <claude|all>        Target CLI to set up (default: claude)
   --root <dir>                 Target repo root (default: current directory)
   --link                       Use symlinks/junctions instead of copying skills/agents
   --project <number>           Link an existing GitHub Project board number

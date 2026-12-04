@@ -6,13 +6,16 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, wri
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { OWN_CHOICES, STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { orchArgv, orchestrators, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
+
+registerStandInProvider(OWN_CHOICES);
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const SKILL = path.join(import.meta.dirname, '..', '..', 'orchestrate-parent', 'SKILL.md');
 const CLAUDE_SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
-const GEMINI_SESSION = 'gem-sess-42';
+const STAND_IN_SESSION = '9f8e7d6c-5555-4666-8777-888899990000';
 
 const cleanups = new WeakMap();
 /** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
@@ -38,15 +41,13 @@ function tempDir(t, prefix) {
 }
 
 function clearEnv(t) {
-  for (const key of ['CLAUDE_BIN', 'GEMINI_BIN']) {
-    const value = process.env[key];
-    delete process.env[key];
-    defer(t, () => {
-      if (value !== undefined) {
-        process.env[key] = value;
-      }
-    });
-  }
+  const value = process.env.CLAUDE_BIN;
+  delete process.env.CLAUDE_BIN;
+  defer(t, () => {
+    if (value !== undefined) {
+      process.env.CLAUDE_BIN = value;
+    }
+  });
 }
 
 const line = (value) => `${JSON.stringify(value)}\n`;
@@ -67,11 +68,9 @@ function assertClaudeArgv(argv) {
   assert.ok(!argv.includes('--policy'), argv.join(' '));
 }
 
-function assertGeminiArgv(argv) {
-  assert.equal(after(argv, '--output-format'), 'stream-json');
-  assert.ok(existsSync(after(argv, '--policy')), 'the policy file exists');
-  assert.ok(!argv.includes('--permission-mode'), argv.join(' '));
-  assert.ok(!argv.includes('--permission-prompt-tool'), argv.join(' '));
+/** The stand-in is run as Claude Code is; its model ID and prompt tell it apart. */
+function assertStandInArgv(argv) {
+  assertClaudeArgv(argv);
 }
 
 /** A repo whose board names a fake binary for each Provider. `defaultTo` changes the default Provider. */
@@ -79,18 +78,18 @@ function makeRepo(t, provider = 'claude', root = tempDir(t, 'orch-provider-')) {
   clearEnv(t);
   const bins = tempDir(t, 'orch-provider-bin-');
   const claude = path.join(bins, 'claude');
-  const gemini = path.join(bins, 'gemini');
+  const standin = path.join(bins, 'standin');
   writeFileSync(claude, '');
-  writeFileSync(gemini, '');
+  writeFileSync(standin, '');
   const board = path.join(root, 'docs', 'agents', 'board.json');
   mkdirSync(path.dirname(board), { recursive: true });
   const base = existsSync(board) ? JSON.parse(readFileSync(board, 'utf8')) : { repo: 'acme/demo' };
   const defaultTo = (id) => {
-    const swarm = { ...base.swarm, provider: id, claudeBin: claude, geminiBin: gemini };
+    const swarm = { ...base.swarm, provider: id, claudeBin: claude, standinBin: standin };
     writeFileSync(board, JSON.stringify({ ...base, swarm }, null, 2));
   };
   defaultTo(provider);
-  return { root, claude, gemini, defaultTo };
+  return { root, claude, standin, defaultTo };
 }
 
 /** A `spawn` that starts no process: each turn writes the stream of its CLI and lives until `end()`. */
@@ -101,15 +100,10 @@ function fakeCli(repo) {
     const child = { pid: process.pid, on: (event, run) => event === 'exit' && exits.push(run) };
     const [, out] = options.stdio;
     const text = `reply ${turns.length + 1}`;
-    if (command === repo.gemini) {
-      writeSync(out, line({ type: 'init', session_id: GEMINI_SESSION, model: 'gemini-2.5-pro' }));
-      writeSync(out, line({ type: 'message', role: 'assistant', content: text }));
-      writeSync(out, line({ type: 'result', status: 'success' }));
-    } else {
-      writeSync(out, line({ type: 'system', subtype: 'init', session_id: CLAUDE_SESSION }));
-      writeSync(out, line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }));
-      writeSync(out, line({ type: 'result', subtype: 'success', result: text }));
-    }
+    const session = command === repo.standin ? STAND_IN_SESSION : CLAUDE_SESSION;
+    writeSync(out, line({ type: 'system', subtype: 'init', session_id: session }));
+    writeSync(out, line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }));
+    writeSync(out, line({ type: 'result', subtype: 'success', result: text }));
     turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
     return child;
   };
@@ -143,37 +137,37 @@ function seedRun(root, parent, provider, phases) {
 const is400 = (error) => error.status === 400;
 
 void test('orchArgv with a Provider uses its flags, whatever the repo default', () => {
-  const gemini = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'gemini');
-  assertGeminiArgv(gemini);
-  assert.equal(after(gemini, '-p'), prompt(7, 'gemini'));
-  assert.equal(after(gemini, '--model'), 'gemini-2.5-pro');
+  const standin = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'standin');
+  assertStandInArgv(standin);
+  assert.equal(after(standin, '-p'), prompt(7, 'standin'));
+  assert.equal(after(standin, '--model'), 'standin-opus');
 
-  const claude = orchArgv(7, 'opus', { swarm: { provider: 'gemini' } }, 'claude');
+  const claude = orchArgv(7, 'opus', { swarm: { provider: 'standin' } }, 'claude');
   assertClaudeArgv(claude);
   assert.equal(after(claude, '-p'), prompt(7, 'claude'));
   assert.equal(after(claude, '--model'), 'opus');
 });
 
 void test('orchArgv with no Provider names the repo default in the prompt', () => {
-  assert.equal(after(orchArgv(7, 'opus', { swarm: { provider: 'gemini' } }), '-p'), prompt(7, 'gemini'));
+  assert.equal(after(orchArgv(7, 'opus', { swarm: { provider: 'standin' } }), '-p'), prompt(7, 'standin'));
   assert.equal(after(orchArgv(7, 'opus'), '-p'), prompt(7, 'claude'));
 });
 
-void test('resumeArgv with a Provider uses its arguments and policy, whatever the repo default', () => {
-  const gemini = resumeArgv('sess-1', 'go on', { swarm: { provider: 'claude' } }, 'gemini');
-  assertGeminiArgv(gemini);
-  assert.equal(after(gemini, '--resume'), 'sess-1');
-  assert.ok(gemini.includes('go on'));
+void test('resumeArgv with a Provider uses its arguments, whatever the repo default', () => {
+  const standin = resumeArgv('sess-1', 'go on', { swarm: { provider: 'claude' } }, 'standin');
+  assertStandInArgv(standin);
+  assert.equal(after(standin, '--resume'), 'sess-1');
+  assert.ok(standin.includes('go on'));
 
-  const claude = resumeArgv('sess-2', 'go on', { swarm: { provider: 'gemini' } }, 'claude');
+  const claude = resumeArgv('sess-2', 'go on', { swarm: { provider: 'standin' } }, 'claude');
   assertClaudeArgv(claude);
   assert.equal(after(claude, '--resume'), 'sess-2');
   assert.ok(claude.includes('go on'));
 });
 
 for (const [asked, repoDefault] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
+  ['standin', 'claude'],
+  ['claude', 'standin'],
 ]) {
   void test(`start with provider ${asked} on a ${repoDefault} repo launches ${asked} and records it`, (t) => {
     const s = setup(t, repoDefault);
@@ -181,27 +175,27 @@ for (const [asked, repoDefault] of [
     assert.equal(s.turns.length, 1);
     assert.equal(s.turns[0].command, s[asked]);
     assert.equal(after(s.turns[0].argv, '-p'), prompt(42, asked));
-    (asked === 'gemini' ? assertGeminiArgv : assertClaudeArgv)(s.turns[0].argv);
+    (asked === 'standin' ? assertStandInArgv : assertClaudeArgv)(s.turns[0].argv);
     assert.equal(recordOf(s.root, 42).provider, asked);
   });
 }
 
 void test('start with no provider takes the saved Provider of run p<parent>', (t) => {
   const s = setup(t, 'claude');
-  seedRun(s.root, 42, 'gemini', ['done', 'running']);
+  seedRun(s.root, 42, 'standin', ['done', 'running']);
   start(s.orch, 42);
-  assert.equal(s.turns[0].command, s.gemini);
-  assert.equal(after(s.turns[0].argv, '-p'), prompt(42, 'gemini'));
-  assert.equal(recordOf(s.root, 42).provider, 'gemini');
+  assert.equal(s.turns[0].command, s.standin);
+  assert.equal(after(s.turns[0].argv, '-p'), prompt(42, 'standin'));
+  assert.equal(recordOf(s.root, 42).provider, 'standin');
 });
 
 void test('start with no provider and no saved run takes the repo default', (t) => {
-  const s = setup(t, 'gemini');
+  const s = setup(t, 'standin');
   seedRun(s.root, 41, 'claude', ['running']);
   start(s.orch, 42);
-  assert.equal(s.turns[0].command, s.gemini);
-  assert.equal(after(s.turns[0].argv, '-p'), prompt(42, 'gemini'));
-  assert.equal(recordOf(s.root, 42).provider, 'gemini');
+  assert.equal(s.turns[0].command, s.standin);
+  assert.equal(after(s.turns[0].argv, '-p'), prompt(42, 'standin'));
+  assert.equal(recordOf(s.root, 42).provider, 'standin');
 });
 
 void test('start refuses an unknown provider with status 400 and starts nothing', (t) => {
@@ -213,25 +207,25 @@ void test('start refuses an unknown provider with status 400 and starts nothing'
 
 void test('start refuses a provider that differs from that of an unfinished run', (t) => {
   const s = setup(t);
-  seedRun(s.root, 42, 'gemini', ['done', 'running']);
+  seedRun(s.root, 42, 'standin', ['done', 'running']);
   assert.throws(() => start(s.orch, 42, { provider: 'claude' }), is400);
   assert.equal(s.turns.length, 0);
   assert.ok(!existsSync(recordFile(s.root, 42)));
-  start(s.orch, 42, { provider: 'gemini' });
-  assert.equal(s.turns[0].command, s.gemini);
+  start(s.orch, 42, { provider: 'standin' });
+  assert.equal(s.turns[0].command, s.standin);
 });
 
 void test('start takes another provider once every ticket of the run is done or closed', (t) => {
   const s = setup(t);
-  seedRun(s.root, 42, 'gemini', ['done', 'closed']);
+  seedRun(s.root, 42, 'standin', ['done', 'closed']);
   start(s.orch, 42, { provider: 'claude' });
   assert.equal(s.turns[0].command, s.claude);
   assert.equal(recordOf(s.root, 42).provider, 'claude');
 });
 
 for (const [own, other] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
+  ['standin', 'claude'],
+  ['claude', 'standin'],
 ]) {
   void test(`a follow-up to a ${own} chat resumes with ${own} after the default became ${other}`, (t) => {
     const s = setup(t, other);
@@ -242,9 +236,9 @@ for (const [own, other] of [
     assert.equal(s.orch.act({ action: 'send', parent: 42, text: 'keep going' }).queued, false);
     const [, turn] = s.turns;
     assert.equal(turn.command, s[own]);
-    assert.equal(after(turn.argv, '--resume'), own === 'gemini' ? GEMINI_SESSION : CLAUDE_SESSION);
+    assert.equal(after(turn.argv, '--resume'), own === 'standin' ? STAND_IN_SESSION : CLAUDE_SESSION);
     assert.ok(turn.argv.includes('keep going'));
-    (own === 'gemini' ? assertGeminiArgv : assertClaudeArgv)(turn.argv);
+    (own === 'standin' ? assertStandInArgv : assertClaudeArgv)(turn.argv);
     assert.equal(recordOf(s.root, 42).provider, own);
   });
 
@@ -265,30 +259,30 @@ for (const [own, other] of [
 
 void test('a queued message goes out on the Provider of its record', (t) => {
   const s = setup(t, 'claude');
-  start(s.orch, 42, { provider: 'gemini' });
+  start(s.orch, 42, { provider: 'standin' });
   assert.equal(s.orch.act({ action: 'send', parent: 42, text: 'later' }).queued, true);
   s.turns[0].end();
   s.orch.drain();
   assert.equal(s.turns.length, 2);
-  assert.equal(s.turns[1].command, s.gemini);
-  assertGeminiArgv(s.turns[1].argv);
+  assert.equal(s.turns[1].command, s.standin);
+  assertStandInArgv(s.turns[1].argv);
 });
 
 void test('a record with no provider takes the default', (t) => {
-  const s = setup(t, 'gemini');
+  const s = setup(t, 'standin');
   const dir = path.dirname(recordFile(s.root, 42));
   mkdirSync(dir, { recursive: true });
   const stream = path.join(dir, 'p42-old.jsonl');
-  writeFileSync(stream, line({ type: 'init', session_id: GEMINI_SESSION }));
-  const record = { parent: 42, pid: 0, sessionId: GEMINI_SESSION, stream, startedAt: '2026-11-20T10:00:00.000Z' };
+  writeFileSync(stream, line({ type: 'system', subtype: 'init', session_id: STAND_IN_SESSION }));
+  const record = { parent: 42, pid: 0, sessionId: STAND_IN_SESSION, stream, startedAt: '2026-11-20T10:00:00.000Z' };
   writeFileSync(recordFile(s.root, 42), JSON.stringify(record));
 
   s.orch.act({ action: 'send', parent: 42, text: 'keep going' });
-  assert.equal(s.turns[0].command, s.gemini);
-  assertGeminiArgv(s.turns[0].argv);
+  assert.equal(s.turns[0].command, s.standin);
+  assertStandInArgv(s.turns[0].argv);
 });
 
-/** One interactive session of each Provider under `home`. */
+/** One interactive Claude Code session under `home`. */
 function writeSessions(home, root) {
   const claude = projectDir(home, root);
   mkdirSync(claude, { recursive: true });
@@ -296,24 +290,19 @@ function writeSessions(home, root) {
     path.join(claude, 'claude-interactive.jsonl'),
     line({ type: 'user', message: { role: 'user', content: 'hello from claude' } }),
   );
-  const gemini = path.join(home, '.gemini', 'tmp', 'demo', 'chats');
-  mkdirSync(gemini, { recursive: true });
-  writeFileSync(
-    path.join(gemini, 'session-gemini-interactive.json'),
-    JSON.stringify({ sessionId: 'gemini-interactive', messages: [{ type: 'user', content: 'hello from gemini' }] }),
-  );
 }
 
-for (const repoDefault of ['claude', 'gemini']) {
+for (const repoDefault of ['claude', 'standin']) {
   void test(`sessions of both Providers are listed and read on a ${repoDefault} repo`, (t) => {
     const s = setup(t, repoDefault);
     writeSessions(s.home, s.root);
+    // The stand-in reads the Claude folder, so it lists that session a second time.
     const sessions = s.orch.sessions();
     assert.deepEqual(
-      sessions.map((x) => [x.id, x.provider, x.title]).toSorted((a, b) => a[0].localeCompare(b[0])),
+      sessions.map((x) => [x.id, x.provider, x.title]).toSorted((a, b) => a[1].localeCompare(b[1])),
       [
         ['claude-interactive', 'claude', 'hello from claude'],
-        ['gemini-interactive', 'gemini', 'hello from gemini'],
+        ['claude-interactive', STAND_IN_ID, 'hello from claude'],
       ],
     );
     for (const { id, title } of sessions) {
@@ -356,14 +345,14 @@ void test('POST /orch starts the asked Provider and refuses a bad one with 400',
   const s = await webui(t);
   const body = { action: 'start', parent: 942, model: 'opus' };
   assert.equal((await s.post('/orch', { ...body, provider: 'nope' })).status, 400);
-  seedRun(s.root, 942, 'gemini', ['running']);
+  seedRun(s.root, 942, 'standin', ['running']);
   assert.equal((await s.post('/orch', { ...body, provider: 'claude' })).status, 400);
   assert.equal(s.turns.length, 0);
 
-  assert.equal((await s.post('/orch', { ...body, provider: 'gemini' })).status, 202);
+  assert.equal((await s.post('/orch', { ...body, provider: 'standin' })).status, 202);
   assert.equal(s.turns.length, 1);
-  assert.equal(s.turns[0].command, s.gemini);
-  assert.equal(after(s.turns[0].argv, '-p'), prompt(942, 'gemini'));
+  assert.equal(s.turns[0].command, s.standin);
+  assert.equal(after(s.turns[0].argv, '-p'), prompt(942, 'standin'));
 });
 
 void test('GET /sessions lists both Providers, each with a provider field', { timeout: 30e3 }, async (t) => {
@@ -374,7 +363,7 @@ void test('GET /sessions lists both Providers, each with a provider field', { ti
   assert.equal(status, 200);
   assert.deepEqual(body.sessions.map((x) => `${x.id}:${x.provider}`).toSorted(), [
     'claude-interactive:claude',
-    'gemini-interactive:gemini',
+    `claude-interactive:${STAND_IN_ID}`,
   ]);
 });
 
