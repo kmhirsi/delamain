@@ -14,7 +14,7 @@ function blockers(tickets, ticket) {
 }
 
 /** The warnings of a draft ticket, each in amber; nothing for none. */
-const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w));
+const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
 
 function row(tickets, ticket, number) {
   return h(
