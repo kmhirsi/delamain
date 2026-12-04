@@ -48,5 +48,9 @@
     "oxlint": "^1.96.0",
     "playwright-core": "^1.65.2",
     "prettier": "^3.10.1"
+  },
+  "dependencies": {
+    "jscpd": "^5.4.3",
+    "oxc-parser": "0.161.0"
   }
 }
