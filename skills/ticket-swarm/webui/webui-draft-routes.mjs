@@ -11,7 +11,7 @@ function confirmed(body) {
 }
 
 /** Publishes the draft of session `id`; the session keeps what was made. */
-async function publishSession({ root, home, exec }, id) {
+async function publishSession({ root, home, exec, saved }, id) {
   const session = publishable({ home, id });
   const done = session.published ?? { parent: null, created: [], steps: [] };
   if (done.complete) {
@@ -33,15 +33,18 @@ async function publishSession({ root, home, exec }, id) {
     done.complete = true;
     return result;
   } finally {
+    // Not awaited: the reply does not wait for the health checks.
+    void saved();
     keep();
   }
 }
 
 /**
  * The `[path, run]` posts of the tracker writes. `run` takes the request body and resolves to the reply.
- * @param {{ root: string, home?: string, exec: import('./webui-control.mjs').Exec }} options
+ * `saved` runs once after the writes of a request, also when one failed.
+ * @param {{ root: string, home?: string, exec: import('./webui-control.mjs').Exec, saved?: () => unknown }} options
  */
-export function draftPosts({ root, home = homedir(), exec }) {
+export function draftPosts({ root, home = homedir(), exec, saved = () => {} }) {
   /** The writes that run now. */
   const running = new Set();
   /** What each quick ticket that stopped part way made. */
@@ -62,7 +65,7 @@ export function draftPosts({ root, home = homedir(), exec }) {
   async function publish(body) {
     confirmed(body);
     const { id } = body;
-    return alone(`publish ${String(id)}`, async () => publishSession({ root, home, exec }, id));
+    return alone(`publish ${String(id)}`, async () => publishSession({ root, home, exec, saved }, id));
   }
 
   async function quick(body) {
@@ -72,9 +75,13 @@ export function draftPosts({ root, home = homedir(), exec }) {
     return alone(`quick ${key}`, async () => {
       const done = stopped.get(key) ?? {};
       stopped.set(key, done);
-      const result = await quickTicket({ root, exec, ticket, done });
-      stopped.delete(key);
-      return result;
+      try {
+        const result = await quickTicket({ root, exec, ticket, done });
+        stopped.delete(key);
+        return result;
+      } finally {
+        void saved();
+      }
     });
   }
 
