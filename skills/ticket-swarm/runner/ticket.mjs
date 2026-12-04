@@ -1,5 +1,8 @@
 // One swarm ticket: work rounds, the round merge, the gates and the review.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { getIssue, setStatus } from '../../update-gh-board/board.mjs';
+import { SwitchError } from './backup.mjs';
 import { branchName } from './base.mjs';
 import { StopError } from './errors.mjs';
 import { routed, roleNote } from './findings.mjs';
@@ -67,10 +70,60 @@ export class SwarmTicket extends SwarmVerdict {
     }
     this.ticketRuns.add(n);
     try {
-      return await this.runRounds(n);
+      for (;;) {
+        try {
+          return await this.runRounds(n);
+        } catch (error) {
+          if (!(error instanceof SwitchError)) {
+            throw error;
+          }
+          this.switchTicket(n, error);
+        }
+      }
     } finally {
       this.ticketRuns.delete(n);
     }
+  }
+
+  /**
+   * Ticket `n` ran out of usage on its Provider: keep its work on refs named in the log, and start it again from
+   * its base with a fresh ladder on Provider `to`. Its cost stays: it sums both attempts.
+   */
+  switchTicket(n, { from, to, why }) {
+    const T = this.t(n);
+    const kept = [];
+    const at = Date.now();
+    for (const role of this.allRoles(n)) {
+      const p = this.wt(n, role);
+      if (existsSync(path.join(p, '.git'))) {
+        this.commitWip(n, p);
+      }
+      const wip = `refs/swarm/wip/${n}-${role}`;
+      for (const [src, name] of [
+        [`refs/heads/${branchName(n, role)}`, role],
+        [wip, `${role}-wip`],
+      ]) {
+        if (gitOk(this.root, 'rev-parse', '--verify', '-q', src)) {
+          const ref = `refs/swarm/switched/${n}-${from}-${at}/${name}`;
+          git(this.root, 'update-ref', ref, src);
+          gitOk(this.root, 'update-ref', '-d', wip);
+          kept.push(ref);
+        }
+      }
+    }
+    this.removeWorktrees(n, { branches: true });
+    this.history.closeRound(T, 'fail');
+    const switches = [
+      ...(T.switches ?? []),
+      { from, to, why, at: new Date(at).toISOString(), refs: kept, rounds: T.rounds, history: T.history ?? [] },
+    ];
+    const keep = Object.fromEntries(
+      ['cost', 'base', 'source', 'pipeline', 'noTests'].filter((k) => k in T).map((k) => [k, T[k]]),
+    );
+    const fresh = { phase: 'new', failures: 0, rounds: 0, rows: [], findings: [] };
+    this.state.tickets[n] = { ...fresh, ...keep, provider: to, switches };
+    this.save();
+    this.emit(`#${n} SWITCH ${from} -> ${to} (${why}); old work kept on ${kept.join(', ') || 'no ref'}`);
   }
 
   async runRounds(n) {

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { providerEnv } from '../providers/index.mjs';
 import { SwarmBase } from './base.mjs';
-import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, writePause } from './pause.mjs';
+import { SwitchError, UNKNOWN_RESET_MS, chooseProvider } from './backup.mjs';
+import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
 import { hhmm, overLimit } from './usage.mjs';
 
@@ -130,12 +131,18 @@ export class SwarmPause extends SwarmBase {
     }
   }
 
-  /** A usage reading: pause every run when a window is at the threshold. */
-  noteLimit(info) {
+  /**
+   * A usage reading of `provider`: pause every run when a window is at the threshold. With the backup on and
+   * usage left on the other Provider, only `provider` counts as out: new attempts take the other one.
+   */
+  noteLimit(info, provider = this.provider) {
     this.noteUsage(info);
     const at = this.pauseAt();
     const over = at ? overLimit(info, at) : null;
     if (!over || (this.ignoreUntil && over.resetsAt <= Date.parse(this.ignoreUntil))) {
+      return;
+    }
+    if (this.backup && this.markOut(provider.id, over.resetsAt)) {
       return;
     }
     const limit = { percent: over.percent, window: over.window, resetsAt: new Date(over.resetsAt).toISOString() };
@@ -175,7 +182,7 @@ export class SwarmPause extends SwarmBase {
     // Parallel callers share one read.
     this.probing ||= probeUsage(this.binOf(provider), provider.probeArgs, provider.parseUsage, providerEnv(provider));
     try {
-      this.noteLimit(await this.probing);
+      this.noteLimit(await this.probing, provider);
     } finally {
       this.probing = null;
     }
@@ -201,9 +208,10 @@ export class SwarmPause extends SwarmBase {
    */
   async limitPause(why, limit, n) {
     const used = await this.usedUp(n);
+    this.switchOnLimit(n, why, used);
     if (used) {
       this.emit(`${limit.who} usage limit hit, no quota left in ${used.window}: ${why}`);
-      this.noteLimit(this.usage); // with `swarm.autoPause`, pauses until the reset
+      this.noteLimit(this.usage, this.providerFor(n)); // with `swarm.autoPause`, pauses until the reset
       return this.paused ? true : this.waitLimit(`no quota until ${used.resetsAt}`, limit);
     }
     const request = autoPauseFor(null, why, this.cfg);
@@ -213,6 +221,32 @@ export class SwarmPause extends SwarmBase {
       return true;
     }
     return this.providerFor(n).isRateLimited(why) && this.waitLimit(why, limit);
+  }
+
+  /**
+   * Note Provider `id` out of usage until `resetsAt` (ms or ISO text; null: unknown, counted as one hour).
+   * Returns the Provider a new attempt takes now, or null when none has usage left.
+   */
+  markOut(id, resetsAt) {
+    this.limits.set(id, resetsAt ?? Date.now() + UNKNOWN_RESET_MS);
+    return chooseProvider({ priority: this.provider.id, backup: this.backup, limits: this.limits, now: Date.now() });
+  }
+
+  /**
+   * With the backup on, ticket `n` out of usage on its Provider (a usage reading `used` with no quota left, or a
+   * usage-limit error `why`) throws a SwitchError to start again on the other one. A crash, a sign-in error or
+   * a failed run is no usage limit: it does not switch. Both out: no switch, the pause goes on as before.
+   */
+  switchOnLimit(n, why, used) {
+    const provider = this.providerFor(n);
+    if (!this.backup || !(used || provider.isRateLimited(why))) {
+      return;
+    }
+    const next = this.markOut(provider.id, used?.resetsAt ?? resetOf(why, new Date()));
+    if (next && next !== provider.id) {
+      this.emit(`#${n} ${provider.id} out of usage: switching to ${next}`);
+      throw new SwitchError(provider.id, next, why);
+    }
   }
 
   /** Wait 10 min on the limit message `why`; false after 36 waits on it. */

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmS
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
+import { backupOf, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
 import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
@@ -19,7 +20,8 @@ import { heartbeat } from './stream.mjs';
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
- *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' } }} SwarmConfig
+ *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' },
+ *   backup?: boolean | string }} SwarmConfig
  */
 
 /** A `<key>.claim` folder older than this was left by a runner that died while it held it. */
@@ -49,7 +51,7 @@ export class SwarmBase {
   /** The round recorder: here, so the runner layers above need no import of their own. */
   history = history;
 
-  constructor(cfg, key, base, { provider } = {}) {
+  constructor(cfg, key, base, { provider, backup } = {}) {
     this.cfg = cfg;
     /** @type {string} */
     this.root = cfg.root;
@@ -80,6 +82,14 @@ export class SwarmBase {
     /** Binaries and permission settings of the Providers of ticket attempts, by Provider id. */
     this.bins = new Map([[this.provider.id, this.bin]]);
     this.settings = new Map([[this.provider.id, this.agentSettings]]);
+    // `--backup` / `--no-backup` of this run is kept for a resume; else `swarm.backup`, off by default.
+    if (backup !== undefined) {
+      this.state.backup = backup;
+    }
+    /** The backup Provider id, or null when the backup is off. */
+    this.backup = backupOf(this.state.backup ?? this.sw.backup ?? false, this.provider.id);
+    /** The reset time of each Provider that ran out of usage, by Provider id. */
+    this.limits = new Map();
     this.testRe = new RegExp(this.sw.testFile, 'u');
   }
   /**
@@ -100,16 +110,21 @@ export class SwarmBase {
     return getProvider(this.cfg, asked || saved);
   }
   /**
-   * The adapter of ticket `n`'s current attempt: the Provider its state records, else the run's priority one,
-   * which it then records. With no ticket `n` in the state (a catch-up of a parent): the priority Provider.
+   * The adapter of ticket `n`'s current attempt: the Provider its state records, else the priority one (with
+   * the backup on: the backup while the priority is out of usage), which it then records. With no ticket `n` in the state (a catch-up of a parent): the priority Provider.
    */
   providerFor(n) {
     const T = n === undefined ? undefined : this.state.tickets[n];
     if (!T) {
       return this.provider;
     }
-    T.provider ||= this.provider.id;
+    T.provider ||= this.attemptProvider();
     return T.provider === this.provider.id ? this.provider : getProvider(this.cfg, T.provider);
+  }
+  /** The Provider id a new ticket attempt takes: the priority one, else the backup while the priority is out. */
+  attemptProvider() {
+    const choice = { priority: this.provider.id, backup: this.backup, limits: this.limits, now: Date.now() };
+    return chooseProvider(choice) ?? this.provider.id;
   }
   /** The CLI binary of `provider`, found once. */
   binOf(provider) {

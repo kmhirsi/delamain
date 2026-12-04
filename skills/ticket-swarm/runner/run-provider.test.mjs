@@ -198,11 +198,23 @@ function standInStream(out, model) {
   return `${events.map((e) => JSON.stringify(e)).join('\n')}\n`;
 }
 
+/** True when `opts.cwd` is a ticket worktree (an agent run), not a usage probe. */
+const roleCwd = (opts) => /[\\/]\.claude[\\/]worktrees[\\/]/u.test(opts?.cwd ?? '');
+
+/** A failed Claude Code stream-json output: an error result with its text and cost. */
+function claudeStream({ text = '', cost = 0 }) {
+  const events = [
+    { type: 'system', subtype: 'init', session_id: 'fake-claude', model: 'sonnet' },
+    { type: 'result', subtype: 'success', is_error: true, result: text, total_cost_usd: cost, duration_ms: 100 },
+  ];
+  return `${events.map((e) => JSON.stringify(e)).join('\n')}\n`;
+}
+
 /**
  * Fake `gh` and both agent CLIs. Returns the list of agent runs: `{ bin, role, model, prompt }`.
  * Only the fake stand-in answers with a result; a run of the fake Claude is only recorded and fails.
  */
-function fakeCli(t, root) {
+function fakeCli(t, root, { claude } = {}) {
   const bins = new Map([
     [path.join(root, '.claude', 'claude-fake'), 'claude'],
     [path.join(root, '.claude', 'standin-fake'), 'standin'],
@@ -219,6 +231,19 @@ function fakeCli(t, root) {
     p.stdout = Object.assign(new EventEmitter(), { setEncoding: () => null });
     p.stderr = new EventEmitter();
     p.kill = () => p.emit('close', null);
+    if (claude && bin === 'claude' && !roleCwd(opts)) {
+      // A usage probe outside the worktrees: it fails as the agents do.
+      let done = false;
+      p.stdin = { end: () => null, write: () => true, on: () => null };
+      setImmediate(() => {
+        if (!done) {
+          done = true;
+          p.stdout.emit('data', JSON.stringify({ type: 'result', is_error: true, result: claude.probe ?? '' }));
+          p.emit('close', 1);
+        }
+      });
+      return p;
+    }
     p.stdin = {
       async end(prompt) {
         const role = roleOf(opts);
@@ -231,6 +256,11 @@ function fakeCli(t, root) {
           const index = runs.filter((r) => r.role === role).length;
           p.stdout.emit('data', standInStream(resultOf(role, opts.cwd, index), model));
           p.emit('close', 0);
+        } else if (claude) {
+          const index = runs.filter((r) => r.role === role && r.bin === 'claude').length;
+          const out = claude.run(role, opts.cwd, index);
+          p.stdout.emit('data', claudeStream(out));
+          p.emit('close', out.code ?? 1);
         } else {
           p.emit('close', 1);
         }
@@ -513,4 +543,129 @@ void test('debug runs its agent on the Provider of the ticket attempt', OPTIONS,
   const state = readState(root, `t${N}`);
   assert.equal(state.provider, 'claude');
   assert.equal(state.tickets[N].provider, 'standin');
+});
+
+const LIMIT_TEXT = "You've hit your session limit · resets 3am";
+const CLAUDE_COST = 0.25;
+
+/** The usage records of the run. */
+function usageRecords(root) {
+  return readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
+    .trim()
+    .split(/\r?\n/u)
+    .map((line) => JSON.parse(line));
+}
+
+/** True when `commit` is reachable from `ref` in `root`. */
+function reaches(root, ref, commit) {
+  try {
+    git(root, 'merge-base', '--is-ancestor', commit, ref);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Run `ticket <N>` with a backup on; a fake Claude that answers every agent with `text`. */
+async function runOnClaude(t, root, text, run = () => ({ text, cost: CLAUDE_COST })) {
+  const runs = fakeCli(t, root, { claude: { run, probe: text } });
+  const cfg = configOf(root, { backup: 'standin' });
+  try {
+    await STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base']);
+  } catch {
+    // A ticket that fails may stop the run; its state is what the test reads.
+  }
+  const log = readFileSync(path.join(root, '.claude', 'swarm', `t${N}.log`), 'utf8');
+  return { runs, log, state: readState(root, `t${N}`) };
+}
+
+void test('out of usage on its Provider, a ticket restarts on the backup from the base branch', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  let old = '';
+  const { runs, log, state } = await runOnClaude(t, root, LIMIT_TEXT, (role, cwd) => {
+    if (role === 'coder' && !old) {
+      commitFile(cwd, 'old-work.txt', 'claude attempt\n');
+      old = git(cwd, 'rev-parse', 'HEAD');
+    }
+    return { text: LIMIT_TEXT, cost: CLAUDE_COST };
+  });
+  assert.ok(old, `the Claude coder ran first\n${log}`);
+  assert.equal(state.provider, 'claude', 'the priority Provider of the run stays');
+  assert.equal(state.tickets[N].provider, 'standin', `the attempt moved to the backup\n${log}`);
+  assert.equal(state.tickets[N].phase, 'done', log);
+  const standin = runs.filter((r) => r.bin === 'standin');
+  assert.deepEqual(standin.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
+  assert.match(standin.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(/u);
+  assert.doesNotMatch(log, /waiting 10 min/u, 'a backup is no wait');
+
+  // From the base branch: the new attempt does not build on the old work.
+  // The squash drops the ticket branches, so read the result on the base branch.
+  assert.match(git(root, 'show', 'base:source.txt'), /source\.txt/u, `the stand-in coder landed\n${log}`);
+  assert.equal(reaches(root, 'base', old), false, 'the base branch must not build on the old attempt');
+  assert.throws(() => git(root, 'show', 'base:old-work.txt'), 'the old work is not on the base branch');
+
+  // The old work is kept on a ref the log names.
+  const tokens = log.split(/\s+/u).map((w) => w.replace(/^[`'"([]+|[`'"),.;:\]]+$/gu, ''));
+  const named = tokens.filter((w) => w.length > 0 && !/^[0-9a-f]{7,40}$/u.test(w) && reaches(root, w, old));
+  assert.ok(named.length > 0, `a ref in the log keeps ${old}\n${log}`);
+});
+
+void test('the cost of a ticket sums the attempt on each Provider', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { runs, log, state } = await runOnClaude(t, root, LIMIT_TEXT);
+  const claudeRuns = runs.filter((r) => r.bin === 'claude').length;
+  assert.ok(claudeRuns > 0, log);
+  const standinCost = usageRecords(root)
+    .filter((rec) => rec.costEstimate === true)
+    .reduce((sum, rec) => sum + rec.costUsd, 0);
+  assert.ok(standinCost > 0, log);
+  const both = claudeRuns * CLAUDE_COST + standinCost;
+  assert.ok(Math.abs(state.tickets[N].cost - both) < 1e-6, `cost ${state.tickets[N].cost}, want ${both}\n${log}`);
+});
+
+for (const [what, text] of [
+  ['a crash', 'Segmentation fault (core dumped)'],
+  ['a sign-in error', 'Invalid API key · Please run /login'],
+]) {
+  void test(`with a backup on, ${what} fails the ticket and never switches`, OPTIONS, async (t) => {
+    const root = makeRepo(t);
+    const { runs, log, state } = await runOnClaude(t, root, text);
+    assert.ok(
+      runs.some((r) => r.bin === 'claude'),
+      log,
+    );
+    assert.deepEqual(
+      runs.filter((r) => r.bin === 'standin').map((r) => r.role),
+      [],
+      `no agent ran on the backup\n${log}`,
+    );
+    assert.notEqual(state.tickets[N].provider, 'standin', log);
+    assert.notEqual(state.tickets[N].phase, 'done', 'the ticket failed');
+  });
+}
+
+void test('a failed ticket is not restarted on the backup', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const runs = fakeCli(t, root, { claude: { run: () => ({ text: 'boom', cost: CLAUDE_COST }), probe: 'boom' } });
+  seedState(root, `t${N}`, { provider: 'claude', phases: ['critical'], attempts: ['claude'] });
+  try {
+    await STARTS.ticket({ cfg: configOf(root, { backup: 'standin' }), current: '' }, [String(N), '--base', 'base']);
+  } catch {
+    // The resumed attempt fails again.
+  }
+  assert.deepEqual(
+    runs.filter((r) => r.bin === 'standin').map((r) => r.role),
+    [],
+  );
+  assert.equal(readState(root, `t${N}`).tickets[N].provider, 'claude');
+});
+
+void test('the command help and the ticket-swarm skill document --backup and --no-backup', () => {
+  const dir = path.resolve(import.meta.dirname, '..');
+  const help = REAL.execFileSync(process.execPath, [path.join(dir, 'swarm.mjs'), 'help'], { encoding: 'utf8' });
+  const skill = readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+  for (const text of [help, skill]) {
+    assert.match(text, /--backup/u);
+    assert.match(text, /--no-backup/u);
+  }
 });

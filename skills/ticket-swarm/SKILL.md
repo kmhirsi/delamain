@@ -8,8 +8,8 @@ description: Build tracker tickets with a swarm of headless subagents (coder and
 `swarm.mjs` (this folder) runs the whole loop. You start it, watch its events, and act only on the events listed below. Config: `docs/agents/board.json` (see `update-gh-board`).
 
 ```text
-node .claude/skills/ticket-swarm/swarm.mjs ticket <n>[,<n>...] [--base <branch>] [--provider <claude>]
-node .claude/skills/ticket-swarm/swarm.mjs run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <claude>]
+node .claude/skills/ticket-swarm/swarm.mjs ticket <n>[,<n>...] [--base <branch>] [--provider <claude>] [--[no-]backup]
+node .claude/skills/ticket-swarm/swarm.mjs run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <claude>] [--[no-]backup]
 node .claude/skills/ticket-swarm/swarm.mjs retry <key> <n> [--model <m>]
 node .claude/skills/ticket-swarm/swarm.mjs slots <key> <k>
 node .claude/skills/ticket-swarm/swarm.mjs drain <key>
@@ -25,6 +25,8 @@ node .claude/skills/ticket-swarm/swarm.mjs status | gc [--dry] [--only <name>] |
 `run` base defaults to `parent/<parent>`, which the script makes when missing from `--from`, else from the default branch it fetches from origin (never from the checkout, which can be stale); with no origin to fetch it refuses and asks for `--from`. One runner per run key: a second `run` of the same parent refuses and names the live runner (pid, command), also when both start at the same moment (`<key>.claim` makes the check and the first beat one step). No swarm step moves the local default branch: `ticket` refuses it as base and a squash onto it stops the ticket. A git call meant for a ticket worktree (`.claude/worktrees/<name>`) fails when that worktree is missing or has no `.git`, instead of acting on the main checkout. At the end of a run it removes the worktrees and branches of closed tickets. `ticket` base defaults to the current branch: confirm it with the user before the first run.
 
 `--provider` picks the agent CLI of every agent of a run. With no flag the run uses its saved Provider, else the repo default (`swarm.provider`, else `claude`), and saves it in its state. The saved one wins over a changed default on restart, retry, resume and debug. Another `--provider` is refused until every ticket of the run is `done` or `closed`. Catch-up and automerge use the Provider of the parent's run (`p<parent>`). The run's Provider is its priority Provider: each ticket attempt records the Provider it starts on (`provider` in the ticket state) and every agent of that attempt, a resume after a restart included, uses it. Binary, permissions, model and co-author overrides and cost records (`provider` in `usage.jsonl`) follow the attempt's Provider; the flat `swarm.modelMap` and `swarm.coAuthor` apply to the repo default only.
+
+`--backup` / `--no-backup` turn the backup Provider on or off for a run and save the choice; without either the run uses its saved one, else `swarm.backup` (off by default; `true` takes the other Provider, a Provider id names it). With the backup on, a Provider out of usage (a usage-limit error, or no quota left in a usage reading) counts as out until its reset (one hour when none is named), and only that Provider pauses: each ticket running on it starts again on the other one, from its base branch with a fresh ladder, its old branches kept on `refs/swarm/switched/<n>-<provider>-<ms>/<role>` (named in the `SWITCH` log line), its cost summing both attempts and its earlier attempt kept in `switches` of the ticket state. New attempts take the priority Provider while it has usage, else the backup. With both out, or the backup off, the swarm pauses as before. A crash, a sign-in error or a failed ticket never switches.
 
 ## Before a run
 
