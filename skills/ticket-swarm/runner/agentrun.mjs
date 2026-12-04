@@ -332,6 +332,7 @@ export class SwarmAgents extends SwarmTriggers {
     if (usd) {
       this.addCost(n, usd);
     }
+    const refusals = this.reportRefusals(n, role, s.refusals);
     // Before `addAttempt`, which saves the state.
     this.history.recordAgent(this.state.tickets[n], { role: role.replace(/^swarm-/u, ''), ...ran, ms, costUsd: usd });
     this.addAttempt(n, {
@@ -340,8 +341,17 @@ export class SwarmAgents extends SwarmTriggers {
       timedOut: r.timedOut,
       cost: usd,
       costEstimate: estimate,
+      ...(refusals.length > 0 ? { refusals } : {}),
     });
     return s;
+  }
+
+  /** Log each action the Provider refused during a run, which may still report success; returns them. */
+  reportRefusals(n, role, refusals = []) {
+    for (const what of refusals) {
+      this.emit(`#${n} ${role}: refused: ${what.slice(0, 200)}`);
+    }
+    return refusals;
   }
 
   /** Add the cost of an agent run to ticket `n`. */

@@ -184,7 +184,7 @@ function resultOf(role, cwd, index) {
 }
 
 /** The output of `agy --output-format stream-json`, as observed in #63. */
-function agyStream(out, model) {
+function agyStream(out, model, steps = []) {
   const events = [
     { type: 'init', event: 'init', conversation_id: 'conv-1', model },
     {
@@ -192,6 +192,7 @@ function agyStream(out, model) {
       event: 'step_update',
       step_update: { conversation_id: 'conv-1', step_type: 'tool', tool_name: 'run_command', tool_info: 'git commit' },
     },
+    ...steps,
     {
       type: 'result',
       event: 'result',
@@ -234,7 +235,7 @@ function denyRules(value) {
 }
 
 /** Fake `gh` and `agy`. Returns the agent runs: `{ role, args, cwd, stdin, defs, settings, schema }`. */
-function fakeCli(t, root, planned = 'Sonnet') {
+function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}) {
   const agy = path.join(root, '.claude', 'agy-fake');
   const gh = fakeTracker(planned);
   const runs = [];
@@ -267,7 +268,8 @@ function fakeCli(t, root, planned = 'Sonnet') {
         await REAL.sleep(0);
         const at = args.indexOf('--model');
         const index = runs.filter((r) => r.role === run.role).length;
-        p.stdout.emit('data', agyStream(resultOf(run.role, opts.cwd, index), at >= 0 ? args[at + 1] : ''));
+        const model = at >= 0 ? args[at + 1] : '';
+        p.stdout.emit('data', agyStream(resultOf(run.role, opts.cwd, index), model, stepsOf[run.role]));
         p.emit('close', 0);
       },
     };
@@ -304,10 +306,10 @@ function fakeHome(t) {
 
 const flag = (args, name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 
-async function runTicket(t, planned) {
+async function runTicket(t, planned, stepsOf) {
   const root = makeRepo(t);
   const home = fakeHome(t);
-  const runs = fakeCli(t, root, planned);
+  const runs = fakeCli(t, root, planned, stepsOf);
   await STARTS.ticket({ cfg: configOf(root), current: '' }, [String(N), '--base', 'base', '--provider', 'antigravity']);
   const log = readFileSync(path.join(root, '.claude', 'swarm', `t${N}.log`), 'utf8');
   return { root, home, runs, log, state: readState(root, `t${N}`) };
@@ -402,4 +404,57 @@ void test('without agy installed, the run is refused with how to set its path', 
     () => new Swarm(cfg, `t${N}`, 'base', { provider: 'antigravity' }),
     (err) => /AGY_BIN/u.test(err.message) && /agyBin/u.test(err.message),
   );
+});
+
+/** A tool step that ended in an error, in the shape `agy` 1.5.24 reports it. */
+function failedStep(name, parameters, message) {
+  const info = { name, parameters, error: { type: 'TOOL_ERROR', message } };
+  const step = { step_index: 2, state: 'ERROR', step_type: 'tool', tool_name: name, tool_info: info };
+  return { type: 'step_update', event: 'step_update', step_update: step };
+}
+
+const refused = (what) => `Permission denied for ${what}. Matches user-configured deny rule.`;
+
+/** A refused command of the coder and a refused file write of the reviewer. */
+const REFUSED_STEPS = {
+  coder: [failedStep('run_command', { CommandLine: 'git push origin main' }, refused('unsandboxed(git push)'))],
+  reviewer: [failedStep('write_file', { Path: 'C:/work/note.txt' }, refused('write_file(C:/work/note.txt)'))],
+};
+
+const linesWith = (log, text) => log.split(/\r?\n/u).filter((l) => l.includes(text));
+
+void test('each refusal is logged once, with the role and what was refused', OPTIONS, async (t) => {
+  const { log, state } = await runTicket(t, 'Sonnet', REFUSED_STEPS);
+  assert.equal(state.tickets[N].phase, 'done', log);
+  for (const [role, what] of [
+    ['coder', 'unsandboxed(git push)'],
+    ['reviewer', 'note.txt'],
+  ]) {
+    const lines = linesWith(log, what);
+    assert.equal(lines.length, 1, `${what}\n${log}`);
+    assert.ok(lines[0].includes(`#${N}`) && lines[0].includes(role), lines[0]);
+  }
+});
+
+void test("a refusal appears in the ticket's data", OPTIONS, async (t) => {
+  const { log, state } = await runTicket(t, 'Sonnet', REFUSED_STEPS);
+  const data = JSON.stringify(state.tickets[N]);
+  assert.ok(data.includes('unsandboxed(git push)'), `${data}\n${log}`);
+  assert.ok(data.includes('note.txt'), `${data}\n${log}`);
+});
+
+void test('a run with no refusal logs none, also after another tool error', OPTIONS, async (t) => {
+  const failed = failedStep('run_command', { CommandLine: 'npm run missing' }, 'exit status 1');
+  const { log, state } = await runTicket(t, 'Sonnet', { coder: [failed] });
+  assert.equal(state.tickets[N].phase, 'done', log);
+  assert.doesNotMatch(log, /refus|denied|denial/iu);
+  assert.deepEqual(linesWith(log, 'npm run missing'), [], log);
+});
+
+void test('only the reviewer run is started without the file-writing tool', OPTIONS, async (t) => {
+  const { runs, log } = await runTicket(t, 'Sonnet');
+  assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
+  for (const r of runs) {
+    assert.equal(denyRules(r.settings).includes('write_file(*)'), r.role === 'reviewer', r.role);
+  }
 });
