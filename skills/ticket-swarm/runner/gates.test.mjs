@@ -54,3 +54,53 @@ void test('a gate that fails again after a tester-only round goes to every worke
   assert.deepEqual(roles(failed), ['coder', 'tester']);
   assert.deepEqual(roles({ ...failed, cmd: 'npm run check' }), ['tester']);
 });
+
+const CODER_FILE = 'ticket-swarm/runner/gates.mjs';
+const TESTER_FILE = 'ticket-swarm/runner/gates.test.mjs';
+
+/** `gateRoles` of a pipeline with `workers`, for a gate output that names `files`. */
+function gateRolesOf(files, { workers = ['coder', 'tester'], lastGate } = {}) {
+  const T = { lastGate };
+  const self = {
+    roles: () => [...workers, 'merge'],
+    t: () => T,
+    wt: () => path.resolve(import.meta.dirname, '../..'),
+    intRole: () => 'merge',
+    ownerOf: (_n, f) => (f.endsWith('.test.mjs') ? 'tester' : 'coder'),
+  };
+  const tail = ['✖ x', ...files.map((f) => `  at ${f}:1:1`)].join('\n');
+  return SwarmGates.prototype.gateRoles.call(self, 1, { cmd: 'node --test', tail });
+}
+
+void test('a first gate failure with files of both workers goes to the coder only', () => {
+  assert.deepEqual(gateRolesOf([CODER_FILE, TESTER_FILE]), ['coder']);
+});
+
+void test('a first gate failure with no file goes to the coder only', () => {
+  assert.deepEqual(gateRolesOf([]), ['coder']);
+});
+
+void test('a gate failure that names only the files of one worker goes to that worker', () => {
+  assert.deepEqual(gateRolesOf([TESTER_FILE]), ['tester']);
+  assert.deepEqual(gateRolesOf([CODER_FILE]), ['coder']);
+});
+
+void test('the same gate failing again after one worker reran goes to every worker', () => {
+  for (const role of ['coder', 'tester']) {
+    const lastGate = { cmd: 'node --test', roles: [role] };
+    for (const files of [[], [CODER_FILE, TESTER_FILE], [CODER_FILE]]) {
+      assert.deepEqual(gateRolesOf(files, { lastGate }), ['coder', 'tester'], `after ${role}: ${files}`);
+    }
+  }
+});
+
+void test('another gate failing after a coder-only round goes to the coder first', () => {
+  const lastGate = { cmd: 'npm run check', roles: ['coder'] };
+  assert.deepEqual(gateRolesOf([], { lastGate }), ['coder']);
+});
+
+void test('with no coder worker, an unclear gate failure goes to every worker', () => {
+  const workers = ['tester', 'docs'];
+  assert.deepEqual(gateRolesOf([], { workers }), workers);
+  assert.deepEqual(gateRolesOf([CODER_FILE, TESTER_FILE], { workers }), workers);
+});
