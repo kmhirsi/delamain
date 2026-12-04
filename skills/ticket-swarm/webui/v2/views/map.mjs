@@ -13,16 +13,60 @@ import { targetWarning } from '../status.mjs';
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
 /**
- * What stays between two draws: the filter, the last draw, the start request and the picked Provider of each parent,
+ * What stays between two draws: the filter, the last draw, the start request, the picked Provider and backup switch of each parent,
  * the failing blocking check, and the Providers of the model.
  */
-const view = { filter: 'all', draw: null, sent: new Map(), picked: new Map(), blocker: null, providers: {} };
+const view = {
+  filter: 'all',
+  draw: null,
+  sent: new Map(),
+  picked: new Map(),
+  backups: new Map(),
+  blocker: null,
+  providers: {},
+};
 
 /** The Provider picker of `feature`; null with a model that names no Providers. */
 function pickOf(feature) {
-  const { providers, defaultProvider } = view.providers;
+  const { providers, defaultProvider, defaultBackup } = view.providers;
   const { n, lockedProvider } = feature;
-  return providers ? pickerState({ providers, defaultProvider, lockedProvider, selected: view.picked.get(n) }) : null;
+  const backup = view.backups.get(n) ?? feature.backup;
+  const selected = view.picked.get(n);
+  return providers
+    ? pickerState({ providers, defaultProvider, lockedProvider, selected, backup, defaultBackup })
+    : null;
+}
+
+/**
+ * The picker of the live run of `feature`: each choice goes to `swarm.mjs provider` and applies from the next ticket
+ * attempt. Null with no live run.
+ */
+function livePicker(feature, { model, nav }) {
+  const key = `p${feature.n}`;
+  const run = model.runs?.find((r) => r.key === key && r.live);
+  const { providers, defaultProvider, defaultBackup } = view.providers;
+  if (!run || !providers) {
+    return null;
+  }
+  const selected = feature.lockedProvider ?? run.provider?.id;
+  const state = pickerState({
+    providers,
+    defaultProvider,
+    selected,
+    backup: feature.backup,
+    defaultBackup,
+  });
+  const change = (args) => void nav.post('/action', { key, action: 'provider', args });
+  return providerPicker(
+    feature.n,
+    state,
+    (priority) => change({ priority }),
+    (backup) => {
+      // The run's choice is now the newer one: it must win over a switch moved before the start.
+      view.backups.delete(feature.n);
+      change({ backup });
+    },
+  );
 }
 
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
@@ -34,13 +78,25 @@ const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
  * failing one is overridden here by the click. Restart runner goes to `/orch`: it restarts a dead runner.
  */
 async function start(parent, action, provider) {
+  // Only a switch that the operator moved is sent: else the saved one or the repo default applies.
+  const backup = view.backups.get(parent);
   // A refused start is one of the checks of the Provider, too: the next click overrides it.
   const override = action === 'start' && (view.blocker || view.sent.get(parent)?.refused) ? { override: true } : {};
   view.sent.set(parent, { busy: true });
   view.draw();
   const request =
     action === 'start'
-      ? ['/action', { action: 'start', parent, model: 'opus', ...(provider && { provider }), ...override }]
+      ? [
+          '/action',
+          {
+            action: 'start',
+            parent,
+            model: 'opus',
+            ...(provider && { provider }),
+            ...(backup !== undefined && { backup }),
+            ...override,
+          },
+        ]
       : ['/orch', { action: 'start', parent, model: 'opus' }];
   try {
     const response = await fetch(request[0], {
@@ -50,6 +106,8 @@ async function start(parent, action, provider) {
     });
     if (response.ok) {
       view.sent.delete(parent);
+      // The run holds the switch now: a later change there must not be reverted by the next start.
+      view.backups.delete(parent);
     } else {
       const { error } = await response.json();
       view.sent.set(parent, { error, refused: response.status === 409 });
@@ -91,12 +149,18 @@ function actionOf(feature, action) {
   );
   button.addEventListener('click', () => void start(feature.n, action, pick?.selected));
   const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
+  const choose = (map, value) => {
+    map.set(feature.n, value);
+    view.sent.delete(feature.n);
+    view.draw();
+  };
   const picker = pick
-    ? providerPicker(feature.n, pick, (id) => {
-        view.picked.set(feature.n, id);
-        view.sent.delete(feature.n);
-        view.draw();
-      })
+    ? providerPicker(
+        feature.n,
+        pick,
+        (id) => choose(view.picked, id),
+        (on) => choose(view.backups, on),
+      )
     : null;
   const error = sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null;
   return [reason, picker, button, error];
@@ -156,7 +220,7 @@ function lane(feature, info, { model, nav }) {
     { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },
     laneHead(feature, info, model),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`)),
-    h('div', { class: 'lane-go' }, ...action),
+    h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
   );
   el.addEventListener('click', (event) => {
     if (!event.target.closest('a, button, .provider-pick')) {
@@ -193,7 +257,13 @@ function shippedLine(line, model) {
   const url = issueUrl(model.webui?.repo, n);
   return h(
     url ? 'a' : 'div',
-    { class: 'commit', 'data-n': n, href: url, target: url && '_blank', rel: url && 'noopener noreferrer' },
+    {
+      class: 'commit',
+      'data-n': n,
+      href: url,
+      target: url && '_blank',
+      rel: url && 'noopener noreferrer',
+    },
     h('code', {}, `#${n}`),
     h('b', {}, title ?? ''),
     h('span', {}, numbers.filter(Boolean).join(' · ')),
@@ -268,7 +338,8 @@ function countsOf(lanes, shipped) {
 
 function draw(el, model, nav) {
   view.blocker = blockingFailOf(model);
-  view.providers = { providers: model?.providers, defaultProvider: model?.defaultProvider };
+  const { providers, defaultProvider, defaultBackup } = model ?? {};
+  view.providers = { providers, defaultProvider, defaultBackup };
   // Before the first read of the server, an empty list means nothing.
   const waits = !model || (model.webui?.ready === false && !model.features?.length);
   const features = model?.features ?? [];

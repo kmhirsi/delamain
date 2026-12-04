@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmS
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
+import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
 import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
@@ -19,7 +20,8 @@ import { heartbeat } from './stream.mjs';
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   modelMap?: Record<string, string>,
  *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
- *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' } }} SwarmConfig
+ *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' },
+ *   backup?: boolean | string, backupWaitMin?: number }} SwarmConfig
  */
 
 /** A `<key>.claim` folder older than this was left by a runner that died while it held it. */
@@ -36,6 +38,7 @@ const DEFAULTS = {
   testFile: String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`,
   gateFailsPerTier: 2,
   reviewMaxLines: 4000,
+  backupWaitMin: BACKUP_WAIT_MIN,
 };
 
 /** The branch of a ticket role. The merge role holds the ticket branch itself. */
@@ -49,7 +52,7 @@ export class SwarmBase {
   /** The round recorder: here, so the runner layers above need no import of their own. */
   history = history;
 
-  constructor(cfg, key, base, { provider } = {}) {
+  constructor(cfg, key, base, { provider, backup } = {}) {
     this.cfg = cfg;
     /** @type {string} */
     this.root = cfg.root;
@@ -77,6 +80,19 @@ export class SwarmBase {
     this.bin = this.provider.findBin(cfg);
     this.claude = this.bin;
     this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
+    /** Binaries and permission settings of the Providers of ticket attempts, by Provider id. */
+    this.bins = new Map([[this.provider.id, this.bin]]);
+    this.settings = new Map([[this.provider.id, this.agentSettings]]);
+    // `--backup` / `--no-backup` of this run is kept for a resume; else `swarm.backup`, off by default.
+    if (backup !== undefined) {
+      this.state.backup = backup;
+    }
+    /** The backup Provider id, or null when the backup is off. */
+    this.backup = backupOf(this.state.backup ?? this.sw.backup ?? false, this.provider.id);
+    /** The reset time of each Provider that ran out of usage, by Provider id. */
+    this.limits = new Map();
+    // A change no runner has taken yet applies from the start; `takeChoice` saves it and removes the request.
+    this.applyChoice(readJson(choiceFile(this.dir, this.key)) ?? {});
     this.testRe = new RegExp(this.sw.testFile, 'u');
   }
   /**
@@ -90,11 +106,64 @@ export class SwarmBase {
     const parent = /^(?<run>p\d+)-catchup$/u.exec(this.key)?.groups.run;
     const saved = parent ? readJson(path.join(this.dir, `${parent}.json`))?.provider : this.state.provider;
     if (asked && saved && asked !== saved && unfinished(this.state)) {
+      // A restart can still name the priority of before a `provider` change, or the one a pending change names.
+      const pending = readJson(choiceFile(this.dir, this.key))?.priority;
+      if (asked === pending || this.state.formerProviders?.includes(asked)) {
+        return getProvider(this.cfg, saved);
+      }
       throw new Error(
         `Run ${this.key} uses provider "${saved}", not "${asked}". It can change when every ticket is done or closed.`,
       );
     }
     return getProvider(this.cfg, asked || saved);
+  }
+  /**
+   * The adapter of ticket `n`'s current attempt: the Provider its state records, else the priority one (with
+   * the backup on: the backup while the priority is out of usage), which it then records. With no ticket `n` in the state (a catch-up of a parent): the priority Provider.
+   */
+  providerFor(n) {
+    const T = n === undefined ? undefined : this.state.tickets[n];
+    if (!T) {
+      return this.provider;
+    }
+    if (!T.provider) {
+      T.provider = this.attemptProvider();
+      if (T.provider !== this.provider.id) {
+        const from = this.provider.id;
+        T.fallback = {
+          from,
+          to: T.provider,
+          why: `${from} out of usage`,
+          at: new Date().toISOString(),
+        };
+        this.emit(`#${n} starts on ${T.provider}: ${T.fallback.why}`);
+      }
+    }
+    return T.provider === this.provider.id ? this.provider : getProvider(this.cfg, T.provider);
+  }
+  /** The Provider id a new ticket attempt takes: the priority one, else the backup while the priority is out. */
+  attemptProvider() {
+    return this.chooseNow() ?? this.provider.id;
+  }
+  /** `chooseProvider` on the limits known now: null when the swarm has to wait for a reset. */
+  chooseNow() {
+    const { limits, backup } = this;
+    const waitMin = this.sw.backupWaitMin;
+    return chooseProvider({ priority: this.provider.id, backup, limits, now: Date.now(), waitMin });
+  }
+  /** The CLI binary of `provider`, found once. */
+  binOf(provider) {
+    if (!this.bins.has(provider.id)) {
+      this.bins.set(provider.id, provider.findBin(this.cfg));
+    }
+    return this.bins.get(provider.id);
+  }
+  /** The agent permission settings of `provider` for `swarm.allow`, made once per read of it. */
+  settingsOf(provider) {
+    if (!this.settings.has(provider.id)) {
+      this.settings.set(provider.id, provider.permissionSettings?.(this.sw.allow) ?? '');
+    }
+    return this.settings.get(provider.id);
   }
   save() {
     if (!this.readOnly) {
@@ -228,6 +297,54 @@ export class SwarmBase {
       this.emit(`slots now ${slots}`);
     }
   }
+  /**
+   * Take a `provider` request: the priority Provider and the backup of this run change. An attempt that runs keeps
+   * its own Provider; the next one follows the new choice.
+   */
+  takeChoice() {
+    const file = choiceFile(this.dir, this.key);
+    // `readJson` gives nothing for a file that is still being written.
+    const asked = this.readOnly ? null : readJson(file);
+    if (!asked) {
+      return;
+    }
+    rmSync(file, { force: true });
+    this.applyChoice(asked);
+    this.startReading = null; // the usage of the priority Provider is read again
+    this.save();
+    const backup = this.backup ?? 'off';
+    this.emit(`PROVIDER priority ${this.provider.id}, backup ${backup}: applies from the next ticket attempt`);
+  }
+  /** Set the priority Provider and the backup that request `asked` names. */
+  applyChoice(asked) {
+    if (asked.backup !== undefined) {
+      this.state.backup = asked.backup;
+    }
+    if (asked.priority && asked.priority !== this.provider.id) {
+      this.takePriority(asked.priority);
+    }
+    this.backup = backupOf(this.state.backup ?? this.sw.backup ?? false, this.provider.id);
+  }
+  /** Make Provider `id` the priority one; with no CLI of it the run keeps the one it has. */
+  takePriority(id) {
+    let next;
+    try {
+      next = getProvider(this.cfg, id);
+      this.binOf(next);
+    } catch (error) {
+      this.emit(`provider ${id} not taken: ${error.message}`);
+      return;
+    }
+    const old = this.provider.id;
+    this.state.formerProviders = [...new Set([...(this.state.formerProviders ?? []), old])].filter((p) => p !== id);
+    this.provider = next;
+    this.state.provider = id;
+    this.bin = this.binOf(next);
+    this.claude = this.bin;
+    this.agentSettings = this.settingsOf(next);
+    this.usage = undefined;
+    this.usageAt = 0;
+  }
   /** Take a `drain` request: from then on this run starts no new ticket. */
   takeDrain() {
     const f = path.join(this.dir, `${this.key}.drain.json`);
@@ -288,6 +405,7 @@ export class SwarmBase {
     try {
       this.sw.allow = loadConfig(this.root).swarm?.allow;
       this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
+      this.settings = new Map([[this.provider.id, this.agentSettings]]);
     } catch (error) {
       console.error(`swarm.allow was not read again: ${error.message}`);
     }
@@ -298,7 +416,13 @@ export class SwarmBase {
     appendFileSync(this.logPath, `${l}\n`);
   }
   t(n) {
-    return (this.state.tickets[n] ||= { phase: 'new', failures: 0, rounds: 0, rows: [], findings: [] });
+    return (this.state.tickets[n] ||= {
+      phase: 'new',
+      failures: 0,
+      rounds: 0,
+      rows: [],
+      findings: [],
+    });
   }
   wt(n, role) {
     return path.join(this.root, '.claude', 'worktrees', `t${n}-${role}`);
@@ -343,11 +467,13 @@ export class SwarmBase {
   baseOf(n) {
     return this.t(n).base ?? this.base;
   }
-  coAuthor(model) {
-    if (this.provider.coAuthor) {
-      return this.provider.coAuthor(model, this.cfg);
+  /** The co-author line of `model` on the Provider of ticket `n` (none: the priority Provider). */
+  coAuthor(model, n) {
+    const provider = this.providerFor(n);
+    if (provider.coAuthor) {
+      return provider.coAuthor(model, this.cfg);
     }
-    const override = providerOverride(this.cfg, this.provider.id, 'coAuthor', model);
+    const override = providerOverride(this.cfg, provider.id, 'coAuthor', model);
     const name = override ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }

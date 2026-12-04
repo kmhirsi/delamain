@@ -20,7 +20,7 @@ async function run(name) {
   const t = Date.now();
   return new Promise((resolve) => {
     let out = '';
-    const p = spawn('npm', ['run', '--silent', name], { cwd: root, shell: true, env });
+    const p = spawn('npm', ['run', '--silent', name], { cwd: root, shell: true, env, windowsHide: true });
     p.stdout.on('data', (d) => {
       out += d;
     });

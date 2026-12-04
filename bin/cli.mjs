@@ -101,6 +101,7 @@ function forward(script, argv) {
   const res = spawnSync(process.execPath, [script, ...argv], {
     stdio: 'inherit',
     cwd: process.cwd(),
+    windowsHide: true,
   });
   process.exit(res.status ?? 1);
 }

@@ -468,6 +468,43 @@ void test('start refuses an unknown provider and starts nothing', async (t) => {
   assert.equal(spawned.length, 0);
 });
 
+void test('the Web UI data shows the Provider of each attempt, and the time and reason of each switch', async (t) => {
+  const repo = makeRepo(t, { installed: ['claude'] });
+  const ticket = { phase: 'done', failures: 0, rounds: 1, rows: [], findings: [] };
+  const at = '2026-11-30T10:37:00.000Z';
+  const move = { from: 'claude', to: 'standin', why: 'weekly-limit-marker', at, refs: [], rounds: 1, history: [] };
+  const tickets = { 201: { ...ticket, provider: 'standin', switches: [move] } };
+  const saved = { key: 'p312', base: 'parent/312', provider: 'claude', tickets };
+  write(path.join(repo.root, '.claude', 'swarm', 'p312.json'), JSON.stringify(saved));
+  const server = await startServer({ root: repo.root, port: 0, exec, home: repo.home, kill: () => {} });
+  defer(t, () => server.close());
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  // What the page gets of the ticket: its entry in the run and its detail.
+  const abort = new AbortController();
+  defer(t, () => abort.abort());
+  const events = await fetch(`${url}/events?key=p312`, { signal: abort.signal });
+  const decoder = new TextDecoder();
+  let text = '';
+  let entry;
+  for await (const chunk of events.body) {
+    text += decoder.decode(chunk, { stream: true });
+    const blocks = text.split('\n\n');
+    text = blocks.pop();
+    const models = blocks.filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice('data: '.length)));
+    entry = models.map((m) => m.run?.tickets?.find((x) => x.n === 201)).find(Boolean);
+    if (entry) {
+      break;
+    }
+  }
+  const detail = await fetch(`${url}/ticket?key=p312&n=201`, { signal: AbortSignal.timeout(20e3) });
+  const shown = `${JSON.stringify(entry)}${await detail.text()}`;
+  assert.match(shown, /"standin"|Stand-in/u, 'the Provider of the attempt');
+  assert.match(shown, /"claude"|Claude Code/u, 'the Provider it left');
+  assert.match(shown, /weekly-limit-marker/u, 'the reason of the switch');
+  assert.ok(shown.includes(at) || shown.includes(String(Date.parse(at))), `the time of the switch: ${shown}`);
+});
+
 const agyMissing = (provider) => {
   if (provider.id === 'antigravity') {
     throw new Error('agy CLI not found');

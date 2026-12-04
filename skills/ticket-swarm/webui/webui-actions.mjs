@@ -2,7 +2,7 @@
 // argument of a request.
 import { DEBUG_ROLES } from '../runner/debug.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, listProviders } from '../providers/index.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
 
 const DEFAULT_SLOTS_MAX = 8;
@@ -108,6 +108,17 @@ const ACTIONS = {
       throw new ActionError(`The slots must be a number from 1 to ${max}.`);
     }
     return ['slots', key, String(args.k)];
+  },
+  provider: ({ key, args }) => {
+    const { priority, backup } = args;
+    if (![undefined, true, false].includes(backup)) {
+      throw new ActionError('The backup flag must be true or false.');
+    }
+    if (priority === undefined && backup === undefined) {
+      throw new ActionError('Name a priority Provider or the backup switch.');
+    }
+    const flag = backup ? '--backup' : '--no-backup';
+    return ['provider', key, ...choiceArg(args, 'priority', listProviders()), ...(backup === undefined ? [] : [flag])];
   },
   drain: ({ key, run }) => {
     if (!run.live) {
