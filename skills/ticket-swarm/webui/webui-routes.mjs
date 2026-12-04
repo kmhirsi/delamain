@@ -3,8 +3,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipelineSteps } from '../health/pipeline.mjs';
+import { probeRunner } from '../health/probe.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
-import { reply, swarmExec } from './webui-control.mjs';
+import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { lessonRoutes } from './webui-lesson-routes.mjs';
 import { pipelineRoutes } from './webui-pipeline-routes.mjs';
@@ -106,9 +107,31 @@ async function agentFile({ root }, { req, res, url }) {
   }
 }
 
+/** One probe run per key at a time: a second request for a running key joins it. */
+const probe = probeRunner();
+
 /**
- * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file` and
- * `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
+ * `POST /health-probe` with `{ kind, id, hash, prompt, schema, provider?, skill? }`: the cached verdict of the key,
+ * else a cheap read-only agent run in a child process. It answers when the run is done.
+ */
+async function healthProbe({ root, run = probe }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const body = await readBody(req);
+    const { kind, id, hash, prompt, schema, provider, skill } = body ?? {};
+    if (![kind, id, hash, prompt].every((v) => typeof v === 'string' && v) || !schema || typeof schema !== 'object') {
+      reply(res, 400, { error: 'Send a kind, an id, a hash, a prompt and a schema object.' });
+      return;
+    }
+    reply(res, 200, await run({ root, kind, id, hash, prompt, schema, provider, skill }));
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/**
+ * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file`, `POST /health-probe`
+ * and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
  * lessons for all repos; `saved` runs after a write of the pipeline.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
@@ -128,6 +151,10 @@ export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed
   return (req, res, url) => {
     if (req.method === 'GET' && Object.hasOwn(reads, url.pathname)) {
       void reads[url.pathname]({ req, res, url });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-probe') {
+      void healthProbe({ root }, { req, res });
       return true;
     }
     return pipelines(req, res, url) || plans(req, res, url) || lessons(req, res, url) || chat(req, res, url);
