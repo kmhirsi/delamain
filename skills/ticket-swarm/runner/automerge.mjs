@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath } from '../../update-gh-board/api.mjs';
 import { done, getIssue } from '../../update-gh-board/board.mjs';
 import { createRequest } from './ask.mjs';
+import { keepBeat, readLanding, writeLanding } from './landing.mjs';
 import { opt } from './options.mjs';
 import { git, gitOk } from './proc.mjs';
 
@@ -130,9 +131,9 @@ function blockerLanded(d, root, blocker, main) {
 
 /**
  * The CI state of PR `n`: `green`, `failed`, `missing` or `timeout`. Pending checks are polled; a PR with
- * no checks gets `graceMs` for them to show up.
+ * no checks gets `graceMs` for them to show up. `seen` gets the checks of each poll.
  */
-async function waitForChecks(d, cfg, n, { timeoutMs, graceMs }) {
+async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
   const start = d.now();
   for (;;) {
     const r = d.gh(['pr', 'checks', String(n), '--repo', cfg.repo, '--json', 'name,state,bucket']);
@@ -142,6 +143,7 @@ async function waitForChecks(d, cfg, n, { timeoutMs, graceMs }) {
     } catch {
       checks = [];
     }
+    seen(checks.map(({ name, bucket }) => ({ name, bucket })));
     const elapsed = d.now() - start;
     if (checks.length > 0) {
       const failed = checks.filter((c) => c.bucket === 'fail' || c.bucket === 'cancel');
@@ -223,13 +225,24 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   }
   const root = cfg.root;
   const head = `parent/${parent}`;
+  // The step and checks of the landing record, as far as this call got.
+  const at = { step: 'ci', checks: [] };
   const hold = (reason, pr) => {
+    // A catch-up records how far it got itself: its gates may have been running.
+    const step = at.step === 'catchup' && readLanding(root, parent)?.step === 'tests' ? 'tests' : at.step;
+    writeLanding(root, parent, { step, state: 'held', reason, checks: at.checks });
     d.raise(
       cfg,
       parent,
       `Auto merge of #${parent} stopped: ${reason}.${pr?.url ? ` The PR stays open: ${pr.url}` : ''}`,
     );
     return { result: 'held', reason };
+  };
+  const wait = (reason) => {
+    if (readLanding(root, parent)?.state === 'run') {
+      writeLanding(root, parent, { state: 'held', reason });
+    }
+    return { result: 'wait', reason };
   };
   if (!d.gitOk(root, 'fetch', '--quiet', 'origin')) {
     return hold('could not fetch origin');
@@ -248,25 +261,53 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   const issue = d.getIssue(cfg, parent);
   const open = issue.children.filter((c) => c.state !== 'CLOSED').map((c) => `#${c.number}`);
   if (open.length > 0) {
-    return { result: 'wait', reason: `children still open: ${open.join(', ')}` };
+    return wait(`children still open: ${open.join(', ')}`);
   }
   const waiting = issue.blockers.filter((b) => !blockerLanded(d, root, b, main)).map((b) => `#${b.number}`);
   if (waiting.length > 0) {
-    return { result: 'wait', reason: `blocked by parents not on ${main} yet: ${waiting.join(', ')}` };
+    return wait(`blocked by parents not on ${main} yet: ${waiting.join(', ')}`);
   }
+  const stop = keepBeat(root, parent);
+  try {
+    return await mergePr(d, { cfg, parent, head, main, pr, at, hold }, { ciTimeoutMin, ciGraceMin });
+  } catch (error) {
+    writeLanding(root, parent, { state: 'failed', reason: String(error.message).slice(0, 300) });
+    throw error;
+  } finally {
+    stop();
+  }
+}
+
+/** Catch up when behind, wait for CI, then merge PR `pr` and close the parent. Records each step. */
+async function mergePr(d, { cfg, parent, head, main, pr, at, hold }, { ciTimeoutMin, ciGraceMin }) {
+  const root = cfg.root;
+  const step = (name) => {
+    at.step = name;
+    writeLanding(root, parent, { step: name, state: 'run', checks: [], reason: null });
+  };
   let sha = pr.headRefOid;
   if (!d.gitOk(root, 'merge-base', '--is-ancestor', `refs/remotes/origin/${main}`, sha)) {
+    step('catchup');
     const caught = catchUpParent(d, { cfg, parent, head, main, pr });
     if (caught.hold) {
       return hold(caught.hold, pr);
     }
     sha = caught.sha;
+    step('ci');
     if (!(await waitForHead(d, cfg, pr.number, sha, { timeoutMs: ciGraceMin * 60e3 }))) {
       return hold(`the PR head did not move to the pushed ${sha.slice(0, 8)}`, pr);
     }
   }
+  step('ci');
   d.log(`#${parent} automerge: wait for CI on ${sha.slice(0, 8)}`);
-  const ci = await waitForChecks(d, cfg, pr.number, { timeoutMs: ciTimeoutMin * 60e3, graceMs: ciGraceMin * 60e3 });
+  const ci = await waitForChecks(d, cfg, pr.number, {
+    timeoutMs: ciTimeoutMin * 60e3,
+    graceMs: ciGraceMin * 60e3,
+    seen: (checks) => {
+      at.checks = checks;
+      writeLanding(root, parent, { checks });
+    },
+  });
   if (ci.ci !== 'green') {
     const why = {
       failed: `CI failed (${ci.names?.join(', ')})`,
@@ -295,6 +336,7 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   ) {
     return hold(`the merge reported success but ${sha.slice(0, 8)} is not on ${main}`, pr);
   }
+  writeLanding(root, parent, { step: 'merged', state: 'done', reason: null });
   d.closeParent(cfg, parent, `Merged into ${main} by auto merge: ${pr.url}`);
   return { result: 'merged', reason: `${head} merged into ${main} at ${sha.slice(0, 8)}` };
 }

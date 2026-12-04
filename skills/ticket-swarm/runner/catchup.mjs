@@ -4,6 +4,7 @@ import path from 'node:path';
 import { getIssue } from '../../update-gh-board/board.mjs';
 import { removeWorktree } from './deps.mjs';
 import { critical } from './errors.mjs';
+import { keepBeat, writeLanding } from './landing.mjs';
 import { SwarmMerge } from './merge.mjs';
 import { sh, git, gitOk } from './proc.mjs';
 import { MERGE_SCHEMA } from './schemas.mjs';
@@ -15,6 +16,26 @@ export class SwarmCatchUp extends SwarmMerge {
    * keep landing on the base meanwhile; `landCatchUp` takes them in at the end.
    */
   async catchUp(parent, ref, { tier, note }) {
+    this.landing(parent, { step: 'catchup', state: 'run', checks: [], reason: null });
+    const stop = keepBeat(this.root, parent);
+    try {
+      await this.runCatchUp(parent, ref, { tier, note });
+      this.landing(parent, { step: 'tests', state: 'done' });
+    } catch (error) {
+      // The first line names what failed; the rest is output.
+      this.landing(parent, { state: 'failed', reason: String(error.message).split(/\r?\n/u)[0].slice(0, 300) });
+      throw error;
+    } finally {
+      stop();
+    }
+  }
+
+  /** Write the landing record of `parent`. */
+  landing(parent, patch) {
+    writeLanding(this.root, parent, patch);
+  }
+
+  async runCatchUp(parent, ref, { tier, note }) {
     const p = path.join(this.root, '.claude', 'worktrees', `p${parent}-catchup`);
     if (!existsSync(path.join(p, '.git'))) {
       gitOk(this.root, 'worktree', 'prune');
@@ -37,6 +58,7 @@ export class SwarmCatchUp extends SwarmMerge {
   }
 
   async catchUpGates(parent, p) {
+    this.landing(parent, { step: 'tests', state: 'run' });
     const failed = await this.runChecks(parent, p);
     if (failed) {
       throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
@@ -53,6 +75,7 @@ export class SwarmCatchUp extends SwarmMerge {
       if (!gitOk(this.root, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
         const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;
         this.emit(`#${parent} catch-up: merge ${ref}`);
+        this.landing(parent, { step: 'catchup', state: 'run' });
         if (!gitOk(p, 'merge', '--no-edit', cur)) {
           await this.settleCatchUp({ parent, p, ref, tier, note: undefined });
         }
