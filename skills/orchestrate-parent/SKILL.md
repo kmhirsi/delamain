@@ -1,11 +1,11 @@
 ---
 name: orchestrate-parent
-description: Run a whole parent feature on the project board. Starts the ticket-swarm runner on the parent and watches its events until every child is done or needs a person. Use when the user asks to implement a parent feature, or to keep the swarm going on a board.
+description: Run a whole parent feature on the project board. Starts the ticket-swarm runner on the parent and watches its events until every child is done or needs a person; with --auto it also merges, without the owner. Use when the user asks to implement a parent feature, or to keep the swarm going on a board.
 ---
 
 # Orchestrate a parent feature
 
-The runner script does the loop, the board, the ladder and the cleanup. You keep it running and answer the events it cannot. The skill's arguments are the parent issue number and, optionally, `--provider <id>`: the agent CLI that the run uses.
+The runner script does the loop, the board, the ladder and the cleanup. You keep it running and answer the events it cannot. The skill's arguments are the parent issue number and, optionally, `--provider <id>`: the agent CLI that the run uses, and `--auto`: run to the end while the owner is away (see Auto mode).
 
 Every run is also a pilot of the swarm: keep a **run log** of each problem you see (permission denials, agents writing outside their worktree, many rounds at one tier, slow agents, slow steps, missing fail-safes). Fix each bug in the script, never by hand. Skills stay generic: repo specifics go in `docs/agents/board.json`.
 
@@ -19,13 +19,30 @@ Every run is also a pilot of the swarm: keep a **run log** of each problem you s
 
 6. **Open the PR** when every child is Done. From the default branch, run `swarm.mjs catchup <parent>`: it merges the default branch into `parent/<parent>`, a merger agent settles conflicts, and the repo gates run. On `critical`, fix the script and rerun it. Then push `parent/<parent>`, and open a PR with the `pr` skill. Its base is always the default branch (`--base <default>`), never another `parent/<n>`, even when this parent is blocked by another one. Its body closes the parent issue.
 
-7. **Merge.** With `swarm.autoMerge` off (the default) give the user the PR link and ask them to merge it: merging is their call. With it on, run `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent>` in the background and act on the line it prints:
+7. **Merge.** With `swarm.autoMerge` off (the default) and no `--auto`, give the user the PR link and ask them to merge it: merging is their call. With it on, or with `--auto`, run `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent>` (with `--auto`, add `--on`) in the background and act on the line it prints:
    - `MERGED`: the commits are on the default branch and the parent is closed. Report it.
    - `WAIT`: children are still open, or a blocking parent is not on the default branch yet. Rerun it after that one merges (its `PEER done` line, or the next watch expiry).
    - `HELD`: CI failed or is missing, the PR has conflicts, targets another branch, or the merge failed. The PR stays open and a decision is in the Web UI. Report the reason; never merge by hand.
    - `OFF`: the setting is off; as above.
 
 Done when every child is Done, or each remaining child is held, stopped, blocked by a stopped ticket, or waiting on the user. Stop early only on a critical failure you cannot fix in the script.
+
+## Auto mode (`--auto`)
+
+The owner is away. `--auto` covers this parent and merging it:
+
+- Merge with `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent> --on`, and rerun it on `WAIT` as in step 7. `--on` changes no setting and keeps every check.
+- Never stop to ask the owner. Put each question through `swarm.mjs ask` with a safe default, as in the Headless rule, and act on the printed answer.
+- Work on until nothing more can move.
+- At the end, report what you merged and what you left, with the reason for each.
+
+`--auto` grants no more than that:
+
+- No `swarm.allow` rule without the owner's approval.
+- No merge by hand.
+- No override of a `HELD` PR.
+- No retry of an exhausted ticket.
+- `Human` tickets stay with the owner.
 
 ## Final report
 
@@ -55,7 +72,7 @@ The runner makes and removes all of these. Do not make or delete them by hand: a
 ## Rules
 
 - Feature code comes only from the swarm agents.
-- The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call, unless `swarm.autoMerge` is on: then only `swarm.mjs automerge` merges it.
+- The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call, unless `swarm.autoMerge` is on or the skill got `--auto`: then only `swarm.mjs automerge` merges it.
 - Report a refused command as it is. Run only what the permission guard allows.
 - Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the Web UI. Your permission prompts show there too.
 - Run `swarm.mjs allow <rule>` only after the owner approves the rule. See `ask` and Decisions in `ticket-swarm`.

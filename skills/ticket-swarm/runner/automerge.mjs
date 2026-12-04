@@ -1,5 +1,5 @@
 // `swarm.mjs automerge <parent>`: merge a finished parent's PR into the default branch, with fixed checks.
-// Opt-in through `swarm.autoMerge` in the board config; while it is off, the PR stays for the owner.
+// Opt-in through `swarm.autoMerge` in the board config, or `--on` for one call; else the PR stays for the owner.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -212,12 +212,13 @@ function catchUpParent(d, { cfg, parent, head, main, pr }) {
 }
 
 /**
- * The fixed checks and the merge. Returns `{ result, reason }`: `off` (setting off, nothing done), `wait`
+ * The fixed checks and the merge; `on: true` stands in for the setting in this call only.
+ * Returns `{ result, reason }`: `off` (setting off, nothing done), `wait`
  * (children or blocking parents not done yet), `held` (a decision is raised, the PR stays open) or `merged`.
  */
-export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciGraceMin = 5 } = {}) {
+export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciGraceMin = 5, on = false } = {}) {
   const d = { ...AUTO_MERGE_DEPS, ...deps };
-  if (!autoMergeOn(cfg)) {
+  if (on !== true && !autoMergeOn(cfg)) {
     return { result: 'off', reason: 'swarm.autoMerge is off: the PR stays for the owner' };
   }
   const root = cfg.root;
@@ -298,13 +299,13 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   return { result: 'merged', reason: `${head} merged into ${main} at ${sha.slice(0, 8)}` };
 }
 
-/** `automerge <parent> [--ci-timeout <min>]`: prints `OFF|WAIT|HELD|MERGED <reason>`. */
+/** `automerge <parent> [--on] [--ci-timeout <min>]`: prints `OFF|WAIT|HELD|MERGED <reason>`. */
 export async function automergeCommand(cfg, a) {
   const parent = Number(a[0]);
   if (!parent) {
     throw new Error('automerge needs a parent issue number');
   }
   const ciTimeoutMin = Number(opt(a, '--ci-timeout', '60'));
-  const { result, reason } = await autoMerge(cfg, parent, {}, { ciTimeoutMin });
+  const { result, reason } = await autoMerge(cfg, parent, {}, { ciTimeoutMin, on: a.includes('--on') });
   console.log(`${result.toUpperCase()} ${reason}`);
 }

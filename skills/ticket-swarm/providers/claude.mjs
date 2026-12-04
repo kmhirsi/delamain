@@ -43,6 +43,9 @@ export const AGENT_DENY = [
   'Bash(gh issue comment:*)',
   'Bash(gh project:*)',
   'Bash(gh pr:*)',
+  // Merging a parent is the Orchestrator's job, however swarm.mjs is spelled.
+  `Bash(node "${SELF}" automerge:*)`,
+  'Bash(node *swarm.mjs* automerge*)',
 ];
 
 /** Nobody reads an agent's text: the runner takes the structured result, and the tool calls show the work. */
