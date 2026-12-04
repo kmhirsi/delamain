@@ -15,9 +15,12 @@ function noteOf(provider) {
 
 /**
  * The picker: `lockedProvider` (the saved one of an unfinished run) wins over `selected` (the choice of the
- * operator), which wins over `defaultProvider`.
+ * operator), which wins over `defaultProvider`. The "use backup" switch (`backup` of the state) is `backup` (the
+ * choice of the operator or of the run), else `defaultBackup` of the repo; absent when neither is given.
  */
-export function pickerState({ providers = [], defaultProvider, lockedProvider = null, selected = null }) {
+export function pickerState(input) {
+  const { providers = [], defaultProvider, lockedProvider = null, selected = null } = input;
+  const backup = input.backup ?? input.defaultBackup;
   const known = (id) => providers.some((p) => p.id === id);
   const chosen = lockedProvider ?? (known(selected) ? selected : defaultProvider);
   const current = providers.find((p) => p.id === chosen);
@@ -34,6 +37,7 @@ export function pickerState({ providers = [], defaultProvider, lockedProvider = 
     })),
     note: noteOf(current),
     canStart: Boolean(current?.available),
+    ...(backup !== undefined && { backup: Boolean(backup) }),
     ...(current?.mode === 'turbo' && { warning: TURBO_WARNING }),
   };
 }

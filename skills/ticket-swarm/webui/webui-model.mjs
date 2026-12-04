@@ -185,6 +185,7 @@ function providerModel(root) {
   const fields = {
     provider: providerInfo(provider, cfg),
     defaultProvider: provider.id,
+    defaultBackup: Boolean(cfg.swarm?.backup),
     providers: providerStatus(root, cfg),
   };
   const of = (id) => providerInfo(getProvider(cfg, listProviders().includes(id) ? id : provider.id), cfg);
