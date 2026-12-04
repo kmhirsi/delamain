@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { check, format, resolveConfig } from 'prettier';
 import { openDecisions, writeAnswer } from './decisions.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
@@ -223,4 +224,74 @@ void test('allow adds the rule to swarm.allow and keeps the old rules', { timeou
   assert.equal(code, 0, err);
   const { swarm } = JSON.parse(readFileSync(config, 'utf8'));
   assert.deepEqual(swarm.allow.toSorted(), ['Bash(npm run seed:*)', 'Bash(npm test)']);
+});
+
+const BOARD = fileURLToPath(new URL('../../../docs/agents/board.json', import.meta.url));
+
+/** A board config's text without its `swarm.allow` list (rules hold no brackets). */
+function outsideList(text) {
+  const at = text.indexOf('"allow"');
+  return text.slice(0, at) + text.slice(text.indexOf(']', at) + 1);
+}
+
+/** The repo's prettier settings, for a file at `file`. */
+async function options(file) {
+  return { ...(await resolveConfig(BOARD)), filepath: file };
+}
+
+/** Board configs as the repo writes them: raw JSON, formatted by prettier before the test. */
+const SHAPES = {
+  'a list on one line': '{"repo":"o/r","swarm":{"allow":["Bash(npm test)"]}}',
+  'a list on several lines':
+    '{"repo":"o/r","swarm":{"allow":["Bash(npm test)","Bash(npx oxlint:*)","Bash(npm run check:format)",' +
+    '"Bash(npm run health)","Bash(npm run webui:build)","Bash(npm run lint:fix)","Bash(npm run build:all)"]}}',
+  'an empty list': '{"repo":"o/r","swarm":{"allow":[]}}',
+  'no list': '{"repo":"o/r","swarm":{"maxParallel":2}}',
+  'no swarm section': '{"repo":"o/r"}',
+};
+
+for (const [shape, raw] of Object.entries(SHAPES)) {
+  void test(`allow keeps the board config prettier-formatted for ${shape}`, { timeout: 30e3 }, async (t) => {
+    const { config, run } = repo(t);
+    const before = await format(raw, await options(config));
+    writeFileSync(config, before);
+    assert.equal(await check(before, await options(config)), true, 'precondition: formatted before allow');
+
+    const { code, err } = await run('allow', 'Bash(npm run seed:*)').done;
+    assert.equal(code, 0, err);
+    const after = readFileSync(config, 'utf8');
+    assert.equal(await check(after, await options(config)), true, after);
+    assert.ok(JSON.parse(after).swarm.allow.includes('Bash(npm run seed:*)'));
+  });
+}
+
+for (const shape of ['a list on one line', 'a list on several lines', 'an empty list']) {
+  void test(`allow keeps the old rules and the text outside the list for ${shape}`, { timeout: 30e3 }, async (t) => {
+    const { config, run } = repo(t);
+    const before = await format(SHAPES[shape], await options(config));
+    writeFileSync(config, before);
+
+    const { code, err } = await run('allow', 'Bash(npm run seed:*)').done;
+    assert.equal(code, 0, err);
+    const after = readFileSync(config, 'utf8');
+    const oldRules = JSON.parse(before).swarm.allow;
+    assert.deepEqual(JSON.parse(after).swarm.allow.toSorted(), [...oldRules, 'Bash(npm run seed:*)'].toSorted());
+    // The text before the list and after its closing bracket must not change.
+    assert.equal(outsideList(after), outsideList(before));
+  });
+}
+
+void test('a one-line list that would pass the width becomes one rule per line', { timeout: 30e3 }, async (t) => {
+  const { config, run } = repo(t);
+  const before = await format('{"repo":"o/r","swarm":{"allow":["Bash(npm test)"]}}', await options(config));
+  writeFileSync(config, before);
+  // Long enough that the one-line list, at the rule's indent, would pass 120 columns.
+  const rule = 'Bash(npm run seed:* -- --reset-fixtures-for-every-board-column-and-lane-and-every-swim-lane:*)';
+
+  const { code, err } = await run('allow', rule).done;
+  assert.equal(code, 0, err);
+  const after = readFileSync(config, 'utf8');
+  assert.equal(await check(after, await options(config)), true, after);
+  const ruleLines = after.split('\n').filter((line) => /^\s*"Bash\(.*\)",?$/u.test(line));
+  assert.equal(ruleLines.length, 2, after);
 });
