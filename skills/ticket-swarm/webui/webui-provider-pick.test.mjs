@@ -467,3 +467,73 @@ void test('start refuses an unknown provider and starts nothing', async (t) => {
   assert.ok(answer.status >= 400 && answer.status < 500, `${answer.status} ${answer.text}`);
   assert.equal(spawned.length, 0);
 });
+
+const agyMissing = (provider) => {
+  if (provider.id === 'antigravity') {
+    throw new Error('agy CLI not found');
+  }
+  return process.execPath;
+};
+
+void test('an Antigravity with no agy is unavailable, with the reason and the install command', async (t) => {
+  const { root, cfg } = makeRepo(t, { installed: ['claude'] });
+  const p = byId(await status(root, cfg, { findBin: agyMissing }), 'antigravity');
+  assert.equal(p.available, false);
+  assert.match(p.reason, /agy CLI not found/u);
+  const script = process.platform === 'win32' ? 'install.ps1' : 'install.sh';
+  assert.ok(p.fix?.includes(`https://antigravity.google/cli/${script}`), `fix: ${p.fix}`);
+});
+
+void test('Antigravity with no skills is fixed by delamain init', async (t) => {
+  const { root, cfg } = makeRepo(t);
+  const p = byId(await status(root, cfg, { findBin: found }), 'antigravity');
+  assert.equal(p.available, false);
+  assert.equal(p.fix, 'delamain init --target antigravity');
+});
+
+/** A repo where Antigravity is installed: node stands in for `agy`, and `agy usage` says it is signed in. */
+function makeAgyRepo(t) {
+  const repo = makeRepo(t, { installed: ['claude'] });
+  setEnv(t, { AGY_BIN: undefined });
+  repo.cfg.swarm.agyBin = process.execPath;
+  write(path.join(repo.root, 'docs', 'agents', 'board.json'), JSON.stringify(repo.cfg));
+  for (const name of SKILL_NAMES) {
+    write(path.join(repo.root, '.agents', 'skills', name, 'SKILL.md'), `---\nname: ${name}\n---\n`);
+  }
+  write(path.join(process.cwd(), 'usage.js'), "console.log('ok');\n");
+  return repo;
+}
+
+void test('an installed Antigravity can be picked, with no repair command', async (t) => {
+  const { root, cfg } = makeAgyRepo(t);
+  const providers = await status(root, cfg, { findBin: found });
+  const s = await state({ providers, selected: 'antigravity' });
+  assert.equal(s.selected, 'antigravity');
+  assert.equal(s.canStart, true);
+  const option = byId(s.options, 'antigravity');
+  assert.deepEqual([option.label, option.disabled, option.fix], ['Antigravity', false, null]);
+});
+
+void test('Antigravity can be set as the default Provider', async (t) => {
+  const { root, cfg } = makeAgyRepo(t);
+  const { setDefaultProvider } = await import('./webui-providers.mjs');
+  setDefaultProvider(root, 'antigravity', { home: process.env.HOME });
+  const saved = JSON.parse(readFileSync(path.join(root, 'docs', 'agents', 'board.json'), 'utf8'));
+  assert.equal(saved.swarm.provider, 'antigravity');
+  const providers = await status(root, cfg, { findBin: found });
+  const s = await state({ providers, defaultProvider: saved.swarm.provider });
+  assert.equal(s.selected, 'antigravity');
+  assert.equal(s.canStart, true);
+});
+
+void test('start with provider antigravity starts it on a claude repo', async (t) => {
+  const repo = makeAgyRepo(t);
+  const { post, spawned } = await webui(t, repo);
+  const answer = await post(start({ provider: 'antigravity' }));
+  assert.equal(answer.status, 202, answer.text);
+  assert.equal(spawned.length, 1);
+  assert.ok(
+    spawned[0].argv.some((a) => a.includes('--provider antigravity')),
+    spawned[0].argv.join(' '),
+  );
+});

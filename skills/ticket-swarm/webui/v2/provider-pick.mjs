@@ -1,5 +1,8 @@
 // What the Provider picker next to Start swarm shows. No DOM.
 
+/** What the **Turbo** mode of a Provider means. */
+export const TURBO_WARNING = 'Turbo: every action is approved, only the deny list is refused.';
+
 /** What a Provider with these `capabilities` does not do; null when it does all. */
 function noteOf(provider) {
   const { interactivePermissions, proactiveUsage } = provider?.capabilities ?? {};
@@ -31,5 +34,6 @@ export function pickerState({ providers = [], defaultProvider, lockedProvider = 
     })),
     note: noteOf(current),
     canStart: Boolean(current?.available),
+    ...(current?.mode === 'turbo' && { warning: TURBO_WARNING }),
   };
 }

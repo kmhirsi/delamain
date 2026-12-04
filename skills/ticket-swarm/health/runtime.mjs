@@ -52,6 +52,9 @@ const CLIS = {
 
 const cliOf = (id) => CLIS[id] ?? CLIS.claude;
 
+/** The command that installs the CLI of Provider `id`; null for one with none. */
+export const installCommand = (id) => CLIS[id]?.install ?? null;
+
 /** The skills of `SKILLS` that Provider `providerId` finds neither in the repo `root` nor in the home folder. */
 export function missingSkills(root, providerId) {
   const folder = cliOf(providerOf(root, providerId).id).skills;
