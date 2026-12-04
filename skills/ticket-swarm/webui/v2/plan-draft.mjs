@@ -16,11 +16,13 @@ function blockers(tickets, ticket) {
 /** The warnings of a draft ticket, each in amber; nothing for none. */
 const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
 
-function row(tickets, ticket, number) {
+const titleOf = (ticket, number) => (number ? `#${number} ${ticket.title}` : ticket.title);
+
+function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, number) } = {}) {
   return h(
     'li',
-    { 'data-ticket': ticket.id },
-    h('b', {}, number ? `#${number} ${ticket.title}` : ticket.title),
+    { 'data-ticket': ticket.id, ...props },
+    h('b', {}, title),
     tierBadge(null, ticket.model, { mini: true }),
     ticket.why ? h('small', {}, ticket.why) : null,
     blockers(tickets, ticket),
@@ -36,8 +38,25 @@ function estimateLine(estimate) {
   return h('p', { class: 'plan-note', 'data-item': 'estimate' }, text);
 }
 
-const rows = (draft, published) =>
-  draft.tickets.map((t) => row(draft.tickets, t, published?.created.find((c) => c.draftId === t.id)?.number));
+/** The issue number of draft ticket `id` once it is on the board; else undefined. */
+export const numberOf = (published, id) => published?.created.find((c) => c.draftId === id)?.number;
+
+const rows = (draft, published) => draft.tickets.map((t) => row(draft.tickets, t, numberOf(published, t.id)));
+
+/**
+ * A row of the preview: a click on it shows its ticket in the middle column. The title is a button, so that the
+ * keyboard reaches the row and the row stays a list item.
+ */
+function choice(ui, { draft, published }, ticket, selected) {
+  const number = numberOf(published, ticket.id);
+  const open = { type: 'button', class: 'draft-open', 'data-item': `ticket:${ticket.id}` };
+  const el = row(draft.tickets, ticket, number, {
+    props: { 'aria-current': selected === ticket.id ? 'true' : null },
+    title: h('button', open, titleOf(ticket, number)),
+  });
+  el.addEventListener('click', () => ui.show('ticket', ticket.id));
+  return el;
+}
 
 /** The dialog that lists the issues to make; `publish` runs on its main button. */
 function confirm(ui, session) {
@@ -84,15 +103,17 @@ function partial({ published }) {
   return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
 }
 
-/** The ticket preview below the spec outline. */
-export function preview(ui, session) {
-  const { draft, published, estimate } = session;
+/** The ticket preview below the spec outline; `selected` is the id of the selected ticket, or null. */
+export function preview(ui, session, selected = null) {
+  const { draft, estimate } = session;
   const empty = h('p', { class: 'plan-note' }, 'The tickets come when no question is left.');
   return h(
     'div',
     { class: 'plan-tickets' },
     h('h2', {}, 'Ticket preview'),
-    draft?.tickets.length ? h('ul', { class: 'draft-list' }, ...rows(draft, published)) : empty,
+    draft?.tickets.length
+      ? h('ul', { class: 'draft-list' }, ...draft.tickets.map((t) => choice(ui, session, t, selected)))
+      : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
     ui.state.publishing ? null : partial(session),
     action(ui, session),

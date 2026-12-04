@@ -1,0 +1,348 @@
+// A draft ticket read in the Plan view (SPEC 5.5): the preview row, the middle column and "From the spec".
+// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { startServer } from './webui-server.mjs';
+
+const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
+const SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
+
+const line = (value) => `${JSON.stringify(value)}\n`;
+const turn = (input) =>
+  [
+    line({ type: 'system', subtype: 'init', session_id: SESSION }),
+    line({
+      type: 'assistant',
+      session_id: SESSION,
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }] },
+    }),
+    line({ type: 'result', subtype: 'success', is_error: false, session_id: SESSION, total_cost_usd: 0.01 }),
+  ].join('');
+
+const ASK = turn({
+  questions: [
+    {
+      id: 'storage',
+      question: 'Where does the layout live?',
+      recommended: 'In the save file',
+      options: ['In local storage'],
+      after: [],
+    },
+  ],
+});
+
+const SPEC = [
+  '## Storage rules',
+  '',
+  'storage-rule-marker',
+  '',
+  '## Format rules',
+  '',
+  'format-rule-marker',
+  '',
+  '## Other matters',
+  '',
+  'unrelated-marker',
+].join('\n');
+
+const bodyOf = (n, items = 1) =>
+  [
+    '## What to build',
+    '',
+    `build-marker-${n} with **bold-marker-${n}**`,
+    '',
+    '## Acceptance criteria',
+    '',
+    ...Array.from({ length: items }, (_, i) => `- [ ] accept-marker-${n}-${i}`),
+    '',
+    '## Test seam',
+    '',
+    `seam-marker-${n}`,
+  ].join('\n');
+
+const ticket = (n, title, extra = {}) => ({
+  id: `t${n}`,
+  title,
+  body: bodyOf(n),
+  model: 'Sonnet',
+  why: 'A small change.',
+  blockedBy: [],
+  ...extra,
+});
+
+const TITLES = ['Alpha save format', 'Bravo room layout', 'Charlie board load', 'Delta export button'];
+
+const DRAFT = turn({
+  questions: [],
+  draft: {
+    title: 'Save the board layout',
+    body: SPEC,
+    tickets: [
+      ticket(1, TITLES[0]),
+      // Seven acceptance items give this ticket a warning.
+      ticket(2, TITLES[1], {
+        body: bodyOf(2, 7),
+        model: 'Opus',
+        blockedBy: ['t1'],
+        from: { sections: ['Storage rules', 'Format rules'], decisions: ['storage'] },
+      }),
+      ticket(3, TITLES[2], { blockedBy: ['t2'] }),
+      ticket(4, TITLES[3]),
+    ],
+  },
+});
+
+/** A `spawn` that starts no process. Each plan turn plays the next recorded stream. */
+function fakeClaude(streams) {
+  const queue = [...streams];
+  return (command, argv) => {
+    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
+    const child = new EventEmitter();
+    child.pid = process.pid;
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.stdin.resume();
+    child.kill = () => true;
+    const output = Array.isArray(argv) && argv.includes('--mcp-config') ? (queue.shift() ?? '') : '';
+    setImmediate(() => {
+      child.stdout.end(output);
+      child.stderr.end();
+      setImmediate(() => {
+        child.exitCode = 0;
+        child.emit('exit', 0, null);
+        child.emit('close', 0, null);
+      });
+    });
+    return child;
+  };
+}
+
+const exec = async () => {
+  await sleep(0);
+  return { code: 0, out: '' };
+};
+
+function tempDir(t, prefix) {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  return dir;
+}
+
+/** A server with one plan session that has a draft of four tickets. */
+async function webui(t) {
+  const root = tempDir(t, 'webui-v2-plan-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const home = tempDir(t, 'webui-v2-plan-home-');
+  const server = await startServer({ root, port: 0, exec, spawn: fakeClaude([ASK, DRAFT]), home });
+  t.after(() => server.close());
+  await server.loaded?.();
+  const url = server.url.replace(/\/$/u, '');
+  const post = async (route, body) => {
+    const response = await fetch(`${url}${route}`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const { id } = await post('/plan', { idea: 'save the board layout per room' });
+  const session = await post('/plan/answer', { id, answers: { storage: 'In the save file' } });
+  assert.equal(session.draft?.tickets.length, 4, 'the session has the draft');
+  const read = await fetch(`${url}/plan?id=${id}`, { signal: AbortSignal.timeout(10e3) });
+  return { url, id, session: await read.json() };
+}
+
+let chrome = null;
+
+async function launch() {
+  const { chromium } = await import('playwright-core');
+  const executablePath = process.env.CHROME_PATH;
+  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
+}
+
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
+const SKIP = HAS_PLAYWRIGHT
+  ? await (chrome = launch()).then(
+      () => false,
+      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
+    )
+  : 'playwright-core not installed';
+const OPTIONS = { timeout: 60e3, skip: SKIP };
+
+after(async () => {
+  const browser = await chrome?.catch(() => null);
+  await browser?.close();
+});
+
+/** The page of the session. `middle` is the second of the three columns. */
+async function open(t) {
+  const { url, id, session } = await webui(t);
+  const browser = await chrome;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${url}/#plan/${id}`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.getByText('Ticket preview').waitFor();
+  const middle = page.locator('#view > div > *').nth(1);
+  /** The preview row of ticket `n`: the preview is the last column. */
+  const row = (n) =>
+    page
+      .getByRole('listitem')
+      .filter({ has: page.getByText(TITLES[n - 1], { exact: true }) })
+      .last();
+  const select = async (n) => {
+    await row(n)
+      .getByText(TITLES[n - 1], { exact: true })
+      .click();
+    await middle.getByText(`build-marker-${n}`).waitFor();
+  };
+  return { page, middle, row, select, errors, session };
+}
+
+/** The visible text on one line. */
+const textOf = async (locator) => {
+  // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
+  const text = await locator.innerText();
+  return text.replaceAll(/\s+/gu, ' ');
+};
+
+/** True when the row, or an element directly in it, shows a solid blue border. */
+const blueBorder = (row) =>
+  row.evaluate((li) => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    return [li, ...li.children].some((el) => {
+      const style = getComputedStyle(el);
+      if (style.borderTopStyle !== 'solid' || Number.parseFloat(style.borderTopWidth) === 0) {
+        return false;
+      }
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = style.borderTopColor;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r, , b, a] = canvas.getImageData(0, 0, 1, 1).data;
+      return a > 128 && b > r + 40;
+    });
+  });
+
+const TREE_HELP = /Each node is one decision/u;
+
+void test('with a draft, the middle column shows a ticket and not the design tree', OPTIONS, async (t) => {
+  const { page, middle, errors } = await open(t);
+  await middle
+    .getByText(/build-marker-\d/u)
+    .first()
+    .waitFor();
+  assert.equal(await page.getByText(TREE_HELP).isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+void test('a click on a preview row selects it with a solid blue border', OPTIONS, async (t) => {
+  const { row, select, errors } = await open(t);
+  await select(2);
+  assert.equal(await blueBorder(row(2)), true, 'the selected row');
+  assert.equal(await blueBorder(row(4)), false, 'another row');
+  await select(4);
+  assert.equal(await blueBorder(row(4)), true, 'the new selected row');
+  assert.equal(await blueBorder(row(2)), false, 'the row selected before');
+  assert.deepEqual(errors, []);
+});
+
+void test('the selected ticket shows title, model, blockers, what it blocks and warnings', OPTIONS, async (t) => {
+  const { middle, select, session, errors } = await open(t);
+  await select(2);
+  const text = await textOf(middle);
+  assert.ok(text.includes(TITLES[1]), `title: ${text}`);
+  assert.match(text, /opus/iu);
+  assert.ok(text.includes(TITLES[0]), `its blocker: ${text}`);
+  assert.ok(text.includes(TITLES[2]), `what it blocks: ${text}`);
+  assert.ok(!text.includes(TITLES[3]), `an unrelated ticket: ${text}`);
+  const { warnings } = session.draft.tickets[1];
+  assert.ok(warnings.length > 0, 'the ticket has a warning');
+  for (const warning of warnings) {
+    assert.ok(text.includes(warning.text), `warning "${warning.text}": ${text}`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+void test('the selected ticket shows its whole text as Markdown', OPTIONS, async (t) => {
+  const { middle, select } = await open(t);
+  await select(2);
+  const text = await textOf(middle);
+  for (const marker of ['build-marker-2', 'accept-marker-2-0', 'accept-marker-2-6', 'seam-marker-2']) {
+    assert.ok(text.includes(marker), `${marker}: ${text}`);
+  }
+  assert.ok(!text.includes('**'), `bold is rendered: ${text}`);
+  assert.ok(!text.includes('##'), `headings are rendered: ${text}`);
+  assert.equal(await middle.locator('strong, b').filter({ hasText: 'bold-marker-2' }).count(), 1);
+  for (const name of ['What to build', 'Acceptance criteria', 'Test seam']) {
+    assert.ok((await middle.getByRole('heading', { name }).count()) > 0, `heading ${name}`);
+  }
+});
+
+void test('"From the spec" shows the named sections and decisions with their answers', OPTIONS, async (t) => {
+  const { middle, select, errors } = await open(t);
+  await select(2);
+  const text = await textOf(middle);
+  const at = text.search(/from the spec/iu);
+  assert.ok(at > text.indexOf('seam-marker-2'), `"From the spec" is under the text: ${text}`);
+  const from = text.slice(at);
+  for (const want of ['Storage rules', 'storage-rule-marker', 'Format rules', 'format-rule-marker']) {
+    assert.ok(from.includes(want), `${want}: ${from}`);
+  }
+  assert.ok(!from.includes('unrelated-marker'), `a section not named: ${from}`);
+  assert.match(from, /Where does the layout live|storage/iu);
+  assert.ok(from.includes('In the save file'), `the answer: ${from}`);
+  assert.deepEqual(errors, []);
+});
+
+void test('a ticket without "from" shows "From the spec" empty, with no error', OPTIONS, async (t) => {
+  const { middle, select, errors } = await open(t);
+  await select(4);
+  const text = await textOf(middle);
+  assert.match(text, /from the spec/iu);
+  for (const absent of ['storage-rule-marker', 'format-rule-marker', 'unrelated-marker', 'In the save file']) {
+    assert.ok(!text.includes(absent), `${absent}: ${text}`);
+  }
+  assert.deepEqual(errors, []);
+});
+
+void test('the toggle switches between the design tree and the selected ticket', OPTIONS, async (t) => {
+  const { page, middle, select, errors } = await open(t);
+  await select(2);
+  const name = { name: 'Design tree', exact: true };
+  const tree = page.getByRole('button', name).or(page.getByRole('tab', name));
+  await tree.click();
+  await page.getByText(TREE_HELP).waitFor();
+  assert.equal(await middle.getByText('build-marker-2').isVisible(), false, 'the ticket is gone');
+  // The view reads the session again: the choice of the tree stays.
+  await page.waitForTimeout(1500);
+  assert.equal(await page.getByText(TREE_HELP).isVisible(), true, 'the tree stays');
+  // The other control of the toggle shows the selected ticket again.
+  await tree.locator('xpath=..').locator('button, [role="tab"]').filter({ hasNotText: 'Design tree' }).click();
+  await middle.getByText('build-marker-2').waitFor();
+  assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
+  assert.deepEqual(errors, []);
+});

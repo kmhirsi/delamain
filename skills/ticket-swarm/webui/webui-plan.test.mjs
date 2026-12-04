@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { ASK_SCHEMA, PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { planArgv, readStream, runTurn } from './webui-plan-turn.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -604,4 +604,65 @@ void test('a Plan turn on Antigravity runs agy with its updater off and keeps it
 
 void test('a Plan turn on Claude Code gets the environment it had', async (t) => {
   assert.deepEqual(differs(await planEnvOf(t, 'claude'), planBase()), []);
+});
+
+// --- where a draft ticket comes from ---
+
+const draftTicket = (id, extra = {}) => ({
+  id,
+  title: `Ticket ${id}`,
+  body: 'What to build.',
+  model: 'Sonnet',
+  blockedBy: [],
+  ...extra,
+});
+
+const drafted = (tickets) =>
+  [
+    init,
+    asks({ questions: [], draft: { title: 'Layout', body: '## Storage rules\n\nSave it.', tickets } }),
+    result(),
+  ].join('');
+
+void test('the plan tool schema takes an optional "from" on a draft ticket', () => {
+  const ticket = ASK_SCHEMA.properties.draft.properties.tickets.items;
+  const { from } = ticket.properties;
+  assert.ok(from, 'the draft ticket has "from"');
+  assert.equal(from.type, 'object');
+  for (const key of ['sections', 'decisions']) {
+    assert.equal(from.properties[key].type, 'array', key);
+    assert.equal(from.properties[key].items.type, 'string', key);
+  }
+  assert.ok(!ticket.required.includes('from'), '"from" is optional');
+});
+
+void test('the session prompt asks for "from" on the draft tickets', async (t) => {
+  const { server } = await started(t);
+  assert.match(server.calls[0].stdin, /["`']from["`']/u);
+});
+
+void test('GET /plan?id= returns the "from" of a draft ticket', async (t) => {
+  const from = { sections: ['Storage rules'], decisions: ['storage'] };
+  const { server, session } = await started(t, [drafted([draftTicket('one', { from })])]);
+  const read = await server.get(`/plan?id=${session.id}`);
+  assert.equal(read.status, 200);
+  assert.deepEqual(read.body.draft.tickets[0].from, from);
+});
+
+void test('a draft ticket with a missing or malformed "from" is read with empty lists', async (t) => {
+  const tickets = [
+    draftTicket('none'),
+    draftTicket('null', { from: null }),
+    draftTicket('text', { from: 'Storage rules' }),
+    draftTicket('flat', { from: { sections: 'Storage rules', decisions: 7 } }),
+    draftTicket('half', { from: { sections: ['Storage rules', 3, null] } }),
+  ];
+  const { server, session } = await started(t, [drafted(tickets)]);
+  const read = await server.get(`/plan?id=${session.id}`);
+  assert.equal(read.status, 200);
+  const empty = { sections: [], decisions: [] };
+  assert.deepEqual(
+    read.body.draft.tickets.map((ticket) => ticket.from),
+    [empty, empty, empty, empty, { sections: ['Storage rules'], decisions: [] }],
+  );
 });

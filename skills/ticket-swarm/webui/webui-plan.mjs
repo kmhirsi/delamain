@@ -25,6 +25,8 @@ decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) a
 come in the next message. When no question is left, call the tool once more with no question and with "draft":
 the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
 model; then end your turn. The owner creates the tickets: you cannot change the repo or the tracker.
+Give each ticket "from": "sections", the headings of the spec that it comes from, and "decisions", the ids of
+the decisions that it comes from.
 
 PLANNED MODEL:
 ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}

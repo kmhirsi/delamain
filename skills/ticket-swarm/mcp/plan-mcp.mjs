@@ -68,6 +68,15 @@ export const ASK_SCHEMA = {
               model: { enum: TICKET_MODELS },
               why: { type: 'string', description: 'One line: why this planned model.' },
               blockedBy: { ...ids, description: 'The ids of the tickets that must be done first.' },
+              from: {
+                type: 'object',
+                description: 'What the ticket comes from.',
+                required: ['sections', 'decisions'],
+                properties: {
+                  sections: { ...ids, description: 'The headings of the spec (the draft body).' },
+                  decisions: { ...ids, description: 'The ids of the decisions.' },
+                },
+              },
             },
           },
         },
