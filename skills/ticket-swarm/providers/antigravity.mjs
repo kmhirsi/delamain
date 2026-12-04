@@ -113,6 +113,30 @@ function isRateLimited(text) {
   return Boolean(text) && RATE_LIMIT_RE.test(String(text));
 }
 
+/** A line of `agy usage`: model group, window, percent remaining, reset time, tab-separated. */
+const USAGE_LINE_RE = /^Gemini[^\t\n]*\t(?<window>[^\t\n]+)\t(?<left>\d+(?:\.\d+)?)%\t(?<at>[^\t\r\n]+)/gmu;
+
+/** The names `agy` may give its 5-hour window. */
+const SHORT_WINDOW_RE = /five.?hour|\b5.?h|session/iu;
+
+/**
+ * The `agy usage` text as rate-limit info: each window of the Gemini group; null when it has none.
+ * The 5-hour window is named `five_hour`, so it pauses at the configured percent like the Claude one.
+ * @returns {import('../runner/usage.mjs').RateLimitInfo | null}
+ */
+function parseUsage(text) {
+  const unifiedWindows = {};
+  for (const { groups: g } of String(text).matchAll(USAGE_LINE_RE)) {
+    const name = g.window.replace(/(?:limit )?remaining$/iu, '').trim();
+    const ms = Date.parse(g.at.trim());
+    unifiedWindows[SHORT_WINDOW_RE.test(name) ? 'five_hour' : name.toLowerCase()] = {
+      utilization: (100 - Number(g.left)) / 100,
+      resetsAt: Number.isNaN(ms) ? undefined : ms / 1000,
+    };
+  }
+  return Object.keys(unifiedWindows).length > 0 ? { unifiedWindows } : null;
+}
+
 /** The CLI arguments of one `agy` swarm agent run; the prompt goes on stdin as stream-json. */
 function workerArgs(ctx = {}) {
   const { role, model, effort, schema, allow, cfg, agent = role } = ctx;
@@ -300,7 +324,7 @@ export const antigravityProvider = {
   displayName: 'Antigravity',
   models: ['haiku', 'sonnet', 'opus'],
   capabilities: {
-    proactiveUsage: false,
+    proactiveUsage: true,
     interactivePermissions: false,
     nativeJsonSchema: true,
   },
@@ -313,7 +337,8 @@ export const antigravityProvider = {
   costOf,
   mapModel,
   isRateLimited,
-  probeArgs: null,
+  probeArgs: ['usage'],
+  parseUsage,
   limitProbeArgs: null,
   permissionSettings,
   coAuthor,

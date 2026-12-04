@@ -35,7 +35,7 @@ async function usage(cfg) {
     return;
   }
   const bin = provider.findBin(cfg);
-  console.log(usageLine(await probeUsage(bin, provider.probeArgs)));
+  console.log(usageLine(await probeUsage(bin, provider.probeArgs, provider.parseUsage)));
 }
 
 async function watchRun(cfg, a) {

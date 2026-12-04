@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
 import { getProvider } from '../providers/index.mjs';
-import { PROBE_ARGS, overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
+import { overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
@@ -105,8 +105,9 @@ function planUsage(root, { exec, provider: id }) {
   if (!provider.capabilities?.proactiveUsage) {
     return result('skip', `proactive usage polling not supported for ${provider.id}`);
   }
-  const out = String(exec(providerBin(root, provider), PROBE_ARGS, { timeout: TIMEOUT_MS }));
-  const info = parseUsageText(usageText(out));
+  const out = String(exec(providerBin(root, provider), provider.probeArgs, { timeout: TIMEOUT_MS }));
+  const parse = provider.parseUsage ?? parseUsageText;
+  const info = parse(usageText(out));
   if (!info) {
     return result('skip', 'no usage data');
   }
