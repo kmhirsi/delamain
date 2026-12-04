@@ -49,7 +49,11 @@ async function rereadAfter(cache, event) {
 function message({ root, cache, orch }, key) {
   const now = new Date();
   const closed = new Set(cache.closed.items());
-  const lists = { worktrees: cache.worktrees() ?? [], peers: cache.peers(), stale: cache.stale.items() ?? [] };
+  const lists = {
+    worktrees: cache.worktrees() ?? [],
+    peers: cache.peers(),
+    stale: cache.stale.items() ?? [],
+  };
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
   const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
@@ -70,7 +74,16 @@ function message({ root, cache, orch }, key) {
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
   const originError = cache.origin.error();
-  const webui = { selected, parent, root, repo: repoOf(dir), ...auto, ready, originError, read: cache.readState() };
+  const webui = {
+    selected,
+    parent,
+    root,
+    repo: repoOf(dir),
+    ...auto,
+    ready,
+    originError,
+    read: cache.readState(),
+  };
   return { ...model, decisions, webui };
 }
 
@@ -223,7 +236,7 @@ async function parts({ root, exec, spawn, kill, home }) {
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
   hub = streams(root, (changed) => dataCache(source, changed), orch);
   const health = () => hub.cache.health.first();
-  const start = (parent, model, provider) => orch.act({ action: 'start', parent, model, provider });
+  const start = (parent, model, provider, backup) => orch.act({ action: 'start', parent, model, provider, backup });
   // Recorded data has recorded health: there only a named Provider is checked.
   const startChecks = async (parent, asked) => {
     const id = orch.providerOf(parent, asked);
@@ -242,7 +255,11 @@ async function parts({ root, exec, spawn, kill, home }) {
       console.error(error.message);
     }
   };
-  return { hub, act, chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, spawn, home }) };
+  return {
+    hub,
+    act,
+    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, spawn, home }),
+  };
 }
 
 /**

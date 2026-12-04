@@ -138,7 +138,10 @@ async function startJob(body, { health, start, startChecks }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
-  const { parent, model = 'opus', provider } = body;
+  const { parent, model = 'opus', provider, backup } = body;
+  if (backup !== undefined && typeof backup !== 'boolean') {
+    throw new RefusalError(400, 'The backup flag must be true or false.');
+  }
   const found = await health();
   const own = await startChecks(parent, provider);
   // A check of the selected Provider replaces the one of the repo default.
@@ -150,12 +153,13 @@ async function startJob(body, { health, start, startChecks }) {
       `Start is off: the blocking check "${failed[0].title}" fails. Start anyway to override.`,
     );
   }
-  start(parent, model, provider);
+  start(parent, model, provider, backup);
   const overrode = failed.length > 0 && body.override === true;
   const log = {
     parent,
     model,
     ...(provider && { provider }),
+    ...(backup !== undefined && { backup }),
     ...(overrode ? { override: true, checks: failed.map((c) => c.id) } : {}),
   };
   return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs: [], log };
@@ -169,7 +173,14 @@ function terminalJob(body, terminal) {
     throw new RefusalError(400, 'This chat cannot open in a terminal.');
   }
   const argv = ['terminal', ...command];
-  return { key: null, action: 'terminal', kind: `terminal/${chat}`, n: null, runs: [argv], log: { chat, argv } };
+  return {
+    key: null,
+    action: 'terminal',
+    kind: `terminal/${chat}`,
+    n: null,
+    runs: [argv],
+    log: { chat, argv },
+  };
 }
 
 /** The job of a health fix, a start or a terminal, or null for any other request. */
@@ -297,12 +308,12 @@ async function perform({ root, exec, publish, running }, job, id) {
 
 /**
  * The handler of `POST /action`. It answers when the command starts; `publish` gets its output and its end.
- * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider)`
+ * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider, backup)`
  * starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
  * `terminal(chat)` gives the `[provider, ...args]` that opens a chat in a terminal: the `terminal` action.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
- *   start: (parent: number, model: string, provider?: string) => unknown,
+ *   start: (parent: number, model: string, provider?: string, backup?: boolean) => unknown,
  *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
  *     status: string, blocking: boolean }[]>,
  *   terminal?: (chat: string) => string[] | null }} options

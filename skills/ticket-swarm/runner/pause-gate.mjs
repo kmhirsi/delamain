@@ -32,6 +32,7 @@ export class SwarmPause extends SwarmBase {
 
   /** Runs with each heartbeat. */
   tick() {
+    this.takeChoice();
     this.checkPause();
   }
 
@@ -152,7 +153,11 @@ export class SwarmPause extends SwarmBase {
     }
     // With the backup on, nothing to switch to: the pause ends at the first reset.
     const resetsAt = (this.backup && this.nextReset()) || over.resetsAt;
-    const limit = { percent: over.percent, window: over.window, resetsAt: new Date(resetsAt).toISOString() };
+    const limit = {
+      percent: over.percent,
+      window: over.window,
+      resetsAt: new Date(resetsAt).toISOString(),
+    };
     this.autoPause(autoPauseFor(limit, null, this.cfg));
   }
 
@@ -252,23 +257,46 @@ export class SwarmPause extends SwarmBase {
     return this.backup && !this.bothOut() ? nearReset(id, this.limits, Date.now(), this.sw.backupWaitMin) : null;
   }
 
+  /** The ms a wait for Provider `id` that has begun still has to go; null when it ends. */
+  waitLeft(id, newAttempt) {
+    // An attempt that has not started follows a new choice at once.
+    if (newAttempt) {
+      return this.chooseNow() ? null : this.ownWait(id);
+    }
+    // A running attempt keeps its wait when the backup is turned off: that is for the next attempt.
+    return this.backup ? this.ownWait(id) : nearReset(id, this.limits, Date.now(), this.sw.backupWaitMin);
+  }
+
   /**
    * Hold ticket `n`, and no other, until the near reset of Provider `id`. `onHold` runs once when it has to wait.
    * Returns the milliseconds it waited.
    */
-  async waitReset(n, id, onHold) {
+  async waitReset(n, id, onHold, { newAttempt = false } = {}) {
     let ms = this.ownWait(id);
     if (ms === null) {
       return 0;
     }
     onHold?.();
     const t0 = Date.now();
+    const choice = () => `${this.provider.id} ${this.backup}`;
+    const chosen = choice();
+    let said = 0;
     while (ms !== null) {
-      this.emit(`#${n} ${id} out of usage: waiting for its reset at ${hhmm(Date.now() + ms)}`);
-      await sleep(ms);
-      ms = this.ownWait(id);
+      const at = Date.now() + ms;
+      if (Math.abs(at - said) > 1000) {
+        said = at;
+        this.emit(`#${n} ${id} out of usage: waiting for its reset at ${hhmm(at)}`);
+      }
+      // In steps, to see a new choice; the last step is never shorter than one.
+      await sleep(ms > 2 * HELD_MS ? HELD_MS : ms);
+      this.takeChoice();
+      ms = this.waitLeft(id, newAttempt);
     }
-    this.emit(`#${n} RESUMED (${id} reset)`);
+    if (!out(id, this.limits, Date.now())) {
+      this.emit(`#${n} RESUMED (${id} reset)`);
+    } else if (newAttempt && choice() !== chosen) {
+      this.emit(`#${n} RESUMED (new provider choice)`);
+    }
     return Date.now() - t0;
   }
 
@@ -303,7 +331,7 @@ export class SwarmPause extends SwarmBase {
   switchAfterWait(n, limit) {
     const why = limit.waited;
     limit.waited = '';
-    if (!why) {
+    if (!why || !this.backup) {
       return;
     }
     const { id } = this.providerFor(n);
@@ -349,18 +377,21 @@ export class SwarmPause extends SwarmBase {
 
   /** Before a new attempt at ticket `n` takes its Provider: wait while `chooseProvider` has none. */
   async awaitProvider(n) {
+    this.takeChoice();
     if (!this.backup || this.t(n).provider) {
       return;
     }
     this.startReading ||= this.readStartUsage(); // parallel tickets share one read
     await this.startReading;
-    while (!this.chooseNow()) {
+    while (this.backup && !this.chooseNow()) {
       if (!this.bothOut()) {
-        await this.waitReset(n, this.provider.id); // the backup has usage: only this attempt waits
+        // The backup has usage: only this attempt waits.
+        await this.waitReset(n, this.provider.id, undefined, { newAttempt: true });
         continue;
       }
       const until = this.pauseUntilReset();
       await this.pauseGate();
+      this.takeChoice();
       // Resumed before the reset: the owner wants the attempt to start now.
       if (until === null || Date.now() < until) {
         return;

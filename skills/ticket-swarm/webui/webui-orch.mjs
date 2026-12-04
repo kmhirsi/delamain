@@ -6,6 +6,8 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { ORCH_MODES, permissionModeOf } from '../providers/claude.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
+import { choiceFile, choiceOf } from '../runner/backup.mjs';
+import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
@@ -70,10 +72,13 @@ function providerArg(root, cfg, parent, asked) {
     throw new OrchError(400, `The provider must be one of ${listProviders().join(', ')}.`);
   }
   const run = readJson(path.join(root, '.claude', 'swarm', `p${parent}.json`));
-  if (given && run?.provider && asked !== run.provider && unfinished(run)) {
-    throw new OrchError(400, `Run p${parent} uses provider "${run.provider}", not "${asked}", until it is finished.`);
+  // A pending `provider` change names the priority of the run already.
+  const request = readJson(choiceFile(path.join(root, '.claude', 'swarm'), `p${parent}`));
+  const { priority } = choiceOf(run, request);
+  if (given && priority && asked !== priority && unfinished(run)) {
+    throw new OrchError(400, `Run p${parent} uses provider "${priority}", not "${asked}", until it is finished.`);
   }
-  return getProvider(cfg, given ? asked : run?.provider).id;
+  return getProvider(cfg, given ? asked : priority).id;
 }
 
 /**
@@ -131,14 +136,19 @@ function follower({ root, store, procs, readCfg }) {
 /** The `{ action, parent, model?, provider?, text? }` requests of the page. */
 function actions(root, procs, readCfg) {
   const ACTIONS = {
-    start: (parent, { model = 'opus', provider }) => {
+    start: (parent, { model = 'opus', provider, backup }) => {
       const cfg = readCfg();
       const id = providerArg(root, cfg, parent, provider);
       const resolved = resolveModelChoice(model, cfg, id);
       if (!resolved) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
-      return { record: procs.start({ parent, model: resolved, choice: model, provider: id }) };
+      const record = procs.start({ parent, model: resolved, choice: model, provider: id });
+      // The runner that the orchestrator starts takes the backup switch of the page from this request.
+      if (typeof backup === 'boolean') {
+        requestProvider(root, `p${parent}`, { backup });
+      }
+      return { record };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
