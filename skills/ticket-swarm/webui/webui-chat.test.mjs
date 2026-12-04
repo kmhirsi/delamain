@@ -2,6 +2,7 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync, spawn as spawnProcess } from 'node:child_process';
 import { once } from 'node:events';
 import {
   appendFileSync,
@@ -17,7 +18,10 @@ import {
 import { get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { handlePrompt } from '../mcp/ask-mcp.mjs';
+import { openDecisions } from '../runner/decisions.mjs';
 import { antigravityProvider } from '../providers/antigravity.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
@@ -475,4 +479,89 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
   const { body } = await server.get('/transcript?chat=p201');
   const shown = body.messages.filter((m) => m.kind === 'user' || m.kind === 'assistant').map((m) => m.text);
   assert.deepEqual(shown.slice(-3), ['agy reply 1', 'go on', 'agy reply 2']);
+});
+
+// #82: the Orchestrator asks through our question tool, not through Claude Code's own.
+void test('Claude Code orchestrator turns refuse its built-in question tool', async () => {
+  for (const argv of [orchArgv(201, 'opus'), resumeArgv(SESSION, 'go on')]) {
+    assert.ok(argv.includes('--permission-prompt-tool'), `no permission prompt tool in ${argv.join(' ')}`);
+  }
+  let asked = false;
+  const waitAnswer = async () => {
+    asked = true;
+    await sleep(0);
+    return 'Allow once';
+  };
+  const result = await handlePrompt({ tool_name: 'AskUserQuestion', input: { questions: [] } }, waitAnswer);
+  assert.equal(result.behavior, 'deny');
+  assert.equal(asked, false, 'the owner was asked to allow the built-in question tool');
+  assert.match(result.message, /ask/iu);
+});
+
+const ASK_SERVER = path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs');
+
+/** The ask MCP server of orchestrator `p<parent>` on `root`, with a JSON-RPC `call`; `stop` ends it. */
+function askServer(root, parent) {
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  const env = { ...process.env, SWARM_ASK_KEY: `p${parent}`, SWARM_ASK_MODE: 'chat', SWARM_HEADLESS: '1' };
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  const child = spawnProcess(process.execPath, [ASK_SERVER], { cwd: root, env, stdio: ['pipe', 'pipe', 'inherit'] });
+  const closed = new Promise((resolve) => {
+    child.on('close', resolve);
+  });
+  const waiting = new Map();
+  createInterface({ input: child.stdout }).on('line', (text) => {
+    const message = JSON.parse(text);
+    waiting.get(message.id)?.(message);
+  });
+  let count = 0;
+  const call = async (method, params) => {
+    const id = ++count;
+    const answer = new Promise((resolve) => {
+      waiting.set(id, resolve);
+    });
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+    return answer;
+  };
+  const stop = async () => {
+    child.stdin.end();
+    child.kill();
+    await closed;
+  };
+  return { call, stop };
+}
+
+void test('a question whose tool call timed out reaches the chat on resume', SLOW, async (t) => {
+  const server = await webui(t);
+  await chats(server, true);
+  await start(server, 201);
+  server.turns[0].end();
+  const dir = path.join(server.root, '.claude', 'swarm');
+  const asker = askServer(server.root, 201);
+  let id = null;
+  try {
+    await asker.call('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 't', version: '1' },
+    });
+    const { result } = await asker.call('tools/list', {});
+    const tool = result.tools.find((one) => one.name !== 'approve');
+    assert.ok(tool, 'the ask server offers no question tool');
+    const args = { question: 'Which port? marker-82', text: 'Which port? marker-82', options: ['8080', '9090'] };
+    void asker.call('tools/call', { name: tool.name, arguments: { ...args, default: '8080', recommended: '8080' } });
+    await until(() => {
+      id = openDecisions(dir, [], new Date()).find((d) => d.text.includes('marker-82'))?.id ?? null;
+      return id !== null;
+    }, 'the question');
+  } finally {
+    // The tool call times out: the server that held it ends.
+    await asker.stop();
+  }
+  const answered = await server.post('/action', { key: 'p201', action: 'answer', args: { id, label: '9090' } });
+  assert.ok(answered.status < 300, `the answer is refused: ${JSON.stringify(answered.body)}`);
+  await until(() => server.turns.length > 1, 'a turn with the answer');
+  const turn = server.turns.at(-1).argv;
+  assert.ok(turn.includes(SESSION), `the answer went to another session: ${turn.join(' ')}`);
+  assert.match(turn.join(' '), /9090/u);
 });

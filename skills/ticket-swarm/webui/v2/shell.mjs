@@ -8,6 +8,7 @@ import { commandBox } from './command-box.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
+import { popQuestions } from './question-popup.mjs';
 import { parseHash } from './router.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
@@ -257,6 +258,7 @@ function connect(key) {
     state.model = JSON.parse(e.data);
     stage.add(diffModel(prev, state.model), prev, state.model);
     alarm(state.model);
+    popQuestions(state.model, post);
     renderBars();
     renderPanel();
     void renderView();
