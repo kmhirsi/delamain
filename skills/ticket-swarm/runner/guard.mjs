@@ -4,11 +4,14 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { defaultBranch } from './proc.mjs';
 
 /** The local branches of the swarm: `ticket/<n>[-<role>]` and `parent/<n>`. Runs at the same time move them. */
 const OWN_RE = /^(?:ticket\/\d+(?:-.+)?|parent\/\d+)$/u;
 /** A remote that takes longer than this counts as unreachable. */
 const REMOTE_TIMEOUT_MS = 15e3;
+/** The committer of a merge or squash made on GitHub. */
+const GITHUB_COMMITTER = 'GitHub <noreply@github.com>';
 
 /**
  * @typedef {Record<string, string>} Refs Branch name to commit.
@@ -81,27 +84,60 @@ export function snapshotRepo(root) {
   };
 }
 
+/** The new commits when `to` is `from` moved forward; null when it is not, or git cannot show it. */
+function forward(root, from, to, ...options) {
+  if (!from || !to || from === to || read(root, ['merge-base', '--is-ancestor', from, to]) === null) {
+    return null;
+  }
+  const out = read(root, ['rev-list', ...options, `${from}..${to}`]);
+  return out === null ? null : out.trim().split('\n');
+}
+
+/** True when a local ref moved forward by landings only, or only to commits that `remoteTip` holds (a pull). */
+function movedByOthers(root, from, to, landed, remoteTip) {
+  const commits = forward(root, from, to);
+  if (commits === null) {
+    return false;
+  }
+  const pulled = Boolean(remoteTip) && read(root, ['merge-base', '--is-ancestor', to, remoteTip]) !== null;
+  return pulled || commits.every((sha) => landed.has(sha));
+}
+
+/** True when the ref moved forward and GitHub committed every new first-parent commit. */
+function movedOnGitHub(root, from, to) {
+  const lines = forward(root, from, to, '--first-parent', '--no-commit-header', '--format=%cn <%ce>');
+  return lines !== null && lines.every((line) => line === GITHUB_COMMITTER);
+}
+
 /**
- * True when HEAD stayed on its branch and moved forward by commits of `landed` only.
+ * A copy of `after` in which every move that plainly came from others has its `before` value: a local branch or
+ * `HEAD` moved forward by landings or by a pull, and the default branch of `origin` moved forward on GitHub.
+ * What git cannot show to be one of these stays.
  * @param {string} root
  * @param {Snapshot} before
  * @param {Snapshot} after
  * @param {Set<string>} landed
+ * @returns {Snapshot}
  */
-export function movedByLandings(root, before, after, landed) {
+export function withoutOthersMoves(root, before, after, landed) {
+  const main = defaultBranch(root);
+  const remoteTip = after.remotes.origin?.[main];
+  const explained = (from, to) => movedByOthers(root, from, to, landed, remoteTip);
   const [branch, from] = before.head.split(' ');
   const [now, to] = after.head.split(' ');
-  if (branch !== now || from === to || read(root, ['merge-base', '--is-ancestor', from, to]) === null) {
-    return false;
-  }
-  const commits = read(root, ['rev-list', `${from}..${to}`]);
-  return (
-    commits !== null &&
-    commits
-      .trim()
-      .split('\n')
-      .every((sha) => landed.has(sha))
+  const head = branch === now && branch !== 'detached' && explained(from, to) ? before.head : after.head;
+  const branches = Object.fromEntries(
+    Object.entries(after.branches).map(([name, sha]) => {
+      const old = before.branches[name];
+      return [name, explained(old, sha) ? old : sha];
+    }),
   );
+  const remotes = { ...after.remotes };
+  const old = before.remotes.origin?.[main];
+  if (movedOnGitHub(root, old, remoteTip)) {
+    remotes.origin = { ...remotes.origin, [main]: old };
+  }
+  return { ...after, head, branches, remotes };
 }
 
 /** One line for each name that is new, gone or has another value. */

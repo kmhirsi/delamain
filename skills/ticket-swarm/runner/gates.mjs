@@ -104,7 +104,7 @@ export class SwarmGates extends SwarmWorktrees {
   }
 
   /**
-   * A repo gate failed: count a FAIL round and send the output to every worker, each for its own files. The
+   * A repo gate failed: count a FAIL round and send the output to the workers of `gateRoles`, each for its own files. The
    * `fail` of `failed.stage` says if it counts soft (the default) or hard.
    */
   gateFail(n, tier, failed) {
@@ -132,9 +132,10 @@ export class SwarmGates extends SwarmWorktrees {
 
   /**
    * The workers that rerun after a gate failure. Route by the files the output names: when one worker owns
-   * every one (see `ownerOf`), only it reruns. Else the coder adapts its names to the tests' last ones while the tester
-   * adapts to the coder's, round after round. When the same gate failed again after only one worker reran, the
-   * cause is on the other side too (a test can fail on a source bug): every worker reruns.
+   * every one (see `ownerOf`), only it reruns. Else the coder alone reruns first: two workers at once adapt to each
+   * other, round after round. When the same gate failed again after only one worker reran, the cause is on the other
+   * side too (a test can fail on a source bug): every worker reruns. With no `coder` worker, an unclear failure goes
+   * to every worker.
    */
   gateRoles(n, failed) {
     const workers = this.roles(n).filter((r) => r !== 'merge');
@@ -148,7 +149,10 @@ export class SwarmGates extends SwarmWorktrees {
     );
     const owners = new Set(paths.map((f) => this.ownerOf(n, f)));
     const only = owners.size === 1 ? [...owners][0] : null;
-    return only && workers.includes(only) ? [only] : workers;
+    if (only && workers.includes(only)) {
+      return [only];
+    }
+    return workers.includes('coder') ? ['coder'] : workers;
   }
 
   /**

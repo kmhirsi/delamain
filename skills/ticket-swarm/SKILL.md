@@ -39,7 +39,7 @@ Per ticket, per round:
 
 1. Coder and tester run in parallel, each a headless `claude -p` with the `swarm-*` agent from `.claude/agents/`, in its own worktree and branch (`ticket/<n>-coder`, `ticket/<n>-tester`). The prompt holds the ticket text. From round 2, only the role named in the findings reruns, from the integration tip. A ticket whose body has the line `Tests: none` gets no tester: the coder takes every finding, and its branch is the integration branch (no merge worktree).
 2. Round merge into `ticket/<n>`: base first, then coder, then tester. On a conflict, the coder wins source files and the tester wins test files. A conflict with the base (or with a file the base changed after the role branch left it), or a commit hook refusal, goes to `swarm-merger` once.
-3. The runner runs the repo gates (`swarm.checks`) on the integration branch. A failure is a FAIL round: the output goes back to the workers and no reviewer runs.
+3. The runner runs the repo gates (`swarm.checks`) on the integration branch. A failure is a FAIL round and no reviewer runs. When the output names only one worker's files, it goes back to that worker; else (files of several, or none) to the coder alone, or to every worker when the pipeline has no `coder`. When the same gate fails again after a one-worker round, every worker reruns.
 4. The board shows In review while the reviewer runs. The reviewer runs the ticket's other checks, judges the diff against the acceptance items and the scope, and returns PASS or FAIL with findings tagged by role.
 5. PASS: one squash commit on the base (swarm log rows included), issue closed, Done with `Rounds` and `Cost`, worktrees and branches removed. FAIL: In progress again, next round one step up the ladder.
 

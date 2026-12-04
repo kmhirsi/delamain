@@ -18,15 +18,6 @@ const V1 = ['webui', 'html'].join('.');
 const BAR = ['Map', 'Inbox', 'Plan', 'Agents', 'Insights', 'Health'];
 const HASHES = ['map', 'feature/312', 'feature/312?sel=316', 'inbox', 'plan', 'agents', 'insights', 'health'];
 const PHONE = { width: 390, height: 800 };
-const HAS_PLAYWRIGHT = (() => {
-  try {
-    createRequire(import.meta.url).resolve('playwright-core');
-    return true;
-  } catch {
-    return false;
-  }
-})();
-const OPTIONS = { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' };
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -44,16 +35,35 @@ const spawn = () => {
 };
 
 let chrome = null;
-after(async () => {
-  const browser = await chrome?.catch(() => null);
-  await browser?.close();
-});
 
 async function launch() {
   const { chromium } = await import('playwright-core');
   const executablePath = process.env.CHROME_PATH;
   return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
 }
+
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
+const SKIP = HAS_PLAYWRIGHT
+  ? await (chrome = launch()).then(
+      () => false,
+      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
+    )
+  : 'playwright-core not installed';
+const OPTIONS = { timeout: 60e3, skip: SKIP };
+
+after(async () => {
+  const browser = await chrome?.catch(() => null);
+  await browser?.close();
+});
 
 /** The page of `/` at `hash` on a copy of the fixture, once it is ready. */
 async function open(t, { hash = '', viewport = PHONE } = {}) {
