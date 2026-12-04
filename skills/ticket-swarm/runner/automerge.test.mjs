@@ -2,10 +2,12 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { autoMerge, setAutoMerge, withAutoMerge } from './automerge.mjs';
+import { AGENT_ALLOW, AGENT_DENY, SELF } from '../providers/claude.mjs';
+import { autoMerge, automergeCommand, setAutoMerge, withAutoMerge } from './automerge.mjs';
 import { openDecisions } from './decisions.mjs';
 
 const PARENT = 45;
@@ -16,7 +18,11 @@ const MAIN = 'refs/remotes/origin/main';
 const URL = 'https://github.com/o/r/pull/7';
 const GREEN = [{ name: 'test', state: 'SUCCESS', bucket: 'pass' }];
 
-const cfgOf = (on = true, root = 'C:/fake/root') => ({ root, repo: 'o/r', swarm: { autoMerge: on } });
+const cfgOf = (on = true, root = 'C:/fake/root') => ({
+  root,
+  repo: 'o/r',
+  swarm: { autoMerge: on },
+});
 
 /**
  * A fake world: origin's default branch is `main`, PR #7 is open from `parent/45` against `main` with head
@@ -116,7 +122,10 @@ function world(over = {}) {
         calls.checksAt.push(at);
         // the old head's checks stay green on GitHub until it reports the pushed head
         const now = at !== w.head ? GREEN : w.checks.length > 1 ? w.checks.shift() : w.checks[0];
-        calls.checkReads.push({ sha: at, green: now.length > 0 && now.every((c) => c.bucket === 'pass') });
+        calls.checkReads.push({
+          sha: at,
+          green: now.length > 0 && now.every((c) => c.bucket === 'pass'),
+        });
         return { code: now.length > 0 ? 0 : 1, out: JSON.stringify(now), err: '' };
       }
       if (verb === 'merge') {
@@ -463,4 +472,155 @@ void test('setAutoMerge writes the board config and refuses a non-boolean', (t) 
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.autoMerge, false);
   assert.throws(() => setAutoMerge(root, 'yes'));
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.autoMerge, false);
+});
+
+// --- `--on`: auto merge for one call (#95) -------------------------------------------------------------
+
+const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
+const BOARD_TEXT = `${JSON.stringify({ repo: 'o/r', swarm: { autoMerge: false } }, null, 2)}\n`;
+
+/** A temp repo root (no git) whose board config has auto merge off. */
+function offRoot(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'automerge-on-'));
+  t.after(async () => {
+    await promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
+  const file = path.join(root, 'docs', 'agents', 'board.json');
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, BOARD_TEXT);
+  return { root, file };
+}
+
+void test('on: true merges with swarm.autoMerge off and changes no setting', async (t) => {
+  const { root, file } = offRoot(t);
+  const cfg = cfgOf(false, root);
+  const r = await run({}, cfg, { on: true });
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.equal(r.calls.merges.length, 1);
+  assert.equal(r.calls.closed.length, 1);
+  assert.deepEqual(cfg, cfgOf(false, root), 'the config in memory is unchanged');
+  assert.equal(readFileSync(file, 'utf8'), BOARD_TEXT, 'the board config file is unchanged');
+});
+
+void test('only on === true stands in for the setting', async () => {
+  for (const on of [undefined, false, 'true', 1]) {
+    const r = await run({}, cfgOf(false), { on });
+    assert.equal(r.out.result, 'off', `on: ${String(on)}`);
+    assert.deepEqual(r.calls.gh, []);
+    assert.deepEqual(r.calls.git, []);
+  }
+});
+
+void test('on: false leaves a setting that is on as it is', async () => {
+  const r = await run({}, cfgOf(true), { on: false });
+  assert.equal(r.out.result, 'merged', r.out.reason);
+});
+
+void test('with on: true, every failing check still holds the PR', async () => {
+  const cases = [
+    [{ fetchOk: false }, /fetch/u],
+    [{ noPr: true }, /no open PR/u],
+    [{ base: 'parent/41' }, /parent\/41/u],
+    [{ checks: [[{ name: 'test', state: 'FAILURE', bucket: 'fail' }]] }, /CI failed/u],
+    [{ checks: [[]] }, /no CI/u],
+    [{ mergeable: ['CONFLICTING'] }, /not mergeable/u],
+  ];
+  for (const [over, reason] of cases) {
+    const r = await run(over, cfgOf(false), { on: true });
+    assertHeld(r, reason);
+    noMerge(r);
+  }
+});
+
+void test('with on: true, open children or unlanded blockers still wait', async () => {
+  for (const over of [{ children: [{ number: 50, state: 'OPEN' }] }, { blockers: [{ number: 44, state: 'OPEN' }] }]) {
+    const r = await run(over, cfgOf(false), { on: true });
+    assert.equal(r.out.result, 'wait', r.out.reason);
+    noMerge(r);
+    assert.equal(r.calls.closed.length, 0);
+  }
+});
+
+void test('automerge --on gets past the setting and leaves the board config unchanged', async (t) => {
+  const { root, file } = offRoot(t);
+  const lines = [];
+  t.mock.method(console, 'log', (line) => lines.push(String(line)));
+  const cfg = cfgOf(false, root);
+  await automergeCommand(cfg, [String(PARENT)]);
+  assert.match(lines.at(-1), /^OFF /u);
+  // the temp root is no git repo, so the first check (fetch origin) fails before any gh call
+  await automergeCommand(cfg, [String(PARENT), '--on', '--ci-timeout', '1']);
+  assert.match(lines.at(-1), /^HELD .*fetch/u);
+  assert.equal(readFileSync(file, 'utf8'), BOARD_TEXT);
+});
+
+/** Whether a Claude Code Bash permission rule covers `command`: `x:*` is a prefix, `*` any text. */
+function covers(rule, command) {
+  const body = /^Bash\((?<body>.*)\)$/u.exec(rule)?.groups.body;
+  if (body === undefined) {
+    return rule === 'Bash';
+  }
+  const prefix = body.endsWith(':*');
+  const [first, ...rest] = (prefix ? body.slice(0, -2) : body).split('*');
+  if (rest.length === 0) {
+    return command === first || (prefix && command.startsWith(`${first} `));
+  }
+  // the literal parts appear in order; the first and, without `:*`, the last are anchored
+  if (!command.startsWith(first)) {
+    return false;
+  }
+  let at = first.length;
+  for (const part of prefix ? rest : rest.slice(0, -1)) {
+    const found = command.indexOf(part, at);
+    if (found === -1) {
+      return false;
+    }
+    at = found + part.length;
+  }
+  return prefix || command.slice(at).endsWith(rest.at(-1));
+}
+
+void test('swarm worker agents cannot run automerge', () => {
+  const commands = [
+    `node "${SELF}" automerge ${PARENT}`,
+    `node "${SELF}" automerge ${PARENT} --on`,
+    `node .claude/skills/ticket-swarm/swarm.mjs automerge ${PARENT} --on`,
+    // `lock` runs any command and is allowed to workers
+    `node "${SELF}" lock -- node "${SELF}" automerge ${PARENT} --on`,
+  ];
+  for (const command of commands) {
+    assert.ok(
+      AGENT_DENY.some((rule) => covers(rule, command)),
+      `no deny rule covers: ${command}`,
+    );
+  }
+  // the deny rules leave the commands workers need
+  for (const command of [`node "${SELF}" deps`, `node "${SELF}" lock -- npm test`]) {
+    assert.ok(
+      AGENT_ALLOW.some((rule) => covers(rule, command)),
+      command,
+    );
+    assert.ok(!AGENT_DENY.some((rule) => covers(rule, command)), command);
+  }
+});
+
+// --- documentation of `--on` and `--auto` --------------------------------------------------------------
+
+const skill = (name) => readFileSync(path.join(import.meta.dirname, '..', '..', name, 'SKILL.md'), 'utf8');
+
+void test('the swarm.mjs help names --on for automerge', () => {
+  const r = spawnSync(process.execPath, [SWARM, 'help'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^ {2}automerge <parent>.*--on\b/mu);
+});
+
+void test('the skills describe --auto, its limits and --on', () => {
+  const orchestrate = skill('orchestrate-parent');
+  assert.match(orchestrate, /--auto\b/u);
+  // The skill may name the command and the flag in separate code spans on one line.
+  assert.match(orchestrate, /automerge <parent>[^\n]*--on\b/u);
+  for (const limit of [/swarm\.allow/u, /by hand/u, /HELD/u, /exhausted/iu, /Human/u, /swarm\.mjs ask/u]) {
+    assert.match(orchestrate, limit);
+  }
+  assert.match(skill('ticket-swarm'), /automerge[^\n]*--on\b/u);
 });
