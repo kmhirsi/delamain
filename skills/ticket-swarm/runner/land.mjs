@@ -44,7 +44,7 @@ export class SwarmLand extends SwarmCatchUp {
       this.commitLog(n, merge);
     }
     const subject = `#${n} ${issue.title}`.slice(0, 72);
-    const msg = `${subject}\n\nSwarm: ${T.rounds} round(s), final tier ${tierName(tier)}.\n\n${this.coAuthor(tier.model)}`;
+    const msg = `${subject}\n\nSwarm: ${T.rounds} round(s), final tier ${tierName(tier)}.\n\n${this.coAuthor(tier.model, n)}`;
     const sha = await this.squash(n, msg);
     this.emit(`#${n} squashed as ${sha.slice(0, 8)} on ${this.baseOf(n)}`);
     const cost = T.cost || 0;

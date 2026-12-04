@@ -22,6 +22,8 @@ import { swarmExec } from './webui-control.mjs';
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../webui.mjs', import.meta.url));
 const HOST = fileURLToPath(new URL('../runner/hidden-host.mjs', import.meta.url));
+const CHECK = fileURLToPath(new URL('../../setup-coding-standards/check.mjs', import.meta.url));
+const CLI = fileURLToPath(new URL('../../../bin/cli.mjs', import.meta.url));
 const real = { spawnSync: cp.spawnSync, execFileSync: cp.execFileSync };
 
 /** The options of a `(cmd, args?, options?)` call. */
@@ -312,3 +314,51 @@ for (const name of ['execFileSync', 'spawnSync', 'execFile', 'spawn']) {
     assert.match(out, /fake gh: offline/u, 'the runner got past its startup check to its first `gh` call');
   },
 );
+
+void test('the check gates hide the windows of the scripts they run', (t) => {
+  // Every gate script is recorded, then replaced by an empty node program.
+  const { dir, env, spawns } = preloaded(
+    t,
+    `cp.spawn = (cmd, args, options) => {
+  record(args.at(-1), args, options);
+  return spawn(process.execPath, ['-e', ''], { windowsHide: true });
+};`,
+  );
+  const scripts = { 'fix:a': 'node -e 0', 'check:a': 'node -e 0', 'check:b': 'node -e 0' };
+  writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts }));
+  const r = real.spawnSync(process.execPath, [CHECK, '--fix'], {
+    cwd: dir,
+    env,
+    encoding: 'utf8',
+    timeout: 60e3,
+    windowsHide: true,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(
+    spawns(),
+    Object.keys(scripts).map((cmd) => ({ cmd, windowsHide: true })),
+  );
+});
+
+void test('the `delamain` command hides the window of the script it forwards to', (t) => {
+  // The forwarded script is recorded and not run.
+  const { dir, env, spawns } = preloaded(
+    t,
+    `const spawnSync = cp.spawnSync;
+cp.spawnSync = (cmd, args, options) => {
+  if (cmd !== process.execPath) return spawnSync(cmd, args, options);
+  record(args[0], args, options);
+  return { status: 0 };
+};`,
+  );
+  const r = real.spawnSync(process.execPath, [CLI, 'board', 'show', '1'], {
+    cwd: dir,
+    env,
+    encoding: 'utf8',
+    timeout: 60e3,
+    windowsHide: true,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const board = fileURLToPath(new URL('../../update-gh-board/board.mjs', import.meta.url));
+  assert.deepEqual(spawns(), [{ cmd: board, windowsHide: true }]);
+});

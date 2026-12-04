@@ -1,5 +1,6 @@
 // The view model of all features: each open parent of the board with its child tickets, the loose tickets and
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
+import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
 import path from 'node:path';
 import { readJson, readText, unfinished } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
@@ -119,6 +120,7 @@ function ticketOf(card, { runs, closed }) {
     costUsd: T?.cost ?? card.cost ?? 0,
     blockedBy: card.blockedBy ?? card.openBlockers ?? [],
     ...workOf(card, T),
+    ...(T?.provider && { attempts: attemptsOf(T) }),
   };
 }
 
@@ -161,10 +163,18 @@ function laneOf(feature, { runs, closed }) {
   return pr?.state === 'OPEN' || finished ? 'pr' : 'planned';
 }
 
-/** The saved Provider of the unfinished run `p<n>`, which a start of the feature cannot change; else null. */
-function lockedProviderOf(root, n) {
-  const state = readJson(path.join(root, '.claude', 'swarm', `p${n}.json`));
-  return unfinished(state) ? (state.provider ?? null) : null;
+/**
+ * The Provider choice of run `p<n>`: `lockedProvider` is the priority of an unfinished run, which a start of the
+ * feature cannot change (else null); `backup` is its backup switch, absent when the repo default applies.
+ */
+function providerChoiceOf(root, n) {
+  const dir = path.join(root, '.claude', 'swarm');
+  const state = readJson(path.join(dir, `p${n}.json`));
+  const { priority, backup } = choiceOf(state, readJson(choiceFile(dir, `p${n}`)));
+  return {
+    lockedProvider: unfinished(state) ? priority : null,
+    ...(backup !== undefined && { backup: Boolean(backup) }),
+  };
 }
 
 function featureOf({ parent, children = [] }, context) {
@@ -183,7 +193,7 @@ function featureOf({ parent, children = [] }, context) {
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd'),
     tickets,
-    lockedProvider: lockedProviderOf(context.root, parent.n),
+    ...providerChoiceOf(context.root, parent.n),
   };
   return { ...feature, lane: laneOf(feature, context) };
 }

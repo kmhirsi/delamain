@@ -17,15 +17,15 @@ const TOP_FILES = ['SKILL.md', 'swarm.mjs', 'webui.mjs'];
 const TOP_DIRS = ['fixtures', 'health', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
 
 const MOVED = [
-  ...`agentrun agents ask base catchup commands debug decisions deps errors findings gates gc guard history ladder
+  ...`agentrun agents ask backup base catchup commands debug decisions deps errors findings gates gc guard history ladder
   land lock loop manual merge optimizer optimizer-apply optimizer-gate optimizer-run options pause pause-gate
   peers pipeline pipeline-copy pipeline-profiles pipeline-schema pipeline-text proc restart review schemas
   sharedinstall signal stale start stream text ticket usage verdict watch worktrees`
     .split(/\s+/u)
     .map((name) => `${name}.mjs`),
   'pipeline.schema.json',
-  ...`decisions deps drain gates guard history land merge optimizer-apply optimizer-loop optimizer pause peers
-  pipeline-copy pipeline-ladder pipeline-profiles pipeline-stages pipeline-work pipeline review stale
+  ...`backup decisions deps drain gates guard history land merge optimizer-apply optimizer-loop optimizer pause peers
+  pipeline-copy pipeline-ladder pipeline-profiles pipeline-stages pipeline-work pipeline review run-provider stale
   stream-transcript stream usage`
     .split(/\s+/u)
     .map((name) => `${name}.test.mjs`),

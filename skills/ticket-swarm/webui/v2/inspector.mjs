@@ -23,6 +23,19 @@ const STATE_NAMES = {
   stopped: 'Stopped',
 };
 
+/** Each attempt with its Provider; a switch with its time and reason. Null with no recorded attempt. */
+function attemptList(ticket, model) {
+  const { attempts = [] } = ticket;
+  const name = (id) => model.providers?.find((p) => p.id === id)?.displayName ?? id;
+  const rows = attempts.map(({ provider, from, at, why }, i) => {
+    const switched = at
+      ? h('small', {}, `Switched from ${name(from)} at ${new Date(at).toLocaleString()}: ${why}`)
+      : null;
+    return h('li', { 'data-provider': provider }, `Attempt ${i + 1}: ${name(provider)}`, switched);
+  });
+  return rows.length > 0 ? h('ul', { class: 'insp-attempts' }, ...rows) : null;
+}
+
 function headOf(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const { n, title, planned, round, costUsd } = ticket;
@@ -33,7 +46,12 @@ function headOf(ticket, { feature, model, nav }) {
   const link = repo
     ? h(
         'a',
-        { class: 'github', href: `https://github.com/${repo}/issues/${n}`, target: '_blank', rel: 'noreferrer' },
+        {
+          class: 'github',
+          href: `https://github.com/${repo}/issues/${n}`,
+          target: '_blank',
+          rel: 'noreferrer',
+        },
         'GitHub ↗',
       )
     : null;
@@ -55,6 +73,7 @@ function headOf(ticket, { feature, model, nav }) {
     heading,
     ladderRail(ticket, modelsOf(model, ticket.run ?? `p${feature.n}`)),
     totals,
+    attemptList(ticket, model),
     actions,
   );
 }

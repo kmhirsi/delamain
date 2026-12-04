@@ -28,6 +28,18 @@
   color: var(--muted);
 }
 
+.insp-attempts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.insp-attempts small {
+  display: block;
+  color: var(--muted);
+}
+
 .insp-line code {
   color: var(--muted);
 }
