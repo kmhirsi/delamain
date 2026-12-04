@@ -1,11 +1,12 @@
 // Antigravity CLI (`agy`) provider adapter for ticket-swarm: CLI discovery, worker arguments, per-run
 // permission settings, role definitions in the worktree, stream parsing, model mapping and estimated cost.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { streamEvents } from '../runner/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
-import { AGENT_ALLOW, AGENT_DENY, agentsJson } from './claude.mjs';
+import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './claude.mjs';
 import { providerOverride } from './overrides.mjs';
 
 export const ANTIGRAVITY_ID = 'antigravity';
@@ -93,6 +94,40 @@ function settingsJson(role, allow) {
 function permissionSettings(allow = []) {
   return settingsJson(undefined, allow);
 }
+
+/** The `agy` rules of the Orchestrator: the repo's own `swarm.allow`, and `ORCH_DENY`. */
+export function orchPermissions(allow = []) {
+  return { allow: (allow ?? []).map(allowRule), deny: ORCH_DENY.map(denyRule) };
+}
+
+/** The `--settings` JSON of an Orchestrator turn: turbo (sandbox left off) and its deny list. */
+function orchSettings(cfg) {
+  return JSON.stringify({ toolPermission: 'always-proceed', permissions: orchPermissions(cfg?.swarm?.allow) });
+}
+
+const ORCH_FLAGS = (cfg) => [
+  '--output-format',
+  'stream-json',
+  '--dangerously-skip-permissions',
+  '--settings',
+  orchSettings(cfg),
+];
+
+/** The CLI arguments of the first Orchestrator turn, in turbo with `ORCH_DENY`; `model` is a ladder model. */
+function orchArgs({ prompt, model, cfg }) {
+  return ['-p', prompt, '--model', mapModel(model, cfg), ...ORCH_FLAGS(cfg)];
+}
+
+/** The CLI arguments of an Orchestrator turn that sends `text` to conversation `sessionId`; it keeps its model. */
+function resumeArgs({ sessionId, text, cfg }) {
+  return ['-p', '--resume', sessionId, text, ...ORCH_FLAGS(cfg)];
+}
+
+/** The folder of the `agy` conversations: one folder per conversation id. */
+const sessionsDir = (home = homedir()) => path.join(home, '.gemini', 'antigravity-cli', 'brain');
+
+/** The transcript of conversation `id` in `dir`. */
+const sessionFile = (dir, id) => path.join(dir, id, '.system_generated', 'logs', 'transcript.jsonl');
 
 /** Map a ladder model to the Gemini model passed to `agy`. */
 function mapModel(tierModel, cfg) {
@@ -294,7 +329,10 @@ function readTranscript(text) {
   let busy = false;
   for (const e of streamEvents(text)) {
     sessionId = e.conversation_id ?? e.step_update?.conversation_id ?? e.result?.conversation_id ?? sessionId;
-    if (e.event === 'step_update') {
+    if (e.type === 'user' && typeof e.message?.content === 'string') {
+      // The owner's message, as the Web UI writes it into the stream before a turn.
+      messages.push({ t: e.timestamp ?? null, kind: 'user', text: e.message.content });
+    } else if (e.event === 'step_update') {
       const step = stepOf(e);
       busy = true;
       if (step.tool_name) {
@@ -358,6 +396,10 @@ export const antigravityProvider = {
   limitProbeArgs: null,
   permissionSettings,
   coAuthor,
+  orchArgs,
+  resumeArgs,
+  sessionsDir,
+  sessionFile,
   planArgs,
   planInput: stdinLine,
   preparePlan,

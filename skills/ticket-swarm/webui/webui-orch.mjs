@@ -4,8 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
-import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
-import { ANTIGRAVITY_ID } from '../providers/antigravity.mjs';
+import { ORCH_MODES, permissionModeOf } from '../providers/claude.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
@@ -16,33 +15,6 @@ import { setDefaultProvider } from './webui-providers.mjs';
 import { chatOf, sessionList } from './webui-transcripts.mjs';
 
 const TEXT_MAX = 8000;
-const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
-const ASK_SERVER = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
-};
-/** A headless turn cannot show a permission prompt: it goes to the Web UI. `--mcp-config` takes many values: keep it last. */
-const ASK_FLAGS = [
-  '--permission-prompt-tool',
-  PROMPT_TOOL,
-  '--mcp-config',
-  JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
-];
-/** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
-export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
-
-/** `auto` with `swarm.autoMode` on, else `swarm.permissionMode` (unset: `auto`); any mode outside `ORCH_MODES` is `default`. */
-export function permissionModeOf(cfg) {
-  const wanted = cfg?.swarm?.autoMode === true ? 'auto' : (cfg?.swarm?.permissionMode ?? 'auto');
-  return ORCH_MODES.includes(wanted) ? wanted : 'default';
-}
-
-/** The Claude flags of both turns: the permission mode and the rules of `swarm.allow`. */
-function permissionFlags(cfg) {
-  const allow = cfg?.swarm?.allow ?? [];
-  const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
-  return ['--permission-mode', permissionModeOf(cfg), ...settings];
-}
 
 /** `cfg` with the mode that the owner chose in the Web UI, if any. */
 function withMode(cfg, mode) {
@@ -57,24 +29,15 @@ function safeConfig(root) {
   }
 }
 
-/** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
-export function projectDir(home, root) {
-  return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
-}
-
 /** The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default). */
 export function orchArgv(parent, model, cfg, providerId) {
   const provider = getProvider(cfg, providerId);
-  const prompt = orchPrompt(parent, provider.id);
-  const resolvedModel = provider.mapModel(model, cfg);
-  const flags = [...STREAM_FLAGS, '--model', resolvedModel, ...permissionFlags(cfg)];
-  return ['-p', prompt, ...flags, ...ASK_FLAGS];
+  return provider.orchArgs({ prompt: orchPrompt(parent, provider.id), model, cfg });
 }
 
 /** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
 export function resumeArgv(sessionId, text, cfg, providerId) {
-  getProvider(cfg, providerId);
-  return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
+  return getProvider(cfg, providerId).resumeArgs({ sessionId, text, model: undefined, cfg });
 }
 
 function parentArg(value) {
@@ -132,7 +95,10 @@ function actions(root, procs, readCfg) {
   };
 }
 
+export { ORCH_DENY, ORCH_MODES, permissionModeOf, projectDir } from '../providers/claude.mjs';
+
 /** Ends one process, not its children. */
+
 const killOne = (pid) => process.kill(pid, 'SIGKILL');
 
 /**
@@ -145,8 +111,8 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   const store = records(dir);
   const readCfg = () => safeConfig(root);
   const providerId = () => getProvider(readCfg()).id;
-  // Antigravity keeps no sessions in the Claude Code project folder.
-  const folderFor = (provider) => (provider === ANTIGRAVITY_ID ? null : projectDir(home, root));
+  const adapter = (id) => getProvider(readCfg(), id);
+  const folderFor = (id) => adapter(id).sessionsDir?.(home, root) ?? null;
   const saved = () => readJson(settings) ?? {};
   const save = (change) => {
     mkdirSync(dir, { recursive: true });
@@ -203,12 +169,14 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
-    chat: (id) => chatOf({ root, folderFor, store, procs }, id),
+    chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */
     sessions: () => {
       const skip = new Set(store.all().map((r) => r.sessionId));
       return listProviders()
-        .flatMap((provider) => sessionList(folderFor(provider), skip).map((s) => Object.assign(s, { provider })))
+        .flatMap((provider) =>
+          sessionList(folderFor(provider), skip, adapter(provider)).map((s) => Object.assign(s, { provider })),
+        )
         .toSorted((a, b) => b.t.localeCompare(a.t));
     },
   };

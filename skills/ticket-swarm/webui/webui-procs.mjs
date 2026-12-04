@@ -7,7 +7,6 @@ import { findClaude } from '../runner/agents.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart } from './webui-transcripts.mjs';
-import { readTranscript } from '../runner/stream.mjs';
 
 /** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string,
  *   provider?: string }} Orch */
@@ -85,7 +84,7 @@ function withSession({ root, store }, record) {
     return record;
   }
   const head = readPart(path.resolve(root, record.stream), 64 * 1024, true);
-  const { sessionId } = readTranscript(head);
+  const { sessionId } = providerOf(root, record.provider).readTranscript(head);
   if (!sessionId) {
     return record;
   }
