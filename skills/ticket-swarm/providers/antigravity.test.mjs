@@ -7,6 +7,8 @@ import path from 'node:path';
 import { antigravityProvider, agyPermissions, findAgy } from './antigravity.mjs';
 import { AGENT_DENY, SELF, claudeProvider } from './claude.mjs';
 import { getProvider, listProviders } from './index.mjs';
+import { probeUsage } from '../runner/proc.mjs';
+import { overLimit } from '../runner/usage.mjs';
 
 const WIN = process.platform === 'win32';
 const EXE = WIN ? 'agy.exe' : 'agy';
@@ -119,7 +121,7 @@ void test('the antigravity Provider is registered with the members of the Claude
   assert.equal(antigravityProvider.id, 'antigravity');
   assert.equal(antigravityProvider.displayName, 'Antigravity');
   assert.deepEqual(antigravityProvider.capabilities, {
-    proactiveUsage: false,
+    proactiveUsage: true,
     interactivePermissions: false,
     nativeJsonSchema: true,
   });
@@ -314,4 +316,75 @@ void test('readStream gives no refusal for a clean run or for another tool error
     toolStep(2, 'ERROR', 'read_file', NOTE, 'file not found: C:/work/note.txt'),
   ]);
   assert.deepEqual(refusals, []);
+});
+
+const NOW = Date.parse('2026-12-04T12:00:00Z');
+const SOON = '2026-12-04T15:00:00Z';
+const LATER = '2026-12-09T06:04:05Z';
+
+/** One line of `agy usage`: model group, window, percent remaining and reset time, tab-separated. */
+const usageRow = (group, window, left, reset) => [group, window, `${left}%`, reset].join('\t');
+const gemini = (window, left, reset) => usageRow('Gemini Models', window, left, reset);
+const other = (window, left, reset) => usageRow('Claude and GPT Models', window, left, reset);
+const weekly = 'Weekly Limit Remaining';
+const fiveHour = 'Five Hour Limit Remaining';
+
+const over = (lines, atPercent = 95, eol = '\n') =>
+  overLimit(antigravityProvider.parseUsage(`${lines.join(eol)}${eol}`), atPercent, NOW);
+
+void test('usage is read with `agy usage`', () => {
+  assert.deepEqual(antigravityProvider.probeArgs, ['usage']);
+  assert.equal(antigravityProvider.capabilities.proactiveUsage, true);
+});
+
+void test('the percent remaining is read as the percent used, until the reset time', () => {
+  const found = over([gemini(fiveHour, 4, SOON)]);
+  assert.equal(found?.percent, 96);
+  assert.equal(found.resetsAt, Date.parse(SOON));
+});
+
+void test('the five hour window is over at the configured threshold, not below it', () => {
+  assert.equal(over([gemini(fiveHour, 6, SOON)]), null);
+  assert.equal(over([gemini(fiveHour, 5, SOON)])?.percent, 95);
+  assert.equal(over([gemini(fiveHour, 20, SOON)], 80)?.percent, 80);
+  assert.equal(over([gemini(fiveHour, 21, SOON)], 80), null);
+});
+
+void test('the weekly window is over only with nothing left, as for Claude', () => {
+  assert.equal(over([gemini(weekly, 51, LATER)]), null);
+  assert.equal(over([gemini(weekly, 1, LATER)]), null);
+  assert.equal(over([gemini(weekly, 0, LATER)])?.resetsAt, Date.parse(LATER));
+});
+
+void test('with both Gemini windows over, the one that resets last counts, also with CRLF lines', () => {
+  const found = over([gemini(weekly, 0, LATER), gemini(fiveHour, 0, SOON)], 95, '\r\n');
+  assert.equal(found?.resetsAt, Date.parse(LATER));
+});
+
+void test('the Claude and GPT group is ignored', () => {
+  const spent = [other(weekly, 0, LATER), other(fiveHour, 0, LATER)];
+  assert.equal(over([gemini(weekly, 51, LATER), gemini(fiveHour, 90, SOON), ...spent]), null);
+  assert.equal(over(spent), null);
+  assert.equal(over([...spent, gemini(fiveHour, 0, SOON)])?.resetsAt, Date.parse(SOON));
+});
+
+void test('text with no usage lines gives no limit', () => {
+  for (const text of ['', 'Error: not signed in\n']) {
+    assert.equal(overLimit(antigravityProvider.parseUsage(text), 95, NOW), null);
+  }
+});
+
+/** The arguments that make Node print `text`, in place of a provider CLI. */
+const prints = (text) => ['-e', `process.stdout.write(${JSON.stringify(text)})`];
+
+void test('probeUsage reads the output with the parser it is given', async () => {
+  const text = `${gemini(fiveHour, 3, SOON)}\n`;
+  const info = await probeUsage(process.execPath, prints(text), antigravityProvider.parseUsage);
+  assert.equal(overLimit(info, 95, NOW)?.percent, 97);
+});
+
+void test('probeUsage reads the Claude /usage output when it is given no parser', async () => {
+  const text = JSON.stringify({ result: 'Current week: 50% used · resets Jan 5, 2pm (X)' });
+  const info = await probeUsage(process.execPath, prints(text));
+  assert.equal(info?.unifiedWindows.week.utilization, 0.5);
 });

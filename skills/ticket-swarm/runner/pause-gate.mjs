@@ -170,7 +170,7 @@ export class SwarmPause extends SwarmBase {
       return;
     }
     // Parallel callers share one read.
-    this.probing ||= probeUsage(this.bin, this.provider.probeArgs);
+    this.probing ||= probeUsage(this.bin, this.provider.probeArgs, this.provider.parseUsage);
     try {
       this.noteLimit(await this.probing);
     } finally {
@@ -179,19 +179,40 @@ export class SwarmPause extends SwarmBase {
   }
 
   /**
+   * A fresh usage reading after a failed run: its window with no quota left, else null. Only for a Provider with
+   * its own `parseUsage`: the error text of its limit is unknown.
+   */
+  async usedUp() {
+    if (!this.provider.parseUsage || !this.provider.probeArgs) {
+      return null;
+    }
+    const info = await probeUsage(this.bin, this.provider.probeArgs, this.provider.parseUsage);
+    this.noteUsage(info);
+    return overLimit(info, 100);
+  }
+
+  /**
    * A usage-limit error is no failure. With `swarm.autoPause` it pauses every run, hard. Without it, wait 10 min,
    * at most 36 times per limit message (a new reset time starts a new count). True when the agent must run again.
    */
   async limitPause(why, limit) {
+    const used = await this.usedUp();
+    if (used) {
+      this.emit(`${limit.who} usage limit hit, no quota left in ${used.window}: ${why}`);
+      this.noteLimit(this.usage); // with `swarm.autoPause`, pauses until the reset
+      return this.paused ? true : this.waitLimit(`no quota until ${used.resetsAt}`, limit);
+    }
     const request = autoPauseFor(null, why, this.cfg);
     if (request) {
       this.emit(`${limit.who} usage limit hit: ${why}`);
       this.autoPause(request);
       return true;
     }
-    if (!this.provider.isRateLimited(why)) {
-      return false;
-    }
+    return this.provider.isRateLimited(why) && this.waitLimit(why, limit);
+  }
+
+  /** Wait 10 min on the limit message `why`; false after 36 waits on it. */
+  async waitLimit(why, limit) {
     if (why !== limit.why) {
       limit.why = why;
       limit.waits = 0;

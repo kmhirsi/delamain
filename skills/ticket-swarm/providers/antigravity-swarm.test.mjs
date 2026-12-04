@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from '../runner/loop.mjs';
+import { ALL, clearPause, readPauseFile } from '../runner/pause.mjs';
 import { STARTS } from '../runner/start.mjs';
 import { agyPermissions } from './antigravity.mjs';
 
@@ -234,8 +235,17 @@ function denyRules(value) {
   );
 }
 
-/** Fake `gh` and `agy`. Returns the agent runs: `{ role, args, cwd, stdin, defs, settings, schema }`. */
-function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}) {
+/** The output of an `agy` run that failed for a reason that does not name a limit. */
+function agyFailure() {
+  const result = { conversation_id: 'conv-1', status: 'ERROR', response: '', error: 'agent crashed', usage: USAGE };
+  return `${JSON.stringify({ type: 'result', event: 'result', result })}\n`;
+}
+
+/**
+ * Fake `gh` and `agy`. Returns the agent runs: `{ role, args, cwd, stdin, defs, settings, schema }`.
+ * `quota.text()` is what `agy usage` prints; `quota.fails(role, index)` makes that agent run fail.
+ */
+function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}, quota = {}) {
   const agy = path.join(root, '.claude', 'agy-fake');
   const gh = fakeTracker(planned);
   const runs = [];
@@ -263,12 +273,23 @@ function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}) {
         return true;
       },
       async end(input) {
+        if (args[0] === 'usage') {
+          await REAL.sleep(0);
+          p.stdout.emit('data', quota.text?.() ?? '');
+          p.emit('close', 0);
+          return;
+        }
         run.stdin = (run.stdin ?? '') + (input === undefined ? '' : String(input));
         runs.push(run);
         await REAL.sleep(0);
         const at = args.indexOf('--model');
         const index = runs.filter((r) => r.role === run.role).length;
         const model = at >= 0 ? args[at + 1] : '';
+        if (quota.fails?.(run.role, index)) {
+          p.stdout.emit('data', agyFailure());
+          p.emit('close', 1);
+          return;
+        }
         p.stdout.emit('data', agyStream(resultOf(run.role, opts.cwd, index), model, stepsOf[run.role]));
         p.emit('close', 0);
       },
@@ -457,4 +478,128 @@ void test('only the reviewer run is started without the file-writing tool', OPTI
   for (const r of runs) {
     assert.equal(denyRules(r.settings).includes('write_file(*)'), r.role === 'reviewer', r.role);
   }
+});
+
+/** A time `hours` from now, in the form `agy usage` prints. */
+const inHours = (hours) => new Date(Date.now() + hours * 3600e3).toISOString().replace(/\.\d+Z$/u, 'Z');
+
+/** `agy usage` output, with the percent remaining of each window. */
+function usageOutput({ reset, fiveHour = 80, weekly = 51, others = 90 }) {
+  const rows = [
+    ['Gemini Models', 'Weekly Limit Remaining', `${weekly}%`, reset],
+    ['Gemini Models', 'Five Hour Limit Remaining', `${fiveHour}%`, reset],
+    ['Claude and GPT Models', 'Weekly Limit Remaining', `${others}%`, reset],
+    ['Claude and GPT Models', 'Five Hour Limit Remaining', `${others}%`, reset],
+  ];
+  return `${rows.map((r) => r.join('\t')).join('\n')}\n`;
+}
+
+/**
+ * Run the ticket with the usage pause on. At the first auto pause, `onPause` runs and the pause is removed, as the
+ * owner's resume does. Returns the pause (null when the run never paused), the agent runs, the log and the state.
+ */
+async function runWithQuota(t, quota, { atPercent = 95, onPause } = {}) {
+  const root = makeRepo(t);
+  fakeHome(t);
+  const runs = fakeCli(t, root, 'Sonnet', {}, quota);
+  const dir = path.join(root, '.claude', 'swarm');
+  const alive = setInterval(() => null, 1000); // the held run waits on unreferenced timers
+  t.after(() => clearInterval(alive));
+  const ticket = { over: false };
+  let failure = null;
+  const cfg = configOf(root, { autoPause: { atPercent } });
+  const done = STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base', '--provider', 'antigravity'])
+    .catch((error) => {
+      failure = error;
+    })
+    .finally(() => {
+      ticket.over = true;
+    });
+  let pause = null;
+  let startedAtPause = 0;
+  while (!ticket.over) {
+    const found = readPauseFile(dir, ALL);
+    if (found) {
+      pause ??= found;
+      await REAL.sleep(300);
+      startedAtPause ||= runs.length;
+      onPause?.();
+      clearPause(dir, ALL);
+    }
+    await REAL.sleep(20);
+  }
+  await done;
+  const log = readFileSync(path.join(dir, `t${N}.log`), 'utf8');
+  assert.equal(failure, null, log);
+  return { pause, startedAtPause, runs, log, state: readState(root, `t${N}`) };
+}
+
+for (const [atPercent, fiveHour] of [
+  [95, 4],
+  [80, 20],
+]) {
+  void test(
+    `at ${100 - fiveHour}% used the run pauses until the reset (threshold ${atPercent})`,
+    OPTIONS,
+    async (t) => {
+      const reset = inHours(3);
+      const quota = { text: () => usageOutput({ reset, fiveHour }) };
+      const { pause, startedAtPause, log, state } = await runWithQuota(t, quota, { atPercent });
+      assert.ok(pause, `the run paused\n${log}`);
+      assert.equal(pause.by, 'auto');
+      assert.equal(Date.parse(pause.until), Date.parse(reset));
+      assert.equal(startedAtPause, 0, 'no agent starts while the run is paused');
+      assert.equal(state.tickets[N].phase, 'done', log);
+    },
+  );
+}
+
+void test(
+  'below the threshold, and with the Claude and GPT group spent, the run does not pause',
+  OPTIONS,
+  async (t) => {
+    const reset = inHours(3);
+    const quota = { text: () => usageOutput({ reset, fiveHour: 6, weekly: 1, others: 0 }) };
+    const { pause, log, state } = await runWithQuota(t, quota);
+    assert.equal(pause, null, log);
+    assert.equal(state.tickets[N].phase, 'done', log);
+  },
+);
+
+/** The coder's first run fails; from then on `agy usage` prints the windows of `after`. */
+function failingCoder(after) {
+  const reset = inHours(3);
+  let failed = false;
+  return {
+    reset,
+    text: () => usageOutput({ reset, ...(failed ? after : {}) }),
+    fails(role, index) {
+      const fail = role === 'coder' && index === 1;
+      failed ||= fail;
+      return fail;
+    },
+    refill() {
+      failed = false;
+    },
+  };
+}
+
+for (const window of ['fiveHour', 'weekly']) {
+  void test(`a failure with no ${window} quota left pauses and is no failed attempt`, OPTIONS, async (t) => {
+    const quota = failingCoder({ [window]: 0 });
+    const { pause, runs, log, state } = await runWithQuota(t, quota, { onPause: () => quota.refill() });
+    assert.ok(pause, `the run paused\n${log}`);
+    assert.equal(Date.parse(pause.until), Date.parse(quota.reset));
+    assert.doesNotMatch(log, /attempt \d+ failed/u);
+    assert.equal(runs.filter((r) => r.role === 'coder').length, 2, log);
+    assert.equal(state.tickets[N].phase, 'done', log);
+  });
+}
+
+void test('a failure with Gemini quota left is a failed attempt, whatever the other group has', OPTIONS, async (t) => {
+  const quota = failingCoder({ others: 0 });
+  const { pause, log, state } = await runWithQuota(t, quota);
+  assert.equal(pause, null, log);
+  assert.match(log, /coder attempt 1 failed/u);
+  assert.equal(state.tickets[N].phase, 'done', log);
 });
