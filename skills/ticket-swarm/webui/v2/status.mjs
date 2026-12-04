@@ -94,8 +94,14 @@ export function refreshState(webui) {
   return { disabled: refreshing, text: refreshing ? 'Reading GitHub…' : settled, failed: Boolean(error) };
 }
 
-/** The active provider badge text (e.g. "Claude Code"). */
-export const providerBadge = (model) => model?.provider?.displayName ?? 'Claude Code';
+/** The active provider badge text: its name and mode (e.g. "Claude Code · auto"). */
+export function providerBadge(model) {
+  const { displayName = 'Claude Code', mode } = model?.provider ?? {};
+  if (!mode) {
+    return displayName;
+  }
+  return `${displayName} · ${mode === 'turbo' ? '⚠ Turbo' : mode}`;
+}
 
 /** The texts of the status bar, and the share of the plan limit (null when no run read it or unsupported). */
 export function statusTexts(model) {

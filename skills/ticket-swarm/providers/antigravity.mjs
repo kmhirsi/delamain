@@ -322,6 +322,7 @@ function coAuthor(tier, cfg) {
 export const antigravityProvider = {
   id: ANTIGRAVITY_ID,
   displayName: 'Antigravity',
+  mode: 'turbo',
   models: ['haiku', 'sonnet', 'opus'],
   capabilities: {
     proactiveUsage: true,

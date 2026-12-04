@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configPath } from '../../update-gh-board/api.mjs';
-import { missingSkills } from '../health/runtime.mjs';
+import { installCommand, missingSkills } from '../health/runtime.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
@@ -10,10 +10,7 @@ import { pinSessions } from './webui-plan.mjs';
 
 const MODEL_LABELS = {
   claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
-};
-
-const INSTALL = {
-  claude: 'npm install -g @anthropic-ai/claude-code',
+  antigravity: { haiku: 'Hydrogen', sonnet: 'Neon', opus: 'Carbon' },
 };
 
 /** A search of a CLI starts a program: its answer stays this long. */
@@ -39,12 +36,13 @@ function cachedBin(provider, cfg) {
   return hit.bin;
 }
 
-/** The model choices and capabilities of `provider`, respecting `swarm.modelMap`. */
+/** The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. */
 export function providerInfo(provider, cfg) {
   const labels = MODEL_LABELS[provider.id] ?? {};
   return {
     id: provider.id,
     displayName: provider.displayName,
+    mode: provider.mode === 'turbo' ? 'turbo' : 'auto',
     models: MODELS.map((tier) => ({ tier, model: provider.mapModel(tier, cfg), label: labels[tier] ?? tier })),
     capabilities: {
       proactiveUsage: Boolean(provider.capabilities?.proactiveUsage),
@@ -58,7 +56,7 @@ function problem(root, cfg, provider, findBin) {
   try {
     findBin(provider, cfg);
   } catch (error) {
-    return { reason: error.message, fix: INSTALL[provider.id] ?? null };
+    return { reason: error.message, fix: installCommand(provider.id) };
   }
   const missing = missingSkills(root, provider.id);
   return missing.length > 0
@@ -68,7 +66,7 @@ function problem(root, cfg, provider, findBin) {
 
 /**
  * Every registered Provider for the repo `root`. `findBin(provider, cfg)` returns the CLI path or throws.
- * @returns {{ id: string, displayName: string, available: boolean, reason: string | null, fix: string | null,
+ * @returns {{ id: string, displayName: string, mode: 'turbo' | 'auto', available: boolean, reason: string | null, fix: string | null,
  *   models: object[], capabilities: { proactiveUsage: boolean, interactivePermissions: boolean } }[]}
  */
 export function providerStatus(root, cfg, { findBin = cachedBin } = {}) {

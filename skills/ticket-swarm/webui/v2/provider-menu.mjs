@@ -34,7 +34,7 @@ export function drawProviderMenu(menu, model, post) {
     return;
   }
   drawn.set(menu, seen);
-  const { options, selected } = pickerState({ providers, defaultProvider });
+  const { options, selected, warning } = pickerState({ providers, defaultProvider });
   const buttons = options.map((option) => optionButton(menu, option, selected, post));
   const problems = options
     .filter((option) => option.reason)
@@ -42,5 +42,6 @@ export function drawProviderMenu(menu, model, post) {
       h('p', {}, `${option.label} is unavailable: ${option.reason}`, option.fix ? h('code', {}, option.fix) : null),
     );
   const group = h('div', { class: 'seg', role: 'group', 'aria-label': 'Default Provider' }, ...buttons);
-  menu.replaceChildren(h('div', { class: 'provider-pick' }, group, ...problems, h('p', {}, NOTE)));
+  const turbo = warning ? h('p', { class: 'turbo-warning' }, `⚠ ${warning}`) : null;
+  menu.replaceChildren(h('div', { class: 'provider-pick' }, group, turbo, ...problems, h('p', {}, NOTE)));
 }
