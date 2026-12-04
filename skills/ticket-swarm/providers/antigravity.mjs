@@ -1,7 +1,7 @@
 // Antigravity CLI (`agy`) provider adapter for ticket-swarm: CLI discovery, worker arguments, per-run
 // permission settings, role definitions in the worktree, stream parsing, model mapping and estimated cost.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { clip, streamEvents } from '../runner/stream.mjs';
@@ -295,6 +295,79 @@ function writeAgent(root, cwd, role) {
   return true;
 }
 
+/** What `agy` requires of the definition `text` of `role`: the reasons it breaks that, none for a good one. */
+function schemaProblems(text, role) {
+  const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(text);
+  if (!m) {
+    return ['no frontmatter'];
+  }
+  const { head, body } = m.groups;
+  const list = /^tools:[ \t]*\r?\n(?<items>(?:[ \t]+-[^\n]*(?:\n|$))+)/mu.exec(head)?.groups.items ?? '';
+  const tools = [...list.matchAll(/-[ \t]+(?<tool>\S+)/gu)].map((hit) => hit.groups.tool);
+  const known = new Set(agentTools('swarm-coder'));
+  const unknown = tools.filter((tool) => !known.has(tool));
+  return [
+    /^name:[ \t]*(?<name>\S+)[ \t]*$/mu.exec(head)?.groups.name !== role && `name is not ${role}`,
+    !/^description:[ \t]*(?!""\s*$)\S/mu.test(head) && 'no description',
+    tools.length === 0 && 'no tools',
+    unknown.length > 0 && `unknown tools: ${unknown.join(', ')}`,
+    !body.trim() && 'no prompt',
+  ].filter(Boolean);
+}
+
+/** The errors and warnings of a failed `agy plugin validate --json`; else what the failure says. */
+function validationReason(error) {
+  try {
+    const found = JSON.parse(String(error.stdout)).findings.filter((f) => f.severity !== 'note');
+    if (found.length > 0) {
+      return found.map((f) => f.message).join(', ');
+    }
+  } catch {
+    // No report: the error text follows.
+  }
+  return String(error.stderr || error.message).trim();
+}
+
+/** Why the definition of `role`, generated into the empty folder `dir`, is not usable; null when it is. */
+function definitionProblem(role, dir, { root, generate, validate }) {
+  try {
+    if (!generate(root, dir, role)) {
+      return `no source definition .claude/agents/${role}.md`;
+    }
+    const plugin = path.join(dir, '.agents');
+    const problems = schemaProblems(readFileSync(path.join(plugin, 'agents', `${role}.md`), 'utf8'), role);
+    if (problems.length > 0) {
+      return problems.join(', ');
+    }
+    // A version, so `--strict` does not fail on the manifest itself.
+    writeFileSync(path.join(plugin, 'plugin.json'), JSON.stringify({ name: role, version: '1.0.0' }));
+    validate(plugin);
+    return null;
+  } catch (error) {
+    return validationReason(error);
+  }
+}
+
+/**
+ * Generate the definitions of `roles` of the repo `root` into a temp folder and check each one; no agent runs.
+ * `agy agents` only lists, but `agy plugin validate` checks a plugin folder the way the loader reads it, so each
+ * definition is validated as a one-agent plugin. It does not check the tool names, so `schemaProblems` does.
+ * `run` is `agy` with the given arguments; `generate` takes what `writeAgent` takes.
+ * @returns {string[]} `<role>: <reason>` of each bad definition
+ */
+function checkDefinitions({ root, roles, run: agy, generate = writeAgent }) {
+  const temp = mkdtempSync(path.join(tmpdir(), 'delamain-agents-'));
+  const validate = (plugin) => agy(['plugin', 'validate', plugin, '--strict', '--json']);
+  try {
+    return roles.flatMap((role) => {
+      const problem = definitionProblem(role, path.join(temp, role), { root, generate, validate });
+      return problem ? [`${role}: ${problem}`] : [];
+    });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
 /** One stdin line of `--input-format stream-json`. */
 export function stdinLine(text) {
   return `${JSON.stringify({ event: 'user', message: { content: text } })}\n`;
@@ -534,6 +607,7 @@ export const antigravityProvider = {
   env: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
   workerArgs,
   prepareRun,
+  checkDefinitions,
   parseStream,
   readStream,
   readTranscript,

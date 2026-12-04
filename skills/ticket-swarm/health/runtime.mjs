@@ -173,11 +173,24 @@ function planUsage(root, { exec, provider: id }) {
   return result(over ? 'warn' : 'pass', usageLine(info));
 }
 
-function agentDefinitions(root) {
+/**
+ * A Provider with `checkDefinitions` (antigravity) generates its definitions from `.claude/agents` and checks them;
+ * the others read those files as they are. `generate` replaces the generator of the Provider.
+ * @param {string} root
+ * @param {{ exec?: (cmd: string, args: string[], options?: object) => string, provider?: string,
+ *   generate?: (root: string, dir: string, role: string) => boolean }} tools
+ */
+export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
+  const provider = providerOf(root, id);
+  const passed = result('pass', `${AGENTS.length} agent definitions`);
+  if (provider.checkDefinitions) {
+    const run = (args) => exec(providerBin(root, provider), args, execOptions(provider));
+    const bad = provider.checkDefinitions({ root, roles: AGENTS, run, generate });
+    const fix = { command: `delamain init --target ${provider.id}` };
+    return bad.length > 0 ? result('fail', bad.join('; '), fix) : passed;
+  }
   const missing = AGENTS.filter((name) => !existsSync(path.join(root, '.claude', 'agents', `${name}.md`)));
-  return missing.length > 0
-    ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, SETUP)
-    : result('pass', `${AGENTS.length} agent definitions`);
+  return missing.length > 0 ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, SETUP) : passed;
 }
 
 /** For a named Provider (a start on it) a missing skill fails; else it only warns. */
