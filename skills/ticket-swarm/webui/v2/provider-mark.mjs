@@ -1,7 +1,7 @@
 // Which Provider a run or chat uses: its tag, and the model list that names its tiers.
 import { h, icon } from './dom.mjs';
 
-/** The neutral icon and name of `provider`; null with none. */
+/** The icon and name of `provider`; null with none. */
 export const providerTag = (provider) =>
   provider
     ? h(

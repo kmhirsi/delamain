@@ -107,8 +107,16 @@
   cursor: default;
 }
 
-.lane:hover {
-  background: var(--panel);
+.lane:not([data-kind='loose']):hover,
+.lane:has(.lane-title:focus-visible) {
+  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  box-shadow: 0 0 0 1px var(--blue);
+}
+
+.lane:not([data-kind='loose']):hover .lane-title span,
+.lane-title:focus-visible span {
+  color: var(--blue);
+  text-decoration: underline;
 }
 
 /* The branch line from the trunk, in the colour of the lane. */
@@ -285,6 +293,13 @@
 
 .provider-pick button svg {
   margin-right: 0;
+}
+
+.provider-pick img {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: contain;
 }
 
 .provider-pick p {
@@ -495,6 +510,45 @@ a.mini:hover {
 .commit b {
   color: var(--text);
   font-weight: 500;
+}
+
+a.commit {
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+a.commit:hover,
+a.commit:focus-visible {
+  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+  color: var(--text);
+}
+
+a.commit:hover b,
+a.commit:focus-visible b {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+/* The mark of a line that opens outside the app. A touch screen has no hover: it shows it always. */
+.commit > svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+a.commit:hover > svg,
+a.commit:focus-visible > svg {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .commit > svg {
+    opacity: 1;
+  }
 }
 
 .no-feature {

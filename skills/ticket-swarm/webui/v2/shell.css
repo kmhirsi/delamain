@@ -309,6 +309,11 @@ main {
   font-size: 1.25rem;
 }
 
+.empty a {
+  margin: 0 0.5rem;
+  color: var(--blue);
+}
+
 #inspector {
   grid-area: insp;
   overflow: auto;
@@ -434,7 +439,7 @@ main {
   align-self: flex-start;
 }
 
-/* The neutral icon and name of the Provider of a run or chat. */
+/* The icon and name of the Provider of a run or chat. */
 .provider-tag {
   display: inline-flex;
   align-items: center;
@@ -451,6 +456,14 @@ main {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.25;
+}
+
+.provider-tag img,
+.chat option img {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: contain;
 }
 
 /* Only a styled select shows the icon of an option. */
