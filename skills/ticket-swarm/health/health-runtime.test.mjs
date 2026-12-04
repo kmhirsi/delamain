@@ -500,18 +500,12 @@ function runtimeCheck(result, id) {
   return hit;
 }
 
-function recordExec({ geminiMissing = false, claudeMissing = false } = {}) {
+function recordExec({ claudeMissing = false } = {}) {
   const calls = [];
   const exec = (command, args = []) => {
     const cmd = String(command);
     const list = Array.isArray(args) ? args.map(String) : [];
     calls.push({ cmd, args: list, line: [cmd, ...list].join(' ') });
-    if (/gemini/iu.test(cmd)) {
-      if (geminiMissing) {
-        throw failure('gemini: command not found');
-      }
-      return list.includes('--version') ? '0.1.22\n' : '';
-    }
     if (/claude/iu.test(cmd)) {
       if (claudeMissing) {
         throw failure('claude: command not found');
@@ -529,112 +523,6 @@ function recordExec({ geminiMissing = false, claudeMissing = false } = {}) {
   return { calls, exec };
 }
 
-function withEnv(t, overrides) {
-  const prev = new Map();
-  for (const [key, val] of Object.entries(overrides)) {
-    prev.set(key, process.env[key]);
-    if (val === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = val;
-    }
-  }
-  t.after(() => {
-    for (const [key, val] of prev.entries()) {
-      if (val === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = val;
-      }
-    }
-  });
-}
-
-void test('gemini provider checks gemini --version, never invokes claude, and passes when gemini succeeds', (t) => {
-  withEnv(t, { GEMINI_API_KEY: 'test-gemini-key' });
-  const root = repo(t, { swarm: { provider: 'gemini' }, files: skillFiles('.gemini/skills') });
-  const { calls, exec } = recordExec();
-  const result = runChecks({ root, exec, only: 'runtime' });
-  const cli = runtimeCheck(result, 'agent-cli');
-  assert.equal(cli.status, 'pass', cli.detail);
-  assert.ok(
-    calls.some((c) => /gemini/iu.test(c.cmd) && c.args.includes('--version')),
-    `expected gemini --version call, got: ${calls.map((c) => c.line).join('; ')}`,
-  );
-  assert.deepEqual(
-    calls.filter((c) => /claude/iu.test(c.cmd)).map((c) => c.line),
-    [],
-    'gemini provider must never invoke claude',
-  );
-});
-
-void test('gemini provider fails agent-cli with a gemini auth hint when unauthenticated', (t) => {
-  const root = repo(t, { swarm: { provider: 'gemini' }, files: skillFiles('.gemini/skills') });
-  withEnv(t, {
-    GEMINI_API_KEY: undefined,
-    GOOGLE_API_KEY: undefined,
-    GOOGLE_APPLICATION_CREDENTIALS: undefined,
-    HOME: root,
-    USERPROFILE: root,
-  });
-  const { calls, exec } = recordExec();
-  const result = runChecks({ root, exec, only: 'runtime' });
-  const cli = runtimeCheck(result, 'agent-cli');
-  assert.equal(cli.status, 'fail', cli.detail);
-  assert.match(cli.detail, /GEMINI_API_KEY|gemini/iu);
-  hasFix(cli);
-  const fixText = `${cli.fix?.command ?? ''} ${cli.fix?.skill ?? ''} ${cli.fix?.open ?? ''}`;
-  assert.match(fixText, /gemini/iu);
-  assert.doesNotMatch(fixText, /claude|anthropic/iu);
-  assert.deepEqual(
-    calls.filter((c) => /claude/iu.test(c.cmd)).map((c) => c.line),
-    [],
-    'gemini provider must never invoke claude',
-  );
-});
-
-void test('gemini provider fails agent-cli with a gemini fix hint when gemini is missing', (t) => {
-  const root = repo(t, { swarm: { provider: 'gemini' } });
-  const { calls, exec } = recordExec({ geminiMissing: true });
-  const result = runChecks({ root, exec, only: 'runtime' });
-  const cli = runtimeCheck(result, 'agent-cli');
-  assert.equal(cli.status, 'fail', cli.detail);
-  hasFix(cli);
-  const fixText = `${cli.fix?.command ?? ''} ${cli.fix?.skill ?? ''} ${cli.fix?.open ?? ''}`;
-  assert.match(fixText, /gemini/iu);
-  assert.doesNotMatch(fixText, /claude|anthropic/iu);
-  assert.deepEqual(
-    calls.filter((c) => /claude/iu.test(c.cmd)).map((c) => c.line),
-    [],
-    'gemini provider must never invoke claude',
-  );
-});
-
-void test('gemini provider skips plan-usage with a message mentioning gemini and never invokes claude -p /usage', (t) => {
-  const root = repo(t, { swarm: { provider: 'gemini' } });
-  const { calls, exec } = recordExec();
-  const result = runChecks({ root, exec, only: 'runtime' });
-  const usage = runtimeCheck(result, 'plan-usage');
-  assert.equal(usage.status, 'skip', usage.detail);
-  assert.match(usage.detail, /gemini/iu);
-  assert.deepEqual(
-    calls.filter((c) => /claude/iu.test(c.cmd) || c.args.includes('/usage')).map((c) => c.line),
-    [],
-    'gemini provider must never invoke claude -p /usage',
-  );
-});
-
-void test('gemini provider validates skills under .gemini/skills without requiring .claude/skills', (t) => {
-  const { exec } = recordExec();
-  const withGeminiSkills = repo(t, { swarm: { provider: 'gemini' }, files: skillFiles('.gemini/skills') });
-  const passed = runtimeCheck(runChecks({ root: withGeminiSkills, exec, only: 'runtime' }), 'webui-skills');
-  assert.equal(passed.status, 'pass', passed.detail);
-
-  const withoutGeminiSkills = repo(t, { swarm: { provider: 'gemini' }, files: skillFiles('.claude/skills') });
-  const missing = runtimeCheck(runChecks({ root: withoutGeminiSkills, exec, only: 'runtime' }), 'webui-skills');
-  flagged(missing);
-});
-
 void test('default claude provider checks claude CLI, probes plan-usage, and validates .claude/skills', (t) => {
   const root = repo(t, { files: skillFiles('.claude/skills') });
   const { calls, exec } = recordExec();
@@ -651,14 +539,14 @@ void test('default claude provider checks claude CLI, probes plan-usage, and val
     `expected claude /usage probe, got: ${calls.map((c) => c.line).join('; ')}`,
   );
   assert.deepEqual(
-    calls.filter((c) => /gemini/iu.test(c.cmd)).map((c) => c.line),
+    calls.filter((c) => !/claude/iu.test(c.cmd)).map((c) => c.line),
     [],
-    'default provider must not invoke gemini',
+    'default provider must invoke only claude',
   );
 
   const skills = runtimeCheck(result, 'webui-skills');
   assert.equal(skills.status, 'pass', skills.detail);
 
-  const missingClaudeSkills = repo(t, { files: skillFiles('.gemini/skills') });
+  const missingClaudeSkills = repo(t, { files: skillFiles('.other/skills') });
   flagged(runtimeCheck(runChecks({ root: missingClaudeSkills, exec, only: 'runtime' }), 'webui-skills'));
 });

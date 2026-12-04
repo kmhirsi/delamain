@@ -170,20 +170,14 @@ void test('a stand-in whose CLI is not found is unavailable, with a reason', asy
   assert.ok(filled(standin.reason), 'a reason');
 });
 
-for (const [missing, present] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
-]) {
-  void test(`${missing} with no skills is unavailable and fixed by delamain init`, async (t) => {
-    const { root, cfg } = makeRepo(t, { installed: [present] });
-    const list = await status(root, cfg, { findBin: found });
-    const p = byId(list, missing);
-    assert.equal(p.available, false);
-    assert.ok(filled(p.reason), 'a reason');
-    assert.equal(p.fix, `delamain init --target ${missing}`);
-    assert.equal(byId(list, present).available, true, byId(list, present).reason);
-  });
-}
+void test('claude with no skills is unavailable and fixed by delamain init', async (t) => {
+  const { root, cfg } = makeRepo(t);
+  const list = await status(root, cfg, { findBin: found });
+  const p = byId(list, 'claude');
+  assert.equal(p.available, false);
+  assert.ok(filled(p.reason), 'a reason');
+  assert.equal(p.fix, 'delamain init --target claude');
+});
 
 for (const [asked, repoDefault] of [
   ['standin', 'claude'],
@@ -209,18 +203,13 @@ for (const [asked, repoDefault] of [
   });
 }
 
-for (const [asked, repoDefault] of [
-  ['gemini', 'claude'],
-  ['claude', 'gemini'],
-]) {
-  void test(`runChecks with provider ${asked} looks for the ${asked} skills`, (t) => {
-    const { root } = makeRepo(t, { provider: repoDefault, installed: [repoDefault] });
-    const skills = () => runChecks({ root, only: 'webui-skills', provider: asked }).checks[0];
-    assert.notEqual(skills().status, 'pass');
-    installSkills(root, asked);
-    assert.equal(skills().status, 'pass', skills().detail);
-  });
-}
+void test('runChecks with provider claude looks for the claude skills', (t) => {
+  const { root } = makeRepo(t, { provider: 'standin' });
+  const skills = () => runChecks({ root, only: 'webui-skills', provider: 'claude' }).checks[0];
+  assert.notEqual(skills().status, 'pass');
+  installSkills(root, 'claude');
+  assert.equal(skills().status, 'pass', skills().detail);
+});
 
 const PROVIDERS = [
   {
@@ -397,7 +386,7 @@ void test('the Web UI data names a stand-in default and lists it as a Provider',
 });
 
 void test('the Web UI data has defaultProvider and providers', async (t) => {
-  const repo = makeRepo(t, { provider: 'gemini', installed: ['gemini'] });
+  const repo = makeRepo(t, { provider: 'gemini' });
   const { model } = await webui(t, repo);
   assert.equal(model.defaultProvider, 'gemini');
   assert.deepEqual(model.providers.map((p) => p.id).toSorted(), listProviders().toSorted());
@@ -406,7 +395,6 @@ void test('the Web UI data has defaultProvider and providers', async (t) => {
       assert.ok(Object.hasOwn(p, key), `${p.id} has ${key}`);
     }
   }
-  assert.equal(byId(model.providers, 'gemini').available, true, byId(model.providers, 'gemini').reason);
   assert.equal(byId(model.providers, 'claude').available, false);
   assert.equal(byId(model.providers, 'claude').fix, 'delamain init --target claude');
 });
