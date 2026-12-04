@@ -1,0 +1,294 @@
+// Antigravity CLI (`agy`) provider adapter for ticket-swarm: CLI discovery, worker arguments, per-run
+// permission settings, role definitions in the worktree, stream parsing, model mapping and estimated cost.
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { run } from '../../update-gh-board/board.mjs';
+import { streamEvents } from '../runner/stream.mjs';
+import { AGENT_ALLOW, AGENT_DENY, agentsJson } from './claude.mjs';
+import { providerOverride } from './overrides.mjs';
+
+export const ANTIGRAVITY_ID = 'antigravity';
+
+/** The Gemini model of each ladder model. */
+export const MODEL_MAP = { haiku: 'gemini-4-hydrogen', sonnet: 'gemini-4-neon', opus: 'gemini-4-carbon' };
+
+/** Efforts `agy` takes, lowest first, and the highest each model offers. */
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const MAX_EFFORT = { 'gemini-4-hydrogen': 'xhigh', 'gemini-4-neon': 'xhigh', 'gemini-4-carbon': 'high' };
+
+/** US dollars per million tokens: input, output (thinking included), cached input. */
+const PRICE = {
+  hydrogen: { input: 1.5, output: 7.5, cacheRead: 0.075 },
+  neon: { input: 3, output: 15, cacheRead: 0.15 },
+  carbon: { input: 4, output: 20, cacheRead: 0.2 },
+};
+
+/** The folder of the role definitions in a worktree; it ignores itself, so no commit takes them. */
+const AGENTS_DIR = path.join('.agents', 'agents');
+
+/** Locate `agy`: `AGY_BIN`, `swarm.agyBin`, `PATH`, then the per-user install folder on Windows. */
+export function findAgy(cfg = {}) {
+  const cands = [process.env.AGY_BIN, cfg?.swarm?.agyBin].filter(Boolean);
+  try {
+    cands.push(run(process.platform === 'win32' ? 'where' : 'which', ['agy']).split(/\r?\n/u)[0]);
+  } catch {
+    // Not on PATH: the install folder follows.
+  }
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    cands.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'));
+  }
+  const hit = cands.find((c) => c && existsSync(c));
+  if (!hit) {
+    throw new Error('agy CLI not found. Set AGY_BIN or swarm.agyBin in board.json to the path of agy.');
+  }
+  return hit;
+}
+
+const escapeRe = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/** The command of a Claude `Bash(...)` rule, without its `:*` prefix mark; null for another tool. */
+function bashCommand(rule) {
+  const m = /^Bash\((?<cmd>.*)\)$/su.exec(rule);
+  return m ? m.groups.cmd.replace(/:\*$/u, '') : null;
+}
+
+/** A deny rule that matches the command anywhere in the line: `*` is any text. */
+function denyRule(rule) {
+  const cmd = bashCommand(rule);
+  if (cmd === null) {
+    return rule;
+  }
+  const re = cmd.split('*').map(escapeRe).join('.*');
+  return `command(regex:.*${re}.*)`;
+}
+
+function allowRule(rule) {
+  const cmd = bashCommand(rule);
+  return cmd === null ? rule : `command(${cmd})`;
+}
+
+/** The `agy` allow and deny rules of agent `role`: the swarm rules, and the repo's own `swarm.allow`. */
+export function agyPermissions(role, allow = []) {
+  void role; // every swarm role has the same rules
+  return {
+    allow: [...AGENT_ALLOW, ...(allow ?? [])].map(allowRule),
+    deny: AGENT_DENY.map(denyRule),
+  };
+}
+
+/** The `--settings` JSON of one run: turbo (sandbox left off), the role's rules. Never written to a file. */
+function settingsJson(role, allow) {
+  return JSON.stringify({
+    toolPermission: 'always-proceed',
+    permissions: agyPermissions(role, allow),
+  });
+}
+
+function permissionSettings(allow = []) {
+  return settingsJson(undefined, allow);
+}
+
+/** Map a ladder model to the Gemini model passed to `agy`. */
+function mapModel(tierModel, cfg) {
+  return providerOverride(cfg, ANTIGRAVITY_ID, 'modelMap', tierModel) ?? MODEL_MAP[tierModel] ?? tierModel;
+}
+
+/** `effort` lowered to the highest `model` offers. */
+export function capEffort(effort, model) {
+  const max = MAX_EFFORT[model];
+  if (!effort || !max) {
+    return effort;
+  }
+  return EFFORTS.indexOf(effort) > EFFORTS.indexOf(max) ? max : effort;
+}
+
+const RATE_LIMIT_RE = /quota|resource.?exhausted|rate limit|too many requests|\b429\b/iu;
+
+function isRateLimited(text) {
+  return Boolean(text) && RATE_LIMIT_RE.test(String(text));
+}
+
+/** The CLI arguments of one `agy` swarm agent run; the prompt goes on stdin as stream-json. */
+function workerArgs(ctx = {}) {
+  const { role, model, effort, schema, allow, cfg, agent = role } = ctx;
+  const resolved = model ? mapModel(model, cfg) : undefined;
+  const capped = capEffort(effort, resolved);
+  return [
+    '--input-format',
+    'stream-json',
+    '--output-format',
+    'stream-json',
+    ...(agent ? ['--agent', agent] : []),
+    ...(resolved ? ['--model', resolved] : []),
+    ...(capped ? ['--effort', capped] : []),
+    ...(schema === undefined ? [] : ['--json-schema', typeof schema === 'string' ? schema : JSON.stringify(schema)]),
+    '--dangerously-skip-permissions',
+    '--settings',
+    settingsJson(role, allow),
+    '--disable-slash-commands',
+  ];
+}
+
+/** Write the definition of `role` into the worktree `cwd`; false when the repo has none. */
+function writeAgent(root, cwd, role) {
+  if (!root || !cwd || !role || !existsSync(path.join(root, '.claude', 'agents'))) {
+    return false;
+  }
+  const def = JSON.parse(agentsJson(root))[role];
+  if (!def) {
+    return false;
+  }
+  const dir = path.join(cwd, AGENTS_DIR);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, '.gitignore'), '*\n');
+  const head = `---\nname: ${role}\ndescription: ${JSON.stringify(def.description)}\n---\n`;
+  writeFileSync(path.join(dir, `${role}.md`), `${head}\n${def.prompt}\n`);
+  return true;
+}
+
+/** One stdin line of `--input-format stream-json`. */
+export function stdinLine(text) {
+  return `${JSON.stringify({ event: 'user', message: { content: text } })}\n`;
+}
+
+/** Ready one agent run: its role definition in the worktree, its arguments, and its stdin. */
+function prepareRun(ctx = {}) {
+  const agent = writeAgent(ctx.root, ctx.cwd, ctx.role) ? ctx.role : null;
+  return { args: workerArgs({ ...ctx, agent }), prompt: ctx.prompt, input: stdinLine };
+}
+
+/** The token counts of an `agy` usage object; cached input comes apart from `input_tokens`. */
+function tokens(usage) {
+  return {
+    input: usage?.input_tokens ?? 0,
+    output: usage?.output_tokens ?? 0, // thinking tokens are part of it
+    cacheRead: usage?.cache_read_tokens ?? 0,
+    cacheWrite: 0,
+  };
+}
+
+/** The result fields of a `result` event: nested under `result`, or flat on the event. */
+function resultOf(e) {
+  return e.result && typeof e.result === 'object' ? e.result : e;
+}
+
+/** The step fields of a `step_update` event: nested under `step_update`, or flat on the event. */
+function stepOf(e) {
+  return e.step_update && typeof e.step_update === 'object' ? e.step_update : e;
+}
+
+/** The `result` object of a stream and its last rate-limit info; `agy` streams carry none. */
+function parseStream(out) {
+  let result = null;
+  for (const e of streamEvents(out)) {
+    if (e.event === 'result') {
+      result = resultOf(e);
+    }
+  }
+  return { result, limit: null };
+}
+
+/** What an `agy` stream says so far, in the shape of the Claude `readStream`. */
+function readStream(text) {
+  let result = null;
+  let lastTool = null;
+  const turn = tokens(null);
+  for (const e of streamEvents(text)) {
+    if (e.event === 'result') {
+      result = resultOf(e);
+    } else if (e.event === 'step_update') {
+      const step = stepOf(e);
+      if (step.tool_name) {
+        const info = typeof step.tool_info === 'string' ? step.tool_info : JSON.stringify(step.tool_info ?? '');
+        lastTool = { name: step.tool_name, target: info.replaceAll(/\s*\n\s*/gu, ' ').slice(0, 100) };
+      }
+      if (step.usage) {
+        const t = tokens(step.usage);
+        turn.input += t.input;
+        turn.output += t.output;
+        turn.cacheRead += t.cacheRead;
+      }
+    }
+  }
+  return {
+    result,
+    structured: result?.structured_output ?? null,
+    isError: Boolean(result) && result.status !== 'SUCCESS',
+    resultText: String(result?.error ?? result?.response ?? ''),
+    costUsd: 0,
+    usage: tokens(result?.usage),
+    durationMs: typeof result?.duration_seconds === 'number' ? Math.round(result.duration_seconds * 1000) : null,
+    denials: [],
+    lastTool,
+    rateLimit: null,
+    compactions: 0,
+    turn,
+  };
+}
+
+/** The estimated cost of a run in US dollars, from its token counts at the price of the mapped model. */
+function costOf(stream, model, cfg) {
+  const id = mapModel(model, cfg);
+  const price = PRICE[/hydrogen|neon|carbon/u.exec(id)?.[0] ?? 'neon'];
+  const hasResult = Boolean(stream.result?.usage);
+  const t = hasResult ? stream.usage : stream.turn;
+  const usd = (t.input * price.input + t.output * price.output + t.cacheRead * price.cacheRead) / 1e6;
+  return { usd, estimate: true };
+}
+
+/** The messages of an `agy` stream, for a transcript view. */
+function readTranscript(text) {
+  let sessionId = null;
+  const messages = [];
+  let busy = false;
+  for (const e of streamEvents(text)) {
+    sessionId = e.conversation_id ?? e.step_update?.conversation_id ?? e.result?.conversation_id ?? sessionId;
+    if (e.event === 'step_update') {
+      const step = stepOf(e);
+      busy = true;
+      if (step.tool_name) {
+        messages.push({
+          t: null,
+          kind: 'tool',
+          text: step.tool_name,
+          tool: { name: step.tool_name, input: step.tool_info },
+        });
+      } else if (step.text_delta) {
+        messages.push({ t: null, kind: 'assistant', text: String(step.text_delta) });
+      }
+    } else if (e.event === 'result') {
+      busy = false;
+      messages.push({ t: null, kind: 'result', text: String(resultOf(e).response ?? resultOf(e).error ?? '') });
+    }
+  }
+  return { sessionId, busy, messages };
+}
+
+function coAuthor(tier, cfg) {
+  const name = providerOverride(cfg, ANTIGRAVITY_ID, 'coAuthor', tier) ?? `Antigravity (${mapModel(tier, cfg)})`;
+  return `Co-Authored-By: ${name} <noreply@google.com>`;
+}
+
+export const antigravityProvider = {
+  id: ANTIGRAVITY_ID,
+  displayName: 'Antigravity',
+  models: ['haiku', 'sonnet', 'opus'],
+  capabilities: {
+    proactiveUsage: false,
+    interactivePermissions: false,
+    nativeJsonSchema: true,
+  },
+  findBin: findAgy,
+  workerArgs,
+  prepareRun,
+  parseStream,
+  readStream,
+  readTranscript,
+  costOf,
+  mapModel,
+  isRateLimited,
+  probeArgs: null,
+  limitProbeArgs: null,
+  permissionSettings,
+  coAuthor,
+};

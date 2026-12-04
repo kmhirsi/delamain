@@ -1,4 +1,5 @@
 // Provider registry for ticket-swarm: resolves the active agent CLI provider adapter from board config.
+import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
 import { DEFAULT_PROVIDER } from './overrides.mjs';
 
@@ -35,3 +36,4 @@ export function getProvider(cfg, id) {
 }
 
 registerProvider(claudeProvider);
+registerProvider(antigravityProvider);
