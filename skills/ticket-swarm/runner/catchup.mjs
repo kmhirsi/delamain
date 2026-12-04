@@ -72,7 +72,7 @@ export class SwarmCatchUp extends SwarmMerge {
   async landCatchUp(parent, p, tier) {
     for (let i = 0; i < 5; i++) {
       const cur = git(this.root, 'rev-parse', this.base);
-      if (!gitOk(this.root, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
+      if (!gitOk(p, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
         const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;
         this.emit(`#${parent} catch-up: merge ${ref}`);
         this.landing(parent, { step: 'catchup', state: 'run' });
