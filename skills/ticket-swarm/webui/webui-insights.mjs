@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { readJson, readLines, runKeys } from '../runner/files.mjs';
 import { roundHistory } from './webui-history.mjs';
+import { byProvider, providerOf, totals } from './webui-usage.mjs';
 
 /** The time ranges of the page, in ms before now. `all` has no start. */
 export const RANGES = { '24h': 24 * 3600e3, '7d': 7 * 24 * 3600e3, '30d': 30 * 24 * 3600e3, all: Infinity };
@@ -36,16 +37,19 @@ function dayOf(ms) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The cost of each local day, oldest first, with the cost of each model on that day. */
+/** The cost of the records of each group that `keyOf` names. */
+const costsBy = (records, keyOf) =>
+  Object.fromEntries([...Map.groupBy(records, keyOf)].map(([key, rs]) => [key, sum(rs.map((r) => num(r.costUsd)))]));
+
+/** The cost of each local day, oldest first, with the cost of each model and of each Provider on that day. */
 function spendByDayOf(spent) {
   return [...Map.groupBy(spent, (r) => dayOf(at(r.t)))]
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([day, rs]) => ({
       day,
       costUsd: sum(rs.map((r) => num(r.costUsd))),
-      models: Object.fromEntries(
-        [...Map.groupBy(rs, (r) => modelOf(r.model))].map(([m, xs]) => [m, sum(xs.map((r) => num(r.costUsd)))]),
-      ),
+      models: costsBy(rs, (r) => modelOf(r.model)),
+      providers: costsBy(rs, providerOf),
     }));
 }
 
@@ -70,8 +74,17 @@ function plannedPassedOf(landed) {
 }
 
 /**
+ * Each Provider seen up to `hi`: its spend and tokens of the range records `spent`, and its newest plan limit
+ * reading, which stays when the range has no run of it.
+ */
+const providersOf = (usage, spent, hi) =>
+  byProvider(usage.filter((r) => at(r.t) <= hi)).map((p) =>
+    Object.assign(p, totals(spent.filter((r) => providerOf(r) === p.provider))),
+  );
+
+/**
  * The insight numbers of a time range. Empty inputs give zeros and empty lists.
- * @param {{ usage?: { t: string, model?: string, role?: string, costUsd?: number, usage?: object }[],
+ * @param {{ usage?: { t: string, provider?: string, model?: string, role?: string, costUsd?: number, usage?: object }[],
  *   rows?: { t: string, key?: string, ticket?: number, round: number, planned?: string | null, passed?: string | null,
  *   landed?: boolean }[], history?: { round: number, verdict: string, stage: string | null, startedAt: string,
  *   endedAt?: string | null, tier?: { model: string }, agents?: { costUsd?: number }[] }[],
@@ -110,6 +123,8 @@ export function insights({ usage = [], rows = [], history = [], from, to } = {})
 
   return {
     tiles,
+    providers: providersOf(usage, spent, hi),
+    total: totals(spent),
     spendByDay: spendByDayOf(spent),
     passRound,
     causes,

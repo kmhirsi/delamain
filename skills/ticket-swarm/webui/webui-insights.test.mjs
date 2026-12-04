@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setImmediate as tick } from 'node:timers/promises';
 import { insights } from './webui-insights.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -284,4 +285,268 @@ void test('GET /insights in an empty repo gives zeros', async (t) => {
     numbers(body.tiles).every((v) => v === 0),
     'every tile is zero',
   );
+});
+
+// Usage per Provider. `claude` spends 1 + 2 (the first record names no Provider), `antigravity` spends 5.
+
+const RESET_CLAUDE = '2026-11-12T17:00:00.000Z';
+const RESET_AGY = '2026-11-13T09:00:00.000Z';
+const limit = (utilization, resetsAt) => ({ status: 'allowed', utilization, resetsAt });
+const run = (ms, over) => ({ t: at(ms), key: 'p1', ticket: 1, role: 'coder', ...over });
+const twoProviders = ({ claudeReset = RESET_CLAUDE, agyReset = RESET_AGY } = {}) => [
+  run(NOON2, { model: 'haiku', costUsd: 1, usage: { input: 10 }, rateLimit: limit(0.99, claudeReset) }),
+  run(NOON2 + 1000, {
+    provider: 'claude',
+    model: 'sonnet',
+    costUsd: 2,
+    usage: { input: 20 },
+    rateLimit: limit(0.4, claudeReset),
+  }),
+  run(NOON2 + 2000, {
+    provider: 'antigravity',
+    model: 'gemini',
+    costUsd: 5,
+    usage: { input: 70 },
+    rateLimit: limit(0.8, agyReset),
+  }),
+];
+
+/** Every object that stands for `name`: the value of a key `name`, or an object with a text value `name`. */
+function entriesOf(x, name) {
+  if (!x || typeof x !== 'object') {
+    return [];
+  }
+  const own = Object.values(x).includes(name) ? [x] : [];
+  const keyed = x[name] && typeof x[name] === 'object' ? [x[name]] : [];
+  return [...own, ...keyed, ...Object.values(x).flatMap((v) => entriesOf(v, name))];
+}
+
+void test('the insights give one usage entry for each Provider: spend, tokens and the newest rate limit', () => {
+  const out = insights({ usage: twoProviders(), from: NOON1, to: NOON2 + DAY });
+  for (const [name, figures, reset] of [
+    ['claude', [3, 30, 0.4], RESET_CLAUDE],
+    ['antigravity', [5, 70, 0.8], RESET_AGY],
+  ]) {
+    const full = entriesOf(out, name).filter((e) => figures.every((n) => has(e, n)));
+    assert.ok(full.length > 0, `${name}: an entry with spend, tokens and used share ${figures.join(', ')}`);
+    assert.ok(
+      full.some((e) => JSON.stringify(e).includes(reset) || has(e, Date.parse(reset))),
+      `${name}: the entry has its reset time`,
+    );
+    assert.ok(!full.every((e) => has(e, 0.99)), `${name}: an older rate limit is not shown`);
+  }
+  assert.equal(out.tiles.find((x) => x.id === 'spend').value, 8, 'the merged total is the sum of both');
+});
+
+void test('the spend per day carries each Provider and each model', () => {
+  const { spendByDay } = insights({ usage: twoProviders(), from: NOON1, to: NOON2 + DAY });
+  assert.equal(spendByDay.length, 1);
+  const [day] = spendByDay;
+  assert.equal(day.costUsd, 8);
+  const shown = JSON.stringify(day);
+  for (const name of ['claude', 'antigravity', 'haiku', 'sonnet', 'gemini']) {
+    assert.ok(shown.includes(name), `the day names ${name}`);
+  }
+  assert.ok(has(day, 3) && has(day, 5), 'the spend of each Provider on the day');
+});
+
+// The render of the view, on a small fake DOM.
+
+const dataName = (name) => `data-${String(name).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+
+class El {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.attrs = new Map();
+    this.childNodes = [];
+    this.parentElement = null;
+    this.listeners = new Map();
+    this.style = {};
+    this.dataset = new Proxy(
+      {},
+      {
+        get: (_, name) => this.attrs.get(dataName(name)),
+        set: (_, name, value) => {
+          this.attrs.set(dataName(name), String(value));
+          return true;
+        },
+      },
+    );
+  }
+
+  get children() {
+    return this.childNodes.filter((c) => c instanceof El);
+  }
+
+  get className() {
+    return this.attrs.get('class') ?? '';
+  }
+
+  set className(value) {
+    this.attrs.set('class', value);
+  }
+
+  get textContent() {
+    return this.childNodes.map((c) => (c instanceof El ? c.textContent : c)).join(' ');
+  }
+
+  set textContent(text) {
+    this.replaceChildren(String(text));
+  }
+
+  setAttribute(name, value) {
+    this.attrs.set(name, String(value));
+  }
+
+  getAttribute(name) {
+    return this.attrs.get(name) ?? null;
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+  }
+
+  toggleAttribute(name, force = !this.attrs.has(name)) {
+    if (force) {
+      this.attrs.set(name, '');
+    } else {
+      this.attrs.delete(name);
+    }
+    return force;
+  }
+
+  append(...kids) {
+    for (const kid of kids) {
+      if (kid instanceof El) {
+        kid.parentElement = this;
+      }
+      this.childNodes.push(kid instanceof El ? kid : String(kid));
+    }
+  }
+
+  appendChild(kid) {
+    this.append(kid);
+    return kid;
+  }
+
+  prepend(...kids) {
+    const rest = this.childNodes.splice(0);
+    this.append(...kids);
+    this.childNodes.push(...rest);
+  }
+
+  replaceChildren(...kids) {
+    this.childNodes = [];
+    this.append(...kids);
+  }
+
+  /** Only `:scope > .class`, which the view uses to find its drawn body. */
+  querySelector(selector) {
+    const name = selector.split('.').at(-1);
+    return this.children.find((c) => c.className.split(' ').includes(name)) ?? null;
+  }
+
+  addEventListener(type, fn) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+  }
+}
+
+const all = (el) => [el, ...el.children.flatMap((c) => all(c))];
+/** The texts and the attribute values (tooltips, labels) of an element and all it holds. */
+const wordsOf = (el) =>
+  `${el.textContent} ${all(el)
+    .flatMap((e) => Array.from(e.attrs.values()))
+    .join(' ')}`;
+
+/** Waits until the reads and the redraws of the view are done. */
+async function settle() {
+  for (let i = 0; i < 5; i += 1) {
+    await tick();
+  }
+}
+
+/** Draw the Insights view on `usageRecords` for `range`; returns the root element. */
+async function draw(t, usageRecords, range) {
+  globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_, tag) => new El(tag) };
+  const data = { ...insights({ usage: usageRecords, from: NOON1, to: NOON2 + DAY }), previous: null };
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const body = String(url).startsWith('/insights') ? data : { lessons: [], retro: null };
+    return { ok: true, status: 200, json: async () => structuredClone(body) };
+  });
+  const { render } = await import('./v2/views/insights.mjs');
+  const el = new El('div');
+  const nav = { query: { range, scope: 'repo' }, redraw: () => render(el, {}, nav) };
+  render(el, {}, nav);
+  await settle();
+  return el;
+}
+
+/** The smallest element that is headed 'Plan usage' and names both Providers. */
+function planBlock(el) {
+  const found = all(el).filter((e) => [/plan usage/iu, /claude/iu, /antigravity/iu].every((r) => r.test(wordsOf(e))));
+  const block = found.toSorted((a, b) => all(a).length - all(b).length)[0];
+  assert.ok(block, 'a Plan usage block names both Providers');
+  return block;
+}
+
+/** The bars of the block: meters, else the outermost elements of a Provider, else list items. */
+function barsOf(block) {
+  const meters = all(block).filter(
+    (e) => ['METER', 'PROGRESS'].includes(e.tagName) || ['meter', 'progressbar'].includes(e.getAttribute('role')),
+  );
+  if (meters.length > 0) {
+    return meters;
+  }
+  const marked = all(block).filter((e) => e.attrs.has('data-provider') && !e.parentElement?.attrs.has('data-provider'));
+  return marked.length > 0 ? marked : all(block).filter((e) => e.tagName === 'LI');
+}
+
+void test('the Plan usage block is at the top, with one bar per Provider and the merged spend', async (t) => {
+  const el = await draw(t, twoProviders(), '7d');
+  const block = planBlock(el);
+  assert.equal(barsOf(block).length, 2, 'one bar per Provider');
+  const words = wordsOf(block);
+  assert.match(words, /40\s?%/u, 'the used share of claude');
+  assert.match(words, /80\s?%/u, 'the used share of antigravity');
+  assert.match(words, /\$8(\.00)?(?!\d)/u, 'the merged spend of the range');
+  const page = el.textContent;
+  assert.ok(page.search(/plan usage/iu) < page.indexOf('Spend per day'), 'the block comes before the charts');
+});
+
+void test('the Plan usage block shows the reset time of a Provider', async (t) => {
+  const first = await draw(t, twoProviders(), '24h');
+  const before = wordsOf(planBlock(first));
+  const later = twoProviders({ agyReset: '2026-11-19T21:30:00.000Z' });
+  const second = await draw(t, later, '30d');
+  assert.notEqual(wordsOf(planBlock(second)), before, 'another reset time changes the block');
+});
+
+void test('the toggle switches the spend columns between stacking by Provider and by model', async (t) => {
+  const el = await draw(t, twoProviders(), 'all');
+  const stack = () =>
+    all(el)
+      .find((e) => e.attrs.has('data-stack'))
+      ?.getAttribute('data-stack');
+  assert.equal(stack(), 'provider', 'the columns stack by Provider first');
+  const controls = () =>
+    all(el).filter(
+      (e) =>
+        ['BUTTON', 'INPUT'].includes(e.tagName) && !/table-toggle/u.test(e.className) && !/retro/iu.test(e.textContent),
+    );
+  const switchTo = async (want) => {
+    for (let i = 0; i < controls().length && stack() !== want; i += 1) {
+      const control = controls()[i];
+      for (const type of control.tagName === 'INPUT' ? ['click', 'change'] : ['click']) {
+        if (stack() !== want) {
+          for (const fn of control.listeners.get(type) ?? []) {
+            fn({ type, target: control, currentTarget: control, preventDefault: () => {} });
+          }
+          await settle();
+        }
+      }
+    }
+    assert.equal(stack(), want, `a toggle stacks by ${want}`);
+  };
+  await switchTo('model');
+  await switchTo('provider');
 });

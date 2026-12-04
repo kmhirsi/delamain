@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
+import { spendModel } from './webui-usage.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -259,4 +260,78 @@ void test('a root with no swarm files has an empty hive and a grey lead', (t) =>
   assert.equal(v.status.lead, 'grey');
   assert.equal(v.status.live, 0);
   assert.equal(v.status.spendToday, 0);
+});
+
+// Usage per Provider.
+
+const record = (time, provider, costUsd, utilization) => ({
+  t: `2026-11-20T${time}:00.000Z`,
+  key: 'p200',
+  ticket: 201,
+  role: 'coder',
+  model: 'sonnet',
+  ...(provider ? { provider } : {}),
+  costUsd,
+  usage: { input: costUsd * 10 },
+  rateLimit: { status: 'allowed', utilization, resetsAt: '2026-11-20T15:00:00.000Z' },
+});
+
+/** Every object that stands for `name`: the value of a key `name`, or an object with a text value `name`. */
+function entriesOf(x, name) {
+  if (!x || typeof x !== 'object') {
+    return [];
+  }
+  const own = Object.values(x).includes(name) ? [x] : [];
+  const keyed = x[name] && typeof x[name] === 'object' ? [x[name]] : [];
+  return [...own, ...keyed, ...Object.values(x).flatMap((v) => entriesOf(v, name))];
+}
+
+const numbersOf = (x) => {
+  if (typeof x === 'number') {
+    return [x];
+  }
+  return x && typeof x === 'object' ? Object.values(x).flatMap((v) => numbersOf(v)) : [];
+};
+
+/** The parts of a model that are about usage, as text. */
+const usageText = (m) => JSON.stringify(Object.entries(m).filter(([name]) => /usage/iu.test(name)));
+
+void test('spendModel gives one usage entry for each Provider, and a merged total that is their sum', () => {
+  // Midday local time: all records are of today and of the last hour in every time zone.
+  const now = new Date(2026, 10, 20, 12, 0);
+  const ago = (minutes) => new Date(now.getTime() - minutes * 60e3).toISOString();
+  const records = [
+    { ...record('11:00', null, 1, 0.99), t: ago(30) },
+    { ...record('11:00', 'claude', 2, 0.4), t: ago(20) },
+    { ...record('11:00', 'antigravity', 5, 0.8), t: ago(10) },
+  ];
+  const out = spendModel(records, now);
+  for (const [name, figures] of [
+    ['claude', [3, 30, 0.4]],
+    ['antigravity', [5, 50, 0.8]],
+  ]) {
+    assert.ok(
+      entriesOf(out, name).some((e) => figures.every((n) => numbersOf(e).includes(n))),
+      `${name}: an entry with spend, tokens and used share ${figures.join(', ')}`,
+    );
+  }
+  assert.equal(out.spendToday, 8);
+  assert.equal(out.spendPerHour, 8);
+});
+
+void test('the hive bar shows the highest used share and names its Provider', (t) => {
+  const fx = fixture(t);
+  appendFileSync(fx.file('usage.jsonl'), `\n${JSON.stringify(record('11:50', 'antigravity', 1, 0.8))}\n`);
+  const shown = usageText(view(fx.root).status);
+  assert.match(shown, /antigravity/u);
+  assert.match(shown, /0\.8/u);
+});
+
+void test('a newer reading with a lower share does not replace the highest one', (t) => {
+  const fx = fixture(t);
+  appendFileSync(fx.file('usage.jsonl'), `\n${JSON.stringify(record('11:50', 'antigravity', 1, 0.2))}\n`);
+  const shown = usageText(view(fx.root).status);
+  // The fixture records name no Provider: they count as claude, with 0.5.
+  assert.match(shown, /claude/u);
+  assert.match(shown, /0\.5/u);
 });
