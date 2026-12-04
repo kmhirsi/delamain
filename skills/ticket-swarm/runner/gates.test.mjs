@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { SwarmGates, gateTail } from './gates.mjs';
 import { TIMED_OUT } from './lock.mjs';
+import { SwarmTicket } from './ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {
   const pass = Array.from({ length: 400 }, (_, i) => `✔ test number ${i} (0.1ms)`);
@@ -103,4 +104,29 @@ void test('with no coder worker, an unclear gate failure goes to every worker', 
   const workers = ['tester', 'docs'];
   assert.deepEqual(gateRolesOf([], { workers }), workers);
   assert.deepEqual(gateRolesOf([CODER_FILE, TESTER_FILE], { workers }), workers);
+});
+
+/** `handoffTo` of a coder + tester ticket whose blocker names `files`. */
+function handoffOf(files, { role = 'coder', handoffs } = {}) {
+  const self = {
+    t: () => ({ handoffs }),
+    workersOf: () => [{ role: 'coder' }, { role: 'tester' }],
+    wt: () => path.resolve(import.meta.dirname, '../..'),
+    ownerOf: (_n, f) => (f.endsWith('.test.mjs') ? 'tester' : 'coder'),
+  };
+  return SwarmTicket.prototype.handoffTo.call(self, 1, role, `Fix needed in ${files.join(' and ')} line 3.`);
+}
+
+void test('a coder blocker that names a test file goes to the tester', () => {
+  assert.deepEqual(handoffOf([TESTER_FILE]), ['tester']);
+  assert.deepEqual(handoffOf([CODER_FILE, TESTER_FILE]), ['tester']);
+});
+
+void test('a blocker that names only its own files or none stops the ticket', () => {
+  assert.deepEqual(handoffOf([CODER_FILE]), []);
+  assert.deepEqual(handoffOf(['no/such/file.mjs']), []);
+});
+
+void test('past the handoff limit a blocker stops the ticket', () => {
+  assert.deepEqual(handoffOf([TESTER_FILE], { handoffs: 2 }), []);
 });
