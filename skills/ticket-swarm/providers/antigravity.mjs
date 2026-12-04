@@ -352,11 +352,27 @@ function refusalOf(step) {
   return `${step.tool_name}: ${full.replaceAll(/\s*\n\s*/gu, ' ')}`;
 }
 
+/** The name a tool step is counted under: an MCP call gets the name Claude gives it, when `agy` says which it is. */
+function callName(step) {
+  const { ServerName: server, ToolName: tool } = step.tool_info?.parameters ?? {};
+  return step.tool_name === 'call_mcp_tool' && server && tool ? `mcp__${server}__${tool}` : step.tool_name;
+}
+
+/** The tool calls by name. `calls` holds the name of each call: `agy` sends a tool step again as it goes on. */
+function countCalls(calls) {
+  const tools = new Map();
+  for (const name of calls.values()) {
+    tools.set(name, (tools.get(name) ?? 0) + 1);
+  }
+  return Object.fromEntries(tools);
+}
+
 /** What an `agy` stream says so far, in the shape of the Claude `readStream`, and what was refused. */
 function readStream(text) {
   let result = null;
   let lastTool = null;
   const refusals = [];
+  const calls = new Map();
   const turn = tokens(null);
   for (const e of streamEvents(text)) {
     if (e.event === 'result') {
@@ -364,6 +380,9 @@ function readStream(text) {
     } else if (e.event === 'step_update') {
       const step = stepOf(e);
       if (step.tool_name) {
+        // A step without an index cannot be matched, so each of its lines counts.
+        const id = step.step_index === undefined ? calls.size : `${step.step_index}|${step.tool_name}`;
+        calls.set(id, callName(step));
         const info = typeof step.tool_info === 'string' ? step.tool_info : JSON.stringify(step.tool_info ?? '');
         lastTool = { name: step.tool_name, target: info.replaceAll(/\s*\n\s*/gu, ' ').slice(0, 100) };
       }
@@ -390,6 +409,7 @@ function readStream(text) {
     denials: [],
     refusals,
     lastTool,
+    tools: countCalls(calls),
     rateLimit: null,
     compactions: 0,
     turn,
