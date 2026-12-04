@@ -10,12 +10,14 @@ import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
+import { testsRan } from './test-count.mjs';
 
 const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
 const GATE_MS = 60 * 60e3;
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
 const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
+const TESTS = { id: 'tests-ran', group: 'standards', title: 'Tests ran on main', blocking: false };
 /** The end of a failed gate's output that the detail holds. */
 const TAIL = 400;
 
@@ -51,7 +53,8 @@ function gateRunner(root, exec) {
     }
   };
 
-  return async (sha, swarm) => {
+  /** Runs the gates at `sha`; the output of each gate, also of a failed one, goes to `outputs`. */
+  return async (sha, swarm, outputs) => {
     let step = 'git checkout';
     let fix;
     try {
@@ -63,19 +66,25 @@ function gateRunner(root, exec) {
         // Only a failed gate has a fix: run it again. The checkout and the install belong to the gates worktree.
         fix = { command: gate };
         const shared = (swarm.locked ?? []).some((l) => gate.startsWith(l));
-        await shell(shared ? `node "${SWARM}" lock --name browser -- ${gate}` : gate);
+        outputs.push(await shell(shared ? `node "${SWARM}" lock --name browser -- ${gate}` : gate));
       }
     } catch (error) {
+      // A failed program has its output in the message.
+      outputs.push(error.message);
       return stepFail({ step, sha, fix }, error);
     }
     return result('pass', `${swarm.checks.length} gates green at ${sha.slice(0, 8)}`);
   };
 }
 
-/** The gates check: it starts a run for a new HEAD of main and holds the outcome of the last one. */
+/**
+ * The gates check and the tests check: they start a run for a new HEAD of main and hold the outcomes of the last
+ * one.
+ */
 function gateCheck(root, exec, lock) {
   const runGates = gateRunner(root, exec);
   let outcome = result('skip', 'not run yet');
+  let tests = outcome;
   let ran = null;
   let running = false;
 
@@ -84,10 +93,16 @@ function gateCheck(root, exec, lock) {
     running = true;
     // The last outcome stays while the new run works: a red main does not turn green by a new commit.
     outcome = { ...outcome, detail: `running at ${sha.slice(0, 8)}` };
+    tests = { ...tests, detail: outcome.detail };
     try {
-      outcome = await lock('gates', async () => runGates(sha, swarm));
+      await lock('gates', async () => {
+        const outputs = [];
+        outcome = await runGates(sha, swarm, outputs);
+        tests = testsRan(root, { sha, outputs, keep: outcome.status === 'pass' });
+      });
     } catch (error) {
       outcome = result('fail', `the gates did not run: ${error.message}`);
+      tests = outcome;
     }
     running = false;
   };
@@ -99,6 +114,7 @@ function gateCheck(root, exec, lock) {
     }
     if (!swarm?.checks?.length) {
       outcome = result('skip', 'no swarm.checks in the board config');
+      tests = outcome;
       ran = null;
       return;
     }
@@ -109,7 +125,11 @@ function gateCheck(root, exec, lock) {
     }
   };
 
-  return { tick, check: () => ({ ...GATES, ...outcome }) };
+  const checks = () => [
+    { ...GATES, ...outcome },
+    { ...TESTS, ...tests },
+  ];
+  return { tick, checks };
 }
 
 /**
@@ -134,17 +154,19 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
     }
     gates.tick();
   };
-  const outcome = () => ({ ...summarize(fast.length > 0 ? [...fast, gates.check()] : []), warnings });
+  const outcome = () => ({ ...summarize(fast.length > 0 ? [...fast, ...gates.checks()] : []), warnings });
   return { tick, result: outcome };
 }
 
-/** The output of a program that runs beside the others. Rejects when it fails. */
+/** The output and error output of a program that runs beside the others. Rejects when it fails. */
 async function besides(cmd, args, options) {
   const { code, out, err } = await sh(cmd, args, options);
   if (code !== 0) {
     throw new Error(`${out}${err}`.trim() || `exit ${code}`);
   }
-  return out;
+  // jest prints its summary on stderr.
+  return `${out}
+${err}`;
 }
 
 /**

@@ -29,7 +29,8 @@ import { trackerChecks } from './tracker.mjs';
  */
 
 /**
- * The built-in fast checks; `schedule.mjs` adds the slow one, the repo gates. A repo adds its own in
+ * The built-in fast checks; `schedule.mjs` adds the slow ones, the repo gates and the
+ * test count. A repo adds its own in
  * `swarm.health` of its board config.
  */
 export const CHECKS = [
