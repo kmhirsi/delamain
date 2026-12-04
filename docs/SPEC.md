@@ -196,6 +196,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - Lane action, only when one is due: **Start swarm**, **Restart runner**, **Review PR**.
 - Next to **Start swarm**, a picker names the Provider (its icon beside each name, §2), preselected to the repo default. An unavailable one (no CLI, or no skills) is disabled with the reason and the fix. It is locked to the saved Provider while the run has unfinished tickets. The blocking health checks at start include the CLI and skills of the selected Provider.
 - The Provider badge of the status bar opens a menu that changes the repo default. It writes `swarm.provider` in `docs/agents/board.json` (a file change in git, for everyone once committed); flat `swarm.modelMap` and `swarm.coAuthor` move to `swarm.providers.<old>`. Saved runs and chats keep their Provider.
+- Every Provider tag (runs and chats) and the status bar badge show the mode: `auto`, or an amber **Turbo** warning (every action is approved, only the deny list is refused), which the picker, the menu and the chat notes spell out.
 - One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). Start swarm cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
 - Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age). A line opens the GitHub issue of its feature in a new tab; with no repo known it is not a link.
 - Filters: All, Live, Needs you, Planned, Shipped.
@@ -234,14 +235,16 @@ The inspector replaces the Events panel, the Worktrees panel and the ticket menu
 
 All that stops and waits for a person, in one list. It replaces the banners and the Decisions panel.
 
-| Kind        | Source                       | Answers                                        |
-| ----------- | ---------------------------- | ---------------------------------------------- |
-| Permission  | `NEED permission`, `ask-mcp` | Allow once, Always allow (adds the rule), Deny |
-| Question    | `swarm.mjs ask`              | The options of the question                    |
-| Stop        | exhausted, blocked, critical | Retry, Retry on a model, Ask for a split, Hold |
-| Runner died | no heartbeat                 | Restart runner                                 |
-| PR ready    | every child is done          | Review PR                                      |
-| Clean up    | stale worktrees and branches | Clean up (shows the list first)                |
+| Kind        | Source                           | Answers                                        |
+| ----------- | -------------------------------- | ---------------------------------------------- |
+| Permission  | `NEED permission`, `ask-mcp`     | Allow once, Always allow (adds the rule), Deny |
+| Question    | `ask-mcp` `ask`, `swarm.mjs ask` | The options of the question                    |
+| Stop        | exhausted, blocked, critical     | Retry, Retry on a model, Ask for a split, Hold |
+| Runner died | no heartbeat                     | Restart runner                                 |
+| PR ready    | every child is done              | Review PR                                      |
+| Clean up    | stale worktrees and branches     | Clean up (shows the list first)                |
+
+Questions (both Providers): the Orchestrator and chats ask through the `ask` tool of `ask-mcp` (`question`, `options`, `default`). A question opens as a pop-up (Later closes it; it stays in the Inbox) and its answer goes back to the same session. An Orchestrator question takes its safe default after 30 minutes; a chat question (a turn the owner's message started) waits. When the tool call no longer waits (it timed out or its turn ended), the Web UI sends the answer to the conversation as the next message. Claude Code's own question tool is refused by the permission prompt; `agy` skips its own in headless mode. Swarm agents cannot ask: the tool refuses them, and a question they need stops their ticket with the question as the reason.
 
 - Left: the list, newest first, with kind icon, title, run and ticket, age. Right: the detail with the reason, the command or the output, the answer buttons with key hints, and the ticket node.
 - "Always allow" saves the rule in `swarm.allow`, and the same command is not asked again. A prompt with no derivable rule has no "Always allow".
@@ -350,6 +353,8 @@ Each change takes 600 ms or less. Two changes on one node run in order, not at t
 | Orchestrator chat              | Chat in the inspector                                                      |
 
 The chat shows the permission mode of the orchestrator (Ask for permission, Accept edits, Auto mode) and the owner can change it from the next turn on. It starts as Auto mode when `swarm.autoMode` is true, else as `swarm.permissionMode`, else as Auto mode. No mode skips the permission checks.
+
+A chat of an Antigravity conversation has **Open in terminal**: `POST /action` `{ action: 'terminal', chat }` (`p<parent>` or `s:<conversation>`) opens `agy --conversation <id>` in a new terminal window of the repo.
 
 The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `board.json` (`POST /settings` `{ autoMerge }` writes it), off by default. While it is off, a finished parent opens a PR and waits for the owner. While it is on, the orchestrator runs `swarm.mjs automerge <parent>`, a script with fixed checks: the PR targets the default branch (never another `parent/<n>`), every child is closed (`Human` ones too), every blocking parent's commits are on the default branch (else it waits), the branch is caught up with the default branch and pushed (so CI reruns), the PR reads at the pushed head, CI is green on it, and the PR has no conflicts. Then it merges, confirms the commits are on the default branch and closes the parent. Failing or missing CI, a conflict or a failed merge leaves the PR open and raises a decision in the Inbox.
 

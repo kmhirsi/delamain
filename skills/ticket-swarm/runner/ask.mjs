@@ -29,14 +29,18 @@ export function createRequest(dir, fields) {
 
 /**
  * Wait for the answer of request `id`. When its time ends, `fallback` becomes the answer and goes to the
- * action log of run `key`; the Web UI logs the answers it writes.
+ * action log of run `key`; the Web UI logs the answers it writes. A `timeoutMin` of `Infinity` never ends; an
+ * aborted `signal` stops the wait with null and no answer.
  */
-export async function waitForAnswer(dir, { id, key, timeoutMin, fallback }) {
+export async function waitForAnswer(dir, { id, key, timeoutMin, fallback, signal }) {
   const end = Date.now() + timeoutMin * 60e3;
   for (;;) {
     const answer = readJson(answerFile(dir, id));
     if (typeof answer?.label === 'string') {
       return answer.label;
+    }
+    if (signal?.aborted) {
+      return null;
     }
     if (Date.now() >= end) {
       break;

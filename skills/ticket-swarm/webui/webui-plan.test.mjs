@@ -10,11 +10,14 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
-import { planArgv, readStream } from './webui-plan-turn.mjs';
+import { planArgv, readStream, runTurn } from './webui-plan-turn.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const CLAUDE_SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
+
 const IDEA = 'idea-marker: save the board layout per room';
 
 function tempDir(t, prefix) {
@@ -46,7 +49,10 @@ const asks = (input) =>
   line({
     type: 'assistant',
     session_id: CLAUDE_SESSION,
-    message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }] },
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }],
+    },
   });
 const says = (text) =>
   line({
@@ -149,7 +155,10 @@ async function webui(t, { root, home }, streams = [FIRST]) {
   await server.loaded?.();
   const url = server.url.replace(/\/$/u, '');
   const call = async (route, options) => {
-    const response = await fetch(`${url}${route}`, { ...options, signal: AbortSignal.timeout(10e3) });
+    const response = await fetch(`${url}${route}`, {
+      ...options,
+      signal: AbortSignal.timeout(10e3),
+    });
     const text = await response.text();
     let body = null;
     try {
@@ -302,7 +311,10 @@ void test('a changed answer opens the decisions after it again', async (t) => {
   await server.post('/plan/answer', { id, answers: { scope: 'Per room' } });
   assert.equal(server.calls.length, 2);
 
-  const changed = await server.post('/plan/answer', { id, answers: { storage: 'In local storage' } });
+  const changed = await server.post('/plan/answer', {
+    id,
+    answers: { storage: 'In local storage' },
+  });
   assert.equal(changed.status, 200, JSON.stringify(changed.body));
   assert.equal(server.calls.length, 3, 'the change goes back to Claude');
   const message = server.calls[2].stdin;
@@ -438,4 +450,158 @@ void test('readStream extracts the Claude sessionId, plan-mcp rounds and result'
   assert.deepEqual(parsed.rounds[0], round1);
   assert.equal(parsed.result?.type, 'result');
   assert.equal(parsed.result?.is_error, false);
+});
+
+// --- Antigravity (#81) ---
+
+const AGY = { provider: 'antigravity' };
+const AGY_SESSION = '7c7c1b2c-9999-4444-8555-666677778888';
+
+/** The `--settings` JSON of an `agy` command line. */
+function agySettings(argv) {
+  const at = argv.indexOf('--settings');
+  assert.ok(at !== -1, `--settings is given: ${argv.join(' ')}`);
+  return JSON.parse(argv[at + 1]);
+}
+
+/** True when a deny rule refuses the shell command `command`. */
+const refusesCommand = (rules, command) =>
+  rules.some((rule) => {
+    if (rule === 'command(*)') {
+      return true;
+    }
+    const m = /^command\(regex:(?<re>[\s\S]*)\)$/u.exec(rule);
+    return Boolean(m) && new RegExp(`^(?:${m.groups.re})$`, 'u').test(command);
+  });
+
+function assertReadOnlyAgy(argv) {
+  assert.doesNotMatch(argv.join(' '), /dangerously|always-proceed|bypassPermissions|acceptEdits/u, 'no turbo');
+  const mode = argv.indexOf('--mode');
+  assert.ok(mode === -1 || argv[mode + 1] !== 'plan', 'not `--mode plan`');
+  assert.ok(!argv.includes('--mode=plan'), 'not `--mode=plan`');
+
+  const { toolPermission, permissions } = agySettings(argv);
+  assert.notEqual(toolPermission, 'always-proceed');
+  const { allow = [], deny = [] } = permissions;
+  assert.ok(deny.includes('write_file(*)'), `the file-writing tool is denied: ${deny.join(', ')}`);
+  for (const command of [
+    'ls',
+    'git status',
+    'echo x > a.txt',
+    'rm -rf src',
+    'git push origin main',
+    'gh issue close 7',
+    'node -e "1"',
+    'Remove-Item a.txt',
+  ]) {
+    assert.ok(refusesCommand(deny, command), `the shell command is refused: ${command}`);
+  }
+  assert.ok(!allow.some((r) => /^(?:command|unsandboxed|write_file)\b/u.test(r)), `no write rule: ${allow.join(', ')}`);
+  assert.ok(!deny.some((r) => /^(?:read_file|mcp)\b/u.test(r)), `reading and the plan tool stay: ${deny.join(', ')}`);
+}
+
+void test('planArgv on Antigravity is read-only, without turbo and without --mode plan', () => {
+  for (const sessionId of [null, AGY_SESSION]) {
+    assertReadOnlyAgy(planArgv(sessionId, {}, AGY));
+  }
+});
+
+void test('planArgv on Antigravity allows reading and the plan tool', () => {
+  const argv = planArgv(null, {}, AGY);
+  const { allow = [] } = agySettings(argv).permissions;
+  assert.ok(
+    allow.some((r) => r.startsWith('read_file')),
+    `reading is allowed: ${allow.join(', ')}`,
+  );
+  assert.ok(
+    allow.some((r) => r.includes('swarm-plan')),
+    `the plan tool is allowed: ${allow.join(', ')}`,
+  );
+});
+
+void test('planArgv on Antigravity takes its command line from the adapter, not from Claude', () => {
+  const argv = planArgv(null, {}, AGY);
+  assert.deepEqual(valuesOf(argv, '--output-format'), ['stream-json']);
+  assert.deepEqual(valuesOf(argv, '--model'), ['gemini-4-carbon']);
+  for (const flag of ['--tools', '--allowedTools', '--disallowedTools', '--strict-mcp-config']) {
+    assert.ok(!argv.includes(flag), `${flag} is a Claude flag`);
+  }
+  assert.ok(!argv.includes(AGY_SESSION));
+  assert.ok(planArgv(AGY_SESSION, {}, AGY).includes(AGY_SESSION), 'the agy session resumes');
+});
+
+void test('runTurn starts a read-only Antigravity turn and gives it the message', async (t) => {
+  const { root } = places(t);
+  const claude = fakeClaude([]);
+  const calls = [];
+  const spawn = (command, argv, options) => {
+    const child = claude.spawn(command, argv, options);
+    const call = { argv, stdin: '' };
+    child.stdin.on('data', (chunk) => {
+      call.stdin += String(chunk);
+    });
+    calls.push(call);
+    return child;
+  };
+  await runTurn({ root, spawn, cfg: {}, provider: 'antigravity' }, null, IDEA);
+  assert.equal(calls.length, 1, 'one turn');
+  assertReadOnlyAgy(calls[0].argv);
+  assert.ok(`${calls[0].stdin} ${calls[0].argv.join(' ')}`.includes('idea-marker'), 'the idea goes to agy');
+});
+
+void test('runTurn reads the session id and the result of an Antigravity stream', async (t) => {
+  const { root } = places(t);
+  const stream = (outcome) =>
+    [
+      { event: 'init', conversation_id: AGY_SESSION },
+      { event: 'result', result: { conversation_id: AGY_SESSION, usage: {}, ...outcome } },
+    ]
+      .map(line)
+      .join('');
+  const play = (text) => {
+    const claude = fakeClaude([text]);
+    // The fake plays a recorded stream only for a call it takes as a plan turn.
+    const spawn = (command, argv, options) => claude.spawn(command, [...argv, '--mcp-config'], options);
+    return runTurn({ root, spawn, cfg: {}, provider: 'antigravity' }, null, IDEA);
+  };
+
+  const good = await play(stream({ status: 'SUCCESS', response: 'The plan is complete.' }));
+  assert.equal(good.sessionId, AGY_SESSION);
+  assert.ok(good.result, 'the turn has a result');
+  assert.ok(!good.result.is_error && !good.result.error, 'a success is not a failure');
+
+  const bad = await play(stream({ status: 'ERROR', error: 'quota exhausted' }));
+  assert.ok(bad.result?.is_error || bad.result?.error, 'a failed turn is a failure');
+});
+
+/** Names that differ between two environments: a failure must not print the values. */
+const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+
+async function planEnvOf(t, provider) {
+  const { root } = places(t);
+  const claude = fakeClaude([]);
+  const envs = [];
+  const spawn = (command, argv, options) => {
+    envs.push(options.env);
+    return claude.spawn(command, argv, options);
+  };
+  await runTurn({ root, spawn, cfg: {}, provider }, null, IDEA);
+  assert.equal(envs.length, 1, 'one turn');
+  return { ...envs[0] };
+}
+
+function planBase() {
+  const env = { ...process.env, SWARM_HEADLESS: '1' };
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+
+void test('a Plan turn on Antigravity runs agy with its updater off and keeps its environment', async (t) => {
+  const env = await planEnvOf(t, 'antigravity');
+  assert.equal(env.AGY_CLI_DISABLE_AUTO_UPDATE, 'true');
+  assert.deepEqual(differs(env, planBase()), ['AGY_CLI_DISABLE_AUTO_UPDATE']);
+});
+
+void test('a Plan turn on Claude Code gets the environment it had', async (t) => {
+  assert.deepEqual(differs(await planEnvOf(t, 'claude'), planBase()), []);
 });

@@ -10,12 +10,15 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { comment } from '../../update-gh-board/board.mjs';
+import { providerEnv } from '../providers/index.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
+import { changedSince, movedByLandings, snapshotRepo } from './guard.mjs';
 import { tierName } from './ladder.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
-import { sh, git } from './proc.mjs';
+import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
 
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
@@ -116,6 +119,7 @@ export class SwarmAgents extends SwarmTriggers {
     const prepared = this.provider.prepareRun
       ? this.provider.prepareRun({
           root: this.root,
+          cwd,
           dir: this.dir,
           key: this.key,
           n,
@@ -133,7 +137,8 @@ export class SwarmAgents extends SwarmTriggers {
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = prepared?.env;
+    const env = providerEnv(this.provider, prepared?.env);
+    const toInput = prepared?.input ?? ((text) => text); // a Provider may frame the prompt on stdin
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0 };
     let ask = basePrompt;
@@ -155,8 +160,10 @@ export class SwarmAgents extends SwarmTriggers {
         (line) => this.provider.parseStream(line),
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
+      const before = this.guardSnapshot(n, role);
       const began = Date.now();
-      const r = await this.runCli(file, args, { cwd, input: ask, timeoutMs, onOut, env }, resultOutPath);
+      const r = await this.runCli(file, args, { cwd, input: toInput(ask), timeoutMs, onOut, env }, resultOutPath);
+      this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
       limitWaitMs = 0;
@@ -211,6 +218,51 @@ export class SwarmAgents extends SwarmTriggers {
       return await sh(this.bin, args, { ...options, cuttable: true, afterResult });
     } finally {
       rmSync(`${file}.open`, { force: true });
+    }
+  }
+
+  /** The commits the runner has made in a checkout by landing tickets. */
+  landedCommits() {
+    const file = path.join(this.dir, 'landed');
+    return new Set(existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
+  }
+
+  /** The state an agent must leave alone, or null when it cannot be read (logged: the ticket goes on). */
+  guardSnapshot(n, role) {
+    try {
+      const snap = snapshotRepo(this.root);
+      // The runner lands other tickets on the base of this run. The default branch is never such a base.
+      if (this.base !== defaultBranch(this.root)) {
+        delete snap.branches[this.base];
+      }
+      return snap;
+    } catch (error) {
+      this.emit(`#${n} ${role}: checkout not checked: ${error.message}`);
+      return null;
+    }
+  }
+
+  /** Report in the log and on the ticket what changed outside the ticket while an agent ran. Never stops it. */
+  reportChanges(n, role, before) {
+    const after = before && this.guardSnapshot(n, role);
+    // The base may be checked out in the main checkout: a landing there is the runner's own.
+    if (after && movedByLandings(this.root, before, after, this.landedCommits())) {
+      after.head = before.head;
+    }
+    const changes = after ? changedSince(before, after) : [];
+    if (changes.length === 0) {
+      return;
+    }
+    this.emit(`#${n} ${role}: changed outside the ticket while it ran: ${changes.join('; ')}`);
+    try {
+      const list = changes.map((c) => `- \`${c}\``).join('\n');
+      comment(
+        this.cfg,
+        n,
+        `Changed outside the ticket while \`${role}\` ran (by the agent, or by someone else at the same time):\n\n${list}`,
+      );
+    } catch (error) {
+      this.emit(`#${n} comment write failed: ${error.message}`);
     }
   }
 
@@ -281,6 +333,7 @@ export class SwarmAgents extends SwarmTriggers {
     if (usd) {
       this.addCost(n, usd);
     }
+    const refusals = this.reportRefusals(n, role, s.refusals);
     // Before `addAttempt`, which saves the state.
     this.history.recordAgent(this.state.tickets[n], { role: role.replace(/^swarm-/u, ''), ...ran, ms, costUsd: usd });
     this.addAttempt(n, {
@@ -289,8 +342,17 @@ export class SwarmAgents extends SwarmTriggers {
       timedOut: r.timedOut,
       cost: usd,
       costEstimate: estimate,
+      ...(refusals.length > 0 ? { refusals } : {}),
     });
     return s;
+  }
+
+  /** Log each action the Provider refused during a run, which may still report success; returns them. */
+  reportRefusals(n, role, refusals = []) {
+    for (const what of refusals) {
+      this.emit(`#${n} ${role}: refused: ${what.slice(0, 200)}`);
+    }
+    return refusals;
   }
 
   /** Add the cost of an agent run to ticket `n`. */

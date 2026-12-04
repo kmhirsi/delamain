@@ -1,7 +1,7 @@
 // The health checks of the agent context: the files an agent reads before it works in a repo.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { result } from './shared.mjs';
+import { configOf, result } from './shared.mjs';
 
 const CLAUDE_BUDGET = 10 * 1024;
 const DOC_BUDGET = 20 * 1024;
@@ -21,14 +21,23 @@ function listed(names) {
   return `${names.slice(0, LISTED).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
-function claudeMd(root) {
-  const name = 'CLAUDE.md';
+/** The size of the rules file `name` against its budget; `fix` repairs a missing one. */
+function rulesFile(root, name, fix) {
   if (!existsSync(path.join(root, name))) {
-    return result('fail', `${name} is missing`, { skill: '/init' });
+    return result('fail', `${name} is missing`, fix);
   }
   const { size } = statSync(path.join(root, name));
   const detail = `${kb(size)} of ${kb(CLAUDE_BUDGET)}`;
   return size > CLAUDE_BUDGET ? result('warn', detail, { open: name }) : result('pass', detail);
+}
+
+/** `CLAUDE.md`; on Antigravity `AGENTS.md`, since `agy` does not read `CLAUDE.md`. */
+function claudeMd(root, { provider } = {}) {
+  if ((provider || configOf(root)?.swarm?.provider) !== 'antigravity') {
+    return rulesFile(root, 'CLAUDE.md', { skill: '/init' });
+  }
+  const outcome = rulesFile(root, 'AGENTS.md', { command: 'delamain init --target antigravity' });
+  return { title: 'AGENTS.md and its size budget', ...outcome };
 }
 
 function mapDoc(root) {
@@ -96,14 +105,19 @@ function docSizes(root) {
   const ignore = docSizeIgnore(root);
   const docs = markdown(root);
   const large = docs
-    .map((file) => ({ name: path.relative(root, file).replaceAll('\\', '/'), size: statSync(file).size }))
+    .map((file) => ({
+      name: path.relative(root, file).replaceAll('\\', '/'),
+      size: statSync(file).size,
+    }))
     .filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET)
     .toSorted((a, b) => b.size - a.size);
   if (large.length === 0) {
     return result('pass', `${docs.length} docs, each within ${kb(DOC_BUDGET)}`);
   }
   const names = listed(large.map((doc) => `${doc.name} (${kb(doc.size)})`));
-  return result('warn', `${large.length} over ${kb(DOC_BUDGET)}: ${names}`, { open: large[0].name });
+  return result('warn', `${large.length} over ${kb(DOC_BUDGET)}: ${names}`, {
+    open: large[0].name,
+  });
 }
 
 function codingStandards(root) {

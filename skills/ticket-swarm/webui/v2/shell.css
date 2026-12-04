@@ -466,6 +466,18 @@ main {
   object-fit: contain;
 }
 
+.provider-mode::before {
+  content: '· ';
+}
+
+/* A session that approves every action. */
+.turbo-warning,
+.provider-pick p.turbo-warning,
+.provider-badge[data-mode='turbo'] {
+  color: var(--amber);
+  font-weight: 600;
+}
+
 /* Only a styled select shows the icon of an option. */
 @supports (appearance: base-select) {
   .chat select[aria-label='Chat to follow'],

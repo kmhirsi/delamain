@@ -94,7 +94,10 @@ export class SwarmLand extends SwarmCatchUp {
     }
     const { dir } = /^worktree (?<dir>.*)$/mu.exec(block).groups;
     await this.waitForIndex(n, dir);
-    return squashIn(dir, ref, msgFile);
+    const sha = squashIn(dir, ref, msgFile);
+    // A file, not memory: runs at the same time in this repo read it too.
+    appendFileSync(path.join(this.dir, 'landed'), `${sha}\n`);
+    return sha;
   }
 
   /** Wait until checkout `p` has no staged changes. */

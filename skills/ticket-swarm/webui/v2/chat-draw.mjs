@@ -1,6 +1,7 @@
 // What the orchestrator chat shows: the picker, the state, the notes and the messages.
 import { h, icon } from './dom.mjs';
 import { providerTag } from './provider-mark.mjs';
+import { TURBO_WARNING } from './provider-pick.mjs';
 import { providerModels } from './ticket-actions.mjs';
 
 function message(chat, { t, kind, text, tool }) {
@@ -100,6 +101,9 @@ function drawPick(chat, picked) {
 /** The note text for the chat panel, including policy-governed permission notice when interactive approvals are unsupported. */
 export function notesOf(data, provider = null) {
   const notes = [];
+  if (provider?.mode === 'turbo') {
+    notes.push(TURBO_WARNING);
+  }
   if (provider?.capabilities?.interactivePermissions === false) {
     notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'this Provider'}.`);
   }
@@ -154,6 +158,9 @@ function drawState({ parts }, data, provider) {
     parts.state.dataset.tone = data.live || data.busy ? 'green' : 'grey';
   }
   parts.stop.hidden = !data?.live;
+  if (parts.terminal) {
+    parts.terminal.hidden = !data?.terminal;
+  }
   parts.form.hidden = !data || data.readOnly;
   parts.note.textContent = notesOf(data, provider);
   parts.note.hidden = parts.note.textContent === '';

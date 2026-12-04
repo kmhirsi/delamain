@@ -1,7 +1,16 @@
-// Which Provider a run or chat uses: its tag, and the model list that names its tiers.
+// Which Provider a run or chat uses: its tag with the mode, and the model list that names its tiers.
 import { h, icon } from './dom.mjs';
+import { TURBO_WARNING } from './provider-pick.mjs';
 
-/** The icon and name of `provider`; null with none. */
+/** The mode of a session: a **Turbo** warning, else its plain name; null when not known. */
+function modeMark(mode) {
+  if (mode === 'turbo') {
+    return h('span', { class: 'turbo-warning', title: TURBO_WARNING, 'aria-label': TURBO_WARNING }, '⚠ Turbo');
+  }
+  return mode ? h('span', { class: 'provider-mode' }, mode) : null;
+}
+
+/** The icon, name and mode of `provider`; null with none. */
 export const providerTag = (provider) =>
   provider
     ? h(
@@ -9,6 +18,7 @@ export const providerTag = (provider) =>
         { class: 'provider-tag', 'data-provider': provider.id },
         icon(`provider-${provider.id}`),
         provider.displayName,
+        modeMark(provider.mode),
       )
     : null;
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
-import { parseTarget, runInit as defaultRunInit } from './init.mjs';
+import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const SEED_DIR = path.join(PKG_ROOT, 'skills', 'setup-khalil-skills');
@@ -17,7 +17,11 @@ const GITHUB_URL_RE =
 const TRIAGE_LABELS = [
   { name: 'needs-triage', color: 'FBCA04', description: 'Maintainer needs to evaluate this issue' },
   { name: 'needs-info', color: 'D876E3', description: 'Waiting on reporter for more information' },
-  { name: 'ready-for-agent', color: '0E8A16', description: 'Fully specified, ready for an AFK agent' },
+  {
+    name: 'ready-for-agent',
+    color: '0E8A16',
+    description: 'Fully specified, ready for an AFK agent',
+  },
   { name: 'ready-for-human', color: '1D76DB', description: 'Requires human implementation' },
   { name: 'wontfix', color: 'CCCCCC', description: 'Will not be actioned' },
 ];
@@ -34,36 +38,6 @@ const MCP_JSON = `${JSON.stringify(
   null,
   2,
 )}\n`;
-
-const CLAUDE_MD = `# Project Guide
-
-## Agent skills
-
-### Issue tracker
-
-GitHub Issues (via \`gh\`). See \`docs/agents/issue-tracker.md\`.
-
-### Triage labels
-
-Canonical triage label vocabulary. See \`docs/agents/triage-labels.md\`.
-
-### Domain docs
-
-Single-context (\`GLOSSARY.md\` and \`docs/adr/\`). See \`docs/agents/domain.md\`.
-
-### Project board
-
-GitHub Projects board managed with \`board.mjs\` (\`update-gh-board\`); swarms run through \`swarm.mjs\` (\`ticket-swarm\`). Config: \`docs/agents/board.json\`.
-
-### Code search
-
-Use the \`cocoindex-code\` MCP search before Grep or Glob when \`.mcp.json\` is configured.
-
-## Key docs
-
-- \`docs/MAP.md\` — repository layout and feature map
-- \`GLOSSARY.md\` — domain terminology
-`;
 
 const GLOSSARY_MD = `# Glossary
 
@@ -202,7 +176,13 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
     if (!Number.isInteger(projectNumber) || projectNumber <= 0) {
       throw new Error(`Invalid --project value "${project}". Expected a positive integer.`);
     }
-    opts = { owner: remote.owner, number: projectNumber, repo: remote.fullName, root, create: false };
+    opts = {
+      owner: remote.owner,
+      number: projectNumber,
+      repo: remote.fullName,
+      root,
+      create: false,
+    };
   } else {
     opts = { owner: remote.owner, repo: remote.fullName, root, create: true };
   }
@@ -289,7 +269,7 @@ export async function runSetup(argv = [], deps = {}) {
     log('No GitHub origin remote detected; GitHub labels and board setup will be skipped.');
   }
 
-  // 2. Populate skills (and Claude agents) for the chosen target (copy mode by default, --link when requested)
+  // 2. Populate skills (and Claude agents, or the Antigravity rules file) for the chosen target (copy mode by default, --link when requested)
   const initArgs = ['--force', '--root', root, '--target', target];
   if (values.link) {
     initArgs.push('--link');
@@ -314,10 +294,19 @@ export async function runSetup(argv = [], deps = {}) {
   });
 
   // 5. Non-destructively scaffold agent & context docs
-  scaffoldFile(root, 'docs/agents/issue-tracker.md', readSeed('issue-tracker-github.md'), { created, skipped });
-  scaffoldFile(root, 'docs/agents/triage-labels.md', readSeed('triage-labels.md'), { created, skipped });
+  scaffoldFile(root, 'docs/agents/issue-tracker.md', readSeed('issue-tracker-github.md'), {
+    created,
+    skipped,
+  });
+  scaffoldFile(root, 'docs/agents/triage-labels.md', readSeed('triage-labels.md'), {
+    created,
+    skipped,
+  });
   scaffoldFile(root, 'docs/agents/domain.md', readSeed('domain.md'), { created, skipped });
-  scaffoldFile(root, 'CLAUDE.md', CLAUDE_MD, { created, skipped });
+  // `runInit` writes the Antigravity rules file, `AGENTS.md`.
+  if (target !== 'antigravity') {
+    scaffoldFile(root, 'CLAUDE.md', PROJECT_GUIDE, { created, skipped });
+  }
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
 
@@ -331,6 +320,11 @@ export async function runSetup(argv = [], deps = {}) {
     log,
   });
 
+  // `.mcp.json` may be new since `runInit`.
+  if (target !== 'claude') {
+    syncMcpConfig(root, log);
+  }
+
   if (created.length > 0) {
     log(`\nCreated: ${created.join(', ')}`);
   }
@@ -339,7 +333,8 @@ export async function runSetup(argv = [], deps = {}) {
   }
 
   // 7. Run health check and report readiness
-  const report = await runChecks({ root, exec });
+  const provider = target === 'antigravity' ? target : undefined;
+  const report = await runChecks({ root, exec, provider });
   const score = report?.score ?? 0;
   const blocking = report?.blocking ?? 0;
   log(`\nReadiness score: ${score}/100 (${blocking} blocking)`);

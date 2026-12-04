@@ -12,6 +12,9 @@ import { startServer } from './webui-server.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
+
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const SKILL = path.join(import.meta.dirname, '..', '..', 'orchestrate-parent', 'SKILL.md');
 const CLAUDE_SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
@@ -371,4 +374,140 @@ void test('the orchestrate-parent skill takes --provider and passes it to swarm.
   const text = readFileSync(SKILL, 'utf8');
   assert.match(text, /--provider <id>/u);
   assert.match(text, /swarm\.mjs run <parent>[^`\n]*--provider/u);
+});
+
+// --- #79: the Orchestrator on Antigravity ---
+
+const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';
+
+/** A repo whose default Provider is Antigravity, with a fake `agy`. */
+function makeAgyRepo(t) {
+  const saved = process.env.AGY_BIN;
+  delete process.env.AGY_BIN;
+  defer(t, () => {
+    if (saved !== undefined) {
+      process.env.AGY_BIN = saved;
+    }
+  });
+  const repo = makeRepo(t, 'antigravity');
+  const agy = path.join(tempDir(t, 'orch-agy-bin-'), 'agy');
+  writeFileSync(agy, '');
+  const board = path.join(repo.root, 'docs', 'agents', 'board.json');
+  const withAgy = () => {
+    const cfg = JSON.parse(readFileSync(board, 'utf8'));
+    writeFileSync(board, JSON.stringify({ ...cfg, swarm: { ...cfg.swarm, agyBin: agy } }, null, 2));
+  };
+  withAgy();
+  const defaultTo = (id) => {
+    repo.defaultTo(id);
+    withAgy();
+  };
+  return { ...repo, agy, defaultTo };
+}
+
+/** A `spawn` that starts no process: each turn writes an `agy` stream and lives until `end()`. */
+function fakeAgy() {
+  const turns = [];
+  const spawn = (command, argv, options) => {
+    const exits = [];
+    const child = { pid: process.pid, on: (event, run) => event === 'exit' && exits.push(run) };
+    const [, out] = options.stdio;
+    const text = `agy reply ${turns.length + 1}`;
+    const step = { conversation_id: AGY_SESSION, text_delta: text };
+    writeSync(out, line({ event: 'step_update', step_update: step }));
+    writeSync(out, line({ event: 'result', result: { conversation_id: AGY_SESSION, response: text } }));
+    turns.push({ command, argv, env: options.env, end: () => exits.map((run) => run(0)) });
+    return child;
+  };
+  return { turns, spawn };
+}
+
+function agySetup(t) {
+  const repo = makeAgyRepo(t);
+  const home = tempDir(t, 'orch-agy-home-');
+  const { turns, spawn } = fakeAgy();
+  const orch = orchestrators({ root: repo.root, home, spawn, kill: () => {}, changed: () => {} });
+  return { ...repo, home, turns, orch };
+}
+
+void test('an Antigravity Orchestrator turn starts on agy in turbo', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  assert.equal(s.turns.length, 1);
+  const [turn] = s.turns;
+  assert.equal(turn.command, s.agy);
+  assert.ok(turn.argv.includes(prompt(42, 'antigravity')), turn.argv.join(' '));
+  assert.equal(JSON.parse(after(turn.argv, '--settings')).toolPermission, 'always-proceed');
+  assert.ok(!turn.argv.includes('--permission-prompt-tool'), turn.argv.join(' '));
+  assert.equal(recordOf(s.root, 42).provider, 'antigravity');
+});
+
+void test('a follow-up to an Antigravity Orchestrator resumes its agy session', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  s.turns[0].end();
+  s.defaultTo('claude');
+
+  assert.equal(s.orch.act({ action: 'send', parent: 42, text: 'keep going' }).queued, false);
+  const [, turn] = s.turns;
+  assert.ok(turn, 'no second turn');
+  assert.equal(turn.command, s.agy);
+  assert.ok(turn.argv.includes(AGY_SESSION), turn.argv.join(' '));
+  assert.equal(turn.argv.filter((a) => a === 'keep going').length, 1, turn.argv.join(' '));
+  assert.equal(JSON.parse(after(turn.argv, '--settings')).toolPermission, 'always-proceed');
+});
+
+void test('the chat of an Antigravity Orchestrator shows its messages and busy state', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+
+  const running = s.orch.chat('p42');
+  assert.ok(running, 'the chat is not hidden');
+  assert.equal(running.busy, true, 'a live turn is busy');
+  assert.ok(
+    running.messages.some((m) => m.kind === 'assistant' && m.text === 'agy reply 1'),
+    JSON.stringify(running.messages),
+  );
+
+  s.turns[0].end();
+  const done = s.orch.chat('p42');
+  assert.equal(done.busy, false, 'an ended turn is not busy');
+  assert.ok(
+    done.messages.some((m) => m.text === 'agy reply 1'),
+    JSON.stringify(done.messages),
+  );
+});
+
+/** The run gets the updater switch, and loses nothing of the environment of this process. */
+function assertAgyEnv(env, more = {}) {
+  assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', 'agy starts with its updater off');
+  for (const [name, value] of Object.entries({ PATH: process.env.PATH ?? process.env.Path, ...more })) {
+    assert.equal(env[name] ?? env.Path, value, `${name} is kept`);
+  }
+}
+
+const turnVars = (parent) => ({ SWARM_HEADLESS: '1', SWARM_ASK_KEY: `p${parent}`, MCP_TOOL_TIMEOUT: '1860000' });
+
+/** Names that differ between two environments: a failure must not print the values. */
+const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+
+void test('an Antigravity Orchestrator turn runs agy with its updater off and keeps its environment', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  assertAgyEnv(s.turns[0].env, turnVars(42));
+});
+
+void test('a Claude Code Orchestrator turn gets the environment it had', (t) => {
+  clearEnv(t);
+  const repo = makeRepo(t);
+  const envs = [];
+  const spawn = (command, argv, options) => {
+    envs.push(options.env);
+    return { pid: process.pid, on: () => {} };
+  };
+  const orch = orchestrators({ root: repo.root, home: tempDir(t, 'orch-env-home-'), spawn, changed: () => {} });
+  start(orch, 42, { provider: 'claude' });
+  const expected = { ...process.env, ...turnVars(42) };
+  delete expected.CLAUDE_CODE_ENTRYPOINT;
+  assert.deepEqual(differs(envs[0], expected), []);
 });

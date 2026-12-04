@@ -201,6 +201,11 @@ function elements(chat, post) {
     pick,
     tag: h('span', {}),
     state: h('span', { class: 'chip', hidden: true }),
+    terminal: button(
+      'Open in terminal',
+      () => void post('/action', { action: 'terminal', chat: memory(chat.parent).pick }),
+      { hidden: true },
+    ),
     stop: button('Stop', () => confirmStop(chat, post), {
       title: 'End the orchestrator process; its runner keeps running',
       hidden: true,
@@ -248,6 +253,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
       h('h2', {}, `Orchestrator of #${parent}`),
       parts.tag,
       parts.state,
+      parts.terminal,
       parts.stop,
       button('Close', close, { class: 'ghost' }),
     ),
