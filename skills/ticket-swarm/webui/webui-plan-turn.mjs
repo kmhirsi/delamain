@@ -10,7 +10,10 @@ const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
-const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, '..', 'mcp', 'plan-mcp.mjs')] };
+const PLAN_SERVER = {
+  command: process.execPath,
+  args: [path.join(import.meta.dirname, '..', 'mcp', 'plan-mcp.mjs')],
+};
 /** Load board config for `root`, falling back to raw JSON or `{}` when `board.json` is absent or minimal. */
 export function readBoardConfig(root) {
   if (!root) {
@@ -180,8 +183,11 @@ function planEnv() {
   return env;
 }
 
-/** Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. */
-export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, message) {
+/**
+ * Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. A turn longer than
+ * `ms` is killed and has `timedOut: true`.
+ */
+export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS }, sessionId, message) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
@@ -192,8 +198,12 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
   }
   const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root });
   const read = (text) =>
-    provider.readPlanStream?.(text, { server: SERVER, tool: TOOL, model: PLAN_MODEL, cfg: resolvedCfg }) ??
-    readStream(text);
+    provider.readPlanStream?.(text, {
+      server: SERVER,
+      tool: TOOL,
+      model: PLAN_MODEL,
+      cfg: resolvedCfg,
+    }) ?? readStream(text);
   const env = providerEnv(provider, planEnv());
   return new Promise((resolve) => {
     let out = '';
@@ -210,8 +220,8 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
     const child = spawn(bin, argv, options);
     timer = setTimeout(() => {
       child.kill?.();
-      resolve(read(out));
-    }, TURN_MS);
+      resolve({ ...read(out), timedOut: true });
+    }, ms);
     timer.unref?.();
     child.stdout?.on?.('data', (chunk) => {
       out += String(chunk);

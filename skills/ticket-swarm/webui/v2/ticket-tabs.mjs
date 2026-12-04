@@ -1,7 +1,8 @@
 // The tabs of the inspector: Timeline, Brief, Diff and Transcripts. The last three come from `GET /ticket`.
-// SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`).
+// SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from './dom.mjs';
+import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { TICKET_MODELS } from './rubric.mjs';
 import { timeline } from './timeline.mjs';
 
@@ -82,17 +83,6 @@ function reread(at) {
   void refresh(entry, at);
 }
 
-async function send(at, edit, updatedAt) {
-  try {
-    const headers = { 'content-type': 'application/json' };
-    const body = JSON.stringify({ key: at.key, n: at.n, edit, updatedAt, confirm: true });
-    const response = await fetch('/ticket/edit', { method: 'POST', headers, body });
-    return response.ok ? null : (await response.json()).error;
-  } catch (error) {
-    return error.message;
-  }
-}
-
 async function save(at, open) {
   const edit = changesOf(open);
   if (edit.blockedBy === null) {
@@ -108,7 +98,7 @@ async function save(at, open) {
   open.saving = true;
   open.error = null;
   at.again();
-  open.error = await send(at, edit, open.updatedAt);
+  open.error = await sendEdit(at, edit, open.updatedAt);
   open.saving = false;
   if (open.error) {
     at.again();
@@ -116,12 +106,6 @@ async function save(at, open) {
   }
   edits.delete(at.id);
   reread(at);
-}
-
-function actionButton(label, act, run, props = {}) {
-  const el = h('button', { type: 'button', 'data-act': `ticket:${act}`, ...props }, label);
-  el.addEventListener('click', run);
-  return el;
 }
 
 /** A labelled control that keeps its value in `open.fields`. */
@@ -182,7 +166,13 @@ function warningBar(list = []) {
 function editButton(b, at) {
   const start = () => {
     const fields = fieldsOf(b);
-    edits.set(at.id, { was: { ...fields }, fields, updatedAt: b.updatedAt, saving: false, error: null });
+    edits.set(at.id, {
+      was: { ...fields },
+      fields,
+      updatedAt: b.updatedAt,
+      saving: false,
+      error: null,
+    });
     at.again();
   };
   return h('div', { class: 'edit-buttons' }, actionButton('Edit', 'edit', start));
@@ -191,6 +181,7 @@ function editButton(b, at) {
 function brief({ brief: b }, at) {
   if (!b.editable && !b.error) {
     edits.delete(at.id);
+    dropFix(at.id);
   }
   const open = edits.get(at.id);
   if (open) {
@@ -204,8 +195,12 @@ function brief({ brief: b }, at) {
       h('span', {}, text),
     ),
   );
+  const fixable = b.editable && (b.warnings ?? []).length > 0;
+  const here = { ...at, reread: () => reread(at) };
   return [
     warningBar(b.warnings),
+    fixable ? fixButton(b, here) : null,
+    ...proposalOf(b, here),
     b.editable ? editButton(b, at) : null,
     b.error ? note(b.error) : null,
     part('Ticket', prose(b.body, 'No text.')),
@@ -250,7 +245,12 @@ const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts };
 
 function tabBar(redraw) {
   const buttons = TABS.map((name) => {
-    const props = { type: 'button', role: 'tab', 'data-act': `tab:${name}`, 'aria-selected': String(name === chosen) };
+    const props = {
+      type: 'button',
+      role: 'tab',
+      'data-act': `tab:${name}`,
+      'aria-selected': String(name === chosen),
+    };
     const button = h('button', props, name);
     button.addEventListener('click', () => {
       chosen = name;
