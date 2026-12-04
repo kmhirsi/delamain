@@ -494,6 +494,51 @@
   color: var(--muted);
 }
 
+.ticket-warnings {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--amber);
+  border-radius: 0.5rem;
+  color: var(--amber);
+  list-style: none;
+}
+
+.edit-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.ticket-edit,
+.ticket-edit label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+.ticket-edit {
+  gap: 0.75rem;
+}
+
+.ticket-edit input,
+.ticket-edit textarea,
+.ticket-edit select {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+.ticket-edit textarea {
+  resize: vertical;
+}
+
+.edit-error {
+  color: var(--red);
+}
+
 .prose {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
