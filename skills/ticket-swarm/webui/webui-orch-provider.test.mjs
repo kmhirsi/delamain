@@ -511,3 +511,148 @@ void test('a Claude Code Orchestrator turn gets the environment it had', (t) => 
   delete expected.CLAUDE_CODE_ENTRYPOINT;
   assert.deepEqual(differs(envs[0], expected), []);
 });
+
+// --- #88: the Orchestrator follows a Provider switch ---
+
+/** The state of run `p<parent>` of priority `claude` and backup stand-in: each ticket is `[phase, provider]`. */
+function seedSwitchRun(root, parent, tickets) {
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  const at = '2026-12-01T10:00:00.000Z';
+  const moved = { from: 'claude', to: 'standin', why: 'usage limit', at, refs: [], rounds: 1, history: [] };
+  const entries = tickets.map(([phase, provider], i) => {
+    const ticket = { phase, provider, failures: 0, rounds: 1, rows: [], findings: [] };
+    return [100 + i, provider === 'standin' ? { ...ticket, switches: [moved] } : ticket];
+  });
+  const state = { key: `p${parent}`, base: `parent/${parent}`, provider: 'claude', backup: 'standin' };
+  writeFileSync(path.join(dir, `p${parent}.json`), JSON.stringify({ ...state, tickets: Object.fromEntries(entries) }));
+}
+
+/** A Claude Code Orchestrator of #42 whose first turn ended, with its run all on the priority. */
+function orchestratorOnPriority(t) {
+  const s = setup(t, 'claude');
+  seedSwitchRun(s.root, 42, [['running', 'claude']]);
+  start(s.orch, 42);
+  s.turns[0].end();
+  return s;
+}
+
+/** `drain` is the periodic look of the server; each turn it started ends before the next look. */
+function look(s) {
+  const before = s.turns.length;
+  s.orch.drain();
+  return s.turns.slice(before);
+}
+
+/** The Orchestrator of #42 after its swarm switched to the backup, with that turn ended. */
+function orchestratorOnBackup(t) {
+  const s = orchestratorOnPriority(t);
+  seedSwitchRun(s.root, 42, [
+    ['running', 'standin'],
+    ['running', 'standin'],
+  ]);
+  const [turn] = look(s);
+  assert.ok(turn, 'the switch started no turn');
+  assert.equal(turn.command, s.standin);
+  turn.end();
+  return s;
+}
+
+void test('with no switch the Orchestrator starts no other session', (t) => {
+  const s = orchestratorOnPriority(t);
+  assert.equal(look(s).length, 0);
+  assert.equal(look(s).length, 0);
+});
+
+void test('a switch starts a new Orchestrator session on the backup with the parent', (t) => {
+  const s = orchestratorOnPriority(t);
+  seedSwitchRun(s.root, 42, [['running', 'standin']]);
+  const started = look(s);
+  assert.equal(started.length, 1);
+  const [turn] = started;
+  assert.equal(turn.command, s.standin);
+  assert.ok(!turn.argv.includes('--resume'), turn.argv.join(' '));
+  assert.match(after(turn.argv, '-p'), /\b42\b/u);
+  assert.equal(recordOf(s.root, 42).provider, 'standin');
+  assert.equal(s.orch.list().find((o) => o.parent === 42).provider, 'standin');
+
+  // One switch, one session.
+  assert.equal(look(s).length, 0);
+  turn.end();
+  assert.equal(look(s).length, 0);
+});
+
+void test('the Orchestrator stays on the backup while any ticket runs on it', (t) => {
+  const s = orchestratorOnBackup(t);
+  seedSwitchRun(s.root, 42, [
+    ['done', 'standin'],
+    ['running', 'standin'],
+    ['running', 'claude'],
+  ]);
+  assert.equal(look(s).length, 0);
+  assert.equal(recordOf(s.root, 42).provider, 'standin');
+});
+
+void test('the Orchestrator returns to the priority once no ticket runs on the backup', (t) => {
+  const s = orchestratorOnBackup(t);
+  seedSwitchRun(s.root, 42, [
+    ['done', 'standin'],
+    ['done', 'standin'],
+    ['running', 'claude'],
+  ]);
+  const started = look(s);
+  assert.equal(started.length, 1);
+  assert.equal(started[0].command, s.claude);
+  assert.equal(recordOf(s.root, 42).provider, 'claude');
+  started[0].end();
+  assert.equal(look(s).length, 0);
+});
+
+/** True when `chat` shows a message that says `text`. */
+const has = (chat, text) => Boolean(chat?.messages.some((m) => m.text === text));
+
+void test('the session from before a switch stays readable', (t) => {
+  const s = orchestratorOnPriority(t);
+  // Claude Code keeps the transcript of the session in its projects folder.
+  const folder = projectDir(s.home, s.root);
+  mkdirSync(folder, { recursive: true });
+  const said = { role: 'assistant', content: [{ type: 'text', text: 'reply 1' }] };
+  writeFileSync(path.join(folder, `${CLAUDE_SESSION}.jsonl`), line({ type: 'assistant', message: said }));
+  seedSwitchRun(s.root, 42, [['running', 'standin']]);
+  assert.equal(look(s).length, 1);
+
+  const current = s.orch.chat('p42');
+  assert.ok(has(current, 'reply 2'), 'the chat of the parent shows the new session');
+  const listed = s.orch.sessions().some((x) => x.id === CLAUDE_SESSION);
+  assert.ok(
+    has(current, 'reply 1') || (listed && has(s.orch.chat(`s:${CLAUDE_SESSION}`), 'reply 1')),
+    'the earlier session is neither in the chat of the parent nor among the sessions',
+  );
+});
+
+void test('a switch moves no chat, no Plan session and no other Orchestrator', (t) => {
+  const s = orchestratorOnPriority(t);
+  seedSwitchRun(s.root, 43, [['running', 'claude']]);
+  start(s.orch, 43);
+  s.turns[1].end();
+  writeSessions(s.home, s.root);
+  const plans = path.join(s.home, '.claude', 'swarm-plan');
+  mkdirSync(plans, { recursive: true });
+  const plan = path.join(plans, 'plan-1.json');
+  const saved = JSON.stringify({ id: 'plan-1', root: s.root, provider: 'claude', decisions: [] });
+  writeFileSync(plan, saved);
+  const chats = () => s.orch.sessions().filter((x) => x.id === 'claude-interactive');
+  const before = chats();
+  const other = recordOf(s.root, 43);
+
+  seedSwitchRun(s.root, 42, [['running', 'standin']]);
+  const started = look(s);
+  assert.equal(started.length, 1);
+  assert.match(after(started[0].argv, '-p'), /\b42\b/u);
+
+  assert.deepEqual(recordOf(s.root, 43), other);
+  assert.deepEqual(chats(), before);
+  assert.equal(readFileSync(plan, 'utf8'), saved);
+  assert.equal(s.orch.act({ action: 'send', parent: 43, text: 'keep going' }).queued, false);
+  assert.equal(s.turns.at(-1).command, s.claude);
+});

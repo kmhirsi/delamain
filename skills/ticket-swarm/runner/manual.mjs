@@ -1,12 +1,14 @@
 // The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
 import { MODELS, STOPPED } from './ladder.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';
 import { restart } from './restart.mjs';
+import { listProviders } from '../providers/index.mjs';
 
 const stateDir = (root) => path.join(root, '.claude', 'swarm');
 
@@ -22,6 +24,50 @@ export function requestSlots(root, key, k) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${key}.slots.json`), JSON.stringify({ slots: k }));
+}
+
+/**
+ * Ask the runner of run `key` for another priority Provider (`priority`) or backup switch (`backup`): it applies
+ * them from the next ticket attempt. A run that is not live takes them when it starts. Returns all that is pending.
+ * @param {string} root
+ * @param {string} key
+ * @param {{ priority?: string, backup?: boolean }} change
+ */
+export function requestProvider(root, key, { priority, backup }) {
+  const dir = stateDir(root);
+  mkdirSync(dir, { recursive: true });
+  const file = choiceFile(dir, key);
+  const request = {
+    ...readJson(file),
+    ...(priority !== undefined && { priority }),
+    ...(backup !== undefined && { backup }),
+  };
+  writeFileSync(file, JSON.stringify(request));
+  return request;
+}
+
+function provider(cfg, [key, ...a]) {
+  const dir = stateDir(cfg.root);
+  const state = key ? readJson(path.join(dir, `${key}.json`)) : null;
+  if (!state && !(key && runnerLive(readJson(path.join(dir, `${key}.alive`))))) {
+    throw new Error('provider needs the key of a run, like: provider p115 --backup');
+  }
+  const priority = a.includes('--priority') ? opt(a, '--priority') : undefined;
+  if (a.includes('--priority') && !listProviders().includes(priority)) {
+    const known = listProviders().join(', ');
+    throw new Error(`provider: --priority "${priority}" is not one of ${known}; --priority must be one of these`);
+  }
+  if (a.includes('--backup') && a.includes('--no-backup')) {
+    throw new Error('provider: pass --backup or --no-backup, not both');
+  }
+  let backup = a.includes('--backup') ? true : undefined;
+  backup = a.includes('--no-backup') ? false : backup;
+  const changes = priority !== undefined || backup !== undefined;
+  const request = changes ? requestProvider(cfg.root, key, { priority, backup }) : readJson(choiceFile(dir, key));
+  const choice = choiceOf(state, request);
+  const on = choice.backup ?? cfg.swarm?.backup ?? false;
+  const when = changes ? ': applies from the next ticket attempt' : '';
+  console.log(`${key}: priority ${choice.priority ?? 'repo default'}, backup ${on ? 'on' : 'off'}${when}`);
 }
 
 /** Leave `request` for the runner of a stopped ticket. Returns the state of the ticket. */
@@ -117,4 +163,14 @@ function resume(cfg, [target]) {
   console.log(held ? `${target}: still paused by --all; run: resume --all` : `${target}: resumed`);
 }
 
-export const MANUAL_COMMANDS = { retry, split, drain, slots, pause, resume, restart, debug };
+export const MANUAL_COMMANDS = {
+  retry,
+  split,
+  drain,
+  slots,
+  provider,
+  pause,
+  resume,
+  restart,
+  debug,
+};

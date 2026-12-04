@@ -1,5 +1,5 @@
 // The orchestrator processes: their records, their start and end, and the messages that wait for a turn to end.
-import { appendFileSync, closeSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
@@ -8,8 +8,9 @@ import { getProvider, providerEnv } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart } from './webui-transcripts.mjs';
 
-/** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string,
- *   provider?: string }} Orch */
+/** @typedef {{ sessionId: string | null, stream: string, startedAt: string, provider?: string }} Session */
+/** @typedef {Session & { parent: number, pid: number, model?: string, mode?: 'orch' | 'chat', stopped?: boolean,
+ *   moved?: boolean, earlier?: Session[] }} Orch */
 
 /** The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`. */
 export const orchPrompt = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
@@ -164,22 +165,56 @@ function resume(ctx, record, text) {
   appendFileSync(stream, userLine(text, record.sessionId));
   const argv = ctx.argv.resume(record.sessionId, text, provider);
   const pid = launch(ctx, { parent: record.parent, provider, argv, stream, mode: 'chat' });
-  ctx.store.put({ ...record, provider, pid });
+  ctx.store.put({ ...record, provider, pid, mode: 'chat', stopped: false });
 }
 
-function start(ctx, parent, model, provider) {
+/** A stream file of `parent` that no session wrote yet. */
+function newStream(dir, parent, startedAt) {
+  const name = `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}`;
+  let file = path.join(dir, `${name}.jsonl`);
+  for (let i = 2; existsSync(file); i++) {
+    file = path.join(dir, `${name}-${i}.jsonl`);
+  }
+  return file;
+}
+
+/**
+ * Start a new orchestrator session on Provider `provider`, whose runner uses `run`, and return its record. `model`
+ * is its CLI model; `choice` the one the owner picked, kept for a later session on another Provider.
+ */
+function open(ctx, { parent, model, choice, provider, run = provider }) {
+  mkdirSync(ctx.dir, { recursive: true });
+  const startedAt = new Date().toISOString();
+  const stream = newStream(ctx.dir, parent, startedAt);
+  writeFileSync(stream, userLine(orchPrompt(parent, run), null));
+  const argv = ctx.argv.start(parent, model, provider, run);
+  const pid = launch(ctx, { parent, provider, argv, stream, mode: 'orch' });
+  return { parent, pid, sessionId: null, stream, startedAt, provider, model: choice, mode: 'orch' };
+}
+
+function start(ctx, { parent, model, choice, provider }) {
   if (isLive(ctx, ctx.store.get(parent))) {
     throw new OrchError(409, `The orchestrator of #${parent} is already live.`);
   }
-  mkdirSync(ctx.dir, { recursive: true });
-  const startedAt = new Date().toISOString();
-  const stream = path.join(ctx.dir, `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}.jsonl`);
-  writeFileSync(stream, userLine(orchPrompt(parent, provider), null));
-  const pid = launch(ctx, { parent, provider, argv: ctx.argv.start(parent, model, provider), stream, mode: 'orch' });
+  const record = open(ctx, { parent, model, choice, provider });
   ctx.queues.delete(parent);
-  const record = { parent, pid, sessionId: null, stream, startedAt, provider };
   ctx.store.put(record);
   return record;
+}
+
+/**
+ * Replace the session of `old` with a new one (see `open`). The old one is ended and stays readable; the queued
+ * messages go to the new one.
+ */
+function move(ctx, old, next) {
+  const { sessionId, stream, startedAt, provider, earlier = [] } = withSession(ctx, old);
+  const record = open(ctx, { ...next, parent: old.parent });
+  if (isLive(ctx, old)) {
+    ctx.kill(old.pid);
+    ctx.ended.add(`${old.parent}:${old.pid}`);
+  }
+  const session = { sessionId, stream, startedAt, provider };
+  ctx.store.put({ ...record, moved: record.provider !== next.run, earlier: [...earlier, session] });
 }
 
 /** Send `text` now, or queue it while a turn runs. */
@@ -209,6 +244,8 @@ function stop(ctx, parent) {
   }
   ctx.kill(record.pid);
   ctx.ended.add(`${parent}:${record.pid}`);
+  // The owner ended it: a Provider switch does not start it again.
+  ctx.store.put({ ...record, stopped: true });
   return { stopped: true };
 }
 
@@ -239,7 +276,7 @@ function drain(ctx) {
  * The orchestrator processes of `ctx.root`. `argv` builds the CLI arguments of a Provider.
  * @param {{ root: string, dir: string, store: ReturnType<typeof records>, spawn: Function,
  *   kill: (pid: number) => void, alive: (pid: number) => boolean, changed: () => void,
- *   argv: { start: (parent: number, model: string, provider: string) => string[],
+ *   argv: { start: (parent: number, model: string, provider: string, run: string) => string[],
  *     resume: (sessionId: string, text: string, provider: string) => string[] } }} options
  */
 export function processes(options) {
@@ -249,7 +286,8 @@ export function processes(options) {
     live: (record) => isLive(ctx, record),
     withSession: (record) => withSession(ctx, record),
     queued: (parent) => ctx.queues.get(parent)?.length ?? 0,
-    start: (parent, model, provider) => start(ctx, parent, model, provider),
+    start: (request) => start(ctx, request),
+    move: (old, next) => move(ctx, old, next),
     send: (parent, text) => send(ctx, parent, text),
     stop: (parent) => stop(ctx, parent),
     drain: () => drain(ctx),
