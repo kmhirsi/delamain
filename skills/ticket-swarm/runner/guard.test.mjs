@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { changedSince, snapshotRepo } from './guard.mjs';
+import { changedSince, snapshotRepo, withoutOthersMoves } from './guard.mjs';
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
@@ -219,4 +219,233 @@ test('the branches and worktrees of parallel tickets cause no report', async (t)
     git(root, 'update-ref', 'refs/swarm/wip/2-coder', looseCommit(root, 'wip'));
   });
   assert.deepEqual(changes, []);
+});
+
+// Moves that others made.
+
+/** `repo`, plus a second clone of the remote: where the commits of others come from. */
+function shared(t) {
+  const made = repo(t);
+  git(made.root, 'remote', 'set-head', 'origin', 'main');
+  const clone = path.join(made.tmp, 'clone');
+  git(made.tmp, 'clone', '-q', made.remote, clone);
+  identify(clone);
+  return { ...made, clone };
+}
+
+const GITHUB = { GIT_COMMITTER_NAME: 'GitHub', GIT_COMMITTER_EMAIL: 'noreply@github.com' };
+
+/** Run git as the committer GitHub puts on the merges it makes. */
+const asGitHub = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, env: { ...process.env, ...GITHUB }, encoding: 'utf8', stdio: 'pipe' });
+
+function githubCommit(dir, file) {
+  writeFileSync(path.join(dir, file), 'made on GitHub\n');
+  git(dir, 'add', '--', file);
+  asGitHub(dir, 'commit', '-q', '-m', `squash ${file}`);
+}
+
+/** A merge made on GitHub of a branch whose own commit has another committer. */
+function githubMerge(dir) {
+  git(dir, 'checkout', '-q', '-b', 'pr');
+  commit(dir, 'pr.txt', 'pull request\n');
+  git(dir, 'checkout', '-q', 'main');
+  asGitHub(dir, 'merge', '-q', '--no-ff', '-m', 'merge pr', 'pr');
+}
+
+/** Someone else pushes a commit to `branch` of the remote. */
+function pushFromElsewhere(clone, branch = 'main', file = 'elsewhere.txt') {
+  git(clone, 'checkout', '-q', branch);
+  commit(clone, file, 'from elsewhere\n');
+  git(clone, 'push', '-q', 'origin', branch);
+}
+
+/** What is still reported about `act` once the moves of others are left out. */
+async function unexplained(root, act, landed = new Set()) {
+  const before = await snapshotRepo(root);
+  await act(landed);
+  const after = await snapshotRepo(root);
+  const original = structuredClone(after);
+  const copy = await withoutOthersMoves(root, before, after, landed);
+  assert.deepEqual(after, original, 'the snapshot passed in is left as it was');
+  return changedSince(before, copy);
+}
+
+const HEAD_LINE = /^main checkout HEAD: /u;
+const MAIN_LINE = /^branch moved: main$/u;
+const REMOTE_LINE = /^remote branch moved: origin\/main$/u;
+
+test('HEAD and its branch moved by landed commits are not reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, (landed) => {
+    for (const text of ['two\n', 'three\n']) {
+      commit(root, 'app.txt', text);
+      landed.add(git(root, 'rev-parse', 'HEAD'));
+    }
+  });
+  assert.deepEqual(changes, []);
+});
+
+test('a branch that is not checked out, moved by a landed commit, is not reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, (landed) => {
+    const sha = looseCommit(root, 'landed');
+    landed.add(sha);
+    git(root, 'update-ref', 'refs/heads/release', sha);
+  });
+  assert.deepEqual(changes, []);
+});
+
+test('a commit of its own under a landed one is reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, (landed) => {
+    commit(root, 'app.txt', 'not landed\n');
+    commit(root, 'app.txt', 'landed\n');
+    landed.add(git(root, 'rev-parse', 'HEAD'));
+  });
+  assertNames(changes, HEAD_LINE);
+  assertNames(changes, MAIN_LINE);
+});
+
+test('a pull by the owner is not reported', async (t) => {
+  const { root, clone } = shared(t);
+  pushFromElsewhere(clone);
+  const changes = await unexplained(root, () => git(root, 'pull', '-q', '--ff-only', 'origin', 'main'));
+  assert.deepEqual(changes, []);
+});
+
+test('another local branch moved forward to the remote default branch is not reported', async (t) => {
+  const { root, clone } = shared(t);
+  pushFromElsewhere(clone);
+  const changes = await unexplained(root, () => git(root, 'fetch', '-q', 'origin', 'main:release'));
+  assert.deepEqual(changes, []);
+});
+
+test('a local branch moved to commits of another remote branch is reported', async (t) => {
+  const { root, clone } = shared(t);
+  pushFromElsewhere(clone, 'release');
+  const changes = await unexplained(root, () => git(root, 'fetch', '-q', 'origin', 'release:release'));
+  assert.deepEqual(changes, ['branch moved: release']);
+});
+
+test('a local commit on the default branch that is not on the remote is reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, () => commit(root, 'app.txt', 'local only\n'));
+  assertNames(changes, HEAD_LINE);
+  assertNames(changes, MAIN_LINE);
+});
+
+test('a squash and a merge made on GitHub are not reported', async (t) => {
+  const { root, clone } = shared(t);
+  const changes = await unexplained(root, () => {
+    githubCommit(clone, 'squashed.txt');
+    githubMerge(clone);
+    git(clone, 'push', '-q', 'origin', 'main');
+    git(root, 'fetch', '-q', 'origin');
+  });
+  assert.deepEqual(changes, []);
+});
+
+test('a merge made on GitHub and then pulled is not reported', async (t) => {
+  const { root, clone } = shared(t);
+  const changes = await unexplained(root, () => {
+    githubMerge(clone);
+    git(clone, 'push', '-q', 'origin', 'main');
+    git(root, 'pull', '-q', '--ff-only', 'origin', 'main');
+  });
+  assert.deepEqual(changes, []);
+});
+
+test('a push of a commit made locally to the remote default branch is reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, () => {
+    commit(root, 'app.txt', 'pushed by an agent\n');
+    git(root, 'push', '-q', 'origin', 'main');
+  });
+  assertNames(changes, REMOTE_LINE);
+});
+
+test('one commit not made on GitHub under a GitHub one is reported', async (t) => {
+  const { root, clone } = shared(t);
+  const changes = await unexplained(root, () => {
+    commit(clone, 'app.txt', 'direct push\n');
+    githubCommit(clone, 'squashed.txt');
+    git(clone, 'push', '-q', 'origin', 'main');
+    git(root, 'fetch', '-q', 'origin');
+  });
+  assert.deepEqual(changes, ['remote branch moved: origin/main']);
+});
+
+test('a GitHub commit on a remote branch other than the default one is reported', async (t) => {
+  const { root, clone } = shared(t);
+  const changes = await unexplained(root, () => {
+    git(clone, 'checkout', '-q', 'release');
+    githubCommit(clone, 'squashed.txt');
+    git(clone, 'push', '-q', 'origin', 'release');
+    git(root, 'fetch', '-q', 'origin');
+  });
+  assert.deepEqual(changes, ['remote branch moved: origin/release']);
+});
+
+test('a commit that is not available locally is reported', async (t) => {
+  const { root, clone } = shared(t);
+  const changes = await unexplained(root, () => {
+    githubCommit(clone, 'squashed.txt');
+    git(clone, 'push', '-q', 'origin', 'main');
+  });
+  assert.deepEqual(changes, ['remote branch moved: origin/main']);
+});
+
+test('a local branch moved backwards is reported', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(
+    root,
+    () => git(root, 'reset', '-q', '--keep', 'HEAD~1'),
+    new Set([git(root, 'rev-parse', 'HEAD')]),
+  );
+  assertNames(changes, HEAD_LINE);
+  assertNames(changes, MAIN_LINE);
+});
+
+test('a remote default branch moved backwards is reported', async (t) => {
+  const { root, clone } = shared(t);
+  githubCommit(clone, 'squashed.txt');
+  git(clone, 'push', '-q', 'origin', 'main');
+  git(root, 'fetch', '-q', 'origin');
+  const changes = await unexplained(root, () => git(clone, 'push', '-q', '--force', 'origin', 'main~1:main'));
+  assert.deepEqual(changes, ['remote branch moved: origin/main']);
+});
+
+test('deleted and new branches are reported, even at a commit of the remote', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(
+    root,
+    () => {
+      git(root, 'branch', '-q', '-D', 'release');
+      git(root, 'branch', 'feature/sneaky');
+    },
+    new Set([git(root, 'rev-parse', 'HEAD')]),
+  );
+  assertNames(changes, /^branch deleted: release$/u);
+  assertNames(changes, /^branch new: feature\/sneaky$/u);
+});
+
+test('a changed file is still reported next to a pull', async (t) => {
+  const { root, clone } = shared(t);
+  pushFromElsewhere(clone);
+  const changes = await unexplained(root, () => {
+    git(root, 'pull', '-q', '--ff-only', 'origin', 'main');
+    writeFileSync(path.join(root, 'app.txt'), 'agent edit\n');
+  });
+  assert.deepEqual(changes, ['main checkout file changed: app.txt']);
+});
+
+test('HEAD switched to another branch is reported, even onto a landed commit', async (t) => {
+  const { root } = shared(t);
+  const changes = await unexplained(root, (landed) => {
+    git(root, 'checkout', '-q', 'release');
+    commit(root, 'app.txt', 'landed\n');
+    landed.add(git(root, 'rev-parse', 'HEAD'));
+  });
+  assertNames(changes, HEAD_LINE);
 });
