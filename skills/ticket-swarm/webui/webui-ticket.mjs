@@ -1,6 +1,7 @@
 // The tickets of the Web UI view model, from the state, the log and the board, and the detail of one ticket.
 import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
+import { attemptsOf } from '../runner/backup.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
@@ -60,6 +61,7 @@ export function ticketModel(lines, [key, T], cards) {
     commit: T.commit ?? null,
     reason: T.reason ?? null,
     history: roundHistory(T),
+    ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
   };

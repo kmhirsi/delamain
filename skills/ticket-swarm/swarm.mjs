@@ -15,7 +15,7 @@ import { showPeers } from './runner/peers.mjs';
 import { git } from './runner/proc.mjs';
 import { STARTS } from './runner/start.mjs';
 
-export { requestDrain, requestSlots } from './runner/manual.mjs';
+export { requestDrain, requestProvider, requestSlots } from './runner/manual.mjs';
 
 const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow, automerge: automergeCommand };
 
@@ -33,6 +33,9 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   slots <key> <k>                                run k tickets at once in a live run, within a few seconds
   peers [--json]                                 live runs: key, base, pid, running tickets and the files they change
   drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
+  provider <key> [--priority <id>] [--backup|--no-backup]
+                                                 change the priority Provider or the backup of a run, from the next ticket
+                                                 attempt (no flag: print the choice)
   pause <key>|--all [--now] [--until <ISO time>] [--reason <text>]
                                                  hold the run in place (--now: cut its agents and keep their work)
   resume <key>|--all                             remove the pause

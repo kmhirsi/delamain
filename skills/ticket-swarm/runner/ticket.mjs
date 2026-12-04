@@ -116,10 +116,18 @@ export class SwarmTicket extends SwarmVerdict {
     this.history.closeRound(T, 'fail');
     const switches = [
       ...(T.switches ?? []),
-      { from, to, why, at: new Date(at).toISOString(), refs: kept, rounds: T.rounds, history: T.history ?? [] },
+      {
+        from,
+        to,
+        why,
+        at: new Date(at).toISOString(),
+        refs: kept,
+        rounds: T.rounds,
+        history: T.history ?? [],
+      },
     ];
     const keep = Object.fromEntries(
-      ['cost', 'base', 'source', 'pipeline', 'noTests'].filter((k) => k in T).map((k) => [k, T[k]]),
+      ['cost', 'base', 'source', 'pipeline', 'noTests', 'fallback'].filter((k) => k in T).map((k) => [k, T[k]]),
     );
     const fresh = { phase: 'new', failures: 0, rounds: 0, rows: [], findings: [] };
     this.state.tickets[n] = { ...fresh, ...keep, provider: to, switches };
@@ -282,7 +290,16 @@ export class SwarmTicket extends SwarmVerdict {
     const agent = worker?.agent ?? `swarm-${role}`;
     // A worker that shares an agent definition with another one writes its own stream file.
     const part = agent === `swarm-${role}` ? undefined : role;
-    const out = await this.agent({ role: agent, as: role, n, cwd: p, tier, prompt, schema: WORK_SCHEMA, part });
+    const out = await this.agent({
+      role: agent,
+      as: role,
+      n,
+      cwd: p,
+      tier,
+      prompt,
+      schema: WORK_SCHEMA,
+      part,
+    });
     if (out.blocker && worker?.owns === 'tests') {
       // A failing test is the coder's work, not a stop: the reviewer sends it back as a finding.
       this.emit(`#${n} tester note: ${out.blocker.slice(0, 200)}`);

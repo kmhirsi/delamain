@@ -3,11 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { debug } from './debug.mjs';
@@ -852,6 +862,173 @@ void test('a ticket on the backup finishes there; a new one goes back to the pri
   const { tickets } = readState(root, `t${N}-${N + 1}`);
   assert.equal(tickets[N].phase, 'done', log);
   assert.equal(tickets[N + 1].phase, 'done', log);
+});
+
+// Changing the priority and the backup of a run with `swarm.mjs provider <key>`.
+
+const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
+const REGISTER = pathToFileURL(path.join(import.meta.dirname, '..', 'fixtures', 'stand-in-register.mjs')).href;
+
+/** `swarm.mjs <args>` in the temp repo, as the operator runs it, with the stand-in registered. */
+const swarmCli = (root, ...args) =>
+  REAL.execFileSync(process.execPath, ['--import', REGISTER, SWARM, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: 'pipe',
+  });
+
+/** Write the board config that a `swarm.mjs` process reads. */
+function writeBoard(root, swarm = {}) {
+  const { repo, fields, projectId, owner, number, swarm: section } = configOf(root, swarm);
+  const cfg = { repo, fields, projectId, owner, number, swarm: section };
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(cfg));
+  appendFileSync(path.join(root, '.git', 'info', 'exclude'), 'docs/\n');
+}
+
+const KEY = `t${N}-${N + 1}`;
+const isTicket = (cwd, n) => path.basename(cwd).includes(String(n));
+
+/**
+ * Run tickets N and N+1 one after the other; `swarm.mjs provider <key> <flags>` runs while the first agent of
+ * ticket N works. `next` is what the fake Claude answers for ticket N+1; `clock` runs on the fake clock.
+ */
+async function changeMidRun(t, flags, { swarm = {}, next = () => ({ ok: true }), probe = LIMIT_TEXT, clock } = {}) {
+  const root = makeRepo(t);
+  writeBoard(root, swarm);
+  if (clock) {
+    fakeClock(t, root);
+  }
+  let changed = false;
+  const claude = {
+    probe,
+    run: (role, cwd) => {
+      if (!changed) {
+        changed = true;
+        swarmCli(root, 'provider', KEY, ...flags);
+      }
+      return isTicket(cwd, N) ? { ok: true } : next(role);
+    },
+  };
+  const runs = fakeCli(t, root, { claude });
+  const run = new Swarm(configOf(root, swarm), KEY, 'base');
+  await run.holdRun(() => run.loop({ only: [N, N + 1] }));
+  const log = readFileSync(path.join(root, '.claude', 'swarm', `${KEY}.log`), 'utf8');
+  const of = (n) => runs.filter((x) => isTicket(x.cwd, n));
+  return { root, log, of, state: readState(root, KEY) };
+}
+
+void test('a priority changed mid-run applies from the next attempt only', OPTIONS, async (t) => {
+  const { root, log, of, state } = await changeMidRun(t, ['--priority', 'standin']);
+  assert.deepEqual(binsOf(of(N)), ['claude'], `the running attempt keeps its Provider\n${log}`);
+  assert.equal(of(N).length, 3, log);
+  assert.deepEqual(binsOf(of(N + 1)), ['standin'], `the next attempt takes the new priority\n${log}`);
+  assert.equal(state.tickets[N].provider, 'claude', log);
+  assert.equal(state.tickets[N + 1].provider, 'standin', log);
+  assert.equal(state.tickets[N + 1].phase, 'done', log);
+  assert.equal(new Swarm(configOf(root), KEY, 'base').provider.id, 'standin', 'a resume keeps the change');
+});
+
+void test('a backup turned on mid-run switches the next attempt that runs out', OPTIONS, async (t) => {
+  const { log, of, state } = await changeMidRun(t, ['--backup'], {
+    clock: true,
+    next: () => ({ text: LIMIT_TEXT, cost: CLAUDE_COST }),
+  });
+  assert.deepEqual(binsOf(of(N)), ['claude'], log);
+  assert.ok(
+    of(N + 1).some((x) => x.bin === 'standin'),
+    log,
+  );
+  assert.equal(state.tickets[N + 1].provider, 'standin', log);
+  assert.equal(state.tickets[N + 1].phase, 'done', log);
+});
+
+void test('a backup turned off mid-run: the next attempt waits and never switches', OPTIONS, async (t) => {
+  let reset = 0;
+  const { log, of, state } = await changeMidRun(t, ['--no-backup'], {
+    swarm: { backup: 'standin', backupWaitMin: 5, ...AUTO },
+    clock: true,
+    probe: () => `Current session: 5% used · resets ${resetText(inMinutes(240))}`,
+    next: () => {
+      reset ||= inMinutes(60);
+      return Date.now() < reset ? limitError(reset) : { ok: true };
+    },
+  });
+  assert.deepEqual(binsOf(of(N + 1)), ['claude'], log);
+  assert.equal(state.tickets[N + 1].phase, 'done', log);
+});
+
+/** A new runner of run t200, after it started: it takes the pending choice then. */
+async function startRun(root, swarm = {}) {
+  const run = new Swarm(configOf(root, swarm), 't200', 'base');
+  await run.holdRun(async () => {});
+  return run;
+}
+
+void test('provider <key> --priority keeps the Provider of a recorded attempt', async (t) => {
+  const root = makeRepo(t);
+  writeBoard(root);
+  seedState(root, 't200', { provider: 'claude', phases: ['critical', 'new'], attempts: ['claude'] });
+  swarmCli(root, 'provider', 't200', '--priority', 'standin');
+  const swarm = await startRun(root);
+  assert.equal(swarm.provider.id, 'standin');
+  assert.equal(swarm.providerFor(N).id, 'claude');
+  assert.equal(swarm.providerFor(N + 1).id, 'standin');
+});
+
+void test('provider <key> --backup and --no-backup set the backup of the run over the repo default', async (t) => {
+  const root = makeRepo(t);
+  writeBoard(root);
+  seedState(root, 't200', { provider: 'claude', phases: ['critical'] });
+  swarmCli(root, 'provider', 't200', '--backup');
+  assert.ok((await startRun(root)).backup, 'on, with swarm.backup off');
+  swarmCli(root, 'provider', 't200', '--no-backup');
+  const swarm = await startRun(root, { backup: 'standin' });
+  assert.equal(swarm.backup, null, 'off, with swarm.backup on');
+});
+
+void test('provider refuses an unknown Provider and leaves the run as it was', async (t) => {
+  const root = makeRepo(t);
+  writeBoard(root);
+  seedState(root, 't200', { provider: 'claude', phases: ['critical'] });
+  assert.throws(
+    () => swarmCli(root, 'provider', 't200', '--priority', 'nope'),
+    (error) => /--priority\b.*\bone of .*claude/u.test(error.stderr),
+  );
+  assert.equal((await startRun(root)).provider.id, 'claude');
+});
+
+void test('swarm.mjs shows the Provider of each attempt, and the time and reason of each switch', (t) => {
+  const root = makeRepo(t);
+  writeBoard(root);
+  const at = new Date('2026-11-30T10:37:00.000Z');
+  const ticket = { phase: 'done', failures: 0, rounds: 1, rows: [], findings: [] };
+  const move = { from: 'claude', to: 'standin', why: 'weekly-limit-marker', at: at.toISOString(), refs: [] };
+  const tickets = {
+    [N]: { ...ticket, provider: 'claude' },
+    [N + 1]: { ...ticket, provider: 'standin', switches: [{ ...move, rounds: 1, history: [] }] },
+  };
+  mkdirSync(path.dirname(stateFile(root, 't200')), { recursive: true });
+  writeFileSync(stateFile(root, 't200'), JSON.stringify({ key: 't200', base: 'base', provider: 'claude', tickets }));
+  const status = swarmCli(root, 'status', 't200');
+  let shown = status;
+  try {
+    shown += swarmCli(root, 'provider', 't200');
+  } catch {
+    // With no choice to change, the command may refuse; status then shows the facts.
+  }
+  const first = status.slice(status.indexOf(`#${N}`), status.indexOf(`#${N + 1}`));
+  assert.match(first, /claude/iu, status);
+  assert.match(shown.slice(shown.indexOf(`#${N + 1}`)), /stand-?in/iu, shown);
+  assert.match(shown, /weekly-limit-marker/u);
+  assert.match(shown, new RegExp(`${at.toTimeString().slice(0, 5)}|10:37`, 'u'), shown);
+});
+
+void test('the command help and the ticket-swarm skill document the provider command', () => {
+  const skill = readFileSync(path.join(path.dirname(SWARM), 'SKILL.md'), 'utf8');
+  const help = REAL.execFileSync(process.execPath, [SWARM, 'help'], { encoding: 'utf8' });
+  assert.match(help, /provider <key>.*--priority/u);
+  assert.match(skill, /provider <key>/u);
 });
 
 void test('a new attempt waiting for a near reset does not hold the ticket on the backup', OPTIONS, async (t) => {

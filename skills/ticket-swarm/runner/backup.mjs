@@ -1,6 +1,7 @@
 // The backup Provider: which Provider a ticket attempt runs on while one is out of usage, and the error that
 // restarts a ticket on the other one. Only running out of usage switches: a crash, a sign-in error or a failed
 // ticket never does.
+import path from 'node:path';
 import { listProviders } from '../providers/index.mjs';
 
 /** How long a Provider counts as out of usage when its limit names no reset time. */
@@ -66,17 +67,47 @@ export function chooseProvider({ priority, backup, limits, now = Date.now(), wai
 }
 
 /**
- * The backup Provider id of `swarm.backup` for priority Provider `priority`: a Provider id names it, `true` takes
- * the other registered Provider (the last one registered). null when off or when there is no other one.
+ * The backup Provider id of `swarm.backup` for priority Provider `priority`: a Provider id names it, `true` (or the
+ * id of the priority) takes the other registered Provider (the last one registered). null when off or when there is
+ * no other one.
  */
 export function backupOf(setting, priority) {
   if (!setting) {
     return null;
   }
-  if (typeof setting === 'string') {
-    return setting === priority ? null : setting;
+  if (typeof setting === 'string' && setting !== priority) {
+    return setting;
   }
   return listProviders().findLast((id) => id !== priority) ?? null;
+}
+
+/** The file that holds a Provider choice for run `key` that its runner has not taken yet. */
+export const choiceFile = (dir, key) => path.join(dir, `${key}.provider.json`);
+
+/**
+ * The priority Provider and the backup setting of a run: a pending `request` over the saved `state`. `backup` is
+ * undefined when neither names one (then `swarm.backup` applies).
+ */
+export function choiceOf(state, request) {
+  return {
+    priority: request?.priority ?? state?.provider ?? null,
+    backup: request?.backup ?? state?.backup,
+  };
+}
+
+/**
+ * The attempts of ticket state `T`, oldest first: the Provider of each, and for one that the swarm switched to,
+ * the Provider it left (`from`), when (`at`) and why.
+ * @returns {{ provider: string, from: string | null, at: string | null, why: string | null }[]}
+ */
+export function attemptsOf(T) {
+  if (!T?.provider) {
+    return [];
+  }
+  const switches = T.switches ?? [];
+  const { from = null, at = null, why = null } = T.fallback ?? {};
+  const first = { provider: switches[0]?.from ?? T.provider, from, at, why };
+  return [first, ...switches.map((s) => ({ provider: s.to, from: s.from, at: s.at, why: s.why }))];
 }
 
 /** A Provider ran out of usage: its ticket starts again on Provider `to`. */
