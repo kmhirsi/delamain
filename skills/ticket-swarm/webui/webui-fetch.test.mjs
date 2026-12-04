@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, promises, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -197,6 +197,44 @@ void test('recorded data has no fetch', async (t) => {
   const root = tempDir(t);
   cpSync(FIXTURE, root, { recursive: true });
   const source = await webuiGit.dataSource(root);
+  assert.equal(source.fetch, undefined);
+});
+
+/** A link to the folder `target`. A junction needs no admin rights on Windows; other systems ignore the type. */
+function linkTo(t, target) {
+  const link = path.join(tempDir(t), 'link');
+  symlinkSync(target, link, 'junction');
+  return link;
+}
+
+void test('a checkout reached through a link is read live', async (t) => {
+  const r = repos(t);
+  mergeOnOrigin(r);
+  const source = await webuiGit.dataSource(linkTo(t, r.root));
+  assert.equal(typeof source.fetch, 'function');
+  await source.fetch();
+  assert.equal(git(r.root, 'rev-parse', 'origin/main'), git(r.other, 'rev-parse', 'main'));
+  const branches = await source.branches();
+  assert.ok(
+    branches.some((branch) => branch.name === 'fix/a'),
+    JSON.stringify(branches),
+  );
+});
+
+void test('a folder inside a checkout that is not its top has no fetch, direct or through a link', async (t) => {
+  const r = repos(t);
+  const sub = path.join(r.root, 'sub');
+  mkdirSync(sub);
+  for (const root of [sub, path.join(linkTo(t, r.root), 'sub'), linkTo(t, sub)]) {
+    const source = await webuiGit.dataSource(root);
+    assert.equal(source.fetch, undefined, root);
+  }
+});
+
+void test('recorded data reached through a link has no fetch', async (t) => {
+  const root = tempDir(t);
+  cpSync(FIXTURE, root, { recursive: true });
+  const source = await webuiGit.dataSource(linkTo(t, root));
   assert.equal(source.fetch, undefined);
 });
 

@@ -1,7 +1,7 @@
 // The Antigravity Provider adapter: finding `agy`, its models, its deny rules under turbo, and its cost estimate.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { antigravityProvider, agyPermissions, findAgy } from './antigravity.mjs';
@@ -50,7 +50,8 @@ function withEnv(t, vars) {
 /** A PATH on which the system tools are found and `agy` is not. */
 const SYSTEM_PATH = WIN ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32') : '/usr/bin:/bin';
 
-const samePath = (a, b) => (WIN ? a.toLowerCase() === b.toLowerCase() : a === b);
+/** Two spellings of one file: through a link, in 8.3 short form or in another case. */
+const samePath = (a, b) => realpathSync.native(a) === realpathSync.native(b);
 
 /** A command each AGENT_DENY entry must refuse. */
 const SAMPLES = {
@@ -158,6 +159,19 @@ void test('findAgy finds agy on PATH', (t) => {
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
+void test('findAgy finds agy through a linked PATH folder', (t) => {
+  const dir = tempDir(t);
+  const bin = fakeBin(dir, 'bin', EXE);
+  const link = path.join(dir, 'link');
+  symlinkSync(path.dirname(bin), link, 'junction');
+  withEnv(t, {
+    AGY_BIN: undefined,
+    PATH: `${link}${path.delimiter}${SYSTEM_PATH}`,
+    LOCALAPPDATA: path.join(dir, 'empty'),
+  });
+  assert.ok(samePath(findAgy({}), bin), findAgy({}));
+});
+
 void test('findAgy finds agy in its per-user install folder on Windows', { skip: !WIN }, (t) => {
   const dir = tempDir(t);
   const bin = fakeBin(dir, 'agy', 'bin', 'agy.exe');
@@ -165,9 +179,17 @@ void test('findAgy finds agy in its per-user install folder on Windows', { skip:
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
+// `install.sh` puts `agy` in `~/.local/bin` on Linux and macOS; that folder need not be on PATH.
+void test('findAgy finds agy in its per-user install folder on Linux and macOS', { skip: WIN }, (t) => {
+  const dir = tempDir(t);
+  const bin = fakeBin(dir, '.local', 'bin', 'agy');
+  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, HOME: dir });
+  assert.equal(findAgy({}), bin);
+});
+
 void test('without agy installed, the error says how to set its path', (t) => {
   const dir = tempDir(t);
-  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, LOCALAPPDATA: dir });
+  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, LOCALAPPDATA: dir, HOME: dir });
   assert.throws(
     () => findAgy({}),
     (err) => /AGY_BIN/u.test(err.message) && /agyBin/u.test(err.message),
