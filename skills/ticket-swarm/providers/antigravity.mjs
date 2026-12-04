@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { streamEvents } from '../runner/stream.mjs';
+import { clip, streamEvents } from '../runner/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
 import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './claude.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -120,8 +120,12 @@ function orchArgs({ prompt, model, cfg }) {
 
 /** The CLI arguments of an Orchestrator turn that sends `text` to conversation `sessionId`; it keeps its model. */
 function resumeArgs({ sessionId, text, cfg }) {
-  return ['-p', '--resume', sessionId, text, ...ORCH_FLAGS(cfg)];
+  // `-p` takes the next argument as its prompt.
+  return ['-p', text, '--conversation', sessionId, ...ORCH_FLAGS(cfg)];
 }
+
+/** The CLI arguments that open conversation `sessionId` in a terminal. */
+const terminalArgs = (sessionId) => ['--conversation', sessionId];
 
 /** The folder of the `agy` conversations: one folder per conversation id. */
 const sessionsDir = (home = homedir()) => path.join(home, '.gemini', 'antigravity-cli', 'brain');
@@ -322,29 +326,72 @@ function costOf(stream, model, cfg) {
   return { usd, estimate: true };
 }
 
-/** The messages of an `agy` stream, for a transcript view. */
+/** The owner's words in a `USER_INPUT` line of a conversation transcript, without what `agy` adds around them. */
+function requestOf(content) {
+  const text = String(content ?? '');
+  return /<USER_REQUEST>(?<request>.*?)<\/USER_REQUEST>/su.exec(text)?.groups.request.trim() ?? text;
+}
+
+const said = (t, kind, text) => ({ t, kind, text: clip(String(text)) });
+const used = (t, name, input) => ({ t, kind: 'tool', text: name, tool: { name, input } });
+
+/** The lines of `~/.gemini/.../transcript.jsonl`, by their `type`: their messages and whether the turn still runs. */
+const DISK_LINES = {
+  USER_INPUT: (e, t) => ({ busy: true, messages: [said(t, 'user', requestOf(e.content))] }),
+  PLANNER_RESPONSE: (e, t) => {
+    const calls = e.tool_calls ?? [];
+    const text = e.content ? [said(t, 'assistant', e.content)] : [];
+    return { busy: calls.length > 0, messages: [...text, ...calls.map((c) => used(t, c.name, c.args))] };
+  },
+  GENERIC: (e, t) => ({ busy: true, messages: [said(t, 'result', e.content ?? e.error ?? '')] }),
+};
+
+/**
+ * Add a `step_update` to `messages`: the text deltas of one step make one message, and a tool step that is
+ * sent again replaces itself. `steps` holds the message of each step of the turn.
+ */
+function addStep(messages, steps, step) {
+  const key = `${step.step_index}|${step.tool_name ?? ''}`;
+  if (step.tool_name) {
+    const message = used(null, step.tool_name, step.tool_info);
+    const at = step.step_index === undefined ? undefined : steps.get(key);
+    if (at === undefined) {
+      steps.set(key, messages.push(message) - 1);
+    } else {
+      messages[at] = message;
+    }
+  } else if (step.text_delta) {
+    const last = messages.at(-1);
+    if (last?.kind === 'assistant' && steps.get('text') === step.step_index) {
+      last.text += String(step.text_delta);
+    } else {
+      messages.push({ t: null, kind: 'assistant', text: String(step.text_delta) });
+      steps.set('text', step.step_index);
+    }
+  }
+}
+
+/** The messages of an `agy` stream or of a conversation transcript on disk, for a transcript view. */
 function readTranscript(text) {
   let sessionId = null;
   const messages = [];
+  const steps = new Map();
   let busy = false;
   for (const e of streamEvents(text)) {
     sessionId = e.conversation_id ?? e.step_update?.conversation_id ?? e.result?.conversation_id ?? sessionId;
     if (e.type === 'user' && typeof e.message?.content === 'string') {
       // The owner's message, as the Web UI writes it into the stream before a turn.
+      steps.clear();
       messages.push({ t: e.timestamp ?? null, kind: 'user', text: e.message.content });
-    } else if (e.event === 'step_update') {
-      const step = stepOf(e);
+    } else if (Object.hasOwn(DISK_LINES, e.type)) {
+      const line = DISK_LINES[e.type](e, e.created_at ?? null);
+      busy = line.busy;
+      messages.push(...line.messages);
+    } else if (e.event === 'init') {
       busy = true;
-      if (step.tool_name) {
-        messages.push({
-          t: null,
-          kind: 'tool',
-          text: step.tool_name,
-          tool: { name: step.tool_name, input: step.tool_info },
-        });
-      } else if (step.text_delta) {
-        messages.push({ t: null, kind: 'assistant', text: String(step.text_delta) });
-      }
+    } else if (e.event === 'step_update') {
+      busy = true;
+      addStep(messages, steps, stepOf(e));
     } else if (e.event === 'result') {
       busy = false;
       messages.push({ t: null, kind: 'result', text: String(resultOf(e).response ?? resultOf(e).error ?? '') });
@@ -398,6 +445,7 @@ export const antigravityProvider = {
   coAuthor,
   orchArgs,
   resumeArgs,
+  terminalArgs,
   sessionsDir,
   sessionFile,
   planArgs,

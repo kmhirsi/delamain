@@ -158,6 +158,9 @@ function drawState({ parts }, data, provider) {
     parts.state.dataset.tone = data.live || data.busy ? 'green' : 'grey';
   }
   parts.stop.hidden = !data?.live;
+  if (parts.terminal) {
+    parts.terminal.hidden = !data?.terminal;
+  }
   parts.form.hidden = !data || data.readOnly;
   parts.note.textContent = notesOf(data, provider);
   parts.note.hidden = parts.note.textContent === '';

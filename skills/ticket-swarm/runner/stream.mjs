@@ -179,7 +179,7 @@ const ENDS = new Set(['end_turn', 'stop_sequence', 'max_tokens']);
 /** Text that Claude Code puts in a user line by itself: no one wrote it. */
 const INJECTED = /^<(?:local-command-\w+|task-notification|system-reminder|agent-message)\b/u;
 
-const clip = (text) => (text.length > MESSAGE_MAX ? `${text.slice(0, MESSAGE_MAX)}…` : text);
+export const clip = (text) => (text.length > MESSAGE_MAX ? `${text.slice(0, MESSAGE_MAX)}…` : text);
 
 /** The input of a tool call, with its long strings cut. */
 const clipInput = (input) =>
