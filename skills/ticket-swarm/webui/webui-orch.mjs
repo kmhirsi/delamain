@@ -12,7 +12,7 @@ import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-providers.mjs';
-import { chatOf, sessionList } from './webui-transcripts.mjs';
+import { chatOf, sessionList, terminalOf } from './webui-transcripts.mjs';
 
 const TEXT_MAX = 8000;
 
@@ -170,6 +170,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
     chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),
+    terminal: (id) => terminalOf({ folderFor, adapter, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */
     sessions: () => {
       const skip = new Set(store.all().map((r) => r.sessionId));

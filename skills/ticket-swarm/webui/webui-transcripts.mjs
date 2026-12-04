@@ -57,6 +57,9 @@ const failureNote = (stream) =>
 const sessionFile = (folder, session, adapter = claudeProvider) =>
   adapter.sessionFile?.(folder, session) ?? path.join(folder, `${session}.jsonl`);
 
+/** `{ terminal: true }` for a chat of a Provider that can open `session` in a terminal. */
+const terminalMark = (adapter, session) => (session && adapter?.terminalArgs ? { terminal: true } : {});
+
 /** The attached chat of an interactive session: read-only. */
 function sessionChat(folder, session, adapter) {
   if (!folder) {
@@ -67,7 +70,8 @@ function sessionChat(folder, session, adapter) {
     return null;
   }
   const { busy, messages } = transcriptOf(file, adapter);
-  return { id: `s:${session}`, readOnly: true, live: false, busy, queued: 0, note: '', messages };
+  const mark = terminalMark(adapter, session);
+  return { id: `s:${session}`, readOnly: true, live: false, busy, queued: 0, note: '', messages, ...mark };
 }
 
 /** The attached chat of the Provider that holds `session`; null when none does. */
@@ -95,10 +99,30 @@ export function chatOf({ root, folderFor, adapter, store, procs }, id) {
     return null;
   }
   const stream = path.resolve(root, record.stream);
-  const { busy, messages } = transcriptOf(stream, adapter?.(record.provider));
+  const own = adapter?.(record.provider);
+  const { busy, messages } = transcriptOf(stream, own);
   const live = procs.live(record);
   const note = !live && busy ? failureNote(stream) : '';
-  return { id, readOnly: false, live, busy: live, queued: procs.queued(record.parent), note, messages };
+  const queued = procs.queued(record.parent);
+  return { id, readOnly: false, live, busy: live, queued, note, messages, ...terminalMark(own, record.sessionId) };
+}
+
+/**
+ * `[provider, ...args]` that opens the chat `id` in a terminal; null for no such chat, one with no session yet,
+ * or one of a Provider that cannot.
+ */
+export function terminalOf({ folderFor, adapter, store, procs }, id) {
+  const attached = /^s:(?<id>[\w-]+)$/u.exec(id)?.groups.id;
+  const parent = /^p(?<n>\d+)$/u.exec(id)?.groups.n;
+  const record = parent ? procs.withSession(store.get(Number(parent))) : null;
+  const session = attached ?? record?.sessionId;
+  const holds = (provider) => {
+    const folder = folderFor(provider);
+    return Boolean(folder) && changedMs(sessionFile(folder, attached, adapter(provider))) > 0;
+  };
+  const provider = attached ? listProviders().find(holds) : record && adapter(record.provider).id;
+  const args = session && provider ? adapter(provider).terminalArgs?.(session) : null;
+  return args ? [provider, ...args] : null;
 }
 
 /** The transcripts of Provider `adapter` in `folder` that changed in the last 24 h and are not in `skip`, the newest first. */

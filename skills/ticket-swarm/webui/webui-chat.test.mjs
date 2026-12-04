@@ -18,6 +18,7 @@ import { get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { antigravityProvider } from '../providers/antigravity.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
 import { sessionList } from './webui-transcripts.mjs';
@@ -321,4 +322,150 @@ void test('sessionList discovers recent interactive .jsonl logs', (t) => {
     ['claude-recent'],
   );
   assert.ok(claudeSessions[0].title.length > 0);
+});
+
+// --- #80: chats on Antigravity ---
+
+const CONVERSATION = 'c0ffee00-1111-4222-8333-444455556666';
+
+/** The lines of an `agy` conversation log, `brain/<id>/.system_generated/logs/transcript.jsonl`. */
+const AGY_LOG = [
+  {
+    step_index: 0,
+    source: 'USER_EXPLICIT',
+    type: 'USER_INPUT',
+    status: 'DONE',
+    content: 'Which tickets are open?',
+  },
+  {
+    step_index: 1,
+    source: 'MODEL',
+    type: 'PLANNER_RESPONSE',
+    status: 'DONE',
+    tool_calls: [{ name: 'run_command', args: { CommandLine: 'gh issue list' } }],
+  },
+  {
+    step_index: 2,
+    source: 'MODEL',
+    type: 'PLANNER_RESPONSE',
+    status: 'DONE',
+    content: 'Ticket 80 is open.',
+  },
+]
+  .map(line)
+  .join('');
+
+/** Puts the log of an `agy` conversation under `home`, changed now. */
+function agyConversation(home) {
+  const logs = path.join(home, '.gemini', 'antigravity-cli', 'brain', CONVERSATION, '.system_generated', 'logs');
+  mkdirSync(logs, { recursive: true });
+  writeFileSync(path.join(logs, 'transcript.jsonl'), AGY_LOG);
+}
+
+function assertAgyMessages(messages) {
+  const at = (kind, ok) => messages.findIndex((m) => m.kind === kind && ok(m));
+  const order = [
+    at('user', (m) => m.text.includes('Which tickets are open?')),
+    at('tool', (m) => m.tool?.name === 'run_command'),
+    at('assistant', (m) => m.text.includes('Ticket 80 is open.')),
+  ];
+  assert.ok(!order.includes(-1), JSON.stringify(messages));
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b),
+  );
+}
+
+void test('antigravityProvider reads the messages of a conversation log', () => {
+  assertAgyMessages(antigravityProvider.readTranscript(AGY_LOG).messages);
+});
+
+void test('an Antigravity chat is listed with its Provider, next to an unchanged Claude Code chat', SLOW, async (t) => {
+  const server = await webui(t);
+  const folder = projectDir(server.home, server.root);
+  mkdirSync(folder, { recursive: true });
+  const file = path.join(folder, `${ATTACHED}.jsonl`);
+  cpSync(INTERACTIVE, file);
+  utimesSync(file, new Date(), new Date());
+  agyConversation(server.home);
+  await chats(server, true);
+
+  const { body } = await server.get('/sessions');
+  const listed = Object.fromEntries(body.sessions.map((s) => [s.id, s]));
+  assert.equal(listed[CONVERSATION]?.provider, 'antigravity', JSON.stringify(body.sessions));
+  assert.match(listed[CONVERSATION].title, /Which tickets are open\?/u);
+  assert.equal(listed[ATTACHED]?.provider, 'claude', JSON.stringify(body.sessions));
+
+  const agy = await server.get(`/transcript?chat=s:${CONVERSATION}`);
+  assert.equal(agy.status, 200);
+  assert.equal(agy.body.readOnly, true);
+  assertAgyMessages(agy.body.messages);
+  const claude = await server.get(`/transcript?chat=s:${ATTACHED}`);
+  assert.ok(texts(claude.body).includes('One ticket is open: 293.'));
+});
+
+/** A server whose repo has a fake `agy`; each turn writes an `agy` stream and lives until `end()`. */
+async function agyWebui(t) {
+  const saved = process.env.AGY_BIN;
+  delete process.env.AGY_BIN;
+  defer(t, () => {
+    if (saved !== undefined) {
+      process.env.AGY_BIN = saved;
+    }
+  });
+  const root = webuiRoot(t);
+  const agy = path.join(tempDir(t, 'webui-agy-bin-'), 'agy');
+  writeFileSync(agy, '');
+  const board = path.join(root, 'docs', 'agents', 'board.json');
+  mkdirSync(path.dirname(board), { recursive: true });
+  writeFileSync(board, JSON.stringify({ repo: 'acme/demo', swarm: { agyBin: agy } }));
+  const turns = [];
+  const spawn = (command, argv, options) => {
+    const exits = [];
+    const child = { pid: process.pid, on: (event, run) => event === 'exit' && exits.push(run) };
+    const [, out] = options.stdio;
+    const text = `agy reply ${turns.length + 1}`;
+    writeSync(
+      out,
+      line({
+        event: 'step_update',
+        step_update: { conversation_id: CONVERSATION, text_delta: text },
+      }),
+    );
+    writeSync(out, line({ event: 'result', result: { conversation_id: CONVERSATION, response: text } }));
+    turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
+    return child;
+  };
+  const home = tempDir(t, 'webui-home-');
+  const server = await startServer({ root, port: 0, spawn, kill: ignore, home });
+  defer(t, server.close);
+  await server.loaded();
+  return { agy, turns, ...page(server.url.replace(/\/$/u, '')) };
+}
+
+void test('a message continues the same Antigravity conversation, in turbo', SLOW, async (t) => {
+  const server = await agyWebui(t);
+  await chats(server, true);
+  const started = await server.post('/orch', {
+    action: 'start',
+    parent: 201,
+    model: 'opus',
+    provider: 'antigravity',
+  });
+  assert.equal(started.status, 202, JSON.stringify(started.body));
+  server.turns[0].end();
+
+  const sent = await send(server, 'go on');
+  assert.equal(sent.body.queued, false, JSON.stringify(sent.body));
+  assert.equal(server.turns.length, 2);
+  const { command, argv } = server.turns[1];
+  assert.equal(command, server.agy);
+  assert.ok(argv.includes('--conversation'), argv.join(' '));
+  assert.equal(argv[argv.indexOf('--conversation') + 1], CONVERSATION, argv.join(' '));
+  assert.equal(argv.filter((a) => a === 'go on').length, 1, argv.join(' '));
+  assert.equal(JSON.parse(argv[argv.indexOf('--settings') + 1]).toolPermission, 'always-proceed');
+
+  const { body } = await server.get('/transcript?chat=p201');
+  const shown = body.messages.filter((m) => m.kind === 'user' || m.kind === 'assistant').map((m) => m.text);
+  assert.deepEqual(shown.slice(-3), ['agy reply 1', 'go on', 'agy reply 2']);
 });

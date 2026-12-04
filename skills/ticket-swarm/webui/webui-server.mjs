@@ -232,7 +232,8 @@ async function parts({ root, exec, spawn, kill, home }) {
     }
     return asked ? providerChecks(root, id) : [];
   };
-  const act = control({ root, exec, publish: hub.publish, health, start, startChecks });
+  const { terminal } = orch;
+  const act = control({ root, exec, publish: hub.publish, health, start, startChecks, terminal });
   // The health checks say at once that the saved pipeline is not committed.
   const saved = async () => {
     try {

@@ -7,7 +7,7 @@ import { SELF } from '../runner/agents.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
-import { claudeBin } from './webui-procs.mjs';
+import { agentBin, claudeBin } from './webui-procs.mjs';
 
 /** @typedef {(argv: string[], onOut?: (text: string) => void) => Promise<{ code: number, out: string }>} Exec */
 
@@ -24,9 +24,21 @@ class RefusalError extends Error {
   }
 }
 
-/** The `[program, args, options]` of an `argv` of `toArgv`. */
+/** A new terminal window that runs the CLI of Provider `id` with `args`. Its output is not read. */
+function terminalProgram(root, [id, ...args]) {
+  const bin = agentBin(root, id);
+  const options = { stdio: 'ignore' };
+  return process.platform === 'win32'
+    ? ['cmd.exe', ['/d', '/c', 'start', '', bin, ...args], options]
+    : ['x-terminal-emulator', ['-e', bin, ...args], options];
+}
+
+/** The `[program, args, options]` of an `argv` of `toArgv`, or of a `terminal` one. */
 function program(root, argv) {
   const [first, ...rest] = argv;
+  if (first === 'terminal') {
+    return terminalProgram(root, rest);
+  }
   if (first === 'shell') {
     return [rest[0], [], { shell: true }];
   }
@@ -41,20 +53,22 @@ function program(root, argv) {
 
 /**
  * Run `node swarm.mjs <argv>` in `root`; an `argv` that starts with `board.mjs` runs that script, one with
- * `shell` runs a command line, one with `claude` runs Claude, and one with `gh` runs the GitHub CLI.
+ * `shell` runs a command line, one with `claude` runs Claude, one with `gh` runs the GitHub CLI, and one
+ * with `terminal` opens a Provider's CLI in a new terminal window.
  * `onOut` gets the output as it arrives.
  * @returns {Exec}
  */
 export const swarmExec = (root) => async (argv, onOut) =>
   new Promise((resolve) => {
     const [file, args, options] = program(root, argv);
-    const child = spawn(file, args, { ...options, cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const stdio = ['ignore', 'pipe', 'pipe'];
+    const child = spawn(file, args, { stdio, ...options, cwd: root, windowsHide: true });
     let out = '';
     const take = (chunk) => {
       out = (out + chunk).slice(-OUT_MAX);
       onOut?.(chunk);
     };
-    for (const stream of [child.stdout, child.stderr]) {
+    for (const stream of [child.stdout, child.stderr].filter(Boolean)) {
       stream.setEncoding('utf8');
       stream.on('data', take);
     }
@@ -137,8 +151,22 @@ async function startJob(body, { health, start, startChecks }) {
   return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs: [], log };
 }
 
-/** The job of a health fix or a start, or null for any other request. */
-async function ownJob(root, body, { health, start, startChecks }) {
+/** The job of "Open in terminal" for the chat `body.chat`. */
+function terminalJob(body, terminal) {
+  const chat = typeof body.chat === 'string' ? body.chat : '';
+  const command = terminal(chat);
+  if (!command) {
+    throw new RefusalError(400, 'This chat cannot open in a terminal.');
+  }
+  const argv = ['terminal', ...command];
+  return { key: null, action: 'terminal', kind: `terminal/${chat}`, n: null, runs: [argv], log: { chat, argv } };
+}
+
+/** The job of a health fix, a start or a terminal, or null for any other request. */
+async function ownJob(root, body, { health, start, startChecks, terminal }) {
+  if (body?.action === 'terminal') {
+    return terminalJob(body, terminal);
+  }
   if (body?.action === 'health-fix') {
     return fixJob(root, body, health);
   }
@@ -261,13 +289,16 @@ async function perform({ root, exec, publish, running }, job, id) {
  * The handler of `POST /action`. It answers when the command starts; `publish` gets its output and its end.
  * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider)`
  * starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
+ * `terminal(chat)` gives the `[provider, ...args]` that opens a chat in a terminal: the `terminal` action.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
  *   start: (parent: number, model: string, provider?: string) => unknown,
  *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
- *     status: string, blocking: boolean }[]> }} options
+ *     status: string, blocking: boolean }[]>,
+ *   terminal?: (chat: string) => string[] | null }} options
  */
-export function control({ root, exec = swarmExec(root), publish, health, start, startChecks = async () => [] }) {
+export function control({ root, exec = swarmExec(root), publish, health, start, ...optional }) {
+  const { startChecks = async () => [], terminal = () => null } = optional;
   /** The `<key>/<action>` of each command that runs now. */
   const running = new Set();
   let count = 0;
@@ -275,7 +306,7 @@ export function control({ root, exec = swarmExec(root), publish, health, start, 
   return async (req, res, origin) => {
     try {
       guard(req, origin);
-      const job = await parse(root, req, { health, start, startChecks });
+      const job = await parse(root, req, { health, start, startChecks, terminal });
       if (running.has(job.kind)) {
         throw new RefusalError(409, `A ${job.action} action${job.key ? ' of this run' : ''} still runs.`);
       }
