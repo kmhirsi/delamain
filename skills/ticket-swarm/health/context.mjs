@@ -40,6 +40,27 @@ function claudeMd(root, { provider } = {}) {
   return { title: 'AGENTS.md and its size budget', ...outcome };
 }
 
+const slashed = (root, file) => path.relative(root, file).replaceAll('\\', '/');
+
+/**
+ * `outcome` of a doc row, with the size of the largest of `files` against the budget. It warns over the budget,
+ * unless `health.docSizeIgnore` lists the doc.
+ */
+function sized(root, files, outcome) {
+  const ignore = docSizeIgnore(root);
+  const docs = files
+    .map((file) => ({ name: slashed(root, file), size: statSync(file).size }))
+    .toSorted((a, b) => b.size - a.size);
+  const over = docs.filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET);
+  const [shown] = over.length > 0 ? over : docs;
+  const size = `${kb(shown.size)} of ${kb(DOC_BUDGET)}`;
+  const named = docs.length > 1 || over.length > 0 ? `${shown.name} ${size}` : size;
+  const detail = `${outcome.detail} · ${named}`;
+  return over.length > 0
+    ? result('warn', detail, outcome.fix ?? { open: shown.name })
+    : result(outcome.status, detail, outcome.fix);
+}
+
 function mapDoc(root) {
   const file = path.join(root, 'docs', 'MAP.md');
   if (!existsSync(file)) {
@@ -52,21 +73,29 @@ function mapDoc(root) {
   const words = new Set(text.toLowerCase().split(/[^\w-]+/u));
   const missing = features.filter((name) => !words.has(name.toLowerCase()));
   if (missing.length > 0) {
-    return result('warn', `docs/MAP.md does not name: ${listed(missing)}`, { open: 'docs/MAP.md' });
+    const outcome = result('warn', `docs/MAP.md does not name: ${listed(missing)}`, { open: 'docs/MAP.md' });
+    return sized(root, [file], outcome);
   }
-  return result('pass', features.length > 0 ? `covers ${features.length} feature folders` : 'present');
+  const detail = features.length > 0 ? `covers ${features.length} feature folders` : 'present';
+  return sized(root, [file], result('pass', detail));
 }
 
 function glossary(root) {
-  return existsSync(path.join(root, 'GLOSSARY.md'))
-    ? result('pass', 'GLOSSARY.md present')
+  const file = path.join(root, 'GLOSSARY.md');
+  return existsSync(file)
+    ? sized(root, [file], result('pass', 'GLOSSARY.md present'))
     : result('warn', 'GLOSSARY.md is missing', { skill: '/domain-modeling' });
 }
 
+const adrFiles = (root) =>
+  entries(path.join(root, 'docs', 'adr'))
+    .filter((e) => e.name.endsWith('.md'))
+    .map((e) => path.join(root, 'docs', 'adr', e.name));
+
 function adrs(root) {
-  const count = entries(path.join(root, 'docs', 'adr')).filter((e) => e.name.endsWith('.md')).length;
-  return count > 0
-    ? result('pass', `${count} in docs/adr`)
+  const files = adrFiles(root);
+  return files.length > 0
+    ? sized(root, files, result('pass', `${files.length} in docs/adr`))
     : result('warn', 'no ADR in docs/adr', { skill: '/domain-modeling' });
 }
 
@@ -101,14 +130,15 @@ function docSizeIgnore(root) {
   }
 }
 
-function docSizes(root) {
+/** The docs that no other row covers. `rules` names the file of the rules row. */
+function otherDocs(root, { provider } = {}) {
+  const rules = (provider || configOf(root)?.swarm?.provider) === 'antigravity' ? 'AGENTS.md' : 'CLAUDE.md';
+  const covered = new Set([rules, 'docs/MAP.md', 'GLOSSARY.md', ...adrFiles(root).map((f) => slashed(root, f))]);
   const ignore = docSizeIgnore(root);
-  const docs = markdown(root);
+  const docs = markdown(root)
+    .map((file) => ({ name: slashed(root, file), size: statSync(file).size }))
+    .filter((doc) => !covered.has(doc.name));
   const large = docs
-    .map((file) => ({
-      name: path.relative(root, file).replaceAll('\\', '/'),
-      size: statSync(file).size,
-    }))
     .filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET)
     .toSorted((a, b) => b.size - a.size);
   if (large.length === 0) {
@@ -151,7 +181,7 @@ export const contextChecks = [
   check('map-doc', 'Map doc', mapDoc),
   check('glossary', 'Glossary', glossary),
   check('adr', 'Architecture decision records', adrs),
-  check('doc-size', 'Doc sizes', docSizes),
+  check('other-docs', 'Other docs', otherDocs),
   check('coding-standards', 'Coding standards doc', codingStandards),
-  check('mcp-config', 'MCP config', mcpConfig),
+  { ...check('mcp-config', 'MCP config', mcpConfig), group: 'search' },
 ];

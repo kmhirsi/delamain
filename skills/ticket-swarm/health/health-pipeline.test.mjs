@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { CHECKS, summarize } from './index.mjs';
+import { CHECKS, runChecks, summarize } from './index.mjs';
 
 // The check of the pipeline file is found by its id: it must contain "pipeline".
 const check = CHECKS.find((c) => c.id.includes('pipeline'));
@@ -24,7 +24,13 @@ const VALID = {
         { role: 'tester', agent: 'swarm-tester', owns: 'tests' },
       ],
     },
-    { id: 'merge', kind: 'merge', order: ['base', 'coder', 'tester'], conflict: 'owner', resolver: 'swarm-merger' },
+    {
+      id: 'merge',
+      kind: 'merge',
+      order: ['base', 'coder', 'tester'],
+      conflict: 'owner',
+      resolver: 'swarm-merger',
+    },
     { id: 'gates', kind: 'gates', commands: [], rerun: [], fail: 'soft' },
     {
       id: 'review',
@@ -78,8 +84,23 @@ void test('no pipeline file: pass, the default', (t) => {
   assert.match(outcome.detail, /default/u);
 });
 
+void test('the check is Swarm pipeline in the runtime group, blocking, with a file to open', (t) => {
+  const root = repo({});
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const result = runChecks({ root, exec: exec(root), only: 'pipeline-file' });
+  assert.equal(result.checks.length, 1);
+  const [found] = result.checks;
+  assert.equal(found.group, 'runtime');
+  assert.equal(found.title, 'Swarm pipeline');
+  assert.equal(found.blocking, true);
+  assert.equal(found.detail, 'default pipeline');
+  assert.ok(found.fix?.open, JSON.stringify(found));
+});
+
 void test('an invalid pipeline file: blocking fail that names the field', (t) => {
-  const root = repo({ files: { [PIPELINE]: json({ ...VALID, back: { to: 'nope', who: 'roles-in-findings' } }) } });
+  const root = repo({
+    files: { [PIPELINE]: json({ ...VALID, back: { to: 'nope', who: 'roles-in-findings' } }) },
+  });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const outcome = run(root);
   assert.equal(outcome.status, 'fail');

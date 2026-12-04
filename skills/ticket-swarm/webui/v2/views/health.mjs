@@ -1,5 +1,5 @@
 // The Health view of Web UI v2: the score, one sentence, and the checks by group. SPEC section 5.8. Above the
-// groups, one row per thing that finished work left behind (`model.warnings`), with its command.
+// groups, one row per warning (`model.warnings`: what finished work left behind, a low disk), with its command.
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
 import { healthSentence } from '../status.mjs';
@@ -11,7 +11,6 @@ const GROUPS = {
   standards: 'Standards on main',
   tracker: 'Tracker and board',
   runtime: 'Swarm runtime',
-  git: 'Git hygiene',
   custom: 'Custom checks',
 };
 const STATUS = {
@@ -107,11 +106,16 @@ function runGc() {
   void state.nav.post('/action', { key: null, action: 'gc', args: {} });
 }
 
-function warningRow({ id, text, command }) {
+function warningRow({ id, text, command, blocking }) {
   return h(
     'li',
     { 'data-check': id },
-    h('div', { class: 'left-text' }, h('p', {}, text), command ? h('code', {}, command) : null),
+    h(
+      'div',
+      { class: 'left-text' },
+      h('p', {}, blocking ? `${text} · blocks Start` : text),
+      command ? h('code', {}, command) : null,
+    ),
     id === 'stale' ? button('Clean up', 'gc', { click: runGc }) : null,
   );
 }

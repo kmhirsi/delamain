@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { run } from '../../update-gh-board/board.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
-import { hygieneChecks } from './hygiene.mjs';
+import { hygieneWarnings } from './hygiene.mjs';
 import { pipelineChecks } from './pipeline.mjs';
 import { runtimeChecks } from './runtime.mjs';
 import { searchChecks } from './search.mjs';
@@ -21,7 +21,8 @@ import { trackerChecks } from './tracker.mjs';
  * @typedef {{ id: string, group: string, title: string, blocking: boolean,
  *   run: (root: string, tools: { exec: Exec, provider?: string }) => Outcome }} Check
  * @typedef {Omit<Check, 'run'> & Outcome} Checked
- * @typedef {{ checks: Checked[], score: number, blocking: number }} Health
+ * @typedef {{ checks: Checked[], score: number, blocking: number,
+ *   warnings?: import('./hygiene.mjs').HealthWarning[] }} Health
  */
 
 /**
@@ -34,7 +35,6 @@ export const CHECKS = [
   ...standardsChecks,
   ...trackerChecks,
   ...runtimeChecks,
-  ...hygieneChecks,
   ...pipelineChecks,
 ];
 
@@ -82,15 +82,18 @@ export function summarize(checks) {
 
 /**
  * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups. `provider` runs
- * them against this Provider instead of the repo default, and makes `PROVIDER_CHECKS` blocking.
- * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string }} opts
+ * them against this Provider instead of the repo default, and makes `PROVIDER_CHECKS` blocking. `warnings` are
+ * outside the score; `statfs` reads the free disk space for them.
+ * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string,
+ *   statfs?: typeof import('node:fs').statfsSync }} opts
  * @returns {Health}
  */
-export function runChecks({ root, exec = execFile, only, provider }) {
+export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   const wanted = only && new Set([only].flat());
   const all = [...CHECKS, ...customChecks(root)];
   const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
-  return summarize(asked.map((c) => checked(c, root, { exec, provider })));
+  const health = summarize(asked.map((c) => checked(c, root, { exec, provider })));
+  return { ...health, warnings: hygieneWarnings(root, { exec, statfs, wanted }) };
 }
 
 function isMain() {

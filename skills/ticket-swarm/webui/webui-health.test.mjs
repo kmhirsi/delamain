@@ -3,11 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { runChecks } from '../health/index.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -90,14 +91,18 @@ async function healthModel(url) {
 /** No process runs in these tests, so there is none to end. */
 const noKill = () => assert.fail('a test ends a process');
 
+function tempRoot(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-health-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  return root;
+}
+
 /**
  * A server with the recorded health result. `ran` holds the text of each program that the server started,
  * through `exec` or `spawn`.
  */
-async function healthServer(t) {
-  const root = mkdtempSync(path.join(tmpdir(), 'webui-health-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
-  writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health: HEALTH }));
+async function healthServer(t, { root = tempRoot(t), health = HEALTH } = {}) {
+  writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health }));
   const ran = [];
   const exec = async (argv) => {
     await sleep(0);
@@ -122,7 +127,7 @@ async function healthServer(t) {
     });
     return { status: response.status, text: await response.text() };
   };
-  return { model, post, ran };
+  return { model, post, ran, url };
 }
 
 /** Waits for the first program that the server starts. */
@@ -197,7 +202,12 @@ void test(
 void test('health-fix never runs a command that the request gives', { timeout: 30e3 }, async (t) => {
   const { post, ran } = await healthServer(t);
   const evil = 'evil-marker';
-  const given = { command: evil, skill: `/${evil}`, fix: { command: evil }, args: { command: evil } };
+  const given = {
+    command: evil,
+    skill: `/${evil}`,
+    fix: { command: evil },
+    args: { command: evil },
+  };
   const unknown = await post({ ...fix('no-such-check'), ...given });
   assert.ok(rejected(unknown.status), `status ${unknown.status}`);
   const noRemedy = await post({ ...fix('no-remedy'), ...given });
@@ -219,4 +229,91 @@ void test('health-fix refuses a request of another origin', { timeout: 30e3 }, a
   assert.ok(rejected(status), `status ${status}`);
   await sleep(200);
   assert.deepEqual(ran, []);
+});
+
+/** The result of a real run on a disk with `gb` GB free, with every check taken out: only the warnings are left. */
+function diskHealth(root, gb) {
+  const statfs = () => ({ bsize: 4096, bavail: Math.round((gb * 1024 ** 3) / 4096) });
+  const result = runChecks({ root, exec: () => '', statfs });
+  return { ...result, checks: [], score: 100, blocking: 0 };
+}
+
+const start = (extra) => ({ action: 'start', parent: 315, model: 'opus', ...extra });
+
+void test(
+  'a disk under 2 GB shows in the warnings and refuses Start unless overridden',
+  { timeout: 30e3 },
+  async (t) => {
+    const root = tempRoot(t);
+    const { model, post, ran } = await healthServer(t, { root, health: diskHealth(root, 1) });
+    assert.ok(
+      model.warnings.some((w) => /disk/iu.test(`${w.id} ${w.text}`)),
+      JSON.stringify(model.warnings),
+    );
+    const refused = await post(start());
+    assert.ok(rejected(refused.status), `status ${refused.status}: ${refused.text}`);
+    assert.match(refused.text, /disk/iu);
+    await sleep(100);
+    assert.deepEqual(ran, []);
+    const forced = await post(start({ override: true }));
+    assert.ok(accepted(forced.status), `status ${forced.status}: ${forced.text}`);
+  },
+);
+
+void test('a disk with room does not refuse Start', { timeout: 30e3 }, async (t) => {
+  const root = tempRoot(t);
+  const { post } = await healthServer(t, { root, health: diskHealth(root, 100) });
+  const { status, text } = await post(start());
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+});
+
+/** What Open on the Swarm pipeline check shows for the repo `root`. */
+async function openPipeline(t, root) {
+  const health = runChecks({ root, exec: () => '', only: 'pipeline-file' });
+  const { url } = await healthServer(t, { root, health });
+  const response = await fetch(`${url}/health-file?id=pipeline-file`, {
+    signal: AbortSignal.timeout(10e3),
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  return body.text;
+}
+
+void test('Open on the pipeline check lists the steps of the default pipeline', { timeout: 30e3 }, async (t) => {
+  const text = await openPipeline(t, tempRoot(t));
+  for (const step of ['build', 'merge', 'gates', 'review', 'land']) {
+    assert.match(text, new RegExp(step, 'u'));
+  }
+});
+
+void test('Open on the pipeline check lists the steps of the pipeline file', { timeout: 30e3 }, async (t) => {
+  const root = tempRoot(t);
+  const put = (file, body) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), body);
+  };
+  for (const name of ['swarm-coder', 'swarm-merger']) {
+    put(`.claude/agents/${name}.md`, `# ${name}\n`);
+  }
+  const stages = [
+    {
+      id: 'craft-step',
+      kind: 'work',
+      agents: [{ role: 'coder', agent: 'swarm-coder', owns: 'source' }],
+    },
+    {
+      id: 'join-step',
+      kind: 'merge',
+      order: ['base', 'coder'],
+      conflict: 'owner',
+      resolver: 'swarm-merger',
+    },
+    { id: 'ship-step', kind: 'land' },
+  ];
+  const back = { to: 'craft-step', who: 'roles-in-findings' };
+  put('docs/agents/pipeline.json', JSON.stringify({ version: 1, stages, back }));
+  const text = await openPipeline(t, root);
+  for (const { id } of stages) {
+    assert.match(text, new RegExp(id, 'u'));
+  }
 });

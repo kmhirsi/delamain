@@ -146,7 +146,10 @@ async function startJob(body, { health, start, startChecks }) {
   const own = await startChecks(parent, provider);
   // A check of the selected Provider replaces the one of the repo default.
   const rest = (found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id));
-  const failed = [...rest, ...own].filter((c) => c.blocking && c.status === 'fail');
+  const failed = [
+    ...[...rest, ...own].filter((c) => c.blocking && c.status === 'fail'),
+    ...(found?.warnings ?? []).filter((w) => w.blocking),
+  ];
   if (failed.length > 0 && body.override !== true) {
     throw new RefusalError(
       409,
