@@ -2,6 +2,7 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { diffModel } from './v2/changes.mjs';
 
 const AT = '2026-11-29T10:00:00.000Z';
@@ -231,4 +232,202 @@ void test('two changes on one ticket come in the order they run', () => {
     mine.map((c) => c.type),
     ['unblocked', 'dispatched'],
   );
+});
+
+// The Map and the Feature view on a minimal fake DOM: only what a person reads and follows.
+class FakeEl {
+  constructor(tag) {
+    this.tag = tag;
+    this.attrs = new Map();
+    this.dataset = {};
+    this.style = {};
+    this.children = [];
+    this.parent = null;
+    this.raw = null;
+  }
+
+  setAttribute(name, value) {
+    this.attrs.set(name, String(value));
+    if (name.startsWith('data-')) {
+      this.dataset[name.slice(5)] = String(value);
+    }
+  }
+
+  getAttribute(name) {
+    return this.attrs.get(name) ?? null;
+  }
+
+  hasClass(name) {
+    return (this.attrs.get('class') ?? '').split(' ').includes(name);
+  }
+
+  append(...kids) {
+    for (const kid of kids) {
+      if (kid instanceof FakeEl) {
+        kid.remove();
+        kid.parent = this;
+      }
+      this.children.push(kid);
+    }
+  }
+
+  prepend(...kids) {
+    const rest = this.children;
+    this.children = [];
+    this.append(...kids);
+    this.children.push(...rest);
+  }
+
+  replaceChildren(...kids) {
+    this.raw = null;
+    this.children = [];
+    this.append(...kids);
+  }
+
+  replaceWith(next) {
+    const { parent } = this;
+    next.parent = parent;
+    parent.children = parent.children.map((c) => (c === this ? next : c));
+    this.parent = null;
+  }
+
+  remove() {
+    if (this.parent) {
+      this.parent.children = this.parent.children.filter((c) => c !== this);
+      this.parent = null;
+    }
+  }
+
+  // Markup set as text stays one child; it answers for the class it starts with.
+  set innerHTML(html) {
+    const box = new FakeEl('div');
+    box.raw = String(html);
+    box.attrs.set('class', /class="([^"]*)"/u.exec(box.raw)?.[1] ?? '');
+    this.children = [];
+    this.append(box);
+  }
+
+  set textContent(text) {
+    this.raw = null;
+    this.children = [String(text)];
+  }
+
+  get textContent() {
+    if (this.raw !== null) {
+      return this.raw.replaceAll(/<[^>]*>/gu, '');
+    }
+    return this.children.map((c) => (c instanceof FakeEl ? c.textContent : String(c))).join('');
+  }
+
+  querySelector(selector) {
+    const name = /^:scope > \.([\w-]+)$/u.exec(selector)?.[1];
+    return this.children.find((c) => c instanceof FakeEl && c.hasClass(name)) ?? null;
+  }
+
+  addEventListener() {
+    this.listens = true;
+  }
+}
+
+const all = (el) => [el, ...el.children.filter((c) => c instanceof FakeEl).flatMap(all)];
+
+/** The addresses of all links in `el`. */
+const hrefs = (el) =>
+  all(el).flatMap((node) => {
+    if (node.raw !== null) {
+      return [...node.raw.matchAll(/href="([^"]*)"/gu)].map((m) => m[1]);
+    }
+    return node.attrs.has('href') ? [node.attrs.get('href')] : [];
+  });
+
+function page(t) {
+  const before = globalThis.document;
+  globalThis.document = {
+    activeElement: null,
+    createElement: (tag) => new FakeEl(tag),
+    createElementNS: (_ns, tag) => new FakeEl(tag),
+  };
+  t.after(() => {
+    globalThis.document = before;
+  });
+  return new FakeEl('main');
+}
+
+const nav = (arg) => ({ arg, query: {}, go: () => {}, post: () => {} });
+
+const loaded = (repo, over = {}) => ({ ...model(), hive: null, webui: { ready: true, repo }, ...over });
+
+const ISSUE = 'https://github.com/owner/name/issues/92';
+
+async function shippedLineOf(t, repo) {
+  const { render } = await import('./v2/views/map.mjs');
+  const el = page(t);
+  render(el, loaded(repo, { shipped: [shippedFeature(92)] }), nav());
+  const line = all(el).find((node) => node.hasClass('commit'));
+  assert.ok(line, 'no shipped line');
+  assert.match(line.textContent, /#92.*Feature 92/u);
+  return line;
+}
+
+void test('a shipped line of the Map opens its issue in a new tab, with an icon that says so', async (t) => {
+  const line = await shippedLineOf(t, 'owner/name');
+  assert.equal(line.tag, 'a');
+  assert.equal(line.getAttribute('href'), ISSUE);
+  assert.equal(line.getAttribute('target'), '_blank');
+  assert.ok(
+    all(line).some((node) => node.tag === 'svg'),
+    'no external-link icon',
+  );
+});
+
+void test('with no repo a shipped line of the Map is not a link', async (t) => {
+  const line = await shippedLineOf(t, null);
+  assert.deepEqual(hrefs(line), []);
+});
+
+void test('a shipped line has a style for hover and for keyboard focus', () => {
+  const css = readFileSync(new URL('v2/map.css', import.meta.url), 'utf8');
+  assert.match(css, /\.commit\b[^{},]*:hover/u);
+  assert.match(css, /\.commit\b[^{},]*:focus/u);
+});
+
+async function featureView(t) {
+  const { render } = await import('./v2/views/feature.mjs');
+  const el = page(t);
+  return { el, show: (arg, data) => render(el, data, nav(arg)) };
+}
+
+void test('the Feature view of a number with no open feature says so, with links to the Map and the issue', async (t) => {
+  const { el, show } = await featureView(t);
+  show('92', loaded('owner/name'));
+  assert.match(el.textContent, /No open feature #92/u);
+  assert.doesNotMatch(el.textContent, /not built/u);
+  assert.ok(hrefs(el).includes('#map'), 'no link to the Map');
+  assert.ok(hrefs(el).includes(ISSUE), 'no link to the issue');
+});
+
+void test('with no repo the missing feature has a link to the Map only', async (t) => {
+  const { el, show } = await featureView(t);
+  show('92', loaded(null));
+  assert.match(el.textContent, /No open feature #92/u);
+  assert.deepEqual(hrefs(el), ['#map']);
+});
+
+void test('before the data has loaded the Feature view does not say that the feature is missing', async (t) => {
+  const { el, show } = await featureView(t);
+  for (const data of [null, loaded('owner/name', { webui: { ready: false, repo: 'owner/name' } })]) {
+    show('92', data);
+    assert.doesNotMatch(el.textContent, /No open feature|not built/u);
+  }
+  show('92', loaded('owner/name'));
+  assert.match(el.textContent, /No open feature #92/u);
+});
+
+void test('the message follows the number in the address', async (t) => {
+  const { el, show } = await featureView(t);
+  show('92', loaded('owner/name'));
+  show('93', loaded('owner/name'));
+  assert.match(el.textContent, /No open feature #93/u);
+  assert.doesNotMatch(el.textContent, /#92/u);
+  assert.ok(hrefs(el).includes('https://github.com/owner/name/issues/93'));
 });

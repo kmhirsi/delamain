@@ -1,9 +1,9 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
 import { openChat, restoreChat } from '../chat.mjs';
+import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
-import { empty } from '../empty.mjs';
 import { hiveBar } from '../hive.mjs';
 import { showTicket } from '../inspector.mjs';
 import { laneInfo } from '../lanes.mjs';
@@ -97,13 +97,30 @@ function shellOf(el, n) {
   return box;
 }
 
+/** The content for a number with no open feature; before the data has loaded, only that it loads. */
+function missing(el, model, n) {
+  const waits = !model || model.webui?.ready === false;
+  const url = waits || !n ? null : issueUrl(model.webui?.repo, n);
+  const seen = JSON.stringify([waits, n, url]);
+  // An unchanged message stays: a new one would drop the focus of its links.
+  if (el.querySelector(':scope > .empty')?.dataset.seen === seen) {
+    return;
+  }
+  const issue = url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, `Issue #${n}`) : null;
+  const body = waits
+    ? [h('p', {}, 'Loading')]
+    : [
+        h('h1', {}, n ? `No open feature #${n}` : 'No open feature'),
+        h('p', {}, ...[h('a', { href: '#map' }, 'Map'), issue].filter(Boolean)),
+      ];
+  el.replaceChildren(h('div', { class: 'empty', 'data-seen': seen }, ...body));
+}
+
 export function render(el, model, nav) {
   const n = Number(nav.arg);
   const feature = model?.features?.find((f) => f.n === n);
   if (!feature) {
-    if (!el.querySelector(':scope > .empty')) {
-      empty(el, 'Feature');
-    }
+    missing(el, model, n);
     hiveBar(el, model);
     return;
   }

@@ -198,6 +198,9 @@ const app = {
   },
   panel: togglePanel,
   post: (path, body) => void post(path, body),
+  open: (url) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
 };
 
 function listenCommands() {

@@ -18,8 +18,9 @@ export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
 const ICONS = {
-  // Our own neutral shapes: not the marks of the Provider owners, and nothing like them.
-  'provider-claude': ['M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9z', 'M6 8h4'],
+  // A Provider with no logo.
+  provider: ['M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9z', 'M6 8h4'],
+  external: ['M9.25 2.75h4v4M13.25 2.75 7.5 8.5', 'M11.5 9.5v3.75H2.75V4.5H6.5'],
   lock: ['M3.5 7.25h9v6.25h-9z', 'M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25'],
   question: ['M2 3h12v8H8l-3 2.5V11H2z', 'M8 5.25v3.5M6.25 7h3.5'],
   trash: ['M2.75 4.25h10.5M6 4.25V2.5h4v1.75', 'M4 4.25l.5 9.25h7l.5-9.25'],
@@ -38,6 +39,19 @@ const ICONS = {
   ],
 };
 
-/** The icon `name` in the current colour. */
-export const icon = (name) =>
-  s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...ICONS[name].map((d) => s('path', { d })));
+// The Providers with a logo in `logos/`: the files their owners publish, never redrawn or recoloured.
+const LOGOS = new Set(['claude', 'antigravity']);
+
+const shape = (paths) =>
+  s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...paths.map((d) => s('path', { d })));
+
+/** The icon `name` in the current colour; for `provider-<id>`, the logo of that Provider, else a neutral icon. */
+export const icon = (name) => {
+  if (!name.startsWith('provider-')) {
+    return shape(ICONS[name]);
+  }
+  const id = name.slice('provider-'.length);
+  return LOGOS.has(id)
+    ? h('img', { src: `/v2/logos/${id}.png`, alt: '', 'aria-hidden': 'true' })
+    : shape(ICONS.provider);
+};
