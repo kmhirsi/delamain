@@ -62,7 +62,7 @@ function problem(root, cfg, provider, findBin) {
   } catch (error) {
     return { reason: error.message, fix: INSTALL[provider.id] ?? null };
   }
-  const missing = missingSkills(root, provider.id);
+  const missing = missingSkills(root);
   return missing.length > 0
     ? { reason: `missing skills: ${missing.join(', ')}`, fix: `delamain init --target ${provider.id}` }
     : { reason: null, fix: null };
