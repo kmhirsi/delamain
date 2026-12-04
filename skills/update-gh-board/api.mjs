@@ -70,8 +70,19 @@ const ISSUE_Q = `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$
   subIssues(first:100){nodes{number state}}}}}`;
 
 /** One issue with its board item, blockers and children. */
-export function getIssue(cfg, n) {
-  const out = gh(['api', 'graphql', '-f', `query=${ISSUE_Q}`, '-f', `o=${cfg.o}`, '-f', `r=${cfg.r}`, '-F', `n=${n}`]);
+export function getIssue(cfg, n, exec = gh) {
+  const out = exec([
+    'api',
+    'graphql',
+    '-f',
+    `query=${ISSUE_Q}`,
+    '-f',
+    `o=${cfg.o}`,
+    '-f',
+    `r=${cfg.r}`,
+    '-F',
+    `n=${n}`,
+  ]);
   const is = JSON.parse(out).data.repository.issue;
   if (!is) {
     throw new Error(`Issue #${n} not found in ${cfg.repo}`);
@@ -103,10 +114,22 @@ export function getIssue(cfg, n) {
   };
 }
 
-export function ensureItem(cfg, n) {
-  let is = getIssue(cfg, n);
-  if (!is.item) {
-    gh([
+const ALREADY_ON_BOARD = /Content already exists in this project/iu;
+const REREADS = 5;
+/** Real pause: blocks the thread for ms. */
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * The issue with its board item; adds the item when missing. A concurrent add by a
+ * GitHub workflow ("Content already exists") is not an error: the issue is re-read.
+ */
+export function ensureItem(cfg, n, { exec = gh, wait = pause } = {}) {
+  let is = getIssue(cfg, n, exec);
+  if (is.item) {
+    return is;
+  }
+  try {
+    exec([
       'project',
       'item-add',
       String(cfg.number),
@@ -115,12 +138,22 @@ export function ensureItem(cfg, n) {
       '--url',
       `https://github.com/${cfg.repo}/issues/${n}`,
     ]);
-    is = getIssue(cfg, n);
-    if (!is.item) {
-      throw new Error(`#${n}: item-add did not put it on the board`);
+  } catch (error) {
+    const text = `${error.stderr ?? ''}${error.message ?? ''}`;
+    if (!ALREADY_ON_BOARD.test(text)) {
+      throw error;
     }
   }
-  return is;
+  for (let i = 0; ; i++) {
+    is = getIssue(cfg, n, exec);
+    if (is.item) {
+      return is;
+    }
+    if (i + 1 >= REREADS) {
+      throw new Error(`#${n}: item-add did not put it on the board`);
+    }
+    wait(1000 * (i + 1));
+  }
 }
 
 function editSelect(cfg, { itemId, field, option }) {
