@@ -95,17 +95,16 @@ function signIn(t) {
 }
 
 /**
- * A repo with its own empty user home. Node stands in for every CLI: it answers `--version`. The Gemini sign-in
- * is an API key.
+ * A repo with its own empty user home. Node stands in for every CLI: it answers `--version`.
  */
 function makeRepo(t, { provider = 'claude', installed = [] } = {}) {
   const home = tempDir(t, 'provider-pick-home-');
-  setEnv(t, { HOME: home, USERPROFILE: home, CLAUDE_BIN: undefined, GEMINI_BIN: undefined, GEMINI_API_KEY: 'k' });
+  setEnv(t, { HOME: home, USERPROFILE: home, CLAUDE_BIN: undefined });
   const root = tempDir(t, 'provider-pick-');
   cpSync(FIXTURE, root, { recursive: true });
   const cfg = {
     repo: 'acme/demo',
-    swarm: { provider, claudeBin: process.execPath, geminiBin: process.execPath, standinBin: process.execPath },
+    swarm: { provider, claudeBin: process.execPath, standinBin: process.execPath },
   };
   write(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(cfg));
   signIn(t);
@@ -144,21 +143,21 @@ void test('providerStatus lists both Providers as available, with their data', a
   assert.equal(byId(list, 'standin').capabilities.proactiveUsage, false);
 });
 
-const noGeminiBin = (provider) => {
-  if (provider.id === 'gemini') {
-    throw new Error('gemini CLI not found');
+const noClaudeBin = (provider) => {
+  if (provider.id === 'claude') {
+    throw new Error('claude CLI not found');
   }
   return process.execPath;
 };
 
 void test('a Provider whose CLI is not found is unavailable, with a reason and a fix', async (t) => {
-  const { root, cfg } = makeRepo(t, { installed: ['claude', 'gemini'] });
-  const list = await status(root, cfg, { findBin: noGeminiBin });
-  const gemini = byId(list, 'gemini');
-  assert.equal(gemini.available, false);
-  assert.ok(filled(gemini.reason), 'a reason');
-  assert.ok(filled(gemini.fix), 'a fix command');
-  assert.equal(byId(list, 'claude').available, true);
+  const { root, cfg } = makeRepo(t, { installed: ['claude'] });
+  const list = await status(root, cfg, { findBin: noClaudeBin });
+  const claude = byId(list, 'claude');
+  assert.equal(claude.available, false);
+  assert.ok(filled(claude.reason), 'a reason');
+  assert.ok(filled(claude.fix), 'a fix command');
+  assert.equal(byId(list, 'standin').available, true);
 });
 
 void test('a stand-in whose CLI is not found is unavailable, with a reason', async (t) => {
@@ -386,9 +385,9 @@ void test('the Web UI data names a stand-in default and lists it as a Provider',
 });
 
 void test('the Web UI data has defaultProvider and providers', async (t) => {
-  const repo = makeRepo(t, { provider: 'gemini' });
+  const repo = makeRepo(t, { provider: 'standin' });
   const { model } = await webui(t, repo);
-  assert.equal(model.defaultProvider, 'gemini');
+  assert.equal(model.defaultProvider, 'standin');
   assert.deepEqual(model.providers.map((p) => p.id).toSorted(), listProviders().toSorted());
   for (const p of model.providers) {
     for (const key of ['id', 'displayName', 'available', 'reason', 'fix', 'models', 'capabilities']) {

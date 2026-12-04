@@ -6,7 +6,8 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { findClaude } from '../runner/agents.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
-import { readPart, readProviderTranscript } from './webui-transcripts.mjs';
+import { readPart } from './webui-transcripts.mjs';
+import { readTranscript } from '../runner/stream.mjs';
 
 /** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string,
  *   provider?: string }} Orch */
@@ -37,12 +38,8 @@ function providerOf(root, id) {
 }
 
 /** The line that keeps the owner's message in the stream: headless print turns do not write it. */
-function userLine(text, sessionId, provider = 'claude') {
-  const timestamp = new Date().toISOString();
-  const line =
-    provider === 'gemini'
-      ? { type: 'message', role: 'user', content: text, timestamp }
-      : { type: 'user', message: { role: 'user', content: text }, timestamp };
+function userLine(text, sessionId) {
+  const line = { type: 'user', message: { role: 'user', content: text }, timestamp: new Date().toISOString() };
   return `\n${JSON.stringify(sessionId ? { ...line, session_id: sessionId } : line)}\n`;
 }
 
@@ -88,7 +85,7 @@ function withSession({ root, store }, record) {
     return record;
   }
   const head = readPart(path.resolve(root, record.stream), 64 * 1024, true);
-  const { sessionId } = readProviderTranscript(head, providerOf(root, record.provider).id);
+  const { sessionId } = readTranscript(head);
   if (!sessionId) {
     return record;
   }
@@ -143,7 +140,7 @@ function isLive({ root, ended, alive }, record) {
 function resume(ctx, record, text) {
   const stream = path.resolve(ctx.root, record.stream);
   const provider = providerOf(ctx.root, record.provider).id;
-  appendFileSync(stream, userLine(text, record.sessionId, provider));
+  appendFileSync(stream, userLine(text, record.sessionId));
   const argv = ctx.argv.resume(record.sessionId, text, provider);
   const pid = launch(ctx, { parent: record.parent, provider, argv, stream });
   ctx.store.put({ ...record, provider, pid });
@@ -156,7 +153,7 @@ function start(ctx, parent, model, provider) {
   mkdirSync(ctx.dir, { recursive: true });
   const startedAt = new Date().toISOString();
   const stream = path.join(ctx.dir, `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}.jsonl`);
-  writeFileSync(stream, userLine(orchPrompt(parent, provider), null, provider));
+  writeFileSync(stream, userLine(orchPrompt(parent, provider), null));
   const pid = launch(ctx, { parent, provider, argv: ctx.argv.start(parent, model, provider), stream });
   ctx.queues.delete(parent);
   const record = { parent, pid, sessionId: null, stream, startedAt, provider };

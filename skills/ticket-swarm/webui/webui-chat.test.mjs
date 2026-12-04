@@ -20,7 +20,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
-import { chatOf, sessionList } from './webui-transcripts.mjs';
+import { sessionList } from './webui-transcripts.mjs';
 
 const SECRET = 'chat-secret-marker';
 const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
@@ -299,173 +299,9 @@ void test('/events sends no transcript text to a page of another host name', SLO
   assert.ok(!foreign.includes(SECRET), 'a foreign host reads chats');
 });
 
-void test('chatOf renders live and completed Gemini stream-json transcripts identically to Claude chats', (t) => {
-  const root = tempDir(t, 'webui-gem-chat-');
-  const folder = tempDir(t, 'webui-gem-sessions-');
-  const orchDir = path.join(root, '.claude', 'swarm', 'orch');
-  mkdirSync(orchDir, { recursive: true });
-
-  const ts = '2026-12-02T10:00:00.000Z';
-  const gemStream = path.join(orchDir, 'p42-20261202-100000.jsonl');
-  const liveLines = [
-    { type: 'init', timestamp: ts, session_id: 'gem-sess-live', model: 'gemini-2.5-flash' },
-    { type: 'message', timestamp: ts, role: 'user', content: '/orchestrate-parent 42' },
-    { type: 'message', timestamp: ts, role: 'assistant', content: 'Checking ', delta: true },
-    { type: 'message', timestamp: ts, role: 'assistant', content: 'status.', delta: true },
-    {
-      type: 'tool_use',
-      timestamp: ts,
-      tool_name: 'read_file',
-      tool_id: 'call-1',
-      parameters: { file_path: 'README.md' },
-    },
-    { type: 'tool_result', timestamp: ts, tool_id: 'call-1', status: 'success', output: '# Delamain' },
-  ];
-  writeFileSync(gemStream, liveLines.map(line).join(''));
-
-  const gemRecord = {
-    parent: 42,
-    pid: process.pid,
-    sessionId: 'gem-sess-live',
-    stream: gemStream,
-    startedAt: ts,
-  };
-  const store = { get: (n) => (n === 42 ? gemRecord : null) };
-  let isLive = true;
-  const procs = { withSession: (r) => r, live: () => isLive, queued: () => 0 };
-
-  const liveChat = chatOf({ root, folder, store, procs, provider: 'gemini' }, 'p42');
-  assert.ok(liveChat, 'expected live Gemini chat');
-  assert.equal(liveChat.id, 'p42');
-  assert.equal(liveChat.readOnly, false);
-  assert.equal(liveChat.live, true);
-  assert.equal(liveChat.busy, true);
-  assert.equal(liveChat.queued, 0);
-  assert.equal(liveChat.note, '');
-  assert.deepEqual(
-    liveChat.messages.map((m) => m.kind),
-    ['user', 'assistant', 'tool', 'result'],
-  );
-  assert.equal(liveChat.messages[0].text, '/orchestrate-parent 42');
-  assert.equal(liveChat.messages[1].text, 'Checking status.');
-  assert.equal(liveChat.messages[2].text, 'README.md');
-  assert.deepEqual(liveChat.messages[2].tool, { name: 'read_file', input: { file_path: 'README.md' } });
-  assert.equal(liveChat.messages[3].text, '# Delamain');
-
-  appendFileSync(gemStream, line({ type: 'result', timestamp: ts, status: 'success', stats: { total_tokens: 100 } }));
-  isLive = false;
-
-  const doneChat = chatOf({ root, folder, store, procs, provider: 'gemini' }, 'p42');
-  assert.ok(doneChat, 'expected completed Gemini chat');
-  assert.equal(doneChat.live, false);
-  assert.equal(doneChat.busy, false);
-  assert.equal(doneChat.note, '');
-  assert.deepEqual(
-    doneChat.messages.map((m) => m.kind),
-    ['user', 'assistant', 'tool', 'result', 'result'],
-  );
-
-  // Compare chat shape against an equivalent Claude stream.
-  const claudeStream = path.join(orchDir, 'p43-20261202-100000.jsonl');
-  const claudeLines = [
-    { type: 'system', subtype: 'init', session_id: 'claude-sess-43', timestamp: ts },
-    { type: 'user', message: { role: 'user', content: '/orchestrate-parent 43' }, timestamp: ts },
-    {
-      type: 'assistant',
-      message: {
-        role: 'assistant',
-        content: [
-          { type: 'text', text: 'Checking status.' },
-          { type: 'tool_use', id: 'tu-1', name: 'Read', input: { file_path: 'README.md' } },
-        ],
-      },
-      timestamp: ts,
-    },
-    {
-      type: 'user',
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-1', content: '# Delamain' }] },
-      timestamp: ts,
-    },
-    { type: 'result', subtype: 'success', result: 'success', timestamp: ts },
-  ];
-  writeFileSync(claudeStream, claudeLines.map(line).join(''));
-  const claudeRecord = {
-    parent: 43,
-    pid: process.pid,
-    sessionId: 'claude-sess-43',
-    stream: claudeStream,
-    startedAt: ts,
-  };
-  const claudeChat = chatOf(
-    {
-      root,
-      folder,
-      store: { get: (n) => (n === 43 ? claudeRecord : null) },
-      procs: { withSession: (r) => r, live: () => false, queued: () => 0 },
-      provider: 'claude',
-    },
-    'p43',
-  );
-  assert.deepEqual(Object.keys(doneChat).toSorted(), Object.keys(claudeChat).toSorted());
-  assert.deepEqual(
-    doneChat.messages.map((m) => m.kind),
-    claudeChat.messages.map((m) => m.kind),
-  );
-});
-
-void test('sessionList discovers recent interactive Gemini logs while Claude keeps discovering .jsonl logs', (t) => {
+void test('sessionList discovers recent interactive .jsonl logs', (t) => {
   const now = new Date();
   const old = new Date(Date.now() - 48 * 60 * 60e3);
-  const ts = now.toISOString();
-  const prompt = 'Inspect Gemini orchestrator';
-
-  const geminiFolder = tempDir(t, 'webui-gem-logs-');
-  const writeGeminiJsonl = (name, sessionId, mtime) => {
-    const file = path.join(geminiFolder, `${name}.jsonl`);
-    writeFileSync(
-      file,
-      [
-        { type: 'init', timestamp: ts, session_id: sessionId, model: 'gemini-2.5-flash' },
-        { type: 'message', timestamp: ts, role: 'user', content: prompt },
-        { type: 'message', timestamp: ts, role: 'assistant', content: 'Checking now.' },
-      ]
-        .map(line)
-        .join(''),
-    );
-    utimesSync(file, mtime, mtime);
-  };
-  const writeGeminiJson = (name, sessionId, mtime) => {
-    const file = path.join(geminiFolder, `${name}.json`);
-    writeFileSync(
-      file,
-      JSON.stringify({
-        sessionId,
-        startTime: ts,
-        lastUpdated: ts,
-        messages: [
-          { id: 'm1', timestamp: ts, type: 'user', content: prompt },
-          { id: 'm2', timestamp: ts, type: 'gemini', content: 'Checking now.' },
-        ],
-      }),
-    );
-    utimesSync(file, mtime, mtime);
-  };
-
-  writeGeminiJsonl('gem-recent', 'gem-recent', now);
-  writeGeminiJson('session-gem-recent', 'session-gem-recent', now);
-  writeGeminiJsonl('gem-old', 'gem-old', old);
-  writeGeminiJson('session-gem-old', 'session-gem-old', old);
-  writeGeminiJsonl('gem-skipped', 'gem-skipped', now);
-  writeGeminiJson('session-gem-skipped', 'session-gem-skipped', now);
-
-  const geminiSkip = new Set(['gem-skipped', 'session-gem-skipped']);
-  const geminiSessions = sessionList(geminiFolder, geminiSkip, 'gemini');
-  assert.ok(geminiSessions.length >= 1, 'expected at least one recent Gemini session');
-  for (const s of geminiSessions) {
-    assert.ok(!['gem-old', 'session-gem-old', 'gem-skipped', 'session-gem-skipped'].includes(s.id), s.id);
-    assert.ok(!Number.isNaN(Date.parse(s.t)), s.t);
-    assert.equal(s.title, prompt);
-  }
 
   const claudeFolder = tempDir(t, 'webui-claude-logs-');
   const recentClaude = path.join(claudeFolder, 'claude-recent.jsonl');
@@ -479,16 +315,10 @@ void test('sessionList discovers recent interactive Gemini logs while Claude kee
   utimesSync(oldClaude, old, old);
 
   const claudeSkip = new Set(['claude-skipped']);
-  const claudeSessions = sessionList(claudeFolder, claudeSkip, 'claude');
+  const claudeSessions = sessionList(claudeFolder, claudeSkip);
   assert.deepEqual(
     claudeSessions.map((s) => s.id),
     ['claude-recent'],
   );
   assert.ok(claudeSessions[0].title.length > 0);
-
-  const defaultSessions = sessionList(claudeFolder, claudeSkip);
-  assert.deepEqual(
-    defaultSessions.map((s) => s.id),
-    ['claude-recent'],
-  );
 });

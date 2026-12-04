@@ -1,13 +1,10 @@
 // The orchestrators of the Web UI (auto mode): one detached print turn at a time per parent, and the
 // chats it can show.
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
-import { AGENT_DENY, SELF } from '../providers/claude.mjs';
-import { buildGeminiPolicyToml } from '../providers/gemini.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
@@ -30,31 +27,6 @@ const ASK_FLAGS = [
   '--mcp-config',
   JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
 ];
-const BOARD = path.resolve(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
-const ORCH_ALLOW = [
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git log:*)',
-  'Bash(git show:*)',
-  'Bash(git rev-parse:*)',
-  'Bash(git merge-base:*)',
-  'Bash(git ls-files:*)',
-  'Bash(git branch:*)',
-  `Bash(node "${SELF}":*)`,
-  'Bash(node skills/ticket-swarm/swarm.mjs:*)',
-  `Bash(node "${BOARD}":*)`,
-  'Bash(node skills/update-gh-board/board.mjs:*)',
-  'Bash(gh issue view:*)',
-  'Bash(gh issue list:*)',
-];
-const ORCH_DENY = [
-  ...AGENT_DENY,
-  'Bash(git reset --hard:*)',
-  'Bash(git clean:*)',
-  'Bash(gh issue delete:*)',
-  'Bash(gh repo delete:*)',
-];
-
 /** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
 export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
 
@@ -84,22 +56,6 @@ function safeConfig(root) {
   }
 }
 
-/** Write (once per ruleset hash) and return the Gemini Policy Engine TOML path for Orchestrator runs. */
-function ensureOrchPolicy(cfg) {
-  const toml = buildGeminiPolicyToml({
-    allow: [...ORCH_ALLOW, ...(cfg?.swarm?.allow ?? [])],
-    deny: ORCH_DENY,
-  });
-  const hash = createHash('sha256').update(toml).digest('hex').slice(0, 12);
-  const policyDir = path.join(tmpdir(), 'delamain-swarm');
-  const policyPath = path.join(policyDir, `orch-policy-${hash}.toml`);
-  if (!existsSync(policyPath)) {
-    mkdirSync(policyDir, { recursive: true });
-    writeFileSync(policyPath, toml, 'utf8');
-  }
-  return policyPath;
-}
-
 /** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
 export function projectDir(home, root) {
   return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
@@ -110,28 +66,13 @@ export function orchArgv(parent, model, cfg, providerId) {
   const provider = getProvider(cfg, providerId);
   const prompt = orchPrompt(parent, provider.id);
   const resolvedModel = provider.mapModel(model, cfg);
-  if (provider.id === 'gemini') {
-    return [
-      '-p',
-      prompt,
-      '--output-format',
-      'stream-json',
-      '--model',
-      resolvedModel,
-      '--policy',
-      ensureOrchPolicy(cfg),
-    ];
-  }
   const flags = [...STREAM_FLAGS, '--model', resolvedModel, ...permissionFlags(cfg)];
   return ['-p', prompt, ...flags, ...ASK_FLAGS];
 }
 
 /** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
 export function resumeArgv(sessionId, text, cfg, providerId) {
-  const provider = getProvider(cfg, providerId);
-  if (provider.id === 'gemini') {
-    return ['--resume', sessionId, '-p', text, '--output-format', 'stream-json', '--policy', ensureOrchPolicy(cfg)];
-  }
+  getProvider(cfg, providerId);
   return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
 }
 
@@ -203,7 +144,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   const store = records(dir);
   const readCfg = () => safeConfig(root);
   const providerId = () => getProvider(readCfg()).id;
-  const folderFor = (provider) => (provider === 'gemini' ? path.join(home, '.gemini') : projectDir(home, root));
+  const folderFor = () => projectDir(home, root);
   const saved = () => readJson(settings) ?? {};
   const save = (change) => {
     mkdirSync(dir, { recursive: true });
@@ -260,14 +201,12 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
-    chat: (id) => chatOf({ root, folderFor, store, procs, fallback: providerId() }, id),
+    chat: (id) => chatOf({ root, folderFor, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */
     sessions: () => {
       const skip = new Set(store.all().map((r) => r.sessionId));
       return listProviders()
-        .flatMap((provider) =>
-          sessionList(folderFor(provider), skip, provider).map((s) => Object.assign(s, { provider })),
-        )
+        .flatMap((provider) => sessionList(folderFor(provider), skip).map((s) => Object.assign(s, { provider })))
         .toSorted((a, b) => b.t.localeCompare(a.t));
     },
   };
