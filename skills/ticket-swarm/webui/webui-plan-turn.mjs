@@ -90,6 +90,7 @@ function draftOf(raw) {
     model: asText(t?.model),
     why: asText(t?.why),
     blockedBy: strings(t?.blockedBy),
+    from: { sections: strings(t?.from?.sections), decisions: strings(t?.from?.decisions) },
   }));
   return { title: asText(raw.title), body: asText(raw.body), tickets };
 }

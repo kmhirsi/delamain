@@ -1,0 +1,114 @@
+// One draft ticket in the middle column of the Plan view (SPEC 5.5): its whole text, and under it the spec sections
+// and the decisions it comes from. `ui` holds the state of the view and its actions.
+import { h } from './dom.mjs';
+import { fenced, markdown } from './markdown.mjs';
+import { tierBadge } from './marks.mjs';
+import { numberOf } from './plan-draft.mjs';
+
+/** `#12` for a ticket on the board, else its place in the draft: `Ticket 2`. */
+function nameOf({ draft, published }, ticket) {
+  const number = numberOf(published, ticket.id);
+  return number ? `#${number}` : `Ticket ${draft.tickets.indexOf(ticket) + 1}`;
+}
+
+/** The toggle of the middle column: the design tree, or draft ticket `ticketId`. `shown` is `tree` or `ticket`. */
+export function switcher(ui, session, ticketId, shown) {
+  const ticket = session.draft.tickets.find((t) => t.id === ticketId);
+  const side = (view, text) => {
+    const props = { type: 'button', 'data-item': `middle:${view}`, 'aria-pressed': String(shown === view) };
+    const el = h('button', props, text);
+    el.addEventListener('click', () => ui.show(view, ticketId));
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'plan-toggle', role: 'group', 'aria-label': 'Middle column' },
+    side('tree', 'Design tree'),
+    side('ticket', `${nameOf(session, ticket)}: ${ticket.title}`),
+  );
+}
+
+const headingOf = (line) => /^\s{0,3}(?<marks>#{1,6})\s+(?<text>.*?)[\s#]*$/u.exec(line)?.groups;
+const plain = (title) =>
+  title
+    .replace(/^\s*#+/u, '')
+    .trim()
+    .toLowerCase();
+
+/** The text under the heading `name` of `body`, up to the next heading of its level; null with no such heading. */
+function sectionOf(body, name) {
+  const lines = fenced(body);
+  const headings = lines.map(({ line, code }) => (code ? undefined : headingOf(line)));
+  const start = headings.findIndex((found) => found && plain(found.text) === plain(name));
+  if (start === -1) {
+    return null;
+  }
+  const level = headings[start].marks.length;
+  const end = headings.findIndex((found, i) => i > start && found && found.marks.length <= level);
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .map(({ line }) => line)
+    .join('\n');
+}
+
+function specSection(body, name) {
+  const text = sectionOf(body, name);
+  return h(
+    'div',
+    { class: 'plan-from-item', 'data-section': name },
+    h('b', {}, name.replace(/^\s*#+\s*/u, '')),
+    text === null ? h('p', { class: 'plan-note' }, 'The spec has no such section.') : markdown(text),
+  );
+}
+
+function decision(decisions, id) {
+  const found = decisions.find((d) => d.id === id);
+  return h(
+    'div',
+    { class: 'plan-from-item', 'data-decision': id },
+    h('b', {}, found?.question ?? id),
+    h('p', {}, found?.answer ?? 'No answer.'),
+  );
+}
+
+/** "From the spec": empty for a ticket with no `from`. */
+function sources({ draft, decisions }, { from }) {
+  return h(
+    'section',
+    { class: 'plan-from', 'aria-label': 'From the spec' },
+    h('h3', {}, 'From the spec'),
+    ...(from?.sections ?? []).map((name) => specSection(draft.body, name)),
+    ...(from?.decisions ?? []).map((id) => decision(decisions, id)),
+  );
+}
+
+/** `Blocked by: A, B` or `Blocks: C`, by the titles; nothing for none. */
+function links(label, tickets) {
+  const names = tickets.map((t) => t.title);
+  return names.length > 0 ? h('p', { class: 'plan-note' }, `${label}: ${names.join(', ')}`) : null;
+}
+
+/** The element of the middle column for draft ticket `ticketId` of `session`. */
+export function ticketView(ui, session, ticketId) {
+  const { tickets } = session.draft;
+  const ticket = tickets.find((t) => t.id === ticketId);
+  const blockers = ticket.blockedBy.map((id) => tickets.find((t) => t.id === id) ?? { title: id });
+  const blocked = tickets.filter((t) => t.blockedBy.includes(ticket.id));
+  const number = numberOf(session.published, ticket.id);
+  const title = number ? `#${number} ${ticket.title}` : ticket.title;
+  return h(
+    'section',
+    { class: 'plan-ticket', 'aria-label': 'Draft ticket' },
+    switcher(ui, session, ticketId, 'ticket'),
+    h(
+      'article',
+      { 'data-ticket': ticket.id },
+      h('header', {}, h('h2', {}, title), tierBadge(null, ticket.model)),
+      links('Blocked by', blockers),
+      links('Blocks', blocked),
+      ...(ticket.warnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text)),
+      markdown(ticket.body),
+    ),
+    sources(session, ticket),
+  );
+}

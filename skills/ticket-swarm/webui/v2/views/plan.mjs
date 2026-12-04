@@ -3,6 +3,7 @@
 import { h } from '../dom.mjs';
 import { preview } from '../plan-draft.mjs';
 import { index } from '../plan-index.mjs';
+import { switcher, ticketView } from '../plan-ticket.mjs';
 import { conversation, outline, thinking } from '../plan-session.mjs';
 import { designTree } from '../plan-tree.mjs';
 
@@ -27,6 +28,10 @@ const state = {
   reply: '',
   /** The question that the answer box answers; null for the first one. */
   target: null,
+  /** The selected draft ticket; null for the first one. */
+  ticket: null,
+  /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
+  middle: null,
   /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
   /** True while a tracker write runs. */
@@ -192,7 +197,30 @@ const quick = async () =>
     }
   });
 
-const ui = { state, send, start, publish, quick, other: answerBoxFocus };
+/** Shows the design tree or draft ticket `id` in the middle column. */
+function show(middle, id) {
+  Object.assign(state, { middle, ticket: id });
+  redraw();
+}
+
+const ui = { state, send, start, publish, quick, show, other: answerBoxFocus };
+
+/**
+ * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
+ * open in the tree, until the owner picks the other side of its toggle.
+ */
+function columns(data) {
+  const tickets = data.draft?.tickets ?? [];
+  if (tickets.length === 0) {
+    return [designTree(ui, data), outline(data, preview(ui, data))];
+  }
+  const id = tickets.some((t) => t.id === state.ticket) ? state.ticket : tickets[0].id;
+  const settled = data.decisions.every((d) => d.status === 'settled');
+  const middle = state.middle ?? (settled ? 'ticket' : 'tree');
+  const column = middle === 'ticket' ? ticketView(ui, data, id) : designTree(ui, data, switcher(ui, data, id, 'tree'));
+  const selected = middle === 'ticket' || state.ticket ? id : null;
+  return [column, outline(data, preview(ui, data, selected))];
+}
 
 function parts() {
   const { data, key } = state;
@@ -205,14 +233,15 @@ function parts() {
   if (!key) {
     return [index(ui, data.sessions ?? [])];
   }
-  return [conversation(ui, data), designTree(ui, data), outline(data, preview(ui, data))];
+  return [conversation(ui, data), ...columns(data)];
 }
 
 export function render(el, _model, nav) {
   state.nav = nav;
   const key = nav.arg ?? '';
   if (key !== state.key) {
-    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, sending: false });
+    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null });
+    state.sending = false;
     state.loading = false;
   }
   if (Date.now() - state.at >= FRESH_MS) {
@@ -220,7 +249,7 @@ export function render(el, _model, nav) {
   }
   schedule();
   const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
-  const seen = JSON.stringify([key, state.data, busy, state.target]);
+  const seen = JSON.stringify([key, state.data, busy, state.target, state.ticket, state.middle]);
   // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;

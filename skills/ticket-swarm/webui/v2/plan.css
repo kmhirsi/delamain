@@ -1,4 +1,4 @@
-/* The Plan view: the session on the left, the design tree in the middle, the spec outline on the right. */
+/* The Plan view: the session on the left, the design tree or a ticket in the middle, the spec outline right. */
 .plan.session {
   display: grid;
   grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr) 19rem;
@@ -426,6 +426,135 @@
   text-align: center;
 }
 
+.plan-toggle {
+  display: flex;
+  gap: 0.25rem;
+  align-self: center;
+  max-width: 100%;
+}
+
+.plan .plan-toggle button {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.plan .plan-toggle button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+}
+
+.plan-toggle button:first-child {
+  flex: none;
+}
+
+.plan-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-left: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.plan .plan-ticket > * {
+  flex: none;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.plan .plan-ticket > .plan-toggle {
+  justify-content: center;
+}
+
+.plan-ticket article,
+.plan-from {
+  display: grid;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.plan-ticket article > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan .plan-ticket .draft-warn {
+  color: var(--amber);
+  font-size: 0.75rem;
+}
+
+.plan .plan-from h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.plan-from-item {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.markdown {
+  font-size: 0.8125rem;
+}
+
+.markdown > * {
+  margin: 0 0 0.5rem;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown h3,
+.markdown h4 {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.plan .markdown ul,
+.markdown ol {
+  margin-block: 0 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.plan .markdown ol {
+  list-style: decimal;
+}
+
+.plan .markdown li > ul,
+.plan .markdown li > ol {
+  margin-bottom: 0;
+}
+
+.plan .markdown li.task {
+  list-style: none;
+}
+
+.markdown pre {
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--raised);
+}
+
+.markdown blockquote {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
 .tree-choices {
   display: flex;
   flex-wrap: wrap;
@@ -544,6 +673,27 @@
   color: var(--muted);
 }
 
+.plan-tickets .draft-list li {
+  cursor: pointer;
+}
+
+.plan-tickets .draft-list li[aria-current='true'] {
+  border: 1px solid var(--blue);
+}
+
+.plan .draft-list .draft-open {
+  display: block;
+  height: auto;
+  min-width: 0;
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
 /* A lesson warning of a draft ticket (SPEC 5.5): amber, so that it stands out from the why line. */
 .draft-list .draft-warn {
   color: var(--amber);
@@ -613,6 +763,7 @@
   }
 
   .plan-tree,
+  .plan-ticket,
   .plan-outline {
     border-top: 1px solid var(--line);
     border-left: 0;
