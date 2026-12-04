@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
+import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
 import { costOf, readStream, readTranscript } from '../runner/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -48,8 +49,28 @@ export const AGENT_DENY = [
   'Bash(node *swarm.mjs* automerge*)',
 ];
 
+/** The rules an Orchestrator on a Provider in turbo is held to: those of `ORCH_DENY` at commit 042bafc. */
+export const ORCH_DENY = [
+  'Bash(git push:*)',
+  'Bash(git rebase:*)',
+  'Bash(git branch -D:*)',
+  'Bash(git worktree:*)',
+  'Bash(gh issue close:*)',
+  'Bash(gh issue edit:*)',
+  'Bash(gh issue comment:*)',
+  'Bash(gh project:*)',
+  'Bash(gh pr:*)',
+  'Bash(git reset --hard:*)',
+  'Bash(git clean:*)',
+  'Bash(gh issue delete:*)',
+  'Bash(gh repo delete:*)',
+];
+
 /** Nobody reads an agent's text: the runner takes the structured result, and the tool calls show the work. */
 const SILENT_RULE = `Output: write no text between or after tool calls. No plans, progress notes, explanations or recaps. Your only output is tool calls and the structured result. Keep each result field short and actionable.`;
+
+/** A swarm agent runs with no one to answer: a question it needs answered stops its ticket. */
+const NO_ASK_RULE = `Questions: no one answers during a run, and no question tool works. When you cannot go on without an answer, stop and give the question as the reason (\`blocker\` where your result has one).`;
 
 /** The tools an agent gets. Every other tool schema, skill and MCP server only fills its context. */
 export const AGENT_TOOLS = 'Bash,Read,Edit,Write,Grep,Glob,Monitor,TaskStop';
@@ -62,7 +83,7 @@ export function agentsJson(root) {
     const txt = readFileSync(path.join(dir, f), 'utf8');
     const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(txt);
     const desc = /^description:\s*(?<desc>.*)$/mu.exec(m?.groups.head ?? '')?.groups.desc ?? f;
-    const prompt = [(m?.groups.body ?? txt).trim(), SILENT_RULE].join('\n\n');
+    const prompt = [(m?.groups.body ?? txt).trim(), NO_ASK_RULE, SILENT_RULE].join('\n\n');
     defs[f.replace(/\.md$/u, '')] = { description: desc, prompt };
   }
   return JSON.stringify(defs);
@@ -160,6 +181,91 @@ function workerArgs(ctx = {}) {
   ];
 }
 
+const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
+const ASK_SERVER = {
+  command: process.execPath,
+  args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
+};
+/**
+ * A headless turn cannot show a permission prompt: it goes to the Web UI, whose prompt tool refuses Claude Code's own
+ * question tool in favour of the `ask` tool. `--mcp-config` takes many values: keep it last.
+ */
+const ASK_FLAGS = [
+  '--permission-prompt-tool',
+  PROMPT_TOOL,
+  '--mcp-config',
+  JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
+];
+/** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
+export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
+
+/** `auto` with `swarm.autoMode` on, else `swarm.permissionMode` (unset: `auto`); any mode outside `ORCH_MODES` is `default`. */
+export function permissionModeOf(cfg) {
+  const wanted = cfg?.swarm?.autoMode === true ? 'auto' : (cfg?.swarm?.permissionMode ?? 'auto');
+  return ORCH_MODES.includes(wanted) ? wanted : 'default';
+}
+
+/** The Claude flags of both Orchestrator turns: the permission mode and the rules of `swarm.allow`. */
+function permissionFlags(cfg) {
+  const allow = cfg?.swarm?.allow ?? [];
+  const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
+  return ['--permission-mode', permissionModeOf(cfg), ...settings];
+}
+
+/** The CLI arguments of the first Orchestrator turn; `model` is a ladder model, mapped by the adapter it is called on. */
+function orchArgs({ prompt, model, cfg }) {
+  const resolved = (this?.mapModel ?? mapModel)(model, cfg);
+  return ['-p', prompt, ...STREAM_FLAGS, '--model', resolved, ...permissionFlags(cfg), ...ASK_FLAGS];
+}
+
+/** The CLI arguments of an Orchestrator turn that sends `text` to session `sessionId`. */
+function resumeArgs({ sessionId, text, cfg }) {
+  return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
+}
+
+/** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
+export function projectDir(home, root) {
+  return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
+}
+
+/** The folder of the interactive session transcripts of the repo `root`. */
+const sessionsDir = (home, root) => projectDir(home, root);
+
+/** The transcript of session `id` in `dir`. */
+const sessionFile = (dir, id) => path.join(dir, `${id}.jsonl`);
+
+/** Read-only tools: the code, and the text of an issue. */
+const PLAN_READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
+const PLAN_ALLOWED = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
+const PLAN_DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
+
+/**
+ * The CLI arguments of one plan turn; the message goes in on stdin. Only read tools and the plan tool run; with no
+ * permission prompt, each other call is refused.
+ */
+function planArgs({ sessionId, model, planTool, mcpServers }) {
+  return [
+    '-p',
+    ...(sessionId ? ['--resume', sessionId] : []),
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--model',
+    model,
+    '--tools',
+    PLAN_READ_TOOLS.join(','),
+    '--allowedTools',
+    planTool,
+    ...PLAN_ALLOWED,
+    '--disallowedTools',
+    ...PLAN_DENIED,
+    '--disable-slash-commands',
+    '--strict-mcp-config',
+    '--mcp-config',
+    JSON.stringify({ mcpServers }),
+  ];
+}
+
 export const claudeProvider = {
   id: 'claude',
   displayName: 'Claude Code',
@@ -170,6 +276,7 @@ export const claudeProvider = {
     nativeJsonSchema: true,
   },
   findBin: findClaude,
+  env: {},
   workerArgs,
   parseStream,
   readStream,
@@ -180,4 +287,11 @@ export const claudeProvider = {
   probeArgs: PROBE_ARGS,
   limitProbeArgs: LIMIT_PROBE_ARGS,
   permissionSettings,
+  orchArgs,
+  resumeArgs,
+  sessionsDir,
+  sessionFile,
+  planArgs,
+  planTool: (server, tool) => `mcp__${server}__${tool}`,
+  planShell: true,
 };

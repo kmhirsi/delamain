@@ -4,10 +4,9 @@ import { uptime } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { findClaude } from '../runner/agents.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart } from './webui-transcripts.mjs';
-import { readTranscript } from '../runner/stream.mjs';
 
 /** @typedef {{ parent: number, pid: number, sessionId: string | null, stream: string, startedAt: string,
  *   provider?: string }} Orch */
@@ -85,7 +84,7 @@ function withSession({ root, store }, record) {
     return record;
   }
   const head = readPart(path.resolve(root, record.stream), 64 * 1024, true);
-  const { sessionId } = readTranscript(head);
+  const { sessionId } = providerOf(root, record.provider).readTranscript(head);
   if (!sessionId) {
     return record;
   }
@@ -94,20 +93,42 @@ function withSession({ root, store }, record) {
   return next;
 }
 
-/** The environment of a turn: it asks in the Web UI, and its permission prompt may wait 31 min for the owner. */
-function turnEnv(parent) {
-  const env = { ...process.env, SWARM_HEADLESS: '1', SWARM_ASK_KEY: `p${parent}`, MCP_TOOL_TIMEOUT: '1860000' };
+/** The MCP tool timeout of a turn: 31 min for the Orchestrator, a day for a chat whose question waits. */
+const TOOL_TIMEOUT_MS = { orch: '1860000', chat: '86400000' };
+
+/**
+ * The environment of a turn: it asks in the Web UI. The Orchestrator's turn (`orch`) takes the safe default of a
+ * question after 30 min; a turn that the owner's message started (`chat`) waits for the answer.
+ */
+function turnEnv(parent, mode = 'orch') {
+  const env = {
+    ...process.env,
+    SWARM_HEADLESS: '1',
+    SWARM_ASK_KEY: `p${parent}`,
+    MCP_TOOL_TIMEOUT: TOOL_TIMEOUT_MS[mode],
+  };
+  // A headless turn asks as the Orchestrator by itself: only a chat names its mode.
+  if (mode !== 'orch') {
+    env.SWARM_ASK_MODE = mode;
+  }
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
 }
 
 /** Run the CLI of Provider `provider` detached, with its output in `stream`. Returns its pid. */
-function launch({ root, spawn, ended, changed }, { parent, provider, argv, stream }) {
+function launch({ root, spawn, ended, changed }, { parent, provider, argv, stream, mode }) {
+  providerOf(root, provider).prepareOrch?.({ root });
   const out = openSync(stream, 'a');
   const errors = openSync(`${stream}.err`, 'a');
   try {
     const stdio = ['ignore', out, errors];
-    const options = { cwd: root, detached: true, stdio, windowsHide: true, env: turnEnv(parent) };
+    const options = {
+      cwd: root,
+      detached: true,
+      stdio,
+      windowsHide: true,
+      env: providerEnv(providerOf(root, provider), turnEnv(parent, mode)),
+    };
     const child = spawn(agentBin(root, provider), argv, options);
     child.on?.('error', (error) => appendFileSync(`${stream}.err`, `${error.message}\n`));
     if (!child.pid) {
@@ -142,7 +163,7 @@ function resume(ctx, record, text) {
   const provider = providerOf(ctx.root, record.provider).id;
   appendFileSync(stream, userLine(text, record.sessionId));
   const argv = ctx.argv.resume(record.sessionId, text, provider);
-  const pid = launch(ctx, { parent: record.parent, provider, argv, stream });
+  const pid = launch(ctx, { parent: record.parent, provider, argv, stream, mode: 'chat' });
   ctx.store.put({ ...record, provider, pid });
 }
 
@@ -154,7 +175,7 @@ function start(ctx, parent, model, provider) {
   const startedAt = new Date().toISOString();
   const stream = path.join(ctx.dir, `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}.jsonl`);
   writeFileSync(stream, userLine(orchPrompt(parent, provider), null));
-  const pid = launch(ctx, { parent, provider, argv: ctx.argv.start(parent, model, provider), stream });
+  const pid = launch(ctx, { parent, provider, argv: ctx.argv.start(parent, model, provider), stream, mode: 'orch' });
   ctx.queues.delete(parent);
   const record = { parent, pid, sessionId: null, stream, startedAt, provider };
   ctx.store.put(record);

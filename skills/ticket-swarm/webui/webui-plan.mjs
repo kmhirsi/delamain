@@ -8,14 +8,17 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson } from '../runner/files.mjs';
 import { after, clear, ID, merge, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
-import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { run } from '../../update-gh-board/board.mjs';
+import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 
 const TEXT_MAX = 8000;
 
-const PROMPT = `You run a grilling session (the "grilling" skill) that plans work in this repo. The owner answers
-in a page, not in this chat: ask only through the tool ${PLAN_TOOL}, never in text. One call is one round. Give
+const prompt = (
+  planTool,
+) => `You run a grilling session (the "grilling" skill) that plans work in this repo. The owner answers
+in a page, not in this chat: ask only through the tool ${planTool}, never in text. One call is one round. Give
 each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
 decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
 "outline": the sections of the spec, each done, waiting or locked. After the call, end your turn: the answers
@@ -136,10 +139,24 @@ function issueArg(value) {
 }
 
 /** The first message of a session: the idea, or the issue to read. */
-function startMessage({ idea, issue }) {
-  const parts = [PROMPT];
+/** How the session gets issue `issue`: it reads it, or with no shell it gets the text here. */
+function issueText(provider, root, issue) {
+  const view = `gh issue view ${issue} --comments`;
+  if (provider.planShell) {
+    return `Read it with "${view}".\n`;
+  }
+  try {
+    return `You cannot run commands: here is its text.\n\n${run('gh', view.split(' ').slice(1), { cwd: root })}\n`;
+  } catch {
+    return 'You cannot run commands, and its text could not be read: ask the owner for it.\n';
+  }
+}
+
+function startMessage({ idea, issue, root, provider: id }) {
+  const provider = getProvider(readBoardConfig(root), id);
+  const parts = [prompt(provider.planTool(SERVER, TOOL))];
   if (issue !== null) {
-    parts.push(`Grill issue #${issue}. Read it with "gh issue view ${issue} --comments".\n`);
+    parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }
   if (idea !== null) {
     parts.push(`IDEA:\n${idea}\n`);

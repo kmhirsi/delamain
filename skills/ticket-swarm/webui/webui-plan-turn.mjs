@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../mcp/plan-mcp.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { readJson } from '../runner/files.mjs';
 
 const PLAN_MODEL = 'opus';
@@ -11,11 +11,6 @@ const PLAN_MODEL = 'opus';
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
 const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, '..', 'mcp', 'plan-mcp.mjs')] };
-/** Read-only tools: the code, and the text of an issue. */
-const READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
-const ALLOWED = [PLAN_TOOL, 'Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
-const DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
-
 /** Load board config for `root`, falling back to raw JSON or `{}` when `board.json` is absent or minimal. */
 export function readBoardConfig(root) {
   if (!root) {
@@ -151,34 +146,22 @@ export function readStream(text) {
 }
 
 /**
- * The CLI arguments of a plan turn for the configured provider. The message goes in on stdin. Only read tools and the
- * `ask` tool run; with no permission prompt, each other call is refused.
+ * The CLI arguments of a plan turn, from the adapter of the provider. The message goes in on stdin.
  * @param {string | null} sessionId the provider session to resume, or null for a new one
  * @param {object} [cfg] board config selecting the provider and model mapping
- * @param {{ provider?: string }} [opts] `provider` is that of the session
+ * @param {{ provider?: string, root?: string }} [opts] `provider` is that of the session, `root` its repo
  */
 export function planArgv(sessionId, cfg, opts) {
   const provider = getProvider(cfg, opts?.provider);
-  const model = provider.mapModel(PLAN_MODEL, cfg);
-  return [
-    '-p',
-    ...(sessionId ? ['--resume', sessionId] : []),
-    '--output-format',
-    'stream-json',
-    '--verbose',
-    '--model',
-    model,
-    '--tools',
-    READ_TOOLS.join(','),
-    '--allowedTools',
-    ...ALLOWED,
-    '--disallowedTools',
-    ...DENIED,
-    '--disable-slash-commands',
-    '--strict-mcp-config',
-    '--mcp-config',
-    JSON.stringify({ mcpServers: { [SERVER]: PLAN_SERVER } }),
-  ];
+  return provider.planArgs({
+    sessionId,
+    model: provider.mapModel(PLAN_MODEL, cfg),
+    cfg,
+    root: opts?.root,
+    server: SERVER,
+    planTool: PLAN_TOOL,
+    mcpServers: { [SERVER]: PLAN_SERVER },
+  });
 }
 
 function providerBin(provider, cfg) {
@@ -201,8 +184,16 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
-  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id });
-  const env = planEnv();
+  try {
+    provider.preparePlan?.({ root, name: SERVER, server: PLAN_SERVER });
+  } catch (error) {
+    return { rounds: [], sessionId: null, result: { is_error: true, result: error.message } };
+  }
+  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root });
+  const read = (text) =>
+    provider.readPlanStream?.(text, { server: SERVER, tool: TOOL, model: PLAN_MODEL, cfg: resolvedCfg }) ??
+    readStream(text);
+  const env = providerEnv(provider, planEnv());
   return new Promise((resolve) => {
     let out = '';
     let ended = 0;
@@ -211,14 +202,14 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
       ended += 1;
       if (ended === 2) {
         clearTimeout(timer);
-        resolve(readStream(out));
+        resolve(read(out));
       }
     };
     const options = { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env };
     const child = spawn(bin, argv, options);
     timer = setTimeout(() => {
       child.kill?.();
-      resolve(readStream(out));
+      resolve(read(out));
     }, TURN_MS);
     timer.unref?.();
     child.stdout?.on?.('data', (chunk) => {
@@ -229,12 +220,11 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
     child.once?.('close', end);
     child.once?.('error', (error) => {
       clearTimeout(timer);
-      const errLine = JSON.stringify({ type: 'result', is_error: true, result: error.message });
-      resolve(readStream(`${out}\n${errLine}`));
+      resolve({ ...read(out), result: { type: 'result', is_error: true, result: error.message } });
     });
     child.stdin?.on?.('error', () => {
       // Provider CLI ended before it read the message: the result tells why.
     });
-    child.stdin?.end?.(message);
+    child.stdin?.end?.(provider.planInput?.(message) ?? message);
   });
 }

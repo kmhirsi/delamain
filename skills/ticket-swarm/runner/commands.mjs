@@ -6,7 +6,7 @@ import { gc, staleList } from './gc.mjs';
 import { opt, REQUEST_FILE } from './options.mjs';
 import { pipelineCommand } from './pipeline.mjs';
 import { probeUsage } from './proc.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { usageLine } from './usage.mjs';
 import { watch, WATCH_MATCH } from './watch.mjs';
 
@@ -35,7 +35,7 @@ async function usage(cfg) {
     return;
   }
   const bin = provider.findBin(cfg);
-  console.log(usageLine(await probeUsage(bin, provider.probeArgs)));
+  console.log(usageLine(await probeUsage(bin, provider.probeArgs, provider.parseUsage, providerEnv(provider))));
 }
 
 async function watchRun(cfg, a) {

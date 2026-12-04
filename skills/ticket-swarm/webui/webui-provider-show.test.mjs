@@ -8,9 +8,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+import { getProvider } from '../providers/index.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { snapshot } from './webui-model.mjs';
+import { providerInfo } from './webui-providers.mjs';
 import { startServer } from './webui-server.mjs';
+import { providerTag, providerTags } from './v2/provider-mark.mjs';
+import { providerPicker } from './v2/provider-picker.mjs';
 import { providerModels } from './v2/ticket-actions.mjs';
 
 registerStandInProvider(OWN_CHOICES);
@@ -188,4 +192,100 @@ void test('providerModels falls back to the default models when the run has none
   assert.deepEqual(providerModels({ provider, run: null }), choices('default'));
   assert.deepEqual(providerModels({ provider, run: {} }), choices('default'));
   assert.deepEqual(providerModels({ provider }), choices('default'));
+});
+
+const info = (id, cfg = {}) => providerInfo(getProvider(cfg, id), cfg);
+
+void test('providerInfo gives Antigravity the mode turbo and Claude Code the mode auto', () => {
+  assert.equal(info('antigravity').mode, 'turbo');
+  assert.equal(info('claude').mode, 'auto');
+});
+
+void test('the Antigravity models show by name', () => {
+  assert.deepEqual(
+    info('antigravity').models.map((m) => [m.tier, m.model, m.label]),
+    [
+      ['haiku', 'gemini-4-hydrogen', 'Hydrogen'],
+      ['sonnet', 'gemini-4-neon', 'Neon'],
+      ['opus', 'gemini-4-carbon', 'Carbon'],
+    ],
+  );
+});
+
+void test('each run of the snapshot has the mode of its Provider', (t) => {
+  const root = makeRepo(t, { runs: { p100: 'antigravity', p200: 'claude' } });
+  const { run, runs } = look(root, 'p100');
+  assert.equal(run.provider.mode, 'turbo');
+  const modes = Object.fromEntries(runs.map((r) => [r.key, r.provider.mode]));
+  assert.deepEqual(modes, { p100: 'turbo', p200: 'auto' });
+});
+
+/** Just enough of an element for the views: its attributes and its children. */
+function element() {
+  const attrs = [];
+  const children = [];
+  return {
+    attrs,
+    children,
+    setAttribute: (name, value) => attrs.push([name, String(value)]),
+    append: (...kids) => children.push(...kids),
+    addEventListener: () => {},
+  };
+}
+
+function fakeDom(t) {
+  const before = globalThis.document;
+  globalThis.document = { createElement: element, createElementNS: element };
+  t.after(() => {
+    globalThis.document = before;
+  });
+}
+
+/** The texts a reader sees under `node`. */
+const texts = (node) => (typeof node === 'string' ? [node] : node.children.flatMap(texts));
+const seen = (node) => texts(node).join(' ');
+/** Those texts, and what a tooltip or a screen reader adds. */
+const told = (node) => {
+  if (typeof node === 'string') {
+    return node;
+  }
+  const extra = node.attrs.filter(([name]) => name === 'title' || name === 'aria-label').map(([, value]) => value);
+  return [...extra, ...node.children.map(told)].join(' ');
+};
+
+void test('the tag of a turbo session shows the Provider and the Turbo warning', (t) => {
+  fakeDom(t);
+  const tag = providerTag(info('antigravity'));
+  assert.match(seen(tag), /Antigravity/u);
+  assert.match(seen(tag), /\bturbo\b/iu);
+  assert.match(told(tag), /every action is approved/iu);
+  assert.match(told(tag), /deny list/iu);
+});
+
+void test('the tag of a Claude Code session shows its mode without the warning', (t) => {
+  fakeDom(t);
+  const tag = providerTag(info('claude'));
+  assert.match(seen(tag), /Claude Code/u);
+  assert.match(seen(tag), /\bauto\b/iu);
+  assert.doesNotMatch(told(tag), /turbo|every action is approved|deny list/iu);
+});
+
+void test('the run badges of a Feature show each Provider with its mode', (t) => {
+  fakeDom(t);
+  const root = makeRepo(t, { runs: { p100: 'antigravity', p200: 'claude' } });
+  const tags = providerTags(look(root).runs);
+  assert.equal(tags.length, 2);
+  const turbo = tags.map(seen).filter((text) => /\bturbo\b/iu.test(text));
+  assert.equal(turbo.length, 1);
+  assert.match(turbo[0], /Antigravity/u);
+});
+
+void test('the picker shows why Antigravity is unavailable and the command that repairs it', (t) => {
+  fakeDom(t);
+  const reason = 'agy CLI not found';
+  const fix = 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
+  const option = { id: 'antigravity', label: 'Antigravity', disabled: true, reason, fix };
+  const picker = providerPicker(200, { selected: 'claude', locked: false, options: [option], note: null }, () => {});
+  assert.ok(seen(picker).includes(reason), seen(picker));
+  assert.ok(seen(picker).includes(fix), seen(picker));
 });

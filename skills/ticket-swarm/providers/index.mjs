@@ -1,4 +1,5 @@
 // Provider registry for ticket-swarm: resolves the active agent CLI provider adapter from board config.
+import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
 import { DEFAULT_PROVIDER } from './overrides.mjs';
 
@@ -34,4 +35,13 @@ export function getProvider(cfg, id) {
   return provider;
 }
 
+/**
+ * The environment of a run of the CLI of `provider`: `env` (else the own one) with the Provider's `env`. A
+ * Provider with none gets `env` as it is.
+ */
+export function providerEnv(provider, env) {
+  return Object.keys(provider.env ?? {}).length > 0 ? { ...(env ?? process.env), ...provider.env } : env;
+}
+
 registerProvider(claudeProvider);
+registerProvider(antigravityProvider);

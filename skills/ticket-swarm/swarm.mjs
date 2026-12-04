@@ -53,7 +53,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
 run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
      one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
---provider (claude): the agent CLI of every agent of the run; default: the saved one, else swarm.provider. The run
+--provider (claude, antigravity): the agent CLI of every agent of the run; default: the saved one, else swarm.provider. The run
      keeps it; another one is refused until every ticket is done or closed. catchup and automerge use that of run p<parent>.
 --no-install skips the install command in new worktrees. State and event log: .claude/swarm/<key>.{json,log}.`;
 

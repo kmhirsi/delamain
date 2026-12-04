@@ -60,7 +60,10 @@ function decidedStopAnswers(d, run) {
   return [...merged, ...options.filter((o) => !merged.includes(o))];
 }
 
-/** An item of an open decision; `run` is the one that has its key. */
+/** The sources whose question opens as a pop-up: the question tool, and `swarm.mjs ask` with answers to press. */
+const POPUPS = new Set(['question', 'ask']);
+
+/** An item of an open decision; `run` is the one that has its key. A question with answers is a pop-up too. */
 function decisionItem(d, title, run) {
   const kind = kindOf(d);
   return {
@@ -75,6 +78,7 @@ function decisionItem(d, title, run) {
     deadline: d.deadline ?? null,
     fallback: d.fallback ?? null,
     answers: lettered(kind === 'stop' ? decidedStopAnswers(d, run) : optionAnswers(d)),
+    popup: kind === 'question' && POPUPS.has(d.source) && d.options.length > 0,
   };
 }
 

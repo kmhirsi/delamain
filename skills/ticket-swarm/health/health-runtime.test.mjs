@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { runChecks } from './index.mjs';
+import { SKILLS, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
 
 const MINUTE = 60e3;
@@ -549,4 +550,138 @@ void test('default claude provider checks claude CLI, probes plan-usage, and val
 
   const missingClaudeSkills = repo(t, { files: skillFiles('.other/skills') });
   flagged(runtimeCheck(runChecks({ root: missingClaudeSkills, exec, only: 'runtime' }), 'webui-skills'));
+});
+
+/** An empty home folder and no `AGY_BIN`, so the machine of the test adds no skill and no CLI. */
+function isolate(t) {
+  const home = mkdtempSync(path.join(tmpdir(), 'health-home-'));
+  const names = ['HOME', 'USERPROFILE', 'AGY_BIN'];
+  const before = names.map((name) => [name, process.env[name]]);
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  Reflect.deleteProperty(process.env, 'AGY_BIN');
+  t.after(() => {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
+      }
+    }
+    rmSync(home, { recursive: true, force: true });
+  });
+}
+
+/** A repo whose `agy` is a fake file named in its board config. */
+function agyRepo(t, files = {}) {
+  isolate(t);
+  const root = repo(t, { files: { 'agy-fake': '', ...files } });
+  const config = { ...CONFIG, swarm: { checks: GATES, agyBin: path.join(root, 'agy-fake') } };
+  writeFileSync(path.join(root, 'docs/agents/board.json'), JSON.stringify(config));
+  return root;
+}
+
+/** `agy`: `missing` runs nothing; `signedOut` answers `--version` only. */
+function agyExec({ missing = false, signedOut = false } = {}) {
+  const calls = [];
+  const envs = [];
+  const exec = (command, args = [], options = {}) => {
+    const cmd = String(command);
+    calls.push([cmd, ...args].join(' '));
+    if (/^(?:git|gh)$/u.test(cmd)) {
+      return '';
+    }
+    envs.push(options.env);
+    if (missing) {
+      throw failure('agy: command not found');
+    }
+    if (args.includes('--version')) {
+      return '1.5.24\n';
+    }
+    if (signedOut) {
+      throw failure('Error: not signed in. Please sign in to Antigravity.');
+    }
+    return 'Signed in\nWeekly quota: 80% left\n';
+  };
+  return { calls, envs, exec };
+}
+
+const agyChecks = (root, fake = agyExec()) =>
+  runChecks({ root, exec: fake.exec, provider: 'antigravity', only: ['context', 'runtime'] });
+
+const rulesProblems = (result) =>
+  result.checks.filter((c) => (c.status === 'warn' || c.status === 'fail') && /AGENTS\.md/u.test(c.detail));
+
+void test('missingSkills for antigravity looks in .agents/skills, for claude in .claude/skills', (t) => {
+  isolate(t);
+  const agents = repo(t, { files: skillFiles('.agents/skills') });
+  const claude = repo(t, { files: skillFiles('.claude/skills') });
+
+  assert.deepEqual(missingSkills(agents, 'antigravity'), []);
+  assert.deepEqual(missingSkills(claude, 'antigravity'), SKILLS);
+  assert.deepEqual(missingSkills(claude, 'claude'), []);
+  assert.deepEqual(missingSkills(claude), []);
+  assert.deepEqual(missingSkills(agents), SKILLS);
+});
+
+void test('antigravity health passes with a signed-in agy, its skills and AGENTS.md', (t) => {
+  const root = agyRepo(t, { ...skillFiles('.agents/skills'), 'AGENTS.md': '# Rules\n' });
+  const fake = agyExec();
+  const result = agyChecks(root, fake);
+
+  for (const id of ['agent-cli', 'webui-skills']) {
+    const c = runtimeCheck(result, id);
+    assert.equal(c.status, 'pass', `${id}: ${c.detail}`);
+  }
+  assert.deepEqual(rulesProblems(result), []);
+  assert.ok(!fake.calls.some((line) => /claude(?:\.exe)? /u.test(line)), fake.calls.join('; '));
+});
+
+for (const [name, mode] of [
+  ['a missing agy', { missing: true }],
+  ['a signed-out agy', { signedOut: true }],
+]) {
+  void test(`antigravity health reports ${name} with a repair command`, (t) => {
+    const root = agyRepo(t);
+    const cli = runtimeCheck(agyChecks(root, agyExec(mode)), 'agent-cli');
+
+    assert.equal(cli.status, 'fail', cli.detail);
+    assert.ok(cli.fix?.command, `no fix command: ${JSON.stringify(cli)}`);
+    assert.doesNotMatch(cli.fix.command, /claude/iu);
+  });
+}
+
+void test('antigravity health reports missing skills with the init command', (t) => {
+  const root = agyRepo(t, skillFiles('.claude/skills'));
+  const skills = runtimeCheck(agyChecks(root), 'webui-skills');
+
+  assert.equal(skills.status, 'fail', skills.detail);
+  assert.match(skills.fix?.command ?? '', /delamain init\b.*--target antigravity/u);
+});
+
+void test('antigravity health reports a missing rules file with the command that writes it', (t) => {
+  const root = agyRepo(t);
+  const result = agyChecks(root);
+  const [rules] = rulesProblems(result);
+
+  assert.ok(rules, `no check reports AGENTS.md: ${listed(result.checks)}`);
+  assert.match(rules.fix?.command ?? '', /delamain (?:init|setup)\b.*antigravity/u);
+});
+
+void test('claude health asks for no AGENTS.md', (t) => {
+  const root = repo(t, { files: skillFiles('.claude/skills') });
+  const result = runChecks({ root, exec: recordExec().exec, only: ['context', 'runtime'] });
+
+  assert.deepEqual(rulesProblems(result), []);
+});
+
+void test('every agy start of the health checks has its updater off', (t) => {
+  const root = agyRepo(t);
+  const fake = agyExec();
+  agyChecks(root, fake);
+  assert.ok(fake.envs.length >= 2, fake.calls.join('; '));
+  for (const env of fake.envs) {
+    assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', fake.calls.join('; '));
+    assert.equal(env.PATH ?? env.Path, process.env.PATH ?? process.env.Path, 'PATH is kept');
+  }
 });

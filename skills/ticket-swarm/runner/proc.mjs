@@ -211,9 +211,9 @@ export function sh(
 }
 
 /** The plan usage from the provider's usage probe (e.g. `claude -p /usage`), or null when it gives none. */
-export async function probeUsage(bin, args = PROBE_ARGS) {
-  const r = await sh(bin, args, { cwd: tmpdir(), timeoutMs: 120e3 });
-  return parseUsageText(usageText(r.out));
+export async function probeUsage(bin, args = PROBE_ARGS, parse = parseUsageText, env = undefined) {
+  const r = await sh(bin, args, { cwd: tmpdir(), timeoutMs: 120e3, env });
+  return parse(usageText(r.out));
 }
 
 /** A ticket worktree: a folder right under `.claude/worktrees`. */

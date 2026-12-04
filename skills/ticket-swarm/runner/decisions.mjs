@@ -183,14 +183,15 @@ function requested(dir, id, now) {
     return null;
   }
   const { source = 'ask', key, ticket = null, text, options = [], since, timeoutMin = DEFAULT_TIMEOUT_MIN } = request;
-  const ends = Date.parse(since) + timeoutMin * 60e3;
+  // A chat's question has no timeout (`timeoutMin` null): it stays open until the owner answers.
+  const ends = timeoutMin === null ? Infinity : Date.parse(since) + timeoutMin * 60e3;
   if (now.getTime() >= ends) {
     return null;
   }
   // An interactive session cannot be answered from the Web UI: it has no buttons.
   const labels = request.interactive ? [] : options;
   // The default answer applies at `deadline`; a request with no default has none.
-  const deadline = typeof request.default === 'string' ? new Date(ends).toISOString() : null;
+  const deadline = typeof request.default === 'string' && Number.isFinite(ends) ? new Date(ends).toISOString() : null;
   // "Always allow" of a permission prompt adds its rule before the answer is written.
   const adds = (label) => (label === 'Always allow' && request.rule ? [['allow', request.rule]] : []);
   const choices = labels.map((label) => option(label, ...adds(label)));

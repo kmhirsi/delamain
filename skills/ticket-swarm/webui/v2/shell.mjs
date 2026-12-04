@@ -7,6 +7,8 @@ import * as stage from './choreography.mjs';
 import { commandBox } from './command-box.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
+import { TURBO_WARNING } from './provider-pick.mjs';
+import { popQuestions } from './question-popup.mjs';
 import { parseHash } from './router.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
@@ -126,7 +128,11 @@ function renderBars() {
   for (const [name, text] of Object.entries(texts)) {
     byId(`status-${name}`).textContent = text;
   }
-  byId('status-provider').dataset.provider = model?.provider?.id ?? 'claude';
+  const badgeEl = byId('status-provider');
+  badgeEl.dataset.provider = model?.provider?.id ?? 'claude';
+  const turbo = model?.provider?.mode === 'turbo';
+  badgeEl.dataset.mode = model?.provider?.mode ?? '';
+  badgeEl.title = turbo ? TURBO_WARNING : 'Default Provider of the repo';
   drawProviderMenu(byId('provider-menu'), model, post);
   byId('usage').hidden = share === null;
   byId('usage-meter').value = share ?? 0;
@@ -252,6 +258,7 @@ function connect(key) {
     state.model = JSON.parse(e.data);
     stage.add(diffModel(prev, state.model), prev, state.model);
     alarm(state.model);
+    popQuestions(state.model, post);
     renderBars();
     renderPanel();
     void renderView();

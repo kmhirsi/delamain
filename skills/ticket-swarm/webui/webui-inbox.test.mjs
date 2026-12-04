@@ -2,9 +2,11 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync, spawn as spawnProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ask } from '../runner/ask.mjs';
@@ -490,3 +492,87 @@ void test('a stopped ticket of the state with no log line has an inbox item', (t
     }
   }
 });
+
+// #82: a question of the question tool of `ask-mcp.mjs` is a pop-up of the inbox, and its answer reaches the call.
+const ASK_SERVER = fileURLToPath(new URL('../mcp/ask-mcp.mjs', import.meta.url));
+
+/** The ask MCP server of a chat on `root`, with a JSON-RPC `call` on its stdio; `stop` ends it. */
+function askServer(root) {
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r' }));
+  const env = { ...process.env, SWARM_ASK_MODE: 'chat', CLAUDE_CODE_ENTRYPOINT: 'cli' };
+  delete env.SWARM_ASK_KEY;
+  delete env.SWARM_HEADLESS;
+  const child = spawnProcess(process.execPath, [ASK_SERVER], { cwd: root, env, stdio: ['pipe', 'pipe', 'inherit'] });
+  const closed = new Promise((resolve) => {
+    child.on('close', resolve);
+  });
+  const stop = async () => {
+    child.kill();
+    await closed;
+  };
+  const waiting = new Map();
+  createInterface({ input: child.stdout }).on('line', (text) => {
+    const message = JSON.parse(text);
+    waiting.get(message.id)?.(message);
+  });
+  let count = 0;
+  const call = async (method, params) => {
+    const id = ++count;
+    const answer = new Promise((resolve) => {
+      waiting.set(id, resolve);
+    });
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+    return answer;
+  };
+  return { call, stop };
+}
+
+void test('a question of the ask tool is a pop-up whose answer reaches the session', { timeout: 30e3 }, async (t) => {
+  const { root } = emptyRoot(t);
+  const { call, stop } = askServer(root);
+  try {
+    await askedAndAnswered(root, call);
+  } finally {
+    await stop();
+  }
+});
+
+/** Asks through the question tool, finds the pop-up in the inbox, answers it, and checks the tool result. */
+async function askedAndAnswered(root, call) {
+  await call('initialize', {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 't', version: '1' },
+  });
+  const { result } = await call('tools/list', {});
+  const tool = result.tools.find((one) => one.name !== 'approve');
+  assert.ok(tool, 'the ask server offers no question tool');
+  const args = { question: 'Ship on Friday? marker-82', text: 'Ship on Friday? marker-82' };
+  Object.assign(args, { options: ['Yes', 'No'], default: 'No', recommended: 'No' });
+  const reply = call('tools/call', { name: tool.name, arguments: args });
+
+  let item = null;
+  for (let k = 0; k < 200 && !item; k++) {
+    item = snapshot(root, new Date(), { pidAlive }).inbox.find((i) => JSON.stringify(i).includes('marker-82'));
+    if (!item) {
+      await sleep(50);
+    }
+  }
+  assert.ok(item, 'the question is not in the inbox');
+  assert.equal(item.kind, 'question');
+  const labels = item.answers.map((a) => a.label ?? a);
+  assert.ok(labels.includes('Yes') && labels.includes('No'), `the answers are ${labels.join(', ')}`);
+
+  const job = answerJob(root, { key: item.key, args: { id: item.id, label: 'Yes' } });
+  assert.deepEqual(job.runs, []);
+  job.done();
+  const { result: answered } = await reply;
+  assert.notEqual(answered.isError, true);
+  assert.match(answered.content.map((c) => c.text).join('\n'), /Yes/u);
+  assert.ok(
+    !snapshot(root, new Date(), { pidAlive }).inbox.some((i) => i.id === item.id),
+    'the answered question stays',
+  );
+}

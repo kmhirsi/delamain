@@ -32,7 +32,7 @@ Done when every child is Done, or each remaining child is held, stopped, blocked
 The owner is away. `--auto` covers this parent and merging it:
 
 - Merge with `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent> --on`, and rerun it on `WAIT` as in step 7. `--on` changes no setting and keeps every check.
-- Never stop to ask the owner. Put each question through `swarm.mjs ask` with a safe default, as in the Headless rule, and act on the printed answer.
+- Never stop to ask the owner. Put each question through the `ask` tool with a safe default, as in the Headless rule, and act on the answer.
 - Work on until nothing more can move.
 - At the end, report what you merged and what you left, with the reason for each.
 
@@ -74,6 +74,6 @@ The runner makes and removes all of these. Do not make or delete them by hand: a
 - Feature code comes only from the swarm agents.
 - The base is `parent/<parent>`, never the default branch. Merging it into the default branch is the user's call, unless `swarm.autoMerge` is on or the skill got `--auto`: then only `swarm.mjs automerge` merges it.
 - Report a refused command as it is. Run only what the permission guard allows.
-- Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner. Run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` and act on the printed answer. It waits up to 30 minutes (`--timeout <min>`), so run it in the background. The question shows in the Decisions inbox of the Web UI. Your permission prompts show there too.
+- Headless (`SWARM_HEADLESS=1`): do not stop to ask the owner in text. Ask with the `ask` tool of the MCP server `swarm-ask` (`question`, `options`, a safe `default`) and act on its answer: it shows as a pop-up and in the Inbox of the Web UI. A question of the Orchestrator takes its default after 30 minutes; a question of a chat (a turn of the owner's message) waits. If the call fails or times out, end your turn: the answer comes in the next message. With no such tool, run `node .claude/skills/ticket-swarm/swarm.mjs ask --key p<parent> --question <text> --option <label>... --default <safe label>` in the background and act on the printed answer. Your permission prompts show in the Inbox too.
 - Run `swarm.mjs allow <rule>` only after the owner approves the rule. See `ask` and Decisions in `ticket-swarm`.
 - Commit fixes with explicit paths and with every hook running.
