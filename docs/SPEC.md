@@ -228,7 +228,7 @@ The inspector replaces the Events panel, the Worktrees panel and the ticket menu
 - **Branches** (only while worktrees exist): `ticket/316`, `-coder`, `-tester` with added and deleted lines and one state word (`clean`, `4 files changed`, `wip saved`, `stale`). Open in VS Code. A stale one has its own Clean up.
 - Tabs:
   - **Timeline**: one card per round, newest first. Head: round, tier badge, verdict chip. The running round shows its round flow (4.10) first. Rows: each agent with time and cost, merge, each gate with its time, the review. A FAIL lists its findings with the role tag and the severity. A soft FAIL says why the tier does not climb. The running round shows the live agent with its thinking orb and its last tool.
-  - **Brief**: the ticket text, the acceptance list (ticked by the last review), the test seam, blocked by, blocks.
+  - **Brief**: the ticket text, the acceptance list (ticked by the last review), the test seam, blocked by, blocks, with the ticket's warnings on top. While the board status is Todo, Ready or Backlog and no stage started, **Edit** changes the title, text, planned model and blockers; Save writes them to GitHub (`POST /ticket/edit`), and is refused when the issue changed since it was read.
   - **Diff**: the diff of the integration branch against the base.
   - **Transcripts**: the agent streams of each round.
 

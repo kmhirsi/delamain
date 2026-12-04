@@ -3,13 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { warnings } from './webui-draft-hints.mjs';
 import { startServer } from './webui-server.mjs';
-import { ticketDetail } from './webui-ticket.mjs';
+import { editTicket, ticketDetail } from './webui-ticket.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 
@@ -59,7 +60,14 @@ const RUN = {
 };
 
 /** What `board.mjs issue 316` prints. */
-const ISSUE = { n: 316, title: CARDS[1].title, body: BODY, blockedBy: [314], blocks: [317] };
+const ISSUE = {
+  n: 316,
+  title: CARDS[1].title,
+  body: BODY,
+  blockedBy: [314],
+  blocks: [317],
+  updatedAt: '2026-11-29T10:00:00Z',
+};
 
 /** `board.mjs issue` answers with the issue. Any other command answers with the board. */
 function fakeExec(calls = []) {
@@ -250,4 +258,231 @@ void test('a bad run key is refused', async (t) => {
     assert.equal(res.status, 400, query);
     await res.arrayBuffer();
   }
+});
+
+// --- editing a ticket that has not started ---
+
+const UPDATED = '2026-11-29T10:00:00Z';
+const STALE = '2026-11-28T10:00:00Z';
+
+/** A tracker with the parent 312 and its tickets; 316 is blocked by 314, 317 by 316. `writes` holds each write. */
+function tracker({ status = 'Ready', body = BODY } = {}) {
+  const rows = [
+    [314, [], 'Done body'],
+    [315, [], 'Other body'],
+    [316, [314], body],
+    [317, [316], 'Later body'],
+  ];
+  const issues = new Map(
+    rows.map(([n, blockedBy, text]) => [
+      n,
+      { n, number: n, title: `Title of ${n}`, body: text, blockedBy, state: 'OPEN', status, planned: 'Haiku' },
+    ]),
+  );
+  const board = {
+    parent: BOARD.parent,
+    children: Array.from(issues.values(), (i) =>
+      Object.assign({ openBlockers: i.blockedBy, rounds: null, cost: null }, i),
+    ),
+  };
+  const writes = [];
+  const read = (n) => {
+    const blocks = [...issues.values()].filter((i) => i.blockedBy.includes(n)).map((i) => i.n);
+    return { ...issues.get(n), blocks, updatedAt: UPDATED, parent: 312 };
+  };
+  const exec = async (argv) => {
+    await sleep(0);
+    const [first, second, third] = argv;
+    if (first === 'board.mjs' && second === 'issue') {
+      return { code: 0, out: JSON.stringify(read(Number(third))) };
+    }
+    if (first === 'board.mjs' && second === 'json') {
+      return { code: 0, out: JSON.stringify(board) };
+    }
+    if (first === 'gh' && second === 'issue' && third === 'view') {
+      return { code: 0, out: JSON.stringify(read(Number(argv[3]))) };
+    }
+    writes.push(argv);
+    return { code: 0, out: '' };
+  };
+  return { exec, writes, board };
+}
+
+/** A checkout copy with the run p312 whose state holds `tickets`, and the board of `fake`. */
+function editRoot(t, fake, tickets = {}) {
+  const root = recordedRoot(t);
+  writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ boards: { 312: fake.board } }));
+  writeFileSync(path.join(root, '.claude', 'swarm', 'p312.json'), JSON.stringify({ ...RUN, tickets }));
+  return root;
+}
+
+const STARTED = {
+  316: { phase: 'code', step: 'code', stepAt: UPDATED, rounds: 1, failures: 0, rows: [], findings: [] },
+};
+
+const briefFor = async (root, fake) => (await ticketDetail({ root, key: 'p312', n: 316, exec: fake.exec })).brief;
+
+const save = (root, fake, edit, updatedAt = UPDATED) =>
+  editTicket({ root, key: 'p312', n: 316, edit, updatedAt, exec: fake.exec });
+
+/** The values of the flag `name` in all `gh` writes, comma lists split. */
+const flagged = (writes, name) =>
+  writes
+    .filter((argv) => argv[0] === 'gh')
+    .flatMap((argv) => argv.flatMap((a, i) => (a === name ? String(argv[i + 1]).split(',') : [])));
+
+const planned = (writes) => writes.filter((argv) => argv[0] === 'board.mjs' && argv[1] === 'planned');
+
+void test('the brief has the warnings, title, model, blockers, editable and updatedAt', async (t) => {
+  const fake = tracker();
+  const brief = await briefFor(editRoot(t, fake), fake);
+  assert.deepEqual(brief.warnings, []);
+  assert.equal(brief.title, 'Title of 316');
+  assert.match(brief.model, /^haiku$/iu);
+  assert.deepEqual(numbers(brief.blockedBy), [314]);
+  assert.equal(brief.editable, true);
+  assert.equal(brief.updatedAt, UPDATED);
+});
+
+void test('the brief warns about a ticket with no test seam', async (t) => {
+  const fake = tracker({ body: '## What to build\n\nEdit graph.mjs.\n' });
+  const brief = await briefFor(editRoot(t, fake), fake);
+  assert.deepEqual(brief.warnings, warnings({ title: 'Title of 316', body: '## What to build\n\nEdit graph.mjs.\n' }));
+  assert.equal(brief.warnings[0]?.kind, 'no-seam');
+});
+
+for (const [status, tickets, editable] of [
+  ['Backlog', {}, true],
+  ['In progress', {}, false],
+  ['In review', {}, false],
+  ['Done', {}, false],
+  ['Ready', STARTED, false],
+]) {
+  const state = tickets === STARTED ? 'a started stage' : 'no stage';
+  void test(`a ${status} ticket with ${state} is ${editable ? '' : 'not '}editable`, async (t) => {
+    const fake = tracker({ status });
+    const brief = await briefFor(editRoot(t, fake, tickets), fake);
+    assert.equal(brief.editable, editable);
+  });
+}
+
+void test('an edit writes title and body with gh, the model with board.mjs and the blocker changes', async (t) => {
+  const fake = tracker();
+  const root = editRoot(t, fake);
+  await save(root, fake, { title: 'New title', body: 'New body', model: 'Sonnet', blockedBy: [315] });
+  assert.deepEqual(flagged(fake.writes, '--title'), ['New title']);
+  assert.deepEqual(flagged(fake.writes, '--body'), ['New body']);
+  const edits = fake.writes.filter((argv) => argv[0] === 'gh');
+  assert.ok(
+    edits.every((argv) => argv[1] === 'issue' && argv[2] === 'edit' && argv[3] === '316'),
+    JSON.stringify(edits),
+  );
+  assert.deepEqual(flagged(fake.writes, '--add-blocked-by'), ['315']);
+  assert.deepEqual(flagged(fake.writes, '--remove-blocked-by'), ['314']);
+  assert.deepEqual(planned(fake.writes), [['board.mjs', 'planned', '316', 'Sonnet']]);
+});
+
+void test('a partial edit writes only what it names', async (t) => {
+  const fake = tracker();
+  await save(editRoot(t, fake), fake, { model: 'Opus' });
+  assert.deepEqual(fake.writes, [['board.mjs', 'planned', '316', 'Opus']]);
+});
+
+/** `save` is refused with an `ActionError` of one of `statuses`, and nothing is written. */
+async function refusedEdit(fake, run, statuses, message) {
+  await assert.rejects(run, (error) => {
+    assert.equal(error.name, 'ActionError', error.stack);
+    assert.ok(statuses.includes(error.status), `status ${error.status}: ${error.message}`);
+    if (message) {
+      assert.match(error.message, message);
+    }
+    return true;
+  });
+  assert.deepEqual(fake.writes, []);
+}
+
+const EDIT = { title: 'New title', body: 'New body', model: 'Sonnet', blockedBy: [315] };
+
+void test('a stale updatedAt is refused with 409 and writes nothing', async (t) => {
+  const fake = tracker();
+  const root = editRoot(t, fake);
+  await refusedEdit(fake, save(root, fake, EDIT, STALE), [409], /Changed on GitHub, reload/u);
+});
+
+void test('a ticket with a started stage is refused and writes nothing', async (t) => {
+  const fake = tracker();
+  const root = editRoot(t, fake, STARTED);
+  await refusedEdit(fake, save(root, fake, EDIT), [400, 409]);
+});
+
+void test('a ticket that is in progress on the board is refused and writes nothing', async (t) => {
+  const fake = tracker({ status: 'In progress' });
+  const root = editRoot(t, fake);
+  await refusedEdit(fake, save(root, fake, EDIT), [400, 409]);
+});
+
+void test('a blocker loop across the tickets of the parent is refused and named', async (t) => {
+  const fake = tracker();
+  const root = editRoot(t, fake);
+  // 317 is blocked by 316 already.
+  await refusedEdit(fake, save(root, fake, { title: 'New title', blockedBy: [314, 317] }), [400, 409], /317/u);
+});
+
+/** `POST /ticket/edit` to a server on `root`. */
+async function editPoster(t, root, fake) {
+  const home = tempDir(t, 'webui-ticket-home-');
+  const server = await startServer({ root, port: 0, exec: fake.exec, spawn, home });
+  t.after(() => server.close());
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  const post = async (body, headers = {}) => {
+    const res = await fetch(`${url}/ticket/edit`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    return { status: res.status, text: await res.text() };
+  };
+  return { post, home };
+}
+
+const POSTED = { key: 'p312', n: 316, edit: { title: 'New title' }, updatedAt: UPDATED, confirm: true };
+
+void test('POST /ticket/edit saves the edit and leaves the plan sessions as they are', async (t) => {
+  const fake = tracker();
+  const root = editRoot(t, fake);
+  const { post, home } = await editPoster(t, root, fake);
+  const dir = path.join(home, '.claude', 'swarm-plan');
+  mkdirSync(dir, { recursive: true });
+  const session = JSON.stringify({ id: 's1', root, state: 'done', decisions: [], outline: [], draft: null });
+  writeFileSync(path.join(dir, 's1.json'), session);
+  const got = await post(POSTED);
+  assert.equal(got.status, 200, got.text);
+  assert.deepEqual(flagged(fake.writes, '--title'), ['New title']);
+  assert.equal(readFileSync(path.join(dir, 's1.json'), 'utf8'), session);
+});
+
+void test('POST /ticket/edit with a stale updatedAt answers 409 and writes nothing', async (t) => {
+  const fake = tracker();
+  const { post } = await editPoster(t, editRoot(t, fake), fake);
+  const got = await post({ ...POSTED, updatedAt: STALE });
+  assert.equal(got.status, 409, got.text);
+  assert.match(got.text, /Changed on GitHub, reload/u);
+  assert.deepEqual(fake.writes, []);
+});
+
+void test('POST /ticket/edit without a confirmation or from another origin writes nothing', async (t) => {
+  const fake = tracker();
+  const { post } = await editPoster(t, editRoot(t, fake), fake);
+  const attempts = [
+    [{ ...POSTED, confirm: undefined }],
+    [{ ...POSTED, confirm: false }],
+    [POSTED, { origin: 'http://evil.example' }],
+  ];
+  for (const [body, headers] of attempts) {
+    const got = await post(body, headers);
+    assert.ok(got.status >= 400 && got.status < 500 && got.status !== 404, `${got.status} ${got.text}`);
+  }
+  assert.deepEqual(fake.writes, []);
 });

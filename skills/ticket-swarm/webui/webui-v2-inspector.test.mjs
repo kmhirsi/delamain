@@ -307,3 +307,86 @@ void test('Esc closes the inspector and drops the selection', OPTIONS, async (t)
   await page.waitForFunction(() => !location.hash.includes('sel='));
   assert.deepEqual(errors, []);
 });
+
+// --- editing from the Brief tab ---
+
+const UPDATED = '2026-11-29T10:00:00Z';
+
+/** What `GET /ticket` gives for ticket 316. */
+const ticketData = (editable) => ({
+  brief: {
+    body: 'The old text.',
+    acceptance: [],
+    seam: '',
+    blockedBy: [],
+    blocks: [],
+    warnings: [{ kind: 'no-seam', text: 'No test seam' }],
+    title: 'Feature graph: ticket nodes and edges',
+    model: 'Haiku',
+    editable,
+    updatedAt: UPDATED,
+  },
+  diff: { text: '', cut: false },
+  transcripts: [],
+});
+
+/** The Brief tab of ticket 316. `posted` holds the body of each `POST /ticket/edit`. */
+async function openBrief(t, editable) {
+  const view = await open(t);
+  const posted = [];
+  await view.page.route(
+    (url) => url.pathname === '/ticket',
+    async (route) => route.fulfill({ json: ticketData(editable) }),
+  );
+  await view.page.route(
+    (url) => url.pathname === '/ticket/edit',
+    async (route) => {
+      posted.push(route.request().postDataJSON());
+      await route.fulfill({ json: {} });
+    },
+  );
+  await view.inspector.getByRole('tab', { name: 'Brief' }).click();
+  await view.inspector.getByText('The old text.').waitFor();
+  return { ...view, posted };
+}
+
+const editButton = (inspector) => inspector.getByRole('button', { name: /^\W*edit\b/iu });
+
+void test('the Brief tab of a started ticket has the warnings and no Edit', OPTIONS, async (t) => {
+  const { inspector, errors } = await openBrief(t, false);
+  await inspector.getByText('No test seam').first().waitFor({ state: 'visible' });
+  assert.equal(await editButton(inspector).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted } = await openBrief(t, true);
+  await inspector.getByText('No test seam').first().waitFor({ state: 'visible' });
+  await editButton(inspector).click();
+  const title = inspector.getByLabel(/^title/iu);
+  assert.equal(await title.inputValue(), 'Feature graph: ticket nodes and edges');
+  const text = inspector.locator('textarea').first();
+  assert.equal(await text.inputValue(), 'The old text.');
+  assert.match(await textOf(inspector), /stage/iu, 'the note says when Edit goes away');
+  await title.fill('A new title');
+  await text.fill('A new text.');
+  await inspector.getByLabel(/model/iu).selectOption('Sonnet');
+  await inspector.getByRole('button', { name: /^\W*save\b/iu }).click();
+  await page.waitForTimeout(500);
+  // Save may ask once before it writes.
+  if (posted.length === 0) {
+    await page
+      .getByRole('button', { name: /^(?:save|confirm|write)\b/iu })
+      .last()
+      .click();
+  }
+  const body = await sentAfter(page, posted);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.n, 316);
+  assert.equal(body.confirm, true);
+  assert.equal(body.updatedAt, UPDATED);
+  assert.equal(body.edit.title, 'A new title');
+  assert.equal(body.edit.body, 'A new text.');
+  assert.equal(body.edit.model, 'Sonnet');
+  assert.deepEqual(errors, []);
+});

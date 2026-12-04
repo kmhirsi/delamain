@@ -274,7 +274,7 @@ export function init({ owner, number, repo, root = repoRoot(), create = false, t
 const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.json)
   show <n>                 status, planned model, rounds, open blockers, children
   json <parent>            parent and children as one JSON document (read only)
-  issue <n>                text, blockers and blocked issues as one JSON document (read only)
+  issue <n>                text, board fields and blockers as one JSON document (read only)
   status <n> <Status>      ${STATUSES.join(' | ')}
   planned <n> <Model>      ${PLANNED.join(' | ')}
   rounds <n> <k>
@@ -336,8 +336,10 @@ function json(cfg, n) {
 }
 
 function issue(cfg, n) {
-  const { title, body, blockers, blocks } = getIssue(cfg, n);
-  console.log(JSON.stringify({ n, title, body, blockedBy: blockers.map((x) => x.number), blocks }));
+  const { title, body, updatedAt, item, blockers, blocks } = getIssue(cfg, n);
+  const blockedBy = blockers.map((x) => x.number);
+  const [status, planned] = [item?.status ?? null, item?.planned ?? null];
+  console.log(JSON.stringify({ n, title, body, updatedAt, status, planned, blockedBy, blocks }));
 }
 
 // Commands that act on one issue: (cfg, issue number, the other args).
