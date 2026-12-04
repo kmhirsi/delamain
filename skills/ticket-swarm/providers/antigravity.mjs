@@ -67,12 +67,17 @@ function allowRule(rule) {
   return cmd === null ? rule : `command(${cmd})`;
 }
 
+/** The roles that only read: `agy` refuses them its file-writing tool. */
+const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-optimizer']);
+
+/** The message of a tool step that a deny rule refused; other tool errors are not refusals. */
+const REFUSED_RE = /Matches user-configured deny rule/u;
+
 /** The `agy` allow and deny rules of agent `role`: the swarm rules, and the repo's own `swarm.allow`. */
 export function agyPermissions(role, allow = []) {
-  void role; // every swarm role has the same rules
   return {
     allow: [...AGENT_ALLOW, ...(allow ?? [])].map(allowRule),
-    deny: AGENT_DENY.map(denyRule),
+    deny: [...AGENT_DENY.map(denyRule), ...(READ_ONLY_ROLES.has(role) ? ['write_file(*)'] : [])],
   };
 }
 
@@ -188,10 +193,26 @@ function parseStream(out) {
   return { result, limit: null };
 }
 
-/** What an `agy` stream says so far, in the shape of the Claude `readStream`. */
+/**
+ * What a step says was refused, as `<tool>: <action>`, followed by `(<command line>)` when the action does
+ * not already name the whole command; null when no deny rule refused it.
+ */
+function refusalOf(step) {
+  const message = String(step.tool_info?.error?.message ?? '');
+  if (step.state !== 'ERROR' || !REFUSED_RE.test(message)) {
+    return null;
+  }
+  const action = /Permission denied for (?<action>.*)\. Matches/su.exec(message)?.groups.action ?? message;
+  const command = String(step.tool_info.parameters?.CommandLine ?? '');
+  const full = action.includes(command) ? action : `${action} (${command})`;
+  return `${step.tool_name}: ${full.replaceAll(/\s*\n\s*/gu, ' ')}`;
+}
+
+/** What an `agy` stream says so far, in the shape of the Claude `readStream`, and what was refused. */
 function readStream(text) {
   let result = null;
   let lastTool = null;
+  const refusals = [];
   const turn = tokens(null);
   for (const e of streamEvents(text)) {
     if (e.event === 'result') {
@@ -201,6 +222,10 @@ function readStream(text) {
       if (step.tool_name) {
         const info = typeof step.tool_info === 'string' ? step.tool_info : JSON.stringify(step.tool_info ?? '');
         lastTool = { name: step.tool_name, target: info.replaceAll(/\s*\n\s*/gu, ' ').slice(0, 100) };
+      }
+      const refused = refusalOf(step);
+      if (refused) {
+        refusals.push(refused);
       }
       if (step.usage) {
         const t = tokens(step.usage);
@@ -219,6 +244,7 @@ function readStream(text) {
     usage: tokens(result?.usage),
     durationMs: typeof result?.duration_seconds === 'number' ? Math.round(result.duration_seconds * 1000) : null,
     denials: [],
+    refusals,
     lastTool,
     rateLimit: null,
     compactions: 0,

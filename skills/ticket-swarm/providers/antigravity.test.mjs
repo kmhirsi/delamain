@@ -251,3 +251,67 @@ void test('Claude Code is unchanged: default Provider, no prepareRun, its own fl
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'auto');
   assert.ok(!args.includes('--input-format'));
 });
+
+const writeRules = (role) => agyPermissions(role).deny.filter((r) => r.startsWith('write_file('));
+
+void test('the reviewer and the optimizer are denied the file-writing tool', () => {
+  for (const role of ['swarm-reviewer', 'swarm-optimizer']) {
+    assert.ok(writeRules(role).includes('write_file(*)'), `${role}: ${agyPermissions(role).deny.join(', ')}`);
+  }
+});
+
+void test('the coder, the tester and the merger may write files', () => {
+  for (const role of ['swarm-coder', 'swarm-tester', 'swarm-merger']) {
+    assert.deepEqual(writeRules(role), [], role);
+  }
+});
+
+/** One `step_update` of a tool call, in the shape `agy` 1.5.24 reports it; `message` makes it an error. */
+function toolStep(index, state, name, parameters, message) {
+  const error = message ? { error: { type: 'TOOL_ERROR', message } } : {};
+  const step = {
+    step_index: index,
+    state,
+    step_type: 'tool',
+    tool_name: name,
+    tool_info: { name, parameters, ...error },
+  };
+  return { event: 'step_update', step_update: step };
+}
+
+const refusalsOf = (steps) => {
+  const events = [...steps, { event: 'result', result: { status: 'SUCCESS', response: '', usage: {} } }];
+  return antigravityProvider.readStream(`${events.map((e) => JSON.stringify(e)).join('\n')}\n`).refusals;
+};
+
+const PUSH = { CommandLine: 'git push origin main' };
+const PUSH_REFUSED =
+  'permission check failed for unsandboxed "git push origin main": Permission denied for ' +
+  'unsandboxed(git push origin main). Matches user-configured deny rule.';
+const NOTE = { Path: 'C:\\work\\note.txt' };
+const NOTE_REFUSED =
+  'permission check failed for write_file "C:/work/note.txt": Permission denied for ' +
+  'write_file(C:/work/note.txt). Matches user-configured deny rule.';
+
+void test('readStream lists each refused step once, with what was refused', () => {
+  const refusals = refusalsOf([
+    toolStep(2, 'ACTIVE', 'run_command', PUSH),
+    toolStep(2, 'ERROR', 'run_command', PUSH, PUSH_REFUSED),
+    toolStep(3, 'ACTIVE', 'write_file', NOTE),
+    toolStep(3, 'ERROR', 'write_file', NOTE, NOTE_REFUSED),
+  ]);
+  assert.equal(refusals.length, 2, JSON.stringify(refusals));
+  assert.match(refusals[0], /git push origin main/u);
+  assert.match(refusals[1], /write_file/u);
+  assert.match(refusals[1], /note\.txt/u);
+});
+
+void test('readStream gives no refusal for a clean run or for another tool error', () => {
+  assert.deepEqual(refusalsOf([]), []);
+  const refusals = refusalsOf([
+    toolStep(1, 'ACTIVE', 'run_command', { CommandLine: 'git status' }),
+    toolStep(1, 'DONE', 'run_command', { CommandLine: 'git status' }),
+    toolStep(2, 'ERROR', 'read_file', NOTE, 'file not found: C:/work/note.txt'),
+  ]);
+  assert.deepEqual(refusals, []);
+});
