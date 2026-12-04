@@ -17,8 +17,16 @@ A child GitHub issue belonging to a feature, tracked on the project board with a
 _Avoid_: Task, card, story
 
 **Provider**:
-The agent CLI that runs a swarm's agents (Claude Code or Gemini CLI).
+The agent CLI that runs a swarm's agents (Claude Code or Antigravity CLI).
 _Avoid_: Backend, engine, model
+
+**Priority Provider**:
+The Provider a swarm uses whenever it has usage left.
+_Avoid_: Primary, default
+
+**Backup Provider**:
+The Provider a swarm moves to while its priority Provider is out of usage.
+_Avoid_: Fallback, secondary
 
 **Stage**:
 A single step in a ticket's pipeline (such as `code`, `test`, `review`, or `merge`).
