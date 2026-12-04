@@ -86,14 +86,15 @@ export class SwarmAgents extends SwarmTriggers {
 
   agentArgs(role, tier, { schema, ...who }) {
     const { model, effort } = this.agentTier(role, tier, who);
-    return this.provider.workerArgs({
+    const provider = this.providerFor(who.n);
+    return provider.workerArgs({
       root: this.root,
       role,
       model,
       effort,
       schema,
       permissionMode: this.sw.permissionMode,
-      settings: this.agentSettings,
+      settings: this.settingsOf(provider),
       allow: this.sw.allow,
       cfg: this.cfg,
     });
@@ -116,8 +117,10 @@ export class SwarmAgents extends SwarmTriggers {
    */
   async agent({ role, n, cwd, tier, prompt, schema, part, as }) {
     const { model, effort } = this.agentTier(role, tier, { n, as });
-    const prepared = this.provider.prepareRun
-      ? this.provider.prepareRun({
+    const provider = this.providerFor(n);
+    const bin = this.binOf(provider);
+    const prepared = provider.prepareRun
+      ? provider.prepareRun({
           root: this.root,
           cwd,
           dir: this.dir,
@@ -130,14 +133,14 @@ export class SwarmAgents extends SwarmTriggers {
           prompt,
           schema,
           permissionMode: this.sw.permissionMode,
-          settings: this.agentSettings,
+          settings: this.settingsOf(provider),
           allow: this.sw.allow,
           cfg: this.cfg,
         })
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = providerEnv(this.provider, prepared?.env);
+    const env = providerEnv(provider, prepared?.env);
     const toInput = prepared?.input ?? ((text) => text); // a Provider may frame the prompt on stdin
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0 };
@@ -146,7 +149,7 @@ export class SwarmAgents extends SwarmTriggers {
     let attempt = 1;
     let limitWaitMs = 0; // waited on a usage limit since the last run
     while (attempt <= 2) {
-      await this.readStaleUsage();
+      await this.readStaleUsage(n);
       // Last before the start: no pause can come between the gate and the spawn.
       limitWaitMs += await this.pauseGate(() => this.holdRole(n, role));
       const head = git(cwd, 'rev-parse', 'HEAD');
@@ -157,12 +160,13 @@ export class SwarmAgents extends SwarmTriggers {
       const onOut = streamSink(
         file,
         (info) => this.noteLimit(info),
-        (line) => this.provider.parseStream(line),
+        (line) => provider.parseStream(line),
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
       const before = this.guardSnapshot(n, role);
       const began = Date.now();
-      const r = await this.runCli(file, args, { cwd, input: toInput(ask), timeoutMs, onOut, env }, resultOutPath);
+      const options = { cwd, input: toInput(ask), timeoutMs, onOut, env, provider, bin };
+      const r = await this.runCli(file, args, options, resultOutPath);
       this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
@@ -178,11 +182,11 @@ export class SwarmAgents extends SwarmTriggers {
       }
       const why = failureText(r, s);
       const limitWhy =
-        s.rateLimit?.status === 'rejected' && !this.provider.isRateLimited(why)
+        s.rateLimit?.status === 'rejected' && !provider.isRateLimited(why)
           ? `${why ? `${why} ` : ''}(429 rate limit)`
           : why;
       const t0 = Date.now();
-      if (await this.limitPause(limitWhy, limit)) {
+      if (await this.limitPause(limitWhy, limit, n)) {
         // The failed run may have left edits: they are kept and saved like those of a cut run.
         ask = basePrompt + this.cutNote({ n, role, cwd }, head);
         limitWaitMs += Date.now() - t0;
@@ -207,15 +211,15 @@ export class SwarmAgents extends SwarmTriggers {
    * One provider CLI process, ended when it stays silent after its result. `<stream>.open` exists until it has
    * exited: the Web UI shows the agent while the runner waits for it.
    */
-  async runCli(file, args, options, resultOutPath) {
+  async runCli(file, args, { provider = this.provider, bin = this.binOf(provider), ...options }, resultOutPath) {
     const isFinal = (out) => {
-      const s = this.provider.readStream(out);
+      const s = provider.readStream(out);
       return !s.isError && Boolean(s.structured || readResultFile(resultOutPath));
     };
     const afterResult = { graceMs: this.sw.resultGraceSec * 1000, isFinal };
     writeFileSync(`${file}.open`, '');
     try {
-      return await sh(this.bin, args, { ...options, cuttable: true, afterResult });
+      return await sh(bin, args, { ...options, cuttable: true, afterResult });
     } finally {
       rmSync(`${file}.open`, { force: true });
     }
@@ -313,8 +317,12 @@ export class SwarmAgents extends SwarmTriggers {
       ...this.agentTier(role, tier, { n: ticket, as }),
       limitWaitMs,
     };
-    const s = this.provider.readStream(out);
-    const record = usageRecord(s, ctx, (stream, model) => this.provider.costOf(stream, model, this.cfg));
+    const provider = this.providerFor(ticket);
+    const s = provider.readStream(out);
+    const record = {
+      ...usageRecord(s, ctx, (stream, model) => provider.costOf(stream, model, this.cfg)),
+      provider: provider.id,
+    };
     appendFileSync(path.join(this.dir, 'usage.jsonl'), `${JSON.stringify(record)}\n`);
     this.emit(`#${ticket} ${ctx.role} compactions: ${s.compactions}`);
   }
@@ -322,20 +330,27 @@ export class SwarmAgents extends SwarmTriggers {
   /** What an agent stream says. Notes its usage reading, adds its cost to the ticket and records the attempt. */
   takeResult({ n, role, tier, as, began, resultOutPath }, r) {
     const ms = Date.now() - began;
-    const s = this.provider.readStream(r.out);
+    const provider = this.providerFor(n);
+    const s = provider.readStream(r.out);
     const fileStructured = readResultFile(resultOutPath);
     if (fileStructured) {
       s.structured = fileStructured;
     }
-    this.noteUsage(this.provider.parseStream(r.out).limit); // the usage pause needs every window, not the short form
+    this.noteUsage(provider.parseStream(r.out).limit); // the usage pause needs every window, not the short form
     const ran = this.agentTier(role, tier, { n, as });
-    const { usd, estimate } = this.provider.costOf(s, ran.model, this.cfg);
+    const { usd, estimate } = provider.costOf(s, ran.model, this.cfg);
     if (usd) {
       this.addCost(n, usd);
     }
     const refusals = this.reportRefusals(n, role, s.refusals);
     // Before `addAttempt`, which saves the state.
-    this.history.recordAgent(this.state.tickets[n], { role: role.replace(/^swarm-/u, ''), ...ran, ms, costUsd: usd });
+    this.history.recordAgent(this.state.tickets[n], {
+      role: role.replace(/^swarm-/u, ''),
+      ...ran,
+      provider: provider.id,
+      ms,
+      costUsd: usd,
+    });
     this.addAttempt(n, {
       role: role.replace(/^swarm-/u, ''),
       compactions: s.compactions,
@@ -428,7 +443,7 @@ Commit hooks always run. When a hook fails, fix the cause (a hook that says to u
 Your branch: ${branchName(n, at)}
 Base branch: ${this.baseOf(n)}
 Round ${this.t(n).rounds}, tier ${tierName(tier)}.
-Co-author line for commits: ${this.coAuthor(tier.model)}
+Co-author line for commits: ${this.coAuthor(tier.model, n)}
 ${this.ruleLines(role)}${extra}`;
   }
 }

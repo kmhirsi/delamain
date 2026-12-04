@@ -39,6 +39,7 @@ export class SwarmTicket extends SwarmVerdict {
     T.cut = T.phase === 'resume';
     T.phase = 'running';
     T.noTests = !this.workersOf(n, pipeline).some((a) => a.role === 'tester');
+    this.providerFor(n); // a new attempt takes the run's priority Provider; a resumed one keeps its own
     this.save();
     setStatus(this.cfg, n, 'In progress');
     this.ensureBase(n);
