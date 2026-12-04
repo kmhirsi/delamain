@@ -8,7 +8,7 @@ import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
 import { pipelineChecks } from './pipeline.mjs';
-import { runtimeChecks } from './runtime.mjs';
+import { defaultProvider, providerSet, runtimeChecks } from './runtime.mjs';
 import { searchChecks } from './search.mjs';
 import { standardsChecks } from './standards.mjs';
 import { trackerChecks } from './tracker.mjs';
@@ -18,9 +18,12 @@ import { trackerChecks } from './tracker.mjs';
  *   fails
  * @typedef {{ command?: string, skill?: string, open?: string }} Fix
  * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip', detail: string, fix?: Fix }} Outcome
- * @typedef {{ id: string, group: string, title: string, blocking: boolean,
- *   run: (root: string, tools: { exec: Exec, provider?: string }) => Outcome }} Check
- * @typedef {Omit<Check, 'run'> & Outcome} Checked
+ * @typedef {{ id: string, group: string, title: string, blocking: boolean, perProvider?: boolean,
+ *   run: (root: string, tools: { exec: Exec, provider?: string, named?: boolean }) => Outcome }} Check
+ * @typedef {Omit<Check, 'run' | 'perProvider'> & Outcome & { provider?: string }} Checked
+ *
+ * A check with `perProvider` (agent-cli, plan-usage, agent-definitions, webui-skills) runs once for each Provider
+ * of `providerSet`. Each of its outcomes keeps the check `id` and names its Provider id in a `provider` field.
  * @typedef {{ checks: Checked[], score: number, blocking: number,
  *   warnings?: import('./hygiene.mjs').HealthWarning[] }} Health
  */
@@ -38,7 +41,10 @@ export const CHECKS = [
   ...pipelineChecks,
 ];
 
-/** The checks that block a start on a named Provider: its CLI and its skills. */
+/**
+ * The checks that block a start on a named Provider: its CLI and its skills. A per-Provider check blocks only for
+ * the lead Provider: the named one, else the default.
+ */
 export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
 
 const TIMEOUT_MS = 60e3;
@@ -49,9 +55,9 @@ const WORTH = { pass: 1, warn: 0.5, fail: 0 };
 export const execFile = (cmd, args, options) => run(cmd, args, { timeout: TIMEOUT_MS, ...options });
 
 /** @returns {Checked} */
-function checked({ id, group, title, blocking, run: runCheck }, root, tools) {
-  const named = Boolean(tools.provider) && PROVIDER_CHECKS.includes(id);
-  const head = { id, group, title, blocking: blocking || named };
+function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {
+  const named = Boolean(tools.named ?? tools.provider) && PROVIDER_CHECKS.includes(id);
+  const head = { id, group, title, blocking: blocking || named, ...extra };
   try {
     const outcome = runCheck(root, tools);
     if (outcome.status !== 'skip' && !Object.hasOwn(WORTH, outcome.status)) {
@@ -81,9 +87,10 @@ export function summarize(checks) {
 }
 
 /**
- * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups. `provider` runs
- * them against this Provider instead of the repo default, and makes `PROVIDER_CHECKS` blocking. `warnings` are
- * outside the score; `statfs` reads the free disk space for them.
+ * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups. The per-Provider
+ * checks run for each Provider of `providerSet`, and block only for the default one. A named `provider` (a start on
+ * it) runs them for that Provider alone, and makes its `PROVIDER_CHECKS` blocking. `warnings` are outside the
+ * score; `statfs` reads the free disk space for them.
  * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string,
  *   statfs?: typeof import('node:fs').statfsSync }} opts
  * @returns {Health}
@@ -92,7 +99,19 @@ export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   const wanted = only && new Set([only].flat());
   const all = [...CHECKS, ...customChecks(root)];
   const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
-  const health = summarize(asked.map((c) => checked(c, root, { exec, provider })));
+  let set = null;
+  const providers = () => (set ??= providerSet(root, { exec, provider }));
+  const lead = provider || defaultProvider(root);
+  const outcomes = asked.flatMap((c) => {
+    if (!c.perProvider) {
+      return [checked(c, root, { exec, provider })];
+    }
+    return providers().map((id) => {
+      const head = id === lead ? c : { ...c, blocking: false };
+      return checked(head, root, { exec, provider: id, named: Boolean(provider) && id === lead }, { provider: id });
+    });
+  });
+  const health = summarize(outcomes);
   return { ...health, warnings: hygieneWarnings(root, { exec, statfs, wanted }) };
 }
 

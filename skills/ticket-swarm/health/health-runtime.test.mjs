@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { runChecks } from './index.mjs';
+import { PROVIDER_CHECKS, runChecks } from './index.mjs';
 import { SKILLS, installCommand, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
 
@@ -631,4 +631,172 @@ void test('every agy start of the health checks has its updater off', (t) => {
     assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', fake.calls.join('; '));
     assert.equal(env.PATH ?? env.Path, process.env.PATH ?? process.env.Path, 'PATH is kept');
   }
+});
+
+// Per-Provider runtime checks (#131). A check run for a Provider names it in `provider` or in its id
+// (`<check>@<provider>`); either form counts.
+const PER_PROVIDER = ['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills'];
+const baseId = (c) => c.id.split('@')[0];
+const providerTag = (c) => c.provider ?? c.id.split('@')[1];
+
+/** A machine with no agent CLI: an empty home, install folder and PATH, and no `AGY_BIN` or `CLAUDE_BIN`. */
+function bareMachine(t) {
+  isolate(t);
+  const empty = mkdtempSync(path.join(tmpdir(), 'health-path-'));
+  const names = ['PATH', 'Path', 'LOCALAPPDATA', 'CLAUDE_BIN'];
+  const before = names.map((name) => [name, process.env[name]]);
+  for (const name of names) {
+    Reflect.deleteProperty(process.env, name);
+  }
+  process.env.PATH = empty;
+  process.env.LOCALAPPDATA = empty;
+  t.after(() => {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
+      }
+    }
+    rmSync(empty, { recursive: true, force: true });
+  });
+}
+
+/** A repo with the skills of both CLIs and a board config whose `swarm` adds `swarm`. */
+function providersRepo(t, swarm) {
+  const files = { 'agy-fake': '', ...skillFiles('.claude/skills'), ...skillFiles('.agents/skills') };
+  const root = repo(t, { files });
+  const config = { ...CONFIG, swarm: { checks: GATES, ...swarm } };
+  writeFileSync(path.join(root, 'docs/agents/board.json'), JSON.stringify(config));
+  return root;
+}
+
+/**
+ * Claude and agy signed in. `agyFails` makes agy fail to run; `agyOnPath` false makes `where`/`which agy` find
+ * nothing.
+ */
+function bothExec({ agyFails = false, agyOnPath = true } = {}) {
+  const calls = [];
+  const exec = (command, args = []) => {
+    const cmd = String(command);
+    const list = Array.isArray(args) ? args.map(String) : [];
+    calls.push([cmd, ...list].join(' '));
+    if (/^(?:where|which)(?:\.exe)?$/iu.test(path.basename(cmd))) {
+      if (list.includes('agy') && agyOnPath) {
+        return `${path.join(tmpdir(), 'agy')}\n`;
+      }
+      throw failure(`${list.join(' ')}: not found`);
+    }
+    if (/agy/iu.test(cmd)) {
+      if (agyFails || !agyOnPath) {
+        throw failure('agy: command not found');
+      }
+      return list.includes('--version') ? '1.5.24\n' : 'Signed in\nWeekly quota: 80% left\n';
+    }
+    if (/claude/iu.test(cmd)) {
+      if (list.includes('--version')) {
+        return '2.1.332 (Claude Code)\n';
+      }
+      return list.includes('auth') ? '{"loggedIn": true}\n' : '';
+    }
+    return '';
+  };
+  return { calls, exec };
+}
+
+function tagged(result, id, provider) {
+  const hits = result.checks.filter((c) => baseId(c) === id && providerTag(c) === provider);
+  assert.equal(hits.length, 1, `want one ${id} for ${provider}: ${listed(result.checks)}`);
+  return hits[0];
+}
+
+/** A repo whose config names claude as the default and antigravity as the backup, with a fake `agy`. */
+function bothRepo(t) {
+  isolate(t);
+  const root = providersRepo(t, {});
+  const swarm = { checks: GATES, provider: 'claude', backup: 'antigravity', agyBin: path.join(root, 'agy-fake') };
+  writeFileSync(path.join(root, 'docs/agents/board.json'), JSON.stringify({ ...CONFIG, swarm }));
+  return root;
+}
+
+void test('a config naming claude and antigravity runs each per-provider check for both', (t) => {
+  const root = bothRepo(t);
+  const result = runChecks({ root, exec: bothExec().exec, only: 'runtime' });
+
+  for (const id of PER_PROVIDER) {
+    for (const provider of ['claude', 'antigravity']) {
+      const c = tagged(result, id, provider);
+      assert.ok(STATUSES.has(c.status), `${id}@${provider}: ${c.status}`);
+    }
+  }
+  assert.equal(tagged(result, 'agent-cli', 'claude').status, 'pass');
+  assert.equal(tagged(result, 'agent-cli', 'antigravity').status, 'pass');
+  assert.equal(tagged(result, 'webui-skills', 'antigravity').status, 'pass');
+  assert.equal(tagged(result, 'webui-skills', 'claude').status, 'pass');
+});
+
+void test('a failing agy agent-cli blocks only when antigravity is the named provider', (t) => {
+  const root = bothRepo(t);
+  const fake = bothExec({ agyFails: true });
+
+  const byDefault = runChecks({ root, exec: fake.exec, only: 'runtime' });
+  const agyDefault = tagged(byDefault, 'agent-cli', 'antigravity');
+  assert.equal(agyDefault.status, 'fail', agyDefault.detail);
+  assert.equal(agyDefault.blocking, false);
+  assert.equal(byDefault.blocking, 0, listed(byDefault.checks));
+
+  const onAgy = runChecks({ root, exec: fake.exec, only: 'runtime', provider: 'antigravity' });
+  const agyNamed = tagged(onAgy, 'agent-cli', 'antigravity');
+  assert.equal(agyNamed.status, 'fail', agyNamed.detail);
+  assert.equal(agyNamed.blocking, true);
+  assert.ok(onAgy.blocking >= 1, listed(onAgy.checks));
+});
+
+/** An `exec` that finds no program. */
+const noCli = (cmd) => {
+  throw failure(`${cmd}: command not found`);
+};
+
+void test('a failing default claude agent-cli still blocks under its own name', (t) => {
+  bareMachine(t);
+  const root = providersRepo(t, { provider: 'claude' });
+  const result = runChecks({ root, exec: noCli, only: 'runtime', provider: 'claude' });
+  const cli = tagged(result, 'agent-cli', 'claude');
+  assert.equal(cli.status, 'fail');
+  assert.equal(cli.blocking, true);
+  assert.ok(result.blocking >= 1);
+});
+
+void test('with only claude configured and agy not on PATH there is no agy outcome', (t) => {
+  bareMachine(t);
+  const root = providersRepo(t, { provider: 'claude' });
+  const result = runChecks({ root, exec: bothExec({ agyOnPath: false }).exec, only: 'runtime' });
+
+  const agy = result.checks.filter((c) => providerTag(c) === 'antigravity');
+  assert.deepEqual(
+    agy.map((c) => c.id),
+    [],
+  );
+  for (const id of PER_PROVIDER) {
+    tagged(result, id, 'claude');
+  }
+});
+
+void test('each provider outcome is counted once', (t) => {
+  const root = bothRepo(t);
+  const result = runChecks({ root, exec: bothExec({ agyFails: true }).exec, only: 'runtime' });
+  const clis = result.checks.filter((c) => baseId(c) === 'agent-cli');
+  assert.deepEqual(clis.map((c) => [providerTag(c), c.status]).toSorted(), [
+    ['antigravity', 'fail'],
+    ['claude', 'pass'],
+  ]);
+  const counted = result.checks.filter((c) => c.status !== 'skip');
+  const worth = { pass: 1, warn: 0.5, fail: 0 };
+  const sum = counted.reduce((total, c) => total + worth[c.status], 0);
+  assert.equal(result.score, Math.round((100 * sum) / counted.length));
+});
+
+void test('PROVIDER_CHECKS still names the checks a named provider blocks on', () => {
+  assert.ok(PROVIDER_CHECKS.includes('agent-cli'));
+  assert.ok(PROVIDER_CHECKS.includes('webui-skills'));
 });
