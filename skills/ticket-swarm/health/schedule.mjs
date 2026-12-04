@@ -124,16 +124,18 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
   const gates = gateCheck(root, exec, locked);
   let fast = [];
+  let warnings = [];
   let fastAt = null;
   const tick = (again = false) => {
     const at = now();
     if (again || fastAt === null || at - fastAt >= FAST_MS) {
       fastAt = at;
-      fast = runChecks({ root, exec }).checks;
+      ({ checks: fast, warnings } = runChecks({ root, exec }));
     }
     gates.tick();
   };
-  return { tick, result: () => summarize(fast.length > 0 ? [...fast, gates.check()] : []) };
+  const outcome = () => ({ ...summarize(fast.length > 0 ? [...fast, gates.check()] : []), warnings });
+  return { tick, result: outcome };
 }
 
 /** The output of a program that runs beside the others. Rejects when it fails. */

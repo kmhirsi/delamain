@@ -311,15 +311,15 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 - A check is `pass`, `warn`, `fail` or `skip`, and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
 - A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file).
 
-| Group             | Checks                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent context     | `CLAUDE.md` present and under its size budget; `docs/MAP.md` covers the feature folders; `GLOSSARY.md`; ADRs; docs over the size budget; coding standards doc |
-| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                  |
-| Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                  |
-| Tracker and board | `gh` login and scopes; `board.json` and the project fields; the triage labels; each open ticket has a planned model (blocking)                                |
-| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile                        |
-| Git hygiene       | main in sync with origin; the working tree; stale worktrees and merged branches; disk space                                                                   |
+| Group             | Checks                                                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent context     | `CLAUDE.md`, `docs/MAP.md` (covers the feature folders), `GLOSSARY.md` and ADRs, each under its size budget; other docs over the budget; coding standards doc         |
+| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                          |
+| Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                          |
+| Tracker and board | `gh` login and scopes; `board.json` matches the project; the triage labels; each open ticket has a planned model (blocking)                                           |
+| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile; the swarm pipeline (blocking) |
 
+- Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 

@@ -2,6 +2,7 @@
 // a health check and the definition file of an agent.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pipelineSteps } from '../health/pipeline.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
 import { reply, swarmExec } from './webui-control.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
@@ -47,7 +48,19 @@ async function ticket({ root, exec }, { req, res, url }) {
 /** The most characters of a file the page gets. */
 const FILE_MAX = 100_000;
 
-/** `GET /health-file?id=`: the file that the check `id` names. The registry gives the path, not the page. */
+/** The steps of the loaded pipeline; null when it cannot be loaded, so that the file itself shows. */
+function stepsOf(root) {
+  try {
+    return pipelineSteps(root);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `GET /health-file?id=`: the file that the check `id` names. The registry gives the path, not the page. The
+ * pipeline check gets the steps of the loaded pipeline, which also has no file.
+ */
 async function healthFile({ root, health }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a file.' });
@@ -55,7 +68,13 @@ async function healthFile({ root, health }, { req, res, url }) {
   }
   try {
     const found = await health();
-    const file = found?.checks.find((c) => c.id === url.searchParams.get('id'))?.fix?.open;
+    const id = url.searchParams.get('id');
+    const file = found?.checks.find((c) => c.id === id)?.fix?.open;
+    const steps = file && id === 'pipeline-file' ? stepsOf(root) : null;
+    if (steps) {
+      reply(res, 200, { file, text: steps.slice(0, FILE_MAX) });
+      return;
+    }
     const full = file ? path.resolve(root, file) : '';
     if (!full.startsWith(`${path.resolve(root)}${path.sep}`)) {
       reply(res, 404, { error: 'This check has no file.' });

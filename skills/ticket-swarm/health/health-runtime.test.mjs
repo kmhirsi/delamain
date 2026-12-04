@@ -148,7 +148,13 @@ async function held(body, release) {
  * `world.hang` keeps that promise open; `world.red` names a gate that fails.
  */
 function fakeWorld(changes = {}) {
-  const world = { head: SHA_1, time: Date.parse('2026-11-20T12:00:00Z'), held: 0, calls: [], ...changes };
+  const world = {
+    head: SHA_1,
+    time: Date.parse('2026-11-20T12:00:00Z'),
+    held: 0,
+    calls: [],
+    ...changes,
+  };
   world.exec = (command, args, options) => {
     const line = [command, ...(Array.isArray(args) ? args : [])].join(' ');
     world.calls.push({ line, held: world.held, options });
@@ -205,7 +211,12 @@ async function tick(schedule) {
 
 async function start(t, changes, setup) {
   const world = fakeWorld(changes);
-  const schedule = scheduleChecks({ root: repo(t, setup), exec: world.exec, now: world.now, lock: world.lock });
+  const schedule = scheduleChecks({
+    root: repo(t, setup),
+    exec: world.exec,
+    now: world.now,
+    lock: world.lock,
+  });
   await tick(schedule);
   return { world, schedule, result: schedule.result() };
 }
@@ -226,7 +237,7 @@ function inGroup(result, anchor, pattern) {
   return hit;
 }
 
-const ANCHORS = { search: /index/iu, standards: /hook/iu, runtime: /\bcli\b/iu, git: /disk/iu };
+const ANCHORS = { search: /index/iu, standards: /hook/iu, runtime: /\bcli\b/iu };
 const ROWS = {
   search: { 'MCP server': /mcp|server/iu, index: /index/iu },
   standards: { CI: /\bci\b/iu, 'git hooks': /hook/iu },
@@ -236,12 +247,6 @@ const ROWS = {
     'agent definitions': /agent/iu,
     skills: /skill/iu,
     'shared install': /install|lockfile/iu,
-  },
-  git: {
-    'main and origin': /origin|sync/iu,
-    'working tree': /working|dirty|uncommitted/iu,
-    leftovers: /leftover|stale|merged|worktrees|branch/iu,
-    'disk space': /disk/iu,
   },
 };
 
@@ -257,10 +262,10 @@ for (const [group, rows] of Object.entries(ROWS)) {
   });
 }
 
-void test('the four new groups differ, and the result has a score and the blocking count', async (t) => {
+void test('the three new groups differ, and the result has a score and the blocking count', async (t) => {
   const { result } = await start(t);
   const groups = new Set(Object.values(ANCHORS).map((anchor) => groupOf(result, anchor)[0].group));
-  assert.equal(groups.size, 4);
+  assert.equal(groups.size, 3);
   assert.ok(result.score >= 0 && result.score <= 100, `score ${result.score}`);
   assert.equal(result.blocking, result.checks.filter((c) => c.blocking && c.status === 'fail').length);
 });
@@ -271,80 +276,11 @@ const hasFix = (c) => {
   assert.ok(typeof value === 'string' && value.length > 0, `${c.id} has no fix: ${JSON.stringify(c)}`);
 };
 
-for (const [name, group] of [
-  ['main and origin', 'git'],
-  ['working tree', 'git'],
-  ['leftovers', 'git'],
-  ['git hooks', 'standards'],
-]) {
-  void test(`a broken repo is flagged with a fix: ${name}`, async (t) => {
-    const { result } = await start(t, { broken: true });
-    const c = inGroup(result, ANCHORS[group], ROWS[group][name]);
-    flagged(c);
-    hasFix(c);
-  });
-}
-
-const leftoversOf = (result) => inGroup(result, ANCHORS.git, ROWS.git.leftovers);
-
-/** The words of the leftovers fix, so a branch name is found as a whole; none with no fix. */
-const fixWords = (result) => (leftoversOf(result).fix?.command ?? '').split(/[\s;&]+/u);
-
-function assertDeletes(result, { gone, kept }) {
-  const words = fixWords(result);
-  const command = words.join(' ');
-  for (const name of gone) {
-    assert.ok(words.includes(name), `the fix does not delete ${name}: "${command}"`);
-  }
-  for (const name of kept) {
-    assert.ok(!words.includes(name), `the fix deletes ${name}: "${command}"`);
-  }
-}
-
-/** The files of a swarm run on `base` with a heartbeat that is `age` ms old. */
-function runFiles(key, base, age) {
-  const beat = { t: new Date(Date.now() - age).toISOString(), pid: process.pid };
-  return {
-    [`.claude/swarm/${key}.json`]: JSON.stringify({ base, tickets: { 301: { phase: 'coding' } } }),
-    [`.claude/swarm/${key}.alive`]: JSON.stringify(beat),
-  };
-}
-
-const LIVE_PEER = { key: 'p300', base: 'fix/live', pid: process.pid, running: [301], files: [] };
-
-void test('the leftovers fix keeps an open parent branch and the ticket branches', async (t) => {
-  const stale = [{ branch: 'ticket/301', keep: 'no base holds it' }];
-  const merged = [...BROKEN_MERGED, 'ticket/302-coder'];
-  const { result } = await start(t, { merged, stale });
-  assertDeletes(result, { gone: ['old-work'], kept: ['parent/298', 'ticket/301', 'ticket/302-coder'] });
-});
-
-void test('the leftovers fix deletes a parent branch only when its issue is closed', async (t) => {
-  const { result } = await start(t, { merged: ['parent/297', 'parent/298'], closed: [297] });
-  flagged(leftoversOf(result));
-  assertDeletes(result, { gone: ['parent/297'], kept: ['parent/298'] });
-});
-
-void test('the leftovers fix keeps the base of a live run, not the base of an ended run', async (t) => {
-  const files = { ...runFiles('p300', 'fix/live', 0), ...runFiles('p200', 'fix/ended', 60 * MINUTE) };
-  // The clock agrees with the heartbeat files.
-  const changes = { time: Date.now(), merged: ['fix/live', 'fix/ended'], peers: [LIVE_PEER] };
-  const { result } = await start(t, changes, { files });
-  assertDeletes(result, { gone: ['fix/ended'], kept: ['fix/live'] });
-});
-
-void test('merged branches that are in use are no leftover', async (t) => {
-  const merged = ['parent/298', 'ticket/302', 'fix/live'];
-  const changes = { time: Date.now(), merged, peers: [LIVE_PEER] };
-  const { result } = await start(t, changes, { files: runFiles('p300', 'fix/live', 0) });
-  const c = leftoversOf(result);
-  assert.equal(c.status, 'pass', c.detail);
-  assert.equal(c.fix, undefined, JSON.stringify(c.fix));
-});
-
-void test('a parent branch stays when the state of its issue cannot be read', async (t) => {
-  const { result } = await start(t, { merged: ['old-work', 'parent/298'], noIssues: true });
-  assertDeletes(result, { gone: [], kept: ['parent/298'] });
+void test('a broken repo is flagged with a fix: git hooks', async (t) => {
+  const { result } = await start(t, { broken: true });
+  const c = inGroup(result, ANCHORS.standards, ROWS.standards['git hooks']);
+  flagged(c);
+  hasFix(c);
 });
 
 void test('a Claude CLI that does not run is flagged', async (t) => {
@@ -450,7 +386,6 @@ void test('with no shareDeps each new HEAD installs the dependencies before its 
 void test('a slow gate does not hold the other checks, and does not start twice', async (t) => {
   const { world, schedule, result } = await start(t, { hang: true });
   assert.ok(result, 'no result while the gate runs');
-  groupOf(result, ANCHORS.git);
   groupOf(result, ANCHORS.runtime);
   const before = logins(world);
   world.time += 6 * MINUTE;
@@ -475,10 +410,10 @@ void test('the fast checks run at start and again after 5 minutes, not before', 
 
 void test('the fast checks see the change after 5 minutes', async (t) => {
   const { world, schedule } = await start(t);
-  world.broken = true;
+  world.redCi = true;
   world.time += 6 * MINUTE;
   await tick(schedule);
-  flagged(inGroup(schedule.result(), ANCHORS.git, ROWS.git['working tree']));
+  flagged(inGroup(schedule.result(), ANCHORS.standards, ROWS.standards.CI));
 });
 
 const RUNTIME_SKILLS = [

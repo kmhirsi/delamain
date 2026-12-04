@@ -89,10 +89,19 @@ function runHealth(argv) {
         console.log(`       open: ${c.fix.open}`);
       }
     }
+    if (report.warnings.length > 0) {
+      console.log('\n[warnings]');
+      for (const w of report.warnings) {
+        console.log(`  WARN ${w.text}${w.blocking ? ' (BLOCKING)' : ''}`);
+        if (w.command) {
+          console.log(`       fix: ${w.command}`);
+        }
+      }
+    }
     console.log(`\nScore: ${report.score}/100 (${report.blocking} blocking)`);
   }
 
-  if (values.strict && report.blocking > 0) {
+  if (values.strict && (report.blocking > 0 || report.warnings.some((w) => w.blocking))) {
     process.exit(1);
   }
 }
