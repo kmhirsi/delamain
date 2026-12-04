@@ -1,7 +1,7 @@
 // The Antigravity Provider adapter: finding `agy`, its models, its deny rules under turbo, and its cost estimate.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { antigravityProvider, agyPermissions, findAgy } from './antigravity.mjs';
@@ -50,7 +50,8 @@ function withEnv(t, vars) {
 /** A PATH on which the system tools are found and `agy` is not. */
 const SYSTEM_PATH = WIN ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32') : '/usr/bin:/bin';
 
-const samePath = (a, b) => (WIN ? a.toLowerCase() === b.toLowerCase() : a === b);
+/** Two spellings of one file: through a link, in 8.3 short form or in another case. */
+const samePath = (a, b) => realpathSync.native(a) === realpathSync.native(b);
 
 /** A command each AGENT_DENY entry must refuse. */
 const SAMPLES = {
@@ -153,6 +154,19 @@ void test('findAgy finds agy on PATH', (t) => {
   withEnv(t, {
     AGY_BIN: undefined,
     PATH: `${path.dirname(bin)}${path.delimiter}${SYSTEM_PATH}`,
+    LOCALAPPDATA: path.join(dir, 'empty'),
+  });
+  assert.ok(samePath(findAgy({}), bin), findAgy({}));
+});
+
+void test('findAgy finds agy through a linked PATH folder', (t) => {
+  const dir = tempDir(t);
+  const bin = fakeBin(dir, 'bin', EXE);
+  const link = path.join(dir, 'link');
+  symlinkSync(path.dirname(bin), link, 'junction');
+  withEnv(t, {
+    AGY_BIN: undefined,
+    PATH: `${link}${path.delimiter}${SYSTEM_PATH}`,
     LOCALAPPDATA: path.join(dir, 'empty'),
   });
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
