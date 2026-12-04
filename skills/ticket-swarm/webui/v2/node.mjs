@@ -183,7 +183,8 @@ function footLine(ticket, { look, agents, halt }) {
     return h('div', { class: 'node-foot note', title: reason }, h('span', { class: 'cut' }, reason));
   }
   const runs = !halt && ['progress', 'review'].includes(look) && ticket.step;
-  return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, `runner · ${ticket.step}`)) : null;
+  const doing = ticket.step === 'gates' ? 'runner testing' : `runner · ${ticket.step}`;
+  return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, doing)) : null;
 }
 
 /** The node of ticket `ticket` of `feature`, a link that selects it. */
