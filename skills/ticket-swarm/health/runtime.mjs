@@ -4,7 +4,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
-import { getProvider, providerEnv } from '../providers/index.mjs';
+import { backupOf } from '../runner/backup.mjs';
+import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
@@ -52,6 +53,53 @@ const CLIS = {
 };
 
 const cliOf = (id) => CLIS[id] ?? CLIS.claude;
+
+/** The id of the default Provider of the repo `root`: `swarm.provider`, else `claude`. */
+export function defaultProvider(root) {
+  return configOf(root)?.swarm?.provider || DEFAULT_PROVIDER;
+}
+
+/** The Provider ids that `swarm.roleModels` pins: a `{ provider }` value, or a `<provider>:<model>` string. */
+function roleProviders(cfg) {
+  const pins = cfg?.swarm?.roleModels;
+  const values = pins && typeof pins === 'object' ? Object.values(pins) : [];
+  return values.map((pin) => (typeof pin === 'string' ? pin.split(':')[0] : pin?.provider));
+}
+
+/** True when the CLI of Provider `id` is a file in a folder of PATH. Reads the disk only: it starts no program. */
+function onPath(id) {
+  const bin = CLIS[id]?.bin;
+  if (!bin) {
+    return false;
+  }
+  const dirs = String(process.env.PATH ?? process.env.Path ?? '')
+    .split(path.delimiter)
+    .filter(Boolean);
+  const exts =
+    process.platform === 'win32' ? ['', ...String(process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';')] : [''];
+  return dirs.some((dir) => exts.some((ext) => existsSync(path.join(dir, `${bin}${ext.toLowerCase()}`))));
+}
+
+/**
+ * The Providers the per-Provider checks run for, the default first: `swarm.provider`, the backup, the Providers of
+ * `swarm.roleModels`, and each known one whose CLI is on PATH. A named `provider` (a start on it) is the whole set.
+ * @param {string} root
+ * @param {{ exec?: (cmd: string, args: string[]) => string, provider?: string }} tools
+ * @returns {string[]}
+ */
+export function providerSet(root, { provider } = {}) {
+  if (provider) {
+    return [provider];
+  }
+  const cfg = configOf(root) ?? {};
+  const main = defaultProvider(root);
+  const known = new Set(listProviders());
+  const listed = [cfg.swarm?.provider, backupOf(cfg.swarm?.backup, main), ...roleProviders(cfg)].filter((id) =>
+    known.has(id),
+  );
+  const found = [...known].filter((id) => !listed.includes(id) && onPath(id));
+  return [...new Set([main, ...listed, ...found])];
+}
 
 /** The command that installs the CLI of Provider `id`; null for one with none. */
 export const installCommand = (id) => CLIS[id]?.install ?? null;
@@ -133,7 +181,7 @@ function agentDefinitions(root) {
 }
 
 /** For a named Provider (a start on it) a missing skill fails; else it only warns. */
-function webuiSkills(root, { provider: id }) {
+function webuiSkills(root, { provider: id, named = Boolean(id) }) {
   const provider = providerOf(root, id).id;
   const missing = missingSkills(root, provider);
   if (missing.length === 0) {
@@ -141,7 +189,7 @@ function webuiSkills(root, { provider: id }) {
   }
   const detail = `missing skills: ${missing.join(', ')}`;
   const command = `delamain init --target ${provider}`;
-  if (id) {
+  if (named) {
     return result('fail', detail, { command });
   }
   return result('warn', detail, provider === 'antigravity' ? { command } : SETUP);
@@ -185,11 +233,13 @@ function sharedInstall(root) {
 }
 
 const check = (id, title, run) => ({ id, group: 'runtime', title, blocking: false, run });
+/** A check that runs once for each Provider of `providerSet`. */
+const perProvider = (id, title, run) => ({ ...check(id, title, run), perProvider: true });
 
 export const runtimeChecks = [
-  check('agent-cli', 'Agent CLI version and sign-in', agentCli),
-  check('plan-usage', 'Plan usage', planUsage),
-  check('agent-definitions', 'Agent definitions', agentDefinitions),
-  check('webui-skills', 'Skills the Web UI starts', webuiSkills),
+  perProvider('agent-cli', 'Agent CLI version and sign-in', agentCli),
+  perProvider('plan-usage', 'Plan usage', planUsage),
+  perProvider('agent-definitions', 'Agent definitions', agentDefinitions),
+  perProvider('webui-skills', 'Skills the Web UI starts', webuiSkills),
   check('shared-install', 'Shared install matches the lockfile', sharedInstall),
 ];

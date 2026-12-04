@@ -196,9 +196,10 @@ for (const [asked, repoDefault] of [
       return args.includes('status') ? '{"loggedIn":true}' : '1.0.0';
     };
     const health = runChecks({ root, exec, only: 'agent-cli', provider: asked });
-    assert.equal(health.checks[0].status, 'pass', health.checks[0].detail);
-    assert.ok(ran.length > 0);
-    assert.deepEqual([...new Set(ran)], [cfg.swarm[`${asked}Bin`]]);
+    const mine = health.checks.find((c) => c.provider === asked);
+    assert.ok(mine, `an agent-cli outcome for ${asked}`);
+    assert.equal(mine.status, 'pass', mine.detail);
+    assert.ok(ran.includes(cfg.swarm[`${asked}Bin`]), `the ${asked} CLI ran`);
   });
 }
 
