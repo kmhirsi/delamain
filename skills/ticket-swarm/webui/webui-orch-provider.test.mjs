@@ -372,3 +372,105 @@ void test('the orchestrate-parent skill takes --provider and passes it to swarm.
   assert.match(text, /--provider <id>/u);
   assert.match(text, /swarm\.mjs run <parent>[^`\n]*--provider/u);
 });
+
+// --- #79: the Orchestrator on Antigravity ---
+
+const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';
+
+/** A repo whose default Provider is Antigravity, with a fake `agy`. */
+function makeAgyRepo(t) {
+  const saved = process.env.AGY_BIN;
+  delete process.env.AGY_BIN;
+  defer(t, () => {
+    if (saved !== undefined) {
+      process.env.AGY_BIN = saved;
+    }
+  });
+  const repo = makeRepo(t, 'antigravity');
+  const agy = path.join(tempDir(t, 'orch-agy-bin-'), 'agy');
+  writeFileSync(agy, '');
+  const board = path.join(repo.root, 'docs', 'agents', 'board.json');
+  const withAgy = () => {
+    const cfg = JSON.parse(readFileSync(board, 'utf8'));
+    writeFileSync(board, JSON.stringify({ ...cfg, swarm: { ...cfg.swarm, agyBin: agy } }, null, 2));
+  };
+  withAgy();
+  const defaultTo = (id) => {
+    repo.defaultTo(id);
+    withAgy();
+  };
+  return { ...repo, agy, defaultTo };
+}
+
+/** A `spawn` that starts no process: each turn writes an `agy` stream and lives until `end()`. */
+function fakeAgy() {
+  const turns = [];
+  const spawn = (command, argv, options) => {
+    const exits = [];
+    const child = { pid: process.pid, on: (event, run) => event === 'exit' && exits.push(run) };
+    const [, out] = options.stdio;
+    const text = `agy reply ${turns.length + 1}`;
+    const step = { conversation_id: AGY_SESSION, text_delta: text };
+    writeSync(out, line({ event: 'step_update', step_update: step }));
+    writeSync(out, line({ event: 'result', result: { conversation_id: AGY_SESSION, response: text } }));
+    turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
+    return child;
+  };
+  return { turns, spawn };
+}
+
+function agySetup(t) {
+  const repo = makeAgyRepo(t);
+  const home = tempDir(t, 'orch-agy-home-');
+  const { turns, spawn } = fakeAgy();
+  const orch = orchestrators({ root: repo.root, home, spawn, kill: () => {}, changed: () => {} });
+  return { ...repo, home, turns, orch };
+}
+
+void test('an Antigravity Orchestrator turn starts on agy in turbo', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  assert.equal(s.turns.length, 1);
+  const [turn] = s.turns;
+  assert.equal(turn.command, s.agy);
+  assert.ok(turn.argv.includes(prompt(42, 'antigravity')), turn.argv.join(' '));
+  assert.equal(JSON.parse(after(turn.argv, '--settings')).toolPermission, 'always-proceed');
+  assert.ok(!turn.argv.includes('--permission-prompt-tool'), turn.argv.join(' '));
+  assert.equal(recordOf(s.root, 42).provider, 'antigravity');
+});
+
+void test('a follow-up to an Antigravity Orchestrator resumes its agy session', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  s.turns[0].end();
+  s.defaultTo('claude');
+
+  assert.equal(s.orch.act({ action: 'send', parent: 42, text: 'keep going' }).queued, false);
+  const [, turn] = s.turns;
+  assert.ok(turn, 'no second turn');
+  assert.equal(turn.command, s.agy);
+  assert.ok(turn.argv.includes(AGY_SESSION), turn.argv.join(' '));
+  assert.equal(turn.argv.filter((a) => a === 'keep going').length, 1, turn.argv.join(' '));
+  assert.equal(JSON.parse(after(turn.argv, '--settings')).toolPermission, 'always-proceed');
+});
+
+void test('the chat of an Antigravity Orchestrator shows its messages and busy state', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+
+  const running = s.orch.chat('p42');
+  assert.ok(running, 'the chat is not hidden');
+  assert.equal(running.busy, true, 'a live turn is busy');
+  assert.ok(
+    running.messages.some((m) => m.kind === 'assistant' && m.text === 'agy reply 1'),
+    JSON.stringify(running.messages),
+  );
+
+  s.turns[0].end();
+  const done = s.orch.chat('p42');
+  assert.equal(done.busy, false, 'an ended turn is not busy');
+  assert.ok(
+    done.messages.some((m) => m.text === 'agy reply 1'),
+    JSON.stringify(done.messages),
+  );
+});
