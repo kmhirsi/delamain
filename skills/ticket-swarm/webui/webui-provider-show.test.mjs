@@ -7,14 +7,17 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
 import { providerModels } from './v2/ticket-actions.mjs';
 
+registerStandInProvider(OWN_CHOICES);
+
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const TIERS = ['haiku', 'sonnet', 'opus'];
-const GEMINI = { haiku: 'gemini-2.5-flash-lite', sonnet: 'gemini-2.5-flash', opus: 'gemini-2.5-pro' };
+const STAND_IN = { haiku: 'standin-haiku', sonnet: 'standin-sonnet', opus: 'standin-opus' };
 
 function write(file, value) {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -42,32 +45,32 @@ const look = (root, key) => snapshot(root, new Date(), { key });
 const modelIds = (provider) => provider.models.map((m) => m.model);
 
 void test('each run has its saved Provider, else the default', (t) => {
-  const root = makeRepo(t, { runs: { p100: 'gemini', p200: 'claude', p300: null } });
+  const root = makeRepo(t, { runs: { p100: 'standin', p200: 'claude', p300: null } });
   const byKey = Object.fromEntries(look(root).runs.map((r) => [r.key, r.provider]));
-  assert.equal(byKey.p100.id, 'gemini');
-  assert.equal(byKey.p100.displayName, 'Gemini CLI');
+  assert.equal(byKey.p100.id, 'standin');
+  assert.equal(byKey.p100.displayName, 'Stand-in');
   assert.equal(byKey.p200.id, 'claude');
   assert.equal(byKey.p200.displayName, 'Claude Code');
   assert.equal(byKey.p300.id, 'claude');
 });
 
-void test('a run with no saved Provider follows a Gemini default', (t) => {
-  const root = makeRepo(t, { provider: 'gemini', runs: { p100: 'claude', p300: null } });
+void test('a run with no saved Provider follows a stand-in default', (t) => {
+  const root = makeRepo(t, { provider: 'standin', runs: { p100: 'claude', p300: null } });
   const byKey = Object.fromEntries(look(root).runs.map((r) => [r.key, r.provider]));
   assert.equal(byKey.p100.id, 'claude');
-  assert.equal(byKey.p300.id, 'gemini');
+  assert.equal(byKey.p300.id, 'standin');
 });
 
 void test('the selected run has the models and capabilities of its Provider', (t) => {
-  const root = makeRepo(t, { runs: { p100: 'gemini', p200: 'claude' } });
-  const gemini = look(root, 'p100').run.provider;
-  assert.equal(gemini.id, 'gemini');
-  assert.equal(gemini.displayName, 'Gemini CLI');
+  const root = makeRepo(t, { runs: { p100: 'standin', p200: 'claude' } });
+  const standin = look(root, 'p100').run.provider;
+  assert.equal(standin.id, 'standin');
+  assert.equal(standin.displayName, 'Stand-in');
   assert.deepEqual(
-    gemini.models.map((m) => [m.tier, m.model]),
-    TIERS.map((tier) => [tier, GEMINI[tier]]),
+    standin.models.map((m) => [m.tier, m.model]),
+    TIERS.map((tier) => [tier, STAND_IN[tier]]),
   );
-  assert.deepEqual(gemini.capabilities, { proactiveUsage: false, interactivePermissions: false });
+  assert.deepEqual(standin.capabilities, { proactiveUsage: false, interactivePermissions: false });
 
   const claude = look(root, 'p200').run.provider;
   assert.equal(claude.id, 'claude');
@@ -76,17 +79,17 @@ void test('the selected run has the models and capabilities of its Provider', (t
 });
 
 void test('the models of a run respect the overrides of its Provider', (t) => {
-  const swarm = { providers: { gemini: { modelMap: { opus: 'gemini-custom' } } } };
-  const root = makeRepo(t, { swarm, runs: { p100: 'gemini' } });
+  const swarm = { providers: { standin: { modelMap: { opus: 'standin-custom' } } } };
+  const root = makeRepo(t, { swarm, runs: { p100: 'standin' } });
   const { run, runs } = look(root, 'p100');
-  assert.ok(modelIds(run.provider).includes('gemini-custom'));
-  assert.ok(modelIds(runs[0].provider).includes('gemini-custom'));
+  assert.ok(modelIds(run.provider).includes('standin-custom'));
+  assert.ok(modelIds(runs[0].provider).includes('standin-custom'));
 });
 
 void test('the status bar data stays the default Provider when the run uses another', (t) => {
-  const root = makeRepo(t, { runs: { p100: 'gemini' } });
+  const root = makeRepo(t, { runs: { p100: 'standin' } });
   const snap = look(root, 'p100');
-  assert.equal(snap.run.provider.id, 'gemini');
+  assert.equal(snap.run.provider.id, 'standin');
   assert.equal(snap.provider.id, 'claude');
   assert.equal(snap.provider.displayName, 'Claude Code');
   assert.equal(snap.defaultProvider, 'claude');
@@ -99,30 +102,30 @@ for (const action of ['retry', 'debug']) {
   void test(`${action} takes a model of the run's Provider, not of the default`, () => {
     const cfg = { swarm: { provider: 'claude' } };
     for (const tier of TIERS) {
-      const argv = toArgv(request(action, GEMINI[tier]), runOn('gemini'), cfg);
+      const argv = toArgv(request(action, STAND_IN[tier]), runOn('standin'), cfg);
       assert.equal(argv[argv.indexOf('--model') + 1], tier);
     }
   });
 
   void test(`${action} refuses a model of the default that the run's Provider lacks`, () => {
-    const cfg = { swarm: { provider: 'gemini' } };
-    assert.throws(() => toArgv(request(action, GEMINI.opus), runOn('claude'), cfg), { name: 'ActionError' });
+    const cfg = { swarm: { provider: 'standin' } };
+    assert.throws(() => toArgv(request(action, STAND_IN.opus), runOn('claude'), cfg), { name: 'ActionError' });
   });
 }
 
 void test("a refused model names the models of the run's Provider", () => {
   const cfg = { swarm: { provider: 'claude' } };
   assert.throws(
-    () => toArgv(request('retry', 'nope'), runOn('gemini'), cfg),
-    (error) => error.name === 'ActionError' && error.message.includes(GEMINI.opus),
+    () => toArgv(request('retry', 'nope'), runOn('standin'), cfg),
+    (error) => error.name === 'ActionError' && error.message.includes(STAND_IN.opus),
   );
 });
 
 void test("an override of the run's Provider is a valid model", () => {
-  const cfg = { swarm: { provider: 'claude', providers: { gemini: { modelMap: { opus: 'gemini-custom' } } } } };
-  const argv = toArgv(request('retry', 'gemini-custom'), runOn('gemini'), cfg);
+  const cfg = { swarm: { provider: 'claude', providers: { standin: { modelMap: { opus: 'standin-custom' } } } } };
+  const argv = toArgv(request('retry', 'standin-custom'), runOn('standin'), cfg);
   assert.equal(argv[argv.indexOf('--model') + 1], 'opus');
-  assert.throws(() => toArgv(request('retry', 'gemini-custom'), runOn('claude'), cfg), { name: 'ActionError' });
+  assert.throws(() => toArgv(request('retry', 'standin-custom'), runOn('claude'), cfg), { name: 'ActionError' });
 });
 
 /** A server on a copy of the fixture, default Claude, where run p200 saved Provider `saved`. */
@@ -156,8 +159,8 @@ async function post(url, body) {
 const retry = (model) => ({ key: 'p200', action: 'retry', args: { n: 202, model } });
 
 void test('POST /action checks the model against the saved Provider of the run', { timeout: 30e3 }, async (t) => {
-  const { url, calls } = await actionServer(t, 'gemini');
-  const status = await post(url, retry(GEMINI.sonnet));
+  const { url, calls } = await actionServer(t, 'standin');
+  const status = await post(url, retry(STAND_IN.sonnet));
   assert.ok(status >= 200 && status < 300, `status ${status}`);
   const end = Date.now() + 5000;
   while (calls.length === 0 && Date.now() < end) {
@@ -168,7 +171,7 @@ void test('POST /action checks the model against the saved Provider of the run',
 
 void test("POST /action refuses a model the run's Provider lacks", { timeout: 30e3 }, async (t) => {
   const { url, calls } = await actionServer(t, 'claude');
-  const status = await post(url, retry(GEMINI.sonnet));
+  const status = await post(url, retry(STAND_IN.sonnet));
   assert.ok(status >= 400 && status < 500, `status ${status}`);
   assert.deepEqual(calls, []);
 });

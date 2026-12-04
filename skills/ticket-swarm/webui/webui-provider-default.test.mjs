@@ -6,10 +6,13 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
 import { providerOverride } from '../providers/overrides.mjs';
 import { pickerState } from './v2/provider-pick.mjs';
 import { startServer } from './webui-server.mjs';
+
+registerStandInProvider();
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const SKILL_NAMES = readdirSync(path.join(import.meta.dirname, '..', '..'), { withFileTypes: true })
@@ -53,7 +56,7 @@ function makeRepo(t, swarm = {}) {
   const initial = {
     repo: 'acme/demo',
     project: 5,
-    swarm: { claudeBin: process.execPath, geminiBin: process.execPath, autoMerge: true, ...swarm },
+    swarm: { claudeBin: process.execPath, standinBin: process.execPath, autoMerge: true, ...swarm },
   };
   write(file, `${JSON.stringify(initial, null, 2)}\n`);
   const text = () => readFileSync(file, 'utf8');
@@ -70,8 +73,8 @@ function others(cfg) {
 
 void test('setDefaultProvider writes swarm.provider and keeps every other setting', async (t) => {
   const repo = makeRepo(t);
-  await setDefault(repo.root, 'gemini');
-  assert.equal(repo.config().swarm.provider, 'gemini');
+  await setDefault(repo.root, 'standin');
+  assert.equal(repo.config().swarm.provider, 'standin');
   assert.deepEqual(others(repo.config()), others(repo.initial));
   await setDefault(repo.root, 'claude');
   assert.equal(repo.config().swarm.provider, 'claude');
@@ -90,9 +93,9 @@ void test('setDefaultProvider throws on an unknown id and writes nothing', async
 });
 
 for (const [old, next, swarm] of [
-  ['claude', 'gemini', {}],
-  ['claude', 'gemini', { provider: 'claude' }],
-  ['gemini', 'claude', { provider: 'gemini' }],
+  ['claude', 'standin', {}],
+  ['claude', 'standin', { provider: 'claude' }],
+  ['standin', 'claude', { provider: 'standin' }],
 ]) {
   const how = swarm.provider ? 'named' : 'omitted';
   void test(`flat overrides move to the old default ${old} (${how}); its own keys win`, async (t) => {
@@ -123,12 +126,12 @@ for (const [old, next, swarm] of [
 
 void test('flat overrides move when the old default has no providers entry', async (t) => {
   const repo = makeRepo(t, { modelMap: { opus: 'flat-opus' }, coAuthor: { opus: 'Flat Opus' } });
-  await setDefault(repo.root, 'gemini');
+  await setDefault(repo.root, 'standin');
   const cfg = repo.config();
   assert.deepEqual(cfg.swarm.providers.claude, { modelMap: { opus: 'flat-opus' }, coAuthor: { opus: 'Flat Opus' } });
   assert.equal(cfg.swarm.modelMap, undefined);
   assert.equal(cfg.swarm.coAuthor, undefined);
-  assert.equal(providerOverride(cfg, 'gemini', 'modelMap', 'opus'), undefined);
+  assert.equal(providerOverride(cfg, 'standin', 'modelMap', 'opus'), undefined);
 });
 
 void test('choosing the Provider that is already the default leaves the flat overrides', async (t) => {
@@ -195,9 +198,9 @@ async function modelOf(url) {
 void test('POST /settings { provider } writes the board config', { timeout: 30e3 }, async (t) => {
   const repo = makeRepo(t, { modelMap: { opus: 'flat-opus' } });
   const s = await webui(t, repo);
-  const answer = await s.post({ provider: 'gemini' });
+  const answer = await s.post({ provider: 'standin' });
   assert.equal(answer.status, 200, answer.text);
-  assert.equal(repo.config().swarm.provider, 'gemini');
+  assert.equal(repo.config().swarm.provider, 'standin');
   assert.deepEqual(repo.config().swarm.providers.claude.modelMap, { opus: 'flat-opus' });
   assert.equal(repo.config().swarm.modelMap, undefined);
   assert.deepEqual(others(repo.config()), others(repo.initial));
@@ -219,35 +222,35 @@ void test('after a change the badge and the picker follow the new default', { ti
   const s = await webui(t, repo);
   const before = await modelOf(s.url);
   assert.equal(before.defaultProvider, 'claude');
-  assert.equal((await s.post({ provider: 'gemini' })).status, 200);
+  assert.equal((await s.post({ provider: 'standin' })).status, 200);
   const after = await modelOf(s.url);
-  assert.equal(after.defaultProvider, 'gemini');
-  assert.equal(after.provider.id, 'gemini');
-  assert.equal(after.provider.displayName, 'Gemini CLI');
+  assert.equal(after.defaultProvider, 'standin');
+  assert.equal(after.provider.id, 'standin');
+  assert.equal(after.provider.displayName, 'Stand-in');
   const picker = pickerState({ providers: after.providers, defaultProvider: after.defaultProvider });
-  assert.equal(picker.selected, 'gemini');
+  assert.equal(picker.selected, 'standin');
 });
 
 void test('after a change the Health checks look at the new default', async (t) => {
   const repo = makeRepo(t);
   const bins = tempDir(t, 'provider-default-bin-');
   const cfg = repo.config();
-  for (const id of ['claude', 'gemini']) {
+  for (const id of ['claude', 'standin']) {
     cfg.swarm[`${id}Bin`] = path.join(bins, id);
     write(cfg.swarm[`${id}Bin`]);
   }
   write(path.join(repo.root, 'docs', 'agents', 'board.json'), JSON.stringify(cfg, null, 2));
   for (const name of SKILL_NAMES) {
-    write(path.join(repo.root, '.gemini', 'skills', name, 'SKILL.md'), `---\nname: ${name}\n---\n`);
+    write(path.join(repo.root, '.claude', 'skills', name, 'SKILL.md'), `---\nname: ${name}\n---\n`);
   }
-  await setDefault(repo.root, 'gemini');
+  await setDefault(repo.root, 'standin');
   const ran = [];
   const run = (command, args) => {
     ran.push(command);
     return args.includes('status') ? '{"loggedIn":true}' : '1.0.0';
   };
   runChecks({ root: repo.root, exec: run, only: 'agent-cli' });
-  assert.deepEqual([...new Set(ran)], [cfg.swarm.geminiBin]);
+  assert.deepEqual([...new Set(ran)], [cfg.swarm.standinBin]);
   const skills = runChecks({ root: repo.root, only: 'webui-skills' }).checks[0];
   assert.equal(skills.status, 'pass', skills.detail);
 });
@@ -274,7 +277,7 @@ void test('saved runs and Orchestrator records keep their Provider', { timeout: 
   );
   const saved = [readFileSync(run, 'utf8'), readFileSync(record, 'utf8')];
   const s = await webui(t, repo);
-  assert.equal((await s.post({ provider: 'gemini' })).status, 200);
+  assert.equal((await s.post({ provider: 'standin' })).status, 200);
   assert.deepEqual([readFileSync(run, 'utf8'), readFileSync(record, 'utf8')], saved);
   const model = await modelOf(s.url);
   assert.equal(model.features.find((f) => f.n === 312).lockedProvider, 'claude');

@@ -7,6 +7,9 @@ import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { SwarmBase } from '../runner/base.mjs';
 import { getProvider } from './index.mjs';
+import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+
+registerStandInProvider(OWN_CHOICES);
 
 function tempRepo(t, board) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-overrides-'));
@@ -33,7 +36,7 @@ function cfgOf(t, swarm = {}) {
   clearClaudeBinEnv(t);
   const root = tempRepo(t, {
     repo: 'o/r',
-    swarm: { claudeBin: process.execPath, geminiBin: process.execPath, ...swarm },
+    swarm: { claudeBin: process.execPath, standinBin: process.execPath, ...swarm },
   });
   return loadConfig(root);
 }
@@ -42,7 +45,7 @@ function cfgOf(t, swarm = {}) {
 const plain = (swarm) => ({ swarm });
 
 const claude = () => getProvider({ swarm: { provider: 'claude' } });
-const gemini = () => getProvider({ swarm: { provider: 'gemini' } });
+const standin = () => getProvider({ swarm: { provider: 'standin' } });
 
 void test('flat swarm.modelMap applies to the default Provider when provider is omitted', () => {
   const cfg = plain({ modelMap: { sonnet: 'flat-sonnet' } });
@@ -52,8 +55,8 @@ void test('flat swarm.modelMap applies to the default Provider when provider is 
 });
 
 void test('swarm.providers.<id>.modelMap sets the tier model for that Provider only', () => {
-  const cfg = plain({ providers: { gemini: { modelMap: { sonnet: 'g-pro' } } } });
-  assert.equal(gemini().mapModel('sonnet', cfg), 'g-pro');
+  const cfg = plain({ providers: { standin: { modelMap: { sonnet: 'g-pro' } } } });
+  assert.equal(standin().mapModel('sonnet', cfg), 'g-pro');
   assert.notEqual(claude().mapModel('sonnet', cfg), 'g-pro');
   assert.equal(claude().mapModel('sonnet', cfg), 'sonnet');
 });
@@ -71,54 +74,54 @@ void test('for the default Provider, a per-Provider modelMap key wins over the f
   });
   assert.equal(getProvider(cfg).mapModel('sonnet', cfg), 'per-sonnet');
 
-  const geminiDefault = plain({
-    provider: 'gemini',
+  const standinDefault = plain({
+    provider: 'standin',
     modelMap: { sonnet: 'flat-g' },
-    providers: { gemini: { modelMap: { sonnet: 'per-g' } } },
+    providers: { standin: { modelMap: { sonnet: 'per-g' } } },
   });
-  assert.equal(getProvider(geminiDefault).mapModel('sonnet', geminiDefault), 'per-g');
+  assert.equal(getProvider(standinDefault).mapModel('sonnet', standinDefault), 'per-g');
 });
 
 void test('flat swarm.modelMap is ignored by a non-default Provider', () => {
-  // Default Provider is claude (provider omitted); the Gemini adapter must not receive the Claude-keyed flat ID.
+  // Default Provider is claude (provider omitted); the stand-in adapter must not receive the Claude-keyed flat ID.
   const cfg = plain({ modelMap: { sonnet: 'flat-x' } });
-  assert.notEqual(gemini().mapModel('sonnet', cfg), 'flat-x');
+  assert.notEqual(standin().mapModel('sonnet', cfg), 'flat-x');
 });
 
-void test('flat swarm.modelMap applies to Gemini when Gemini is the default Provider', () => {
-  const cfg = plain({ provider: 'gemini', modelMap: { sonnet: 'flat-g' } });
+void test('flat swarm.modelMap applies to the stand-in when the stand-in is the default Provider', () => {
+  const cfg = plain({ provider: 'standin', modelMap: { sonnet: 'flat-g' } });
   assert.equal(getProvider(cfg).mapModel('sonnet', cfg), 'flat-g');
 });
 
 void test('a per-Provider modelMap for one Provider is never passed to the other', () => {
   const cfg = plain({ providers: { claude: { modelMap: { sonnet: 'claude-only-id' } } } });
-  assert.notEqual(gemini().mapModel('sonnet', cfg), 'claude-only-id');
+  assert.notEqual(standin().mapModel('sonnet', cfg), 'claude-only-id');
 });
 
-void test('swarm.providers.gemini.coAuthor sets the Gemini trailer name for that tier only', () => {
-  const cfg = plain({ providers: { gemini: { coAuthor: { sonnet: 'Team Sonnet' } } } });
-  const trailer = gemini().coAuthor('sonnet', cfg);
+void test('swarm.providers.standin.coAuthor sets the stand-in trailer name for that tier only', () => {
+  const cfg = plain({ providers: { standin: { coAuthor: { sonnet: 'Team Sonnet' } } } });
+  const trailer = standin().coAuthor('sonnet', cfg);
   assert.match(trailer, /^Co-Authored-By: /u);
   assert.match(trailer, /Team Sonnet/u);
 });
 
 void test('flat swarm.coAuthor is ignored by a non-default Provider', () => {
   const cfg = plain({ coAuthor: { sonnet: 'Flat Name' } });
-  assert.doesNotMatch(gemini().coAuthor('sonnet', cfg), /Flat Name/u);
+  assert.doesNotMatch(standin().coAuthor('sonnet', cfg), /Flat Name/u);
 });
 
-void test('flat swarm.coAuthor applies to Gemini when Gemini is the default Provider', () => {
-  const cfg = plain({ provider: 'gemini', coAuthor: { sonnet: 'Flat Name' } });
-  assert.match(gemini().coAuthor('sonnet', cfg), /Flat Name/u);
+void test('flat swarm.coAuthor applies to the stand-in when the stand-in is the default Provider', () => {
+  const cfg = plain({ provider: 'standin', coAuthor: { sonnet: 'Flat Name' } });
+  assert.match(standin().coAuthor('sonnet', cfg), /Flat Name/u);
 });
 
-void test('for the default Gemini Provider, a per-Provider coAuthor key wins over the flat key', () => {
+void test('for the default stand-in Provider, a per-Provider coAuthor key wins over the flat key', () => {
   const cfg = plain({
-    provider: 'gemini',
+    provider: 'standin',
     coAuthor: { sonnet: 'Flat Name' },
-    providers: { gemini: { coAuthor: { sonnet: 'Per Name' } } },
+    providers: { standin: { coAuthor: { sonnet: 'Per Name' } } },
   });
-  const trailer = gemini().coAuthor('sonnet', cfg);
+  const trailer = standin().coAuthor('sonnet', cfg);
   assert.match(trailer, /Per Name/u);
   assert.doesNotMatch(trailer, /Flat Name/u);
 });
@@ -140,33 +143,36 @@ void test('SwarmBase#coAuthor: per-Provider claude coAuthor wins over flat for t
 
 void test('SwarmBase#coAuthor never uses another Provider per-Provider coAuthor', (t) => {
   const cfg = cfgOf(t, {
-    providers: { gemini: { coAuthor: { sonnet: 'Gemini Only' } } },
+    providers: { standin: { coAuthor: { sonnet: 'Stand-in Only' } } },
   });
   const base = new SwarmBase(cfg, 'overrides-other', 'main');
   assert.equal(base.coAuthor('sonnet'), 'Co-Authored-By: Claude Sonnet <noreply@anthropic.com>');
 });
 
-void test('SwarmBase#coAuthor uses the Gemini per-Provider coAuthor when Gemini is the default', (t) => {
+void test('SwarmBase#coAuthor uses the stand-in per-Provider coAuthor when the stand-in is the default', (t) => {
   const cfg = cfgOf(t, {
-    provider: 'gemini',
+    provider: 'standin',
     coAuthor: { sonnet: 'Flat Name' },
-    providers: { gemini: { coAuthor: { sonnet: 'Per Name' } }, claude: { coAuthor: { sonnet: 'Claude Only' } } },
+    providers: { standin: { coAuthor: { sonnet: 'Per Name' } }, claude: { coAuthor: { sonnet: 'Claude Only' } } },
   });
-  const base = new SwarmBase(cfg, 'overrides-gemini-base', 'main');
+  const base = new SwarmBase(cfg, 'overrides-standin-base', 'main');
   const trailer = base.coAuthor('sonnet');
   assert.match(trailer, /Per Name/u);
   assert.doesNotMatch(trailer, /Claude Only|Flat Name/u);
 });
 
-void test('with no overrides, Claude and Gemini keep their previous trailers and model IDs', (t) => {
+void test('with no overrides, Claude and the stand-in keep their previous trailers and model IDs', (t) => {
   const cfg = cfgOf(t, {});
   const base = new SwarmBase(cfg, 'overrides-none', 'main');
   assert.equal(base.coAuthor('sonnet'), 'Co-Authored-By: Claude Sonnet <noreply@anthropic.com>');
   assert.equal(claude().mapModel('haiku', cfg), 'haiku');
 
   const bare = plain({});
-  const geminiTrailer = gemini().coAuthor('sonnet', bare);
-  assert.equal(geminiTrailer, `Co-Authored-By: Gemini (${gemini().mapModel('sonnet', bare)}) <noreply@google.com>`);
+  const standinTrailer = standin().coAuthor('sonnet', bare);
+  assert.equal(
+    standinTrailer,
+    `Co-Authored-By: Stand-in (${standin().mapModel('sonnet', bare)}) <noreply@example.com>`,
+  );
 });
 
 void test('the update-gh-board skill documents the per-Provider swarm keys', () => {
