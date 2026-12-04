@@ -1,6 +1,7 @@
 // The inbox of the Web UI: every item that waits for the owner, newest first (SPEC 5.4). Pure: the open decisions,
 // the features and the stale items come in as arguments.
 import path from 'node:path';
+import { landingView } from './v2/landing.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
@@ -202,6 +203,8 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
     ...current.flatMap((r) => alertItems(r, { now, titleOf, asks, closed, answered })),
     ...(features?.features ?? [])
       .filter((f) => f.pr?.state === 'OPEN' && f.total > 0 && f.done === f.total)
+      // A PR that lands by itself waits for nobody.
+      .filter((f) => landingView(f.landing, now)?.tone !== 'run')
       .map((f) => prItem(f, runs)),
   ];
   const cleanup = cleanupItem(stale);
