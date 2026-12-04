@@ -295,6 +295,7 @@ Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos). Eac
 | Why rounds fail      | Bars, sorted                                              | What to fix first                                                                            |
 | Planned → passed     | 3 × 3 table of counts                                     | Are the planned models right                                                                 |
 | Tokens per agent run | Dots per role, with the mean                              | Which conversations are too large                                                            |
+| Code search vs grep  | Stacked columns per day: search and Grep+Glob calls       | Do the agents use code search                                                                |
 
 **Retro** (right column). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
 

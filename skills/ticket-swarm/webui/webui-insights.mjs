@@ -1,7 +1,8 @@
 // The insight numbers of the Web UI (SPEC 5.7): spend, the round that passed, the causes of a failed round, the
-// planned and the passed model, and the tokens of each agent run. `insights` is pure; `insightsOf` reads the repo.
+// planned and the passed model, the tokens of each agent run, and the code search calls. `insights` is pure; `insightsOf` reads the repo.
 import path from 'node:path';
 import { readJson, readLines, runKeys } from '../runner/files.mjs';
+import { searchCalls } from '../runner/stream.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { byProvider, providerOf, totals } from './webui-usage.mjs';
 
@@ -61,6 +62,17 @@ function tokensByRoleOf(spent) {
   return { mean: mean(spent.map((r) => tokensOf(r))), roles };
 }
 
+/** The code search calls and the Grep+Glob calls of each local day with one, oldest first. */
+function searchByDayOf(spent) {
+  return [...Map.groupBy(spent, (r) => dayOf(at(r.t)))]
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([day, rs]) => {
+      const calls = rs.map((r) => searchCalls(r.tools));
+      return { day, search: sum(calls.map((c) => c.search)), grep: sum(calls.map((c) => c.grep + c.glob)) };
+    })
+    .filter((d) => d.search + d.grep > 0);
+}
+
 /** The counts of the landed tickets by planned model (rows) and passed model (columns). */
 function plannedPassedOf(landed) {
   return {
@@ -84,8 +96,8 @@ const providersOf = (usage, spent, hi) =>
 
 /**
  * The insight numbers of a time range. Empty inputs give zeros and empty lists.
- * @param {{ usage?: { t: string, provider?: string, model?: string, role?: string, costUsd?: number, usage?: object }[],
- *   rows?: { t: string, key?: string, ticket?: number, round: number, planned?: string | null, passed?: string | null,
+ * @param {{ usage?: { t: string, provider?: string, model?: string, role?: string, costUsd?: number, usage?: object,
+ *   tools?: Record<string, number> }[], rows?: { t: string, key?: string, ticket?: number, round: number, planned?: string | null, passed?: string | null,
  *   landed?: boolean }[], history?: { round: number, verdict: string, stage: string | null, startedAt: string,
  *   endedAt?: string | null, tier?: { model: string }, agents?: { costUsd?: number }[] }[],
  *   from?: number | string, to?: number | string }} input `usage` are the records of `usage.jsonl`; `rows` the
@@ -130,6 +142,7 @@ export function insights({ usage = [], rows = [], history = [], from, to } = {})
     causes,
     plannedPassed: plannedPassedOf(landed),
     tokensByRole: tokensByRoleOf(spent),
+    searchByDay: searchByDayOf(spent),
   };
 }
 
