@@ -460,8 +460,8 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
   assert.equal(server.turns.length, 2);
   const { command, argv } = server.turns[1];
   assert.equal(command, server.agy);
-  assert.ok(argv.includes('--conversation'), argv.join(' '));
-  assert.equal(argv[argv.indexOf('--conversation') + 1], CONVERSATION, argv.join(' '));
+  assert.ok(argv.includes('--resume'), argv.join(' '));
+  assert.equal(argv[argv.indexOf('--resume') + 1], CONVERSATION, argv.join(' '));
   assert.equal(argv.filter((a) => a === 'go on').length, 1, argv.join(' '));
   assert.equal(JSON.parse(argv[argv.indexOf('--settings') + 1]).toolPermission, 'always-proceed');
 
