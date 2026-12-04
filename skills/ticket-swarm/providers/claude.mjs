@@ -160,6 +160,38 @@ function workerArgs(ctx = {}) {
   ];
 }
 
+/** Read-only tools: the code, and the text of an issue. */
+const PLAN_READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
+const PLAN_ALLOWED = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
+const PLAN_DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
+
+/**
+ * The CLI arguments of one plan turn; the message goes in on stdin. Only read tools and the plan tool run; with no
+ * permission prompt, each other call is refused.
+ */
+function planArgs({ sessionId, model, planTool, mcpServers }) {
+  return [
+    '-p',
+    ...(sessionId ? ['--resume', sessionId] : []),
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--model',
+    model,
+    '--tools',
+    PLAN_READ_TOOLS.join(','),
+    '--allowedTools',
+    planTool,
+    ...PLAN_ALLOWED,
+    '--disallowedTools',
+    ...PLAN_DENIED,
+    '--disable-slash-commands',
+    '--strict-mcp-config',
+    '--mcp-config',
+    JSON.stringify({ mcpServers }),
+  ];
+}
+
 export const claudeProvider = {
   id: 'claude',
   displayName: 'Claude Code',
@@ -180,4 +212,7 @@ export const claudeProvider = {
   probeArgs: PROBE_ARGS,
   limitProbeArgs: LIMIT_PROBE_ARGS,
   permissionSettings,
+  planArgs,
+  planTool: (server, tool) => `mcp__${server}__${tool}`,
+  planShell: true,
 };

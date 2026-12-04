@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { streamEvents } from '../runner/stream.mjs';
+import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
 import { AGENT_ALLOW, AGENT_DENY, agentsJson } from './claude.mjs';
 import { providerOverride } from './overrides.mjs';
 
@@ -314,6 +315,20 @@ function readTranscript(text) {
   return { sessionId, busy, messages };
 }
 
+/** A plan turn's stream, with its result in the shape of the Claude `result` line. */
+function readPlanStream(text, { server, tool, model, cfg }) {
+  const stream = readStream(text);
+  const { result } = stream;
+  return {
+    ...readPlanCalls(text, server, tool),
+    result: result && {
+      is_error: stream.isError,
+      result: stream.resultText,
+      total_cost_usd: costOf(stream, model, cfg).usd,
+    },
+  };
+}
+
 function coAuthor(tier, cfg) {
   const name = providerOverride(cfg, ANTIGRAVITY_ID, 'coAuthor', tier) ?? `Antigravity (${mapModel(tier, cfg)})`;
   return `Co-Authored-By: ${name} <noreply@google.com>`;
@@ -343,4 +358,10 @@ export const antigravityProvider = {
   limitProbeArgs: null,
   permissionSettings,
   coAuthor,
+  planArgs,
+  planInput: stdinLine,
+  preparePlan,
+  readPlanStream,
+  planTool: (server, tool) => `"${tool}" of the MCP server "${server}"`,
+  planShell: false,
 };

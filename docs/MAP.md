@@ -15,7 +15,7 @@ Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swa
 - **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
 - **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`.
 - **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`.
-- **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `antigravity.mjs` (`agy`: role definitions generated into the worktree's `.agents/agents/`, never committed).
+- **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `antigravity-plan.mjs` (the read-only Plan session on `agy`; registers the plan MCP server in `.agents/mcp_config.json`), `antigravity.mjs` (`agy`: role definitions generated into the worktree's `.agents/agents/`, never committed).
 - **Test data and third-party code**: `fixtures/`, `vendor/`.
 
 Domain boundaries:
