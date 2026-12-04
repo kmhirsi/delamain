@@ -118,6 +118,7 @@ export class SwarmAgents extends SwarmTriggers {
     const prepared = this.provider.prepareRun
       ? this.provider.prepareRun({
           root: this.root,
+          cwd,
           dir: this.dir,
           key: this.key,
           n,
@@ -136,6 +137,7 @@ export class SwarmAgents extends SwarmTriggers {
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
     const env = prepared?.env;
+    const toInput = prepared?.input ?? ((text) => text); // a Provider may frame the prompt on stdin
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0 };
     let ask = basePrompt;
@@ -159,7 +161,7 @@ export class SwarmAgents extends SwarmTriggers {
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
       const before = this.guardSnapshot(n, role);
       const began = Date.now();
-      const r = await this.runCli(file, args, { cwd, input: ask, timeoutMs, onOut, env }, resultOutPath);
+      const r = await this.runCli(file, args, { cwd, input: toInput(ask), timeoutMs, onOut, env }, resultOutPath);
       this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });

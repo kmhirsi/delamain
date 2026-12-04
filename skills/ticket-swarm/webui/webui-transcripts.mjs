@@ -55,6 +55,9 @@ const failureNote = (stream) =>
 
 /** The attached chat of an interactive session: read-only. */
 function sessionChat(folder, session) {
+  if (!folder) {
+    return null;
+  }
   const file = path.join(folder, `${session}.jsonl`);
   if (!changedMs(file)) {
     return null;

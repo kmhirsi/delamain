@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
+import { ANTIGRAVITY_ID } from '../providers/antigravity.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
@@ -144,7 +145,8 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   const store = records(dir);
   const readCfg = () => safeConfig(root);
   const providerId = () => getProvider(readCfg()).id;
-  const folderFor = () => projectDir(home, root);
+  // Antigravity keeps no sessions in the Claude Code project folder.
+  const folderFor = (provider) => (provider === ANTIGRAVITY_ID ? null : projectDir(home, root));
   const saved = () => readJson(settings) ?? {};
   const save = (change) => {
     mkdirSync(dir, { recursive: true });
