@@ -1,5 +1,6 @@
 // The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
 // SPEC section 5.1.
+import { issueUrl } from '../commands.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
@@ -188,14 +189,17 @@ function shippedLine(line, model) {
   const { n, title, total, rounds, costUsd, closedAt } = line;
   const merged = age(closedAt);
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
+  // With no repo known there is no issue to open: the line is not a link.
+  const url = issueUrl(model.webui?.repo, n);
   return h(
-    'a',
-    { class: 'commit', 'data-n': n, href: `#feature/${n}` },
+    url ? 'a' : 'div',
+    { class: 'commit', 'data-n': n, href: url, target: url && '_blank', rel: url && 'noopener noreferrer' },
     h('code', {}, `#${n}`),
     h('b', {}, title ?? ''),
     h('span', {}, numbers.filter(Boolean).join(' · ')),
     targetChip(line),
     ...providerTags(featureRuns(line, model)),
+    url ? icon('external') : null,
   );
 }
 

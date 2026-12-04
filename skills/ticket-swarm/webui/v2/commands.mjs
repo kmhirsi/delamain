@@ -5,7 +5,7 @@ import { VIEWS } from './router.mjs';
 /**
  * What a command does its work with.
  * @typedef {{ go: (hash: string) => void, panel: () => void,
- *   post: (path: string, body: object) => void }} App
+ *   post: (path: string, body: object) => void, open: (url: string) => void }} App
  */
 /** @typedef {{ id: string, label: string, run: (app: App) => void }} Command */
 
@@ -16,18 +16,32 @@ const address = {
   go: (hash) => {
     location.hash = hash;
   },
+  open: (url) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
 };
 
 const go = (id, label, hash) => ({ id, label, run: (app = address) => app.go(hash) });
 
+/** A ticket entry: a shipped feature opens its issue, any other one goes to its place. */
+const entry = ({ t, hash, url }) => {
+  const id = `ticket:${t.n}`;
+  return url ? { id, label: named(t), run: (app = address) => app.open(url) } : go(id, named(t), hash);
+};
+
 const action = (id, label, body) => ({ id, label, run: (app) => app.post('/action', body) });
 
+/** The GitHub issue `n` of `repo`; null with no repo. */
+export function issueUrl(repo, n) {
+  return repo ? `https://github.com/${repo}/issues/${n}` : null;
+}
+
 /** Each ticket of the model once, with its place: a feature, a ticket of one, a loose or a shipped one. */
-function ticketsOf({ features = [], loose = [], shipped = [] }) {
+function ticketsOf({ features = [], loose = [], shipped = [], webui }) {
   const found = new Map();
-  const add = (t, hash) => {
+  const add = (t, hash, url = null) => {
     if (!found.has(t.n)) {
-      found.set(t.n, { t, hash });
+      found.set(t.n, { t, hash, url });
     }
   };
   for (const feature of features) {
@@ -40,7 +54,7 @@ function ticketsOf({ features = [], loose = [], shipped = [] }) {
     add(t, `#map?sel=${t.n}`);
   }
   for (const t of shipped) {
-    add(t, `#feature/${t.n}`);
+    add(t, `#feature/${t.n}`, issueUrl(webui?.repo, t.n));
   }
   return [...found.values()];
 }
@@ -121,7 +135,7 @@ export function matchCommands(query, model) {
     words.every((word) => label.toLowerCase().includes(word)),
   );
   const hits = words.length > 0 ? findTickets(tickets, words) : [];
-  return [...hits.map(({ t, hash }) => go(`ticket:${t.n}`, named(t), hash)), ...actions];
+  return [...hits.map(entry), ...actions];
 }
 
 const CHORDS = { m: 'map', i: 'inbox', p: 'plan', a: 'agents', n: 'insights', h: 'health' };
