@@ -29,7 +29,15 @@ const PRICE = {
 /** The folder of the role definitions in a worktree; it ignores itself, so no commit takes them. */
 const AGENTS_DIR = path.join('.agents', 'agents');
 
-/** Locate `agy`: `AGY_BIN`, `swarm.agyBin`, `PATH`, then the per-user install folder on Windows. */
+/** Where the official installer puts `agy`: `%LOCALAPPDATA%\agy\bin` on Windows, else `~/.local/bin`. */
+function defaultInstall() {
+  if (process.platform !== 'win32') {
+    return path.join(homedir(), '.local', 'bin', 'agy');
+  }
+  return process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe') : null;
+}
+
+/** Locate `agy`: `AGY_BIN`, `swarm.agyBin`, `PATH`, then the per-user install folder. */
 export function findAgy(cfg = {}) {
   const cands = [process.env.AGY_BIN, cfg?.swarm?.agyBin].filter(Boolean);
   try {
@@ -37,9 +45,7 @@ export function findAgy(cfg = {}) {
   } catch {
     // Not on PATH: the install folder follows.
   }
-  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-    cands.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'));
-  }
+  cands.push(defaultInstall());
   const hit = cands.find((c) => c && existsSync(c));
   if (!hit) {
     throw new Error('agy CLI not found. Set AGY_BIN or swarm.agyBin in board.json to the path of agy.');
