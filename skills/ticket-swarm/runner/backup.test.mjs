@@ -46,3 +46,27 @@ void test('the limit of one Provider does not pause the other', () => {
   assert.equal(chooseProvider({ priority: 'standin', backup: 'claude', limits, now: NOW }), 'claude');
   assert.equal(chooseProvider({ priority: 'claude', backup: null, limits, now: NOW }), 'claude');
 });
+
+/** The choice with the priority out until `reset` and a free backup. */
+const waiting = (reset, waitMin) =>
+  chooseProvider({ priority: 'claude', backup: 'standin', limits: { claude: reset }, now: NOW, waitMin });
+
+void test('a reset at most waitMin away is waited for, not switched', () => {
+  assert.equal(waiting(NOW + 60_000, 30), null);
+  assert.equal(waiting(NOW + 30 * 60_000, 30), null, 'exactly waitMin is near');
+  assert.equal(waiting(new Date(NOW + 20 * 60_000).toISOString(), 30), null, 'an ISO reset time');
+});
+
+void test('a reset farther than waitMin moves to the backup', () => {
+  assert.equal(waiting(NOW + 31 * 60_000, 30), 'standin');
+});
+
+void test('the waiting time is the given waitMin', () => {
+  assert.equal(waiting(NOW + 20 * 60_000, 10), 'standin');
+  assert.equal(waiting(LATER, 90), null);
+  assert.equal(waiting(NOW + 60_000, 0), 'standin');
+});
+
+void test('an unknown reset time is not near', () => {
+  assert.equal(waiting(null, 30), 'standin');
+});
