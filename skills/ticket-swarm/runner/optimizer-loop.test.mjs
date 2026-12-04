@@ -1,8 +1,6 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // cspell:words gpgsign
 // The optimizer in the runner loop: the real runner and git, with a fake agent runner and a fake tracker.
 // The fake agent runner replaces the `claude` process; the fake tracker replaces the `gh` process.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -249,7 +247,6 @@ function streamOf({ out, cost = 0.01, compactions = 0, hang = false }) {
   return lines.map((line) => `${JSON.stringify(line)}\n`).join('');
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- a fake ChildProcess, which is an EventEmitter
 const emitter = () => new EventEmitter();
 
 /** A process that plays one agent run when it gets its prompt. */

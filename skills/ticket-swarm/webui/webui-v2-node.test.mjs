@@ -1,5 +1,4 @@
 // The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { phaseOf } from './v2/node.mjs';

@@ -8,6 +8,7 @@ import { keepBeat, writeLanding } from './landing.mjs';
 import { SwarmMerge } from './merge.mjs';
 import { sh, git, gitOk } from './proc.mjs';
 import { MERGE_SCHEMA } from './schemas.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 export class SwarmCatchUp extends SwarmMerge {
   /**
@@ -70,7 +71,7 @@ export class SwarmCatchUp extends SwarmMerge {
    * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip.
    */
   async landCatchUp(parent, p, tier) {
-    for (let i = 0; i < 5; i++) {
+    for await (const _ of loopWhile((i) => i < 5)) {
       const cur = git(this.root, 'rev-parse', this.base);
       if (!gitOk(p, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
         const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;

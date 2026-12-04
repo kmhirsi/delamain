@@ -39,7 +39,7 @@ async function phase(prefix, parallel) {
   if (parallel) {
     results.push(...(await Promise.all(names.map(async (n) => run(n)))));
   } else {
-    for (const n of names) {
+    for await (const n of names) {
       results.push(await run(n));
     }
   }

@@ -1,6 +1,5 @@
 // The Web UI v2 shell in a browser: the routes, the activity bar, the views, the stream and the themes.
 // Apart from webui-v2.test.mjs, which is at the line limit.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -103,7 +102,6 @@ async function open(t, { hash = '', theme = 'light' } = {}) {
 
 /** How often the visible text of the page has the word `word`. */
 const says = async (page, word) => {
-  // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
   const text = await page.locator('body').innerText();
   return text.match(new RegExp(String.raw`\b${word}\b`, 'giu'))?.length ?? 0;
 };
@@ -115,11 +113,9 @@ const shownView = (page) => page.evaluate(() => document.querySelector('#view')?
 async function go(page, hash) {
   await page.evaluate(async (next) => {
     location.hash = next;
-    for (let frame = 0; frame < 2; frame++) {
-      await new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      });
-    }
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   }, hash);
 }
 
@@ -131,7 +127,7 @@ void test('the page loads with no error and reads the view model from /events', 
 
 void test('each of the 6 views has an activity bar entry that opens its route', OPTIONS, async (t) => {
   const { page } = await open(t, { hash: '#health' });
-  for (const view of BAR) {
+  for await (const view of BAR) {
     const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
     const entry = page.getByRole('link', { name }).or(page.getByRole('button', { name })).first();
     await entry.click();
@@ -141,7 +137,7 @@ void test('each of the 6 views has an activity bar entry that opens its route', 
 
 void test('each hash route shows its view, and an unknown hash shows the map', OPTIONS, async (t) => {
   const { page, errors } = await open(t);
-  for (const view of VIEWS) {
+  for await (const view of VIEWS) {
     await go(page, view);
     await page.waitForFunction((want) => document.querySelector('#view')?.dataset.view === want, view);
     assert.equal(await shownView(page), view, `#${view} shows the ${view} view`);
@@ -160,7 +156,7 @@ void test('a direct link to a route shows that view', OPTIONS, async (t) => {
 
 void test('each view module renders its name into the element', OPTIONS, async (t) => {
   const { page } = await open(t);
-  for (const view of VIEWS) {
+  for await (const view of VIEWS) {
     const text = await page.evaluate(async (name) => {
       const { render } = await import(`/v2/views/${name}.mjs`);
       const stream = new EventSource('/events');

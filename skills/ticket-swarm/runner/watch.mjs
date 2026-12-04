@@ -2,6 +2,7 @@
 import { existsSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { loopWhile } from './loop-while.mjs';
 
 export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|not run|critical|PAUSED|RESUMED|PEER';
 
@@ -37,7 +38,7 @@ export async function watch(cfg, key, { match, min }) {
   const end = Date.now() + min * 60e3;
   let pos = sizeOf(file);
   let rest = '';
-  while (Date.now() < end) {
+  for await (const _ of loopWhile(() => Date.now() < end)) {
     const size = sizeOf(file);
     if (size < pos) {
       pos = 0; // the log was replaced

@@ -192,11 +192,11 @@ function boardCache(source, changed, done) {
   const refresh = async (n, force) => {
     const entry = boards.get(n) ?? { data: null, at: null, error: null, tried: 0, pending: false, running: null };
     boards.set(n, entry);
-    if (force) {
-      while (entry.pending) {
-        await entry.running;
-      }
-    } else if (entry.pending || Date.now() - entry.tried < BOARD_MS) {
+    if (force && entry.pending) {
+      await entry.running;
+      return refresh(n, force);
+    }
+    if (!force && (entry.pending || Date.now() - entry.tried < BOARD_MS)) {
       return;
     }
     Object.assign(entry, { pending: true, tried: Date.now() });

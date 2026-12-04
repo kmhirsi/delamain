@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { run } from '../../update-gh-board/board.mjs';
 import { killTree } from './proc.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const STALE_MS = 30 * 60e3;
 
@@ -47,7 +48,7 @@ function isDead(dir) {
 }
 
 async function acquire(dir, name) {
-  for (let waited = 0; ; waited++) {
+  for await (const waited of loopWhile()) {
     try {
       mkdirSync(dir);
       return;

@@ -7,6 +7,7 @@ import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
 
@@ -41,7 +42,7 @@ const GATE_SIDE = {
 export class SwarmGates extends SwarmWorktrees {
   /** Run the commands of a `gates` stage in worktree `p`, in order. Returns the first failure, or null when all pass. */
   async runChecks(n, p, stage = this.boardGates()) {
-    for (const cmd of stage.commands ?? []) {
+    for await (const cmd of stage.commands ?? []) {
       const failed = await this.runCheck(n, p, { cmd, rerun: stage.rerun });
       if (failed) {
         return failed;
@@ -171,8 +172,8 @@ export class SwarmGates extends SwarmWorktrees {
     }
     const jobs = stage.agents.flatMap((a) => Array.from({ length: total }, (_, index) => ({ a, index })));
     const reviews = [];
-    for (let i = 0; i < jobs.length; i += 3) {
-      const batch = jobs.slice(i, i + 3).map(async ({ a, index }) => {
+    for await (const k of loopWhile((at) => at * 3 < jobs.length)) {
+      const batch = jobs.slice(k * 3, k * 3 + 3).map(async ({ a, index }) => {
         const extra = this.reviewTask(n, ran) + partTask(parts, index);
         const prompt = this.facts({ n, issue, role: 'reviewer', tier, extra });
         // Parallel reviewers write one stream file each.

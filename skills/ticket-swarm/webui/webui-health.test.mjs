@@ -1,5 +1,4 @@
 // The `health-fix` action of `POST /action`: the server runs only the fix that the registry gave, by check id.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -11,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { runChecks } from '../health/index.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const COMMAND = 'gh auth refresh -s project';
 const SKILL = '/domain-modeling';
@@ -40,7 +40,6 @@ const HEALTH = {
 /** A child process that ends well, with no output. */
 function fakeChild() {
   // A child process is an EventEmitter.
-  // oxlint-disable-next-line unicorn/prefer-event-target
   const child = Object.assign(new EventEmitter(), {
     pid: 999_999,
     stdin: new PassThrough(),
@@ -133,7 +132,7 @@ async function healthServer(t, { root = tempRoot(t), health = HEALTH } = {}) {
 /** Waits for the first program that the server starts. */
 async function firstRun(ran) {
   const end = Date.now() + 5000;
-  while (ran.length === 0) {
+  for await (const _ of loopWhile(() => ran.length === 0)) {
     assert.ok(Date.now() < end, 'the fix did not run within 5 s');
     await sleep(20);
   }
@@ -189,7 +188,7 @@ void test(
   async (t) => {
     const { post, ran } = await healthServer(t);
     const ids = ['no-such-check', '', undefined, null, 7, ['token-scope'], '__proto__', 'constructor', COMMAND];
-    for (const id of [...ids, 'all-good', 'no-remedy']) {
+    for await (const id of [...ids, 'all-good', 'no-remedy']) {
       const { status, text } = await post(fix(id));
       assert.ok(rejected(status), `${JSON.stringify(id)}: status ${status}`);
       assert.ok(JSON.parse(text).error, `${JSON.stringify(id)}: no message`);

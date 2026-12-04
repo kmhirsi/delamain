@@ -58,7 +58,7 @@ function gateRunner(root, exec) {
       await checkout(sha);
       step = 'install';
       await install(swarm);
-      for (const gate of swarm.checks) {
+      for await (const gate of swarm.checks) {
         step = gate;
         // Only a failed gate has a fix: run it again. The checkout and the install belong to the gates worktree.
         fix = { command: gate };

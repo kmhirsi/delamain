@@ -12,6 +12,7 @@ import { settleWorkers, git, gitOk, cleanWorktree } from './proc.mjs';
 import { WORK_SCHEMA } from './schemas.mjs';
 import { OptimizeSignalError } from './signal.mjs';
 import { SwarmVerdict } from './verdict.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const STEP_NAMES = { coder: 'code', tester: 'test' };
 
@@ -71,7 +72,7 @@ export class SwarmTicket extends SwarmVerdict {
     }
     this.ticketRuns.add(n);
     try {
-      for (;;) {
+      for await (const _ of loopWhile()) {
         try {
           return await this.runRounds(n);
         } catch (error) {
@@ -159,7 +160,7 @@ export class SwarmTicket extends SwarmVerdict {
     // A pause cut the workers of this round before a restart: the round goes on, it is not a new one.
     let held = T.cut && T.rounds > 0 && T.heldRound === T.rounds ? 'pause' : null;
     let pending = this.reopen(n, workers) && !held;
-    for (;;) {
+    for await (const _ of loopWhile()) {
       const tier = ladderTier(T, planned, ladder);
       if (!tier) {
         throw new StopError('ladder exhausted', 'exhausted');
@@ -323,7 +324,7 @@ export class SwarmTicket extends SwarmVerdict {
     cleanWorktree(merge);
     const order = this.pipelineOf(n).stages.find((s) => s.kind === 'merge')?.order ?? [];
     const sides = new Set([...order.filter((r) => r === 'base' || workers.includes(r)), 'base', ...workers]);
-    for (const side of [...sides].filter((r) => r !== int)) {
+    for await (const side of [...sides].filter((r) => r !== int)) {
       if (side === 'base') {
         await this.mergeBranch({ n, tier, issue, ref: this.baseOf(n), side });
       } else if (!gitOk(merge, 'merge-base', '--is-ancestor', branchName(n, side), 'HEAD')) {
@@ -347,7 +348,7 @@ export class SwarmTicket extends SwarmVerdict {
     const ran = [];
     const commands = [];
     const findings = [];
-    for (const stage of stages) {
+    for await (const stage of stages) {
       const passed =
         stage.kind === 'gates'
           ? await this.gateStage(round, stage, merge)

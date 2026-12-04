@@ -1,5 +1,4 @@
 // The Refresh button of the Web UI: `refreshAll()` of the cache, `POST /refresh` and what the button shows.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp, { execFileSync } from 'node:child_process';
@@ -13,6 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import * as status from './v2/status.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 // No test reads the git or `gh` settings of the user, so a `gh` that is not faked reaches no network.
 // cspell:ignore NOSYSTEM
@@ -28,7 +28,7 @@ for (const key of ['GH_TOKEN', 'GITHUB_TOKEN']) {
 
 async function until(ok, message) {
   const end = Date.now() + 15e3;
-  while (!ok()) {
+  for await (const _ of loopWhile(() => !ok())) {
     assert.ok(Date.now() < end, message);
     await sleep(10);
   }
@@ -507,7 +507,7 @@ void test('POST /refresh refuses a request that is not from the Web UI address',
     { origin: 'null' },
     { origin: undefined },
   ];
-  for (const headers of bad) {
+  for await (const headers of bad) {
     const reply = await post(url, headers);
     assert.equal(reply.status, 403, JSON.stringify(headers));
   }

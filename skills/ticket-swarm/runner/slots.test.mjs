@@ -1,5 +1,4 @@
 // A slot raise in a live run: the real runner and git, with a fake agent runner and a fake tracker.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -11,6 +10,7 @@ import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from './loop.mjs';
 import { requestSlots } from './manual.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -93,12 +93,9 @@ function fakeTracker() {
 function fakeClaude(started, gate) {
   return (args, opts) => {
     started.push(String(opts.cwd));
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a fake ChildProcess, which is an EventEmitter
     const p = new EventEmitter();
     p.pid = 900_000_000;
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a fake stream
     p.stdout = Object.assign(new EventEmitter(), { setEncoding: () => null });
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a fake stream
     p.stderr = new EventEmitter();
     p.kill = () => p.emit('close', null);
     p.stdin = {
@@ -148,7 +145,7 @@ function makeRepo(t) {
 /** Waits until `check` is true, at most `ms`. Returns whether it became true. */
 async function until(ms, check) {
   const end = Date.now() + ms;
-  while (!check()) {
+  for await (const _ of loopWhile(() => !check())) {
     if (Date.now() > end) {
       return false;
     }
@@ -203,7 +200,7 @@ void test(
     const log = () => (existsSync(swarm.logPath) ? readFileSync(swarm.logPath, 'utf8') : '');
     const works = (n) => started.some((cwd) => path.basename(cwd).includes(String(n)));
 
-    const done = swarm.loop({ only: TICKETS });
+    const done = swarm.loop({ only: [...TICKETS] });
     try {
       assert.ok(await until(60_000, () => works(100)), `the first ticket did not start\n${log()}`);
       await REAL.sleep(500);

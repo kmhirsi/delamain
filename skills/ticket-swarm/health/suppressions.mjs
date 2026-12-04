@@ -15,8 +15,9 @@ const COMMENT_KINDS = [
   ['ts-ignore', /@ts-(?:ignore|expect-error|nocheck)\b/u],
   ['coverage-ignore', /\b(?:istanbul ignore|c8 ignore|node:coverage ignore)/u],
 ];
-// Each pattern runs on the code of a line, with comments and literal contents blanked.
-const TEST_SKIP = [/\.(?:skip|only|todo)\s*\(/u, /\{\s*(?:skip|only|todo)\s*:/u];
+// Each pattern runs on the code of a line, with comments and literal contents blanked. A test option is a flag or a
+// reason, never a list: `{ only: [7] }` is data.
+const TEST_SKIP = [/\.(?:skip|only|todo)\s*\(/u, /\{\s*(?:skip|only|todo)\s*:(?!\s*\[)/u];
 const BYPASS = /--passWithNoTests|--no-verify/u;
 const REGEX_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|void|yield|await|delete))$/u;
 

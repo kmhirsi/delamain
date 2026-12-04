@@ -1,5 +1,4 @@
 // The status bar and the ticket node say when the runner tests a ticket at the gates with no agent at work. SPEC 4.4.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statusTexts } from './v2/status.mjs';

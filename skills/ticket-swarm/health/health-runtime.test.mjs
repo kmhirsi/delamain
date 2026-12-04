@@ -1,5 +1,3 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PROVIDER_CHECKS, runChecks } from './index.mjs';
 import { SKILLS, installCommand, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = '1'.repeat(40);
@@ -340,7 +339,7 @@ void test('a red gate is a blocking fail that names it, and the lock is free aga
 
 void test('the gates run once per HEAD of main', async (t) => {
   const { world, schedule } = await start(t, { red: 'gate-two' });
-  for (let i = 0; i < 3; i++) {
+  for await (const _ of loopWhile((i) => i < 3)) {
     world.time += 6 * MINUTE;
     await tick(schedule);
   }
