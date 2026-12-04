@@ -15,7 +15,8 @@ const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', 'fixtures', 'webui');
 const V2 = path.join(HERE, 'v2');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
-const TYPES = { '.mjs': /^text\/javascript/u, '.css': /^text\/css/u };
+const TYPES = { '.mjs': /^text\/javascript/u, '.css': /^text\/css/u, '.png': /^image\/png/u };
+const LOGOS = ['claude', 'antigravity'];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -53,12 +54,15 @@ async function rawGet(url, route) {
   const { hostname, port } = new URL(url);
   return new Promise((resolve, reject) => {
     const req = request({ hostname, port, path: route, timeout: 5000 }, (res) => {
-      let body = '';
-      res.setEncoding('utf8');
+      const chunks = [];
       res.on('data', (chunk) => {
-        body += chunk;
+        chunks.push(chunk);
       });
-      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'] ?? '', body }));
+      res.on('end', () => {
+        const bytes = Buffer.concat(chunks);
+        const type = res.headers['content-type'] ?? '';
+        resolve({ status: res.statusCode, type, bytes, body: bytes.toString('utf8') });
+      });
     });
     req.on('timeout', () => {
       req.destroy(new Error(`no answer for ${route}`));
@@ -68,7 +72,7 @@ async function rawGet(url, route) {
   });
 }
 
-/** The modules and styles of the `v2/` folder, as paths with `/`. */
+/** The modules, styles and images of the `v2/` folder, as paths with `/`. */
 const assets = () =>
   readdirSync(V2, { recursive: true })
     .map((file) => file.replaceAll('\\', '/'))
@@ -89,11 +93,14 @@ void test('each module and style of v2/ is served with its type', async (t) => {
     assert.ok(files.includes(`views/${view}.mjs`), `v2/views/${view}.mjs exists`);
   }
   assert.ok(files.includes('router.mjs'), 'v2/router.mjs exists');
+  for (const id of LOGOS) {
+    assert.ok(files.includes(`logos/${id}.png`), `v2/logos/${id}.png exists`);
+  }
   for (const file of files) {
     const answer = await rawGet(url, `/v2/${file}`);
     assert.equal(answer.status, 200, file);
     assert.match(answer.type, TYPES[path.extname(file)], file);
-    assert.equal(answer.body, readFileSync(path.join(V2, file), 'utf8'), file);
+    assert.ok(answer.bytes.equals(readFileSync(path.join(V2, file))), `${file} is served byte for byte`);
   }
 });
 
@@ -229,8 +236,6 @@ const STAND_IN_PROVIDER = {
   ],
   capabilities: { proactiveUsage: false, interactivePermissions: false },
 };
-// The chat picker draws an icon by Provider id and has none for the stand-in: it takes that of Claude Code.
-const STAND_IN_CHAT = { ...STAND_IN_PROVIDER, id: 'claude' };
 
 const CLAUDE_PROVIDER = {
   id: 'claude',
@@ -496,7 +501,7 @@ void test('chat model picker shows the model labels of a second Provider with ca
     }
   });
   assert.ok(sources.length > 0, 'chat opened an EventSource');
-  sources.at(-1).emit('message', makeModel(STAND_IN_CHAT));
+  sources.at(-1).emit('message', makeModel(STAND_IN_PROVIDER));
 
   const selects = walk(inspector, (node) => node.tagName === 'SELECT' && node.getAttribute('aria-label') === 'Model');
   assert.equal(selects.length, 1, 'chat has a Model select');
@@ -529,11 +534,34 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   const note = walk(inspector, (node) => node.getAttribute('class') === 'chat-note')[0];
   assert.ok(note, 'chat panel renders a note element');
 
-  source.emit('message', makeModel(STAND_IN_CHAT));
+  source.emit('message', makeModel(STAND_IN_PROVIDER));
   assert.equal(note.hidden, false, 'policy-governed note is visible for the stand-in');
   assert.match(note.textContent, /policy/iu);
 
   source.emit('message', makeModel(CLAUDE_PROVIDER));
   assert.equal(note.hidden, true, 'policy-governed note is hidden for Claude');
   assert.doesNotMatch(note.textContent, /policy/iu);
+});
+
+void test('icon shows the logo of a Provider that has one, hidden from screen readers', async (t) => {
+  withFakeDom(t);
+  const { icon } = await import('./v2/dom.mjs');
+  for (const id of LOGOS) {
+    const el = icon(`provider-${id}`);
+    assert.equal(el.tagName, 'IMG', id);
+    assert.equal(el.getAttribute('src'), `/v2/logos/${id}.png`);
+    assert.equal(el.getAttribute('alt'), '', id);
+    assert.equal(el.getAttribute('aria-hidden'), 'true', id);
+  }
+});
+
+void test('icon shows a neutral svg for a Provider with no logo', async (t) => {
+  withFakeDom(t);
+  const { icon } = await import('./v2/dom.mjs');
+  for (const id of ['standin', 'nope', 'constructor', '__proto__']) {
+    const el = icon(`provider-${id}`);
+    assert.equal(el.tagName, 'SVG', id);
+    assert.equal(el.getAttribute('aria-hidden'), 'true', id);
+    assert.ok(walk(el, (node) => node.tagName === 'PATH').length > 0, `${id} draws a shape`);
+  }
 });
