@@ -1,6 +1,7 @@
 // `delamain init`: install agent skills into a target repo (or the home folder) and check prerequisites. Claude
-// Code gets `.claude/skills` and `.claude/agents`; Antigravity gets `.agents/skills`, `AGENTS.md` and
-// `.agents/mcp_config.json`, all ignored by Git.
+// Code gets `.claude/skills` and `.claude/agents`; Antigravity gets `.agents/skills`, `AGENTS.md`,
+// `.agents/mcp_config.json` and the agent definitions in `.claude/agents` (the swarm reads them for every Provider).
+// The generated files Antigravity needs are ignored by Git.
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -300,14 +301,18 @@ function installSkills(destDir, { force, link }) {
   });
 }
 
-function installClaude(targetBase, values, log) {
-  const claudeDir = path.join(targetBase, '.claude');
-  const skillsResult = installSkills(path.join(claudeDir, 'skills'), values);
-  const agentsResult = syncFolder(path.join(PKG_ROOT, 'agents'), path.join(claudeDir, 'agents'), {
+function installAgentDefinitions(claudeDir, values) {
+  return syncFolder(path.join(PKG_ROOT, 'agents'), path.join(claudeDir, 'agents'), {
     force: values.force,
     link: values.link,
     filter: (e) => e.isFile() && e.name.endsWith('.md'),
   });
+}
+
+function installClaude(targetBase, values, log) {
+  const claudeDir = path.join(targetBase, '.claude');
+  const skillsResult = installSkills(path.join(claudeDir, 'skills'), values);
+  const agentsResult = installAgentDefinitions(claudeDir, values);
 
   log(`Target: ${claudeDir}`);
   logSkills(skillsResult, log);
@@ -318,12 +323,27 @@ function installClaude(targetBase, values, log) {
   }
 }
 
-/** A global install takes the skills only: the rules file and the MCP config belong to a repo. */
-function installAntigravity(targetBase, values, log) {
+/**
+ * A global install takes the skills and the agent definitions only: the rules file and the MCP config belong to a
+ * repo. The swarm reads the agent definitions from `.claude/agents/` for every Provider, so `agents` is set when
+ * the Claude target did not install them already.
+ */
+function installAntigravity(targetBase, values, log, { agents }) {
   const agentsDir = path.join(targetBase, '.agents');
   const skillsResult = installSkills(path.join(agentsDir, 'skills'), values);
   log(`Target: ${agentsDir}`);
   logSkills(skillsResult, log);
+  if (agents) {
+    const claudeDir = path.join(targetBase, '.claude');
+    const agentsResult = installAgentDefinitions(claudeDir, values);
+    log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
+    if (!values.global) {
+      ignoreGenerated(
+        targetBase,
+        agentsResult.written.map((name) => `.claude/agents/${name}`),
+      );
+    }
+  }
   if (values.global) {
     return;
   }
@@ -365,7 +385,7 @@ export function runInit(argv = [], deps = {}) {
     installClaude(targetBase, values, log);
   }
   if (antigravity) {
-    installAntigravity(targetBase, values, log);
+    installAntigravity(targetBase, values, log, { agents: !claude });
   }
 
   log('\nPrerequisites:');

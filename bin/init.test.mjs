@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -294,8 +295,50 @@ void test('runInit --target antigravity writes only the Antigravity files', (t) 
   runInit(['--target', 'antigravity', '--root', root], deps);
 
   assertAntigravityFiles(root);
-  assert.equal(existsSync(path.join(root, '.claude')), false, '.claude/ belongs to the claude target');
+  assert.equal(existsSync(path.join(root, '.claude', 'skills')), false, 'skills belong to the claude target');
   assert.equal(readFileSync(path.join(root, 'CLAUDE.md'), 'utf8'), '# Mine\n');
+});
+
+const SWARM_AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-reviewer', 'swarm-merger', 'swarm-optimizer'];
+const agentDest = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
+const agentSource = (name) => readFileSync(path.join(PKG_ROOT, 'agents', `${name}.md`), 'utf8');
+
+void test('runInit --target antigravity installs the five swarm agent definitions into .claude/agents', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
+
+  runInit(['--target', 'antigravity', '--root', root], deps);
+
+  for (const name of SWARM_AGENTS) {
+    assert.equal(existsSync(agentDest(root, name)), true, `${name} should be in .claude/agents`);
+    assert.equal(readFileSync(agentDest(root, name), 'utf8'), agentSource(name), `${name} should match its source`);
+  }
+});
+
+void test('runInit --target antigravity keeps an existing agent definition without --force', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
+  mkdirSync(path.join(root, '.claude', 'agents'), { recursive: true });
+  writeFileSync(agentDest(root, 'swarm-reviewer'), 'my reviewer\n', 'utf8');
+
+  runInit(['--target', 'antigravity', '--root', root], deps);
+
+  assert.equal(readFileSync(agentDest(root, 'swarm-reviewer'), 'utf8'), 'my reviewer\n');
+  assert.equal(readFileSync(agentDest(root, 'swarm-coder'), 'utf8'), agentSource('swarm-coder'));
+});
+
+void test('runInit --target antigravity --force replaces an existing agent definition', (t) => {
+  const root = makeTempDir(t);
+  writeMcp(root);
+  const { deps } = makeDeps();
+  mkdirSync(path.join(root, '.claude', 'agents'), { recursive: true });
+  writeFileSync(agentDest(root, 'swarm-reviewer'), 'my reviewer\n', 'utf8');
+
+  runInit(['--target', 'antigravity', '--force', '--root', root], deps);
+
+  assert.equal(readFileSync(agentDest(root, 'swarm-reviewer'), 'utf8'), agentSource('swarm-reviewer'));
 });
 
 void test('runInit --target claude writes no Antigravity files', (t) => {
@@ -374,6 +417,9 @@ for (const flags of [[], ['--link']]) {
     runInit(['--target', 'antigravity', '--root', root, ...flags], deps);
 
     assert.equal(existsSync(path.join(root, '.agents', 'mcp_config.json')), true);
+    for (const name of SWARM_AGENTS) {
+      assert.equal(existsSync(agentDest(root, name)), true, `${name} should be written`);
+    }
     assert.deepEqual(shown(root), []);
   });
 }

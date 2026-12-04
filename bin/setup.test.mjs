@@ -323,7 +323,9 @@ void test('runSetup --target antigravity gives agy the skills, rules and the .mc
   assert.equal(existsSync(path.join(root, 'AGENTS.md')), true);
   assert.equal(mcpServersOf(root)['cocoindex-code']?.command, 'ccc');
   assert.equal(existsSync(path.join(root, '.claude', 'skills')), false, 'no Claude skills');
-  assert.equal(existsSync(path.join(root, '.claude', 'agents')), false, 'no Claude agents');
+  for (const role of ['coder', 'tester', 'reviewer', 'merger', 'optimizer']) {
+    assert.equal(existsSync(path.join(root, '.claude', 'agents', `swarm-${role}.md`)), true, `swarm-${role} agent`);
+  }
 });
 
 void test('rerunning runSetup --target antigravity keeps the rules and MCP edits of the user', async (t) => {
