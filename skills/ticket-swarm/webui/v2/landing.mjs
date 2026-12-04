@@ -16,10 +16,13 @@ function nameOf({ step, checks }) {
   return `CI ${passed}/${checks.length}`;
 }
 
-/** The step and its age; `merged` has none. */
+/** The step and its age; a done step and `merged` have none. */
 function stepLine(landing, now) {
+  if (landing.step === 'tests' && landing.state === 'done') {
+    return 'tests passed';
+  }
   const minutes = Math.floor((now - Date.parse(landing.since)) / MINUTE);
-  if (landing.step === 'merged' || !Number.isFinite(minutes)) {
+  if (landing.state === 'done' || landing.step === 'merged' || !Number.isFinite(minutes)) {
     return nameOf(landing);
   }
   return `${nameOf(landing)} · ${Math.max(0, minutes)} min`;
