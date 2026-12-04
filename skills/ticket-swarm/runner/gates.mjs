@@ -8,6 +8,11 @@ import { reviewParts, partTask, mergeReviews } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
 
+/** The repo files that `text` names by a relative path and that exist under `dir`. */
+export function namedFiles(text, dir) {
+  return (text.match(/[\w.-]+(?:[/\\][\w.-]+)+\.\w+/gu) ?? []).filter((f) => existsSync(path.join(dir, f)));
+}
+
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
 
 /**
@@ -143,10 +148,7 @@ export class SwarmGates extends SwarmWorktrees {
     if (last?.cmd === failed.cmd && last.roles.length === 1) {
       return workers;
     }
-    const wt = this.wt(n, this.intRole(n));
-    const paths = (failed.tail.match(/[\w.-]+(?:[/\\][\w.-]+)+\.\w+/gu) ?? []).filter((f) =>
-      existsSync(path.join(wt, f)),
-    );
+    const paths = namedFiles(failed.tail, this.wt(n, this.intRole(n)));
     const owners = new Set(paths.map((f) => this.ownerOf(n, f)));
     const only = owners.size === 1 ? [...owners][0] : null;
     if (only && workers.includes(only)) {
