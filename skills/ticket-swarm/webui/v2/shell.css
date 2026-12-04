@@ -309,6 +309,11 @@ main {
   font-size: 1.25rem;
 }
 
+.empty a {
+  margin: 0 0.5rem;
+  color: var(--blue);
+}
+
 #inspector {
   grid-area: insp;
   overflow: auto;

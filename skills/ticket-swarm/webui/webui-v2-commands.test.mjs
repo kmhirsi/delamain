@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import * as commands from './v2/commands.mjs';
 import { keyAction, matchCommands } from './v2/commands.mjs';
 import { nodeLabel } from './v2/graph.mjs';
 
@@ -176,4 +177,49 @@ void test('focus rings are 2 px blue, and no style removes them', () => {
     .join('\n');
   assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*(?:2px|0\.125rem) solid var\(--blue\)/u);
   assert.doesNotMatch(css, /outline:\s*(?:none|0)\s*[;}]/u);
+});
+
+const shippedModel = (repo) => ({
+  ...model(),
+  shipped: [{ n: 92, title: 'Shipped thing', total: 1, rounds: 1, costUsd: 1, closedAt: null, pr: null }],
+  webui: { repo },
+});
+
+/** An app that records what a command does with it. */
+function recorder() {
+  const calls = { go: [], open: [] };
+  const app = {
+    go: (hash) => calls.go.push(hash),
+    open: (url) => calls.open.push(url),
+    panel: () => {},
+    post: () => {},
+  };
+  return { app, calls };
+}
+
+void test('issueUrl is the GitHub issue of the repo, and null with no repo', () => {
+  assert.equal(commands.issueUrl('owner/name', 92), 'https://github.com/owner/name/issues/92');
+  assert.equal(commands.issueUrl(null, 92), null);
+  assert.equal(commands.issueUrl(undefined, 92), null);
+  assert.equal(commands.issueUrl('', 92), null);
+});
+
+void test('the entry of a shipped feature opens its issue and does not leave the view', () => {
+  const { app, calls } = recorder();
+  matchCommands('92', shippedModel('owner/name'))[0].run(app);
+  assert.deepEqual(calls, { go: [], open: ['https://github.com/owner/name/issues/92'] });
+});
+
+void test('the entry of a shipped feature opens no address with no repo', () => {
+  const { app, calls } = recorder();
+  for (const command of matchCommands('92', shippedModel(null))) {
+    command.run(app);
+  }
+  assert.deepEqual(calls.open, []);
+});
+
+void test('the entry of an open feature still goes to the Feature view', () => {
+  const { app, calls } = recorder();
+  matchCommands('312', shippedModel('owner/name'))[0].run(app);
+  assert.deepEqual(calls, { go: ['#feature/312'], open: [] });
 });
