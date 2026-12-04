@@ -34,7 +34,12 @@
   "swarm": {
     "checks": ["npm run check", "npm test"],
     "rerun": ["npm test"],
-    "allow": ["Bash(npx oxlint:*)"]
+    "allow": ["Bash(npx oxlint:*)"],
+    "install": "npm ci",
+    "shareDeps": {
+      "keys": ["package-lock.json"],
+      "dirs": ["node_modules"]
+    }
   },
   "health": {
     "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
