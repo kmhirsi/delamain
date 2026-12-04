@@ -179,9 +179,17 @@ void test('findAgy finds agy in its per-user install folder on Windows', { skip:
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
+// `install.sh` puts `agy` in `~/.local/bin` on Linux and macOS; that folder need not be on PATH.
+void test('findAgy finds agy in its per-user install folder on Linux and macOS', { skip: WIN }, (t) => {
+  const dir = tempDir(t);
+  const bin = fakeBin(dir, '.local', 'bin', 'agy');
+  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, HOME: dir });
+  assert.equal(findAgy({}), bin);
+});
+
 void test('without agy installed, the error says how to set its path', (t) => {
   const dir = tempDir(t);
-  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, LOCALAPPDATA: dir });
+  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, LOCALAPPDATA: dir, HOME: dir });
   assert.throws(
     () => findAgy({}),
     (err) => /AGY_BIN/u.test(err.message) && /agyBin/u.test(err.message),
