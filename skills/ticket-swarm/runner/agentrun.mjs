@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { comment } from '../../update-gh-board/board.mjs';
+import { providerEnv } from '../providers/index.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
@@ -136,7 +137,7 @@ export class SwarmAgents extends SwarmTriggers {
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = prepared?.env;
+    const env = providerEnv(this.provider, prepared?.env);
     const toInput = prepared?.input ?? ((text) => text); // a Provider may frame the prompt on stdin
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0 };

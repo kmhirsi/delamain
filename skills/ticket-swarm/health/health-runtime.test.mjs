@@ -584,12 +584,14 @@ function agyRepo(t, files = {}) {
 /** `agy`: `missing` runs nothing; `signedOut` answers `--version` only. */
 function agyExec({ missing = false, signedOut = false } = {}) {
   const calls = [];
-  const exec = (command, args = []) => {
+  const envs = [];
+  const exec = (command, args = [], options = {}) => {
     const cmd = String(command);
     calls.push([cmd, ...args].join(' '));
     if (/^(?:git|gh)$/u.test(cmd)) {
       return '';
     }
+    envs.push(options.env);
     if (missing) {
       throw failure('agy: command not found');
     }
@@ -601,7 +603,7 @@ function agyExec({ missing = false, signedOut = false } = {}) {
     }
     return 'Signed in\nWeekly quota: 80% left\n';
   };
-  return { calls, exec };
+  return { calls, envs, exec };
 }
 
 const agyChecks = (root, fake = agyExec()) =>
@@ -671,4 +673,15 @@ void test('claude health asks for no AGENTS.md', (t) => {
   const result = runChecks({ root, exec: recordExec().exec, only: ['context', 'runtime'] });
 
   assert.deepEqual(rulesProblems(result), []);
+});
+
+void test('every agy start of the health checks has its updater off', (t) => {
+  const root = agyRepo(t);
+  const fake = agyExec();
+  agyChecks(root, fake);
+  assert.ok(fake.envs.length >= 2, fake.calls.join('; '));
+  for (const env of fake.envs) {
+    assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', fake.calls.join('; '));
+    assert.equal(env.PATH ?? env.Path, process.env.PATH ?? process.env.Path, 'PATH is kept');
+  }
 });

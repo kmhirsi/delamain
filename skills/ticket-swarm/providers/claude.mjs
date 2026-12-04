@@ -270,6 +270,7 @@ export const claudeProvider = {
     nativeJsonSchema: true,
   },
   findBin: findClaude,
+  env: {},
   workerArgs,
   parseStream,
   readStream,

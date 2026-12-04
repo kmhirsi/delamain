@@ -15,6 +15,9 @@ import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const CLAUDE_SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
+
 const IDEA = 'idea-marker: save the board layout per room';
 
 function tempDir(t, prefix) {
@@ -569,4 +572,36 @@ void test('runTurn reads the session id and the result of an Antigravity stream'
 
   const bad = await play(stream({ status: 'ERROR', error: 'quota exhausted' }));
   assert.ok(bad.result?.is_error || bad.result?.error, 'a failed turn is a failure');
+});
+
+/** Names that differ between two environments: a failure must not print the values. */
+const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+
+async function planEnvOf(t, provider) {
+  const { root } = places(t);
+  const claude = fakeClaude([]);
+  const envs = [];
+  const spawn = (command, argv, options) => {
+    envs.push(options.env);
+    return claude.spawn(command, argv, options);
+  };
+  await runTurn({ root, spawn, cfg: {}, provider }, null, IDEA);
+  assert.equal(envs.length, 1, 'one turn');
+  return { ...envs[0] };
+}
+
+function planBase() {
+  const env = { ...process.env, SWARM_HEADLESS: '1' };
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+
+void test('a Plan turn on Antigravity runs agy with its updater off and keeps its environment', async (t) => {
+  const env = await planEnvOf(t, 'antigravity');
+  assert.equal(env.AGY_CLI_DISABLE_AUTO_UPDATE, 'true');
+  assert.deepEqual(differs(env, planBase()), ['AGY_CLI_DISABLE_AUTO_UPDATE']);
+});
+
+void test('a Plan turn on Claude Code gets the environment it had', async (t) => {
+  assert.deepEqual(differs(await planEnvOf(t, 'claude'), planBase()), []);
 });

@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
@@ -70,6 +70,12 @@ function providerBin(root, provider) {
   }
 }
 
+/** The options of a run of the CLI of `provider`. */
+function execOptions(provider) {
+  const env = providerEnv(provider);
+  return { timeout: TIMEOUT_MS, ...(env && { env }) };
+}
+
 const AGY_SIGNED_OUT = /not (?:logged|signed) in|please (?:sign|log) ?in|unauthenticated|authentication required/iu;
 
 /** True when `claude auth status` (or `agy usage`) says nobody is logged in. */
@@ -85,7 +91,7 @@ function agentCli(root, { exec, provider: id }) {
   const provider = providerOf(root, id);
   const cli = cliOf(provider.id);
   const bin = providerBin(root, provider);
-  const run = (args) => String(exec(bin, args, { timeout: TIMEOUT_MS })).trim();
+  const run = (args) => String(exec(bin, args, execOptions(provider))).trim();
   let version;
   try {
     version = run(['--version']);
@@ -108,7 +114,7 @@ function planUsage(root, { exec, provider: id }) {
   if (!provider.capabilities?.proactiveUsage) {
     return result('skip', `proactive usage polling not supported for ${provider.id}`);
   }
-  const out = String(exec(providerBin(root, provider), provider.probeArgs, { timeout: TIMEOUT_MS }));
+  const out = String(exec(providerBin(root, provider), provider.probeArgs, execOptions(provider)));
   const parse = provider.parseUsage ?? parseUsageText;
   const info = parse(usageText(out));
   if (!info) {

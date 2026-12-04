@@ -12,6 +12,9 @@ import { startServer } from './webui-server.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
+
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const SKILL = path.join(import.meta.dirname, '..', '..', 'orchestrate-parent', 'SKILL.md');
 const CLAUDE_SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
@@ -413,7 +416,7 @@ function fakeAgy() {
     const step = { conversation_id: AGY_SESSION, text_delta: text };
     writeSync(out, line({ event: 'step_update', step_update: step }));
     writeSync(out, line({ event: 'result', result: { conversation_id: AGY_SESSION, response: text } }));
-    turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
+    turns.push({ command, argv, env: options.env, end: () => exits.map((run) => run(0)) });
     return child;
   };
   return { turns, spawn };
@@ -473,4 +476,38 @@ void test('the chat of an Antigravity Orchestrator shows its messages and busy s
     done.messages.some((m) => m.text === 'agy reply 1'),
     JSON.stringify(done.messages),
   );
+});
+
+/** The run gets the updater switch, and loses nothing of the environment of this process. */
+function assertAgyEnv(env, more = {}) {
+  assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', 'agy starts with its updater off');
+  for (const [name, value] of Object.entries({ PATH: process.env.PATH ?? process.env.Path, ...more })) {
+    assert.equal(env[name] ?? env.Path, value, `${name} is kept`);
+  }
+}
+
+const turnVars = (parent) => ({ SWARM_HEADLESS: '1', SWARM_ASK_KEY: `p${parent}`, MCP_TOOL_TIMEOUT: '1860000' });
+
+/** Names that differ between two environments: a failure must not print the values. */
+const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+
+void test('an Antigravity Orchestrator turn runs agy with its updater off and keeps its environment', (t) => {
+  const s = agySetup(t);
+  start(s.orch, 42, { provider: 'antigravity' });
+  assertAgyEnv(s.turns[0].env, turnVars(42));
+});
+
+void test('a Claude Code Orchestrator turn gets the environment it had', (t) => {
+  clearEnv(t);
+  const repo = makeRepo(t);
+  const envs = [];
+  const spawn = (command, argv, options) => {
+    envs.push(options.env);
+    return { pid: process.pid, on: () => {} };
+  };
+  const orch = orchestrators({ root: repo.root, home: tempDir(t, 'orch-env-home-'), spawn, changed: () => {} });
+  start(orch, 42, { provider: 'claude' });
+  const expected = { ...process.env, ...turnVars(42) };
+  delete expected.CLAUDE_CODE_ENTRYPOINT;
+  assert.deepEqual(differs(envs[0], expected), []);
 });

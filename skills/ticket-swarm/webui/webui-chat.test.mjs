@@ -23,6 +23,9 @@ import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
 import { sessionList } from './webui-transcripts.mjs';
 
+// A test run under Delamain inherits it: it must come from the code under test.
+Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
+
 const SECRET = 'chat-secret-marker';
 const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const ATTACHED = '9f8e7d6c-aaaa-4bbb-8ccc-ddddeeeeffff';
@@ -433,7 +436,7 @@ async function agyWebui(t) {
       }),
     );
     writeSync(out, line({ event: 'result', result: { conversation_id: CONVERSATION, response: text } }));
-    turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
+    turns.push({ command, argv, env: options.env, end: () => exits.map((run) => run(0)) });
     return child;
   };
   const home = tempDir(t, 'webui-home-');
@@ -460,6 +463,10 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
   assert.equal(server.turns.length, 2);
   const { command, argv } = server.turns[1];
   assert.equal(command, server.agy);
+  for (const { env } of server.turns) {
+    assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', 'each chat turn runs agy with its updater off');
+    assert.equal(env.SWARM_ASK_KEY, 'p201', 'the turn keeps its environment');
+  }
   assert.ok(argv.includes('--resume'), argv.join(' '));
   assert.equal(argv[argv.indexOf('--resume') + 1], CONVERSATION, argv.join(' '));
   assert.equal(argv.filter((a) => a === 'go on').length, 1, argv.join(' '));

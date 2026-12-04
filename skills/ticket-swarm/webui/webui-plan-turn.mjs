@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../mcp/plan-mcp.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { readJson } from '../runner/files.mjs';
 
 const PLAN_MODEL = 'opus';
@@ -193,7 +193,7 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
   const read = (text) =>
     provider.readPlanStream?.(text, { server: SERVER, tool: TOOL, model: PLAN_MODEL, cfg: resolvedCfg }) ??
     readStream(text);
-  const env = planEnv();
+  const env = providerEnv(provider, planEnv());
   return new Promise((resolve) => {
     let out = '';
     let ended = 0;

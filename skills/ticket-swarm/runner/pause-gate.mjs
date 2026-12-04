@@ -2,6 +2,7 @@
 // on a hard pause, and writes the auto pause at the plan's usage limit.
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { providerEnv } from '../providers/index.mjs';
 import { SwarmBase } from './base.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
@@ -84,7 +85,8 @@ export class SwarmPause extends SwarmBase {
       return;
     }
     try {
-      const r = await sh(this.bin, args, { cwd: tmpdir(), timeoutMs: 120e3 });
+      const env = providerEnv(this.provider);
+      const r = await sh(this.bin, args, { cwd: tmpdir(), timeoutMs: 120e3, env });
       if (r.code === 0 && !JSON.parse(r.out).is_error && readPauseFile(this.dir, ALL)?.by === 'auto') {
         this.resumeWhy = 'probe ok';
         clearPause(this.dir, ALL);
@@ -170,7 +172,12 @@ export class SwarmPause extends SwarmBase {
       return;
     }
     // Parallel callers share one read.
-    this.probing ||= probeUsage(this.bin, this.provider.probeArgs, this.provider.parseUsage);
+    this.probing ||= probeUsage(
+      this.bin,
+      this.provider.probeArgs,
+      this.provider.parseUsage,
+      providerEnv(this.provider),
+    );
     try {
       this.noteLimit(await this.probing);
     } finally {
@@ -186,7 +193,12 @@ export class SwarmPause extends SwarmBase {
     if (!this.provider.parseUsage || !this.provider.probeArgs) {
       return null;
     }
-    const info = await probeUsage(this.bin, this.provider.probeArgs, this.provider.parseUsage);
+    const info = await probeUsage(
+      this.bin,
+      this.provider.probeArgs,
+      this.provider.parseUsage,
+      providerEnv(this.provider),
+    );
     this.noteUsage(info);
     return overLimit(info, 100);
   }

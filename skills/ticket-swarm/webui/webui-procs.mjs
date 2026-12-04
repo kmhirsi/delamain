@@ -4,7 +4,7 @@ import { uptime } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { findClaude } from '../runner/agents.mjs';
-import { getProvider } from '../providers/index.mjs';
+import { getProvider, providerEnv } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { readPart } from './webui-transcripts.mjs';
 
@@ -106,7 +106,13 @@ function launch({ root, spawn, ended, changed }, { parent, provider, argv, strea
   const errors = openSync(`${stream}.err`, 'a');
   try {
     const stdio = ['ignore', out, errors];
-    const options = { cwd: root, detached: true, stdio, windowsHide: true, env: turnEnv(parent) };
+    const options = {
+      cwd: root,
+      detached: true,
+      stdio,
+      windowsHide: true,
+      env: providerEnv(providerOf(root, provider), turnEnv(parent)),
+    };
     const child = spawn(agentBin(root, provider), argv, options);
     child.on?.('error', (error) => appendFileSync(`${stream}.err`, `${error.message}\n`));
     if (!child.pid) {
