@@ -147,6 +147,36 @@ for (const roles of [['coder'], ['coder', 'tester'], ['coder', 'tester', 'docs']
   });
 }
 
+let chrome = null;
+
+async function launch() {
+  const { chromium } = await import('playwright-core');
+  const executablePath = process.env.CHROME_PATH;
+  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
+}
+
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
+const SKIP = HAS_PLAYWRIGHT
+  ? await (chrome = launch()).then(
+      () => false,
+      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
+    )
+  : 'playwright-core not installed';
+
+after(async () => {
+  const browser = await chrome?.catch(() => null);
+  await browser?.close();
+});
+
 void test('the 3 workers are active side by side, and one that finished is done', (t) => {
   const p = pipelineOf(runWith(t, pipeline(['coder', 'tester', 'docs'])));
   const t1 = ticket('code+test+docs', [round(1, 'running', { stage: 'build', agents: ['docs'] })]);
@@ -230,18 +260,6 @@ void test('STEP_ROLES is gone from webui-agents.mjs', () => {
   assert.doesNotMatch(source, /STEP_ROLES/u);
 });
 
-let chrome = null;
-after(async () => {
-  const browser = await chrome?.catch(() => null);
-  await browser?.close();
-});
-
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const exec = async () => {
   await setImmediate();
   return { code: 0, out: '' };
@@ -289,17 +307,9 @@ async function inspect(t, copy) {
   return { inspector, errors };
 }
 
-const HAS_PLAYWRIGHT = (() => {
-  try {
-    createRequire(import.meta.url).resolve('playwright-core');
-    return true;
-  } catch {
-    return false;
-  }
-})();
 void test(
   'the inspector draws 3 workers apart and the check stages in file order',
-  { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' },
+  { timeout: 60e3, skip: SKIP },
   async (t) => {
     const roles = ['coder', 'tester', 'docs'];
     const { inspector, errors } = await inspect(t, pipeline(roles, CHECKS));

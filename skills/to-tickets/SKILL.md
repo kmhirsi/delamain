@@ -18,7 +18,7 @@ Work from the conversation. If the user passes a reference (a spec path, an issu
 
 ### 2. Explore the codebase
 
-Learn the current state of the code. Use the domain glossary vocabulary and respect the ADRs in the area (`docs/agents/domain.md`). Find the test seam for each slice: the module, the exported functions, and the test helpers a tester can call. Look for prefactoring: "make the change easy, then make the easy change."
+Learn the current state of the code. Use the domain glossary vocabulary and respect the ADRs in the area (`docs/agents/domain.md`). Find the test seam for each slice: the module, the exported functions, and the test helpers a tester can call. Search the existing tests that assert on the changed behaviour; for each one the change breaks, name it in the ticket and say how it must change. Look for prefactoring: "make the change easy, then make the easy change."
 
 ### 3. Draft vertical slices
 
@@ -81,7 +81,8 @@ The contract the coder and tester build to at the same time, so their work fits 
 
 - each module path and exported name the tests call, with its signature (arguments and return shape);
 - the test file path(s) to create;
-- the test helpers to use.
+- the test helpers to use;
+- each existing test the change breaks, and how it changes.
 
 Name modules, not line numbers. A new name goes here only once: the coder makes it, the tester calls it.
 

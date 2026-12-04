@@ -13,15 +13,6 @@ import { startServer } from './webui-server.mjs';
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
 const BAR = ['map', 'inbox', 'plan', 'agents', 'insights', 'health'];
-const HAS_PLAYWRIGHT = (() => {
-  try {
-    createRequire(import.meta.url).resolve('playwright-core');
-    return true;
-  } catch {
-    return false;
-  }
-})();
-const OPTIONS = { timeout: 60e3, skip: !HAS_PLAYWRIGHT && 'playwright-core not installed' };
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -55,10 +46,6 @@ async function webui(t) {
 }
 
 let chrome = null;
-after(async () => {
-  const browser = await chrome?.catch(() => null);
-  await browser?.close();
-});
 
 /** One headless Chrome for the file. These tests read the DOM only, they take no picture. */
 async function launch() {
@@ -66,6 +53,29 @@ async function launch() {
   const executablePath = process.env.CHROME_PATH;
   return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
 }
+
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
+const SKIP = HAS_PLAYWRIGHT
+  ? await (chrome = launch()).then(
+      () => false,
+      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
+    )
+  : 'playwright-core not installed';
+const OPTIONS = { timeout: 60e3, skip: SKIP };
+
+after(async () => {
+  const browser = await chrome?.catch(() => null);
+  await browser?.close();
+});
 
 /** The v2 page at `hash`, once it says it is ready (the same mark `--shot` waits for). */
 async function open(t, { hash = '', theme = 'light' } = {}) {
