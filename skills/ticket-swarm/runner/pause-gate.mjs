@@ -164,20 +164,16 @@ export class SwarmPause extends SwarmBase {
   }
 
   /** Before an agent starts: read a stale plan usage again when the provider supports proactive usage checks. */
-  async readStaleUsage() {
-    if (!this.provider.capabilities?.proactiveUsage || !this.provider.probeArgs) {
+  async readStaleUsage(n) {
+    const provider = this.providerFor(n);
+    if (!provider.capabilities?.proactiveUsage || !provider.probeArgs) {
       return;
     }
     if (!this.pauseAt() || (this.usageAt && Date.now() - this.usageAt <= READING_MS)) {
       return;
     }
     // Parallel callers share one read.
-    this.probing ||= probeUsage(
-      this.bin,
-      this.provider.probeArgs,
-      this.provider.parseUsage,
-      providerEnv(this.provider),
-    );
+    this.probing ||= probeUsage(this.binOf(provider), provider.probeArgs, provider.parseUsage, providerEnv(provider));
     try {
       this.noteLimit(await this.probing);
     } finally {
@@ -189,16 +185,12 @@ export class SwarmPause extends SwarmBase {
    * A fresh usage reading after a failed run: its window with no quota left, else null. Only for a Provider with
    * its own `parseUsage`: the error text of its limit is unknown.
    */
-  async usedUp() {
-    if (!this.provider.parseUsage || !this.provider.probeArgs) {
+  async usedUp(n) {
+    const provider = this.providerFor(n);
+    if (!provider.parseUsage || !provider.probeArgs) {
       return null;
     }
-    const info = await probeUsage(
-      this.bin,
-      this.provider.probeArgs,
-      this.provider.parseUsage,
-      providerEnv(this.provider),
-    );
+    const info = await probeUsage(this.binOf(provider), provider.probeArgs, provider.parseUsage, providerEnv(provider));
     this.noteUsage(info);
     return overLimit(info, 100);
   }
@@ -207,8 +199,8 @@ export class SwarmPause extends SwarmBase {
    * A usage-limit error is no failure. With `swarm.autoPause` it pauses every run, hard. Without it, wait 10 min,
    * at most 36 times per limit message (a new reset time starts a new count). True when the agent must run again.
    */
-  async limitPause(why, limit) {
-    const used = await this.usedUp();
+  async limitPause(why, limit, n) {
+    const used = await this.usedUp(n);
     if (used) {
       this.emit(`${limit.who} usage limit hit, no quota left in ${used.window}: ${why}`);
       this.noteLimit(this.usage); // with `swarm.autoPause`, pauses until the reset
@@ -220,7 +212,7 @@ export class SwarmPause extends SwarmBase {
       this.autoPause(request);
       return true;
     }
-    return this.provider.isRateLimited(why) && this.waitLimit(why, limit);
+    return this.providerFor(n).isRateLimited(why) && this.waitLimit(why, limit);
   }
 
   /** Wait 10 min on the limit message `why`; false after 36 waits on it. */

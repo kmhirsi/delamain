@@ -1,4 +1,4 @@
-// The Provider of a run: chosen with `--provider`, saved in the state, kept for the life of the run.
+// The Provider of a run and of each ticket attempt: chosen with `--provider`, saved in the state, kept by a resume.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -14,7 +14,12 @@ import { debug } from './debug.mjs';
 import { Swarm } from './loop.mjs';
 import { STARTS } from './start.mjs';
 
-registerStandInProvider(OWN_CHOICES);
+/** The `--settings` of a stand-in agent carry this mark, to tell its permissions apart from Claude Code's. */
+const STAND_IN_RULES = 'stand-in-rules';
+registerStandInProvider({
+  ...OWN_CHOICES,
+  permissionSettings: (allow = []) => JSON.stringify({ mark: STAND_IN_RULES, permissions: { allow } }),
+});
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -104,10 +109,16 @@ function configOf(root, swarm = {}) {
 const stateFile = (root, key) => path.join(root, '.claude', 'swarm', `${key}.json`);
 const readState = (root, key) => JSON.parse(readFileSync(stateFile(root, key), 'utf8'));
 
-/** Save a run state with one ticket per phase; `provider` omitted gives a run from before this change. */
-function seedState(root, key, { base = 'base', provider, phases = [] }) {
+/**
+ * Save a run state with one ticket per phase; `provider` omitted gives a run from before this change.
+ * `attempts[i]` is the Provider recorded for the attempt of ticket `N + i`, if any.
+ */
+function seedState(root, key, { base = 'base', provider, phases = [], attempts = [] }) {
   const tickets = Object.fromEntries(
-    phases.map((phase, i) => [N + i, { phase, failures: 0, rounds: 0, rows: [], findings: [] }]),
+    phases.map((phase, i) => [
+      N + i,
+      { phase, failures: 0, rounds: 0, rows: [], findings: [], ...(attempts[i] && { provider: attempts[i] }) },
+    ]),
   );
   mkdirSync(path.dirname(stateFile(root, key)), { recursive: true });
   writeFileSync(stateFile(root, key), JSON.stringify({ key, base, ...(provider && { provider }), tickets }));
@@ -213,7 +224,8 @@ function fakeCli(t, root) {
         const role = roleOf(opts);
         const at = args.indexOf('--model');
         const model = at >= 0 ? args[at + 1] : '';
-        runs.push({ bin, role, model, prompt: String(prompt) });
+        const settings = args.includes('--settings') ? args[args.indexOf('--settings') + 1] : '';
+        runs.push({ bin, role, model, settings, prompt: String(prompt) });
         await REAL.sleep(0);
         if (bin === 'standin') {
           const index = runs.filter((r) => r.role === role).length;
@@ -241,15 +253,22 @@ function fakeCli(t, root) {
 const FLAT = { modelMap: { sonnet: 'flat-sonnet' }, coAuthor: { sonnet: 'Flat Author' } };
 
 /** Every agent of a full ticket round ran on the stand-in, with its models, co-author and cost estimates. */
-function assertStandInRound(root, key, runs) {
+function assertStandInRound(root, key, runs, { runProvider = 'standin' } = {}) {
   const log = readFileSync(path.join(root, '.claude', 'swarm', `${key}.log`), 'utf8');
   const state = readState(root, key);
-  assert.equal(state.provider, 'standin', log);
+  assert.equal(state.provider, runProvider, log);
+  assert.equal(
+    state.tickets[N].provider,
+    'standin',
+    `the attempt records its Provider
+${log}`,
+  );
   assert.equal(state.tickets[N].phase, 'done', log);
   assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
   for (const r of runs) {
     assert.equal(r.bin, 'standin', `${r.role} must run on the stand-in`);
     assert.equal(r.model, 'standin-sonnet', `${r.role} must not get the flat modelMap`);
+    assert.match(r.settings, new RegExp(STAND_IN_RULES, 'u'), `${r.role} must get the stand-in permissions`);
     assert.doesNotMatch(r.prompt, /Flat Author|noreply@anthropic\.com/u);
   }
   assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(standin-sonnet\)/u);
@@ -448,4 +467,50 @@ void test('the command help and the ticket-swarm skill document --provider', () 
   const help = REAL.execFileSync(process.execPath, [path.join(dir, 'swarm.mjs'), 'help'], { encoding: 'utf8' });
   assert.match(help, /--provider/u);
   assert.match(readFileSync(path.join(dir, 'SKILL.md'), 'utf8'), /--provider/u);
+});
+
+void test('providerFor(n) gives the Provider recorded for the attempt, else the priority one', (t) => {
+  const root = makeRepo(t);
+  seedState(root, 't200', { provider: 'claude', phases: ['critical', 'new'], attempts: ['standin'] });
+  const swarm = new Swarm(configOf(root), 't200', 'base');
+  assert.equal(swarm.provider.id, 'claude', 'the run keeps its priority Provider');
+  assert.equal(swarm.providerFor(N).id, 'standin');
+  assert.equal(swarm.providerFor(N + 1).id, 'claude');
+  swarm.save();
+  const state = readState(root, 't200');
+  assert.equal(state.provider, 'claude');
+  assert.equal(state.tickets[N].provider, 'standin', 'save() keeps the Provider of the attempt');
+});
+
+void test('a run without a backup gives every ticket the Provider of the run', (t) => {
+  const root = makeRepo(t);
+  const usual = new Swarm(configOf(root), 't200', 'base');
+  usual.t(N).phase = 'new';
+  assert.equal(usual.providerFor(N).id, 'claude');
+  const other = new Swarm(configOf(root), 't201', 'base', { provider: 'standin' });
+  other.t(N).phase = 'new';
+  assert.equal(other.providerFor(N).id, 'standin');
+});
+
+void test('a restart resumes the attempt on its own Provider, not the priority one', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const runs = fakeCli(t, root);
+  seedState(root, `t${N}`, { provider: 'claude', phases: ['critical'], attempts: ['standin'] });
+  await STARTS.ticket({ cfg: configOf(root, { ...FLAT }), current: '' }, [String(N), '--base', 'base']);
+  assertStandInRound(root, `t${N}`, runs, { runProvider: 'claude' });
+});
+
+void test('debug runs its agent on the Provider of the ticket attempt', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const runs = fakeCli(t, root);
+  seedState(root, `t${N}`, { provider: 'claude', phases: ['critical'], attempts: ['standin'] });
+  await debug(configOf(root), [`t${N}`, String(N), '--prompt', 'look again']);
+  assert.deepEqual(
+    runs.map((r) => r.bin),
+    ['standin'],
+  );
+  assert.match(runs[0].settings, new RegExp(STAND_IN_RULES, 'u'));
+  const state = readState(root, `t${N}`);
+  assert.equal(state.provider, 'claude');
+  assert.equal(state.tickets[N].provider, 'standin');
 });

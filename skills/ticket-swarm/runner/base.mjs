@@ -77,6 +77,9 @@ export class SwarmBase {
     this.bin = this.provider.findBin(cfg);
     this.claude = this.bin;
     this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
+    /** Binaries and permission settings of the Providers of ticket attempts, by Provider id. */
+    this.bins = new Map([[this.provider.id, this.bin]]);
+    this.settings = new Map([[this.provider.id, this.agentSettings]]);
     this.testRe = new RegExp(this.sw.testFile, 'u');
   }
   /**
@@ -95,6 +98,32 @@ export class SwarmBase {
       );
     }
     return getProvider(this.cfg, asked || saved);
+  }
+  /**
+   * The adapter of ticket `n`'s current attempt: the Provider its state records, else the run's priority one,
+   * which it then records. With no ticket `n` in the state (a catch-up of a parent): the priority Provider.
+   */
+  providerFor(n) {
+    const T = n === undefined ? undefined : this.state.tickets[n];
+    if (!T) {
+      return this.provider;
+    }
+    T.provider ||= this.provider.id;
+    return T.provider === this.provider.id ? this.provider : getProvider(this.cfg, T.provider);
+  }
+  /** The CLI binary of `provider`, found once. */
+  binOf(provider) {
+    if (!this.bins.has(provider.id)) {
+      this.bins.set(provider.id, provider.findBin(this.cfg));
+    }
+    return this.bins.get(provider.id);
+  }
+  /** The agent permission settings of `provider` for `swarm.allow`, made once per read of it. */
+  settingsOf(provider) {
+    if (!this.settings.has(provider.id)) {
+      this.settings.set(provider.id, provider.permissionSettings?.(this.sw.allow) ?? '');
+    }
+    return this.settings.get(provider.id);
   }
   save() {
     if (!this.readOnly) {
@@ -288,6 +317,7 @@ export class SwarmBase {
     try {
       this.sw.allow = loadConfig(this.root).swarm?.allow;
       this.agentSettings = this.provider.permissionSettings?.(this.sw.allow) ?? '';
+      this.settings = new Map([[this.provider.id, this.agentSettings]]);
     } catch (error) {
       console.error(`swarm.allow was not read again: ${error.message}`);
     }
@@ -343,11 +373,13 @@ export class SwarmBase {
   baseOf(n) {
     return this.t(n).base ?? this.base;
   }
-  coAuthor(model) {
-    if (this.provider.coAuthor) {
-      return this.provider.coAuthor(model, this.cfg);
+  /** The co-author line of `model` on the Provider of ticket `n` (none: the priority Provider). */
+  coAuthor(model, n) {
+    const provider = this.providerFor(n);
+    if (provider.coAuthor) {
+      return provider.coAuthor(model, this.cfg);
     }
-    const override = providerOverride(this.cfg, this.provider.id, 'coAuthor', model);
+    const override = providerOverride(this.cfg, provider.id, 'coAuthor', model);
     const name = override ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }
