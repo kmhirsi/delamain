@@ -3,14 +3,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { warnings } from './webui-draft-hints.mjs';
 import { startServer } from './webui-server.mjs';
-import { editTicket, ticketDetail } from './webui-ticket.mjs';
+import { editTicket, fixTicket, ticketDetail } from './webui-ticket.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 
@@ -484,5 +486,248 @@ void test('POST /ticket/edit without a confirmation or from another origin write
     const got = await post(body, headers);
     assert.ok(got.status >= 400 && got.status < 500 && got.status !== 404, `${got.status} ${got.text}`);
   }
+  assert.deepEqual(fake.writes, []);
+});
+
+// --- Fix on the Brief tab ---
+
+/** A body with a warning: it has no test seam. */
+const WARNED = '## What to build\n\nEdit graph.mjs.\n';
+const PARENT_BODY = '## Problem\n\nThe parent spec says that the graph draws one node per ticket.';
+const PROPOSED = `${WARNED}\n## Test seam\n\n\`graph.mjs\` exports \`layout\`.`;
+
+const jsonLine = (value) => `${JSON.stringify(value)}\n`;
+
+/** A turn that proposes `PROPOSED`, as the draft of the plan tool and as its result text. */
+const PROPOSAL = [
+  jsonLine({ type: 'system', subtype: 'init', session_id: 'fix-1' }),
+  jsonLine({
+    type: 'assistant',
+    session_id: 'fix-1',
+    message: {
+      role: 'assistant',
+      content: [
+        {
+          type: 'tool_use',
+          id: 'tool-1',
+          name: 'mcp__swarm-plan__ask',
+          input: {
+            draft: { title: 'Title of 316', body: PROPOSED, tickets: [{ id: '316', body: PROPOSED }] },
+          },
+        },
+      ],
+    },
+  }),
+  jsonLine({ type: 'result', subtype: 'success', is_error: false, session_id: 'fix-1', result: PROPOSED }),
+].join('');
+
+const FAILED_TURN = jsonLine({
+  type: 'result',
+  subtype: 'error_during_execution',
+  is_error: true,
+  session_id: 'fix-1',
+  result: 'the model is overloaded',
+});
+
+/**
+ * A `spawn` that starts no process. Each agent call (it has `--mcp-config`) plays `output` and is recorded.
+ * With `hang`, the call never ends and `onSpawn` runs when it starts.
+ */
+function fakeAgent(output = PROPOSAL, { hang = false, onSpawn = null } = {}) {
+  const calls = [];
+  const spawnAgent = (command, argv, options = {}) => {
+    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
+    const child = new EventEmitter();
+    child.pid = process.pid;
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    const agent = Array.isArray(argv) && argv.includes('--mcp-config');
+    const call = { command, argv, options, stdin: '', killed: false };
+    child.kill = () => {
+      call.killed = true;
+      return true;
+    };
+    child.stdin.on('data', (chunk) => {
+      call.stdin += String(chunk);
+    });
+    if (agent) {
+      calls.push(call);
+      onSpawn?.();
+    }
+    if (!(agent && hang)) {
+      setImmediate(() => {
+        child.stdout.end(agent ? output : '');
+        child.stderr.end();
+        setImmediate(() => {
+          child.exitCode = 0;
+          child.emit('exit', 0, null);
+          child.emit('close', 0, null);
+        });
+      });
+    }
+    return child;
+  };
+  return { calls, spawn: spawnAgent };
+}
+
+/** The tracker with the body of the parent 312. */
+function fixTracker({ body = WARNED, status } = {}) {
+  const fake = tracker({ body, status });
+  fake.board.parent = { ...fake.board.parent, body: PARENT_BODY };
+  const parent = { ...fake.board.parent, number: 312, blockedBy: [], blocks: [], updatedAt: UPDATED };
+  const exec = async (argv, ...rest) => {
+    const reads = (argv[0] === 'board.mjs' && argv[1] === 'issue') || (argv[0] === 'gh' && argv[2] === 'view');
+    if (reads && argv.includes('312')) {
+      return { code: 0, out: JSON.stringify(parent) };
+    }
+    return fake.exec(argv, ...rest);
+  };
+  return { ...fake, exec };
+}
+
+const fix = (root, fake, agent) => fixTicket({ root, key: 'p312', n: 316, exec: fake.exec, spawn: agent.spawn });
+
+void test('fixTicket makes one read-only call with the body, the warnings and the parent body', async (t) => {
+  const fake = fixTracker();
+  const agent = fakeAgent();
+  await fix(editRoot(t, fake), fake, agent);
+  assert.equal(agent.calls.length, 1);
+  const [{ argv, stdin }] = agent.calls;
+  assert.ok(!argv.includes('--resume'), 'no session to resume');
+  const tools = argv[argv.indexOf('--tools') + 1].split(',');
+  for (const tool of ['Edit', 'Write', 'NotebookEdit']) {
+    assert.ok(!tools.includes(tool), `${tool} in ${tools}`);
+  }
+  assert.ok(stdin.includes('Edit graph.mjs.'), stdin);
+  assert.ok(stdin.includes('the graph draws one node per ticket'), stdin);
+  const found = warnings({ title: 'Title of 316', body: WARNED, model: 'Haiku' });
+  assert.ok(found.length > 0);
+  for (const warning of found) {
+    assert.ok(stdin.includes(warning.text), `no "${warning.text}" in: ${stdin}`);
+  }
+});
+
+void test('fixTicket returns the proposed body and writes nothing', async (t) => {
+  const fake = fixTracker();
+  const root = editRoot(t, fake);
+  const state = path.join(root, '.claude', 'swarm', 'p312.json');
+  const before = readFileSync(state, 'utf8');
+  const got = await fix(root, fake, fakeAgent());
+  assert.deepEqual(Object.keys(got), ['body']);
+  assert.equal(got.body.trim(), PROPOSED.trim());
+  assert.deepEqual(fake.writes, []);
+  assert.equal(readFileSync(state, 'utf8'), before);
+});
+
+/** `run` is refused with an `ActionError`, nothing is written. */
+async function refusedFix(fake, run, check = () => {}) {
+  await assert.rejects(run, (error) => {
+    assert.equal(error.name, 'ActionError', error.stack);
+    check(error);
+    return true;
+  });
+  assert.deepEqual(fake.writes, []);
+}
+
+for (const [name, options, tickets] of [
+  ['a ticket with no warning', { body: BODY }, {}],
+  ['a started ticket', {}, STARTED],
+]) {
+  void test(`fixTicket refuses ${name} with 400 and makes no call`, async (t) => {
+    const fake = fixTracker(options);
+    const agent = fakeAgent();
+    await refusedFix(fake, fix(editRoot(t, fake, tickets), fake, agent), (error) =>
+      assert.equal(error.status ?? 400, 400, error.message),
+    );
+    assert.equal(agent.calls.length, 0);
+  });
+}
+
+void test('a failed call says why and gives no proposal', async (t) => {
+  const fake = fixTracker();
+  await refusedFix(fake, fix(editRoot(t, fake), fake, fakeAgent(FAILED_TURN)), (error) =>
+    assert.match(error.message, /the model is overloaded/u),
+  );
+});
+
+void test('a call that does not end is stopped after a time limit', { timeout: 20e3 }, async (t) => {
+  const fake = fixTracker();
+  const root = editRoot(t, fake);
+  const agent = fakeAgent('', {
+    hang: true,
+    onSpawn: () => {
+      // The timer of the call starts after the spawn, so it is a mocked one.
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      setImmediate(() => t.mock.timers.tick(60 * 60e3));
+    },
+  });
+  await refusedFix(fake, fix(root, fake, agent));
+  t.mock.timers.reset();
+  assert.equal(agent.calls[0].killed, true);
+});
+
+/** `POST /ticket/fix` to a server on `root`. */
+async function fixPoster(t, root, fake, agent) {
+  const home = tempDir(t, 'webui-ticket-home-');
+  const server = await startServer({ root, port: 0, exec: fake.exec, spawn: agent.spawn, home });
+  t.after(() => server.close());
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  return async (body, headers = {}) => {
+    const res = await fetch(`${url}/ticket/fix`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    return { status: res.status, text: await res.text() };
+  };
+}
+
+const FIX = { key: 'p312', n: 316, confirm: true };
+
+void test('POST /ticket/fix answers with the proposal and writes nothing', async (t) => {
+  const fake = fixTracker();
+  const post = await fixPoster(t, editRoot(t, fake), fake, fakeAgent());
+  const got = await post(FIX);
+  assert.equal(got.status, 200, got.text);
+  assert.equal(JSON.parse(got.text).body.trim(), PROPOSED.trim());
+  assert.deepEqual(fake.writes, []);
+});
+
+void test('POST /ticket/fix refuses a ticket with no warning with 400', async (t) => {
+  const fake = fixTracker({ body: BODY });
+  const post = await fixPoster(t, editRoot(t, fake), fake, fakeAgent());
+  const got = await post(FIX);
+  assert.equal(got.status, 400, got.text);
+  assert.deepEqual(fake.writes, []);
+});
+
+void test('POST /ticket/fix with a failed call answers with an error and no proposal', async (t) => {
+  const fake = fixTracker();
+  const post = await fixPoster(t, editRoot(t, fake), fake, fakeAgent(FAILED_TURN));
+  const got = await post(FIX);
+  assert.ok(got.status >= 400 && got.status !== 404, `${got.status} ${got.text}`);
+  const answer = JSON.parse(got.text);
+  assert.match(answer.error, /the model is overloaded/u);
+  assert.equal(answer.body, undefined);
+  assert.deepEqual(fake.writes, []);
+});
+
+void test('POST /ticket/fix without a confirmation or from another origin makes no call', async (t) => {
+  const fake = fixTracker();
+  const agent = fakeAgent();
+  const post = await fixPoster(t, editRoot(t, fake), fake, agent);
+  const attempts = [
+    [{ ...FIX, confirm: undefined }],
+    [{ ...FIX, confirm: false }],
+    [FIX, { origin: 'http://evil.example' }],
+  ];
+  for (const [body, headers] of attempts) {
+    const got = await post(body, headers);
+    assert.ok(got.status >= 400 && got.status < 500 && got.status !== 404, `${got.status} ${got.text}`);
+  }
+  assert.equal(agent.calls.length, 0);
   assert.deepEqual(fake.writes, []);
 });

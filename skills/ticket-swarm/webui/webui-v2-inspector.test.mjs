@@ -390,3 +390,74 @@ void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, asyn
   assert.equal(body.edit.model, 'Sonnet');
   assert.deepEqual(errors, []);
 });
+
+// --- Fix on the Brief tab ---
+
+const PROPOSED = 'The old text.\n\n## Test seam\n\n`graph.mjs` exports `layout`.';
+
+/** The Brief tab with `POST /ticket/fix` answered by `reply`. `asked` holds the body of each request. */
+async function openFix(t, reply = { json: { body: PROPOSED } }) {
+  const view = await openBrief(t, true);
+  const asked = [];
+  await view.page.route(
+    (url) => url.pathname === '/ticket/fix',
+    async (route) => {
+      asked.push(route.request().postDataJSON());
+      await route.fulfill(reply);
+    },
+  );
+  await view.inspector
+    .getByRole('button', { name: /^\W*fix\b/iu })
+    .first()
+    .click();
+  const body = await sentAfter(view.page, asked);
+  return { ...view, asked: body };
+}
+
+const proposalHead = (inspector) => inspector.getByText(/test seam\s*·\s*proposed by fix/iu).first();
+const keepButton = (inspector) => inspector.getByRole('button', { name: /keep and save/iu });
+const discardButton = (inspector) => inspector.getByRole('button', { name: /^\W*discard\b/iu });
+
+void test('Fix shows the proposal, and Keep and save posts the edit', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted, asked } = await openFix(t);
+  assert.equal(asked.key, 'p312');
+  assert.equal(asked.n, 316);
+  assert.equal(asked.confirm, true);
+  await proposalHead(inspector).waitFor({ state: 'visible' });
+  assert.match(await textOf(inspector), /graph\.mjs.{0,20}exports.{0,20}layout/u);
+  await discardButton(inspector).waitFor({ state: 'visible' });
+  assert.equal(posted.length, 0, 'nothing is saved before Keep and save');
+  await keepButton(inspector).click();
+  const body = await sentAfter(page, posted);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.n, 316);
+  assert.equal(body.confirm, true);
+  assert.equal(body.updatedAt, UPDATED);
+  assert.equal(body.edit.body.trim(), PROPOSED);
+  assert.deepEqual(errors, []);
+});
+
+void test('Discard drops the proposal and saves nothing', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted } = await openFix(t);
+  await proposalHead(inspector).waitFor({ state: 'visible' });
+  await discardButton(inspector).click();
+  await proposalHead(inspector).waitFor({ state: 'hidden' });
+  await inspector.getByText('The old text.').first().waitFor({ state: 'visible' });
+  await page.waitForTimeout(300);
+  assert.equal(posted.length, 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('a failed Fix says why and leaves the brief as it was', OPTIONS, async (t) => {
+  const reply = { status: 400, json: { error: 'The model is overloaded' } };
+  const { page, inspector, errors, posted } = await openFix(t, reply);
+  await page
+    .getByText(/The model is overloaded/u)
+    .first()
+    .waitFor({ state: 'visible' });
+  await inspector.getByText('The old text.').first().waitFor({ state: 'visible' });
+  assert.equal(await proposalHead(inspector).count(), 0);
+  assert.equal(await keepButton(inspector).count(), 0);
+  assert.equal(posted.length, 0);
+  assert.deepEqual(errors, []);
+});

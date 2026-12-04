@@ -1,11 +1,13 @@
-// The tickets of the Web UI view model, from the state, the log and the board, the detail of one ticket and the
-// edit of a ticket that has not started.
+// The tickets of the Web UI view model, from the state, the log and the board, the detail of one ticket, and the
+// edit and the proposed fix of a ticket that has not started.
+import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
 import { BODY_MAX, TITLE_MAX, modelOf, repoArgs, textOf } from './webui-draft.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from './webui-lessons.mjs';
+import { runTurn } from './webui-plan-turn.mjs';
 import { attemptsOf } from '../runner/backup.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
@@ -411,4 +413,81 @@ export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
     }
   }
   return { number };
+}
+
+/** The longest the call of a fix may run. */
+const FIX_MS = 5 * 60e3;
+
+/** The message of the call that fixes the warnings of a ticket; `spec` is the parent issue body. */
+function fixMessage({ n, title, body, found, spec }) {
+  return [
+    `Fix the warnings of ticket #${n} "${title}". You may read the code; change nothing.`,
+    'Reply with the whole new ticket text only: no preamble, no notes, no code fence around it.',
+    'Change only what the warnings need, and keep the rest of the text as it is.',
+    `\nWARNINGS:\n${found.map((w) => `- ${w.text}`).join('\n')}`,
+    `\nTICKET TEXT:\n${body}`,
+    `\nSPEC (the parent issue):\n${spec || 'None.'}\n`,
+  ].join('\n');
+}
+
+/** The ticket text of a turn; throws when the turn failed or gave none. */
+function proposalOf({ result, timedOut }) {
+  const failed = !result || result.is_error || result.status === 'error' || result.status === 'failed' || result.error;
+  const text = typeof result?.result === 'string' ? result.result.trim() : '';
+  if (failed && timedOut) {
+    throw refuse(502, 'Fix took too long and was stopped.');
+  }
+  if (failed || !text) {
+    const detail = text || result?.error?.message || (typeof result?.error === 'string' ? result.error : '');
+    throw refuse(502, `Fix gave no proposal${detail ? `: ${detail.slice(0, 300)}` : ''}.`);
+  }
+  const body = /^```(?:markdown|md)?\r?\n(?<inner>[\s\S]*?)\r?\n```$/u.exec(text)?.groups.inner ?? text;
+  try {
+    return textOf(body, 'proposed text of the ticket', { max: BODY_MAX });
+  } catch (error) {
+    throw refuse(502, error.message);
+  }
+}
+
+/**
+ * The text that one read-only agent call proposes to clear the warnings of ticket `n` of run `key`. It writes
+ * nothing. Throws an `ActionError` with `status`: 400 for a ticket with no warning or one that cannot be edited,
+ * 502 when a read or the call failed.
+ * @param {{ root: string, key: unknown, n: unknown, exec: import('./webui-control.mjs').Exec, spawn?: Function,
+ *   home?: string, ms?: number }} input
+ * @returns {Promise<{ body: string }>}
+ */
+export async function fixTicket({ root, key, n, exec, spawn = nodeSpawn, home = homedir(), ms = FIX_MS }) {
+  let found;
+  try {
+    found = target({ root, key, n });
+  } catch (error) {
+    throw refuse(400, error.message);
+  }
+  const { number, T, parent } = found;
+  const { issue } = await boardIssue({ exec, n: number, parent });
+  if (issue.error) {
+    throw refuse(502, issue.error);
+  }
+  if (!editable(issue, T)) {
+    throw refuse(400, `Ticket #${number} has started or is not waiting: it cannot be fixed.`);
+  }
+  const title = issue.title ?? '';
+  const body = issue.body ?? '';
+  const list = warnings({ title, body, model: issue.planned ?? null }, listLessons({ root, home }));
+  if (list.length === 0) {
+    throw refuse(400, `Ticket #${number} has no warning to fix.`);
+  }
+  const spec = parent ? await readIssue(exec, parent) : null;
+  if (spec?.error) {
+    throw refuse(502, spec.error);
+  }
+  const message = fixMessage({ n: number, title, body, found: list, spec: spec?.body });
+  let turn;
+  try {
+    turn = await runTurn({ root, spawn, ms }, null, message);
+  } catch (error) {
+    throw refuse(502, `Fix gave no proposal: ${error.message}`);
+  }
+  return { body: proposalOf(turn) };
 }
