@@ -10,12 +10,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { comment } from '../../update-gh-board/board.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
+import { changedSince, movedByLandings, snapshotRepo } from './guard.mjs';
 import { tierName } from './ladder.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
-import { sh, git } from './proc.mjs';
+import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
 
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
@@ -155,8 +157,10 @@ export class SwarmAgents extends SwarmTriggers {
         (line) => this.provider.parseStream(line),
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;
+      const before = this.guardSnapshot(n, role);
       const began = Date.now();
       const r = await this.runCli(file, args, { cwd, input: ask, timeoutMs, onOut, env }, resultOutPath);
+      this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
       limitWaitMs = 0;
@@ -211,6 +215,51 @@ export class SwarmAgents extends SwarmTriggers {
       return await sh(this.bin, args, { ...options, cuttable: true, afterResult });
     } finally {
       rmSync(`${file}.open`, { force: true });
+    }
+  }
+
+  /** The commits the runner has made in a checkout by landing tickets. */
+  landedCommits() {
+    const file = path.join(this.dir, 'landed');
+    return new Set(existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
+  }
+
+  /** The state an agent must leave alone, or null when it cannot be read (logged: the ticket goes on). */
+  guardSnapshot(n, role) {
+    try {
+      const snap = snapshotRepo(this.root);
+      // The runner lands other tickets on the base of this run. The default branch is never such a base.
+      if (this.base !== defaultBranch(this.root)) {
+        delete snap.branches[this.base];
+      }
+      return snap;
+    } catch (error) {
+      this.emit(`#${n} ${role}: checkout not checked: ${error.message}`);
+      return null;
+    }
+  }
+
+  /** Report in the log and on the ticket what changed outside the ticket while an agent ran. Never stops it. */
+  reportChanges(n, role, before) {
+    const after = before && this.guardSnapshot(n, role);
+    // The base may be checked out in the main checkout: a landing there is the runner's own.
+    if (after && movedByLandings(this.root, before, after, this.landedCommits())) {
+      after.head = before.head;
+    }
+    const changes = after ? changedSince(before, after) : [];
+    if (changes.length === 0) {
+      return;
+    }
+    this.emit(`#${n} ${role}: changed outside the ticket while it ran: ${changes.join('; ')}`);
+    try {
+      const list = changes.map((c) => `- \`${c}\``).join('\n');
+      comment(
+        this.cfg,
+        n,
+        `Changed outside the ticket while \`${role}\` ran (by the agent, or by someone else at the same time):\n\n${list}`,
+      );
+    } catch (error) {
+      this.emit(`#${n} comment write failed: ${error.message}`);
     }
   }
 
