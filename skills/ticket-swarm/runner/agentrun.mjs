@@ -15,7 +15,7 @@ import { providerEnv } from '../providers/index.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
-import { changedSince, movedByLandings, snapshotRepo } from './guard.mjs';
+import { changedSince, snapshotRepo, withoutOthersMoves } from './guard.mjs';
 import { tierName } from './ladder.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
@@ -255,11 +255,9 @@ export class SwarmAgents extends SwarmTriggers {
   /** Report in the log and on the ticket what changed outside the ticket while an agent ran. Never stops it. */
   reportChanges(n, role, before) {
     const after = before && this.guardSnapshot(n, role);
-    // The base may be checked out in the main checkout: a landing there is the runner's own.
-    if (after && movedByLandings(this.root, before, after, this.landedCommits())) {
-      after.head = before.head;
-    }
-    const changes = after ? changedSince(before, after) : [];
+    // Moves that plainly came from others (a landing, a pull, a merge on GitHub) are not reported.
+    const kept = after && withoutOthersMoves(this.root, before, after, this.landedCommits());
+    const changes = kept ? changedSince(before, kept) : [];
     if (changes.length === 0) {
       return;
     }
