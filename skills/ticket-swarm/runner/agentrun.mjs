@@ -159,7 +159,7 @@ export class SwarmAgents extends SwarmTriggers {
       }
       const onOut = streamSink(
         file,
-        (info) => this.noteLimit(info),
+        (info) => this.noteLimit(info, provider),
         (line) => provider.parseStream(line),
       );
       const timeoutMs = this.sw.agentTimeoutMin * 60e3;

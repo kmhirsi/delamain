@@ -68,13 +68,21 @@ function providerFlag(a) {
   return id;
 }
 
+/** `--backup` turns the backup Provider on, `--no-backup` off; undefined with neither (`swarm.backup`). */
+function backupFlag(a) {
+  if (a.includes('--no-backup')) {
+    return false;
+  }
+  return a.includes('--backup') ? true : undefined;
+}
+
 async function run({ cfg }, a) {
   const parent = parentNumber('run', a);
   const key = `p${parent}`;
   checkNewRun(cfg.root, key);
   const base = opt(a, '--base');
   // The parent branch is fetched and cut only once this runner holds the run: a second runner refuses first.
-  const s = new Swarm(cfg, key, base ?? `parent/${parent}`, { provider: providerFlag(a) });
+  const s = new Swarm(cfg, key, base ?? `parent/${parent}`, { provider: providerFlag(a), backup: backupFlag(a) });
   if (a.includes('--slots')) {
     s.sw.slots = Number(opt(a, '--slots'));
   }
@@ -107,7 +115,7 @@ async function ticket({ cfg, current }, a) {
   refuseDefaultBranch(cfg.root, base);
   const key = `t${only.join('-')}`;
   checkNewRun(cfg.root, key);
-  const s = new Swarm(cfg, key, base, { provider: providerFlag(a) });
+  const s = new Swarm(cfg, key, base, { provider: providerFlag(a), backup: backupFlag(a) });
   s.sw.slots = Math.max(s.sw.slots, only.length);
   await s.holdRun(async () => {
     s.emit(`START tickets ${only.map((n) => `#${n}`).join(' ')} base ${s.base}`);

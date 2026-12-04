@@ -110,7 +110,7 @@ function resetClock(text, now) {
 }
 
 /** The reset time a usage-limit error names, as ISO text; null when it names none. */
-function resetOf(text, now) {
+export function resetOf(text, now) {
   const epoch = /limit reached\s*\|\s*(?<s>\d{9,})/iu.exec(text)?.groups.s;
   const ms = epoch ? Number(epoch) * 1000 : resetClock(text, now);
   return ms === null ? null : new Date(ms).toISOString();
