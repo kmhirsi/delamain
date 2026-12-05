@@ -1,6 +1,6 @@
 # Delamain
 
-> Scope: This file applies only when working directly in the `kodawari-gh/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/delamain/`.
+> Scope: This file applies only when working directly in the `kmhirsi/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/delamain/`.
 
 Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 
@@ -22,7 +22,7 @@ Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integr
 
 ### Issue tracker
 
-GitHub Issues in `kodawari-gh/delamain` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+GitHub Issues in `kmhirsi/delamain` (`gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
