@@ -127,6 +127,17 @@ function agent({ dir, ticket }, worker) {
   ];
 }
 
+/**
+ * The merger agent of the catch-up run `run` of parent `n`, while its stream has no end; else null. `state` is that
+ * of the run, with the `tier` and the `stepAt` of the catch-up.
+ */
+export function catchUpMerger({ root, run, n, state }) {
+  const dir = path.join(root, '.claude', 'swarm', run.key);
+  const ticket = { n, tier: state?.tier, round: state?.tickets?.[n]?.rounds ?? 0, stepAt: state?.stepAt ?? null };
+  const stream = openStream(dir, n, { role: 'merger' });
+  return run.live && stream ? agent({ dir, ticket }, { role: 'merger' })[0] : null;
+}
+
 /** The tickets that wait for a slot: resumed ones first, then the board's ready ones. */
 function waiting(tickets, board) {
   const resume = tickets.filter((T) => T.phase === 'resume').map((T) => T.n);

@@ -38,6 +38,24 @@ export function gateTail(out) {
   return failed ? `Failed tests:\n${failed}\n…\nEnd of the output:\n${end}` : end;
 }
 
+/** The names of the failed tests in the full output of a gate (`gateTail` cuts some off); at most 20. */
+export function failedTestNames(out) {
+  const names = String(out)
+    .split(/\r?\n/u)
+    .flatMap((line) => {
+      const mark = FAILED_TEST.exec(line)?.[0];
+      if (!mark) {
+        return [];
+      }
+      const rest = line.slice(mark.length);
+      // Only TAP numbers its tests; with another mark, a leading number is part of the name.
+      const unnumbered = mark.endsWith('not ok') ? rest.replace(/^\s*(?:\d+\s*)?(?:-\s+)?/u, '') : rest;
+      const name = unnumbered.replace(/\s*\([\d.]+\s*m?s\)\s*$/u, '').trim();
+      return name && name !== 'failing tests:' ? [name] : [];
+    });
+  return [...new Set(names)].slice(0, 20);
+}
+
 // A longer command line runs the full command: Windows cuts a command line at 8191 characters.
 const MAX_LINE = 6000;
 
@@ -164,8 +182,9 @@ export class SwarmGates extends SwarmWorktrees {
   }
 
   /**
-   * Run one gate command; one in `rerun` runs again once after a failure. Returns its failure, or null when it passes.
-   * `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
+   * Run one gate command; one in `rerun` runs again once after a failure. Returns its failure `{ cmd, tail,
+   * failedTests }`, or null when it passes. `run`: the command line, `cmd` when none; `note` follows `cmd` in the log
+   * lines.
    */
   async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '' }) {
     const shared = this.sw.locked.some((l) => cmd.startsWith(l));
@@ -196,7 +215,8 @@ export class SwarmGates extends SwarmWorktrees {
     if (r.code !== 0) {
       this.emit(`#${n} check failed (${times}): ${cmd}${note}`);
       const killed = r.timedOut ? `\nKilled: it ran over ${opts.timeoutMs / 60e3} min.` : '';
-      return { cmd, tail: gateTail(`${r.out}${r.err}${killed}`) };
+      const out = `${r.out}${r.err}${killed}`;
+      return { cmd, tail: gateTail(out), failedTests: failedTestNames(out) };
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
