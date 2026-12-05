@@ -7,7 +7,7 @@ import { readJson } from './files.mjs';
 /** Well under the 30 s a reader allows between two beats. */
 const BEAT_MS = 10e3;
 
-const landingFile = (root, parent) => path.join(root, '.claude', 'swarm', `p${parent}-landing.json`);
+export const landingFile = (root, parent) => path.join(root, '.claude', 'swarm', `p${parent}-landing.json`);
 
 /** The record of `parent`; null with no file or an unreadable one. */
 export function readLanding(root, parent) {

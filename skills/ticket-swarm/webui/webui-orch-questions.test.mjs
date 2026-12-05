@@ -323,15 +323,23 @@ void test('an answered card folds to one line that shows the answer', OPTIONS, a
   const s = await serve(t);
   const { page, errors } = await openPage(t, s);
   const card = await PLACES.tab(page);
-  const before = await card.boundingBox();
+  // The page redraws the card at any time, and a card replaced while it is measured has no box: each assert
+  // uses what the wait saw.
+  let before = null;
+  await until(async () => {
+    before = await card.boundingBox();
+    return before !== null;
+  }, 'the open card has no box');
   await pick(card).click();
   const folded = cardOf(page).first();
-  await until(
-    async () => (await folded.boundingBox())?.height <= 48 && (await folded.innerText()).includes(PICK),
-    'the answered card did not fold to one line with the answer',
-  );
-  assert.ok((await folded.boundingBox()).height < before.height, 'the card did not shrink');
-  const text = (await folded.innerText()).trim();
+  let box = null;
+  let text = '';
+  await until(async () => {
+    box = await folded.boundingBox();
+    text = (await folded.innerText()).trim();
+    return box?.height <= 48 && text.includes(PICK);
+  }, 'the answered card did not fold to one line with the answer');
+  assert.ok(box.height < before.height, 'the card did not shrink');
   assert.doesNotMatch(text, new RegExp(SAFE, 'u'), 'the folded card still lists the other option');
   assert.doesNotMatch(text, COUNTDOWN, 'the folded card still counts down');
   assert.deepEqual(errors, []);

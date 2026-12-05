@@ -119,11 +119,13 @@ function sendForm(chat, post) {
 /** Asks before it ends the orchestrator of the picked chat. */
 function confirmStop(chat, post) {
   const parent = Number(memory(chat.parent).pick.slice(1));
+  const pause = h('input', { type: 'checkbox' });
   const dialog = h(
     'dialog',
     { class: 'confirm', 'aria-label': 'Stop the orchestrator' },
     h('h2', {}, `Stop the orchestrator of #${parent}?`),
-    h('p', {}, 'Only the orchestrator ends. Its runner keeps running: use Drain to end that.'),
+    h('p', {}, 'The orchestrator ends. Its runner keeps running unless you pause it.'),
+    h('label', {}, pause, ' Also pause the runner'),
     h(
       'div',
       {},
@@ -132,7 +134,7 @@ function confirmStop(chat, post) {
         'Stop',
         () => {
           dialog.close();
-          void post('/orch', { action: 'stop', parent });
+          void post('/orch', { action: 'stop', parent, pause: pause.checked });
         },
         { class: 'primary' },
       ),

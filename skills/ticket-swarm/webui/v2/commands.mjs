@@ -73,16 +73,10 @@ function pauseActions({ runs = [] }) {
   });
 }
 
-/** The delegate or restart of each feature whose lane has it due. */
+/** The delegate of each feature whose lane has it due. */
 function startActions(model) {
   return (model.features ?? []).flatMap((feature) => {
     const due = laneInfo({ ...feature, tickets: feature.tickets ?? [] }, model).action;
-    if (due === 'restart') {
-      const body = { action: 'start', parent: feature.n };
-      return [
-        { id: `${due}:${feature.n}`, label: `Restart runner ${named(feature)}`, run: (app) => app.post('/orch', body) },
-      ];
-    }
     if (due !== 'start') {
       return [];
     }

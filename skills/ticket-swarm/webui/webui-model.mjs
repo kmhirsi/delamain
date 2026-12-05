@@ -223,7 +223,7 @@ function providerModel(root) {
  */
 export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
-  const { branches = [], boards, boardsError, health = null } = opts;
+  const { branches = [], boards, boardsError, health = null, orchestrators } = opts;
   const dir = path.join(root, '.claude', 'swarm');
   const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
   const found = runKeys(dir)
@@ -240,11 +240,11 @@ export function snapshot(root, now, opts = {}) {
       return { key: r.key, agents: crew(root, r, { now, board: own }).agents };
     });
   const providers = providerModel(root);
-  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed });
+  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
   const decisions = allDecisions(dir, now, closed);
-  const orchestrators = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
+  const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
-    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators }),
+    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells }),
     ...tracked,
     ...providers.fields,
     warnings: [

@@ -40,13 +40,13 @@ function ring(orch, options) {
   return el;
 }
 
-async function bringBack({ parent, model }, redraw) {
+async function bringBack({ parent }, redraw) {
   refused.delete(parent);
   try {
     const response = await fetch('/orch', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'start', parent, model }),
+      body: JSON.stringify({ action: 'bring-back', parent }),
     });
     if (!response.ok) {
       const { error } = await response.json();

@@ -82,6 +82,17 @@ export function liveBases(dir, now, isAlive) {
     .filter(Boolean);
 }
 
+/**
+ * The keys of the live runs of swarm folder `dir`: cheap, with no git call.
+ * @param {string} dir
+ * @param {Date} now
+ * @param {(pid: number) => boolean} isAlive
+ * @returns {string[]}
+ */
+export function liveKeys(dir, now, isAlive) {
+  return liveRuns(dir, now, isAlive).map((r) => r.key);
+}
+
 /** The runs of `dir` with a fresh heartbeat and a live process, with their state file. */
 function liveRuns(dir, now, isAlive) {
   if (!existsSync(dir)) {
