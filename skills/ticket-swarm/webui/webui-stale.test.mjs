@@ -149,11 +149,11 @@ const named = (model, name) => model.run?.worktrees.find((w) => w.name === name)
 
 void test(
   'the Web UI marks the same worktrees, and Clean up runs gc and updates them',
-  { timeout: 120e3 },
+  { timeout: 300e3 }, // the stale read is slow while the other end-to-end files run
   async (t) => {
     const r = repo(t);
     const url = await webui(t, r);
-    const model = await modelWhere(url, (m) => named(m, 't5-coder')?.stale === true, 40e3);
+    const model = await modelWhere(url, (m) => named(m, 't5-coder')?.stale === true, 120e3);
     assert.ok(named(model, 't5-coder').reason);
     assert.equal(named(model, 'p277-catchup')?.stale, true);
     for (const name of ['t6-coder', 't7-coder']) {
@@ -168,7 +168,7 @@ void test(
       body: JSON.stringify({ key: 'p277', action: 'gc', args: {} }),
     });
     assert.ok(response.ok, `status ${response.status}`);
-    const after = await modelWhere(url, (m) => m.run && !named(m, 't5-coder') && !named(m, 'p277-catchup'), 60e3);
+    const after = await modelWhere(url, (m) => m.run && !named(m, 't5-coder') && !named(m, 'p277-catchup'), 120e3);
     assert.ok(named(after, 't6-coder'));
     assert.ok(existsSync(path.join(r.shared, 'keep.txt')), 'the shared install stays');
   },

@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { acquire, withLock } from './lock.mjs';
-import { commonDir } from './lockrecord.mjs';
+import { commonDir, lockSlots } from './lockrecord.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'swarm-lock-test-'));
@@ -198,4 +198,239 @@ test('with the record unwritable the command runs and gives its own exit code', 
   writeFileSync(path.join(main, '.claude', 'swarm'), 'a file, so no folder can be made here');
   assert.equal(await lockRun(main, { name: 'ro', code: 3 }).done, 3);
   assert.equal(await withLock('ro', () => 'done', { cwd: main }), 'done');
+});
+
+// Slots: `swarm.lockSlots` of the board config lets a lock admit more than one holder.
+
+/** A temporary lock folder `dir`; `slot(i)` is the folder of slot `i`. */
+function slotLock(t) {
+  const root = tmp();
+  // A waiter that is still queued fails once its folder is gone, so a failed test does not hang.
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, 's.lock');
+  const slot = (i) => (i === 0 ? dir : `${dir}.${i}`);
+  const leave = (i) => rmSync(slot(i), { recursive: true, force: true });
+  /** Put a holder in slot `i`, as another process would. */
+  const holder = (i, { pid = process.pid, at = Date.now() } = {}) => {
+    mkdirSync(slot(i));
+    writeFileSync(path.join(slot(i), 'owner.json'), JSON.stringify({ pid, t: at }));
+  };
+  /** One call for the lock; `entered` turns true when it gets in. */
+  const call = (slots) => {
+    const state = { entered: false };
+    acquire(dir, 's', { pollMs: 5, slots }).then(
+      () => {
+        state.entered = true;
+      },
+      () => {},
+    );
+    return state;
+  };
+  return { dir, slot, leave, holder, call };
+}
+
+/** Wait until `done()` is true, at most 20 s. */
+async function until(done, what) {
+  for await (const _ of loopWhile((i) => i < 2000 && !done())) {
+    await sleep(10);
+  }
+  assert.ok(done(), what);
+}
+
+test('with 2 slots two calls are in at once and a third waits until one leaves', async (t) => {
+  const { slot, leave, call } = slotLock(t);
+  const a = call(2);
+  await until(() => a.entered, 'the first gets in');
+  const b = call(2);
+  await until(() => b.entered, 'the second gets in');
+  assert.ok(existsSync(slot(0)) && existsSync(slot(1)), 'slot 0 is the folder itself, slot 1 is <dir>.1');
+  const c = call(2);
+  await sleep(100);
+  assert.equal(c.entered, false, 'the third waits');
+  leave(1);
+  await until(() => c.entered, 'the third gets in');
+  assert.ok(existsSync(slot(1)), 'it took the free slot');
+});
+
+test('with 2 slots the waiters get slots in the order they came', async (t) => {
+  const { leave, holder, call } = slotLock(t);
+  holder(0);
+  holder(1);
+  const waiting = [];
+  for await (const _ of [1, 2, 3]) {
+    waiting.push(call(2));
+    await sleep(3); // each waiter arrives in a later ms
+  }
+  const entered = () => waiting.map((w) => w.entered);
+  for await (const [i, left] of [0, 1, 0].entries()) {
+    leave(left);
+    await until(() => waiting[i].entered, `waiter ${i} gets in`);
+    await sleep(50);
+    assert.deepEqual(entered(), [true, i >= 1, i >= 2]);
+  }
+});
+
+test('with one slot a holder keeps every other call out', async (t) => {
+  const { slot, leave, call, holder } = slotLock(t);
+  holder(0);
+  const byDefault = call();
+  await sleep(100);
+  assert.equal(byDefault.entered, false);
+  assert.ok(!existsSync(slot(1)), 'no second slot is taken');
+  leave(0);
+  await until(() => byDefault.entered, 'it gets in after the holder');
+});
+
+for (const dead of [0, 1, 2]) {
+  test(`a dead holder in slot ${dead} frees that slot`, async (t) => {
+    const { slot, holder, call } = slotLock(t);
+    for (const i of [0, 1, 2]) {
+      holder(i, i === dead ? { pid: 999_999_999 } : {});
+    }
+    const a = call(3);
+    await until(() => a.entered, 'the call gets in');
+    assert.ok(existsSync(slot(dead)));
+  });
+}
+
+test('a stale holder in a later slot frees that slot', async (t) => {
+  const { holder, call } = slotLock(t);
+  holder(0);
+  holder(1, { at: Date.now() - 31 * 60e3 });
+  const a = call(2);
+  await until(() => a.entered, 'the call gets in');
+});
+
+test('a lower number lets none in until enough holders have left', async (t) => {
+  const { leave, holder, call } = slotLock(t);
+  for (const i of [0, 1, 2]) {
+    holder(i);
+  }
+  const a = call(2);
+  await sleep(60);
+  assert.equal(a.entered, false, '3 holders, 2 slots');
+  leave(0);
+  await sleep(100);
+  assert.equal(a.entered, false, 'slot 0 is free, but 2 holders are still in');
+  leave(2);
+  await until(() => a.entered, 'one holder is left, so the call gets in');
+});
+
+test('with the number lowered to 1 a holder in a later slot keeps the call out', async (t) => {
+  const { leave, holder, call } = slotLock(t);
+  holder(1);
+  const a = call(1);
+  await sleep(100);
+  assert.equal(a.entered, false);
+  leave(1);
+  await until(() => a.entered, 'it gets in after the holder');
+});
+
+/** Write the board config of the checkout `root`: an object, or the raw text. */
+function boardConfig(root, config) {
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  const text = typeof config === 'string' ? config : JSON.stringify(config);
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), text);
+}
+
+const slotsConfig = (slots) => ({ repo: 'o/r', swarm: { lockSlots: slots } });
+
+test('lockSlots gives the number of the name, from 1 to 16', (t) => {
+  const { main } = checkout(t);
+  boardConfig(main, slotsConfig({ gates: 2, most: 16, one: 1 }));
+  assert.equal(lockSlots(main, 'gates'), 2);
+  assert.equal(lockSlots(main, 'most'), 16);
+  assert.equal(lockSlots(main, 'one'), 1);
+  assert.equal(lockSlots(main, 'unlisted'), 1);
+});
+
+test('lockSlots gives 1 with no setting or an invalid one', (t) => {
+  const { main } = checkout(t);
+  assert.equal(lockSlots(main, 'gates'), 1, 'no board config');
+  for (const config of ['not json', { repo: 'o/r' }, { swarm: {} }, slotsConfig(null), slotsConfig(3)]) {
+    boardConfig(main, config);
+    assert.equal(lockSlots(main, 'gates'), 1, JSON.stringify(config));
+  }
+  for (const value of [0, -1, 17, 1.5, '2', true, null, [2], {}]) {
+    boardConfig(main, slotsConfig({ gates: value }));
+    assert.equal(lockSlots(main, 'gates'), 1, JSON.stringify(value));
+  }
+});
+
+test('lockSlots reads the main checkout, also from a worktree', (t) => {
+  const { main, trees } = checkout(t, 't179-coder');
+  boardConfig(main, slotsConfig({ gates: 3 }));
+  boardConfig(trees[0], slotsConfig({ gates: 5 }));
+  assert.equal(lockSlots(trees[0], 'gates'), 3);
+});
+
+/** Take the lock `name` with `withLock` and stay in until `leave()`, or until the test ends. */
+function stayIn(t, name, cwd) {
+  const gate = Promise.withResolvers();
+  const state = { entered: false, leave: gate.resolve };
+  state.done = withLock(
+    name,
+    () => {
+      state.entered = true;
+      return gate.promise;
+    },
+    { cwd },
+  );
+  t.after(async () => {
+    gate.resolve();
+    await state.done;
+  });
+  return state;
+}
+
+test('withLock admits as many holders as the setting says and records the slot of each', async (t) => {
+  const { main, swarm } = checkout(t);
+  boardConfig(main, slotsConfig({ pair: 2 }));
+  const a = stayIn(t, 'pair', main);
+  await until(() => a.entered, 'the first gets in');
+  const b = stayIn(t, 'pair', main);
+  await until(() => b.entered, 'the second gets in while the first holds');
+  const c = stayIn(t, 'pair', main);
+  const waitFile = path.join(swarm, 'lock-wait', `${process.pid}.json`);
+  await until(() => existsSync(waitFile), 'the third waits');
+  assert.equal(c.entered, false);
+  b.leave();
+  await b.done;
+  await until(() => c.entered, 'the third gets in after one leaves');
+  c.leave();
+  await c.done;
+  a.leave();
+  await a.done;
+  const [second, third, first] = records(swarm);
+  assert.deepEqual([first.slot, second.slot].toSorted(), [0, 1]);
+  assert.equal(third.slot, second.slot, 'the third took the slot that was freed');
+  assert.equal(second.waitedMs, 0);
+  assert.ok(third.waitedMs > 0, `the third waited ${third.waitedMs}`);
+  assert.ok(first.heldMs >= third.waitedMs, `the first held ${first.heldMs}`);
+});
+
+test('with no setting the record has slot 0', async (t) => {
+  const { main, swarm } = checkout(t);
+  await withLock('plain', () => {}, { cwd: main });
+  assert.equal(records(swarm)[0].slot, 0);
+});
+
+test('a change of the setting applies to the next call, and to the lock command', async (t) => {
+  const { main, trees, swarm } = checkout(t, 't179-coder');
+  let waiter;
+  t.after(() => waiter?.kill());
+  const a = stayIn(t, 'change', main);
+  await until(() => a.entered, 'the first gets in');
+  boardConfig(main, slotsConfig({ change: 2 }));
+  let code = null;
+  waiter = lockRun(trees[0], { name: 'change' });
+  waiter.done.then((c) => {
+    code = c;
+  });
+  await until(() => code !== null, 'the command runs while the first holds');
+  assert.equal(code, 0);
+  a.leave();
+  await a.done;
+  const [command, first] = records(swarm);
+  assert.deepEqual([first.slot, command.slot].toSorted(), [0, 1]);
 });
