@@ -64,7 +64,8 @@ process.stdin.on('end', async () => {
     "require('node:fs').appendFileSync(process.argv[1], c.pid + '\\\\n');" + idle;
   pid(spawn(process.execPath, ['-e', parent, plan.pids], { stdio: 'ignore', windowsHide: true }).pid);
   if (plan.bash) {
-    const script = 'tail -f "' + plan.watched + '" | grep --line-buffered ' + plan.marker;
+    // The PATH of a runner started by the Web UI on Windows has no Git usr/bin: name it, or tail is not found.
+    const script = 'PATH=/usr/bin:$PATH; tail -f "' + plan.watched + '" | grep --line-buffered ' + plan.marker;
     pid(spawn(plan.bash, ['-c', script], { stdio: 'ignore', windowsHide: true }).pid);
   }
   await pause(2500);
