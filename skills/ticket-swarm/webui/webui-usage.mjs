@@ -12,6 +12,13 @@ const tokensOf = (r) => sum(Object.values(r.usage ?? {}), (x) => x);
 
 export const totals = (list) => ({ costUsd: sum(list, (r) => r.costUsd), tokens: sum(list, tokensOf) });
 
+/** The spend and tokens of the orchestrator of each parent, by parent number. */
+export function orchestratorSpend(records) {
+  const own = records.filter((r) => r.role === 'orchestrator');
+  const groups = Map.groupBy(own, (r) => r.parent ?? Number(String(r.key).slice(1)));
+  return new Map(Array.from(groups, ([parent, list]) => [parent, totals(list)]));
+}
+
 function byModel(list) {
   const groups = Map.groupBy(list, (r) => r.model ?? 'unknown');
   const split = Array.from(groups, ([model, rs]) => {

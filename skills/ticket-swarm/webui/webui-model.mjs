@@ -6,6 +6,8 @@ import { getProvider, listProviders } from '../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
 import { barsModel } from './webui-hive.mjs';
+import { orchestratorsModel } from './webui-orch-model.mjs';
+import { allDecisions } from '../runner/decisions.mjs';
 import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
 import {
   alertId,
@@ -238,9 +240,12 @@ export function snapshot(root, now, opts = {}) {
       return { key: r.key, agents: crew(root, r, { now, board: own }).agents };
     });
   const providers = providerModel(root);
+  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed });
+  const decisions = allDecisions(dir, now, closed);
+  const orchestrators = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
-    ...barsModel({ dir, runs: found, lists, closed, now }),
-    ...featuresAndInbox({ root, runs: found, boards, stale, now, closed }),
+    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators }),
+    ...tracked,
     ...providers.fields,
     warnings: [
       ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),

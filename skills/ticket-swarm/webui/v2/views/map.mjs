@@ -5,6 +5,7 @@ import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
+import { orchLetter, orchOrb } from '../orch-cell.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { providerPicker } from '../provider-picker.mjs';
@@ -122,6 +123,17 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
+/** The mark of a lane: the orb during a turn of its orchestrator, else the state icon and the model letter. */
+function laneMark({ n, orchestrator }, info, model) {
+  if (!orchestrator) {
+    return [icon(info.kind)];
+  }
+  const models = modelsOf(model, `p${n}`);
+  return orchestrator.state === 'turn'
+    ? [orchOrb(orchestrator, { models, size: 20 })]
+    : [icon(info.kind), orchLetter(orchestrator, models)];
+}
+
 function laneHead(feature, info, model) {
   const { n, title, done, total, costUsd, base } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
@@ -131,7 +143,7 @@ function laneHead(feature, info, model) {
     h(
       'a',
       { class: 'lane-title', href: `#feature/${n}` },
-      icon(info.kind),
+      ...laneMark(feature, info, model),
       h('b', {}, `#${n}`),
       h('span', {}, title ?? ''),
     ),
@@ -296,7 +308,7 @@ function draw(el, model, nav) {
   } else {
     el.replaceChildren(map);
   }
-  hiveBar(el, model);
+  hiveBar(el, model, { compact: true });
 }
 
 export function render(el, model, nav) {

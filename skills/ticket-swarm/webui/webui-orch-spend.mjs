@@ -87,9 +87,9 @@ function account({ root, readCfg }, record, done) {
 /**
  * Returns the function that brings the spend ledger of the repo `root` up to date with each orchestrator stream.
  * Run it before a turn starts or a session is replaced. The counts are kept in `spend.json` of `dir`, apart from
- * the orchestrator records; a stream is read again only after it grew.
+ * the orchestrator records; a stream is read again only after it grew. `written(parent)` runs after new records.
  */
-export function spendLedger({ root, dir, store, readCfg }) {
+export function spendLedger({ root, dir, store, readCfg, written = () => {} }) {
   const countsFile = path.join(dir, 'spend.json');
   const seen = new Map();
   return () => {
@@ -105,6 +105,10 @@ export function spendLedger({ root, dir, store, readCfg }) {
         const done = account({ root, readCfg }, record, counts[name]);
         if (done !== counts[name]) {
           writeFileSync(countsFile, JSON.stringify({ ...counts, [name]: done }));
+          // A first look at an old session counts its turns with no record.
+          if (done > (counts[name] ?? (record.ledger ? 0 : done))) {
+            written(record.parent);
+          }
         }
         seen.set(file, size);
       } catch (error) {

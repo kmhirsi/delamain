@@ -51,11 +51,12 @@ function lead(runs, decisions) {
 /**
  * The `hive` and `status` parts of the view model. `runs` come with the newest change first and the old ones
  * last; `lists` holds the agents and free slots of each live one; `dir` is the swarm folder.
+ * `orchestrators` are those of the delegated features: they take no slot.
  * @param {{ dir: string, runs: object[], lists: Parameters<typeof hiveModel>[0], closed: Set<number>,
- *   now: Date }} input
+ *   now: Date, orchestrators?: import('./webui-orch-model.mjs').Orchestrator[] }} input
  */
-export function barsModel({ dir, runs, lists, closed, now }) {
-  const hive = hiveModel(lists);
+export function barsModel({ dir, runs, lists, closed, now, orchestrators = [] }) {
+  const hive = { ...hiveModel(lists), ...(orchestrators.length > 0 && { orchestrators }) };
   // The run with the newest log line: a heartbeat or a state write is no event.
   const logged = (r) => changedMs(path.join(dir, `${r.key}.log`));
   const [latest] = runs.filter((r) => r.lines.length > 0).toSorted((a, b) => logged(b) - logged(a));

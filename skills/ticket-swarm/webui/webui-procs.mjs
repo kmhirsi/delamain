@@ -160,6 +160,14 @@ function isLive({ root, ended, alive }, record) {
   if (!record?.pid || ended.has(`${record.parent}:${record.pid}`)) {
     return false;
   }
+  return processLive(root, record, alive);
+}
+
+/** True while `alive` finds the process of `record`, started or heard of since the last boot. */
+export function processLive(root, record, alive) {
+  if (!record.pid) {
+    return false;
+  }
   const used = Math.max(Date.parse(record.startedAt), changedMs(path.resolve(root, record.stream)));
   return used > Date.now() - uptime() * 1000 && alive(record.pid);
 }

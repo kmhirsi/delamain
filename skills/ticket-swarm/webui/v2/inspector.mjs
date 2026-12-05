@@ -1,6 +1,7 @@
 // The ticket inspector: state, title, ladder rail, round count and cost, actions, branches and the tabs. SPEC
 // section 5.3.
 import { branchBox, branchesOf } from './branches.mjs';
+import { openChat } from './chat.mjs';
 import { h } from './dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
 import { orchPanel } from './orch-tab.mjs';
@@ -156,6 +157,16 @@ export function showTicket(ticket, { feature, model, nav }) {
   }
 }
 
+/** Opens the orchestrator chat in place of the tab; none once the feature shipped. */
+function chatButton(parent, model, nav) {
+  if (!model.features?.some((f) => f.n === parent)) {
+    return null;
+  }
+  const el = h('button', { type: 'button', class: 'ghost' }, 'Chat');
+  el.addEventListener('click', () => openChat(nav, parent));
+  return el;
+}
+
 /**
  * Shows the "Orchestrator #n" tab of parent `parent` with no ticket selected, in the aside of `nav`; also after
  * the feature shipped. An open chat stays.
@@ -178,6 +189,7 @@ export function showOrchestrator(parent, { model, nav }) {
       { class: 'insp-line' },
       h('h2', {}, `Orchestrator of #${parent}`),
       h('span', { class: 'grow' }),
+      chatButton(parent, model, nav),
       closeButton(parent, nav),
     ),
   );

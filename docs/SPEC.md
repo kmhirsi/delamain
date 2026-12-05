@@ -212,10 +212,10 @@ The home view. It answers: what runs, what waits for me, what is next.
 
 ![Feature](mocks/02-feature.png)
 
-- Head: breadcrumb `Map > #312 title`, runner chip, base branch, `2 of 9 done · $3.63`, `3 behind main · Catch up`, Pause (menu: Pause now, Drain), Chat.
+- Head: breadcrumb `Map > #312 title`, runner chip, base branch, `2 of 9 done · $3.63`, `3 behind main · Catch up`, Pause (menu: Pause now, Drain), Orchestrator (orb, model letter, spend).
 - Canvas: the same graph with full ticket nodes. It fits the width; below 70% zoom the nodes become mini nodes. Drag to pan, `Ctrl` and wheel to zoom, `0` to fit.
 - A click on a node selects it and opens the inspector. `Esc` closes it.
-- Chat opens the orchestrator chat in the inspector (the v1 chat panel and its "Start orchestrator" action).
+- Orchestrator opens the Orchestrator tab in the inspector; Chat in its head opens the orchestrator chat (the v1 chat panel and its "Start orchestrator" action).
 
 ### 5.3 Ticket inspector
 
