@@ -1,6 +1,7 @@
 // The "Orchestrator #n" tab of the inspector: the feed of the orchestrator of a feature, from `GET /orch/feed`.
 import { switchRow } from './delegate.mjs';
 import { h } from './dom.mjs';
+import { optimizerRow } from './optimizer-row.mjs';
 import { feedModel, FILTERS } from './orch-feed.mjs';
 import { questionCard } from './question-card.mjs';
 
@@ -14,6 +15,10 @@ const money = (usd, estimate) => `${estimate ? '~' : ''}$${usd.toFixed(2)}`;
 const note = (text) => h('p', { class: 'muted' }, text);
 
 function rowOf(panel, row) {
+  if (row.type === 'optimizer') {
+    const post = (path, body) => change(panel, path, body);
+    return h('li', { 'data-type': row.type }, optimizerRow(row, post));
+  }
   if (row.type === 'question') {
     return h(
       'li',
@@ -103,7 +108,8 @@ function content(panel) {
     return [note(data.error)];
   }
   const filter = data.chats ? panel.filter : 'all';
-  const feed = feedModel(data.records, { chats: data.chats, filter, questions: data.questions });
+  const { chats, questions, optimizerRows: optimizer } = data;
+  const feed = feedModel(data.records, { chats, filter, questions, optimizer });
   if (feed.sessions.length === 0) {
     return [switches(panel), note('This feature has no orchestrator session.')];
   }
@@ -142,9 +148,12 @@ export function orchPanel(parent, model, post) {
   panel.shipped = !model.features?.some((f) => f.n === parent);
   const chats = Boolean(model.webui?.chats);
   const own = model.webui?.orchestrators?.find((o) => o.parent === parent);
-  const tick = own?.live ? Math.floor(Date.now() / LIVE_MS) : 0;
+  // An offered Undo goes away when the runner takes it, or starts a sub-ticket.
+  const offered = panel.data?.optimizerRows?.some((r) => r.undo);
+  const tick = own?.live || offered ? Math.floor(Date.now() / LIVE_MS) : 0;
   const asked = (model.decisions ?? []).filter((d) => d.key === `p${parent}`).map((d) => d.id);
-  const stamp = JSON.stringify([chats, own, tick, asked, panel.autoMerge, panel.shipped]);
+  const optimizers = model.hive?.optimizers;
+  const stamp = JSON.stringify([chats, own, tick, asked, optimizers, panel.autoMerge, panel.shipped]);
   // Keep no transcript text in the page while the setting is off.
   if (!chats && panel.data?.chats) {
     panel.data = null;

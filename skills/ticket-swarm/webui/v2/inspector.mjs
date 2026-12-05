@@ -147,6 +147,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     root: model.webui?.root ?? '',
     feature: feature.n,
     redraw: nav.redraw,
+    post: nav.post,
     orch: () => orch ?? orchPanel(feature.n, model, nav.post),
     models: modelsOf(model, key),
   };

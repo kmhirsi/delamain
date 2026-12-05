@@ -3,7 +3,8 @@
 import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
 import path from 'node:path';
 import { readJson, readLines, readText, unfinished } from '../runner/files.mjs';
-import { orchestratorSpend } from './webui-usage.mjs';
+import { optimizerSpend, orchestratorSpend } from './webui-usage.mjs';
+import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { readLanding } from '../runner/landing.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
@@ -60,10 +61,13 @@ const sum = (list, key) => list.reduce((total, item) => total + (item[key] || 0)
 function withContent(root, run) {
   const file = (ext) => path.join(root, '.claude', 'swarm', `${run.key}.${ext}`);
   const state = run.tickets ? null : readJson(file('json'));
+  const tickets = run.tickets ?? state?.tickets ?? {};
+  const events = readEvents(path.join(root, '.claude', 'swarm'), run.key);
   return {
     ...run,
     base: run.base ?? state?.base ?? null,
-    tickets: run.tickets ?? state?.tickets ?? {},
+    tickets,
+    optimizer: optimizerRows(events, { key: run.key, tickets }),
     lines: run.lines ?? logLines(readText(file('log'))),
   };
 }
@@ -112,6 +116,7 @@ function ticketOf(card, { runs, closed }) {
   const T = run?.tickets[card.n];
   const status = card.status ?? null;
   const phase = T?.phase ?? null;
+  const optimizer = run?.optimizer.filter((r) => r.ticket === card.n) ?? [];
   return {
     n: card.n,
     title: card.title ?? null,
@@ -125,6 +130,7 @@ function ticketOf(card, { runs, closed }) {
     costUsd: T?.cost ?? card.cost ?? 0,
     blockedBy: card.blockedBy ?? card.openBlockers ?? [],
     ...workOf(card, T),
+    ...(optimizer.length > 0 && { optimizer }),
     ...(T?.provider && { attempts: attemptsOf(T) }),
   };
 }
@@ -186,6 +192,7 @@ function featureOf({ parent, children = [] }, context) {
   const cards = children.map((c) => ticketOf(c, context));
   const tickets = withOpen(cards, context.closed);
   const run = context.runs.find((r) => r.key === `p${parent.n}`);
+  const optimizer = context.optimizer.get(parent.n);
   const feature = {
     n: parent.n,
     title: parent.title ?? null,
@@ -198,6 +205,8 @@ function featureOf({ parent, children = [] }, context) {
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd') + (context.orch.get(parent.n)?.costUsd ?? 0),
+    // A part of `costUsd`: the ticket costs hold it.
+    ...(optimizer && { optimizerUsd: optimizer.costUsd }),
     tickets,
     ...providerChoiceOf(context.root, parent.n),
   };
@@ -225,8 +234,9 @@ function shippedOf({ parent, children = [] }, context) {
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
 export function featuresModel({ root, runs = [], boards = [], closed = new Set() }) {
-  const orch = orchestratorSpend(readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl')));
-  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch };
+  const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
+  const [orch, optimizer] = [orchestratorSpend(usage), optimizerSpend(usage)];
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);

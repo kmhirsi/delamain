@@ -287,7 +287,7 @@ export function ticketTabs(ticket, at) {
     return [bar, at.orch()];
   }
   if (chosen === 'Timeline') {
-    return [bar, timeline(ticket, at.live, at.pipeline, at.models)];
+    return [bar, timeline(ticket, at.live, at.pipeline, at.models, at.post)];
   }
   const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
   const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);

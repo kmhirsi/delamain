@@ -1,5 +1,5 @@
 // The feed of an orchestrator, from its records: sessions with their spend, and rows that are an action (a tool
-// call), a message or a question card. Pure: the server uses it to cut a feed down while the chats are off, and the tab draws it.
+// call), a message, a question card or an optimizer answer. Pure: the server uses it to cut a feed down while the chats are off, and the tab draws it.
 
 /** @typedef {{ kind: string, t?: string | null, text?: string, ticket?: number | null,
  *   tool?: { name: string, input?: object } }} Message */
@@ -93,7 +93,11 @@ export function filterFeed(feed, id) {
     return feed;
   }
   // An open question waits for the owner: every filter keeps it. An answered one counts as a message.
-  const keeps = (row) => row.type === type || (row.type === 'question' && (row.answer === null || type === 'message'));
+  // What the optimizer did counts as an action.
+  const keeps = (row) =>
+    row.type === type ||
+    (row.type === 'optimizer' && type === 'action') ||
+    (row.type === 'question' && (row.answer === null || type === 'message'));
   const sessions = feed.sessions.map((s) => ({ ...s, rows: s.rows.filter(keeps) }));
   return { ...feed, sessions };
 }
@@ -108,6 +112,19 @@ export function countdown(deadline, now = Date.now()) {
 function questionRow({ id, key, text, since, deadline = null, fallback = null, answer = null, options = [] }) {
   const answers = options.map((label) => ({ label, action: { key, action: 'answer', args: { id, label } } }));
   return { type: 'question', t: since ?? null, id, text, deadline, fallback, answer, answers };
+}
+
+/** Puts each optimizer answer in the session that ran then, by time. With no session, one holds them. */
+function placeOptimizer(sessions, answers) {
+  if (answers.length > 0 && sessions.length === 0) {
+    sessions.push({ id: 'questions', startedAt: null, provider: null, usd: 0, estimate: false, rows: [] });
+  }
+  for (const row of answers) {
+    const at = sessions.findLastIndex((s) => String(s.startedAt ?? '') <= String(row.t));
+    const { rows } = sessions[Math.max(0, at)];
+    const next = rows.findIndex((r) => r.t && r.t > row.t);
+    rows.splice(next === -1 ? rows.length : next, 0, { ...row, type: 'optimizer' });
+  }
 }
 
 /**
@@ -129,13 +146,14 @@ function placeQuestions(sessions, questions) {
 /**
  * The feed of the session records of one orchestrator, the oldest first. With `chats` false there are only actions
  * and spend. All but the latest session are `collapsed`. `questions` become cards, also with `chats` false: the
- * Inbox shows them too.
+ * Inbox shows them too. `optimizer` holds the rows of the optimizer's answers.
  * @param {Record[]} records
  * @param {{ chats?: boolean, filter?: 'all' | 'actions' | 'messages', parent?: number,
  *   questions?: { id: string, key: string, text: string, since: string, deadline?: string | null,
- *     fallback?: string | null, answer?: string | null, options?: string[] }[] }} [options]
+ *     fallback?: string | null, answer?: string | null, options?: string[] }[],
+ *   optimizer?: import('./optimizer-row.mjs').OptimizerRow[] }} [options]
  */
-export function feedModel(records, { chats = true, filter = 'all', parent, questions = [] } = {}) {
+export function feedModel(records, { chats = true, filter = 'all', parent, questions = [], optimizer = [] } = {}) {
   const sessions = (records ?? []).map((record, i) => ({
     id: record.sessionId ?? record.startedAt ?? String(i),
     startedAt: record.startedAt ?? null,
@@ -147,6 +165,7 @@ export function feedModel(records, { chats = true, filter = 'all', parent, quest
       .map((message) => rowOf(message, { parent: parent ?? record.parent, chats }))
       .filter(Boolean),
   }));
+  placeOptimizer(sessions, optimizer);
   placeQuestions(sessions, questions);
   const usd = sessions.reduce((sum, s) => sum + s.usd, 0);
   return filterFeed({ sessions, usd }, filter);

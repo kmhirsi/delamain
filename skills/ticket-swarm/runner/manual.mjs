@@ -5,6 +5,7 @@ import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
 import { MODELS, STOPPED } from './ladder.mjs';
+import { optimizerRows, readEvents } from './optimizer-events.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';
 import { restart } from './restart.mjs';
@@ -105,6 +106,22 @@ function split(cfg, [key, n]) {
   }
 }
 
+/** Take back an optimizer answer: the runner does it, so a dead or finished one starts again. */
+function undo(cfg, [key, n, id]) {
+  const dir = stateDir(cfg.root);
+  const state = key ? readJson(path.join(dir, `${key}.json`)) : null;
+  const rows = state ? optimizerRows(readEvents(dir, key), { key, tickets: state.tickets }) : [];
+  const row = rows.find((r) => r.ticket === Number(n) && (id ? r.id === id : r.undo));
+  if (!row?.undo) {
+    throw new Error(`undo: #${n} in ${key} has no optimizer answer that can be undone`);
+  }
+  writeFileSync(path.join(dir, `${key}.undo-${n}.json`), JSON.stringify({ id: row.id }));
+  console.log(`#${n}: the runner undoes the optimizer ${row.answer} on its next queue scan`);
+  if (!runnerLive(readJson(path.join(dir, `${key}.alive`)))) {
+    restart(cfg, [key]);
+  }
+}
+
 function drain(cfg, [key]) {
   const alive = key ? readJson(path.join(stateDir(cfg.root), `${key}.alive`)) : null;
   if (!runnerLive(alive)) {
@@ -167,6 +184,7 @@ function resume(cfg, [target]) {
 export const MANUAL_COMMANDS = {
   retry,
   split,
+  undo,
   drain,
   slots,
   provider,

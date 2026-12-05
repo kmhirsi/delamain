@@ -12,7 +12,7 @@ import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
 import { parentCost } from './webui-orch-cost.mjs';
-import { feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
+import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
@@ -333,6 +333,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent),
         questions: feedQuestions(root, parent),
         optimizer: optimizerSwitch(root, parent),
+        optimizerRows: feedOptimizer(root, parent),
       };
     },
     chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),

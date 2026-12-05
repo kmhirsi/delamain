@@ -94,6 +94,8 @@ Per ticket, per round:
 - `split`: the source waits (phase `split`). The run takes the sub-tickets in blocked-by order, with the source integration branch as their base: they squash onto it. When all of them are closed, the runner merges the run base into that branch, runs the gates, squashes it onto the run base and closes the source.
 - A tracker failure stops the ticket as critical; the rerun applies the same answer.
 - By hand: `swarm.mjs split <key> <n>` (Web UI: "Ask for a split") runs it on a stopped ticket, also with no `optimizer` config. A run with no live runner restarts.
+- Events: `.claude/swarm/<key>.optimizer.jsonl` holds `start` (`id`, `ticket`, `trigger`, `reason`), `answer` (same `id`; `answer` split, replan, keep or failed; `reasons`, `children`, `model`, `costUsd`, `applied`, `before`) and `undo`. The Web UI draws the hive cell (a start with no answer, in a live run), a row per answer in the orchestrator feed and the ticket timeline, and the feature head's optimizer spend.
+- Undo: `swarm.mjs undo <key> <n> [<answer id>]` (Web UI: "Undo" on the row). A split: while no sub-ticket has started, it closes the sub-tickets as not planned, restores the planned model and resumes the source. A replan: while the ticket is not finished, it restores the planned model.
 
 **Big diff**: a review of more than `swarm.reviewMaxLines` changed lines (default 4000) is split by file into parts, one reviewer per part, 3 at a time. A FAIL in any part fails the review.
 

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from './loop.mjs';
+import { readEvents } from './optimizer-events.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -597,6 +598,43 @@ void test('a timeout starts the optimizer before any model or effort step', OPTI
   assert.equal(optimizerRuns(run).length, 1, run.log);
   noLadderStep(run);
   assert.equal(run.subs.length, 2, run.log);
+});
+
+void test('the runner writes a start event and an answer event of the optimizer', OPTIONS, async (t) => {
+  const run = await runSwarm(t, {
+    optimizer: { failRounds: 1 },
+    script: (r) => {
+      if (r.role === 'optimizer') {
+        return { out: KEEP, cost: 0.25 };
+      }
+      return r.role === 'reviewer' && r.index === 1 ? { out: fail } : null;
+    },
+  });
+  const events = readEvents(run.swarm.dir, `t${SOURCE}`);
+  assert.deepEqual(
+    events.map((e) => e.event),
+    ['start', 'answer'],
+    run.log,
+  );
+  const [start, answer] = events;
+  assert.equal(start.ticket, SOURCE);
+  assert.equal(start.trigger, 'failRounds');
+  assert.ok(start.reason, 'the start event has no reason');
+  assert.equal(answer.id, start.id);
+  assert.equal(answer.ticket, SOURCE);
+  assert.equal(answer.answer, 'keep');
+  assert.equal(answer.reasons, KEEP.reason);
+  assert.equal(answer.costUsd, 0.25);
+});
+
+void test('the answer event of a split names the new children', OPTIONS, async (t) => {
+  const run = await runSwarm(t, { script: tooBig });
+  const answer = readEvents(run.swarm.dir, `t${SOURCE}`).find((e) => e.event === 'answer');
+  assert.equal(answer?.answer, 'split', run.log);
+  assert.deepEqual(
+    answer.children.toSorted((a, b) => a - b),
+    run.subs.map((i) => i.n).toSorted((a, b) => a - b),
+  );
 });
 
 /** A split after the source committed work: the coder compacts too often. */

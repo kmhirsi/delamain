@@ -8,6 +8,8 @@ import { changedMs, processAlive, readJson, readLines, readText, runKeys, runner
 import { barsModel } from './webui-hive.mjs';
 import { orchestratorsModel } from './webui-orch-model.mjs';
 import { allDecisions } from '../runner/decisions.mjs';
+import { openStarts, optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
+import { STOPPED } from '../runner/ladder.mjs';
 import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
 import {
   alertId,
@@ -157,6 +159,17 @@ function crew(root, run, { now, board }) {
   return { tickets, slots, pause, agents };
 }
 
+/** The optimizer runs with no answer yet, of the live runs `runs`. A stopped ticket has none. */
+function optimizersOf(dir, runs) {
+  return runs
+    .filter((r) => r.live)
+    .flatMap(({ key, tickets }) =>
+      openStarts(readEvents(dir, key))
+        .filter((e) => !STOPPED.has(tickets[e.ticket]?.phase))
+        .map(({ t, ticket, trigger, reason }) => ({ key, ticket, trigger, reason, since: t })),
+    );
+}
+
 /** The board of a run's parent among all `boards`; null with none. */
 function boardOf(run, boards) {
   const parent = Number(/^parent\/(?<n>\d+)$/u.exec(run.base ?? '')?.groups.n);
@@ -167,13 +180,17 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
+  const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
     died,
     pause,
     slots,
     startedAt: startedAt(lines),
-    tickets,
+    tickets: tickets.map((T) => {
+      const rows = optimizer.filter((r) => r.ticket === T.n);
+      return rows.length > 0 ? Object.assign({}, T, { optimizer: rows }) : T;
+    }),
     agents,
     failures: failures(lines, states),
     events: events(lines),
@@ -244,7 +261,7 @@ export function snapshot(root, now, opts = {}) {
   const decisions = allDecisions(dir, now, closed);
   const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
-    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells }),
+    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
     ...tracked,
     ...providers.fields,
     warnings: [
