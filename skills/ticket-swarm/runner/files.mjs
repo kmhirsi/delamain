@@ -1,5 +1,14 @@
 // Reads the swarm files for the runner and the Web UI. A missing or half-written file gives an empty value, never a throw.
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { REQUEST_FILE } from './options.mjs';
 import { streamEvents } from './stream.mjs';
@@ -16,6 +25,22 @@ export function readText(file) {
     return readFileSync(file, 'utf8');
   } catch {
     return '';
+  }
+}
+
+/**
+ * Write `text` to `file` with a rename, so a reader never sees half of it (a gc of another run once read a state
+ * file half-written and took a live ticket's worktrees). Windows refuses the rename while a reader holds the file
+ * open: then it writes in place.
+ */
+export function writeAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  try {
+    renameSync(tmp, file);
+  } catch {
+    rmSync(tmp, { force: true });
+    writeFileSync(file, text);
   }
 }
 

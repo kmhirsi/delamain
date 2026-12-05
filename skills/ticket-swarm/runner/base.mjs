@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
-import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
+import { changedMs, processAlive, readJson, runnerLive, unfinished, writeAtomic } from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
@@ -168,7 +168,7 @@ export class SwarmBase {
   }
   save() {
     if (!this.readOnly) {
-      writeFileSync(this.statePath, JSON.stringify(this.state, null, 2));
+      writeAtomic(this.statePath, JSON.stringify(this.state, null, 2));
     }
   }
   /** Save what ticket `n` does now (`null`: no step runs) and when that step started. */
