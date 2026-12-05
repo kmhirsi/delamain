@@ -482,4 +482,17 @@ export class SwarmBase {
   gatesList() {
     return (this.sw.ticketChecks ?? this.sw.checks ?? []).map((c) => `"${c}"`).join(', ');
   }
+  /**
+   * The line that keeps an agent off the full gates (`swarm.checks` not in `swarm.ticketChecks`), or '' when a ticket
+   * round runs the full gates. A ticket's Checks may still name them; they run once on the parent branch.
+   */
+  laterGatesLine() {
+    const ticket = this.sw.ticketChecks;
+    const later = ticket ? (this.sw.checks ?? []).filter((c) => !ticket.includes(c)) : [];
+    if (!later.length) {
+      return '';
+    }
+    const list = later.map((c) => `"${c}"`).join(', ');
+    return `Do not run ${list}, even when the ticket's Checks name it: the runner runs it once on the parent branch before its PR.\n`;
+  }
 }
