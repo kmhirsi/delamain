@@ -80,7 +80,7 @@ The end-to-end behaviour this ticket makes work, from the player's or caller's v
 The contract the coder and tester build to at the same time, so their work fits when merged. Name exactly:
 
 - each module path and exported name the tests call, with its signature (arguments and return shape);
-- the test file path(s) to create;
+- the test file path(s) to create, named by the repo's rule for unit and end-to-end tests: a ticket round runs the unit tests and only the end-to-end files the ticket adds or changes, and the end of the feature runs everything;
 - the test helpers to use;
 - each existing test the change breaks, and how it changes.
 
