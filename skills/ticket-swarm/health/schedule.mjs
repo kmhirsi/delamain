@@ -173,7 +173,7 @@ function gateCheck(root, { exec, lock, now }) {
  *   result: () => import('./index.mjs').Health }}
  */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
-  const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
+  const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root, by: 'runner' }));
   const gates = gateCheck(root, { exec, lock: locked, now });
   const search = searchReachable(root, exec);
   let fast = [];

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { SELF } from './agents.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
+import { runnerWaitedMs } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
@@ -34,6 +35,13 @@ export function gateTail(out) {
     .trim()
     .slice(failed ? -800 : -2500);
   return failed ? `Failed tests:\n${failed}\n…\nEnd of the output:\n${end}` : end;
+}
+
+const inSeconds = (ms) => `${Math.round(ms / 1000)}s`;
+
+/** The time of a gate for the log; split into tests and waiting when it waited at least 1 s for its lock. */
+function gateTimes(ms, waitedMs) {
+  return waitedMs >= 1000 ? `tests ${inSeconds(ms - waitedMs)}, waited ${inSeconds(waitedMs)}` : inSeconds(ms);
 }
 
 // The merged source is the contract: only the tester adapts to a name or shape. Else both rename to match each other, and swap places each round.
@@ -72,7 +80,9 @@ export class SwarmGates extends SwarmWorktrees {
     }
     // A hung check is killed at `checkTimeoutMin`; under a lock the limit starts when the lock is taken.
     const limit = this.sw.checkTimeoutMin;
-    const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} -- ${cmd}` : cmd;
+    const ticket = Number(n) || null;
+    const who = ticket ? `--ticket ${ticket} --by runner` : '--by runner';
+    const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who} -- ${cmd}` : cmd;
     const t0 = Date.now();
     const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
     let r = await sh(line, [], opts);
@@ -82,15 +92,16 @@ export class SwarmGates extends SwarmWorktrees {
       r = await sh(line, [], opts);
     }
     const ms = Date.now() - t0;
-    const secs = Math.round(ms / 1000);
+    const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
+    const times = gateTimes(ms, waitedMs);
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms }); // a catch-up has no ticket
     this.save();
     if (r.code !== 0) {
-      this.emit(`#${n} check failed (${secs}s): ${cmd}`);
+      this.emit(`#${n} check failed (${times}): ${cmd}`);
       const killed = r.timedOut ? `\nKilled: it ran over ${opts.timeoutMs / 60e3} min.` : '';
       return { cmd, tail: gateTail(`${r.out}${r.err}${killed}`) };
     }
-    this.emit(`#${n} check ok (${secs}s): ${cmd}`);
+    this.emit(`#${n} check ok (${times}): ${cmd}`);
     return null;
   }
 
