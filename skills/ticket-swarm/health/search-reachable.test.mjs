@@ -99,7 +99,12 @@ function runCli(command, args, options) {
 function setup(t, scenario, mcp = COCOINDEX) {
   bareMachine(t);
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'search-reach-')));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  // A CLI that still runs holds `root` as its cwd, and Windows then refuses the removal with EBUSY.
+  const running = [];
+  t.after(async () => {
+    await Promise.allSettled(running);
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
   const cli = path.join(root, 'fake-cli.cjs');
   const scenarioFile = path.join(root, 'scenario.txt');
   const runsFile = path.join(root, 'runs.txt');
@@ -125,7 +130,9 @@ function setup(t, scenario, mcp = COCOINDEX) {
   const world = { head: SHA_1, time: Date.parse('2026-11-20T12:00:00Z') };
   const exec = (command, args = [], options = {}) => {
     if (Array.isArray(args) && args[0] === cli) {
-      return runCli(command, args, options);
+      const run = runCli(command, args, options);
+      running.push(run);
+      return run;
     }
     const line = [command, ...(Array.isArray(args) ? args : [])].join(' ');
     if (/^git\b.*\b(?:rev-parse|show-ref|ls-remote)\b/u.test(line)) {

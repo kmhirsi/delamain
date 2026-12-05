@@ -243,7 +243,7 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 | Permission  | `NEED permission`, `ask-mcp`     | Allow once, Always allow (adds the rule), Deny |
 | Question    | `ask-mcp` `ask`, `swarm.mjs ask` | The options of the question                    |
 | Stop        | exhausted, blocked, critical     | Retry, Retry on a model, Ask for a split, Hold |
-| Runner died | no heartbeat                     | Restart runner                                 |
+| Runner died | no heartbeat past the grace      | Restart runner                                 |
 | PR ready    | every child is done              | Review PR                                      |
 | Clean up    | stale worktrees and branches     | Clean up (shows the list first)                |
 
@@ -341,20 +341,22 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 ## 6. Live choreography
 
-| Event                      | What the user sees                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| Tickets are created (Plan) | A lane grows from the trunk. The nodes appear one by one from left to right, then the edges draw. |
-| A blocker lands            | Its edges turn green. The blocked node loses its dashed border and pops once: Ready.              |
-| A ticket is dispatched     | An orb leaves a free cell of the hive bar and goes to the node. The node turns blue.              |
-| An agent works             | Its orb moves in the hive bar and as the state icon of the node. Both show the last tool.         |
-| The phase changes          | The next segment of the phase track starts to shimmer.                                            |
-| FAIL                       | A red `✕` joins the pips. The tier badge moves one rung up and shows `↑1`.                        |
-| Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                              |
-| PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.   |
-| Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.              |
-| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner.                  |
-| Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                  |
-| The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                               |
+| Event                      | What the user sees                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tickets are created (Plan) | A lane grows from the trunk. The nodes appear one by one from left to right, then the edges draw.                             |
+| A blocker lands            | Its edges turn green. The blocked node loses its dashed border and pops once: Ready.                                          |
+| A ticket is dispatched     | An orb leaves a free cell of the hive bar and goes to the node. The node turns blue.                                          |
+| An agent works             | Its orb moves in the hive bar and as the state icon of the node. Both show the last tool.                                     |
+| The phase changes          | The next segment of the phase track starts to shimmer.                                                                        |
+| FAIL                       | A red `✕` joins the pips. The tier badge moves one rung up and shows `↑1`.                                                    |
+| Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                                                          |
+| PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.                               |
+| Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.                                          |
+| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner. Not within the grace of a live orchestrator. |
+| Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                                              |
+| The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                                                           |
+
+**The runner died** applies to a run with no live heartbeat whose log has no FINISHED line after the last START, unless it started at most `swarm.diedGraceSec` seconds ago (default 120) and its orchestrator is live or it has none. A run whose orchestrator ended died at once. Within the grace of a live orchestrator the lane chip is a grey `restarting`: no sound, no Inbox item.
 
 Each change takes 600 ms or less. Two changes on one node run in order, not at the same time.
 

@@ -128,7 +128,8 @@ test('the second of two calls records the wait for the first, which records none
   assert.ok(a.waitedMs < 1000, `the first waited ${a.waitedMs}`);
   assert.ok(a.heldMs >= 2400, `the first held ${a.heldMs}`);
   assert.ok(b.waitedMs >= 2400, `the second waited ${b.waitedMs}`);
-  assert.ok(b.heldMs < 1000, `the second held ${b.heldMs}`);
+  // Held time leaves out the wait. No fixed bound: on a loaded machine the release alone can take over 1 s.
+  assert.ok(b.heldMs < b.waitedMs, `the second held ${b.heldMs}, waited ${b.waitedMs}`);
   assert.ok(!Number.isNaN(new Date(a.t).getTime()), 'the record has a time');
 });
 
