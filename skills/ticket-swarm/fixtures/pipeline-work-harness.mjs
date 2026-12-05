@@ -1,0 +1,294 @@
+// The fake tracker, agents and repo of the pipeline-work end-to-end tests, shared by their files.
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import timers from 'node:timers/promises';
+import { Swarm } from '../runner/loop.mjs';
+
+export const REAL = {
+  spawn: childProcess.spawn,
+  spawnSync: childProcess.spawnSync,
+  execFileSync: childProcess.execFileSync,
+  sleep: timers.setTimeout,
+};
+
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'SWARM_EFFORT') {
+    Reflect.deleteProperty(process.env, name);
+  }
+}
+timers.setTimeout = async (ms, value, options) => REAL.sleep(ms, value, { ...options, ref: false });
+syncBuiltinESMExports();
+
+// A dynamic import: the file keeps to the dependency limit.
+export const { DEFAULT_PIPELINE } = await import('../runner/pipeline.mjs');
+
+export const N = 100;
+/** A safety limit, not a wait: a loaded machine runs a whole ticket in minutes. */
+export const OPTIONS = { timeout: 300_000 };
+export const git = (cwd, ...args) => REAL.execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+
+export function commitFile(cwd, name, text = `${name}\n`) {
+  writeFileSync(path.join(cwd, name), text);
+  git(cwd, 'add', '--', name);
+  git(cwd, 'commit', '-q', '-m', `add ${name}`);
+}
+
+// --- the fake tracker (`gh`) ---
+
+export const FIELDS = {
+  status: {
+    id: 'S',
+    options: Object.fromEntries(['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((s) => [s, s])),
+  },
+  planned: {
+    id: 'M',
+    options: Object.fromEntries(['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'].map((s) => [s, s])),
+  },
+  rounds: { id: 'R' },
+  cost: { id: 'C' },
+};
+
+export const flag = (args, name) => args[args.indexOf(name) + 1];
+export function graphqlOf(is) {
+  const select = Object.entries({ S: is.item.status, M: is.item.planned }).filter(([, v]) => v);
+  const node = {
+    id: `I${N}`,
+    project: { id: 'P' },
+    fieldValues: { nodes: select.map(([id, name]) => ({ name, field: { id } })) },
+  };
+  const issue = {
+    id: `N${N}`,
+    number: N,
+    state: is.state,
+    title: is.title,
+    body: is.body,
+    projectItems: { nodes: [node] },
+    blockedBy: { nodes: [] },
+    subIssues: { nodes: [] },
+  };
+  return JSON.stringify({ data: { repository: { issue } } });
+}
+
+export const issueCommands = (is) => ({
+  view: () => JSON.stringify({ ...is, number: N, comments: is.comments.map((b) => ({ body: b })) }),
+  comment: (args) => {
+    is.comments.push(flag(args, '--body'));
+    return '';
+  },
+  close: () => {
+    is.state = 'CLOSED';
+    return '';
+  },
+  list: () => JSON.stringify([{ number: N, body: is.body, state: is.state }]),
+  edit: () => '',
+});
+
+export function fakeTracker(body) {
+  const item = { status: 'Ready', planned: 'Sonnet' };
+  const is = { n: N, title: 'Two files', body, state: 'OPEN', item, comments: [] };
+  const issueCmd = issueCommands(is);
+  const gh = (args) => {
+    if (args[0] === 'api') {
+      if (args[1] === 'graphql') {
+        return graphqlOf(is);
+      }
+      return /issues\/\d+$/u.test(args.find((a) => a.startsWith('repos/')) ?? '') ? String(N + 10_000) : '';
+    }
+    if (args[0] === 'project' && args[1] === 'item-edit' && flag(args, '--field-id') === 'S') {
+      is.item.status = flag(args, '--single-select-option-id');
+    }
+    if (args[0] === 'issue' && issueCmd[args[1]]) {
+      return issueCmd[args[1]](args);
+    }
+    return args[0] === 'project' ? '' : '[]';
+  };
+  return { is, gh };
+}
+
+// --- the fake agent runner (`claude`) ---
+
+export const work = { commit: '', summary: 'done', unmet: [], blocker: '', permission: '' };
+export const pass = { verdict: 'PASS', commands: ['check: ok'], findings: [], permission: '' };
+
+/** Each worker commits one file of its role; the reviewer passes. */
+export function act(run, writes) {
+  if (run.role === 'reviewer') {
+    return writes.skipped ? { ...pass, skipped: writes.skipped } : pass;
+  }
+  commitFile(run.cwd, `${run.role}.txt`, `${run.role} round ${run.index}\n`);
+  // A file the worker wrote and never committed.
+  if (writes[run.role]) {
+    writeFileSync(path.join(run.cwd, writes[run.role]), 'left\n');
+  }
+  return work;
+}
+
+export const streamOf = (out) =>
+  `${JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.01, structured_output: out })}\n`;
+
+export const emitter = () => new EventEmitter();
+
+export function fakeProcess(pid, play, delay) {
+  const p = emitter();
+  p.pid = pid;
+  p.stdout = Object.assign(emitter(), { setEncoding: () => null });
+  p.stderr = emitter();
+  p.kill = () => {
+    setImmediate(() => {
+      p.emit('close', null);
+    });
+  };
+  p.stdin = {
+    async end(prompt) {
+      await REAL.sleep(delay);
+      const out = play(String(prompt));
+      p.stdout.emit('data', streamOf(out));
+      setImmediate(() => {
+        p.emit('close', 0);
+      });
+    },
+  };
+  return p;
+}
+
+export function fakeAgents({ tracker, bin, delays = {}, writes = {} }) {
+  const runs = [];
+  let pid = 900_000_000;
+  const start = (args, opts) => {
+    const role = flag(args, '--agent').replace(/^swarm-/u, '');
+    const index = runs.filter((r) => r.role === role).length + 1;
+    const run = {
+      role,
+      cwd: opts.cwd,
+      index,
+      model: flag(args, '--model'),
+      effort: flag(args, '--effort'),
+      branch: git(opts.cwd, 'rev-parse', '--abbrev-ref', 'HEAD'),
+      startedAt: performance.now(),
+    };
+    runs.push(run);
+    return fakeProcess(
+      ++pid,
+      () => {
+        const out = act(run, writes);
+        run.endedAt = performance.now();
+        return out;
+      },
+      delays[role] ?? 0,
+    );
+  };
+  childProcess.spawn = (cmd, args, opts) => (cmd === bin ? start(args, opts) : REAL.spawn(cmd, args, opts));
+  childProcess.execFileSync = (cmd, args, opts) =>
+    cmd === 'gh' ? tracker.gh(args) : REAL.execFileSync(cmd, args, opts);
+  syncBuiltinESMExports();
+  return runs;
+}
+
+// --- the repo and the run ---
+
+export function makeRepo(t, roles) {
+  const prefix = path.join(tmpdir(), 'swarm-pipeline-work-');
+  const root = realpathSync(mkdtempSync(prefix));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  git(root, 'init', '-q', '-b', 'main');
+  for (const [key, value] of [
+    ['user.name', 'test'],
+    ['user.email', 'test@example.com'],
+    ['commit.gpgsign', 'false'],
+    ['core.autocrlf', 'false'],
+    ['core.hooksPath', '.git/no-hooks'],
+  ]) {
+    git(root, 'config', key, value);
+  }
+  commitFile(root, '.gitignore', '.claude/\n');
+  git(root, 'branch', 'base');
+  const agents = path.join(root, '.claude', 'agents');
+  mkdirSync(agents, { recursive: true });
+  for (const role of ['coder', 'tester', 'reviewer', 'merger', 'optimizer', ...roles]) {
+    writeFileSync(path.join(agents, `swarm-${role}.md`), `---\nname: swarm-${role}\n---\nfake\n`);
+  }
+  writeFileSync(path.join(root, '.claude', 'claude-fake'), '');
+  return root;
+}
+
+export const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');
+
+/** Run the loop on ticket N with an optional `pipeline` file. */
+export async function runSwarm(t, { pipeline = null, body = BODY, extraRoles = [], delays, writes } = {}) {
+  const root = makeRepo(t, extraRoles);
+  if (pipeline) {
+    mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(root, 'docs', 'agents', 'pipeline.json'), JSON.stringify(pipeline, null, 2));
+  }
+  const bin = path.join(root, '.claude', 'claude-fake');
+  const tracker = fakeTracker(body);
+  t.after(() => {
+    Object.assign(childProcess, { spawn: REAL.spawn, spawnSync: REAL.spawnSync, execFileSync: REAL.execFileSync });
+    syncBuiltinESMExports();
+  });
+  const runs = fakeAgents({ tracker, bin, delays, writes });
+  t.mock.method(console, 'log', () => null);
+  const steps = [];
+  const swarmCfg = { claudeBin: bin, autoPause: false, agentTimeoutMin: 10, slots: 2 };
+  const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: FIELDS };
+  const swarm = new Swarm({ ...cfg, swarm: swarmCfg }, `t${N}`, 'base');
+  const setStep = swarm.setStep.bind(swarm);
+  swarm.setStep = (n, step) => {
+    steps.push(step);
+    setStep(n, step);
+  };
+  await swarm.loop({ only: [N] });
+  const log = readFileSync(swarm.logPath, 'utf8');
+  const files = git(root, 'ls-tree', '-r', '--name-only', 'base').split('\n');
+  const state = JSON.parse(readFileSync(swarm.statePath, 'utf8')).tickets[N];
+  return { root, tracker, runs, log, files, steps, state };
+}
+
+export const withoutTester = () => {
+  const p = structuredClone(DEFAULT_PIPELINE);
+  const build = p.stages.find((s) => s.kind === 'work');
+  build.agents = build.agents.filter((a) => a.role !== 'tester');
+  const merge = p.stages.find((s) => s.kind === 'merge');
+  merge.order = merge.order.filter((r) => r !== 'tester');
+  delete p.profiles;
+  return p;
+};
+
+export const withDocs = () => {
+  const p = structuredClone(DEFAULT_PIPELINE);
+  p.stages.find((s) => s.kind === 'work').agents.push({ role: 'docs', agent: 'swarm-docs', owns: 'docs' });
+  p.stages.find((s) => s.kind === 'merge').order.push('docs');
+  return p;
+};
+
+/** The log lines of a run without the line that names the `Tests: none` text. */
+export const keep = (lines) => lines.filter((l) => !/Tests: none/u.test(l));
+
+/** What a run did, with no time, path or random part. */
+export function shape(run) {
+  const lines = run.log
+    .split(/\r?\n/u)
+    .filter(Boolean)
+    .map((l) => l.replace(/^\S+\s+/u, '').replaceAll(/\b[0-9a-f]{7,40}\b/gu, '<sha>'))
+    .map((l) => l.replaceAll(/\d+(?:\.\d+)?\s?(?:ms|s|min)\b/gu, '<t>'));
+  return {
+    agents: run.runs.map((r) => `${r.role} ${path.basename(r.cwd)} ${r.branch} ${r.model} ${r.effort}`).toSorted(),
+    steps: run.steps,
+    files: run.files,
+    closed: run.tracker.is.state,
+    status: run.tracker.is.item.status,
+    rounds: (run.state.history ?? []).map((h) => ({
+      round: h.round,
+      verdict: h.verdict,
+      stage: h.stage,
+      tier: h.tier,
+      agents: h.agents.map((a) => `${a.role} ${a.costUsd}`).toSorted(),
+    })),
+    cost: run.state.cost,
+    lines: lines.toSorted(),
+  };
+}
