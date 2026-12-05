@@ -320,6 +320,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 | Tracker and board | `gh` login and scopes; `board.json` matches the project; the triage labels; each open ticket has a planned model (blocking)                                           |
 | Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile; the swarm pipeline (blocking) |
 
+- Swarm runtime shows one card per Provider (icon and name), the default first and marked `default`, with the rows CLI and sign-in, agents loaded, skills loaded and plan usage (a bar of the most used window, with its reset time). A failure on another card shows `does not block Start`. The swarm pipeline and the shared install are plain rows under the cards.
 - Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
