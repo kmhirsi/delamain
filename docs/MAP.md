@@ -13,7 +13,7 @@ Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swa
 - **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `ticket.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `landing.mjs`, `pipeline*.mjs`, `pipeline.schema.json`, `optimizer*.mjs`, `worktrees.mjs`; `files.mjs`, `runlog.mjs`, `gitparse.mjs`, `loop-while.mjs` are shared with `webui/`.
 - **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
 - **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
-- **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `cheating.mjs` (gate cover, lint strictness, suppressions, standards doc), `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`, `quality.mjs` (the A-F maintainability grade on `oxc-parser` and `jscpd`).
+- **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `search-reachable.mjs`, `standards.mjs`, `cheating.mjs` (gate cover, lint strictness, suppressions, standards doc), `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`, `quality.mjs` (the A-F maintainability grade on `oxc-parser` and `jscpd`).
 - **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`.
 - **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `antigravity-plan.mjs` (the read-only Plan session on `agy`; registers the plan MCP server in `.agents/mcp_config.json`), `antigravity.mjs` (`agy`: role definitions generated into the worktree's `.agents/agents/`, never committed).
 - **Test data and third-party code**: `fixtures/`, `vendor/`.

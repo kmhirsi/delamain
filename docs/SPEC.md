@@ -315,7 +315,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 | Group             | Checks                                                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Agent context     | `CLAUDE.md`, `docs/MAP.md` (covers the feature folders), `GLOSSARY.md` and ADRs, each under its size budget; other docs over the budget; coding standards doc         |
-| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                          |
+| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid; each Provider's agent gets a search hit (once per HEAD of main, and on **Run**)         |
 | Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                          |
 | Tracker and board | `gh` login and scopes; `board.json` matches the project; the triage labels; each open ticket has a planned model (blocking)                                           |
 | Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile; the swarm pipeline (blocking) |

@@ -607,6 +607,8 @@ export const antigravityProvider = {
   env: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
   workerArgs,
   prepareRun,
+  // The MCP servers of a workspace come from this file only.
+  mcpFile: '.agents/mcp_config.json',
   checkDefinitions,
   parseStream,
   readStream,

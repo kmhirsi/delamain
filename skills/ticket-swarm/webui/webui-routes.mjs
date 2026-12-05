@@ -129,15 +129,34 @@ async function healthProbe({ root, run = probe }, { req, res }) {
   }
 }
 
+/** `POST /health-run` with `{ provider }`: starts the search probe of that Provider. */
+async function healthRun({ runHealth, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const { provider } = (await readBody(req)) ?? {};
+    if (typeof provider !== 'string' || !/^[\w-]+$/u.test(provider)) {
+      reply(res, 400, { error: 'Send a provider.' });
+      return;
+    }
+    await runHealth(provider);
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 /**
- * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file`, `POST /health-probe`
- * and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
+ * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file`, `POST /health-probe`,
+ * `POST /health-run` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
  * lessons for all repos; `saved` runs after a write of the pipeline.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
+ *   runHealth: (provider: string) => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
  */
-export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed, saved, spawn, home }) {
+export function pageRoutes(options) {
+  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
@@ -155,6 +174,10 @@ export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed
     }
     if (req.method === 'POST' && url.pathname === '/health-probe') {
       void healthProbe({ root }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-run') {
+      void healthRun(options, { req, res });
       return true;
     }
     return pipelines(req, res, url) || plans(req, res, url) || lessons(req, res, url) || chat(req, res, url);
