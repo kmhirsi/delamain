@@ -20,7 +20,8 @@ import { trackerChecks } from './tracker.mjs';
  * @typedef {(cmd: string, args: string[], options?: object) => string} Exec runs a program and throws when it
  *   fails
  * @typedef {{ command?: string, skill?: string, open?: string }} Fix
- * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip', detail: string, fix?: Fix }} Outcome
+ * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip' | 'pending' | 'unknown', detail: string, fix?: Fix,
+ *   url?: string }} Outcome `pending` and `unknown` are of the repo gates in CI
  * @typedef {{ id: string, group: string, title: string, blocking: boolean, perProvider?: boolean,
  *   run: (root: string, tools: { exec: Exec, provider?: string, named?: boolean }) => Outcome }} Check
  * @typedef {Omit<Check, 'run' | 'perProvider'> & Outcome & { provider?: string }} Checked
@@ -76,13 +77,14 @@ function checked({ id, group, title, blocking, run: runCheck }, root, tools, ext
 }
 
 /**
- * The result of `checks`. `score` is 0 to 100: a pass counts 1 and a warning half, a skipped check nothing.
+ * The result of `checks`. `score` is 0 to 100: a pass counts 1 and a warning half, a skipped,
+ * pending or unknown check nothing.
  * `blocking` counts the blocking checks that fail.
  * @param {Checked[]} checks
  * @returns {Health}
  */
 export function summarize(checks) {
-  const counted = checks.filter((c) => c.status !== 'skip');
+  const counted = checks.filter((c) => Object.hasOwn(WORTH, c.status));
   const sum = counted.reduce((total, c) => total + WORTH[c.status], 0);
   return {
     checks,

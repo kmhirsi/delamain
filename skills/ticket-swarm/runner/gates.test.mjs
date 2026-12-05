@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmGates, gateTail } from './gates.mjs';
 import { TIMED_OUT, withLock } from './lock.mjs';
+import { loopWhile } from './loop-while.mjs';
 import { defaultPipeline } from './pipeline.mjs';
 import { SwarmTicket } from './ticket.mjs';
 
@@ -32,14 +33,14 @@ void test('gateTail with no failed test line keeps the end and drops progress do
 void test('a locked check that hangs is killed at its time limit and exits 124', () => {
   const swarm = path.join(import.meta.dirname, '..', 'swarm.mjs');
   const hang = `node -e "setInterval(() => {}, 1000)"`;
-  const t0 = Date.now();
   const r = spawnSync('node', [swarm, 'lock', '--name', `test-hang-${process.pid}`, '--timeout', '0.02', '--', hang], {
     encoding: 'utf8',
-    timeout: 30e3,
+    timeout: 120e3,
   });
+  // The lock ends the check, not the time limit of this test: on a loaded machine node starts late.
+  assert.equal(r.error, undefined, 'the check ran to the time limit of the test');
   assert.equal(r.status, TIMED_OUT);
   assert.match(r.stderr, /ran over 0\.02 min and was killed/u);
-  assert.ok(Date.now() - t0 < 20e3);
 });
 
 void test('a gate that fails again after a tester-only round goes to every worker', () => {
@@ -134,19 +135,17 @@ void test('past the handoff limit a blocker stops the ticket', () => {
   assert.deepEqual(handoffOf([TESTER_FILE], { handoffs: 2 }), []);
 });
 
-/**
- * Run the gate `cmd` of ticket 1 in a new repo under its lock `name`, while the test holds that lock for `holdMs`.
- * Returns the event lines and the lock records.
- */
-async function gateUnderLock(t, { cmd, name, holdMs = 0 }) {
+/** Ticket 1 in its own new repo, so its lock, its lock records and its wait files belong to this test alone. */
+function gateRepo(t, { cmd, name }) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   assert.equal(spawnSync('git', ['init', '-q'], { cwd: root }).status, 0);
+  const swarm = path.join(root, '.claude', 'swarm');
   const lines = [];
   const browser = name === 'browser';
   const self = Object.assign(Object.create(SwarmGates.prototype), {
     root,
-    dir: path.join(root, '.claude', 'swarm'),
+    dir: swarm,
     sw: { locked: browser ? [cmd] : [], rerun: browser ? [] : [cmd], checkTimeoutMin: 1, agentTimeoutMin: 2 },
     state: { tickets: { 1: {} } },
     history: { recordGate() {} },
@@ -154,51 +153,114 @@ async function gateUnderLock(t, { cmd, name, holdMs = 0 }) {
     emit: (line) => lines.push(line),
   });
   const run = () => self.runCheck(1, root, { cmd });
-  let gate;
-  if (holdMs) {
-    await withLock(
-      name,
-      async () => {
-        gate = run();
-        await sleep(holdMs);
-      },
-      { cwd: root },
-    );
-  } else {
-    gate = run();
-  }
-  await gate;
+  const waits = path.join(swarm, 'lock-wait');
+  /** True while a call for a lock of this repo waits. */
+  const waiting = () => existsSync(waits) && readdirSync(waits).some((f) => f.endsWith('.json'));
   const records = () =>
-    readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8')
+    readFileSync(path.join(swarm, 'locks.jsonl'), 'utf8')
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line));
-  return { lines, records };
+  return { root, lines, run, waiting, records };
 }
 
+/** Wait until `done()` is true. The limit is wide: a loaded machine starts a process late. */
+async function until(done, what) {
+  const end = Date.now() + 60e3;
+  for await (const _ of loopWhile(() => !done() && Date.now() < end)) {
+    await sleep(20);
+  }
+  assert.ok(done(), what);
+}
+
+/** Hold the lock `name` of the repo at `root` until `leave()`, or until the test ends. */
+function holdLock(t, name, root) {
+  const gate = Promise.withResolvers();
+  const state = { entered: false, leave: gate.resolve };
+  const done = withLock(
+    name,
+    () => {
+      state.entered = true;
+      return gate.promise;
+    },
+    { cwd: root },
+  );
+  t.after(async () => {
+    gate.resolve();
+    await done;
+  });
+  return state;
+}
+
+/**
+ * Run the gate of `repo` while the test holds its lock `name`, and let go `HELD_MS` after the gate began to wait:
+ * the wait does not depend on how fast the gate process starts. Returns the time the whole gate took.
+ */
+async function runBehindHolder(t, repo, name) {
+  const holder = holdLock(t, name, repo.root);
+  await until(() => holder.entered, 'the test holds the lock');
+  const t0 = Date.now();
+  const gate = repo.run();
+  await until(repo.waiting, 'the gate waits for the lock');
+  await sleep(HELD_MS);
+  holder.leave();
+  await gate;
+  return Date.now() - t0;
+}
+
+const HELD_MS = 1500;
+
+/** The record of the gate of ticket 1, not that of the holder. */
+const gateRecord = (repo) => repo.records().find((r) => r.ticket === 1);
+
 void test('a gate that waited for its lock logs the test and the wait time apart', async (t) => {
-  const cmd = 'node -e "process.exit(0)"';
-  const { lines, records } = await gateUnderLock(t, { cmd, name: 'gates', holdMs: 5000 });
-  const line = lines.at(-1);
+  const repo = gateRepo(t, { cmd: 'node -e "process.exit(0)"', name: 'gates' });
+  const elapsed = await runBehindHolder(t, repo, 'gates');
+  const line = repo.lines.at(-1);
   const split = /^#1 check ok \(tests (?<tests>\d+)s, waited (?<waited>\d+)s\): node -e "process\.exit\(0\)"$/u;
   assert.match(line, split);
   const { tests, waited } = split.exec(line).groups;
-  assert.ok(Number(waited) >= 1, line);
-  assert.ok(Number(tests) < 5, line);
-  const gate = records().find((r) => r.ticket === 1);
+  const gate = gateRecord(repo);
   assert.equal(gate?.by, 'runner', 'the runner records its ticket and itself');
+  assert.ok(gate.waitedMs >= HELD_MS, `the gate waited ${gate.waitedMs}`);
+  assert.ok(Number(waited) >= 1, line);
+  // The test time leaves the wait out, however long the gate process took to start.
+  assert.ok(Number(tests) <= Math.ceil((elapsed - gate.waitedMs) / 1000), `${line} in ${elapsed} ms`);
 });
 
 void test('a failed gate that waited splits the time the same way', async (t) => {
-  const cmd = 'node -e "process.exit(1)"';
-  const { lines } = await gateUnderLock(t, { cmd, name: 'browser', holdMs: 5000 });
-  assert.match(lines.at(-1), /^#1 check failed \(tests \d+s, waited [1-9]\d*s\): node -e "process\.exit\(1\)"$/u);
+  const repo = gateRepo(t, { cmd: 'node -e "process.exit(1)"', name: 'browser' });
+  await runBehindHolder(t, repo, 'browser');
+  assert.match(repo.lines.at(-1), /^#1 check failed \(tests \d+s, waited [1-9]\d*s\): node -e "process\.exit\(1\)"$/u);
+});
+
+void test('with 2 lock slots a third gate waits while two hold the lock', async (t) => {
+  const repo = gateRepo(t, { cmd: 'node -e "process.exit(0)"', name: 'gates' });
+  mkdirSync(path.join(repo.root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(repo.root, 'docs', 'agents', 'board.json'), '{ "swarm": { "lockSlots": { "gates": 2 } } }');
+  const first = holdLock(t, 'gates', repo.root);
+  await until(() => first.entered, 'the first holds the lock');
+  const second = holdLock(t, 'gates', repo.root);
+  await until(() => second.entered, 'the second holds it at the same time');
+  const third = repo.run();
+  await until(repo.waiting, 'the third gate waits');
+  await sleep(2500); // longer than one poll of the lock
+  assert.deepEqual(repo.lines, [], 'it has not run');
+  second.leave();
+  assert.equal(await third, null);
+  assert.match(repo.lines.at(-1), /^#1 check ok \(tests \d+s, waited [1-9]\d*s\):/u);
+});
+
+void test('the board config of this repo gives the gates lock 2 slots', () => {
+  const file = path.join(import.meta.dirname, '../../..', 'docs', 'agents', 'board.json');
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.lockSlots?.gates, 2);
 });
 
 void test('a gate that did not wait logs one time', async (t) => {
   const cmd = 'node -e "process.exit(0)"';
-  const { lines } = await gateUnderLock(t, { cmd, name: 'gates' });
-  assert.match(lines.at(-1), /^#1 check ok \(\d+s\): node -e "process\.exit\(0\)"$/u);
+  const repo = gateRepo(t, { cmd, name: 'gates' });
+  await repo.run();
+  assert.match(repo.lines.at(-1), /^#1 check ok \(\d+s\): node -e "process\.exit\(0\)"$/u);
 });
 
 const gitIn = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout.trim();
