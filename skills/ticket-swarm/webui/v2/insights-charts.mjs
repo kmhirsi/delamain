@@ -1,4 +1,4 @@
-// The plan usage and the six charts of the Insights view (SPEC section 5.7), each with its table view.
+// The plan usage and the seven charts of the Insights view (SPEC section 5.7), each with its table view.
 import { MODELS } from '../../runner/ladder.mjs';
 import { h } from './dom.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
@@ -314,6 +314,36 @@ function searchBlock({ searchByDay }) {
   };
 }
 
+// ---- Waiting for locks ----
+
+const minutesOf = (ms) => Number((ms / 60e3).toFixed(1));
+
+function waitColumn(d, max, label) {
+  const tip = `${d.day}: ${minutesOf(d.waitedMs)} min waited, ${plural(d.count, 'wait')}`;
+  const bar = d.waitedMs > 0 ? h('i', { style: `height:${(100 * minutesOf(d.waitedMs)) / max}%` }) : null;
+  return h('li', {}, marked('div', { class: 'stack', tip }, bar), h('span', { 'aria-hidden': 'true' }, label));
+}
+
+function waitChart(days) {
+  const max = niceMax(Math.max(...days.map((d) => minutesOf(d.waitedMs))));
+  const step = Math.ceil(days.length / 14);
+  const columns = days.map((d, i) => waitColumn(d, max, i % step === 0 ? Number(d.day.slice(8)) : ''));
+  const axis = yAxis(max, (v) => `${Number(v.toFixed(2))}m`);
+  return [h('div', { class: 'columns' }, axis, h('ol', {}, ...columns))];
+}
+
+function locksBlock({ lockWaits = [] }) {
+  const days = daysOf(lockWaits, (day) => ({ day, waitedMs: 0, count: 0 }));
+  return {
+    id: 'locks',
+    title: 'Waiting for locks',
+    empty: days.length === 0,
+    chart: () => waitChart(days),
+    head: ['Day', 'Minutes waited', 'Waits'],
+    rows: () => days.map((d) => [d.day, minutesOf(d.waitedMs), d.count]),
+  };
+}
+
 /**
  * The three rows of charts. `tables` shows each chart as its table; `spend` says how the spend columns stack.
  * @param {object} data
@@ -325,6 +355,7 @@ export function charts(data, { tables, ...spend }) {
   return [
     h('div', { class: 'row-top' }, draw(spendBlock), draw(passBlock)),
     h('div', { class: 'row-low' }, draw(causesBlock), draw(matrixBlock), draw(tokensBlock)),
-    h('div', { class: 'row-search' }, draw(searchBlock)),
+    // With no recorded wait, the locks block is left out.
+    h('div', { class: 'row-search' }, draw(searchBlock), data.lockWaits?.length ? draw(locksBlock) : null),
   ];
 }

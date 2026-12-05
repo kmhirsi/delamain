@@ -6,6 +6,7 @@ import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';
+import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 
@@ -61,6 +62,8 @@ export function ticketModel(lines, [key, T], cards) {
     commit: T.commit ?? null,
     reason: T.reason ?? null,
     history: roundHistory(T),
+    lockWait: T.lockWait ?? null,
+    ...(T.waited && { waited: T.waited }),
     ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
@@ -215,5 +218,6 @@ export async function ticketDetail({ root, key, n, exec }) {
   const number = Number(n);
   const T = state?.tickets?.[number];
   const [brief, diff] = await Promise.all([briefOf(exec, number, T), diffOf(root, number, state)]);
-  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T) };
+  const waited = waitTotals(lockLines(root), number);
+  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T), ...(waited && { waited }) };
 }
