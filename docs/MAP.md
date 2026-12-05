@@ -4,6 +4,7 @@
 
 - `bin/cli.mjs` — Main CLI (`health`, `webui`, `swarm`, `board`, `check`, `init`).
 - `bin/init.mjs` — Links or copies `skills/` and `agents/` into `.claude/`.
+- `bin/test-unit.mjs` — `npm run test:unit`: every test file that is not end-to-end (`*.e2e.test.mjs`), plus the files given.
 
 ## Swarm & Web UI (`skills/ticket-swarm/`)
 

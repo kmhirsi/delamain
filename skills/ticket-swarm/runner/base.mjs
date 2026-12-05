@@ -20,7 +20,7 @@ import { loopWhile } from './loop-while.mjs';
  * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, resultGraceSec: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   modelMap?: Record<string, string>,
- *   checks?: string[], rerun?: string[], affected?: Record<string, string>, allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
+ *   checks?: string[], ticketChecks?: string[], e2e?: string, rerun?: string[], affected?: Record<string, string>, allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' },
  *   backup?: boolean | string, backupWaitMin?: number }} SwarmConfig
  */
@@ -478,8 +478,8 @@ export class SwarmBase {
     const name = override ?? `Claude ${model[0].toUpperCase()}${model.slice(1)}`;
     return `Co-Authored-By: ${name} <noreply@anthropic.com>`;
   }
-  /** Repo gates as a quoted list, or '' when `swarm.checks` is empty. */
+  /** The gates of a ticket round (`swarm.ticketChecks`, else `swarm.checks`) as a quoted list, or ''. */
   gatesList() {
-    return (this.sw.checks ?? []).map((c) => `"${c}"`).join(', ');
+    return (this.sw.ticketChecks ?? this.sw.checks ?? []).map((c) => `"${c}"`).join(', ');
   }
 }
