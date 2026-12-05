@@ -1,11 +1,20 @@
 // Swarm runner state: config, the state file, the event log and the names of a ticket's worktrees.
-import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
-import { changedMs, processAlive, readJson, runnerLive, unfinished, writeAtomic } from './files.mjs';
+import {
+  aliveHeld,
+  changedMs,
+  processAlive,
+  readAlive,
+  readJson,
+  runnerLive,
+  unfinished,
+  writeAtomic,
+} from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
@@ -188,7 +197,7 @@ export class SwarmBase {
     const cmd = process.argv.slice(2).join(' ');
     const beat = () => {
       const content = heartbeat(process.pid, new Date(), cmd);
-      writeFileSync(file, JSON.stringify(content));
+      writeAtomic(file, JSON.stringify(content));
     };
     await this.claimRun(file, beat);
     // A drain request is for the run that was live then: a new run does not take an old one.
@@ -234,9 +243,14 @@ export class SwarmBase {
       }
     }
     try {
-      const alive = readJson(file);
+      const alive = readAlive(file);
+      if (alive?.unreadable && aliveHeld(file)) {
+        throw new Error(
+          `${this.key} already has a live runner: its heartbeat file is being written. Stop it or wait for it to end.`,
+        );
+      }
       // `restart` writes the first beat with the pid of the hidden host of this runner (Windows).
-      if (alive && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
+      if (alive && !alive.unreadable && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
         throw new Error(
           `${this.key} already has a live runner: pid ${alive.pid} (${alive.cmd || 'no command'}), last beat ${alive.t}. Stop it or wait for it to end.`,
         );
