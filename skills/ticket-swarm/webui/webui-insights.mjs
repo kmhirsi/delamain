@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { readJson, readLines, runKeys } from '../runner/files.mjs';
 import { searchCalls } from '../runner/stream.mjs';
+import { lockLines } from '../runner/lockrecord.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { byProvider, providerOf, totals } from './webui-usage.mjs';
 
@@ -73,6 +74,14 @@ function searchByDayOf(spent) {
     .filter((d) => d.search + d.grep > 0);
 }
 
+/** The time waited for locks and the number of waits of each local day with one, oldest first. */
+function lockWaitsOf(records) {
+  const waits = records.filter((r) => num(r.waitedMs) > 0);
+  return [...Map.groupBy(waits, (r) => dayOf(at(r.t)))]
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([day, rs]) => ({ day, waitedMs: sum(rs.map((r) => num(r.waitedMs))), count: rs.length }));
+}
+
 /** The counts of the landed tickets by planned model (rows) and passed model (columns). */
 function plannedPassedOf(landed) {
   return {
@@ -100,11 +109,11 @@ const providersOf = (usage, spent, hi) =>
  *   tools?: Record<string, number> }[], rows?: { t: string, key?: string, ticket?: number, round: number, planned?: string | null, passed?: string | null,
  *   landed?: boolean }[], history?: { round: number, verdict: string, stage: string | null, startedAt: string,
  *   endedAt?: string | null, tier?: { model: string }, agents?: { costUsd?: number }[] }[],
- *   from?: number | string, to?: number | string }} input `usage` are the records of `usage.jsonl`; `rows` the
+ *   locks?: { t: string, waitedMs?: number }[], from?: number | string, to?: number | string }} input `usage` are the records of `usage.jsonl`; `rows` the
  *   tickets that landed (`round` is the round that passed); `history` the rounds of every ticket. `from` and `to`
  *   bound the range, both inclusive.
  */
-export function insights({ usage = [], rows = [], history = [], from, to } = {}) {
+export function insights({ usage = [], rows = [], history = [], locks = [], from, to } = {}) {
   const lo = from === undefined || from === null ? -Infinity : at(from);
   const hi = to === undefined || to === null ? Infinity : at(to);
   const spent = usage.filter((r) => inRange(r.t, lo, hi));
@@ -143,6 +152,7 @@ export function insights({ usage = [], rows = [], history = [], from, to } = {})
     plannedPassed: plannedPassedOf(landed),
     tokensByRole: tokensByRoleOf(spent),
     searchByDay: searchByDayOf(spent),
+    lockWaits: lockWaitsOf(locks.filter((r) => inRange(r.t, lo, hi))),
   };
 }
 
@@ -201,7 +211,7 @@ export function insightsOf(root, range, now = new Date()) {
   const history = tickets.flatMap((t) => t.history);
   const to = now.getTime();
   const span = RANGES[range];
-  const input = { usage, rows, history };
+  const input = { usage, rows, history, locks: lockLines(root) };
   if (!Number.isFinite(span)) {
     return { ...insights({ ...input, to }), previous: null };
   }

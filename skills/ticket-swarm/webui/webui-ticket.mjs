@@ -14,6 +14,7 @@ import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';
+import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
@@ -70,6 +71,8 @@ export function ticketModel(lines, [key, T], cards) {
     commit: T.commit ?? null,
     reason: T.reason ?? null,
     history: roundHistory(T),
+    lockWait: T.lockWait ?? null,
+    ...(T.waited && { waited: T.waited }),
     ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
@@ -275,7 +278,8 @@ export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
     briefOf({ exec, n: number, T, parent, lessons }),
     diffOf(root, number, state),
   ]);
-  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T) };
+  const waited = waitTotals(lockLines(root), number);
+  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T), ...(waited && { waited }) };
 }
 
 const refuse = (status, message) => Object.assign(new ActionError(message), { status });
