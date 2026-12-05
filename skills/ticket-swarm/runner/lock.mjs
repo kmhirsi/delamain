@@ -1,11 +1,11 @@
-// `swarm.mjs lock`: run a command under a machine-wide mutex.
+// `swarm.mjs lock`: run a command under a machine-wide lock that admits one holder per slot.
 import { spawn } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { commonDir, lockRecord } from './lockrecord.mjs';
+import { MAX_SLOTS, commonDir, lockRecord, lockSlots } from './lockrecord.mjs';
 import { killTree } from './proc.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -44,7 +44,8 @@ function isDead(dir) {
     }
     return dead || Date.now() - o.t > STALE_MS;
   } catch {
-    return Date.now() - statSync(dir).mtimeMs > 60e3;
+    const stat = statSync(dir, { throwIfNoEntry: false }); // none: released since the caller saw it
+    return stat !== undefined && Date.now() - stat.mtimeMs > 60e3;
   }
 }
 
@@ -75,30 +76,56 @@ function waiters(queue) {
   return live;
 }
 
+/** The folder of slot `i` of lock `dir`. Slot 0 is `dir` itself, so older code still excludes others from it. */
+const slotDir = (dir, i) => (i === 0 ? dir : `${dir}.${i}`);
+
+/** True when a live holder is in slot folder `dir`; the folder of a dead or stale holder is removed. */
+function held(dir) {
+  if (!existsSync(dir)) {
+    return false;
+  }
+  if (!isDead(dir)) {
+    return true;
+  }
+  rmSync(dir, { recursive: true, force: true });
+  return false;
+}
+
 /**
- * Take lock `dir` in arrival order: a waiter tries it only when it is the first live entry of the queue, so a
- * ticket that waits long is never passed by one that came later.
+ * Take a free slot of lock `dir` and return its number, or null while `slots` or more holders are in. Every slot
+ * counts, also one above `slots`: after the number is lowered, none gets in until enough holders have left.
  */
-export async function acquire(dir, name, { pollMs = 2000, onWait = () => {} } = {}) {
+function takeSlot(dir, slots) {
+  const busy = Array.from({ length: MAX_SLOTS }, (_, i) => held(slotDir(dir, i)));
+  if (busy.filter(Boolean).length >= slots) {
+    return null;
+  }
+  const free = busy.indexOf(false);
+  try {
+    mkdirSync(slotDir(dir, free));
+    return free;
+  } catch (error) {
+    if (error.code !== 'EEXIST') {
+      throw error;
+    }
+    return null;
+  }
+}
+
+/**
+ * Take one of the `slots` of lock `dir` in arrival order and return its number: a waiter tries only when it is the
+ * first live entry of the queue, so a ticket that waits long is never passed by one that came later.
+ */
+export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = () => {} } = {}) {
   const queue = `${dir}.q`;
   mkdirSync(queue, { recursive: true });
   const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${seq++}`;
   writeFileSync(path.join(queue, me), '');
   try {
     for await (const waited of loopWhile()) {
-      if (waiters(queue)[0] === me) {
-        try {
-          mkdirSync(dir);
-          return;
-        } catch (error) {
-          if (error.code !== 'EEXIST') {
-            throw error;
-          }
-          if (isDead(dir)) {
-            rmSync(dir, { recursive: true, force: true });
-            continue;
-          }
-        }
+      const slot = waiters(queue)[0] === me ? takeSlot(dir, slots) : null;
+      if (slot !== null) {
+        return slot;
       }
       onWait();
       if (waited % 30 === 0) {
@@ -115,16 +142,19 @@ export async function acquire(dir, name, { pollMs = 2000, onWait = () => {} } = 
 async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
   const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
+  const slots = lockSlots(cwd, name);
   const record = lockRecord({ name, cmd, cwd, ticket, by });
+  let slot;
   try {
-    await acquire(dir, name, { onWait: record.wait });
+    slot = await acquire(dir, name, { slots, onWait: record.wait });
   } finally {
     record.endWait();
   }
-  record.taken();
-  writeFileSync(path.join(dir, 'owner.json'), JSON.stringify({ pid: process.pid, t: Date.now(), cmd }));
+  record.taken(slot);
+  const mine = slotDir(dir, slot);
+  writeFileSync(path.join(mine, 'owner.json'), JSON.stringify({ pid: process.pid, t: Date.now(), cmd }));
   return () => {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(mine, { recursive: true, force: true });
     record.released();
   };
 }
