@@ -60,7 +60,11 @@ export class SwarmCatchUp extends SwarmMerge {
 
   async catchUpGates(parent, p) {
     this.landing(parent, { step: 'tests', state: 'run' });
-    const failed = await this.runChecks(parent, p, this.boardGates(), { why: 'catch-up' });
+    // A catch-up runs the unit level, like a ticket round; the full suite runs at the end gates and in CI.
+    const commands = this.sw.ticketChecks ?? this.sw.checks ?? [];
+    const stage = { commands, rerun: this.sw.rerun ?? [], fail: 'soft' };
+    const { stage: ran, level, e2e } = this.ticketGates(parent, p, stage);
+    const failed = await this.runChecks(parent, p, ran, { why: 'catch-up', level, e2e });
     if (failed) {
       throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
     }
