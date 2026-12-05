@@ -46,8 +46,10 @@ const state = {
   saving: false,
   /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
-  /** True while a tracker write runs. */
+  /** True while a tracker write or the start of a swarm runs. */
   publishing: false,
+  /** The parents whose swarm this page started. */
+  started: new Set(),
   /** The fields of the quick ticket; a new draw keeps them. */
   quick: { title: '', body: '', model: 'Sonnet' },
   /** What the last quick ticket made. */
@@ -222,13 +224,17 @@ async function write(run) {
   }
 }
 
-/** Creates the tickets of session `id`, starts the swarm of the parent and moves to the Map. */
+/** Creates the tickets of session `id`; the swarm does not start. */
 const publish = async (id) =>
   write(async () => {
-    if (await state.nav.post('/plan/publish', { id, confirm: true })) {
-      const { published } = await read(id);
-      await state.nav.post('/action', { action: 'start', parent: published.parent });
-      state.nav.go('#map');
+    await state.nav.post('/plan/publish', { id, confirm: true });
+  });
+
+/** Starts the swarm of the published `parent`. */
+const startSwarm = async (parent) =>
+  write(async () => {
+    if (await state.nav.post('/action', { action: 'start', parent })) {
+      state.started.add(parent);
     }
   });
 
@@ -343,6 +349,7 @@ const ui = {
   fix,
   start,
   publish,
+  startSwarm,
   quick,
   warnQuick,
   show,
@@ -409,7 +416,7 @@ export function render(el, _model, nav) {
     void load();
   }
   schedule();
-  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
+  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade, [...state.started]];
   // The title and the text of the edit form are left out: typing does not draw the view again.
   const { id, tab, rev, error } = state.edit ?? {};
   const edits = [id, tab, rev, error, state.note, state.saving];
