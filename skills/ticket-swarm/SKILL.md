@@ -81,12 +81,12 @@ Per ticket, per round:
 
 **Agent end**: an agent whose process stays silent for `swarm.resultGraceSec` (default 30) after its successful result has its whole process tree ended, and the run counts as successful. Output that shows more work after a result calls this off. After every agent run, the processes it left behind are ended too, also those a tree walk misses (a Git Bash `tail | grep`): they are found by the run id in `SWARM_RUN_ID` (Windows and Linux). The log says when processes were ended this way. The Web UI shows the agent until its process has exited (`<stream>.open`).
 
-**Too big or too weak**: split a ticket whose agents time out or leave work undone because of its size. Do not raise its model for that. A higher model helps only when the work that was done is wrong, forgotten or poor. With `swarm.optimizer`, the runner does this.
+**Too big or too weak**: split a ticket whose agents time out or leave work undone because of its size. Do not raise its model for that. A higher model helps only when the work that was done is wrong, forgotten or poor. Unless `swarm.optimizer` is `false`, the runner does this.
 
 **Optimizer**: the `swarm-optimizer` agent role writes no product code. It returns a split into sub-tickets, one new planned model, or "keep", with the reason. The runner checks the answer, applies it to the tracker and comments the reason and the numbers on the issue. An invalid answer changes nothing.
 
-- Config: `"swarm": { "optimizer": { "compactions": 3, "failRounds": 3, "cost": 15 } }`. Omit `optimizer` to turn it off. `{}` keeps only the triggers with no limit: `timeout` and `size`.
-- Triggers: `timeout` (an agent run timed out), `size` (a review FAIL for work left undone because of the ticket size: `unfinished` in its result), `compactions` (one agent run compacted more than that many times), `failRounds` (that many FAIL rounds), `cost` (that many USD). Each trigger starts the optimizer at most once per ticket. Running agents are not cut.
+- Config: the optimizer is on by default with `{ "compactions": 3, "failRounds": 3, "cost": 15 }`. Set `"swarm": { "optimizer": false }` to turn it off. An object overrides only the keys it names, e.g. `"swarm": { "optimizer": { "cost": 40 } }`; the other limits stay.
+- Triggers: `timeout` (an agent run timed out), `size` (a review FAIL for work left undone because of the ticket size: `unfinished` in its result), `compactions` (one agent run compacted at least that many times), `failRounds` (that many FAIL rounds), `cost` (that many USD). Each trigger starts the optimizer at most once per ticket. Running agents are not cut.
 - When: a timed-out coder, tester or reviewer starts it in place of the retry, after the other agents of the round finish. Else it starts after a round that did not pass. A `size` FAIL takes no ladder step before it.
 - Model: `sonnet` at effort `medium`; `swarm.roleModels.optimizer` pins another model.
 - Before it runs, the runner commits the uncommitted work of a timed-out coder or tester on its branch (no hooks run) and merges the role branches into the integration branch.
