@@ -32,7 +32,7 @@
     }
   },
   "swarm": {
-    "checks": ["npm run check", "npm test"],
+    "checks": ["npm run check", "npm test", "node skills/ticket-swarm/health/suppressions.mjs"],
     "rerun": ["npm test"],
     "allow": ["Bash(npx oxlint:*)"]
   },

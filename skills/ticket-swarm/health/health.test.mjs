@@ -184,7 +184,6 @@ const CONTEXT = {
   'map doc': /\bmap\b/iu,
   glossary: /glossary/iu,
   ADRs: /(?:^|\W)ADRs?\b/iu,
-  'coding standards': /standard/iu,
 };
 const TRACKER = {
   'gh login': /login|auth/iu,
@@ -265,9 +264,6 @@ flags('the map doc leaves out a feature folder', 'map doc', {
 });
 flags('the glossary is missing', 'glossary', { 'GLOSSARY.md': null });
 flags('there are no ADRs', 'ADRs', { 'docs/adr/0001-first.md': null });
-flags('the coding standards doc is missing', 'coding standards', {
-  'docs/agents/coding-standards.md': null,
-});
 void test('warn or fail when .mcp.json is not valid', (t) => {
   assertFlagged(run(repo(t, { files: { '.mcp.json': '{ "mcpServers": ' } })), MCP['MCP config']);
 });

@@ -6,7 +6,6 @@ import { configOf, result } from './shared.mjs';
 const CLAUDE_BUDGET = 10 * 1024;
 const DOC_BUDGET = 20 * 1024;
 const SKIPPED = new Set(['node_modules', 'dist', 'build', 'vendor', 'coverage', 'legacy']);
-const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 /** The folders that hold one folder per feature. */
 const FEATURE_DIRS = ['src/features', 'features'];
 /** The most names one detail line lists. */
@@ -150,13 +149,6 @@ function otherDocs(root, { provider } = {}) {
   });
 }
 
-function codingStandards(root) {
-  const found = STANDARDS.find((file) => existsSync(path.join(root, file)));
-  return found
-    ? result('pass', found)
-    : result('warn', 'no coding standards doc', { skill: '/setup-coding-standards' });
-}
-
 function mcpConfig(root) {
   const file = path.join(root, '.mcp.json');
   if (!existsSync(file)) {
@@ -182,6 +174,5 @@ export const contextChecks = [
   check('glossary', 'Glossary', glossary),
   check('adr', 'Architecture decision records', adrs),
   check('other-docs', 'Other docs', otherDocs),
-  check('coding-standards', 'Coding standards doc', codingStandards),
   { ...check('mcp-config', 'MCP config', mcpConfig), group: 'search' },
 ];

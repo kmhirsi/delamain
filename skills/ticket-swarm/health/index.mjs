@@ -4,6 +4,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { run } from '../../update-gh-board/board.mjs';
+import { cheatingChecks } from './cheating.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
@@ -37,6 +38,7 @@ export const CHECKS = [
   ...contextChecks,
   ...searchChecks,
   ...standardsChecks,
+  ...cheatingChecks,
   ...trackerChecks,
   ...runtimeChecks,
   ...pipelineChecks,
