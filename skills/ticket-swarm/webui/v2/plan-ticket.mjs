@@ -3,7 +3,7 @@
 import { h } from './dom.mjs';
 import { fenced, markdown } from './markdown.mjs';
 import { tierBadge } from './marks.mjs';
-import { numberOf } from './plan-draft.mjs';
+import { numberOf, suggestion } from './plan-draft.mjs';
 
 /** `#12` for a ticket on the board, else its place in the draft: `Ticket 2`. */
 function nameOf({ draft, published }, ticket) {
@@ -113,6 +113,34 @@ function actions(ui, ticket) {
   );
 }
 
+function warnButton(text, mark, off, click) {
+  const el = h('button', { type: 'button', 'data-item': mark, disabled: off }, text);
+  el.addEventListener('click', click);
+  return el;
+}
+
+/** The warnings of a ticket, with Fix and "Write it myself"; nothing for none. */
+function warningBox(ui, session, ticket) {
+  const list = ticket.warnings ?? [];
+  if (list.length === 0) {
+    return [];
+  }
+  const lines = list.map((w) => h('p', { class: 'draft-warn' }, w.text));
+  if (session.published) {
+    return lines;
+  }
+  const busy = ui.state.sending || session.state === 'thinking';
+  return [
+    ...lines,
+    h(
+      'div',
+      { class: 'plan-actions' },
+      warnButton('Fix', 'fix', busy, () => void ui.fix(ticket.id)),
+      warnButton('Write it myself', 'write', ui.state.saving, () => ui.edit(ticket.id, 'Test seam')),
+    ),
+  ];
+}
+
 /** The element of the middle column for draft ticket `ticketId` of `session`. */
 export function ticketView(ui, session, ticketId) {
   const { tickets } = session.draft;
@@ -134,7 +162,8 @@ export function ticketView(ui, session, ticketId) {
       specNote(ticket),
       links('Blocked by', blockers),
       links('Blocks', blocked),
-      ...(ticket.warnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text)),
+      ...warningBox(ui, session, ticket),
+      session.published ? null : suggestion(ui, ticket),
       markdown(ticket.body),
     ),
     sources(session, ticket),

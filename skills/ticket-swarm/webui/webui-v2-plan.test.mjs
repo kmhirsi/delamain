@@ -23,9 +23,18 @@ const turn = (input) =>
     line({
       type: 'assistant',
       session_id: SESSION,
-      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }] },
+      message: {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }],
+      },
     }),
-    line({ type: 'result', subtype: 'success', is_error: false, session_id: SESSION, total_cost_usd: 0.01 }),
+    line({
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      session_id: SESSION,
+      total_cost_usd: 0.01,
+    }),
   ].join('');
 
 const ASK = turn({
@@ -143,7 +152,13 @@ async function webui(t, extra = []) {
   const root = tempDir(t, 'webui-v2-plan-');
   cpSync(FIXTURE, root, { recursive: true });
   const home = tempDir(t, 'webui-v2-plan-home-');
-  const server = await startServer({ root, port: 0, exec, spawn: fakeClaude([ASK, DRAFT, ...extra]), home });
+  const server = await startServer({
+    root,
+    port: 0,
+    exec,
+    spawn: fakeClaude([ASK, DRAFT, ...extra]),
+    home,
+  });
   t.after(() => server.close());
   await server.loaded?.();
   const url = server.url.replace(/\/$/u, '');
@@ -169,7 +184,10 @@ let chrome = null;
 async function launch() {
   const { chromium } = await import('playwright-core');
   const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
+  return chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : { channel: 'chrome' }),
+  });
 }
 
 const HAS_PLAYWRIGHT = (() => {
@@ -514,5 +532,146 @@ void test('a change shows in the conversation as a round titled "Change: <commen
   const { page, errors } = await open(t, { extra: [DRAFT], before: askChange });
   await page.getByText('Change: merge-marker 1 and 2').first().waitFor();
   assert.equal(await changeBox(page).isVisible(), true, 'the change box stays after the round');
+  assert.deepEqual(errors, []);
+});
+
+// --- Fix ---
+
+/** The draft with ticket 2 small enough: its warning is gone. */
+const FIXED = turn({
+  questions: [],
+  draft: {
+    title: 'Save the board layout',
+    body: SPEC,
+    tickets: [
+      ticket(1, TITLES[0]),
+      ticket(2, TITLES[1], {
+        body: bodyOf(2).replace('seam-marker-2', 'fixed-marker'),
+        model: 'Opus',
+        blockedBy: ['t1'],
+        from: { sections: ['Storage rules', 'Format rules'], decisions: ['storage'] },
+      }),
+      ticket(3, TITLES[2], { blockedBy: ['t2'] }),
+      ticket(4, TITLES[3]),
+    ],
+  },
+});
+
+const ticket2 = async (view) => (await readPlan(view)).draft.tickets.find((x) => x.id === 't2');
+const keepIn = (scope) => scope.getByRole('button', { name: /^keep/iu }).first();
+const discardIn = (scope) => scope.getByRole('button', { name: /^discard/iu }).first();
+
+/** Click Fix on the warning of ticket 2 and wait for the suggestion. */
+async function fixTwo({ page, middle, select }) {
+  await select(2);
+  const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/fix'));
+  await middle.getByRole('button', { name: 'Fix', exact: true }).first().click();
+  const request = await posted;
+  await keepIn(middle).waitFor();
+  return request.postDataJSON();
+}
+
+const eventually = async (check, what) => {
+  const end = Date.now() + 5000;
+  while (!(await check())) {
+    assert.ok(Date.now() < end, what);
+    await sleep(50);
+  }
+};
+
+void test('Fix shows a suggestion with Keep and Discard in the ticket and its row', OPTIONS, async (t) => {
+  const view = await open(t, { extra: [FIXED] });
+  const { middle, row, errors, id } = view;
+  assert.deepEqual(await fixTwo(view), { id, ticket: 't2' });
+  assert.equal(await discardIn(middle).isVisible(), true);
+  assert.ok((await textOf(middle)).includes('fixed-marker'), 'the suggestion shows');
+  await keepIn(row(2)).waitFor();
+  assert.equal(await discardIn(row(2)).isVisible(), true);
+  assert.equal(await row(4).getByRole('button', { name: /^keep/iu }).count(), 0, 'another row');
+  const saved = await ticket2(view);
+  assert.ok(saved.body.includes('seam-marker-2'), 'nothing is applied on its own');
+  assert.deepEqual(errors, []);
+});
+
+void test('Keep in the ticket view applies the suggestion', OPTIONS, async (t) => {
+  const view = await open(t, { extra: [FIXED] });
+  const { middle, errors } = view;
+  await fixTwo(view);
+  await keepIn(middle).click();
+  await eventually(async () => (await ticket2(view)).body.includes('fixed-marker'), 'the suggestion is applied');
+  await eventually(async () => (await middle.getByRole('button', { name: /^keep/iu }).count()) === 0, 'Keep is gone');
+  assert.ok(!(await ticket2(view)).suggestion);
+  assert.deepEqual(errors, []);
+});
+
+void test('Discard in the preview row drops the suggestion', OPTIONS, async (t) => {
+  const view = await open(t, { extra: [FIXED] });
+  const { row, errors } = view;
+  await fixTwo(view);
+  await discardIn(row(2)).click();
+  await eventually(async () => !(await ticket2(view)).suggestion, 'the suggestion is gone');
+  assert.ok((await ticket2(view)).body.includes('seam-marker-2'), 'the ticket stays');
+  await eventually(async () => (await row(2).getByRole('button', { name: /^keep/iu }).count()) === 0, 'Keep is gone');
+  assert.deepEqual(errors, []);
+});
+
+void test('Fix all asks to fix each ticket', OPTIONS, async (t) => {
+  const { page, id, errors } = await open(t, { extra: [FIXED] });
+  const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/fix'));
+  await page
+    .getByRole('button', { name: /^fix all/iu })
+    .first()
+    .click();
+  const body = (await posted).postDataJSON();
+  assert.equal(body.id, id);
+  assert.ok(!body.ticket, 'no ticket');
+  await page.getByRole('button', { name: /^keep/iu }).first().waitFor();
+  assert.deepEqual(errors, []);
+});
+
+void test('the create button shows the warning count and stays on', OPTIONS, async (t) => {
+  const { page, session, errors } = await open(t);
+  const total = session.draft.tickets.reduce((n, x) => n + x.warnings.length, 0);
+  assert.ok(total > 0, 'the draft has a warning');
+  const create = page.getByRole('button', { name: /^create .*on the board/iu });
+  await create.waitFor();
+  // The count is in the button or next to it.
+  const near = await textOf(create.locator('xpath=..'));
+  assert.match(near, new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu'));
+  assert.equal(await create.isEnabled(), true, 'warnings never block');
+  assert.deepEqual(errors, []);
+});
+
+/** A draft whose ticket 4 has an empty Test seam section between two others. */
+const EMPTY_SEAM = turn({
+  questions: [],
+  draft: {
+    title: 'Save the board layout',
+    body: SPEC,
+    tickets: [
+      ticket(1, TITLES[0]),
+      ticket(2, TITLES[1]),
+      ticket(3, TITLES[2]),
+      ticket(4, TITLES[3], {
+        body: `${bodyOf(4).replace('seam-marker-4', '')}\n\n## Notes\n\nnote-marker`,
+      }),
+    ],
+  },
+});
+
+void test('"Write it myself" opens the edit form at the Test seam section', OPTIONS, async (t) => {
+  // The change turn brings the draft with the empty seam.
+  const { middle, select, errors } = await open(t, { extra: [EMPTY_SEAM], before: askChange });
+  await select(4);
+  await middle
+    .getByRole('button', { name: /write it myself/iu })
+    .first()
+    .click();
+  const text = middle.locator('textarea').first();
+  await text.waitFor();
+  await eventually(async () => text.evaluate((el) => el === document.activeElement), 'the text box has the focus');
+  const { value, at } = await text.evaluate((el) => ({ value: el.value, at: el.selectionStart }));
+  assert.ok(at >= value.indexOf('## Test seam'), `the cursor ${at} is at the section`);
+  assert.ok(at <= value.indexOf('## Notes'), `the cursor ${at} is not past the section`);
   assert.deepEqual(errors, []);
 });

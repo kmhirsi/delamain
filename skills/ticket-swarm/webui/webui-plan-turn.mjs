@@ -125,6 +125,31 @@ function withSuggestions(old, next, edited) {
 }
 
 /**
+ * The session with the rounds of a fix turn. The draft stays; each ticket of `targets` (id to the ticket as the turn
+ * got it) that a round rewrote gets the rewrite as its pending `suggestion`.
+ * @param {object} session
+ * @param {object[]} rounds
+ * @param {Map<string, object>} targets
+ */
+export function mergeFix(session, rounds, targets) {
+  const found = new Map(
+    rounds.flatMap((round) => (round?.draft ? draftOf(round.draft).tickets : [])).map((t) => [t.id, t]),
+  );
+  const merged = merge(
+    session,
+    rounds.map((round) => ({ ...round, draft: undefined })),
+  );
+  const tickets = merged.draft.tickets.map((t) => {
+    const was = targets.get(t.id);
+    const next = found.get(t.id);
+    return was && next && !sameTicket(draftOf({ tickets: [was] }).tickets[0], next)
+      ? { ...t, suggestion: { by: 'fix', ticket: next } }
+      : t;
+  });
+  return { ...merged, draft: { ...merged.draft, tickets } };
+}
+
+/**
  * The session with the rounds of one turn: a question asked again loses its answer. Each decision gets the number
  * of the round that asked it last. The newest draft of a round replaces the one of the session; a ticket in
  * `edited` (ids of tickets that the owner edited) keeps its text and gets the rewrite as its `suggestion`.

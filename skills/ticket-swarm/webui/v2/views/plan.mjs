@@ -142,6 +142,21 @@ async function ask(comment, ticket) {
   redraw();
 }
 
+/** Asks Claude to fix the warnings of draft ticket `ticket`, or of every ticket for null. */
+async function fix(ticket) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/fix', { id: key, ...(ticket && { ticket }) });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
 async function start() {
   const idea = state.idea.trim();
   if (!idea || state.starting) {
@@ -307,9 +322,9 @@ async function change(body) {
   redraw();
 }
 
-/** Opens the edit form of draft ticket `id`. */
-function edit(id) {
-  Object.assign(state, { middle: 'ticket', ticket: id, edit: { id }, note: '' });
+/** Opens the edit form of draft ticket `id`; `section` names the heading of the text that takes the cursor. */
+function edit(id, section) {
+  Object.assign(state, { middle: 'ticket', ticket: id, edit: { id, section }, note: '' });
   redraw();
 }
 
@@ -322,6 +337,7 @@ const ui = {
   state,
   send,
   ask,
+  fix,
   start,
   publish,
   quick,

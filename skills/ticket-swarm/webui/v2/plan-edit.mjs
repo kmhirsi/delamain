@@ -103,8 +103,12 @@ function textField(ui, form) {
       },
       { 'aria-pressed': String(tab === name) },
     );
-  const area = () =>
-    bound(form, 'body', h('textarea', { 'aria-label': 'Text', 'data-item': 'edit-body', rows: 16, maxlength: 20_000 }));
+  const area = () => {
+    const props = { 'aria-label': 'Text', 'data-item': 'edit-body', rows: 16, maxlength: 20_000 };
+    const el = bound(form, 'body', h('textarea', props));
+    openAt(form, el);
+    return el;
+  };
   return h(
     'div',
     {},
@@ -118,12 +122,42 @@ function textField(ui, form) {
   );
 }
 
+/**
+ * Puts the cursor in `area` under the heading `## name`; a text with no such heading gets it at the end.
+ * Runs once, when the form is on the page.
+ */
+function openAt(form, area) {
+  const name = form.section;
+  if (!name) {
+    return;
+  }
+  setTimeout(() => {
+    if (!area.isConnected) {
+      return;
+    }
+    delete form.section;
+    const heading = new RegExp(`^##[ \\t]+${name}[ \\t]*$`, 'imu');
+    if (!heading.test(area.value)) {
+      area.value = `${area.value.trimEnd()}\n\n## ${name}\n\n`;
+      form.body = area.value;
+    }
+    const found = heading.exec(area.value);
+    const at = Math.min(area.value.length, found.index + found[0].length + 1);
+    area.focus();
+    area.setSelectionRange(at, at);
+    const line = area.value.slice(0, at).split('\n').length - 1;
+    area.scrollTop = line * (area.scrollHeight / area.value.split('\n').length);
+    area.scrollIntoView({ block: 'nearest' });
+  }, 0);
+}
+
 /** The element of the middle column with the edit form of draft ticket `ticketId` of `session`. */
 export function editForm(ui, session, ticketId) {
   const { tickets } = session.draft;
   const ticket = tickets.find((t) => t.id === ticketId);
   if (ui.state.edit?.id !== ticketId || !ui.state.edit.base) {
-    ui.state.edit = { id: ticketId, ...fieldsOf(ticket), base: fieldsOf(ticket) };
+    const section = ui.state.edit?.id === ticketId ? ui.state.edit.section : undefined;
+    ui.state.edit = { id: ticketId, section, ...fieldsOf(ticket), base: fieldsOf(ticket) };
   }
   const form = ui.state.edit;
   const title = h('input', { type: 'text', id: 'edit-title', 'data-item': 'edit-title', maxlength: 250 });
