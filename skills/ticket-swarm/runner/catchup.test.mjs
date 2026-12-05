@@ -71,7 +71,7 @@ function makeRepo(t) {
   return root;
 }
 
-async function runCatchUp(root, { affected = false } = {}) {
+async function runCatchUp(root, { affected = false, ticketChecks = false } = {}) {
   const gate = path.join(root, '.claude', 'gate.mjs');
   const cfg = {
     root,
@@ -87,6 +87,7 @@ async function runCatchUp(root, { affected = false } = {}) {
       autoPause: false,
       slots: 1,
       checks: [`node "${gate}" first`, `node "${gate}" second`],
+      ...(ticketChecks && { ticketChecks: [`node "${gate}" unit`] }),
       ...(affected && { affected: { [`node "${gate}" first`]: `node "${gate}" affected {files}` } }),
     },
   };
@@ -146,4 +147,13 @@ void test('with swarm.affected, a catch-up still runs the full gate commands', O
     ['first', 'second'],
   );
   assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
+});
+
+void test('with swarm.ticketChecks, a catch-up still runs swarm.checks', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root, { ticketChecks: true });
+  assert.deepEqual(
+    gateRuns(root).map((r) => r.gate),
+    ['first', 'second'],
+  );
 });

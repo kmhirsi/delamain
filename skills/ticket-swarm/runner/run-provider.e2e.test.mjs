@@ -1108,7 +1108,7 @@ if (onBase && existsSync(at('fail-on-base'))) {
 `;
 
 /** Run ticket N to the end on the stand-in with the base gate as its test gate. Returns its gate runs and log. */
-async function finishedTicketRun(t, { fail = false } = {}) {
+async function finishedTicketRun(t, { fail = false, ticketChecks = false } = {}) {
   const root = makeRepo(t);
   fakeCli(t, root);
   const gate = path.join(root, '.claude', 'base-gate.mjs');
@@ -1117,7 +1117,10 @@ async function finishedTicketRun(t, { fail = false } = {}) {
     writeFileSync(path.join(root, '.claude', 'fail-on-base'), '');
   }
   const cmd = `node "${gate}" full`;
-  const cfg = configOf(root, { ...FLAT, checks: [cmd], affected: { [cmd]: `node "${gate}" affected {files}` } });
+  const levels = ticketChecks
+    ? { ticketChecks: [`node "${gate}" unit`] }
+    : { affected: { [cmd]: `node "${gate}" affected {files}` } };
+  const cfg = configOf(root, { ...FLAT, checks: [cmd], ...levels });
   let error = null;
   try {
     await STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base', '--provider', 'standin']);
@@ -1145,6 +1148,19 @@ void test('a finished `ticket` run runs the full gates once on its base branch a
   assert.ok(last, `the log names the final gate:\n${log}`);
   assert.doesNotMatch(last, /fail/iu, last);
 });
+
+void test(
+  'with ticketChecks, a `ticket` run gates its rounds with them and ends on swarm.checks',
+  OPTIONS,
+  async (t) => {
+    const { runs, log, error } = await finishedTicketRun(t, { ticketChecks: true });
+    assert.equal(error, null, String(error?.stack ?? ''));
+    const args = (onBase) => runs.filter((r) => r.onBase === onBase).map((r) => r.arg);
+    assert.deepEqual(args(true), ['full'], log);
+    assert.ok(args(false).includes('unit'), `a ticket round ran ticketChecks:\n${JSON.stringify(runs)}`);
+    assert.ok(!args(false).includes('full'), `no ticket round ran swarm.checks:\n${JSON.stringify(runs)}`);
+  },
+);
 
 void test('a failed final gate of a `ticket` run is logged and named', OPTIONS, async (t) => {
   const { runs, log, cmd } = await finishedTicketRun(t, { fail: true });

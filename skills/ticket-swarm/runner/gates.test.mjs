@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmGates, gateTail } from './gates.mjs';
 import { TIMED_OUT, withLock } from './lock.mjs';
+import { defaultPipeline } from './pipeline.mjs';
 import { SwarmTicket } from './ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {
@@ -220,12 +221,8 @@ const REPO_FILES = {
   'lib/c.test.mjs': "import { test } from 'node:test';\nimport { c } from './c.mjs';\ntest('c', () => c);\n",
 };
 
-/**
- * Run the gate stage of ticket 1 in a temp repo whose HEAD changes `changed` against branch `base`. The stage runs
- * a test gate and a second gate; `affected` maps the test gate to its affected form, or is left out.
- * Returns the event lines, the gate runs (argument lists) and the stage result.
- */
-async function gateStageOf(t, { changed, affected }) {
+/** A temp repo on branch `ticket/1`, cut from `base` which holds `files`, and the gate script outside it. */
+function ticketRepo(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-affected-'));
   const tools = mkdtempSync(path.join(tmpdir(), 'swarm-gate-script-'));
   for (const dir of [root, tools]) {
@@ -244,54 +241,81 @@ async function gateStageOf(t, { changed, affected }) {
     gitIn(root, 'config', key, value);
   }
   writeFileSync(path.join(root, '.gitignore'), '.claude/\n');
-  for (const [file, text] of Object.entries(REPO_FILES)) {
+  writeFiles(root, files);
+  commitAll(root, 'base');
+  gitIn(root, 'checkout', '-q', '-b', 'ticket/1');
+  return { root, tools, script };
+}
+
+function writeFiles(root, files) {
+  for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), text);
   }
-  gitIn(root, 'add', '-A');
-  gitIn(root, 'commit', '-q', '-m', 'base');
-  gitIn(root, 'checkout', '-q', '-b', 'ticket/1');
-  for (const file of changed) {
-    writeFileSync(path.join(root, file), `${REPO_FILES[file]}// changed\n`);
-  }
-  gitIn(root, 'add', '-A');
-  gitIn(root, 'commit', '-q', '-m', 'change');
+}
 
-  const tests = `node "${script}" full`;
-  const other = `node "${script}" other`;
+function commitAll(root, message) {
+  gitIn(root, 'add', '-A');
+  gitIn(root, 'commit', '-q', '-m', message);
+}
+
+/** The gates of ticket 1 in `root` with the swarm config `sw`. Returns them and their event lines. */
+function gatesOf(root, sw, { base = 'base' } = {}) {
   const lines = [];
   const T = { rows: [], findings: [] };
   const failures = [];
-  const sw = { checks: [tests, other], locked: [], rerun: [], checkTimeoutMin: 1, agentTimeoutMin: 2 };
-  if (affected) {
-    sw.affected = { [tests]: `node "${script}" affected {files}` };
-  }
   const self = Object.assign(Object.create(SwarmGates.prototype), {
     root,
     dir: path.join(root, '.claude', 'swarm'),
-    base: 'base',
+    base,
     sw,
     cfg: { root, swarm: sw },
     state: { tickets: { 1: T } },
     history: { recordGate() {}, recordFindings() {}, closeRound() {} },
     t: () => T,
-    baseOf: () => 'base',
+    baseOf: () => base,
     setStep() {},
     async pauseGate() {},
     save() {},
     gateFail: (_n, _tier, failed) => failures.push(failed),
     emit: (line) => lines.push(line),
   });
-  const stage = { kind: 'gates', commands: [tests, other], rerun: [], fail: 'soft' };
-  const ok = await self.gateStage({ n: 1, tier: { model: 'sonnet', effort: 'low' } }, stage, root);
+  return { self, lines, failures };
+}
+
+/** The argument lists of the runs of the gate script in `tools`. */
+function scriptRuns(tools) {
   const log = path.join(tools, 'runs.jsonl');
-  const runs = existsSync(log)
+  return existsSync(log)
     ? readFileSync(log, 'utf8')
         .trim()
         .split('\n')
         .map((line) => JSON.parse(line).map((a) => a.replaceAll('"', '').replaceAll("'", '')))
     : [];
-  return { lines, runs, ok, failures, tests, other };
+}
+
+const TIER = { model: 'sonnet', effort: 'low' };
+
+/**
+ * Run the gate stage of ticket 1 in a temp repo whose HEAD changes `changed` against branch `base`. The stage runs
+ * a test gate and a second gate; `affected` maps the test gate to its affected form, or is left out.
+ * Returns the event lines, the gate runs (argument lists) and the stage result.
+ */
+async function gateStageOf(t, { changed, affected }) {
+  const { root, tools, script } = ticketRepo(t, REPO_FILES);
+  writeFiles(root, Object.fromEntries(changed.map((f) => [f, `${REPO_FILES[f]}// changed\n`])));
+  commitAll(root, 'change');
+
+  const tests = `node "${script}" full`;
+  const other = `node "${script}" other`;
+  const sw = { checks: [tests, other], locked: [], rerun: [], checkTimeoutMin: 1, agentTimeoutMin: 2 };
+  if (affected) {
+    sw.affected = { [tests]: `node "${script}" affected {files}` };
+  }
+  const { self, lines, failures } = gatesOf(root, sw);
+  const stage = { kind: 'gates', commands: [tests, other], rerun: [], fail: 'soft' };
+  const ok = await self.gateStage({ n: 1, tier: TIER }, stage, root);
+  return { lines, runs: scriptRuns(tools), ok, failures, tests, other };
 }
 
 void test('with swarm.affected, a ticket gate runs only the affected test files and logs how many', async (t) => {
@@ -337,16 +361,135 @@ void test('without swarm.affected, the gate stage runs and logs its commands as 
   assert.deepEqual(runs, [['full'], ['other']]);
   assert.deepEqual(
     lines.map((l) => l.replace(/\(\d+s\)/u, '(Ns)')),
-    [`#1 check ok (Ns): ${tests}`, `#1 check ok (Ns): ${other}`],
+    [tests, other].map((cmd) => `#1 check ok (Ns): ${cmd} (ticket gate)`),
   );
-  assert.ok(!lines.some((l) => /affected/iu.test(l)));
 });
 
-void test('this repo opts its npm test gate into affected tests', () => {
-  const board = JSON.parse(
+const E2E_FILES = {
+  'lib/a.mjs': 'export const a = 1;\n',
+  'lib/a.test.mjs': '// unit\n',
+  'e2e/changed.e2e.test.mjs': '// changed\n',
+  'e2e/deleted.e2e.test.mjs': '// deleted\n',
+  'e2e/same.e2e.test.mjs': '// same\n',
+  'e2e/base-only.e2e.test.mjs': '// base\n',
+};
+
+/**
+ * A ticket repo with the two gate levels: `checks` runs the gate script with `all`, `ticketChecks` with `unit {e2e}`.
+ * `change(root)` makes the diff of the ticket.
+ */
+function twoLevels(t, change) {
+  const { root, tools, script } = ticketRepo(t, E2E_FILES);
+  change(root);
+  commitAll(root, 'change');
+  const sw = {
+    checks: [`node "${script}" all`],
+    ticketChecks: [`node "${script}" unit {e2e}`],
+    e2e: '\\.e2e\\.test\\.mjs$',
+    locked: [],
+    rerun: [],
+    checkTimeoutMin: 1,
+    agentTimeoutMin: 2,
+  };
+  return { root, tools, script, sw };
+}
+
+/** Run the gate stage of the default pipeline of `sw`. */
+async function ticketGate(root, sw, options) {
+  const { self, lines } = gatesOf(root, sw, options);
+  const stage = defaultPipeline(sw).stages.find((s) => s.kind === 'gates');
+  const ok = await self.gateStage({ n: 1, tier: TIER }, stage, root);
+  assert.equal(ok, true, lines.join('\n'));
+  return lines;
+}
+
+/** The log lines without the path of the gate script. */
+const levelsOf = (lines, script) => lines.map((l) => l.replaceAll(script, ''));
+
+void test('{e2e} holds the end-to-end files the ticket added or changed, and the ticket gate says so', async (t) => {
+  const { root, tools, script, sw } = twoLevels(t, (dir) => {
+    writeFiles(dir, {
+      'lib/a.mjs': 'export const a = 2;\n',
+      'lib/a.test.mjs': '// unit changed\n',
+      'e2e/changed.e2e.test.mjs': '// changed again\n',
+      'e2e/new file.e2e.test.mjs': '// new\n',
+    });
+    rmSync(path.join(dir, 'e2e/deleted.e2e.test.mjs'));
+  });
+  const lines = await ticketGate(root, sw);
+  const runs = scriptRuns(tools);
+  assert.equal(runs.length, 1, JSON.stringify(runs));
+  const [level, ...files] = runs[0];
+  assert.equal(level, 'unit', 'a ticket gate runs ticketChecks');
+  assert.deepEqual(files.toSorted(), ['e2e/changed.e2e.test.mjs', 'e2e/new file.e2e.test.mjs']);
+  const line = levelsOf(lines, script).find((l) => /check ok/u.test(l));
+  assert.match(line, /\bticket\b/iu, 'the line names the ticket level');
+});
+
+void test('{e2e} leaves out a file that only the base changed after the ticket branched', async (t) => {
+  const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
+  gitIn(root, 'checkout', '-q', 'base');
+  writeFiles(root, { 'e2e/base-only.e2e.test.mjs': '// base moved\n' });
+  commitAll(root, 'base moves');
+  gitIn(root, 'checkout', '-q', 'ticket/1');
+  await ticketGate(root, sw);
+  assert.deepEqual(scriptRuns(tools), [['unit']], '{e2e} is empty with no end-to-end file in the diff');
+});
+
+void test('when the diff cannot be read, a ticket gate runs the full gates and says so', async (t) => {
+  const { root, tools, script, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
+  const lines = await ticketGate(root, sw, { base: 'no-such-branch' });
+  assert.deepEqual(scriptRuns(tools), [['all']]);
+  const line = levelsOf(lines, script).find((l) => /check ok/u.test(l));
+  assert.match(line, /\bfull\b/iu, 'the line names the full level');
+});
+
+void test('the full gates run swarm.checks, not ticketChecks, and their log line says full', async (t) => {
+  const { root, tools, script, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
+  const { self, lines } = gatesOf(root, sw);
+  assert.equal(await self.runChecks(1, root, self.boardGates(), { why: 'catch-up' }), null);
+  assert.deepEqual(scriptRuns(tools), [['all']]);
+  const line = levelsOf(lines, script).find((l) => /check ok/u.test(l));
+  assert.match(line, /\bfull\b/iu);
+  assert.doesNotMatch(line, /\bticket\b/iu);
+});
+
+void test('a ticket gate command with {e2e} that is in swarm.rerun takes the gates lock and runs again', async (t) => {
+  const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
+  const flaky = path.join(tools, 'flaky.mjs');
+  writeFileSync(
+    flaky,
+    `import { existsSync, writeFileSync } from 'node:fs';
+const mark = import.meta.filename + '.ran';
+if (!existsSync(mark)) {
+  writeFileSync(mark, '');
+  process.exit(1);
+}
+`,
+  );
+  sw.ticketChecks = [`node "${flaky}" {e2e}`];
+  sw.rerun = [...sw.ticketChecks];
+  const lines = await ticketGate(root, sw);
+  assert.ok(
+    lines.some((l) => /check failed, rerun/u.test(l)),
+    lines.join('\n'),
+  );
+  assert.match(readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8'), /"gates"/u);
+});
+
+void test('this repo runs unit tests and the touched end-to-end files in a ticket gate', () => {
+  const { swarm } = JSON.parse(
     readFileSync(path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json'), 'utf8'),
   );
-  const affected = board.swarm?.affected ?? {};
-  assert.equal(typeof affected['npm test'], 'string', 'swarm.affected has an "npm test" entry');
-  assert.match(affected['npm test'], /\{files\}/u);
+  const unit = 'npm run test:unit -- {e2e}';
+  assert.ok(swarm.checks.includes('npm test'));
+  assert.deepEqual(
+    swarm.ticketChecks,
+    swarm.checks.map((c) => (c === 'npm test' ? unit : c)),
+  );
+  assert.ok(swarm.rerun.includes(unit));
+  const e2e = new RegExp(swarm.e2e, 'u');
+  assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
+  assert.doesNotMatch('skills/ticket-swarm/runner/gates.test.mjs', e2e);
+  assert.equal(swarm.affected, undefined);
 });

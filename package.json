@@ -14,6 +14,7 @@
   ],
   "scripts": {
     "test": "node --test \"bin/**/*.test.mjs\" \"skills/**/*.test.mjs\"",
+    "test:unit": "node bin/test-unit.mjs",
     "webui": "node bin/cli.mjs webui",
     "health": "node bin/cli.mjs health",
     "check": "node skills/setup-coding-standards/check.mjs",

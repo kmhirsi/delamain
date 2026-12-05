@@ -65,7 +65,7 @@ export function defaultPipeline(sw = {}) {
   const p = structuredClone(DEFAULT_PIPELINE);
   // The default holds no value for these: the board keys replace them.
   const board = {
-    gates: defined({ commands: sw.checks, rerun: sw.rerun }),
+    gates: defined({ commands: sw.ticketChecks ?? sw.checks, rerun: sw.rerun }),
     review: defined({ splitAbove: sw.reviewMaxLines }),
   };
   for (const s of p.stages) {

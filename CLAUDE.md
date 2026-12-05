@@ -14,9 +14,12 @@ Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integr
 ## Commands
 
 - `npm test`: Run the `node --test` suite across `bin/**/*.test.mjs` and `skills/**/*.test.mjs`
+- `npm run test:unit -- [files...]`: Run the unit tests, plus the test files given
 - `npm run check`: Run formatting and lint gates (`docs/agents/coding-standards.md`)
 - `npm run health`: Run Delamain repo readiness checks
 - `npm run webui`: Launch the Swarm Web UI
+
+A test file that runs the whole runner or app, or takes over 60 s, is end-to-end and is named `*.e2e.test.mjs`; every other test is a unit test (`docs/agents/coding-standards.md`).
 
 ## Agent skills
 

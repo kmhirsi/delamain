@@ -23,9 +23,9 @@ const MOVED = [
     .split(/\s+/u)
     .map((name) => `${name}.mjs`),
   'pipeline.schema.json',
-  ...`backup decisions deps drain gates guard history land merge optimizer-apply optimizer-loop optimizer pause peers
-  pipeline-copy pipeline-ladder pipeline-profiles pipeline-stages pipeline-work pipeline review run-provider stale
-  stream-transcript stream usage`
+  ...`backup decisions deps drain gates guard.e2e history.e2e land merge optimizer-apply optimizer-loop.e2e optimizer
+  pause peers pipeline-copy.e2e pipeline-ladder.e2e pipeline-profiles.e2e pipeline-stages.e2e pipeline-work.e2e pipeline
+  review run-provider.e2e stale stream-transcript stream usage`
     .split(/\s+/u)
     .map((name) => `${name}.test.mjs`),
 ];
