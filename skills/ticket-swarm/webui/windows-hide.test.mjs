@@ -1,6 +1,5 @@
 // Every child process that the Web UI, runner, health scheduler and board scripts start hides its window on
 // Windows (#44). The spawns are faked or recorded: `windowsHide` is the option that hides the window.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';
@@ -18,6 +17,7 @@ import { processAlive, readText } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
 import { git, sh } from '../runner/proc.mjs';
 import { swarmExec } from './webui-control.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../webui.mjs', import.meta.url));
@@ -170,32 +170,29 @@ void test('`swarm.mjs lock` hides the window of the command it runs', (t) => {
   assert.deepEqual(spawns(), [{ cmd: 'node -e 0', windowsHide: true }]);
 });
 
-void test(
-  'the Web UI hides the window of the command that opens the browser',
-  { skip: process.platform !== 'win32' && 'only Windows opens the browser through a console program' },
-  (t) => {
-    // The browser start ends the program; every other child (the health checks) is an empty node program.
-    const { dir, env, spawns } = preloaded(
-      t,
-      `cp.spawn = (cmd, args, options) => {
-  if (cmd === 'cmd') {
+void test('the Web UI hides the window of the command that opens the browser', (t) => {
+  const opener = { win32: 'cmd', darwin: 'open' }[process.platform] ?? 'xdg-open';
+  // The browser start ends the program; every other child (the health checks) is an empty node program.
+  const { dir, env, spawns } = preloaded(
+    t,
+    `cp.spawn = (cmd, args, options) => {
+  if (cmd === '${opener}') {
     record(cmd, args, options);
     process.exit(0);
   }
   return spawn(process.execPath, ['-e', ''], options);
 };`,
-    );
-    const r = real.spawnSync(process.execPath, [WEBUI, '--root', dir, '--port', '0'], {
-      cwd: dir,
-      env,
-      encoding: 'utf8',
-      timeout: 60e3,
-      windowsHide: true,
-    });
-    assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(spawns(), [{ cmd: 'cmd', windowsHide: true }]);
-  },
-);
+  );
+  const r = real.spawnSync(process.execPath, [WEBUI, '--root', dir, '--port', '0'], {
+    cwd: dir,
+    env,
+    encoding: 'utf8',
+    timeout: 60e3,
+    windowsHide: true,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(spawns(), [{ cmd: opener, windowsHide: true }]);
+});
 
 void test('a detached start on Windows stays detached and hides its window', (t) => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
@@ -243,8 +240,10 @@ void test('the hidden host runs its command on a hidden console and passes on it
 
 /** Wait until `done()` is true, at most a minute. */
 async function until(done, what) {
-  for (const end = Date.now() + 60e3; !done(); await sleep(100)) {
+  const end = Date.now() + 60e3;
+  for await (const _ of loopWhile(() => !done())) {
     assert.ok(Date.now() < end, `timed out: ${what}`);
+    await sleep(100);
   }
 }
 

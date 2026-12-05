@@ -1,8 +1,12 @@
 // The routes of the Web UI server that only its own address reads: the chats, the detail of a ticket, its edit
-// and its fix, the file of a health check and the definition file of an agent.
+// and its fix, the file of a health check, the context docs and the definition file of an agent.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pipelineSteps } from '../health/pipeline.mjs';
+import { probeRunner } from '../health/probe.mjs';
+import { reviewDoc } from '../health/review.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
+import { contextDoc, contextDocs } from './webui-docs.mjs';
 import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { lessonRoutes } from './webui-lesson-routes.mjs';
@@ -99,7 +103,19 @@ function ticketFix({ root, exec, spawn, home }) {
 /** The most characters of a file the page gets. */
 const FILE_MAX = 100_000;
 
-/** `GET /health-file?id=`: the file that the check `id` names. The registry gives the path, not the page. */
+/** The steps of the loaded pipeline; null when it cannot be loaded, so that the file itself shows. */
+function stepsOf(root) {
+  try {
+    return pipelineSteps(root);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `GET /health-file?id=`: the file that the check `id` names. The registry gives the path, not the page. The
+ * pipeline check gets the steps of the loaded pipeline, which also has no file.
+ */
 async function healthFile({ root, health }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a file.' });
@@ -107,7 +123,13 @@ async function healthFile({ root, health }, { req, res, url }) {
   }
   try {
     const found = await health();
-    const file = found?.checks.find((c) => c.id === url.searchParams.get('id'))?.fix?.open;
+    const id = url.searchParams.get('id');
+    const file = found?.checks.find((c) => c.id === id)?.fix?.open;
+    const steps = file && id === 'pipeline-file' ? stepsOf(root) : null;
+    if (steps) {
+      reply(res, 200, { file, text: steps.slice(0, FILE_MAX) });
+      return;
+    }
     const full = file ? path.resolve(root, file) : '';
     if (!full.startsWith(`${path.resolve(root)}${path.sep}`)) {
       reply(res, 404, { error: 'This check has no file.' });
@@ -115,6 +137,25 @@ async function healthFile({ root, health }, { req, res, url }) {
     }
     const text = await readFile(full, 'utf8');
     reply(res, 200, { file, text: text.slice(0, FILE_MAX) });
+  } catch (error) {
+    reply(res, 500, { error: error.message });
+  }
+}
+
+/** `GET /context-docs[?path=]`: the list of the context docs, or one of them. No other path is read. */
+function docsRoute({ root }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the Web UI address can read a file.' });
+    return;
+  }
+  const file = url.searchParams.get('path');
+  try {
+    if (file === null) {
+      reply(res, 200, { docs: contextDocs(root) });
+      return;
+    }
+    const doc = contextDoc(root, file);
+    reply(res, doc ? 200 : 404, doc ?? { error: 'This path is not a context doc.' });
   } catch (error) {
     reply(res, 500, { error: error.message });
   }
@@ -139,15 +180,76 @@ async function agentFile({ root }, { req, res, url }) {
   }
 }
 
+/** One probe run per key at a time: a second request for a running key joins it. */
+const probe = probeRunner();
+
+/**
+ * `POST /health-probe` with `{ kind, id, hash, prompt, schema, provider?, skill? }`: the cached verdict of the key,
+ * else a cheap read-only agent run in a child process. It answers when the run is done.
+ */
+async function healthProbe({ root, run = probe }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const body = await readBody(req);
+    const { kind, id, hash, prompt, schema, provider, skill } = body ?? {};
+    if (![kind, id, hash, prompt].every((v) => typeof v === 'string' && v) || !schema || typeof schema !== 'object') {
+      reply(res, 400, { error: 'Send a kind, an id, a hash, a prompt and a schema object.' });
+      return;
+    }
+    reply(res, 200, await run({ root, kind, id, hash, prompt, schema, provider, skill }));
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/** `POST /health-review` with `{ id }`: reviews the doc of that row now, and reads the health checks again. */
+async function healthReview({ root, saved, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const { id } = (await readBody(req)) ?? {};
+    if (typeof id !== 'string' || !id) {
+      reply(res, 400, { error: 'Send the id of a check.' });
+      return;
+    }
+    await reviewDoc({ root, id });
+    await saved();
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/** `POST /health-run` with `{ provider }`: starts the search probe of that Provider. */
+async function healthRun({ runHealth, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const { provider } = (await readBody(req)) ?? {};
+    if (typeof provider !== 'string' || !/^[\w-]+$/u.test(provider)) {
+      reply(res, 400, { error: 'Send a provider.' });
+      return;
+    }
+    await runHealth(provider);
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
- * `GET /health-file` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the
- * retro and the fix; `home` holds the lessons for all repos; `saved` runs after a write of the pipeline or the tracker.
+ * `GET /health-file`, `POST /health-probe`, `POST /health-review`, `POST /health-run`, `GET /context-docs` and
+ * `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro and the fix; `home`
+ * holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
+ * tracker, or a review.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
+ *   runHealth: (provider: string) => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
  */
-export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed, saved, spawn, home }) {
+export function pageRoutes(options) {
+  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
@@ -159,6 +261,7 @@ export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
     '/health-file': async (request) => healthFile({ root, health }, request),
+    '/context-docs': (request) => docsRoute({ root }, request),
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': (request) => insightsRoute({ root }, request),
   };
@@ -169,6 +272,18 @@ export function pageRoutes({ root, exec = swarmExec(root), orch, health, changed
     }
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
       void posts[url.pathname](req, res);
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-probe') {
+      void healthProbe({ root }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-review') {
+      void healthReview({ root, saved, changed }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-run') {
+      void healthRun(options, { req, res });
       return true;
     }
     return pipelines(req, res, url) || plans(req, res, url) || lessons(req, res, url) || chat(req, res, url);

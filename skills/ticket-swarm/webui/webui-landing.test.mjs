@@ -1,5 +1,4 @@
 // The PR node of a feature shows its landing steps and whether it is stuck (#110).
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

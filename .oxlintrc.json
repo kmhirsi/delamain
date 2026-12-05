@@ -5,8 +5,5 @@
     "suspicious": "error",
     "perf": "error"
   },
-  "rules": {
-    "no-await-in-loop": "off"
-  },
   "ignorePatterns": ["skills/ticket-swarm/vendor/**"]
 }

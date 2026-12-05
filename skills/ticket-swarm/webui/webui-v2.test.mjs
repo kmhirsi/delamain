@@ -1,5 +1,4 @@
 // The Web UI v2 shell at /: the files, the router and `--shot --view`. The page is in webui-v2-page.test.mjs.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -96,7 +95,7 @@ void test('each module and style of v2/ is served with its type', async (t) => {
   for (const id of LOGOS) {
     assert.ok(files.includes(`logos/${id}.png`), `v2/logos/${id}.png exists`);
   }
-  for (const file of files) {
+  for await (const file of files) {
     const answer = await rawGet(url, `/v2/${file}`);
     assert.equal(answer.status, 200, file);
     assert.match(answer.type, TYPES[path.extname(file)], file);
@@ -111,7 +110,7 @@ void test('every module the page imports is served, as a browser resolves it', a
     .map((file) => `/v2/${file}`);
   const seen = new Set(queue);
   const broken = [];
-  for (const route of queue) {
+  for await (const route of queue) {
     const answer = await rawGet(url, route);
     if (answer.status !== 200 || !TYPES['.mjs'].test(answer.type)) {
       broken.push(route);
@@ -143,7 +142,7 @@ void test('a path outside the v2/ folder, or with no file, gives 404', async (t)
     '/v2/views',
     '/v2/%zz.mjs',
   ];
-  for (const route of outside) {
+  for await (const route of outside) {
     const answer = await rawGet(url, route);
     assert.equal(answer.status, 404, route);
   }
@@ -365,15 +364,12 @@ class FakeEl {
     }
   }
 
-  // oxlint-disable-next-line class-methods-use-this
   querySelector() {
     return null;
   }
 
-  // oxlint-disable-next-line class-methods-use-this
   scrollIntoView() {}
 
-  // oxlint-disable-next-line class-methods-use-this
   focus() {}
 }
 

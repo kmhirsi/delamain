@@ -2,6 +2,7 @@
 // its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 /** @typedef {import('./webui-features.mjs').FeatureBoard} FeatureBoard */
 /**
@@ -25,14 +26,14 @@ export const ITEMS_Q = `query($id:ID!,$after:String){node(id:$id){... on Project
 async function boardItems(root, cfg, { output }) {
   const items = [];
   let after = null;
-  do {
+  for await (const _ of loopWhile((page) => page === 0 || after)) {
     const args = ['api', 'graphql', '-f', `query=${ITEMS_Q}`, '-f', `id=${cfg.projectId}`];
     const cursor = after ? ['-f', `after=${after}`] : [];
     const text = await output('gh', [...args, ...cursor], { cwd: root, timeout: 60e3 });
     const page = JSON.parse(text).data.node.items;
     items.push(...page.nodes);
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after);
+  }
   return items.filter((i) => i.content?.repository?.nameWithOwner === cfg.repo);
 }
 
@@ -115,7 +116,7 @@ async function warningOf(root, pr, tools) {
 
 /** The commits of the default branch that `branch` does not hold; null when there is no such branch. */
 async function behindOf(root, branch, { git, base }) {
-  for (const ref of [`origin/${branch}`, branch]) {
+  for await (const ref of [`origin/${branch}`, branch]) {
     const count = await git(root, 'rev-list', '--count', `${ref}..${base}`);
     if (count.trim() !== '') {
       return Number(count);

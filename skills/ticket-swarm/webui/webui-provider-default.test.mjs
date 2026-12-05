@@ -1,5 +1,4 @@
 // The default Provider of the repo (#57): POST /settings { provider } writes swarm.provider to the board config.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,7 +28,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });
@@ -210,7 +209,7 @@ void test('POST /settings with an unknown provider gets 400 and writes nothing',
   const repo = makeRepo(t, { modelMap: { opus: 'flat-opus' } });
   const s = await webui(t, repo);
   const before = repo.text();
-  for (const provider of ['nope', '', 42]) {
+  for await (const provider of ['nope', '', 42]) {
     const answer = await s.post({ provider });
     assert.equal(answer.status, 400, `${JSON.stringify(provider)}: ${answer.text}`);
     assert.equal(repo.text(), before);

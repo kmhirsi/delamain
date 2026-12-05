@@ -8,6 +8,7 @@ import { SwitchError, UNKNOWN_RESET_MS, firstReset, nearReset, out } from './bac
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
 import { hhmm, overLimit } from './usage.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /** How often a held step looks again; the heartbeat looks too. */
 const HELD_MS = 5e3;
@@ -113,7 +114,7 @@ export class SwarmPause extends SwarmBase {
     onHold?.();
     const t0 = Date.now();
     let auto = false;
-    while (this.paused) {
+    for await (const _ of loopWhile(() => this.paused)) {
       auto ||= this.paused.by === 'auto';
       await sleep(HELD_MS);
       this.checkPause();
@@ -281,7 +282,7 @@ export class SwarmPause extends SwarmBase {
     const choice = () => `${this.provider.id} ${this.backup}`;
     const chosen = choice();
     let said = 0;
-    while (ms !== null) {
+    for await (const _ of loopWhile(() => ms !== null)) {
       const at = Date.now() + ms;
       if (Math.abs(at - said) > 1000) {
         said = at;
@@ -383,7 +384,7 @@ export class SwarmPause extends SwarmBase {
     }
     this.startReading ||= this.readStartUsage(); // parallel tickets share one read
     await this.startReading;
-    while (this.backup && !this.chooseNow()) {
+    for await (const _ of loopWhile(() => this.backup && !this.chooseNow())) {
       if (!this.bothOut()) {
         // The backup has usage: only this attempt waits.
         await this.waitReset(n, this.provider.id, undefined, { newAttempt: true });

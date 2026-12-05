@@ -21,13 +21,13 @@ Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integr
 Run the one-command bootstrap in any repository (no `package.json` required):
 
 ```bash
-npx github:kodawari-gh/delamain setup
+npx github:kmhirsi/delamain setup
 ```
 
 Or install as a dev dependency in a Node.js repository:
 
 ```bash
-npm i -D delamain            # or: npm i -D github:kodawari-gh/delamain
+npm i -D delamain            # or: npm i -D github:kmhirsi/delamain
 npx delamain setup
 ```
 
@@ -39,7 +39,7 @@ npx delamain setup
 
 ```bash
 # With npx (any repo)
-npx github:kodawari-gh/delamain init --force
+npx github:kmhirsi/delamain init --force
 
 # With devDependencies (Node.js repo)
 npm update delamain && npx delamain init --force
@@ -50,7 +50,7 @@ npm update delamain && npx delamain init --force
 Copy this prompt into Claude Code (or your coding agent) inside any repository:
 
 ```text
-Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
+Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
 
 1. Check prerequisites on this machine (this repo does not need to be a Node.js project):
    - Node.js >= 22 (`node --version`)
@@ -61,13 +61,13 @@ Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
 2. Run the one-command bootstrap:
-   - Any repo: `npx github:kodawari-gh/delamain setup`
-   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D delamain && npx delamain setup` (or `npm i -D github:kodawari-gh/delamain && npx delamain setup`)
+   - Any repo: `npx github:kmhirsi/delamain setup`
+   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D delamain && npx delamain setup` (or `npm i -D github:kmhirsi/delamain && npx delamain setup`)
    Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
 
 3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
 4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
-5. Re-run `npx delamain health` (or `npx github:kodawari-gh/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx github:kodawari-gh/delamain webui`) to verify.
+5. Re-run `npx delamain health` (or `npx github:kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx github:kmhirsi/delamain webui`) to verify.
 ```
 
 ## Requirements
@@ -78,7 +78,7 @@ Set up Delamain (https://github.com/kodawari-gh/delamain) in this repository:
 
 ## Commands
 
-With `delamain` installed in `devDependencies` (or replace `npx delamain` with `npx github:kodawari-gh/delamain` in any repo):
+With `delamain` installed in `devDependencies` (or replace `npx delamain` with `npx github:kmhirsi/delamain` in any repo):
 
 ```bash
 npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]

@@ -1,5 +1,4 @@
 // Closed issues in the Web UI: they ask for nothing, and their finished runs are old.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

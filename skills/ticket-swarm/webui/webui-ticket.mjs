@@ -14,6 +14,7 @@ import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 
@@ -406,8 +407,9 @@ export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
     }
     checkLoop({ n: number, blockedBy: checked.blockedBy, siblings: tickets ?? [] });
   }
-  for (const argv of editCommands({ root, n: number, edit: checked, was })) {
-    const { code, out = '' } = await exec(argv);
+  const commands = editCommands({ root, n: number, edit: checked, was });
+  for await (const at of loopWhile((i) => i < commands.length)) {
+    const { code, out = '' } = await exec(commands[at]);
     if (code !== 0) {
       const why = out.trim().slice(-300) || `exit ${code}`;
       throw refuse(502, `The edit stopped part way: ${why}. Reload to see what was saved.`);

@@ -1,5 +1,3 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,8 +19,14 @@ const CONFIG = {
   repo: 'acme/widget',
   projectId: 'PVT_acme',
   fields: {
-    status: { id: 'F_status', options: Object.fromEntries(FIELDS.status.map((s) => [s, `s-${s}`])) },
-    planned: { id: 'F_planned', options: Object.fromEntries(FIELDS.planned.map((s) => [s, `p-${s}`])) },
+    status: {
+      id: 'F_status',
+      options: Object.fromEntries(FIELDS.status.map((s) => [s, `s-${s}`])),
+    },
+    planned: {
+      id: 'F_planned',
+      options: Object.fromEntries(FIELDS.planned.map((s) => [s, `p-${s}`])),
+    },
     rounds: { id: 'F_rounds' },
     cost: { id: 'F_cost' },
   },
@@ -80,12 +84,19 @@ const FIELD_NAMES = { status: 'Status', planned: 'Planned model', rounds: 'Round
 const BOARD_FIELDS = Object.entries(FIELD_NAMES).map(([key, name]) => ({
   id: CONFIG.fields[key].id,
   name,
-  options: Object.entries(CONFIG.fields[key].options ?? {}).map(([option, id]) => ({ id, name: option })),
+  options: Object.entries(CONFIG.fields[key].options ?? {}).map(([option, id]) => ({
+    id,
+    name: option,
+  })),
 }));
 
 function graphqlAnswer(issues, labelList) {
   const page = { hasNextPage: false, endCursor: null };
-  const items = issues.map((i) => ({ id: `I${i.n}`, content: content(i), fieldValues: fieldValues(i) }));
+  const items = issues.map((i) => ({
+    id: `I${i.n}`,
+    content: content(i),
+    fieldValues: fieldValues(i),
+  }));
   const open = issues.map((i) => ({
     ...content(i),
     projectItems: { nodes: [{ project: { id: CONFIG.projectId }, fieldValues: fieldValues(i) }] },
@@ -93,7 +104,10 @@ function graphqlAnswer(issues, labelList) {
   return JSON.stringify({
     data: {
       node: { items: { pageInfo: page, nodes: items }, fields: { nodes: BOARD_FIELDS } },
-      repository: { issues: { pageInfo: page, nodes: open }, labels: { pageInfo: page, nodes: labelList } },
+      repository: {
+        issues: { pageInfo: page, nodes: open },
+        labels: { pageInfo: page, nodes: labelList },
+      },
     },
   });
 }
@@ -170,9 +184,6 @@ const CONTEXT = {
   'map doc': /\bmap\b/iu,
   glossary: /glossary/iu,
   ADRs: /(?:^|\W)ADRs?\b/iu,
-  'doc sizes': /doc[\w -]*size|size[\w -]*doc/iu,
-  'coding standards': /standard/iu,
-  'MCP config': /mcp/iu,
 };
 const TRACKER = {
   'gh login': /login|auth/iu,
@@ -220,7 +231,9 @@ void test('each result has a status, a detail, a score and the blocking count', 
   assert.equal(result.blocking, blockingFails(result));
 });
 
-for (const [name, pattern] of Object.entries({ ...CONTEXT, ...TRACKER })) {
+const MCP = { 'MCP config': /mcp/iu };
+
+for (const [name, pattern] of Object.entries({ ...CONTEXT, ...MCP, ...TRACKER })) {
   void test(`a ready repo passes: ${name}`, (t) => {
     assertAll(run(repo(t)), pattern, 'pass');
   });
@@ -246,66 +259,143 @@ const flags = (when, check, files) => {
 flags('CLAUDE.md is missing', 'CLAUDE.md', { 'CLAUDE.md': null });
 flags('CLAUDE.md is over its size budget', 'CLAUDE.md', { 'CLAUDE.md': BIG });
 flags('the map doc is missing', 'map doc', { 'docs/MAP.md': null });
-flags('the map doc leaves out a feature folder', 'map doc', { 'src/features/gamma/gamma.md': '# Gamma\n' });
+flags('the map doc leaves out a feature folder', 'map doc', {
+  'src/features/gamma/gamma.md': '# Gamma\n',
+});
 flags('the glossary is missing', 'glossary', { 'GLOSSARY.md': null });
 flags('there are no ADRs', 'ADRs', { 'docs/adr/0001-first.md': null });
-flags('a doc is over the size budget', 'doc sizes', { 'docs/huge.md': BIG });
-flags('the coding standards doc is missing', 'coding standards', { 'docs/agents/coding-standards.md': null });
-flags('.mcp.json is not valid', 'MCP config', { '.mcp.json': '{ "mcpServers": ' });
-
-void test('a doc over the size budget is named in the detail', (t) => {
-  const result = run(repo(t, { files: { 'docs/huge.md': BIG } }));
-  const text = find(result, CONTEXT['doc sizes']).map((c) => c.detail);
-  assert.match(text.join(' '), /huge\.md/u);
+void test('warn or fail when .mcp.json is not valid', (t) => {
+  assertFlagged(run(repo(t, { files: { '.mcp.json': '{ "mcpServers": ' } })), MCP['MCP config']);
 });
 
-const runDocSizes = (root) => {
-  const result = runChecks({ root, only: ['doc-size', 'doc-sizes'] });
-  const [check] = find(result, CONTEXT['doc sizes']);
-  return check;
+const rowOf = (result, id) => result.checks.find((c) => c.id === id);
+
+/** The `other-docs` row; undefined when no large doc is left over. */
+const otherDocs = (root) => rowOf(runChecks({ root, exec: fakeExec() }), 'other-docs');
+
+const assertQuiet = (check) => assert.ok(!check || check.status === 'pass' || check.status === 'skip', check?.detail);
+
+const assertNames = (check, name) => {
+  assert.ok(check, 'there is no other-docs row');
+  assert.equal(check.status, 'warn', check.detail);
+  assert.ok(check.detail.includes(name), check.detail);
 };
 
-void test('a doc over 20 KB listed in health.docSizeIgnore does not warn in doc-sizes', (t) => {
-  const root = repo(t, {
-    files: { 'docs/huge.md': BIG },
-    config: { ...CONFIG, health: { docSizeIgnore: ['docs/huge.md'] } },
-  });
-  const check = runDocSizes(root);
-  assert.equal(check.status, 'pass', check.detail);
-  assert.doesNotMatch(check.detail, /huge\.md/u);
+void test('a large doc that no row covers warns in the other-docs row, by name', (t) => {
+  assertNames(otherDocs(repo(t, { files: { 'docs/huge.md': BIG } })), 'huge.md');
+});
+
+void test('a doc over 20 KB listed in health.docSizeIgnore does not warn in other-docs', (t) => {
+  const config = { ...CONFIG, health: { docSizeIgnore: ['docs/huge.md'] } };
+  assertQuiet(otherDocs(repo(t, { files: { 'docs/huge.md': BIG }, config })));
 });
 
 void test('a doc over 20 KB not listed in health.docSizeIgnore still warns and names it', (t) => {
-  const root = repo(t, {
-    files: { 'docs/ignored.md': BIG, 'docs/unlisted.md': BIG },
-    config: { ...CONFIG, health: { docSizeIgnore: ['docs/ignored.md'] } },
-  });
-  const check = runDocSizes(root);
-  assert.equal(check.status, 'warn', check.detail);
-  assert.match(check.detail, /unlisted\.md/u);
+  const config = { ...CONFIG, health: { docSizeIgnore: ['docs/ignored.md'] } };
+  const check = otherDocs(repo(t, { files: { 'docs/ignored.md': BIG, 'docs/unlisted.md': BIG }, config }));
+  assertNames(check, 'unlisted.md');
   assert.doesNotMatch(check.detail, /ignored\.md/u);
 });
 
-void test('doc-sizes behaves as before when board.json is missing', (t) => {
-  const clean = runDocSizes(repo(t, { config: null }));
-  assert.equal(clean.status, 'pass', clean.detail);
-
-  const oversized = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: null }));
-  assert.equal(oversized.status, 'warn', oversized.detail);
-  assert.match(oversized.detail, /huge\.md/u);
+void test('other-docs works with no board.json and with no health.docSizeIgnore', (t) => {
+  for (const config of [null, CONFIG, { ...CONFIG, health: {} }]) {
+    assertQuiet(otherDocs(repo(t, { config })));
+    assertNames(otherDocs(repo(t, { files: { 'docs/huge.md': BIG }, config })), 'huge.md');
+  }
 });
 
-void test('doc-sizes behaves as before when board.json has no health.docSizeIgnore', (t) => {
-  const withoutHealth = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: CONFIG }));
-  assert.equal(withoutHealth.status, 'warn', withoutHealth.detail);
-  assert.match(withoutHealth.detail, /huge\.md/u);
+const SIZE_OF_BUDGET = /\d+(?:\.\d+)? KB of \d+(?:\.\d+)? KB/u;
+const DOC_ROWS = {
+  'claude-md': 'CLAUDE.md',
+  'map-doc': 'docs/MAP.md',
+  glossary: 'GLOSSARY.md',
+  adr: 'docs/adr/0001-first.md',
+};
 
-  const withoutIgnore = runDocSizes(repo(t, { files: { 'docs/huge.md': BIG }, config: { ...CONFIG, health: {} } }));
-  assert.equal(withoutIgnore.status, 'warn', withoutIgnore.detail);
-  assert.match(withoutIgnore.detail, /huge\.md/u);
+void test('each per-doc row shows its size against its budget', (t) => {
+  const result = run(repo(t));
+  for (const id of Object.keys(DOC_ROWS)) {
+    const check = rowOf(result, id);
+    assert.equal(check.status, 'pass', `${id}: ${check.detail}`);
+    assert.match(check.detail, SIZE_OF_BUDGET, id);
+  }
+});
 
-  const clean = runDocSizes(repo(t, { config: { ...CONFIG, health: {} } }));
-  assert.equal(clean.status, 'pass', clean.detail);
+for (const [id, file] of Object.entries(DOC_ROWS)) {
+  void test(`the ${id} row warns over budget, and other-docs does not repeat its doc`, (t) => {
+    // The big map doc still names each feature folder, so only its size is wrong.
+    const result = run(repo(t, { files: { [file]: `${BIG}\nalpha beta\n` } }));
+    const check = rowOf(result, id);
+    assert.equal(check.status, 'warn', check.detail);
+    assert.match(check.detail, SIZE_OF_BUDGET);
+    assertQuiet(rowOf(result, 'other-docs'));
+  });
+}
+
+const REMOVED = new Set(['main-sync', 'working-tree', 'board-fields', 'doc-size', 'leftovers', 'disk-space']);
+
+void test('no check is in group git or has a removed id', (t) => {
+  const result = run(repo(t, { files: { 'docs/huge.md': BIG } }));
+  for (const c of [...CHECKS, ...result.checks]) {
+    assert.notEqual(c.group, 'git', c.id);
+    assert.ok(!REMOVED.has(c.id), c.id);
+  }
+});
+
+void test('mcp-config is in the search group', (t) => {
+  assert.equal(rowOf(run(repo(t)), 'mcp-config').group, 'search');
+});
+
+void test('board-config is one check with the merged title', (t) => {
+  const check = rowOf(run(repo(t)), 'board-config');
+  assert.equal(check.title, 'Board config matches the project');
+  assert.equal(check.status, 'pass', check.detail);
+});
+
+void test('board-config fails when a configured field is not in the project', (t) => {
+  const fields = { ...CONFIG.fields, cost: { id: 'F_gone' } };
+  const check = rowOf(run(repo(t, { config: { ...CONFIG, fields } })), 'board-config');
+  assert.equal(check.status, 'fail', check.detail);
+  assert.match(check.detail, /cost/u);
+});
+
+const GB = 1024 ** 3;
+/** A fake `statfs` with `gb` GB free. */
+const freeDisk = (gb) => () => ({ bsize: 4096, bavail: Math.round((gb * GB) / 4096) });
+
+/** The checks of `root` on a disk with `gb` GB free, and the Warnings list of the view model. */
+function onDisk(root, gb) {
+  const health = runChecks({ root, exec: fakeExec(), statfs: freeDisk(gb) });
+  const view = snapshot(root, new Date('2026-11-20T12:00:00.000Z'), {
+    health,
+    pidAlive: () => false,
+  });
+  const disk = view.warnings.filter((w) => /disk/iu.test(`${w.id} ${w.text}`));
+  return { health, disk };
+}
+
+/** True when a warning says that it blocks Start. */
+const blocksStart = (warning) => Object.entries(warning).some(([key, value]) => /block/iu.test(key) && value === true);
+
+void test('under 2 GB free the warnings hold a disk entry that blocks Start, outside the score', (t) => {
+  const root = repo(t);
+  const roomy = onDisk(root, 100);
+  const full = onDisk(root, 1);
+  assert.deepEqual(roomy.disk, []);
+  assert.equal(full.disk.length, 1, JSON.stringify(full.disk));
+  assert.ok(blocksStart(full.disk[0]), JSON.stringify(full.disk[0]));
+  assert.match(full.disk[0].text, /GB/u);
+  assert.equal(full.health.score, roomy.health.score);
+  assert.equal(full.health.blocking, roomy.health.blocking);
+  assert.deepEqual(
+    full.health.checks.map((c) => c.id),
+    roomy.health.checks.map((c) => c.id),
+  );
+});
+
+void test('2 GB or more free does not block Start', (t) => {
+  const { disk } = onDisk(repo(t), 5);
+  assert.ok(!disk.some((w) => blocksStart(w)), JSON.stringify(disk));
 });
 
 void test('gh that is not logged in fails the login check', (t) => {
@@ -391,7 +481,10 @@ void test('no check names this repo', (t) => {
 void test('the view model holds the health score and the blocking count', (t) => {
   const root = repo(t);
   const health = run(root, { issues: [{ n: 11, planned: null }] });
-  const view = snapshot(root, new Date('2026-11-20T12:00:00.000Z'), { health, pidAlive: () => false });
+  const view = snapshot(root, new Date('2026-11-20T12:00:00.000Z'), {
+    health,
+    pidAlive: () => false,
+  });
   assert.equal(view.health.score, health.score);
   assert.equal(view.health.blocking, health.blocking);
   assert.equal(view.health.checks.length, health.checks.length);

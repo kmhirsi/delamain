@@ -1,5 +1,4 @@
 // Layout tests for the stdio MCP servers moved into skills/ticket-swarm/mcp/.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

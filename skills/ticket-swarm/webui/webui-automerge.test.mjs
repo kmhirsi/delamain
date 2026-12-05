@@ -1,5 +1,4 @@
 // The auto merge setting of the Web UI (#45): POST /settings { autoMerge } writes swarm.autoMerge.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +12,7 @@ function repo(t, swarm = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-automerge-'));
   const ends = [];
   t.after(async () => {
-    for (const end of ends.toReversed()) {
+    for await (const end of ends.toReversed()) {
       await end();
     }
     await promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

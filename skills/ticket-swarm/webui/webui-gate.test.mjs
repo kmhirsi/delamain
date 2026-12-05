@@ -1,5 +1,4 @@
 // The blocking gate of Start swarm: a blocking fail refuses a new run unless the owner overrides it.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -11,6 +10,7 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { control } from './webui-control.mjs';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const GATE = { id: 'standards-main', title: 'Standards on main' };
 
@@ -38,7 +38,6 @@ const HEALTH = {
 /** A child process that ends well, with no output. */
 function fakeChild() {
   // A child process is an EventEmitter.
-  // oxlint-disable-next-line unicorn/prefer-event-target
   const child = Object.assign(new EventEmitter(), {
     pid: 999_999,
     stdin: new PassThrough(),
@@ -138,7 +137,7 @@ const start = (extra = {}) => ({ action: 'start', parent: 315, model: 'opus', ..
 async function actionLog(root) {
   const file = path.join(root, '.claude', 'swarm', 'actions.jsonl');
   const end = Date.now() + 5000;
-  while (!existsSync(file)) {
+  for await (const _ of loopWhile(() => !existsSync(file))) {
     assert.ok(Date.now() < end, 'no action log was written within 5 s');
     await sleep(20);
   }

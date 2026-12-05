@@ -10,7 +10,7 @@ const sum = (list, of) => list.reduce((total, x) => total + (Number(of(x)) || 0)
 
 const tokensOf = (r) => sum(Object.values(r.usage ?? {}), (x) => x);
 
-const totals = (list) => ({ costUsd: sum(list, (r) => r.costUsd), tokens: sum(list, tokensOf) });
+export const totals = (list) => ({ costUsd: sum(list, (r) => r.costUsd), tokens: sum(list, tokensOf) });
 
 function byModel(list) {
   const groups = Map.groupBy(list, (r) => r.model ?? 'unknown');
@@ -29,7 +29,8 @@ function series(list) {
     .map(([ms, rs]) => ({ t: new Date(ms).toISOString(), costUsd: totals(rs).costUsd }));
 }
 
-/** @typedef {{ t: string, key?: string, costUsd?: number, rateLimit?: { utilization: number | null } | null }} UsageRecord */
+/** @typedef {{ t: string, key?: string, provider?: string, costUsd?: number, usage?: object,
+ *   rateLimit?: { utilization: number | null, resetsAt?: string | null } | null }} UsageRecord */
 
 /** The records with a readable time, oldest first. */
 const dated = (records) =>
@@ -44,19 +45,48 @@ const lastHour = (list, end) => list.filter((r) => r.ms > end - HOUR && r.ms <= 
 
 const newestLimit = (list) => list.findLast((r) => r.rateLimit)?.rateLimit ?? null;
 
+/** The Provider of a record. A record from before Providers is one of claude. */
+export const providerOf = (r) => r.provider ?? 'claude';
+
 /**
- * The spend of all runs, today (local time) and in the last hour, and the used share of the plan limit (null
- * when no run read it).
+ * The spend, the tokens and the newest plan limit reading of each Provider, by Provider id. `usage` is the used
+ * share of that reading, null when there is none.
+ * @param {UsageRecord[]} records
+ */
+export function byProvider(records) {
+  const oldestFirst = records.toSorted((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  return [...Map.groupBy(oldestFirst, providerOf)]
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([provider, list]) => {
+      const rateLimit = newestLimit(list);
+      return Object.assign({ provider, rateLimit, usage: rateLimit?.utilization ?? null }, totals(list));
+    });
+}
+
+/**
+ * The spend of all runs, today (local time) and in the last hour, the same for each Provider with their merged
+ * `total`, and the highest used share of a plan limit with its Provider (both null when no run read one).
  * @param {UsageRecord[]} records
  * @param {Date} now
  */
 export function spendModel(records, now) {
   const end = now.getTime();
   const all = dated(records);
+  const midnight = new Date(end).setHours(0, 0, 0, 0);
+  const spendOf = (list) => ({
+    spendToday: totals(since(list, midnight, end)).costUsd,
+    spendPerHour: totals(lastHour(list, end)).costUsd,
+  });
+  const providers = byProvider(all).map((p) =>
+    Object.assign(p, spendOf(all.filter((r) => providerOf(r) === p.provider))),
+  );
+  const [highest] = providers.filter((p) => p.usage !== null).toSorted((a, b) => b.usage - a.usage);
   return {
-    spendToday: totals(since(all, new Date(end).setHours(0, 0, 0, 0), end)).costUsd,
-    spendPerHour: totals(lastHour(all, end)).costUsd,
-    usage: newestLimit(all)?.utilization ?? null,
+    ...spendOf(all),
+    total: totals(all),
+    providers,
+    usage: highest?.usage ?? null,
+    usageProvider: highest?.provider ?? null,
   };
 }
 

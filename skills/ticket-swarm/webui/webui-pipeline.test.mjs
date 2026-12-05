@@ -1,8 +1,6 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // The Web UI draws the round flow, and lists the agents of a step, from the pipeline of the run (#355;
 // docs/PIPELINE.md 3.4). The shape of the items of `pipeline.workers` and `pipeline.stages` is free:
 // the tests read their names and hand the whole value to `flowModel`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
@@ -315,7 +313,7 @@ void test(
     const { inspector, errors } = await inspect(t, pipeline(roles, CHECKS));
     const flow = inspector.getByRole('group', { name: /round flow/iu });
     const boxes = {};
-    for (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
+    for await (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
       const node = flow.getByLabel(new RegExp(`^${id}: `, 'u'));
       assert.equal(await node.count(), 1, id);
       boxes[id] = await node.boundingBox();

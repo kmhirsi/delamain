@@ -1,7 +1,7 @@
 // One draft ticket in the middle column of the Plan view (SPEC 5.5): its whole text, and under it the spec sections
 // and the decisions it comes from. `ui` holds the state of the view and its actions.
 import { h } from './dom.mjs';
-import { fenced, markdown } from './markdown.mjs';
+import { fenced, markdown } from './ticket-markdown.mjs';
 import { tierBadge } from './marks.mjs';
 import { numberOf, suggestion } from './plan-draft.mjs';
 

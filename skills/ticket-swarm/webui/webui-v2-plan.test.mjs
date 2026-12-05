@@ -1,5 +1,4 @@
 // A draft ticket read in the Plan view (SPEC 5.5): the preview row, the middle column and "From the spec".
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -10,6 +9,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -114,7 +114,6 @@ const DRAFT = turn({
 function fakeClaude(streams) {
   const queue = [...streams];
   return (command, argv) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
     const child = new EventEmitter();
     child.pid = process.pid;
     child.stdout = new PassThrough();
@@ -245,7 +244,6 @@ async function open(t, { extra = [], before } = {}) {
 
 /** The visible text on one line. */
 const textOf = async (locator) => {
-  // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
   const text = await locator.innerText();
   return text.replaceAll(/\s+/gu, ' ');
 };
@@ -317,7 +315,7 @@ void test('the selected ticket shows its whole text as Markdown', OPTIONS, async
   assert.ok(!text.includes('**'), `bold is rendered: ${text}`);
   assert.ok(!text.includes('##'), `headings are rendered: ${text}`);
   assert.equal(await middle.locator('strong, b').filter({ hasText: 'bold-marker-2' }).count(), 1);
-  for (const name of ['What to build', 'Acceptance criteria', 'Test seam']) {
+  for await (const name of ['What to build', 'Acceptance criteria', 'Test seam']) {
     assert.ok((await middle.getByRole('heading', { name }).count()) > 0, `heading ${name}`);
   }
 });
@@ -393,7 +391,7 @@ void test('Edit opens a form with title, model rubric, blockers and Write and Pr
   }
   assert.ok(text.includes(TITLES[0]) || /ticket 1/iu.test(text), `the blocker pill: ${text}`);
   assert.match(text, /\+ ?add/iu);
-  for (const name of [/^write$/iu, /^preview$/iu, /^save/iu, /^cancel$/iu]) {
+  for await (const name of [/^write$/iu, /^preview$/iu, /^save/iu, /^cancel$/iu]) {
     const control = middle.getByRole('button', { name }).or(middle.getByRole('tab', { name }));
     assert.equal(await control.first().isVisible(), true, `${name}`);
   }
@@ -441,7 +439,10 @@ void test('Drop leaves a ticket out of the draft and Undo brings it back', OPTIO
   };
   const until = async (wanted) => {
     const end = Date.now() + 5000;
-    while ((await kept()) !== wanted) {
+    for await (const _ of loopWhile()) {
+      if ((await kept()) === wanted) {
+        return;
+      }
       assert.ok(Date.now() < end, `ticket 4 in the draft: ${wanted}`);
       await sleep(50);
     }
@@ -504,8 +505,7 @@ void test('the change box shows the target pill: whole draft, then the ticket', 
   await select(2);
   const end = Date.now() + 5000;
   let text = '';
-  while (Date.now() < end) {
-    // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
+  for await (const _ of loopWhile(() => Date.now() < end)) {
     text = await holder.evaluate((node) => node?.innerText ?? '');
     if (text.includes(TITLES[1]) && !text.includes('Whole draft')) {
       break;
@@ -573,7 +573,10 @@ async function fixTwo({ page, middle, select }) {
 
 const eventually = async (check, what) => {
   const end = Date.now() + 5000;
-  while (!(await check())) {
+  for await (const _ of loopWhile()) {
+    if (await check()) {
+      return;
+    }
     assert.ok(Date.now() < end, what);
     await sleep(50);
   }

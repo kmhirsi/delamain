@@ -1,5 +1,4 @@
 // The chat API of the Web UI server, with a fake Claude: start, send, stop, attach and the chat setting.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn as spawnProcess } from 'node:child_process';
@@ -26,6 +25,7 @@ import { antigravityProvider } from '../providers/antigravity.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
 import { sessionList } from './webui-transcripts.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 // A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
@@ -45,7 +45,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });
@@ -142,7 +142,7 @@ async function listen(t, address, host) {
 
 async function until(ok, what) {
   const end = Date.now() + 8000;
-  while (!ok()) {
+  for await (const _ of loopWhile(() => !ok())) {
     assert.ok(Date.now() < end, `${what}: not within 8 s`);
     await sleep(20);
   }
@@ -236,7 +236,7 @@ void test('the transcript endpoints return 403 while the chat setting is off', S
   const server = await webui(t);
   await start(server, 201);
   const refused = async () => {
-    for (const route of ['/transcript?chat=p201', '/sessions']) {
+    for await (const route of ['/transcript?chat=p201', '/sessions']) {
       const answer = await server.get(route);
       assert.equal(answer.status, 403, route);
       assert.ok(!JSON.stringify(answer.body).includes('reply 1'));
@@ -291,7 +291,7 @@ async function eventsText(t, address, host) {
 
 void test('with the chat setting off by default, /events carries no transcript text', SLOW, async (t) => {
   const server = await webui(t, secretRoot(t));
-  for (const route of ['/events?key=p200', '/events?key=p200&chat=p200']) {
+  for await (const route of ['/events?key=p200', '/events?key=p200&chat=p200']) {
     const seen = await eventsText(t, `${server.url}${route}`);
     assert.ok(!seen.includes(SECRET), `the stream text is in ${route}`);
   }

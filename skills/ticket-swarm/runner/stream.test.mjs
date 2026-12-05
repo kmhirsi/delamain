@@ -1,4 +1,3 @@
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -167,6 +166,7 @@ void test('usageRecord joins the context and the data of a success stream', () =
     durationMs: 12_345,
     rateLimit: s.rateLimit,
     compactions: 0,
+    tools: { Read: 1, Bash: 1 },
   });
 });
 
@@ -184,7 +184,11 @@ void test('usageRecord records a failed agent run', () => {
 });
 
 void test('usageRecord records a run that left no result line', () => {
-  for (const text of ['', fixture('cutoff')]) {
+  const runs = [
+    ['', {}],
+    [fixture('cutoff'), { tools: { Grep: 1 } }],
+  ];
+  for (const [text, tools] of runs) {
     const s = readStream(text);
     assert.deepEqual(usageRecord(s, ctx), {
       ...ctx,
@@ -194,6 +198,7 @@ void test('usageRecord records a run that left no result line', () => {
       durationMs: null,
       rateLimit: s.rateLimit,
       compactions: 0,
+      ...tools,
     });
   }
 });
@@ -292,4 +297,49 @@ void test('the estimate counts a message once when its lines repeat', () => {
   const once = costOf(readStream(usageLine('m1')), 'claude-sonnet-5-5').usd;
   const twice = costOf(readStream([usageLine('m1'), usageLine('m1')].join('\n')), 'claude-sonnet-5-5').usd;
   assert.ok(Math.abs(once - twice) < 1e-12, `${once} vs ${twice}`);
+});
+
+const SEARCH = 'mcp__cocoindex-code__search';
+/** One assistant line per tool name, each block with its own id; `extra` adds fields to the line. */
+const calls = (names, extra = {}) =>
+  names.map((name, i) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { id: `msg_${i}`, role: 'assistant', content: [{ type: 'tool_use', id: `call_${i}`, name, input: {} }] },
+      parent_tool_use_id: null,
+      ...extra,
+    }),
+  );
+const toolsOf = (lines) => usageRecord(readStream(lines.join('\n')), ctx).tools;
+
+void test('usageRecord counts the tool calls of a whole run by tool name', () => {
+  const lines = [
+    ...calls([SEARCH, 'Grep', SEARCH, 'Grep', SEARCH]),
+    '{"type":"result","subtype":"success","total_cost_usd":0.1}',
+  ];
+  assert.deepEqual(toolsOf(lines), { [SEARCH]: 3, Grep: 2 });
+});
+
+const message = (...content) =>
+  JSON.stringify({ type: 'assistant', message: { id: 'msg_1', role: 'assistant', content } });
+const block = (id, name) => ({ type: 'tool_use', id, name, input: {} });
+
+void test('every tool block counts, also several in one message or in lines of one message', () => {
+  const lines = [message(block('a', 'Grep'), block('b', 'Read')), message(block('c', 'Grep'))];
+  assert.deepEqual(toolsOf(lines), { Grep: 2, Read: 1 });
+});
+
+void test('tool calls of subagents are not counted', () => {
+  const lines = [
+    ...calls(['Grep']),
+    ...calls(['Grep', 'Read'], { parent_tool_use_id: 'toolu_agent' }),
+    ...calls(['Bash'], { isSidechain: true }),
+  ];
+  assert.deepEqual(toolsOf(lines), { Grep: 1 });
+});
+
+void test('a run with no tool calls has no tools in its usage record', () => {
+  for (const text of ['', fixture('error'), turnWith('m1', 1, 1)]) {
+    assert.equal(Object.hasOwn(usageRecord(readStream(text), ctx), 'tools'), false);
+  }
 });

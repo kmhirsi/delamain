@@ -1,5 +1,4 @@
 // Draft warnings and the cost estimate of a draft (SPEC 5.5): pure functions, no tracker or process.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { estimate } from './webui-draft.mjs';

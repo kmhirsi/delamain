@@ -1,7 +1,5 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // cspell:words gpgsign
 // The check stages run in the order of the pipeline: the real runner and git, a fake agent runner and tracker.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -138,7 +136,6 @@ function act(run, verdicts) {
 const streamOf = (out) =>
   `${JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.01, structured_output: out })}\n`;
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- a fake ChildProcess, which is an EventEmitter
 const emitter = () => new EventEmitter();
 
 function fakeProcess(pid, play, delay) {
@@ -187,7 +184,6 @@ function fakeAgents({ tracker, bin, delays = {}, verdicts = {} }) {
     };
     return fakeProcess(++pid, play, delays[role] ?? 0);
   };
-  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- a fake ChildProcess for `claude`
   childProcess.spawn = (cmd, args, opts) => (cmd === bin ? start(args, opts) : REAL.spawn(cmd, args, opts));
   childProcess.execFileSync = (cmd, args, opts) =>
     cmd === 'gh' ? tracker.gh(args) : REAL.execFileSync(cmd, args, opts);

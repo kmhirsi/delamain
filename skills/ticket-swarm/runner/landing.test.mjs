@@ -1,5 +1,4 @@
 // The landing record of a finished parent (#109): read and write, catch-up in a temp repo, auto merge with fakes.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

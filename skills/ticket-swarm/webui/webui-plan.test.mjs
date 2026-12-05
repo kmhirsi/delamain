@@ -1,6 +1,4 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // The plan session of the Web UI (SPEC 5.5), through its routes, with a fake Claude that plays recorded streams.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -105,7 +103,6 @@ function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
   const spawn = (command, argv, options = {}) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
     const child = new EventEmitter();
     child.pid = process.pid;
     child.stdout = new PassThrough();
@@ -223,7 +220,7 @@ void test('a new session starts from an issue number and tells Claude to read th
 
 void test('a session with no idea and no issue is refused', async (t) => {
   const server = await webui(t, places(t));
-  for (const body of [{}, { idea: '' }, { issue: 'abc' }, { issue: -3 }]) {
+  for await (const body of [{}, { idea: '' }, { issue: 'abc' }, { issue: -3 }]) {
     const got = await server.post('/plan', body);
     assert.ok(got.status >= 400 && got.status < 500, `${JSON.stringify(body)}: ${got.status}`);
   }

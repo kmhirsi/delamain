@@ -1,5 +1,4 @@
 // The ticket detail of the Web UI: `ticketDetail` and its route `GET /ticket`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -238,7 +237,7 @@ void test('a ticket number that is not a number is refused', async (t) => {
   const calls = [];
   const url = await serve(t, recordedRoot(t), calls);
   const bad = ['abc', '', '316abc', '3.5', '-316', '316;ls', '--help', '../316', '%20'];
-  for (const n of bad) {
+  for await (const n of bad) {
     const res = await get(url, `?key=p312&n=${encodeURIComponent(n)}`);
     assert.equal(res.status, 400, `n=${JSON.stringify(n)}`);
     await res.arrayBuffer();
@@ -255,7 +254,7 @@ void test('a ticket number that is not a number is refused', async (t) => {
 void test('a bad run key is refused', async (t) => {
   const url = await serve(t, recordedRoot(t));
   const outside = `?key=${encodeURIComponent('../swarm/p312')}&n=316`;
-  for (const query of ['?n=316', '?key=&n=316', '?key=nosuch&n=316', outside]) {
+  for await (const query of ['?n=316', '?key=&n=316', '?key=nosuch&n=316', outside]) {
     const res = await get(url, query);
     assert.equal(res.status, 400, query);
     await res.arrayBuffer();
@@ -482,7 +481,7 @@ void test('POST /ticket/edit without a confirmation or from another origin write
     [{ ...POSTED, confirm: false }],
     [POSTED, { origin: 'http://evil.example' }],
   ];
-  for (const [body, headers] of attempts) {
+  for await (const [body, headers] of attempts) {
     const got = await post(body, headers);
     assert.ok(got.status >= 400 && got.status < 500 && got.status !== 404, `${got.status} ${got.text}`);
   }
@@ -536,7 +535,6 @@ const FAILED_TURN = jsonLine({
 function fakeAgent(output = PROPOSAL, { hang = false, onSpawn = null } = {}) {
   const calls = [];
   const spawnAgent = (command, argv, options = {}) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
     const child = new EventEmitter();
     child.pid = process.pid;
     child.stdout = new PassThrough();
@@ -724,7 +722,7 @@ void test('POST /ticket/fix without a confirmation or from another origin makes 
     [{ ...FIX, confirm: false }],
     [FIX, { origin: 'http://evil.example' }],
   ];
-  for (const [body, headers] of attempts) {
+  for await (const [body, headers] of attempts) {
     const got = await post(body, headers);
     assert.ok(got.status >= 400 && got.status < 500 && got.status !== 404, `${got.status} ${got.text}`);
   }

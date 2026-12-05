@@ -1,5 +1,4 @@
 // POST /pipeline of the Web UI server: the editor of the Agents view checks, shows the diff and saves.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -222,7 +221,7 @@ for (const [name, edit, field] of INVALID) {
     const before = textOf(root);
     const pipeline = structuredClone(DEFAULT_PIPELINE);
     edit(pipeline);
-    for (const dryRun of [true, false]) {
+    for await (const dryRun of [true, false]) {
       const { json, status } = await post(url, { pipeline, dryRun });
       assert.ok(status < 500, `status ${status}`);
       assert.ok(
@@ -247,7 +246,7 @@ void test('the server refuses a body that holds no pipeline', { timeout: 30e3 },
     { pipeline: [], dryRun: false },
     { pipeline: {}, dryRun: false },
   ];
-  for (const body of bad) {
+  for await (const body of bad) {
     const { status, json } = await post(url, body);
     const refused = (status >= 400 && status < 500) || (status === 200 && json?.errors?.length > 0);
     assert.ok(refused, `${JSON.stringify(body)}: ${status} ${JSON.stringify(json)}`);
