@@ -1,12 +1,16 @@
 // The tabs of the inspector: Timeline, Brief, Diff and Transcripts. The last three come from `GET /ticket`.
-// SPEC section 5.3.
+// SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from './dom.mjs';
+import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
+import { TICKET_MODELS } from './rubric.mjs';
 import { timeline } from './timeline.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
 /** The detail of each ticket: `{ stamp, data, draw }`; `data` is null while the first read runs. */
 const cache = new Map();
+/** The open edit of each ticket: `{ was, fields, updatedAt, saving, error }`. */
+const edits = new Map();
 let chosen = 'Timeline';
 
 /** The tab the inspector shows. */
@@ -52,7 +56,137 @@ function ticketLinks(numbers, { feature }) {
   return h('p', { class: 'links' }, ...links);
 }
 
+const fieldsOf = (b) => ({
+  title: b.title ?? '',
+  body: (b.body ?? '').replaceAll('\r\n', '\n'),
+  model: b.model ?? '',
+  blockedBy: b.blockedBy.join(', '),
+});
+
+/** The numbers of a text such as `#3, 4`; null when a part is no ticket number. */
+function numbersOf(text) {
+  const parts = text.split(/[\s,]+/u).filter(Boolean);
+  const numbers = parts.map((p) => Number(p.replace(/^#/u, '')));
+  return numbers.every((n) => Number.isInteger(n) && n > 0) ? numbers : null;
+}
+
+/** The fields of an edit that differ from what was read. */
+function changesOf({ was, fields }) {
+  const changed = Object.keys(fields).filter((name) => fields[name] !== was[name]);
+  const value = (name) => (name === 'blockedBy' ? numbersOf(fields[name]) : fields[name]);
+  return Object.fromEntries(changed.map((name) => [name, value(name)]));
+}
+
+/** Reads the ticket again. */
+function reread(at) {
+  const entry = cache.get(at.id);
+  void refresh(entry, at);
+}
+
+async function save(at, open) {
+  const edit = changesOf(open);
+  if (edit.blockedBy === null) {
+    open.error = 'Blocked by takes ticket numbers, such as 3, 4.';
+    at.again();
+    return;
+  }
+  if (Object.keys(edit).length === 0) {
+    edits.delete(at.id);
+    at.again();
+    return;
+  }
+  open.saving = true;
+  open.error = null;
+  at.again();
+  open.error = await sendEdit(at, edit, open.updatedAt);
+  open.saving = false;
+  if (open.error) {
+    at.again();
+    return;
+  }
+  edits.delete(at.id);
+  reread(at);
+}
+
+/** A labelled control that keeps its value in `open.fields`. */
+function field(open, name, label, control) {
+  control.value = open.fields[name];
+  control.dataset.act = `ticket:field-${name}`;
+  control.addEventListener('input', () => {
+    open.fields[name] = control.value;
+  });
+  return h('label', {}, h('span', {}, label), control);
+}
+
+/** The edit mode of the Brief tab, with the fields of the draft editor. */
+function editor(open, at) {
+  const models = TICKET_MODELS.map((m) => h('option', { value: m }, m));
+  const unset = open.was.model ? null : h('option', { value: '' }, 'Not set');
+  const cancel = () => {
+    edits.delete(at.id);
+    reread(at);
+    at.again();
+  };
+  const form = h(
+    'form',
+    { class: 'ticket-edit' },
+    field(open, 'title', 'Title', h('input', { maxlength: 250, required: true })),
+    field(open, 'body', 'Text', h('textarea', { rows: 16, maxlength: 20_000 })),
+    field(open, 'model', 'Planned model', h('select', {}, unset, ...models)),
+    field(open, 'blockedBy', 'Blocked by (ticket numbers)', h('input', {})),
+    h(
+      'p',
+      { class: 'muted' },
+      'Save writes the title, text, planned model and blockers to GitHub. Edit goes away once a stage starts.',
+    ),
+    open.error ? h('p', { class: 'edit-error', role: 'alert' }, open.error) : null,
+    h(
+      'div',
+      { class: 'edit-buttons' },
+      actionButton(open.error ? 'Reload' : 'Cancel', 'cancel', cancel, { disabled: open.saving }),
+      h('button', { type: 'submit', class: 'primary', disabled: open.saving }, open.saving ? 'Saving…' : 'Save'),
+    ),
+  );
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!open.saving) {
+      void save(at, open);
+    }
+  });
+  return form;
+}
+
+function warningBar(list = []) {
+  if (list.length === 0) {
+    return null;
+  }
+  return h('ul', { class: 'ticket-warnings', 'aria-label': 'Warnings' }, ...list.map((w) => h('li', {}, w.text)));
+}
+
+function editButton(b, at) {
+  const start = () => {
+    const fields = fieldsOf(b);
+    edits.set(at.id, {
+      was: { ...fields },
+      fields,
+      updatedAt: b.updatedAt,
+      saving: false,
+      error: null,
+    });
+    at.again();
+  };
+  return h('div', { class: 'edit-buttons' }, actionButton('Edit', 'edit', start));
+}
+
 function brief({ brief: b }, at) {
+  if (!b.editable && !b.error) {
+    edits.delete(at.id);
+    dropFix(at.id);
+  }
+  const open = edits.get(at.id);
+  if (open) {
+    return [warningBar(b.warnings), editor(open, at)];
+  }
   const items = b.acceptance.map(({ text, done }) =>
     h(
       'li',
@@ -61,7 +195,13 @@ function brief({ brief: b }, at) {
       h('span', {}, text),
     ),
   );
+  const fixable = b.editable && (b.warnings ?? []).length > 0;
+  const here = { ...at, reread: () => reread(at) };
   return [
+    warningBar(b.warnings),
+    fixable ? fixButton(b, here) : null,
+    ...proposalOf(b, here),
+    b.editable ? editButton(b, at) : null,
     b.error ? note(b.error) : null,
     part('Ticket', prose(b.body, 'No text.')),
     part('Acceptance', items.length > 0 ? h('ul', { class: 'accept' }, ...items) : note('None')),
@@ -105,7 +245,12 @@ const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts };
 
 function tabBar(redraw) {
   const buttons = TABS.map((name) => {
-    const props = { type: 'button', role: 'tab', 'data-act': `tab:${name}`, 'aria-selected': String(name === chosen) };
+    const props = {
+      type: 'button',
+      role: 'tab',
+      'data-act': `tab:${name}`,
+      'aria-selected': String(name === chosen),
+    };
     const button = h('button', props, name);
     button.addEventListener('click', () => {
       chosen = name;
@@ -135,10 +280,16 @@ export function ticketTabs(ticket, at) {
   }
   const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
   const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);
+  const id = `${at.key}/${ticket.n}`;
+  const again = () => {
+    const entry = cache.get(id);
+    entry.draw(entry.data);
+  };
+  const here = { ...at, id, n: ticket.n, again };
   withDetail({ key: at.key, n: ticket.n, stamp }, (data) => {
     // A later tab has its own body.
     if (body.dataset.tabBody === chosen) {
-      body.replaceChildren(...content(data, at));
+      body.replaceChildren(...content(data, here));
     }
   });
   return [bar, body];

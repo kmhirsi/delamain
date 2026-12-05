@@ -113,13 +113,28 @@ export function providerNameOf(model, id) {
 const gateTickets = (model) =>
   model.run?.live ? (model.run.tickets ?? []).filter((T) => T.step === 'gates').map((T) => T.n) : [];
 
-/** The agents segment: the agents at work, or the tickets the runner tests while no agent runs; then the free slots. */
+/** What a ticket that waits for a lock reads, from its `lockWait`: `waiting for test lock · 4 min`. */
+export function lockWaitText({ name, since }, now = Date.now()) {
+  const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
+  return `waiting for ${name === 'browser' ? 'browser' : 'test'} lock · ${minutes} min`;
+}
+
+/**
+ * The agents segment: the agents at work; while no agent runs, the tickets that wait for a lock and those the
+ * runner tests; then the free slots.
+ */
 function agentsText(model) {
   const { status } = model;
-  const gates = gateTickets(model);
+  const waiting = (model.run?.tickets ?? []).filter((T) => T.lockWait);
+  const held = new Set(waiting.map((T) => T.n));
+  const gates = gateTickets(model).filter((n) => !held.has(n));
   const free = plural(status.free, 'free slot');
-  if (status.agents === 0 && gates.length > 0) {
-    return `runner testing ${gates.map((n) => `#${n}`).join(', ')} · ${free}`;
+  const parts = waiting.map((T) => `#${T.n} ${lockWaitText(T.lockWait)}`);
+  if (gates.length > 0) {
+    parts.push(`runner testing ${gates.map((n) => `#${n}`).join(', ')}`);
+  }
+  if (status.agents === 0 && parts.length > 0) {
+    return `${parts.join(' · ')} · ${free}`;
   }
   return `${plural(status.agents, 'agent')} · ${free}`;
 }

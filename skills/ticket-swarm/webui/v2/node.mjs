@@ -6,6 +6,7 @@ import { modelsOf } from './provider-mark.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { orb, pips, stateMark, tierBadge } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
+import { lockWaitText } from './status.mjs';
 
 /** The width of the segment of a stage kind, in shares; 1 for the rest. */
 const SHARES = { work: 2, review: 1.5 };
@@ -100,7 +101,7 @@ function idle(ticket, { state, segments, halt }) {
  * The phase track of a ticket and the line below it: the active phase and its time, or why nothing runs.
  * @param {{ state?: string | null, status?: string | null, phase?: string | null, step?: string | null,
  *   stepAt?: string | null, round?: number, planned?: string | null, blockedBy?: number[],
- *   openBlockers?: number[], pipeline?: import('./stages.mjs').WebuiPipeline | null }} ticket the phases come
+ *   openBlockers?: number[], lockWait?: { name: string, since: string } | null, pipeline?: import('./stages.mjs').WebuiPipeline | null }} ticket the phases come
  * from its `pipeline`; the default with none
  * @param {number} [now] the time the line counts to
  * @param {string | null} [halt] why the run cannot work on the ticket, from `haltOf`
@@ -117,7 +118,9 @@ export function phaseOf(ticket, now = Date.now(), halt = null) {
   const waits = ticket.phase === 'resume' || ticket.state === 'resume';
   const works = !waits && (state === 'progress' || state === 'review');
   if (works && !halt) {
-    const line = [phases[at].name, elapsed(ticket.stepAt, now)].filter(Boolean).join(' · ');
+    const line = ticket.lockWait
+      ? lockWaitText(ticket.lockWait, now)
+      : [phases[at].name, elapsed(ticket.stepAt, now)].filter(Boolean).join(' · ');
     return { segments: track(phases, at, true), line };
   }
   return idle(ticket, { state: waits || works ? 'ready' : state, segments: track(phases, at), halt });
@@ -182,7 +185,8 @@ function footLine(ticket, { look, agents, halt }) {
     const reason = ticket.reason ?? (look === 'stopped' ? 'stopped' : 'waits for you');
     return h('div', { class: 'node-foot note', title: reason }, h('span', { class: 'cut' }, reason));
   }
-  const runs = !halt && ['progress', 'review'].includes(look) && ticket.step;
+  // The phase line of a ticket that waits for a lock says so: the runner does not test then.
+  const runs = !halt && !ticket.lockWait && ['progress', 'review'].includes(look) && ticket.step;
   const doing = ticket.step === 'gates' ? 'runner testing' : `runner · ${ticket.step}`;
   return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, doing)) : null;
 }

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { DEFAULT_PIPELINE, loadPipeline, resolvePipeline, validatePipeline } from './pipeline.mjs';
+import { DEFAULT_PIPELINE, defaultPipeline, loadPipeline, resolvePipeline, validatePipeline } from './pipeline.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
 const SCHEMA = new URL('pipeline.schema.json', import.meta.url);
@@ -116,6 +116,29 @@ void test('the old board.json keys are used when there is no file', (t) => {
   assert.equal(p.ladder.pin.merger, 'opus');
   assert.deepEqual(validatePipeline(p, root), []);
   assert.notDeepEqual(DEFAULT_PIPELINE.ladder, p.ladder, 'loading does not change DEFAULT_PIPELINE');
+});
+
+void test('with swarm.ticketChecks, the default gates stage runs them and keeps the rerun commands', (t) => {
+  const sw = { ...OLD, ticketChecks: ['npm run unit'] };
+  const gates = stage(loadPipeline(tempRepo(t, sw)), 'gates');
+  assert.deepEqual(gates.commands, ['npm run unit']);
+  assert.deepEqual(gates.rerun, OLD.rerun);
+  assert.deepEqual(stage(defaultPipeline(sw), 'gates').commands, ['npm run unit']);
+  assert.deepEqual(stage(defaultPipeline(OLD), 'gates').commands, OLD.checks);
+});
+
+void test('a pipeline file takes ticketChecks only for a gates stage with no commands of its own', (t) => {
+  const sw = { ...OLD, ticketChecks: ['npm run unit'] };
+  const commandsOf = (commands) => {
+    const root = tempRepo(t, sw);
+    const file = copy();
+    file.stages = file.stages.filter((s) => s.kind !== 'gates');
+    file.stages.splice(2, 0, { id: 'gates', kind: 'gates', ...(commands && { commands }), fail: 'soft' });
+    writePipeline(root, file);
+    return stage(loadPipeline(root), 'gates').commands;
+  };
+  assert.deepEqual(commandsOf(['npm run mine']), ['npm run mine']);
+  assert.deepEqual(commandsOf(), ['npm run unit']);
 });
 
 void test('the old ladder keys fill a file that has none', (t) => {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -561,3 +561,91 @@ void test('icon shows a neutral svg for a Provider with no logo', async (t) => {
     assert.ok(walk(el, (node) => node.tagName === 'PATH').length > 0, `${id} draws a shape`);
   }
 });
+
+/** The view model of a live run whose ticket 201 is at the gates, waiting as `lockWait` says. */
+function lockModel(lockWait) {
+  const ticket = {
+    n: 201,
+    title: 'Ticket 201',
+    state: 'running',
+    status: 'In progress',
+    phase: 'running',
+    run: 'p200',
+    planned: 'sonnet',
+    round: 1,
+    step: 'gates',
+    stepAt: new Date().toISOString(),
+    costUsd: 0,
+    tier: null,
+    reason: null,
+    blockedBy: [],
+    openBlockers: [],
+    history: [],
+    lockWait,
+  };
+  const model = makeModel(CLAUDE_PROVIDER, {
+    run: { key: 'p200', base: 'parent/200', live: true, tickets: [ticket] },
+    hive: { agents: [], free: [] },
+  });
+  model.status.agents = 0;
+  return { model, ticket };
+}
+
+/** A wait that began a little over 4 minutes ago. */
+const waitOf = (name) => ({ name, since: new Date(Date.now() - 4 * 60e3 - 5000).toISOString() });
+
+for (const [name, words] of [
+  ['gates', 'waiting for test lock'],
+  ['browser', 'waiting for browser lock'],
+]) {
+  void test(`a ticket that waits for the ${name} lock says so on its node and in the status bar`, async (t) => {
+    withFakeDom(t);
+    const { statusTexts } = await import('./v2/status.mjs');
+    const { ticketNode } = await import('./v2/node.mjs');
+    const { model, ticket } = lockModel(waitOf(name));
+    const label = name === 'gates' ? words : 'browser lock';
+    const { agents } = statusTexts(model);
+    assert.ok(agents.includes(label), agents);
+    assert.doesNotMatch(agents, /runner testing/u);
+    const node = ticketNode(ticket, { feature: { n: 200, tickets: [ticket] }, model, selected: null });
+    assert.ok(node.textContent.includes(label), node.textContent);
+    assert.match(node.textContent, /4 min/u);
+  });
+}
+
+void test('a ticket with no lock wait reads as runner testing', async (t) => {
+  withFakeDom(t);
+  const { statusTexts } = await import('./v2/status.mjs');
+  const { ticketNode } = await import('./v2/node.mjs');
+  const { model, ticket } = lockModel(null);
+  assert.match(statusTexts(model).agents, /runner testing #201/u);
+  const node = ticketNode(ticket, { feature: { n: 200, tickets: [ticket] }, model, selected: null });
+  assert.doesNotMatch(node.textContent, /waiting for|browser lock/u);
+});
+
+for (const [who, pid, waits] of [
+  ['a live process', process.pid, true],
+  ['a dead process', 999_999_999, false],
+]) {
+  void test(`the view model reads the wait file of ${who}`, async (t) => {
+    const { snapshot } = await import('./webui-model.mjs');
+    const root = tempDir(t, 'webui-lockwait-');
+    const dir = path.join(root, '.claude', 'swarm');
+    mkdirSync(path.join(dir, 'lock-wait'), { recursive: true });
+    const tickets = { 201: { phase: 'running', rounds: 1, failures: 0, rows: [], findings: [], step: 'gates' } };
+    writeFileSync(path.join(dir, 'p200.json'), JSON.stringify({ key: 'p200', base: 'parent/200', tickets }));
+    writeFileSync(path.join(dir, 'p200.log'), '10:00 START parent #200 base parent/200 slots 2\n');
+    const beat = { pid: process.pid, t: new Date().toISOString(), cmd: 'run 200' };
+    writeFileSync(path.join(dir, 'p200.alive'), JSON.stringify(beat));
+    const since = new Date(Date.now() - 60e3).toISOString();
+    const wait = { name: 'gates', ticket: 201, by: 'runner', since };
+    writeFileSync(path.join(dir, 'lock-wait', `${pid}.json`), JSON.stringify(wait));
+    const [ticket] = snapshot(root, new Date()).run.tickets;
+    if (waits) {
+      assert.equal(ticket.lockWait?.name, 'gates');
+      assert.equal(new Date(ticket.lockWait.since).getTime(), new Date(since).getTime());
+    } else {
+      assert.equal(ticket.lockWait, null);
+    }
+  });
+}

@@ -1,11 +1,21 @@
-// The tickets of the Web UI view model, from the state, the log and the board, and the detail of one ticket.
+// The tickets of the Web UI view model, from the state, the log and the board, the detail of one ticket, and the
+// edit and the proposed fix of a ticket that has not started.
+import { spawn as nodeSpawn } from 'node:child_process';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
+import { repoArgs } from './webui-draft.mjs';
+import { warnings } from './webui-draft-hints.mjs';
+import { BODY_MAX, bodyField, modelField, textOf, titleField } from './webui-plan-fields.mjs';
+import { listLessons } from './webui-lessons.mjs';
+import { runTurn } from './webui-plan-turn.mjs';
 import { attemptsOf } from '../runner/backup.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';
+import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 
@@ -61,6 +71,8 @@ export function ticketModel(lines, [key, T], cards) {
     commit: T.commit ?? null,
     reason: T.reason ?? null,
     history: roundHistory(T),
+    lockWait: T.lockWait ?? null,
+    ...(T.waited && { waited: T.waited }),
     ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
@@ -140,15 +152,57 @@ async function readIssue(exec, n) {
   return issue ?? { error: `The ticket text was not read: ${text.trim().slice(-300) || `exit ${code}`}` };
 }
 
-async function briefOf(exec, n, T) {
+/** The board statuses of a ticket that waits for its start. */
+const WAITING = new Set(['Todo', 'Backlog', 'Ready']);
+
+/** Whether a stage of the ticket started, by its run state. */
+const started = (T) =>
+  Boolean(T && ((T.phase && T.phase !== 'new') || T.rounds || T.step || T.history?.length || T.switches?.length));
+
+/** The parent of run `key`; null when there is none. */
+const parentOf = (key, state) => Number(/^p(?<n>\d+)$/u.exec(key)?.groups.n ?? state?.parent) || null;
+
+/** The tickets of the parent from `board.mjs json`; null when they cannot be read. */
+async function siblingsOf(exec, parent) {
+  if (!parent) {
+    return null;
+  }
+  const { code, out = '' } = await exec(['board.mjs', 'json', String(parent)]);
+  return (code === 0 ? jsonIn(out)?.children : null) ?? null;
+}
+
+/**
+ * The issue `n` with its board `status` and `planned` model. An issue output without them takes those of the
+ * parent's board. `siblings` is set when that board was read.
+ */
+async function boardIssue({ exec, n, parent }) {
   const issue = await readIssue(exec, n);
+  if (issue.error || issue.status !== undefined) {
+    return { issue, siblings: null };
+  }
+  const siblings = await siblingsOf(exec, parent);
+  const card = siblings?.find((c) => c.n === n);
+  return { issue: { ...issue, status: card?.status, planned: card?.planned }, siblings };
+}
+
+const editable = (issue, T) => WAITING.has(issue.status) && !started(T);
+
+async function briefOf({ exec, n, T, parent, lessons }) {
+  const { issue } = await boardIssue({ exec, n, parent });
   const body = issue.body ?? '';
+  const title = issue.title ?? '';
+  const model = issue.planned ?? null;
   return {
     body,
     acceptance: acceptanceOf(body, T),
     seam: section(body, 'Test seam').join('\n').trim(),
     blockedBy: issue.blockedBy ?? [],
     blocks: issue.blocks ?? [],
+    title,
+    model,
+    warnings: issue.error ? [] : warnings({ title, body, model }, lessons),
+    editable: !issue.error && editable(issue, T),
+    updatedAt: issue.updatedAt ?? null,
     ...(issue.error ? { error: issue.error } : {}),
   };
 }
@@ -196,12 +250,8 @@ function transcriptsOf({ root, key }, n, T) {
   return found.toSorted((a, b) => a.round - b.round || a.path.localeCompare(b.path));
 }
 
-/**
- * The brief, diff and transcripts of ticket `n` of run `key`. `exec` runs `board.mjs`. Throws an `ActionError`
- * for bad input; a run `p<parent>` may have no state yet.
- * @param {{ root: string, key: unknown, n: unknown, exec: import('./webui-control.mjs').Exec }} input
- */
-export async function ticketDetail({ root, key, n, exec }) {
+/** The checked ticket number and run key, with the state of the run. A run `p<parent>` may have no state yet. */
+function target({ root, key, n }) {
   if (!/^[1-9]\d{0,8}$/u.test(String(n))) {
     throw new ActionError('The ticket must be a number.');
   }
@@ -213,7 +263,238 @@ export async function ticketDetail({ root, key, n, exec }) {
     throw new ActionError('No such run.');
   }
   const number = Number(n);
-  const T = state?.tickets?.[number];
-  const [brief, diff] = await Promise.all([briefOf(exec, number, T), diffOf(root, number, state)]);
-  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T) };
+  return { number, state, T: state?.tickets?.[number], parent: parentOf(key, state) };
+}
+
+/**
+ * The brief, diff and transcripts of ticket `n` of run `key`. `exec` runs `board.mjs`; `home` holds the lessons
+ * for all repos. Throws an `ActionError` for bad input.
+ * @param {{ root: string, key: unknown, n: unknown, exec: import('./webui-control.mjs').Exec, home?: string }} input
+ */
+export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
+  const { number, state, T, parent } = target({ root, key, n });
+  const lessons = listLessons({ root, home });
+  const [brief, diff] = await Promise.all([
+    briefOf({ exec, n: number, T, parent, lessons }),
+    diffOf(root, number, state),
+  ]);
+  const waited = waitTotals(lockLines(root), number);
+  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T), ...(waited && { waited }) };
+}
+
+const refuse = (status, message) => Object.assign(new ActionError(message), { status });
+
+/** The checked fields of an edit: only those it has. */
+function checkEdit(edit, n) {
+  const out = {};
+  try {
+    if (edit?.title !== undefined) {
+      out.title = titleField(edit.title, 'the ticket');
+    }
+    if (edit?.body !== undefined) {
+      out.body = bodyField(edit.body, 'the ticket');
+    }
+    if (edit?.model !== undefined) {
+      out.model = modelField(edit.model, 'the ticket');
+    }
+  } catch (error) {
+    throw refuse(400, error.message);
+  }
+  if (edit?.blockedBy !== undefined) {
+    const list = edit.blockedBy;
+    if (!Array.isArray(list) || !list.every((b) => Number.isInteger(b) && b > 0 && b !== n)) {
+      throw refuse(400, 'The blockers must be numbers of other tickets.');
+    }
+    out.blockedBy = [...new Set(list)];
+  }
+  if (Object.keys(out).length === 0) {
+    throw refuse(400, 'The edit changes nothing.');
+  }
+  return out;
+}
+
+/** The path of a loop of blockers through ticket `n`, as `[n, …, n]`; null for none. */
+function loopThrough(n, blockersOf) {
+  const seen = new Set();
+  const walk = (at, trail) => {
+    for (const next of blockersOf.get(at) ?? []) {
+      if (next === n) {
+        return [...trail, n];
+      }
+      if (!seen.has(next)) {
+        seen.add(next);
+        const found = walk(next, [...trail, next]);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return null;
+  };
+  return walk(n, [n]);
+}
+
+function checkLoop({ n, blockedBy, siblings }) {
+  const blockersOf = new Map(siblings.map((c) => [c.n, [...(c.blockedBy ?? []), ...(c.openBlockers ?? [])]]));
+  blockersOf.set(n, blockedBy);
+  const loop = loopThrough(n, blockersOf);
+  if (loop) {
+    throw refuse(400, `The blockers make a loop: ${loop.map((x) => `#${x}`).join(' is blocked by ')}.`);
+  }
+}
+
+/** The commands that write `edit` of ticket `n`; `was` are its blockers now. */
+function editCommands({ root, n, edit, was }) {
+  const gh = ['gh', 'issue', 'edit', String(n), ...repoArgs(root)];
+  const commands = [];
+  const text = [
+    ...(edit.title === undefined ? [] : ['--title', edit.title]),
+    ...(edit.body === undefined ? [] : ['--body', edit.body]),
+  ];
+  if (text.length > 0) {
+    commands.push([...gh, ...text]);
+  }
+  if (edit.model !== undefined) {
+    commands.push(['board.mjs', 'planned', String(n), edit.model]);
+  }
+  if (edit.blockedBy !== undefined) {
+    const add = edit.blockedBy.filter((b) => !was.includes(b));
+    const remove = was.filter((b) => !edit.blockedBy.includes(b));
+    const links = [
+      ...(add.length > 0 ? ['--add-blocked-by', add.join(',')] : []),
+      ...(remove.length > 0 ? ['--remove-blocked-by', remove.join(',')] : []),
+    ];
+    if (links.length > 0) {
+      commands.push([...gh, ...links]);
+    }
+  }
+  return commands;
+}
+
+/**
+ * Saves `edit` of ticket `n` of run `key` on GitHub. `updatedAt` is the issue time the brief was read with. All
+ * checks come before the first write. Throws an `ActionError` with `status`: 400 for a refused edit, 409 when the
+ * issue changed since, 502 when a write failed.
+ * @param {{ root: string, key: unknown, n: unknown, updatedAt: unknown,
+ *   edit: { title?: string, body?: string, model?: string, blockedBy?: number[] },
+ *   exec: import('./webui-control.mjs').Exec }} input
+ * @returns {Promise<{ number: number }>}
+ */
+export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
+  let found;
+  try {
+    found = target({ root, key, n });
+  } catch (error) {
+    throw refuse(400, error.message);
+  }
+  const { number, T, parent } = found;
+  const checked = checkEdit(edit, number);
+  const read = Date.parse(String(updatedAt));
+  if (Number.isNaN(read)) {
+    throw refuse(400, 'The edit needs the time the ticket was read.');
+  }
+  const { issue, siblings } = await boardIssue({ exec, n: number, parent });
+  if (issue.error) {
+    throw refuse(502, issue.error);
+  }
+  if (Date.parse(issue.updatedAt) > read) {
+    throw refuse(409, 'Changed on GitHub, reload');
+  }
+  if (!editable(issue, T)) {
+    throw refuse(400, `Ticket #${number} has started or is not waiting: it cannot be edited.`);
+  }
+  const was = issue.blockedBy ?? [];
+  if (checked.blockedBy?.some((b) => !was.includes(b))) {
+    const tickets = siblings ?? (await siblingsOf(exec, parent));
+    if (!tickets && parent) {
+      throw refuse(502, `The tickets of #${parent} were not read, so the blockers are not checked.`);
+    }
+    checkLoop({ n: number, blockedBy: checked.blockedBy, siblings: tickets ?? [] });
+  }
+  const commands = editCommands({ root, n: number, edit: checked, was });
+  for await (const at of loopWhile((i) => i < commands.length)) {
+    const { code, out = '' } = await exec(commands[at]);
+    if (code !== 0) {
+      const why = out.trim().slice(-300) || `exit ${code}`;
+      throw refuse(502, `The edit stopped part way: ${why}. Reload to see what was saved.`);
+    }
+  }
+  return { number };
+}
+
+/** The longest the call of a fix may run. */
+const FIX_MS = 5 * 60e3;
+
+/** The message of the call that fixes the warnings of a ticket; `spec` is the parent issue body. */
+function fixMessage({ n, title, body, found, spec }) {
+  return [
+    `Fix the warnings of ticket #${n} "${title}". You may read the code; change nothing.`,
+    'Reply with the whole new ticket text only: no preamble, no notes, no code fence around it.',
+    'Change only what the warnings need, and keep the rest of the text as it is.',
+    `\nWARNINGS:\n${found.map((w) => `- ${w.text}`).join('\n')}`,
+    `\nTICKET TEXT:\n${body}`,
+    `\nSPEC (the parent issue):\n${spec || 'None.'}\n`,
+  ].join('\n');
+}
+
+/** The ticket text of a turn; throws when the turn failed or gave none. */
+function proposalOf({ result, timedOut }) {
+  const failed = !result || result.is_error || result.status === 'error' || result.status === 'failed' || result.error;
+  const text = typeof result?.result === 'string' ? result.result.trim() : '';
+  if (failed && timedOut) {
+    throw refuse(502, 'Fix took too long and was stopped.');
+  }
+  if (failed || !text) {
+    const detail = text || result?.error?.message || (typeof result?.error === 'string' ? result.error : '');
+    throw refuse(502, `Fix gave no proposal${detail ? `: ${detail.slice(0, 300)}` : ''}.`);
+  }
+  const body = /^```(?:markdown|md)?\r?\n(?<inner>[\s\S]*?)\r?\n```$/u.exec(text)?.groups.inner ?? text;
+  try {
+    return textOf(body, 'proposed text of the ticket', { max: BODY_MAX });
+  } catch (error) {
+    throw refuse(502, error.message);
+  }
+}
+
+/**
+ * The text that one read-only agent call proposes to clear the warnings of ticket `n` of run `key`. It writes
+ * nothing. Throws an `ActionError` with `status`: 400 for a ticket with no warning or one that cannot be edited,
+ * 502 when a read or the call failed.
+ * @param {{ root: string, key: unknown, n: unknown, exec: import('./webui-control.mjs').Exec, spawn?: Function,
+ *   home?: string, ms?: number }} input
+ * @returns {Promise<{ body: string }>}
+ */
+export async function fixTicket({ root, key, n, exec, spawn = nodeSpawn, home = homedir(), ms = FIX_MS }) {
+  let found;
+  try {
+    found = target({ root, key, n });
+  } catch (error) {
+    throw refuse(400, error.message);
+  }
+  const { number, T, parent } = found;
+  const { issue } = await boardIssue({ exec, n: number, parent });
+  if (issue.error) {
+    throw refuse(502, issue.error);
+  }
+  if (!editable(issue, T)) {
+    throw refuse(400, `Ticket #${number} has started or is not waiting: it cannot be fixed.`);
+  }
+  const title = issue.title ?? '';
+  const body = issue.body ?? '';
+  const list = warnings({ title, body, model: issue.planned ?? null }, listLessons({ root, home }));
+  if (list.length === 0) {
+    throw refuse(400, `Ticket #${number} has no warning to fix.`);
+  }
+  const spec = parent ? await readIssue(exec, parent) : null;
+  if (spec?.error) {
+    throw refuse(502, spec.error);
+  }
+  const message = fixMessage({ n: number, title, body, found: list, spec: spec?.body });
+  let turn;
+  try {
+    turn = await runTurn({ root, spawn, ms }, null, message);
+  } catch (error) {
+    throw refuse(502, `Fix gave no proposal: ${error.message}`);
+  }
+  return { body: proposalOf(turn) };
 }

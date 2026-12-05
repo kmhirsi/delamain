@@ -186,6 +186,66 @@ void test('empty data gives zeros, not NaN', () => {
       `${key} holds only zeros`,
     );
   }
+  assert.deepEqual(out.lockWaits, []);
+});
+
+const two = (n) => String(n).padStart(2, '0');
+
+/** The local day of `ms`, as YYYY-MM-DD. */
+const localDay = (ms) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+
+/** One record of `locks.jsonl`. */
+const lockRecord = (ms, waitedMs, over = {}) => ({
+  t: at(ms),
+  name: 'gates',
+  ticket: 1,
+  by: 'runner',
+  role: null,
+  waitedMs,
+  heldMs: 1000,
+  cmd: 'npm test',
+  ...over,
+});
+
+const LOCKS = [
+  lockRecord(NOON1, 60_000),
+  lockRecord(NOON1 + 60e3, 120_000, { name: 'browser', by: 'agent', role: 'coder' }),
+  lockRecord(NOON2, 30_000, { ticket: null }),
+];
+
+void test('the lock waits are summed and counted per local day, oldest first', () => {
+  const { lockWaits } = insights(scene({ locks: LOCKS.toReversed() }));
+  assert.deepEqual(lockWaits, [
+    { day: localDay(NOON1), waitedMs: 180_000, count: 2 },
+    { day: localDay(NOON2), waitedMs: 30_000, count: 1 },
+  ]);
+});
+
+void test('the lock waits keep to the range', () => {
+  const { lockWaits } = insights(scene({ locks: LOCKS, from: DAY2_START }));
+  assert.deepEqual(lockWaits, [{ day: localDay(NOON2), waitedMs: 30_000, count: 1 }]);
+});
+
+void test('GET /insights reads the lock waits of the repo', async (t) => {
+  const root = repo(t, [], []);
+  const records = [lockRecord(Date.now() - HOUR, 45_000), lockRecord(Date.now() - 60 * DAY, 99_000)];
+  const file = path.join(root, '.claude', 'swarm', 'locks.jsonl');
+  writeFileSync(file, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  const get = await serve(t, root);
+  const { body } = await get('/insights?range=24h&scope=repo');
+  assert.deepEqual(
+    body.lockWaits.map(({ waitedMs, count }) => ({ waitedMs, count })),
+    [{ waitedMs: 45_000, count: 1 }],
+  );
+});
+
+void test('GET /insights with no lock record gives no lock wait', async (t) => {
+  const get = await serve(t, repo(t, [], []));
+  const { body } = await get('/insights?range=30d&scope=repo');
+  assert.deepEqual(body.lockWaits, []);
 });
 
 // The route: real HTTP requests against a server on a temporary repo.
@@ -466,9 +526,9 @@ async function settle() {
 }
 
 /** Draw the Insights view on `usageRecords` for `range`; returns the root element. */
-async function draw(t, usageRecords, range) {
+async function draw(t, usageRecords, range, locks = []) {
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_, tag) => new El(tag) };
-  const data = { ...insights({ usage: usageRecords, from: NOON1, to: NOON2 + DAY }), previous: null };
+  const data = { ...insights({ usage: usageRecords, locks, from: NOON1, to: NOON2 + DAY }), previous: null };
   t.mock.method(globalThis, 'fetch', async (url) => {
     const body = String(url).startsWith('/insights') ? data : { lessons: [], retro: null };
     return { ok: true, status: 200, json: async () => structuredClone(body) };
@@ -549,4 +609,14 @@ void test('the toggle switches the spend columns between stacking by Provider an
   };
   await switchTo('model');
   await switchTo('provider');
+});
+
+void test('the Insights view has a Waiting for locks block only when a wait is recorded', async (t) => {
+  const none = await draw(t, twoProviders(), '7d');
+  assert.doesNotMatch(wordsOf(none), /waiting for locks/iu);
+  // The view keeps the numbers of a range for 30 s, and an earlier test drew 30d.
+  const later = Date.now() + 60_000;
+  t.mock.method(Date, 'now', () => later);
+  const some = await draw(t, twoProviders(), '30d', LOCKS);
+  assert.match(wordsOf(some), /waiting for locks/iu);
 });

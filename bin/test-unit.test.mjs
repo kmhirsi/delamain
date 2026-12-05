@@ -1,0 +1,67 @@
+// `npm run test:unit` runs every test file that is not end-to-end, plus the files it is given.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { unitFiles } from './test-unit.mjs';
+
+const ROOT = path.join(import.meta.dirname, '..');
+
+const TRACKED = [
+  'README.md',
+  'package.json',
+  'bin/cli.mjs',
+  'bin/init.test.mjs',
+  'skills/a/lib.mjs',
+  'skills/a/lib.test.mjs',
+  'skills/a/run.e2e.test.mjs',
+  'skills/a/other.e2e.test.mjs',
+  'skills/a/b/deep.test.mjs',
+  'skills/a/e2e.test.mjs',
+];
+const UNIT = ['bin/init.test.mjs', 'skills/a/b/deep.test.mjs', 'skills/a/e2e.test.mjs', 'skills/a/lib.test.mjs'];
+
+void test('unitFiles picks every test file that is not end-to-end', () => {
+  assert.deepEqual(unitFiles(TRACKED, []).toSorted(), UNIT);
+});
+
+void test('unitFiles adds the end-to-end files it is given, and no other end-to-end file', () => {
+  const picked = unitFiles(TRACKED, ['skills/a/run.e2e.test.mjs']);
+  assert.deepEqual(picked.toSorted(), [...UNIT, 'skills/a/run.e2e.test.mjs'].toSorted());
+});
+
+void test('unitFiles runs a file that is given and is already a unit file once', () => {
+  assert.deepEqual(unitFiles(TRACKED, ['skills/a/lib.test.mjs']).toSorted(), UNIT);
+});
+
+const END_TO_END = [
+  'runner/run-provider',
+  'runner/pipeline-ladder',
+  'runner/optimizer-loop',
+  'providers/antigravity-swarm',
+  'webui/agent-end',
+  'runner/pipeline-stages',
+  'runner/guard',
+  'runner/pipeline-copy',
+  'runner/history',
+  'runner/pipeline-work',
+  'runner/landing',
+  'health/quality-history',
+  'runner/single-runner',
+  'runner/pipeline-profiles',
+].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
+
+void test('in this repo the slow test files are end-to-end: unit runs leave them out and `npm test` runs them', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split(/\r?\n/u).filter(Boolean);
+  const unit = new Set(unitFiles(tracked, []));
+  for (const file of END_TO_END) {
+    assert.ok(tracked.includes(file), `${file} is tracked`);
+    assert.ok(!unit.has(file), `${file} is not a unit file`);
+    assert.ok(!tracked.includes(file.replace('.e2e.test.mjs', '.test.mjs')), `${file} has no old copy`);
+  }
+  assert.ok(unit.has('skills/ticket-swarm/runner/gates.test.mjs'));
+  const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.match(scripts['test:unit'] ?? '', /bin\/test-unit\.mjs/u);
+  assert.equal(scripts.test, 'node --test "bin/**/*.test.mjs" "skills/**/*.test.mjs"');
+});
