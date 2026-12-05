@@ -3,7 +3,8 @@
 import path from 'node:path';
 import { landingView } from './v2/landing.mjs';
 import { featuresModel } from './webui-features.mjs';
-import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
+import { markOrchestration, orchInbox, storedOrchestrators } from './webui-orch-life.mjs';
+import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { alertId, holdId, ticketAlerts } from '../runner/runlog.mjs';
 import { allDecisions, answeredIds, stampTime } from '../runner/decisions.mjs';
@@ -182,22 +183,22 @@ function cleanupItem(stale) {
 }
 
 /**
- * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready and the clean up, newest
- * first. A stop of a `closed` issue needs nobody.
+ * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready, the dead `orchestrators` and
+ * the clean up, newest first. A stop of a `closed` issue needs nobody.
  * @param {{ runs?: object[], features?: { features?: object[], loose?: object[] } | null,
  *   stale?: (import('../runner/stale.mjs').StaleItem & { at?: string })[], now: Date,
  *   asks?: import('../runner/decisions.mjs').Decision[], answered?: Set<string>,
- *   closed?: Set<number> }} input
+ *   closed?: Set<number>, orchestrators?: import('./webui-orch-life.mjs').OrchInfo[] }} input
  */
 export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
-  const { asks = [], answered = new Set(), closed = new Set() } = known;
+  const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [] } = known;
   const cards = [...(features?.features ?? []), { tickets: features?.loose ?? [] }].flatMap((f) => f.tickets ?? []);
   const titleOf = (n) => cards.find((t) => t.n === n)?.title ?? `#${n}`;
   const runOf = (key) => runs.find((r) => r.key === key);
   const titled = asks.map((d) => decisionItem(d, d.ticket === null ? d.key : titleOf(d.ticket), runOf(d.key)));
   // An old run asks for nothing.
   const current = runs.filter((r) => !r.old);
-  const items = [
+  const found = [
     ...titled,
     ...current.filter((r) => r.died).map((r) => diedItem(r)),
     ...current.flatMap((r) => alertItems(r, { now, titleOf, asks, closed, answered })),
@@ -207,6 +208,7 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
       .filter((f) => landingView(f.landing, now)?.tone !== 'run')
       .map((f) => prItem(f, runs)),
   ];
+  const items = orchInbox(found, { orchestrators, features, closed });
   const cleanup = cleanupItem(stale);
   if (cleanup) {
     items.push(cleanup);
@@ -253,13 +255,16 @@ function markAsking({ features = [], loose = [] }, inbox) {
  * `featuresModel` of the root, its `inbox` (the open decisions with the rest of `inboxModel`) and `answeredAt`,
  * the time of the last answer.
  */
-export function featuresAndInbox({ root, runs, boards, stale = [], now, closed }) {
+export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, ...live }) {
   const features = featuresModel({ root, runs, boards, closed });
   const dir = path.join(root, '.claude', 'swarm');
   const asks = allDecisions(dir, now, closed);
   const answered = answeredIds(dir);
   const aged = stale.map((item) => dated(root, item));
-  const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered });
+  const { pidAlive = processAlive } = live;
+  const orchestrators = live.orchestrators ?? storedOrchestrators(root, pidAlive);
+  const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered, orchestrators });
   markAsking(features, inbox);
+  markOrchestration(features, { dir, runs, orchestrators, now, pidAlive });
   return { ...features, inbox, answeredAt: lastAnswer(dir) };
 }

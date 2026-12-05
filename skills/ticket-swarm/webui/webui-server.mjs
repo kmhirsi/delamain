@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
-import { control, refreshRoute } from './webui-control.mjs';
+import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
@@ -58,6 +58,8 @@ function message({ root, cache, orch }, key) {
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
   const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
+  const listed = orch.list();
+  git.orchestrators = listed;
   const first = snapshot(root, now, { key, ...git });
   const selected = key ?? first.runs[0]?.key ?? null;
   const parent = parentOf(first.runs.find((r) => r.key === selected)?.base);
@@ -70,7 +72,7 @@ function message({ root, cache, orch }, key) {
     chats: orch.chats(),
     permissionMode: orch.permissionMode(),
     autoMerge: orch.autoMerge(),
-    orchestrators: orch.list(),
+    orchestrators: listed,
   };
   const dir = path.join(root, '.claude', 'swarm');
   const decisions = allDecisions(dir, now, closed);
@@ -102,15 +104,15 @@ function sendChat(orch, client) {
 }
 
 /** A turn that ended sends the queued message: on its exit, and on each look for a process of an older Web UI. */
-function turns(orch, clients, schedule) {
+function turns(orch, { clients, schedule, boards }) {
   return {
     ended: () => {
-      orch.drain();
+      orch.drain(boards());
       schedule();
     },
     // A transcript of an interactive session is outside the watched folder, so a followed chat is read again.
     follow: () => {
-      orch.drain();
+      orch.drain(boards());
       if ([...clients].some((c) => c.chat)) {
         schedule();
       }
@@ -164,7 +166,8 @@ function streams(root, makeCache, orch) {
   };
   const publish = publisher(clients, cache);
   const close = () => clearTimeout(timer);
-  return { add, schedule, ...turns(orch, clients, schedule), publish, cache, close };
+  const boards = () => cache.features.items() ?? [];
+  return { add, schedule, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
 }
 
 function serveFile(res, [file, type]) {
@@ -234,10 +237,11 @@ async function parts({ root, exec, spawn, kill, home }) {
   const turnEnded = () => {
     hub.ended();
   };
-  const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
+  const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
   hub = streams(root, (changed) => dataCache(source, changed), orch);
   const health = () => hub.cache.health.first();
-  const start = (parent, model, provider, backup) => orch.act({ action: 'start', parent, model, provider, backup });
+  const start = (parent, model, provider, backup, extra) =>
+    orch.act({ action: 'start', parent, model, provider, backup, ...extra });
   // Recorded data has recorded health: there only a named Provider is checked.
   const startChecks = async (parent, asked) => {
     const id = orch.providerOf(parent, asked);

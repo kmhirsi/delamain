@@ -2,7 +2,7 @@
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
 import { draw, parentProvider } from './chat-draw.mjs';
 import { h } from './dom.mjs';
-import { providerModels } from './ticket-actions.mjs';
+import { presetTier, providerModels } from './ticket-actions.mjs';
 
 /** What the page keeps per feature, `{ open, pick }`, and the unsent text of each chat id. */
 const kept = new Map();
@@ -119,11 +119,13 @@ function sendForm(chat, post) {
 /** Asks before it ends the orchestrator of the picked chat. */
 function confirmStop(chat, post) {
   const parent = Number(memory(chat.parent).pick.slice(1));
+  const pause = h('input', { type: 'checkbox' });
   const dialog = h(
     'dialog',
     { class: 'confirm', 'aria-label': 'Stop the orchestrator' },
     h('h2', {}, `Stop the orchestrator of #${parent}?`),
-    h('p', {}, 'Only the orchestrator ends. Its runner keeps running: use Drain to end that.'),
+    h('p', {}, 'The orchestrator ends. Its runner keeps running unless you pause it.'),
+    h('label', {}, pause, ' Also pause the runner'),
     h(
       'div',
       {},
@@ -132,7 +134,7 @@ function confirmStop(chat, post) {
         'Stop',
         () => {
           dialog.close();
-          void post('/orch', { action: 'stop', parent });
+          void post('/orch', { action: 'stop', parent, pause: pause.checked });
         },
         { class: 'primary' },
       ),
@@ -150,7 +152,10 @@ function startRow(chat, post) {
     { 'aria-label': 'Model' },
     ...models.map(({ tier, label }) => h('option', { value: tier }, label)),
   );
-  model.value = 'opus';
+  model.value = presetTier(models);
+  model.addEventListener('change', () => {
+    model.dataset.picked = model.value;
+  });
   const start = async () => {
     const { parent } = chat;
     if (await post('/orch', { action: 'start', parent, model: model.value })) {

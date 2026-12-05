@@ -2,6 +2,7 @@
 import { setStatus } from '../../update-gh-board/board.mjs';
 import { markRepeat } from './findings.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
+import { optimizerConfig } from './optimizer.mjs';
 import { SwarmOptimize } from './optimizer-run.mjs';
 import { git } from './proc.mjs';
 import { clip } from './text.mjs';
@@ -66,7 +67,7 @@ export class SwarmVerdict extends SwarmOptimize {
     T.failRounds = (T.failRounds ?? 0) + 1;
     T.unfinished = Boolean(rv.unfinished);
     // Work left undone because of the size goes to the optimizer before the ladder takes a step.
-    if (T.unfinished && this.cfg.swarm?.optimizer && !T.triggered?.includes('size')) {
+    if (T.unfinished && optimizerConfig(this.cfg) && this.state.optimizer !== false && !T.triggered?.includes('size')) {
       this.history.closeRound(T, 'fail');
       this.save();
       return;

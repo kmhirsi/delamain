@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyAnswer } from './optimizer-apply.mjs';
+import { applyAnswer, undoAnswer } from './optimizer-apply.mjs';
 import { OPTIMIZER_SCHEMA } from './schemas.mjs';
 
 const SOURCE = 100;
@@ -71,6 +71,7 @@ function fakeTracker({ failAt = 0 } = {}) {
   const planned = new Map([[SOURCE, 'Sonnet']]);
   const links = new Set();
   const comments = [];
+  const closed = new Set();
   const { write, writes } = writeCounter(failAt);
   let next = 200;
   const find = (n) => existing(issues, n);
@@ -110,7 +111,15 @@ function fakeTracker({ failAt = 0 } = {}) {
       write();
       comments.push({ n, body });
     },
-    state: { issues, parents, planned, links, comments, writes },
+    reopenIssue(n) {
+      find(n);
+      closed.delete(n);
+    },
+    closeIssue(n) {
+      find(n);
+      closed.add(n);
+    },
+    state: { issues, parents, planned, links, comments, closed, writes },
   };
 }
 
@@ -250,4 +259,25 @@ void test('the agent definition exists and points to the rubric and the swarm lo
   assert.match(text, /cheapest/iu);
   assert.match(text, /update-gh-board/u);
   assert.match(text, /swarm log/iu);
+});
+
+void test('undo of a split closes the children and restores the source ticket', () => {
+  const tracker = fakeTracker();
+  const { children } = apply(tracker, splitAnswer());
+  tracker.closeIssue(SOURCE); // the run closes a split source
+  undoAnswer({ source: SOURCE, action: 'split', children, planned: 'Sonnet', tracker, log: () => null });
+  const { planned, closed } = tracker.state;
+  assert.deepEqual(
+    [...closed].toSorted((a, b) => a - b),
+    children.toSorted((a, b) => a - b),
+  );
+  assert.equal(planned.get(SOURCE), 'Sonnet');
+});
+
+void test('undo of a replan restores the planned model', () => {
+  const tracker = fakeTracker();
+  apply(tracker, { action: 'replan', model: 'haiku', reason: 'the work is simple' });
+  undoAnswer({ source: SOURCE, action: 'replan', planned: 'Sonnet', tracker, log: () => null });
+  assert.equal(tracker.state.planned.get(SOURCE), 'Sonnet');
+  assert.equal(tracker.state.closed.size, 0);
 });
