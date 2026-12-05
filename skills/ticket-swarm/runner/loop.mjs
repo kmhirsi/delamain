@@ -15,6 +15,7 @@ export class Swarm extends SwarmTicket {
     this.resumeStopped();
     for await (const _ of loopWhile()) {
       this.takeRetries(running);
+      this.takeUndos(); // before the queue: it may take sub-tickets out of the run
       this.takeSlots();
       this.takeCosts();
       this.takeDrain();

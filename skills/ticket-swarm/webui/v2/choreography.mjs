@@ -1,7 +1,9 @@
 // The motion of the changes of `changes.mjs` (SPEC section 6). A redraw replaces the elements, so the queue holds
 // each change until its time is over and `play` puts it on the new ones. Changes of one node or lane run in order.
+import { newActions } from './changes.mjs';
 import { h } from './dom.mjs';
 import { animate, EFFECTS, highlight, nodeOf, state } from './effects.mjs';
+import { addActions, playActions, readCells } from './stamps.mjs';
 
 const MOTION = 600;
 /** With reduced motion a change is a highlight of this time. */
@@ -38,6 +40,7 @@ function put(target, item, now) {
 /** Takes the changes from the model `prev` to `model`. */
 export function add(changes, prev, model) {
   state.model = model;
+  addActions(newActions(prev, model));
   const now = performance.now();
   const known = new Set((prev?.features ?? []).map((f) => f.n));
   for (const change of changes) {
@@ -57,10 +60,13 @@ export function add(changes, prev, model) {
 export function clear() {
   state.items = [];
   state.ends.clear();
+  state.actions = [];
+  state.flown.clear();
 }
 
 /** Reads, before a redraw, the places that the new view no longer has. */
 export function before(view) {
+  readCells(view);
   const rings = [...view.querySelectorAll('.hive .free .ring')];
   const from = rings.length > 0 ? rings : [...view.querySelectorAll('.hive')];
   state.rings = from.map((el) => el.getBoundingClientRect());
@@ -115,4 +121,5 @@ export function play(view) {
       EFFECTS[item.type](item, view, el);
     }
   }
+  playActions(view, reduced());
 }

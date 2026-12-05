@@ -618,6 +618,69 @@ main:has(> .hive) > .map {
   display: none;
 }
 
+/* The orchestrators, left of the slots. */
+.hive > .orch.compact {
+  display: flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.625rem;
+  color: inherit;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.hive .orch-status {
+  font-weight: 600;
+}
+
+.orch-ring {
+  display: inline-flex;
+  flex: none;
+  padding: 0.125rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.orch-ring[data-state='stopped'] {
+  border-color: var(--grey);
+}
+
+.orch-ring[data-state='dead'] {
+  border-color: var(--red);
+}
+
+.hive .ask-dot {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.125rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.hive > .orch-more {
+  align-self: center;
+  padding: 0 0.625rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.hive > .orch-divider {
+  flex: none;
+  align-self: stretch;
+  width: 2px;
+  background: var(--line);
+}
+
+.orch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 /* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */
 .c-haiku,
 .mp.haiku {
@@ -797,6 +860,46 @@ main:has(> .hive) > .map {
   z-index: 30;
   opacity: 0;
   pointer-events: none;
+}
+
+/* A stamp or an eye tag on the top border of a node: `stamps.mjs` gives its place and its largest width. */
+.stamp {
+  display: flex;
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.25rem;
+  height: 20px;
+  padding: 0 0.375rem;
+  visibility: hidden;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 0 0 3px var(--canvas);
+  color: var(--text);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.stamp[data-kind='read'] {
+  border-color: var(--line);
+}
+
+.stamp > svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentcolor;
+}
+
+.stamp > .cut {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .pass-dot {

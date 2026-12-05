@@ -6,7 +6,18 @@ import { orb } from './marks.mjs';
 const SAMPLES = 12;
 
 /** What the queue of the choreography and the effects share. */
-export const state = { items: [], ends: new Map(), ids: 0, rings: [], heights: new Map(), model: null };
+export const state = {
+  items: [],
+  ends: new Map(),
+  ids: 0,
+  rings: [],
+  heights: new Map(),
+  model: null,
+  /** The actions of the orchestrator and the optimizer, and where their hive cells were. */
+  actions: [],
+  cells: new Map(),
+  flown: new Set(),
+};
 
 /** The colour token of each change. */
 const COLOURS = {
@@ -21,6 +32,7 @@ const COLOURS = {
   died: 'red',
   paused: 'grey',
   landed: 'green',
+  changed: 'blue',
 };
 
 /** Starts an animation of `item` on `el`, once; `from` and `to` are its part of the time of the item. */
@@ -101,10 +113,10 @@ function unblocked(item, view, node) {
   greenEdges(item, edges(node, 'to'));
 }
 
-const centre = ({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 });
+export const centre = ({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 });
 
 /** The frame of the orb in flight at a point of the page. */
-const flightAt = ({ x, y }) => ({ opacity: 1, transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` });
+export const flightAt = ({ x, y }) => ({ opacity: 1, transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` });
 
 /** An orb leaves a free cell of the hive bar and goes to the node, which then turns blue. */
 function dispatched(item, view, node) {

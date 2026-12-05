@@ -400,6 +400,32 @@
   font: inherit;
 }
 
+.delegate h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.delegate p {
+  margin: 0.25rem 0 0;
+}
+
+.delegate ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delegate .provider-pick {
+  align-items: flex-start;
+  max-width: none;
+  text-align: left;
+}
+
 .branches {
   overflow: hidden;
   border: 1px solid var(--line-soft);
@@ -614,4 +640,165 @@
   padding: 0.5rem 0.75rem;
   border: 1px dashed var(--blue);
   border-radius: 0.5rem;
+}
+
+.orch-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1.5rem;
+}
+
+.orch-filter {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.orch-filter [aria-pressed='true'] {
+  border-color: var(--blue);
+}
+
+.orch-filter .total,
+.orch-session .spend {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.orch-session {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.orch-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-rows li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.orch-rows li > span {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+.orch-rows [data-type='action'] > span {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.orch-rows b {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.orch-rows a {
+  color: var(--blue);
+}
+
+.orch-feed .muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.commit-orch {
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+/* Five tabs fit the width of the inspector. */
+#inspector :is(.ticket, .orch) > .tabs {
+  gap: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.orch-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.orch-rows li > .q {
+  flex: 1;
+  min-width: 0;
+}
+
+.q[data-state='open'] {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--amber);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.q p {
+  margin: 0;
+}
+
+.q-wait {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.q[data-state='answered'] {
+  display: flex;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.q[data-state='answered'] .q-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+/* An answer of the optimizer, in the feed and in the timeline. */
+.opt-row {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.opt-row p {
+  margin: 0;
+}
+
+.opt-row .muted {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.opt-row button {
+  justify-self: start;
 }

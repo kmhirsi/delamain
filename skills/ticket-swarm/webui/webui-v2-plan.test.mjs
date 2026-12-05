@@ -2,12 +2,13 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { SKILLS } from '../health/runtime.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
@@ -147,6 +148,27 @@ function tempDir(t, prefix) {
   return dir;
 }
 
+/**
+ * The Delegate dialog confirms only on a Provider that can start: gives Claude Code a CLI and the skills of the
+ * Web UI, on a machine that has neither too.
+ */
+function canStartClaude(t, root) {
+  for (const name of SKILLS) {
+    const dir = path.join(root, '.claude', 'skills', name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'SKILL.md'), '');
+  }
+  const saved = process.env.CLAUDE_BIN;
+  process.env.CLAUDE_BIN = process.execPath;
+  t.after(() => {
+    if (saved === undefined) {
+      Reflect.deleteProperty(process.env, 'CLAUDE_BIN');
+    } else {
+      process.env.CLAUDE_BIN = saved;
+    }
+  });
+}
+
 /** A server with one plan session that has a draft of four tickets. */
 async function webui(t, extra = [], { tracker } = {}) {
   const root = tempDir(t, 'webui-v2-plan-');
@@ -154,6 +176,7 @@ async function webui(t, extra = [], { tracker } = {}) {
   if (tracker) {
     mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
     cpSync(BOARD, path.join(root, 'docs', 'agents', 'board.json'));
+    canStartClaude(t, root);
   }
   const home = tempDir(t, 'webui-v2-plan-home-');
   const server = await startServer({
@@ -684,7 +707,7 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
   assert.deepEqual(errors, []);
 });
 
-// --- create on the board, then start ---
+// --- create on the board, then delegate ---
 
 const REPO = 'kodawari-gh/pipeline-city';
 const FIRST_NUMBER = 501;
@@ -804,7 +827,7 @@ async function board(t, options) {
   });
   const { page } = view;
   const create = page.getByRole('button', { name: /^create .*(?:on the board|missing)/iu }).first();
-  const startButton = page.getByRole('button', { name: 'Start swarm', exact: true });
+  const delegateButton = page.locator('#view').getByRole('button', { name: 'Delegate', exact: true });
   const dialog = page.getByRole('dialog');
   const confirm = async () => {
     await create.click();
@@ -813,11 +836,11 @@ async function board(t, options) {
   const publish = async () => {
     await confirm();
     await eventually(async () => (await readPlan(view)).published?.complete === true, 'the draft is published');
-    await eventually(async () => (await startButton.count()) > 0 && startButton.isEnabled(), 'Start swarm is on');
+    await eventually(async () => (await delegateButton.count()) > 0 && delegateButton.isEnabled(), 'Delegate is on');
   };
   const starts = () => actions.filter((a) => a.action === 'start');
   const column = page.locator('#view > div > *').nth(2);
-  return { ...view, actions, starts, create, startButton, dialog, confirm, publish, column };
+  return { ...view, actions, starts, create, delegateButton, dialog, confirm, publish, column };
 }
 
 const warningsOf = (session) => session.draft.tickets.flatMap((x) => x.warnings ?? []);
@@ -844,14 +867,14 @@ void test('the confirm dialog says it does not start the swarm and lists each ti
   assert.deepEqual(errors, []);
 });
 
-void test('Start swarm is beside Create and off before the draft is published', OPTIONS, async (t) => {
-  const { create, startButton, starts, errors } = await board(t);
+void test('Delegate is beside Create and off before the draft is published', OPTIONS, async (t) => {
+  const { create, delegateButton, starts, errors } = await board(t);
   await create.waitFor();
-  await startButton.waitFor();
-  assert.equal(await startButton.isDisabled(), true);
+  await delegateButton.waitFor();
+  assert.equal(await delegateButton.isDisabled(), true);
   assert.equal(await create.isEnabled(), true);
   const a = await create.boundingBox();
-  const b = await startButton.boundingBox();
+  const b = await delegateButton.boundingBox();
   assert.ok(Math.abs(a.y - b.y) < 80, `beside Create: ${JSON.stringify([a, b])}`);
   assert.deepEqual(starts(), []);
   assert.deepEqual(errors, []);
@@ -869,7 +892,7 @@ void test('a publish starts nothing and stays on the Plan view', OPTIONS, async 
 
 void test('the published list shows the parent and each ticket with number, model and status', OPTIONS, async (t) => {
   const view = await board(t);
-  const { column, publish, session, startButton, errors } = view;
+  const { column, publish, session, delegateButton, errors } = view;
   await publish();
   const { published } = await readPlan(view);
   const text = await textOf(column);
@@ -908,18 +931,21 @@ void test('the published list shows the parent and each ticket with number, mode
       assert.ok(found.text.includes(warning.text), `the warning "${warning.text}": ${found.text}`);
     }
   }
-  const near = await textOf(startButton.locator('xpath=../..'));
+  const near = await textOf(delegateButton.locator('xpath=../..'));
   assert.match(near, countText(warningsOf(session).length), `the warning count: ${near}`);
   assert.deepEqual(errors, []);
 });
 
-void test('Start swarm after the publish posts one start of the published parent', OPTIONS, async (t) => {
+void test('Delegate after the publish posts one start of the published parent', OPTIONS, async (t) => {
   const view = await board(t);
-  const { publish, startButton, starts, errors } = view;
+  const { publish, delegateButton, dialog, starts, errors } = view;
   await publish();
   assert.deepEqual(starts(), []);
   const { published } = await readPlan(view);
-  await startButton.click();
+  await delegateButton.click();
+  await dialog.getByText(`Delegate #${published.parent} to an orchestrator`).waitFor();
+  assert.deepEqual(starts(), [], 'the start ran before the confirm');
+  await dialog.getByRole('button', { name: /^Delegate(?: anyway)?$/u }).click();
   await eventually(() => starts().length > 0, 'a start is posted');
   await sleep(500);
   assert.equal(starts().length, 1);
@@ -936,13 +962,13 @@ void test('"Open the Map" goes to the Map', OPTIONS, async (t) => {
   assert.deepEqual(errors, []);
 });
 
-void test('a create that stops part way keeps Start swarm off until the retry', OPTIONS, async (t) => {
+void test('a create that stops part way keeps Delegate off until the retry', OPTIONS, async (t) => {
   const view = await board(t, { failOnce: TITLES[2] });
-  const { page, confirm, publish, startButton, starts, errors } = view;
+  const { page, confirm, publish, delegateButton, starts, errors } = view;
   await confirm();
   await page.getByText(/Created so far: #\d+/u).waitFor();
-  await startButton.waitFor();
-  assert.equal(await startButton.isDisabled(), true);
+  await delegateButton.waitFor();
+  assert.equal(await delegateButton.isDisabled(), true);
   await publish();
   const { published } = await readPlan(view);
   assert.equal(published.created.length, TITLES.length);
