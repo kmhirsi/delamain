@@ -25,7 +25,7 @@ export class SwarmWorktrees extends SwarmInstall {
       return;
     }
     if (this.sw.shareDeps) {
-      for (const role of roles) {
+      for await (const role of roles) {
         await this.ensureDeps(n, this.wt(n, role));
       }
       return;

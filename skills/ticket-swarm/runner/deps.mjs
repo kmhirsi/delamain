@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { realDir } from './files.mjs';
 import { sh, git, gitOk } from './proc.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /** Short hash of the dependency key files in worktree `p`. */
 export function depsHash(share, p) {
@@ -136,7 +137,7 @@ export function gcDeps(cfg, dry) {
 
 /** Exclusive lock file; a lock older than 30 minutes is stale and taken over. */
 export async function takeLock(file) {
-  for (;;) {
+  for await (const _ of loopWhile()) {
     try {
       writeFileSync(file, String(process.pid), { flag: 'wx' });
       return;

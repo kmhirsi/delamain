@@ -1,5 +1,4 @@
 // The design tree of the Plan view: one node per decision, edges along the `after` links. SPEC section 5.5.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { treeLayout } from './v2/tree.mjs';

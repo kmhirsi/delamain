@@ -1,7 +1,5 @@
-/* oxlint-disable max-lines, import/max-dependencies -- one test file for the seam; .test.ts files are exempt too */
 // cspell:words gpgsign
 // The round history of a ticket: the real runner and git, with a fake agent runner and a fake tracker.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -106,7 +104,6 @@ function defaultOut(run) {
   return work;
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- a fake ChildProcess, which is an EventEmitter
 const emitter = () => new EventEmitter();
 
 /** A process that plays one agent run when it gets its prompt. */

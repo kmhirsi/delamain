@@ -1,7 +1,7 @@
 {
-  "owner": "kodawari-gh",
+  "owner": "kmhirsi",
   "number": 5,
-  "repo": "kodawari-gh/delamain",
+  "repo": "kmhirsi/delamain",
   "projectId": "PVT_kwHOA2XHg84BuNPR",
   "fields": {
     "status": {
@@ -32,9 +32,21 @@
     }
   },
   "swarm": {
-    "checks": ["npm run check", "npm test"],
+    "optimizer": {
+      "compactions": 3,
+      "failRounds": 3,
+      "cost": 15
+    },
+    "autoMerge": true,
+    "checks": ["npm run check", "npm test", "node skills/ticket-swarm/health/suppressions.mjs"],
     "rerun": ["npm test"],
-    "allow": ["Bash(npx oxlint:*)"]
+    "allow": ["Bash(npx oxlint:*)"],
+    "install": "npm ci",
+    "shareDeps": {
+      "keys": ["package-lock.json"],
+      "dirs": ["node_modules"]
+    },
+    "provider": "claude"
   },
   "health": {
     "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]

@@ -1,5 +1,4 @@
 // The background `git fetch` of the Web UI: the fetch itself, its cache and what the server shows.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,6 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { dataCache } from './webui-cache.mjs';
 import * as webuiGit from './webui-git.mjs';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 
@@ -225,7 +225,7 @@ void test('a folder inside a checkout that is not its top has no fetch, direct o
   const r = repos(t);
   const sub = path.join(r.root, 'sub');
   mkdirSync(sub);
-  for (const root of [sub, path.join(linkTo(t, r.root), 'sub'), linkTo(t, sub)]) {
+  for await (const root of [sub, path.join(linkTo(t, r.root), 'sub'), linkTo(t, sub)]) {
     const source = await webuiGit.dataSource(root);
     assert.equal(source.fetch, undefined, root);
   }
@@ -264,7 +264,7 @@ function fakeSource(fetch) {
 
 async function until(ok, message) {
   const end = Date.now() + 5000;
-  while (!ok()) {
+  for await (const _ of loopWhile(() => !ok())) {
     assert.ok(Date.now() < end, message);
     await sleep(10);
   }

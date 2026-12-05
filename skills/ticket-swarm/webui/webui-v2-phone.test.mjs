@@ -1,6 +1,5 @@
 // v2 replaces v1: no trace of the v1 page, the places of its parts, and the layout below 900 px.
 // SPEC sections 7 and 9.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -175,12 +174,12 @@ for (const hash of HASHES) {
 
 void test('below 900 px the activity bar is at the bottom, with each view on screen', OPTIONS, async (t) => {
   const { page } = await open(t);
-  for (const width of [390, 899]) {
+  for await (const width of [390, 899]) {
     await page.setViewportSize({ width, height: 800 });
     const bar = await activity(page).boundingBox();
     assert.ok(bar.y > 600, `at ${width} px the bar starts at y ${bar.y}`);
     assert.ok(bar.width >= width * 0.9, `at ${width} px the bar is ${bar.width} px wide`);
-    for (const name of BAR) {
+    for await (const name of BAR) {
       const box = await viewLink(page, name).boundingBox();
       assert.ok(box, `${name} shows`);
       assert.ok(box.x >= 0 && box.x + box.width <= width + 1, `${name} is on screen at ${width} px`);
@@ -200,7 +199,7 @@ void test('from 900 px the activity bar stays at the left', OPTIONS, async (t) =
 void test('on a phone the Inbox is the first tab and opens', OPTIONS, async (t) => {
   const { page } = await open(t);
   const inbox = await viewLink(page, 'Inbox').boundingBox();
-  for (const name of BAR.filter((other) => other !== 'Inbox')) {
+  for await (const name of BAR.filter((other) => other !== 'Inbox')) {
     const box = await viewLink(page, name).boundingBox();
     assert.ok(inbox.x < box.x, `Inbox (x ${inbox.x}) comes before ${name} (x ${box.x})`);
   }

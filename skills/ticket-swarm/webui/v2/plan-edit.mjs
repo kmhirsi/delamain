@@ -1,7 +1,7 @@
 // The edit form of a draft ticket in the middle column of the Plan view (SPEC 5.5): title, planned model with the
 // rubric, blockers, and the text with Write and Preview. `ui.state.edit` keeps the fields over a new draw.
 import { h } from './dom.mjs';
-import { markdown } from './markdown.mjs';
+import { markdown } from './ticket-markdown.mjs';
 import { specNote, switcher } from './plan-ticket.mjs';
 import { RUBRIC } from './rubric.mjs';
 

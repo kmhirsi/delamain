@@ -1,5 +1,4 @@
 // The graph of a Map lane: columns by dependency depth and the edges between the mini nodes. SPEC section 4.7.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layout } from './v2/graph.mjs';

@@ -1,5 +1,4 @@
 // Each run shows its own Provider: the snapshot data, the model check of an action and the model choices.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +15,7 @@ import { startServer } from './webui-server.mjs';
 import { providerTag, providerTags } from './v2/provider-mark.mjs';
 import { providerPicker } from './v2/provider-picker.mjs';
 import { providerModels } from './v2/ticket-actions.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 
@@ -167,7 +167,7 @@ void test('POST /action checks the model against the saved Provider of the run',
   const status = await post(url, retry(STAND_IN.sonnet));
   assert.ok(status >= 200 && status < 300, `status ${status}`);
   const end = Date.now() + 5000;
-  while (calls.length === 0 && Date.now() < end) {
+  for await (const _ of loopWhile(() => calls.length === 0 && Date.now() < end)) {
     await sleep(20);
   }
   assert.deepEqual(calls, [['retry', 'p200', '202', '--model', 'sonnet']]);

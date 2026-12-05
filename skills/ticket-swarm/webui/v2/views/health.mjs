@@ -1,8 +1,10 @@
-// The Health view of Web UI v2: the score, one sentence, and the checks by group. SPEC section 5.8. Above the
-// groups, one row per thing that finished work left behind (`model.warnings`), with its command.
+// The Health view of Web UI v2, in two tabs: Readiness (the score, one sentence, and the checks by group; above
+// the groups one row per warning of `model.warnings`, with its command) and Code quality. SPEC section 5.8.
+import { renderDocs } from '../docs.mjs';
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
-import { healthSentence } from '../status.mjs';
+import { qualityParts } from '../health-quality.mjs';
+import { healthSentence, providerNameOf } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
 const GROUPS = {
@@ -11,7 +13,6 @@ const GROUPS = {
   standards: 'Standards on main',
   tracker: 'Tracker and board',
   runtime: 'Swarm runtime',
-  git: 'Git hygiene',
   custom: 'Custom checks',
 };
 const STATUS = {
@@ -21,8 +22,25 @@ const STATUS = {
   skip: { word: 'Skipped', icon: 'skip', tone: 'grey' },
 };
 
-/** The view's navigation of the last draw: a dialog posts through it. */
-const state = { nav: null };
+/** The rows of a Provider card, in order: the check id and the row title. */
+const CARD_ROWS = [
+  ['agent-cli', 'CLI and sign-in'],
+  ['agent-definitions', 'Agents loaded'],
+  ['webui-skills', 'Skills loaded'],
+  ['plan-usage', 'Plan usage'],
+];
+
+/** The page of the docs reader that View opens, by check id; any other context check opens the index. */
+const DOC_PAGES = {
+  'claude-md': 'rules',
+  'map-doc': 'map',
+  glossary: 'glossary',
+  adr: 'adr',
+  'coding-standards-doc': 'standards',
+};
+
+/** The view's navigation of the last draw (a dialog posts through it), and whether the trend shows as its table. */
+const state = { nav: null, tables: false };
 
 /** Shows the exact command; it runs only after the owner confirms it. */
 function confirmFix({ id, title, fix }) {
@@ -50,12 +68,54 @@ async function openFile({ id, title }) {
   ask(detail.file ?? title, [body], {});
 }
 
-/** The one action of a check: Fix runs a command or a skill, Open shows the file. Null for none. */
+/**
+ * The action of a check: Run probes again, Fix runs a command or a skill, Open shows the file (not on a context
+ * row). Or null.
+ */
 function actionOf(check) {
+  if (check.id === 'search-reachable') {
+    return { word: 'Run', run: () => void state.nav.post('/health-run', { provider: check.provider }) };
+  }
   if (fixLine(check.fix)) {
     return { word: 'Fix', run: () => confirmFix(check) };
   }
-  return check.fix?.open ? { word: 'Open', run: () => void openFile(check) } : null;
+  const opens = check.fix?.open && check.group !== 'context';
+  return opens ? { word: 'Open', run: () => void openFile(check) } : null;
+}
+
+/** The Review button of a row with a doc to judge; null with none. */
+function reviewButton({ id, review }) {
+  const click = () => void state.nav.post('/health-review', { id });
+  return review ? button('Review', `review:${id}`, { click }) : null;
+}
+
+/** The findings of the cached review under their row, each line linked into the docs reader; null with none. */
+function findingsOf({ review }) {
+  if (!review?.findings?.length) {
+    return null;
+  }
+  const items = review.findings.map(({ message, file, line }) => {
+    const at = [file, line].filter(Boolean).join(':');
+    // The reader shows only the reviewed docs.
+    const linked = line && review.files.includes(file);
+    const href = linked ? `#health/docs/lines/${encodeURIComponent(file)}/${line}` : null;
+    const ref = href ? h('a', { href }, at) : at;
+    return h('li', {}, ...(at ? [ref, ' '] : []), message);
+  });
+  return h('ul', { class: 'check-findings' }, ...items);
+}
+
+/** The buttons of a row: its action, Review, and View on a context row and on the coding standards doc row. */
+function buttonsOf(check, blocks) {
+  const action = actionOf(check);
+  const first = action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null;
+  const page = DOC_PAGES[check.id];
+  if (check.group !== 'context' && !page) {
+    return first;
+  }
+  const click = () => state.nav.go(page ? `#health/docs/${page}` : '#health/docs');
+  const view = button('View', `view:${check.id}`, { click });
+  return h('div', { class: 'check-actions' }, first, reviewButton(check), view);
 }
 
 function button(text, mark, { primary = false, click }) {
@@ -65,39 +125,102 @@ function button(text, mark, { primary = false, click }) {
   return el;
 }
 
-function row(check) {
+/** The mark of a row's button, for the focus; the search probe has one row per Provider. */
+const markOf = ({ id, provider }) => (id === 'search-reachable' ? `${id}:${provider}` : id);
+
+/** The most used window of a plan usage line, like `five_hour 98% (resets 01:10)`; null with none. */
+function usageOf(detail) {
+  const windows = [...String(detail).matchAll(/(?<used>\d+)%(?: \(resets (?<at>[^)]+)\))?/gu)];
+  const [top] = windows.map((match) => match.groups).toSorted((a, b) => Number(b.used) - Number(a.used));
+  return top ? { used: Number(top.used), resets: top.at ?? 'unknown' } : null;
+}
+
+function usageBar({ used, resets }, tone) {
+  const label = `Plan usage: ${used}% used, resets ${resets}`;
+  const bar = h('i', { style: `width:${Math.min(100, used)}%` });
+  return h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
+}
+
+/** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
+function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
-  const action = actionOf(check);
   const blocks = check.blocking && check.status === 'fail';
   const word = h('span', { class: 'sr-only' }, ` (${status.word})`);
-  const title = h('h3', {}, check.title, word);
-  const facts = h('p', {}, blocks ? `${check.detail} · blocks Start` : check.detail);
+  const title = h('h3', {}, name, word);
+  const detail = usage ? `${usage.used}% used · resets ${usage.resets}` : check.detail;
+  const after = blocks ? 'blocks Start' : note;
+  const cost = check.review?.costUsd === undefined ? null : `review $${check.review.costUsd.toFixed(4)}`;
+  const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '));
   return h(
     'li',
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
-    h('div', {}, title, facts),
-    action ? button(action.word, check.id, { primary: blocks, click: action.run }) : null,
+    h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
+    buttonsOf(check, blocks),
+    findingsOf(check),
   );
 }
 
-function group(id, checks) {
+function cardRow(check, name, isDefault) {
+  const note = !isDefault && check.status === 'fail' ? 'does not block Start' : null;
+  const usage = check.id === 'plan-usage' && check.status !== 'fail' ? usageOf(check.detail) : null;
+  return row(check, { name, note, usage });
+}
+
+/** The card of Provider `id`: its icon and name, then its rows. */
+function card(id, checks, { model, main }) {
+  const isDefault = id === main;
+  const rows = CARD_ROWS.map(([checkId, name]) => {
+    const check = checks.find((c) => c.provider === id && c.id === checkId);
+    return check ? cardRow(check, name, isDefault) : null;
+  });
+  return h(
+    'article',
+    { class: 'provider-card', 'data-provider': id },
+    h(
+      'header',
+      {},
+      icon(`provider-${id}`),
+      h('h3', {}, providerNameOf(model, id)),
+      isDefault ? h('span', { class: 'provider-default' }, 'default') : null,
+    ),
+    h('ul', {}, ...rows),
+  );
+}
+
+/** A check that a Provider card shows; another per-Provider check, as the search probe, stays a plain row. */
+const onCard = (check) => Boolean(check.provider) && CARD_ROWS.some(([id]) => id === check.id);
+
+/** One card per Provider with a per-Provider outcome, the default first; null with none. */
+function cards(checks, model) {
+  const main = model.defaultProvider ?? model.provider?.id ?? 'claude';
+  const ids = [...new Set(checks.filter(onCard).map((c) => c.provider))];
+  const ordered = ids.toSorted((a, b) => Number(b === main) - Number(a === main));
+  return ids.length > 0
+    ? h('div', { class: 'provider-cards' }, ...ordered.map((id) => card(id, checks, { model, main })))
+    : null;
+}
+
+function group(id, checks, model) {
   const counted = checks.filter((c) => c.status !== 'skip');
   const passed = counted.filter((c) => c.status === 'pass').length;
+  const plain = checks.filter((c) => !onCard(c));
   return h(
     'section',
     { class: 'health-group', 'data-group': id },
     h('header', {}, h('h2', {}, GROUPS[id] ?? id), h('span', {}, `${passed} of ${counted.length}`)),
-    h('ul', {}, ...checks.map((check) => row(check))),
+    cards(checks, model),
+    h('ul', {}, ...plain.map((check) => row(check))),
   );
 }
 
-function groups({ checks }) {
+function groups({ checks }, model) {
   const ids = [...new Set(checks.map((c) => c.group))];
   const sections = ids.map((id) =>
     group(
       id,
       checks.filter((c) => c.group === id),
+      model,
     ),
   );
   return h('div', { class: 'health-groups' }, ...sections);
@@ -107,11 +230,16 @@ function runGc() {
   void state.nav.post('/action', { key: null, action: 'gc', args: {} });
 }
 
-function warningRow({ id, text, command }) {
+function warningRow({ id, text, command, blocking }) {
   return h(
     'li',
     { 'data-check': id },
-    h('div', { class: 'left-text' }, h('p', {}, text), command ? h('code', {}, command) : null),
+    h(
+      'div',
+      { class: 'left-text' },
+      h('p', {}, blocking ? `${text} · blocks Start` : text),
+      command ? h('code', {}, command) : null,
+    ),
     id === 'stale' ? button('Clean up', 'gc', { click: runGc }) : null,
   );
 }
@@ -181,11 +309,53 @@ function hero(health) {
   return h('section', { class: 'health-hero' }, ring(health), words, blockingButton(health.checks));
 }
 
+const TABS = [
+  ['readiness', 'Readiness', '#health'],
+  ['quality', 'Code quality', '#health/quality'],
+];
+
+function tabs(current) {
+  const links = TABS.map(([id, name, href]) =>
+    h('a', { role: 'tab', href, 'data-item': `tab:${id}`, 'aria-selected': String(id === current) }, name),
+  );
+  return h('nav', { class: 'tabs health-tabs', role: 'tablist', 'aria-label': 'Health' }, ...links);
+}
+
+function readiness(model) {
+  const health = model?.health;
+  const left = leftovers(model?.warnings ?? []);
+  return health
+    ? [hero(health), left, groups(health, model)]
+    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
+}
+
+function quality(model) {
+  const onTables = (tables) => {
+    state.tables = tables;
+    void state.nav.redraw();
+  };
+  const go = (hash) => state.nav.go(hash);
+  return qualityParts(model?.quality, { tables: state.tables, onTables, go });
+}
+
+/** What the tab shows, as text: a draw with the same text changes nothing. */
+function seenOf(tab, model) {
+  if (tab === 'quality') {
+    return JSON.stringify([tab, model?.quality ?? [], state.tables]);
+  }
+  const names = [model?.defaultProvider, model?.provider, model?.providers];
+  return JSON.stringify([tab, model?.health ?? null, model?.warnings ?? [], names]);
+}
+
 export function render(el, model, nav) {
   state.nav = nav;
-  const health = model?.health;
-  const warnings = model?.warnings ?? [];
-  const seen = JSON.stringify([health ?? null, warnings]);
+  const [page, ...rest] = typeof nav?.arg === 'string' ? nav.arg.split('/') : [];
+  if (page === 'docs') {
+    renderDocs(el, rest);
+    return;
+  }
+  const tab = page === 'quality' ? 'quality' : 'readiness';
+  const seen = seenOf(tab, model);
   // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
@@ -196,9 +366,6 @@ export function render(el, model, nav) {
     h('h1', {}, 'Health'),
     h('p', {}, 'What must be green for agents to work well in this repo.'),
   );
-  const left = leftovers(warnings);
-  const parts = health
-    ? [hero(health), left, groups(health)]
-    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
-  el.replaceChildren(head, h('div', { class: 'health', 'data-seen': seen }, ...parts));
+  const parts = tab === 'quality' ? quality(model) : readiness(model);
+  el.replaceChildren(head, tabs(tab), h('div', { class: 'health', 'data-seen': seen }, ...parts));
 }

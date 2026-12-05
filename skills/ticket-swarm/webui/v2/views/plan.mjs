@@ -1,6 +1,7 @@
 // The Plan view of Web UI v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
 // tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
 import { h } from '../dom.mjs';
+import { seedIdea } from '../health-quality.mjs';
 import { preview } from '../plan-draft.mjs';
 import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
@@ -27,6 +28,8 @@ const state = {
   /** The text of the idea box and of the answer box; a new draw keeps them. */
   idea: '',
   reply: '',
+  /** The seed of the route that filled the idea box; null for none. */
+  seeded: null,
   /** The question that the answer box answers; null for the first one. */
   target: null,
   /** True when the change box targets the whole draft and not the selected ticket. */
@@ -383,8 +386,18 @@ function parts() {
   return [conversation(ui, data), ...columns(data)];
 }
 
+/** A seed in the route fills the idea box once, so a later draw keeps what the owner writes. */
+function seed(query) {
+  const idea = seedIdea(query);
+  if (idea !== null && idea !== state.seeded) {
+    state.idea = idea;
+  }
+  state.seeded = idea;
+}
+
 export function render(el, _model, nav) {
   state.nav = nav;
+  seed(nav.query);
   const key = nav.arg ?? '';
   if (key !== state.key) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });

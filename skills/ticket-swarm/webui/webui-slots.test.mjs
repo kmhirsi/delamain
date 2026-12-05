@@ -1,5 +1,4 @@
 // The live swarm size of the Web UI: the request file, the `slots` command and the Apply request.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -20,6 +19,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './webui-server.mjs';
 import { requestSlots } from '../swarm.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
@@ -35,7 +35,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });
@@ -66,7 +66,7 @@ const request = (file, key) => JSON.parse(readFileSync(file(`${key}.slots.json`)
 /** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = find();
     if (found !== undefined) {
       return found;
@@ -156,7 +156,7 @@ void test(
 void test('a refused Apply gives a message and writes no request file', { timeout: 30e3 }, async (t) => {
   const { root, file } = repo(t);
   const url = await serve(t, root);
-  for (const [key, k] of [
+  for await (const [key, k] of [
     ['p200', 0],
     ['p200', 5],
     ['p100', 2],

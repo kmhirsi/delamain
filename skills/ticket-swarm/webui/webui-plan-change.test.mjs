@@ -1,5 +1,4 @@
 // A change asked of the plan session (SPEC 5.5): `POST /plan/change` runs one more turn of the same Claude session.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -8,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { loopWhile } from '../runner/loop-while.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import * as planModule from './webui-plan.mjs';
 import { startServer } from './webui-server.mjs';
@@ -104,7 +104,6 @@ function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
   const spawn = (command, argv, options = {}) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
     const child = new EventEmitter();
     child.pid = process.pid;
     child.stdout = new PassThrough();
@@ -314,7 +313,7 @@ async function marksWhileRunning(t, ticket) {
   const pending = server.post('/plan/change', { id, comment: 'rename them', ticket });
   try {
     const end = Date.now() + 5000;
-    for (;;) {
+    for await (const _ of loopWhile()) {
       const read = await server.get(`/plan?id=${id}`);
       assert.equal(read.status, 200, JSON.stringify(read.body));
       const marked = read.body.draft?.tickets.filter((x) => x.marks?.includes('rewriting')).map((x) => x.id) ?? [];
@@ -369,7 +368,7 @@ void test('an empty comment or an unknown target is refused with 400 and runs no
   const { server, session } = await withDraft(t);
   const before = server.calls.length;
   const { id } = session;
-  for (const body of [
+  for await (const body of [
     { id },
     { id, comment: '' },
     { id, comment: '   ' },
