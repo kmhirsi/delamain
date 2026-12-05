@@ -125,7 +125,11 @@ export function lexLines(text) {
 
 /** The tracked files of the repo `root`, as paths relative to it. */
 function trackedFiles(root) {
-  const out = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 ** 2 });
+  const out = execFileSync('git', ['-C', root, 'ls-files', '-z'], {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 ** 2,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   return out.split('\0').filter(Boolean);
 }
 
