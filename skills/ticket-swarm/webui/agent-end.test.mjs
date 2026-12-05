@@ -65,7 +65,10 @@ process.stdin.on('end', async () => {
   pid(spawn(process.execPath, ['-e', parent, plan.pids], { stdio: 'ignore', windowsHide: true }).pid);
   if (plan.bash) {
     const script = 'tail -f "' + plan.watched + '" | grep --line-buffered ' + plan.marker;
-    pid(spawn(plan.bash, ['-c', script], { stdio: 'ignore', windowsHide: true }).pid);
+    const shell = spawn(plan.bash, ['-c', script], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+    pid(shell.pid);
+    // The line grep passes on shows that tail and grep run; a loaded machine starts them late.
+    await new Promise((resolve) => shell.stdout.once('data', resolve).once('end', resolve));
   }
   await pause(2500);
   writeFileSync(plan.returned, String(Date.now()));
@@ -150,7 +153,7 @@ function setup(t, plan) {
     watched: file(`${marker}.out`).replaceAll('\\', '/'),
     marker,
   };
-  writeFileSync(files.watched, '');
+  writeFileSync(files.watched, `${marker}\n`);
   writeFileSync(file('agent.mjs'), FAKE_AGENT);
   const bin = file('claude-fake');
   writeFileSync(bin, '');

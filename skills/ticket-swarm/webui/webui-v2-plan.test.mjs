@@ -3,7 +3,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,6 +14,7 @@ import { RUBRIC } from './v2/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
+const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json');
 const SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
 
 const line = (value) => `${JSON.stringify(value)}\n`;
@@ -148,14 +149,18 @@ function tempDir(t, prefix) {
 }
 
 /** A server with one plan session that has a draft of four tickets. */
-async function webui(t, extra = []) {
+async function webui(t, extra = [], { tracker } = {}) {
   const root = tempDir(t, 'webui-v2-plan-');
   cpSync(FIXTURE, root, { recursive: true });
+  if (tracker) {
+    mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+    cpSync(BOARD, path.join(root, 'docs', 'agents', 'board.json'));
+  }
   const home = tempDir(t, 'webui-v2-plan-home-');
   const server = await startServer({
     root,
     port: 0,
-    exec,
+    exec: tracker?.exec ?? exec,
     spawn: fakeClaude([ASK, DRAFT, ...extra]),
     home,
   });
@@ -214,8 +219,8 @@ after(async () => {
 });
 
 /** The page of the session. `middle` is the second of the three columns. */
-async function open(t, { extra = [], before } = {}) {
-  const { url, id, session } = await webui(t, extra);
+async function open(t, { extra = [], before, tracker } = {}) {
+  const { url, id, session } = await webui(t, extra, { tracker });
   await before?.({ url, id });
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -673,5 +678,268 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
   const { value, at } = await text.evaluate((el) => ({ value: el.value, at: el.selectionStart }));
   assert.ok(at >= value.indexOf('## Test seam'), `the cursor ${at} is at the section`);
   assert.ok(at <= value.indexOf('## Notes'), `the cursor ${at} is not past the section`);
+  assert.deepEqual(errors, []);
+});
+
+// --- create on the board, then start ---
+
+const REPO = 'kodawari-gh/pipeline-city';
+const FIRST_NUMBER = 501;
+const DB = 900_000;
+
+/** The value after `flag`, or of `flag=value`; undefined when the flag is absent. */
+function flag(args, name) {
+  const at = args.indexOf(name);
+  return at === -1 ? args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) : args[at + 1];
+}
+
+const numberIn = (text) => Number(/(?<n>\d+)\/?$/u.exec(String(text))?.groups.n);
+
+/**
+ * A tracker in memory behind `exec`: it makes issues and their links. `failOnce` is the title of an issue
+ * whose first create fails.
+ */
+function fakeTracker({ failOnce = null } = {}) {
+  const issues = new Map();
+  let failed = false;
+  const view = (n) => ({
+    number: n,
+    id: n + DB,
+    title: issues.get(n).title,
+    body: issues.get(n).body,
+    state: 'OPEN',
+    url: `https://github.com/${REPO}/issues/${n}`,
+    comments: [],
+  });
+  const link = (kind, n, other) => {
+    if (kind === 'sub') {
+      issues.get(other).parent = n;
+    } else {
+      issues.get(n).blockedBy.add(other);
+    }
+  };
+  const create = (argv) => {
+    const title = flag(argv, '--title');
+    if (title === failOnce && !failed) {
+      failed = true;
+      throw new Error('tracker-down-marker');
+    }
+    const n = FIRST_NUMBER + issues.size;
+    const file = flag(argv, '--body-file');
+    const body = flag(argv, '--body') ?? (file ? readFileSync(file, 'utf8') : '');
+    issues.set(n, { title, body, parent: null, blockedBy: new Set() });
+    if (flag(argv, '--parent')) {
+      link('sub', numberIn(flag(argv, '--parent')), n);
+    }
+    for (const b of flag(argv, '--blocked-by')?.split(',') ?? []) {
+      link('blocked', n, numberIn(b));
+    }
+    return `${view(n).url}\n`;
+  };
+  const edit = (argv) => {
+    const n = numberIn(argv[3]);
+    for (const child of flag(argv, '--add-sub-issue')?.split(',') ?? []) {
+      link('sub', n, numberIn(child));
+    }
+    if (flag(argv, '--parent')) {
+      link('sub', numberIn(flag(argv, '--parent')), n);
+    }
+    for (const b of flag(argv, '--add-blocked-by')?.split(',') ?? []) {
+      link('blocked', n, numberIn(b));
+    }
+    return '';
+  };
+  const api = (argv) => {
+    const route = argv.find((a) => /issues\/\d+/u.test(a));
+    if (!route) {
+      return '';
+    }
+    const n = Number(/issues\/(?<n>\d+)/u.exec(route).groups.n);
+    const field = argv.find((a) => /^(?:sub_issue_id|issue_id)=/u.test(a));
+    if (field) {
+      link(field.startsWith('sub') ? 'sub' : 'blocked', n, Number(field.split('=')[1]) - DB);
+      return '{}';
+    }
+    const jq = flag(argv, '--jq') ?? flag(argv, '-q');
+    if (/sub_issues|blocked_by/u.test(route)) {
+      const list = route.includes('sub_issues')
+        ? [...issues.keys()].filter((i) => issues.get(i).parent === n)
+        : [...(issues.get(n)?.blockedBy ?? [])];
+      return jq ? list.join('\n') : JSON.stringify(list.map((i) => view(i)));
+    }
+    return jq === '.id' ? String(n + DB) : JSON.stringify(view(n));
+  };
+  const gh = {
+    'issue create': create,
+    'issue edit': edit,
+    'issue list': () => JSON.stringify([...issues.keys()].map((n) => view(n))),
+    'issue view': (argv) => JSON.stringify(view(numberIn(argv[3]))),
+    'repo view': () => JSON.stringify({ nameWithOwner: REPO }),
+  };
+  return {
+    issues,
+    exec: async (args) => {
+      await sleep(0);
+      const argv = args.map(String);
+      const command = argv[0] === 'gh' ? (argv[1] === 'api' ? api : gh[`${argv[1]} ${argv[2]}`]) : null;
+      try {
+        return { code: 0, out: command ? command(argv) : '' };
+      } catch (error) {
+        return { code: 1, out: error.message };
+      }
+    },
+  };
+}
+
+/** The page of a draft over a fake tracker. `actions` holds each `/action` body; none reaches the server. */
+async function board(t, options) {
+  const view = await open(t, { tracker: fakeTracker(options) });
+  const actions = [];
+  await view.page.route('**/action', (route) => {
+    actions.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  const { page } = view;
+  const create = page.getByRole('button', { name: /^create .*(?:on the board|missing)/iu }).first();
+  const startButton = page.getByRole('button', { name: 'Start swarm', exact: true });
+  const dialog = page.getByRole('dialog');
+  const confirm = async () => {
+    await create.click();
+    await dialog.getByRole('button', { name: 'Create on the board', exact: true }).click();
+  };
+  const publish = async () => {
+    await confirm();
+    await eventually(async () => (await readPlan(view)).published?.complete === true, 'the draft is published');
+    await eventually(async () => (await startButton.count()) > 0 && startButton.isEnabled(), 'Start swarm is on');
+  };
+  const starts = () => actions.filter((a) => a.action === 'start');
+  const column = page.locator('#view > div > *').nth(2);
+  return { ...view, actions, starts, create, startButton, dialog, confirm, publish, column };
+}
+
+const warningsOf = (session) => session.draft.tickets.flatMap((x) => x.warnings ?? []);
+const countText = (total) => new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu');
+
+void test('the confirm dialog says it does not start the swarm and lists each ticket', OPTIONS, async (t) => {
+  const { create, dialog, session, errors } = await board(t);
+  await create.click();
+  await dialog.getByText('Create on the board?').waitFor();
+  const text = await textOf(dialog);
+  assert.match(text, /(?:\bnot\b|n[’']t\b|\bnothing\b)[^.]{0,30}\bstart|\bwithout starting\b/iu, text);
+  assert.doesNotMatch(text, /then starts the swarm/iu);
+  for (const title of TITLES) {
+    assert.ok(text.includes(title), `${title}: ${text}`);
+  }
+  assert.ok(text.includes(`Blocked by: ${TITLES[0]}`), `the blockers: ${text}`);
+  for (const warning of warningsOf(session)) {
+    assert.ok(text.includes(warning.text), `the warning "${warning.text}": ${text}`);
+  }
+  const models = await dialog.getByRole('img', { name: /opus/iu }).count();
+  assert.ok(models > 0 || /opus/iu.test(text), 'the model of each ticket');
+  assert.equal(await dialog.getByRole('button', { name: 'Create on the board', exact: true }).count(), 1);
+  assert.equal(await dialog.getByRole('button', { name: /create and start/iu }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('Start swarm is beside Create and off before the draft is published', OPTIONS, async (t) => {
+  const { create, startButton, starts, errors } = await board(t);
+  await create.waitFor();
+  await startButton.waitFor();
+  assert.equal(await startButton.isDisabled(), true);
+  assert.equal(await create.isEnabled(), true);
+  const a = await create.boundingBox();
+  const b = await startButton.boundingBox();
+  assert.ok(Math.abs(a.y - b.y) < 80, `beside Create: ${JSON.stringify([a, b])}`);
+  assert.deepEqual(starts(), []);
+  assert.deepEqual(errors, []);
+});
+
+void test('a publish starts nothing and stays on the Plan view', OPTIONS, async (t) => {
+  const { page, id, publish, starts, errors } = await board(t);
+  await publish();
+  // Time for a late start or a late move to another view.
+  await sleep(1000);
+  assert.deepEqual(starts(), []);
+  assert.equal(new URL(page.url()).hash, `#plan/${id}`);
+  assert.deepEqual(errors, []);
+});
+
+void test('the published list shows the parent and each ticket with number, model and status', OPTIONS, async (t) => {
+  const view = await board(t);
+  const { column, publish, session, startButton, errors } = view;
+  await publish();
+  const { published } = await readPlan(view);
+  const text = await textOf(column);
+  assert.match(text, new RegExp(String.raw`#${published.parent}\b`, 'u'), `the parent: ${text}`);
+  assert.ok(text.includes('Save the board layout'), `the parent title: ${text}`);
+
+  const items = column.getByRole('listitem');
+  const rows = [];
+  for (const item of await items.all()) {
+    rows.push({ item, text: await textOf(item) });
+  }
+  // The row of a ticket names its own title before the title of any other, such as a blocker.
+  const own = (title) =>
+    rows.find((r) => {
+      const at = TITLES.map((x) => r.text.indexOf(x)).filter((i) => i !== -1);
+      return at.length > 0 && Math.min(...at) === r.text.indexOf(title);
+    });
+  for (const [i, ticket_] of session.draft.tickets.entries()) {
+    const number = published.created.find((c) => c.draftId === ticket_.id).number;
+    const found = own(TITLES[i]);
+    assert.ok(found, `a row for ${TITLES[i]}: ${text}`);
+    assert.match(found.text, new RegExp(String.raw`#${number}\b`, 'u'), found.text);
+    assert.match(found.text, /\btodo\b/iu, found.text);
+    const model = new RegExp(ticket_.model, 'iu');
+    assert.ok(model.test(found.text) || (await found.item.getByRole('img', { name: model }).count()) > 0, found.text);
+    for (const blocker of ticket_.blockedBy) {
+      const n = published.created.find((c) => c.draftId === blocker).number;
+      const title = session.draft.tickets.find((x) => x.id === blocker).title;
+      const rest = found.text.replace(new RegExp(String.raw`#${number}\b`, 'u'), '');
+      assert.ok(rest.includes(title) || rest.includes(`#${n}`), `the blocker of ${TITLES[i]}: ${found.text}`);
+    }
+    for (const warning of ticket_.warnings ?? []) {
+      assert.ok(found.text.includes(warning.text), `the warning "${warning.text}": ${found.text}`);
+    }
+  }
+  const near = await textOf(startButton.locator('xpath=../..'));
+  assert.match(near, countText(warningsOf(session).length), `the warning count: ${near}`);
+  assert.deepEqual(errors, []);
+});
+
+void test('Start swarm after the publish posts one start of the published parent', OPTIONS, async (t) => {
+  const view = await board(t);
+  const { publish, startButton, starts, errors } = view;
+  await publish();
+  assert.deepEqual(starts(), []);
+  const { published } = await readPlan(view);
+  await startButton.click();
+  await eventually(() => starts().length > 0, 'a start is posted');
+  await sleep(500);
+  assert.equal(starts().length, 1);
+  assert.equal(starts()[0].parent, published.parent);
+  assert.deepEqual(errors, []);
+});
+
+void test('"Open the Map" goes to the Map', OPTIONS, async (t) => {
+  const { page, publish, starts, errors } = await board(t);
+  await publish();
+  await page.locator('#view').getByRole('link', { name: 'Open the Map' }).click();
+  await eventually(() => new URL(page.url()).hash === '#map', 'the Map');
+  assert.deepEqual(starts(), []);
+  assert.deepEqual(errors, []);
+});
+
+void test('a create that stops part way keeps Start swarm off until the retry', OPTIONS, async (t) => {
+  const view = await board(t, { failOnce: TITLES[2] });
+  const { page, confirm, publish, startButton, starts, errors } = view;
+  await confirm();
+  await page.getByText(/Created so far: #\d+/u).waitFor();
+  await startButton.waitFor();
+  assert.equal(await startButton.isDisabled(), true);
+  await publish();
+  const { published } = await readPlan(view);
+  assert.equal(published.created.length, TITLES.length);
+  assert.deepEqual(starts(), []);
   assert.deepEqual(errors, []);
 });
