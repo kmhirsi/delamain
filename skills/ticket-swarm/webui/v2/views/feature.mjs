@@ -89,7 +89,7 @@ function orchButton({ n, orchestrator }, model, nav) {
 }
 
 function headOf(feature, model, nav) {
-  const { n, title, done, total, costUsd, base, behind } = feature;
+  const { n, title, done, total, costUsd, optimizerUsd, base, behind } = feature;
   const key = `p${n}`;
   const run = model.runs?.find((r) => r.key === key);
   const catchUp = () => nav.post('/action', { key, action: 'catchup', args: {} });
@@ -102,7 +102,12 @@ function headOf(feature, model, nav) {
     ...providerTags(featureRuns(feature, model)),
     wrong ? h('span', { class: 'chip', 'data-tone': 'amber' }, wrong) : null,
     h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
-    h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
+    h(
+      'span',
+      { class: 'numbers' },
+      `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`,
+      optimizerUsd ? ` · optimizer $${optimizerUsd.toFixed(2)}` : '',
+    ),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
     orchButton(feature, model, nav),

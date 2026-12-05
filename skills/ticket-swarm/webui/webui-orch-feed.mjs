@@ -4,6 +4,7 @@ import path from 'node:path';
 import { choiceFile } from '../runner/backup.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../runner/decisions.mjs';
 import { listFiles, readJson, readText } from '../runner/files.mjs';
+import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { actionText, ticketOfAction } from './v2/orch-feed.mjs';
 
 const cache = new Map();
@@ -96,6 +97,13 @@ export function feedQuestions(root, parent, now = new Date()) {
     .map((f) => questionOf(dir, f.slice(0, -'.json'.length), `p${parent}`, now))
     .filter(Boolean)
     .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+}
+
+/** The optimizer's answers in the run of `parent`, the oldest first. */
+export function feedOptimizer(root, parent) {
+  const dir = path.join(root, '.claude', 'swarm');
+  const key = `p${parent}`;
+  return optimizerRows(readEvents(dir, key), { key, tickets: readJson(path.join(dir, `${key}.json`))?.tickets });
 }
 
 /** The optimizer switch of the run of `parent`: a pending change over the saved one; on with neither. */

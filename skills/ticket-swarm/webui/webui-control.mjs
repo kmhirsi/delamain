@@ -253,7 +253,7 @@ async function parse(root, req, tools) {
   };
   const argv = toArgv(body, run, boardConfig(root));
   const { action } = body;
-  const n = ['retry', 'split', 'debug'].includes(action) ? Number(argv[2]) : null;
+  const n = ['retry', 'split', 'undo', 'debug'].includes(action) ? Number(argv[2]) : null;
   return { key, action, kind: `${key}/${action}`, n, runs: [argv], log: { argv } };
 }
 

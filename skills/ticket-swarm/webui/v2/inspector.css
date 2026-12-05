@@ -776,3 +776,29 @@
   color: var(--muted);
   text-overflow: ellipsis;
 }
+
+/* An answer of the optimizer, in the feed and in the timeline. */
+.opt-row {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.opt-row p {
+  margin: 0;
+}
+
+.opt-row .muted {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.opt-row button {
+  justify-self: start;
+}
