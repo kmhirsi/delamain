@@ -53,6 +53,7 @@ function read({ root, home }, { req, res, url }) {
  * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
  * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, confirm }`.
+ * `POST /ticket/warnings` takes `{ title, body, model }` and replies `{ warnings }`; it writes nothing.
  * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
  * @param {{ root: string, home?: string, exec: import('./webui-control.mjs').Exec, spawn?: Function,
  *   changed?: () => void, saved?: () => unknown }} options
@@ -68,7 +69,17 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       return answer({ home, id: body?.id, answers: body?.answers, spawn });
     },
   };
+  // The reads that write nothing: no `changed` after them.
+  const reads = {
+    '/ticket/warnings': async (body) => ({
+      warnings: warnings({ title: body?.title, body: body?.body, model: body?.model }, listLessons({ root, home })),
+    }),
+  };
   return (req, res, url) => {
+    if (req.method === 'POST' && Object.hasOwn(reads, url.pathname)) {
+      void post(req, res, async (body) => reads[url.pathname](body));
+      return true;
+    }
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
       void post(req, res, async (body) => {
         const session = await posts[url.pathname](body);

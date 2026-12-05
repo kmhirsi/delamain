@@ -268,7 +268,7 @@ A grill session in the page. It ends in tickets on the board. Steps: **1 Grill, 
 - **Middle, a draft ticket.** Once a draft exists, a toggle switches the column between the design tree and the selected ticket; it shows the ticket when the tree has no open node. A click on a row of the ticket preview selects it. The ticket shows its title, planned model, blockers, what it blocks, warnings and whole text as Markdown, then **From the spec**: the spec sections and the decisions it comes from (the `from` field of the draft ticket).
 - **Right, the draft.** The spec outline: each section is done, waits for a question, or is locked. Then the ticket preview: title, tier badge of the planned model, one line of why. It changes as the user answers. A lesson from Insights shows as an amber warning on a draft (`test seam is vague`, `too large: split`). An estimate of cost and rounds comes from similar past tickets.
 - **Create N tickets on the board** is off until the tree has no open node. Then the view moves to the Map: the new lane grows from the trunk and its nodes appear one by one.
-- Other entries: "Grill this issue" on an open issue; **Quick ticket** (one form: title, text, planned model with the rubric beside it).
+- Other entries: "Grill this issue" on an open issue; **Quick ticket** (one form: title, text, planned model with the rubric beside it). Its warnings (`POST /ticket/warnings`) show under the text once typing stops; there is no Fix, and no warning blocks the create.
 - Sessions are saved. The Plan view lists the drafts.
 
 ### 5.6 Agents: who can work

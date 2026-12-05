@@ -40,6 +40,8 @@ const state = {
   quick: { title: '', body: '', model: 'Sonnet' },
   /** What the last quick ticket made. */
   quickMade: '',
+  /** The warnings of the quick ticket, as `POST /ticket/warnings` replied them; empty for none. */
+  quickWarnings: [],
 };
 
 async function read(key) {
@@ -194,8 +196,39 @@ const quick = async () =>
     if (await state.nav.post('/ticket/quick', { ...state.quick, confirm: true })) {
       state.quickMade = `Created "${state.quick.title.trim()}" on the board.`;
       Object.assign(state.quick, { title: '', body: '' });
+      state.quickWarnings = [];
     }
   });
+
+/** The wait after the last key of the quick ticket before its warnings are asked. */
+const QUICK_WARN_MS = 400;
+let quickTimer = 0;
+let quickAsked = 0;
+
+/** Asks the warnings of the quick ticket once typing stops. A reply to an older ask is replaced by the newer one. */
+function warnQuick() {
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(async () => {
+    const asked = ++quickAsked;
+    const { title, body, model } = state.quick;
+    let warnings = [];
+    try {
+      const headers = { 'content-type': 'application/json' };
+      const response = await fetch('/ticket/warnings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title, body, model }),
+      });
+      warnings = response.ok ? ((await response.json()).warnings ?? []) : [];
+    } catch {
+      warnings = [];
+    }
+    if (asked === quickAsked) {
+      state.quickWarnings = warnings;
+      redraw();
+    }
+  }, QUICK_WARN_MS);
+}
 
 /** Shows the design tree or draft ticket `id` in the middle column. */
 function show(middle, id) {
@@ -203,7 +236,7 @@ function show(middle, id) {
   redraw();
 }
 
-const ui = { state, send, start, publish, quick, show, other: answerBoxFocus };
+const ui = { state, send, start, publish, quick, warnQuick, show, other: answerBoxFocus };
 
 /**
  * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
@@ -249,7 +282,7 @@ export function render(el, _model, nav) {
   }
   schedule();
   const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
-  const seen = JSON.stringify([key, state.data, busy, state.target, state.ticket, state.middle]);
+  const seen = JSON.stringify([key, state.data, busy, state.target, state.ticket, state.middle, state.quickWarnings]);
   // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;
