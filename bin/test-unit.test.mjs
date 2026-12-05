@@ -46,6 +46,10 @@ const END_TO_END = [
   'runner/pipeline-copy',
   'runner/history',
   'runner/pipeline-work',
+  'runner/landing',
+  'health/quality-history',
+  'runner/single-runner',
+  'runner/pipeline-profiles',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 void test('in this repo the slow test files are end-to-end: unit runs leave them out and `npm test` runs them', () => {
