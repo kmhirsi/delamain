@@ -306,3 +306,157 @@ void test('Esc closes the inspector and drops the selection', OPTIONS, async (t)
   await page.waitForFunction(() => !location.hash.includes('sel='));
   assert.deepEqual(errors, []);
 });
+
+// --- editing from the Brief tab ---
+
+const UPDATED = '2026-11-29T10:00:00Z';
+
+/** What `GET /ticket` gives for ticket 316. */
+const ticketData = (editable) => ({
+  brief: {
+    body: 'The old text.',
+    acceptance: [],
+    seam: '',
+    blockedBy: [],
+    blocks: [],
+    warnings: [{ kind: 'no-seam', text: 'No test seam' }],
+    title: 'Feature graph: ticket nodes and edges',
+    model: 'Haiku',
+    editable,
+    updatedAt: UPDATED,
+  },
+  diff: { text: '', cut: false },
+  transcripts: [],
+});
+
+/** The Brief tab of ticket 316. `posted` holds the body of each `POST /ticket/edit`. */
+async function openBrief(t, editable) {
+  const view = await open(t);
+  const posted = [];
+  await view.page.route(
+    (url) => url.pathname === '/ticket',
+    async (route) => route.fulfill({ json: ticketData(editable) }),
+  );
+  await view.page.route(
+    (url) => url.pathname === '/ticket/edit',
+    async (route) => {
+      posted.push(route.request().postDataJSON());
+      await route.fulfill({ json: {} });
+    },
+  );
+  await view.inspector.getByRole('tab', { name: 'Brief' }).click();
+  await view.inspector.getByText('The old text.').waitFor();
+  return { ...view, posted };
+}
+
+const editButton = (inspector) => inspector.getByRole('button', { name: /^\W*edit\b/iu });
+
+void test('the Brief tab of a started ticket has the warnings and no Edit', OPTIONS, async (t) => {
+  const { inspector, errors } = await openBrief(t, false);
+  await inspector.getByText('No test seam').first().waitFor({ state: 'visible' });
+  assert.equal(await editButton(inspector).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted } = await openBrief(t, true);
+  await inspector.getByText('No test seam').first().waitFor({ state: 'visible' });
+  await editButton(inspector).click();
+  const title = inspector.getByLabel(/^title/iu);
+  assert.equal(await title.inputValue(), 'Feature graph: ticket nodes and edges');
+  const text = inspector.locator('textarea').first();
+  assert.equal(await text.inputValue(), 'The old text.');
+  assert.match(await textOf(inspector), /stage/iu, 'the note says when Edit goes away');
+  await title.fill('A new title');
+  await text.fill('A new text.');
+  await inspector.getByLabel(/model/iu).selectOption('Sonnet');
+  await inspector.getByRole('button', { name: /^\W*save\b/iu }).click();
+  await page.waitForTimeout(500);
+  // Save may ask once before it writes.
+  if (posted.length === 0) {
+    await page
+      .getByRole('button', { name: /^(?:save|confirm|write)\b/iu })
+      .last()
+      .click();
+  }
+  const body = await sentAfter(page, posted);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.n, 316);
+  assert.equal(body.confirm, true);
+  assert.equal(body.updatedAt, UPDATED);
+  assert.equal(body.edit.title, 'A new title');
+  assert.equal(body.edit.body, 'A new text.');
+  assert.equal(body.edit.model, 'Sonnet');
+  assert.deepEqual(errors, []);
+});
+
+// --- Fix on the Brief tab ---
+
+const PROPOSED = 'The old text.\n\n## Test seam\n\n`graph.mjs` exports `layout`.';
+
+/** The Brief tab with `POST /ticket/fix` answered by `reply`. `asked` holds the body of each request. */
+async function openFix(t, reply = { json: { body: PROPOSED } }) {
+  const view = await openBrief(t, true);
+  const asked = [];
+  await view.page.route(
+    (url) => url.pathname === '/ticket/fix',
+    async (route) => {
+      asked.push(route.request().postDataJSON());
+      await route.fulfill(reply);
+    },
+  );
+  await view.inspector
+    .getByRole('button', { name: /^\W*fix\b/iu })
+    .first()
+    .click();
+  const body = await sentAfter(view.page, asked);
+  return { ...view, asked: body };
+}
+
+const proposalHead = (inspector) => inspector.getByText(/test seam\s*·\s*proposed by fix/iu).first();
+const keepButton = (inspector) => inspector.getByRole('button', { name: /keep and save/iu });
+const discardButton = (inspector) => inspector.getByRole('button', { name: /^\W*discard\b/iu });
+
+void test('Fix shows the proposal, and Keep and save posts the edit', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted, asked } = await openFix(t);
+  assert.equal(asked.key, 'p312');
+  assert.equal(asked.n, 316);
+  assert.equal(asked.confirm, true);
+  await proposalHead(inspector).waitFor({ state: 'visible' });
+  assert.match(await textOf(inspector), /graph\.mjs.{0,20}exports.{0,20}layout/u);
+  await discardButton(inspector).waitFor({ state: 'visible' });
+  assert.equal(posted.length, 0, 'nothing is saved before Keep and save');
+  await keepButton(inspector).click();
+  const body = await sentAfter(page, posted);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.n, 316);
+  assert.equal(body.confirm, true);
+  assert.equal(body.updatedAt, UPDATED);
+  assert.equal(body.edit.body.trim(), PROPOSED);
+  assert.deepEqual(errors, []);
+});
+
+void test('Discard drops the proposal and saves nothing', OPTIONS, async (t) => {
+  const { page, inspector, errors, posted } = await openFix(t);
+  await proposalHead(inspector).waitFor({ state: 'visible' });
+  await discardButton(inspector).click();
+  await proposalHead(inspector).waitFor({ state: 'hidden' });
+  await inspector.getByText('The old text.').first().waitFor({ state: 'visible' });
+  await page.waitForTimeout(300);
+  assert.equal(posted.length, 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('a failed Fix says why and leaves the brief as it was', OPTIONS, async (t) => {
+  const reply = { status: 400, json: { error: 'The model is overloaded' } };
+  const { page, inspector, errors, posted } = await openFix(t, reply);
+  await page
+    .getByText(/The model is overloaded/u)
+    .first()
+    .waitFor({ state: 'visible' });
+  await inspector.getByText('The old text.').first().waitFor({ state: 'visible' });
+  assert.equal(await proposalHead(inspector).count(), 0);
+  assert.equal(await keepButton(inspector).count(), 0);
+  assert.equal(posted.length, 0);
+  assert.deepEqual(errors, []);
+});

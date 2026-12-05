@@ -25,7 +25,7 @@ This skill supports two paths:
 For a standard GitHub repository, run:
 
 ```bash
-npx github:kodawari-gh/delamain setup
+npx github:kmhirsi/delamain setup
 # or, if delamain is installed in devDependencies:
 npx delamain setup
 ```

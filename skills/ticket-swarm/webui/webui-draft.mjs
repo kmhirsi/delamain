@@ -2,14 +2,11 @@
 // or make one quick ticket. Each step that ran goes to `done`, so that a retry makes only what is missing.
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { swarmExec } from './webui-control.mjs';
+import { bodyField, modelField, titleField } from './webui-plan-fields.mjs';
 import { PlanError } from './webui-plan.mjs';
-import { TICKET_MODELS } from './v2/rubric.mjs';
 
 export { estimate, warnings } from './webui-draft-hints.mjs';
 
-const TITLE_MAX = 250;
-/** Keeps a command line under the limit of Windows. */
-const BODY_MAX = 20_000;
 const OUT_MAX = 600;
 
 /** A publish that stopped part way; `parent` and `created` say what the tracker has now. */
@@ -24,26 +21,9 @@ class PublishError extends Error {
   }
 }
 
-function textOf(value, name, { max, empty = false }) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if ((!text && !empty) || text.length > max || text.includes('\0')) {
-    throw new PlanError(400, `The ${name} must be a text of at most ${max} characters.`);
-  }
-  return text;
-}
-
-/** The planned model of the board for `value`, in any letter case. */
-function modelOf(value, name) {
-  const model = TICKET_MODELS.find((m) => m.toLowerCase() === String(value).toLowerCase());
-  if (!model) {
-    throw new PlanError(400, `The planned model of ${name} must be one of ${TICKET_MODELS.join(', ')}.`);
-  }
-  return model;
-}
-
 const fieldsOf = (raw, name) => ({
-  title: textOf(raw?.title, `title of ${name}`, { max: TITLE_MAX }),
-  body: textOf(raw?.body, `text of ${name}`, { max: BODY_MAX, empty: true }),
+  title: titleField(raw?.title, name),
+  body: bodyField(raw?.body, name),
 });
 
 /** The tickets with each blocker before the tickets it blocks. */
@@ -78,7 +58,7 @@ function checkDraft(draft) {
     }
     const blockedBy = Array.isArray(raw.blockedBy) ? raw.blockedBy.map(String) : [];
     const { title, body } = fieldsOf(raw, id);
-    return { id, title, body, model: modelOf(raw.model, id), blockedBy };
+    return { id, title, body, model: modelField(raw.model, id), blockedBy };
   });
   const ids = new Set(tickets.map((t) => t.id));
   if (ids.size !== tickets.length) {
@@ -91,7 +71,7 @@ function checkDraft(draft) {
   return { ...fieldsOf(draft, 'the parent'), tickets: inBlockerOrder(tickets) };
 }
 
-function repoArgs(root) {
+export function repoArgs(root) {
   try {
     return ['--repo', loadConfig(root).repo];
   } catch {
@@ -215,7 +195,7 @@ export async function publishDraft({ root, draft, exec = swarmExec(root), done =
 /** The checked fields of a quick ticket. */
 export function checkQuick(raw) {
   const fields = fieldsOf({ title: raw?.title, body: raw?.body ?? raw?.text }, 'the ticket');
-  return { ...fields, model: modelOf(raw?.model, 'the ticket') };
+  return { ...fields, model: modelField(raw?.model, 'the ticket') };
 }
 
 /**
