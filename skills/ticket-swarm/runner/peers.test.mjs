@@ -5,7 +5,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { livePeers, overlap, peerLines } from './peers.mjs';
+import { liveBases, livePeers, overlap, peerLines } from './peers.mjs';
 import { watch, WATCH_MATCH } from './watch.mjs';
 
 const now = new Date('2026-05-01T12:00:00.000Z');
@@ -86,6 +86,11 @@ void test('livePeers gives the base, pid, running tickets and changed files of a
   assert.deepEqual(peer.running, [5]);
   // The base and the running branch only: not the finished ticket and not what main did later.
   assert.deepEqual(peer.files.toSorted(), ['base.txt', 't5.txt']);
+});
+
+void test('liveBases gives the base of each live run only', (t) => {
+  const { dir } = threeRuns(t);
+  assert.deepEqual(liveBases(dir, now, pidAlive), ['parent/277']);
 });
 
 void test('livePeers gives nothing for a folder with no heartbeat', (t) => {
