@@ -99,6 +99,9 @@ function chipOf({ feature, mine, live, died }) {
   if (live) {
     return { tone: 'blue', text: 'live' };
   }
+  if (!died && mine.some((r) => r.restarting)) {
+    return { tone: 'grey', text: 'restarting' };
+  }
   if (died) {
     return { tone: 'red', text: `runner died ${age(died.changedAt)}`.trim() };
   }
