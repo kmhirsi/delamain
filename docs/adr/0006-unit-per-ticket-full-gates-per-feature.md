@@ -8,8 +8,8 @@ Ticket gates ran the whole suite, one run at a time, so queued tickets waited fo
 
 Delamain defines the two levels and when each runs; the repo defines what belongs to each, in the `swarm` block of `docs/agents/board.json`:
 
-- `checks`: the full gates. Catch-up, the final merge of a split ticket and the end of a `ticket` run use them.
-- `ticketChecks`: the ticket gates, run in each ticket round. Without it they are `checks`. The commands of a `gates` stage in a pipeline file win over both for ticket rounds.
+- `checks`: the full gates. The final merge of a split ticket and the end of a `ticket` run use them.
+- `ticketChecks`: the ticket gates, run in each ticket round and by catch-up (a merge of main into a parent, at the unit level). Without it they are `checks`. The commands of a `gates` stage in a pipeline file win over both for ticket rounds.
 - `e2e`: a regular expression for the paths of end-to-end test files. `{e2e}` in a ticket gate command becomes the quoted paths of the matching files that the ticket added or changed against its base, so a ticket runs the end-to-end tests it touches. When the diff cannot be read, the round runs `checks`.
 
 The gate log line says whether a ticket gate or a full gate ran.

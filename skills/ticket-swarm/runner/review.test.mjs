@@ -1,5 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { SwarmGates } from './gates.mjs';
 import { reviewParts, partTask, mergeReviews } from './review.mjs';
 
 void test('partTask adds nothing for one part and gives the checks to part 1 only', () => {
@@ -25,4 +30,73 @@ void test('mergeReviews fails when one part fails and keeps every finding', () =
   const fail = { verdict: 'FAIL', findings: [{ file: 'a' }], commands: [] };
   assert.equal(mergeReviews([pass, pass]).verdict, 'PASS');
   assert.deepEqual(mergeReviews([pass, fail]), { verdict: 'FAIL', findings: [{ file: 'a' }], commands: ['x'] });
+});
+
+const UNIT = 'node tools/unit.mjs';
+const LINT = 'node tools/lint.mjs';
+const FULL = 'node tools/full-suite.mjs';
+
+/** The prompt the reviewer of ticket 1 gets, without the ticket's own text. `ran`: the gates that just passed. */
+async function reviewerPrompt(t, { body = '', ran } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-review-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (...args) => execFileSync('git', args, { cwd: root, windowsHide: true });
+  run('init', '-q');
+  run('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'base');
+  run('branch', 'base');
+  const prompts = [];
+  const T = { rounds: 1, rows: [], findings: [] };
+  const sw = { locked: [], coAuthor: {}, ticketChecks: [UNIT], checks: [LINT, FULL], reviewMaxLines: 1000 };
+  const self = Object.assign(Object.create(SwarmGates.prototype), {
+    root,
+    base: 'base',
+    sw,
+    cfg: { root, repo: 'o/r', swarm: sw },
+    state: { tickets: { 1: T } },
+    t: () => T,
+    baseOf: () => 'base',
+    wt: () => root,
+    intRole: () => 'coder',
+    coAuthor: () => 'Co-Authored-By: x <x@example.com>',
+    emit() {},
+    async agent({ prompt }) {
+      prompts.push(prompt);
+      return { verdict: 'PASS', findings: [], commands: [] };
+    },
+  });
+  const issue = { title: 'x', body };
+  const tier = { model: 'sonnet', effort: 'low' };
+  const stage = { id: 'review', kind: 'review', agents: [{ agent: 'swarm-reviewer', role: 'reviewer' }] };
+  await self.review({ n: 1, issue, cwd: root, tier, stage, ran });
+  assert.equal(prompts.length, 1);
+  return prompts[0].split('</ticket>').at(-1);
+}
+
+void test('the reviewer prompt names the ticket gates and the full suite as already run', async (t) => {
+  const prompt = await reviewerPrompt(t, { ran: [UNIT] });
+  for (const cmd of [UNIT, LINT, FULL]) {
+    assert.ok(prompt.includes(cmd), `the prompt should name "${cmd}":\n${prompt}`);
+  }
+  assert.match(prompt, /already (been )?r[au]n/iu);
+  assert.match(prompt, /(do not|don't|never) (re)?run/iu);
+});
+
+void test('the reviewer prompt names the gate commands also when no gate stage passed them in', async (t) => {
+  const prompt = await reviewerPrompt(t);
+  for (const cmd of [UNIT, LINT, FULL]) {
+    assert.ok(prompt.includes(cmd), `the prompt should name "${cmd}":\n${prompt}`);
+  }
+});
+
+void test('with npm test in the ticket Checks, the reviewer is told to skip it', async (t) => {
+  const body = '## Checks\n\n- `npm test`\n- `node --test a.test.mjs`';
+  const prompt = await reviewerPrompt(t, { body, ran: [UNIT] });
+  assert.match(prompt, /skip/iu);
+  assert.ok(prompt.includes('npm test'), `the prompt should say to skip "npm test":\n${prompt}`);
+});
+
+void test('to-tickets says a ticket Checks never list the full suite or npm test', () => {
+  const skill = readFileSync(new URL('../../to-tickets/SKILL.md', import.meta.url), 'utf8').replaceAll('\r', '');
+  const checks = skill.split('\n## Checks\n')[1]?.split('</issue-template>')[0] ?? '';
+  assert.match(checks, /\b(never|not|no)\b[^\n]*(full (test )?suite|npm test)/iu);
 });

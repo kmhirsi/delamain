@@ -208,7 +208,7 @@ export class SwarmGates extends SwarmWorktrees {
     T.gateHead = git(merge, 'rev-parse', 'HEAD');
     this.setStep(n, 'gates'); // saves the state
     await this.pauseGate();
-    // A ticket gate runs only what the ticket needs; catch-up, a split's final merge and the end of a run run all.
+    // A ticket gate runs only what the ticket needs; only a split's final merge and the end of a run run all.
     const { stage: ran, level, e2e } = this.ticketGates(n, merge, stage);
     const failed = await this.runChecks(n, merge, ran, { affected: true, level, e2e });
     delete T.gateHead;
@@ -309,12 +309,18 @@ export class SwarmGates extends SwarmWorktrees {
     return this.pipelineOf(n).stages.find((s) => s.kind === 'review');
   }
 
-  /** The task of a reviewer. `ran`: the gate commands that passed on this HEAD; the ticket gates when none. */
+  /**
+   * The task of a reviewer. `ran`: the gate commands that passed on this HEAD; the ticket gates when none. The
+   * full suite of `swarm.checks` is the runner's too, so it is listed with them.
+   */
   reviewTask(n, ran) {
-    const gates = ran ? ran.map((c) => `"${c}"`).join(', ') : this.gatesList();
-    const done = gates
-      ? `The runner ran these repo gates on this HEAD and they passed; do not rerun them: ${gates}. Run only the ticket's other checks.\n`
+    const passed = ran ? ran.map((c) => `"${c}"`).join(', ') : this.gatesList();
+    const full = (this.sw.checks ?? []).map((c) => `"${c}"`).filter((c) => !passed.includes(c));
+    const listed = [passed, ...full].filter(Boolean).join(', ');
+    const gates = listed
+      ? `Already run, do not run: ${listed}. The runner runs these itself: its repo gates on this HEAD passed, and it runs the full suite.\n`
       : '';
+    const done = `${gates}Skip any ticket check that equals a command already run or contains \`npm test\`, and do not report it in \`skipped\`. Run only the ticket's other checks.\n`;
     const tag = this.t(n).noTests
       ? 'The ticket says Tests: none. Tag every finding coder.'
       : 'Tag each finding with the role whose branch must fix it: tester for test files, coder for everything else.';

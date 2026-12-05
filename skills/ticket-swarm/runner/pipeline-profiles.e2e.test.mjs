@@ -123,7 +123,8 @@ void test('Tests: none works with a file that has no profiles', () => {
 // --- a run: the real runner and git, a fake agent runner and a fake tracker ---
 
 const N = 100;
-const OPTIONS = { timeout: 120_000 };
+/** A safety limit, not a wait: a loaded machine runs a whole ticket in minutes. */
+const OPTIONS = { timeout: 300_000 };
 const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const FIELDS = {
