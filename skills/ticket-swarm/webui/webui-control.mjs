@@ -163,7 +163,7 @@ async function startJob(body, { health, start, startChecks, recheck }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
-  const { parent, model = 'opus', provider, backup } = body;
+  const { parent, model, provider, backup } = body;
   if (backup !== undefined && typeof backup !== 'boolean') {
     throw new RefusalError(400, 'The backup flag must be true or false.');
   }
@@ -336,7 +336,7 @@ async function perform({ root, exec, publish, running }, job, id) {
  * `terminal(chat)` gives the `[provider, ...args]` that opens a chat in a terminal: the `terminal` action.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
- *   start: (parent: number, model: string, provider?: string, backup?: boolean) => unknown,
+ *   start: (parent: number, model: string | undefined, provider?: string, backup?: boolean) => unknown,
  *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
  *     status: string, blocking: boolean }[]>,
  *   recheck?: () => Promise<import('../health/index.mjs').Health | null>,

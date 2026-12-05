@@ -79,7 +79,7 @@ function startActions(model) {
   return (model.features ?? []).flatMap((feature) => {
     const due = laneInfo({ ...feature, tickets: feature.tickets ?? [] }, model).action;
     if (due === 'restart') {
-      const body = { action: 'start', parent: feature.n, model: 'opus' };
+      const body = { action: 'start', parent: feature.n };
       return [
         { id: `${due}:${feature.n}`, label: `Restart runner ${named(feature)}`, run: (app) => app.post('/orch', body) },
       ];
@@ -88,7 +88,7 @@ function startActions(model) {
       return [];
     }
     // A blocking check that fails turns Start off: the command then overrides it, and the log records it.
-    const body = { action: 'start', parent: feature.n, model: 'opus', ...(blocker ? { override: true } : {}) };
+    const body = { action: 'start', parent: feature.n, ...(blocker ? { override: true } : {}) };
     const label = blocker
       ? `Start anyway ${named(feature)}: "${blocker.title}" fails`
       : `Start swarm ${named(feature)}`;

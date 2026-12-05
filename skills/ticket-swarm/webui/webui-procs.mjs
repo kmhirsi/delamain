@@ -10,7 +10,7 @@ import { readPart } from './webui-transcripts.mjs';
 
 /** @typedef {{ sessionId: string | null, stream: string, startedAt: string, provider?: string }} Session */
 /** @typedef {Session & { parent: number, pid: number, model?: string, mode?: 'orch' | 'chat', stopped?: boolean,
- *   moved?: boolean, earlier?: Session[] }} Orch */
+ *   moved?: boolean, ledger?: boolean, earlier?: Session[] }} Orch */
 
 /** The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`. */
 export const orchPrompt = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
@@ -189,7 +189,7 @@ function open(ctx, { parent, model, choice, provider, run = provider }) {
   writeFileSync(stream, userLine(orchPrompt(parent, run), null));
   const argv = ctx.argv.start(parent, model, provider, run);
   const pid = launch(ctx, { parent, provider, argv, stream, mode: 'orch' });
-  return { parent, pid, sessionId: null, stream, startedAt, provider, model: choice, mode: 'orch' };
+  return { parent, pid, sessionId: null, stream, startedAt, provider, model: choice, mode: 'orch', ledger: true };
 }
 
 function start(ctx, { parent, model, choice, provider }) {
