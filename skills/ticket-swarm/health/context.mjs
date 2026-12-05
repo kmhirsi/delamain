@@ -86,7 +86,7 @@ function glossary(root) {
     : result('warn', 'GLOSSARY.md is missing', { skill: '/domain-modeling' });
 }
 
-const adrFiles = (root) =>
+export const adrFiles = (root) =>
   entries(path.join(root, 'docs', 'adr'))
     .filter((e) => e.name.endsWith('.md'))
     .map((e) => path.join(root, 'docs', 'adr', e.name));

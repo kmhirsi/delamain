@@ -6,7 +6,7 @@ import path from 'node:path';
 import { configOf, result } from './shared.mjs';
 import { scanSuppressions } from './suppressions.mjs';
 
-const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
+export const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 /** The most suppressions the detail line lists. */
 const LISTED = 5;
 

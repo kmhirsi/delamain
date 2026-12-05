@@ -1,5 +1,6 @@
 // The Health view of Web UI v2: the score, one sentence, and the checks by group. SPEC section 5.8. Above the
 // groups, one row per warning (`model.warnings`: what finished work left behind, a low disk), with its command.
+import { renderDocs } from '../docs.mjs';
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
 import { healthSentence, providerNameOf } from '../status.mjs';
@@ -27,6 +28,15 @@ const CARD_ROWS = [
   ['webui-skills', 'Skills loaded'],
   ['plan-usage', 'Plan usage'],
 ];
+
+/** The page of the docs reader that View opens, by check id; any other context check opens the index. */
+const DOC_PAGES = {
+  'claude-md': 'rules',
+  'map-doc': 'map',
+  glossary: 'glossary',
+  adr: 'adr',
+  'coding-standards-doc': 'standards',
+};
 
 /** The view's navigation of the last draw: a dialog posts through it. */
 const state = { nav: null };
@@ -57,7 +67,10 @@ async function openFile({ id, title }) {
   ask(detail.file ?? title, [body], {});
 }
 
-/** The one action of a check: Run probes again, Fix runs a command or a skill, Open shows the file. Null for none. */
+/**
+ * The action of a check: Run probes again, Fix runs a command or a skill, Open shows the file (not on a context
+ * row). Or null.
+ */
 function actionOf(check) {
   if (check.id === 'search-reachable') {
     return { word: 'Run', run: () => void state.nav.post('/health-run', { provider: check.provider }) };
@@ -65,7 +78,20 @@ function actionOf(check) {
   if (fixLine(check.fix)) {
     return { word: 'Fix', run: () => confirmFix(check) };
   }
-  return check.fix?.open ? { word: 'Open', run: () => void openFile(check) } : null;
+  const opens = check.fix?.open && check.group !== 'context';
+  return opens ? { word: 'Open', run: () => void openFile(check) } : null;
+}
+
+/** The buttons of a row: its action, and View on a context row and on the coding standards doc row. */
+function buttonsOf(check, blocks) {
+  const action = actionOf(check);
+  const first = action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null;
+  const page = DOC_PAGES[check.id];
+  if (check.group !== 'context' && !page) {
+    return first;
+  }
+  const click = () => state.nav.go(page ? `#health/docs/${page}` : '#health/docs');
+  return h('div', { class: 'check-actions' }, first, button('View', `view:${check.id}`, { click }));
 }
 
 function button(text, mark, { primary = false, click }) {
@@ -94,7 +120,6 @@ function usageBar({ used, resets }, tone) {
 /** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
 function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
-  const action = actionOf(check);
   const blocks = check.blocking && check.status === 'fail';
   const word = h('span', { class: 'sr-only' }, ` (${status.word})`);
   const title = h('h3', {}, name, word);
@@ -106,7 +131,7 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
     h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
-    action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null,
+    buttonsOf(check, blocks),
   );
 }
 
@@ -260,6 +285,11 @@ function hero(health) {
 
 export function render(el, model, nav) {
   state.nav = nav;
+  const [page, ...rest] = typeof nav?.arg === 'string' ? nav.arg.split('/') : [];
+  if (page === 'docs') {
+    renderDocs(el, rest);
+    return;
+  }
   const health = model?.health;
   const warnings = model?.warnings ?? [];
   const names = [model?.defaultProvider, model?.provider, model?.providers];

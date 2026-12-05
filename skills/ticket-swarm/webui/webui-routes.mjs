@@ -1,10 +1,11 @@
 // The routes of the Web UI server that only its own address reads: the chats, the detail of a ticket, the file of
-// a health check and the definition file of an agent.
+// a health check, the context docs and the definition file of an agent.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipelineSteps } from '../health/pipeline.mjs';
 import { probeRunner } from '../health/probe.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
+import { contextDoc, contextDocs } from './webui-docs.mjs';
 import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { lessonRoutes } from './webui-lesson-routes.mjs';
@@ -88,6 +89,25 @@ async function healthFile({ root, health }, { req, res, url }) {
   }
 }
 
+/** `GET /context-docs[?path=]`: the list of the context docs, or one of them. No other path is read. */
+function docsRoute({ root }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the Web UI address can read a file.' });
+    return;
+  }
+  const file = url.searchParams.get('path');
+  try {
+    if (file === null) {
+      reply(res, 200, { docs: contextDocs(root) });
+      return;
+    }
+    const doc = contextDoc(root, file);
+    reply(res, doc ? 200 : 404, doc ?? { error: 'This path is not a context doc.' });
+  } catch (error) {
+    reply(res, 500, { error: error.message });
+  }
+}
+
 /** `GET /agent-file?role=`: the definition file of the role `role`. The roster gives the path, not the page. */
 async function agentFile({ root }, { req, res, url }) {
   if (!ownHost(req)) {
@@ -148,7 +168,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file`, `POST /health-probe`,
- * `POST /health-run` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
+ * `POST /health-run`, `GET /context-docs` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
  * lessons for all repos; `saved` runs after a write of the pipeline.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
@@ -164,6 +184,7 @@ export function pageRoutes(options) {
   const reads = {
     '/ticket': async (request) => ticket({ root, exec }, request),
     '/health-file': async (request) => healthFile({ root, health }, request),
+    '/context-docs': (request) => docsRoute({ root }, request),
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': (request) => insightsRoute({ root }, request),
   };
