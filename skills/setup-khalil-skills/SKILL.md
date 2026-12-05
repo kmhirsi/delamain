@@ -25,7 +25,7 @@ This skill supports two paths:
 For a standard GitHub repository, run:
 
 ```bash
-npx github:kodawari-gh/delamain setup
+npx github:kmhirsi/delamain setup
 # or, if delamain is installed in devDependencies:
 npx delamain setup
 ```
@@ -40,6 +40,8 @@ npx delamain setup
 - Runs the readiness health check (`delamain health`)
 
 After `delamain setup` finishes, review any remaining health warnings and offer `setup-coding-standards` if the repo has no `check` script. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
+
+`delamain setup` does not choose the test levels. For a repo with a board, always ask Section F below and write its keys to `docs/agents/board.json`.
 
 ## Manual Walkthrough (Non-GitHub Trackers & Custom Overrides)
 
@@ -102,6 +104,16 @@ Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSS
 ```
 
 Add `.cocoindex_code/` (the local index) to `.gitignore`. Headless swarm agents load project MCP servers only once they are approved: add `"enableAllProjectMcpServers": true` to `.claude/settings.json` after the user agrees. Done when a search through the MCP tool returns results.
+
+**Section F: Test levels.** Only when `docs/agents/board.json` exists. The swarm has two gate levels: while a feature is being built, a ticket runs only the tests it needs (the small unit tests); the big gates, end-to-end tests included, run at the end of the feature. A codebase should have both levels. Delamain defines the levels and when each runs; the repo decides which tests are unit and which are end-to-end.
+
+Ask for both levels:
+
+- The full gates: the commands that run everything (`swarm.checks`).
+- The ticket gates: the commands of each ticket round, with the unit tests only (`swarm.ticketChecks`).
+- The rule that tells an end-to-end test file by its path, as a regular expression (`swarm.e2e`). `{e2e}` in a ticket gate command becomes the quoted paths of the end-to-end files the ticket added or changed.
+
+Propose them from what exists (test scripts, folder and file names). Write `checks`, `ticketChecks` and `e2e` in the `swarm` block, and record the naming rule in the agent instructions file so every agent follows it. When the repo has only one level, say so and leave `ticketChecks` and `e2e` out: ticket rounds then run `checks`.
 
 ### 3. Confirm and edit
 

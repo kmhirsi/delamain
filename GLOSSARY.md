@@ -16,6 +16,18 @@ _Avoid_: Epic, milestone
 A child GitHub issue belonging to a feature, tracked on the project board with a `Status` and `Planned model`.
 _Avoid_: Task, card, story
 
+**Plan session**:
+The grill conversation in the Web UI that turns an idea into a spec and a draft for a new feature.
+_Avoid_: Planning chat, wizard
+
+**Draft**:
+The tickets a plan session proposes, which the user reads and changes before they go on the board.
+_Avoid_: Preview, proposal
+
+**Test seam**:
+Where a ticket's tests attach, written in its text; a ticket that needs no new test says `Tests: none` instead, and then gets no tester.
+_Avoid_: Test plan, test hook
+
 **Provider**:
 The agent CLI that runs a swarm's agents (Claude Code or Antigravity CLI).
 _Avoid_: Backend, engine, model
@@ -31,6 +43,22 @@ _Avoid_: Fallback, secondary
 **Stage**:
 A single step in a ticket's pipeline (such as `code`, `test`, `review`, or `merge`).
 _Avoid_: Phase, step
+
+**Ticket gate**:
+A gate of a ticket round (`swarm.ticketChecks`): only the tests the ticket needs, while its feature is being built.
+_Avoid_: Fast gate, partial gate
+
+**Full gate**:
+A gate of the end of a feature (`swarm.checks`), end-to-end tests included.
+_Avoid_: Big gate, final check
+
+**Unit test**:
+A small test that a ticket gate runs; the repo decides which tests these are.
+_Avoid_: Fast test
+
+**End-to-end test**:
+A test that only a full gate runs, unless the ticket adds or changes its file; the repo decides which tests these are.
+_Avoid_: Integration test, slow test
 
 **Ladder**:
 The ordered escalation of model and effort tiers a stage tries across rounds when a previous attempt fails.

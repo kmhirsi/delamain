@@ -120,6 +120,7 @@ async function ticket({ cfg, current }, a) {
   await s.holdRun(async () => {
     s.emit(`START tickets ${only.map((n) => `#${n}`).join(' ')} base ${s.base}`);
     await s.loop({ only });
+    await s.endGates(only);
   });
 }
 

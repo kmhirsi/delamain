@@ -89,6 +89,8 @@ const runFields = (T) => ({
   reason: T?.reason ?? null,
   history: roundHistory(T),
   noTests: Boolean(T?.noTests),
+  ...(T?.lockWait && { lockWait: T.lockWait }),
+  ...(T?.waited && { waited: T.waited }),
   ...(T?.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
 });
 

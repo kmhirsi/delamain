@@ -1,8 +1,10 @@
 // The checks of a merged round: the repo gates the runner runs, and the reviewer.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { affectedTests } from './affected.mjs';
 import { SELF } from './agents.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
+import { runnerWaitedMs } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
@@ -36,6 +38,19 @@ export function gateTail(out) {
   return failed ? `Failed tests:\n${failed}\n…\nEnd of the output:\n${end}` : end;
 }
 
+// A longer command line runs the full command: Windows cuts a command line at 8191 characters.
+const MAX_LINE = 6000;
+
+/** Command line `cmd` with `{e2e}` replaced by `paths`. */
+const withE2e = (cmd, paths) => (cmd.includes('{e2e}') ? cmd.replaceAll('{e2e}', () => paths).trimEnd() : cmd);
+
+const inSeconds = (ms) => `${Math.round(ms / 1000)}s`;
+
+/** The time of a gate for the log; split into tests and waiting when it waited at least 1 s for its lock. */
+function gateTimes(ms, waitedMs) {
+  return waitedMs >= 1000 ? `tests ${inSeconds(ms - waitedMs)}, waited ${inSeconds(waitedMs)}` : inSeconds(ms);
+}
+
 // The merged source is the contract: only the tester adapts to a name or shape. Else both rename to match each other, and swap places each round.
 const GATE_SIDE = {
   tester:
@@ -45,10 +60,28 @@ const GATE_SIDE = {
 };
 
 export class SwarmGates extends SwarmWorktrees {
-  /** Run the commands of a `gates` stage in worktree `p`, in order. Returns the first failure, or null when all pass. */
-  async runChecks(n, p, stage = this.boardGates()) {
+  /**
+   * Run the commands of a `gates` stage in worktree `p`, in order. Returns the first failure, or null when all pass.
+   * `affected`: a command in `swarm.affected` runs only the tests that the diff of ticket `n` affects. Else it
+   * runs in full, and its log line says so with `why`. `level` (`full gate` or `ticket gate`) ends each log line.
+   * `e2e` replaces `{e2e}` in a command line (see `ticketGates`).
+   */
+  async runChecks(
+    n,
+    p,
+    stage = this.boardGates(),
+    { affected = false, why = 'not a ticket gate', level = 'full gate', e2e = '' } = {},
+  ) {
     for await (const cmd of stage.commands ?? []) {
-      const failed = await this.runCheck(n, p, { cmd, rerun: stage.rerun });
+      const full = { run: cmd, note: this.sw.affected?.[cmd] ? ` (full suite: ${why})` : '' };
+      const picked = affected ? this.affectedRun(n, p, cmd) : full;
+      const note = `${picked.note} (${level})`;
+      if (!picked.run) {
+        this.emit(`#${n} check skipped${note}: ${cmd}`);
+        continue;
+      }
+      const run = withE2e(picked.run, e2e);
+      const failed = await this.runCheck(n, p, { cmd, rerun: stage.rerun, run, note });
       if (failed) {
         return failed;
       }
@@ -61,8 +94,80 @@ export class SwarmGates extends SwarmWorktrees {
     return { commands: this.sw.checks ?? [], rerun: this.sw.rerun ?? [], fail: 'soft' };
   }
 
-  /** Run one gate command; one in `rerun` runs again once after a failure. Returns its failure, or null when it passes. */
-  async runCheck(n, p, { cmd, rerun = this.sw.rerun }) {
+  /**
+   * What the `gates` stage `stage` of a ticket round runs in worktree `p`: `{ stage, level, e2e }`. `e2e` is the
+   * value of `{e2e}`: the quoted paths of the files matching `swarm.e2e` that the diff of ticket `n` against its
+   * base added or changed. When that diff cannot be read, or the paths make a command line too long, the stage
+   * runs the full gates of `swarm.checks`.
+   */
+  ticketGates(n, p, stage) {
+    const commands = (stage.commands ?? []).filter((c) => c.includes('{e2e}'));
+    if (commands.length === 0) {
+      return { stage, level: 'ticket gate', e2e: '' };
+    }
+    let why;
+    try {
+      const e2e = this.e2eFiles(n, p)
+        .map((f) => `"${f}"`)
+        .join(' ');
+      if (commands.every((c) => withE2e(c, e2e).length <= MAX_LINE)) {
+        return { stage, level: 'ticket gate', e2e };
+      }
+      why = 'the end-to-end files are too long for one command line';
+    } catch (error) {
+      why = `the diff could not be read: ${String(error.message).split(/\r?\n/u)[0]}`;
+    }
+    this.emit(`#${n} full gates instead of ticket gates: ${why}`);
+    const { commands: full, rerun } = this.boardGates();
+    return { stage: { ...stage, commands: full, rerun }, level: 'full gate', e2e: '' };
+  }
+
+  /** The files matching `swarm.e2e` that the diff of ticket `n` against its base added or changed. */
+  e2eFiles(n, p) {
+    if (!this.sw.e2e) {
+      return [];
+    }
+    const range = `${this.baseOf(n)}...HEAD`;
+    const diff = git(p, 'diff', '--name-only', '--no-renames', '--diff-filter=d', '-z', range);
+    const pattern = new RegExp(this.sw.e2e, 'u');
+    return diff.split('\0').filter((f) => f && pattern.test(f));
+  }
+
+  /**
+   * The command line of gate `cmd` in worktree `p` for the diff of ticket `n` against its base, and its log note.
+   * With a `swarm.affected` template for `cmd`, it runs the affected test files; an empty `run` runs no test.
+   */
+  affectedRun(n, p, cmd) {
+    const template = this.sw.affected?.[cmd];
+    if (!template) {
+      return { run: cmd, note: '' };
+    }
+    let picked;
+    try {
+      const diff = git(p, 'diff', '--name-only', '--no-renames', `${this.baseOf(n)}...HEAD`);
+      picked = affectedTests(p, diff.split(/\r?\n/u).filter(Boolean));
+    } catch (error) {
+      picked = { full: `the affected tests could not be worked out: ${String(error.message).split(/\r?\n/u)[0]}` };
+    }
+    if (picked.full) {
+      return { run: cmd, note: ` (full suite: ${picked.full})` };
+    }
+    const count = picked.files.length;
+    if (count === 0) {
+      return { run: '', note: ' (no affected tests)' };
+    }
+    const run = template.replaceAll('{files}', picked.files.map((f) => `"${f}"`).join(' '));
+    if (run.length > MAX_LINE) {
+      return { run: cmd, note: ` (full suite: ${count} affected test files are too long for one command line)` };
+    }
+    return { run, note: ` (affected tests: ${count} file${count === 1 ? '' : 's'})` };
+  }
+
+  /**
+   * Run one gate command; one in `rerun` runs again once after a failure. Returns its failure, or null when it passes.
+   * `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
+   */
+  async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '' }) {
     const shared = this.sw.locked.some((l) => cmd.startsWith(l));
     // `swarm.rerun` gates time out when parallel tickets load the machine: one ticket at a time runs them.
     const heavy = !shared && (rerun ?? []).includes(cmd);
@@ -72,25 +177,28 @@ export class SwarmGates extends SwarmWorktrees {
     }
     // A hung check is killed at `checkTimeoutMin`; under a lock the limit starts when the lock is taken.
     const limit = this.sw.checkTimeoutMin;
-    const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} -- ${cmd}` : cmd;
+    const ticket = Number(n) || null;
+    const who = ticket ? `--ticket ${ticket} --by runner` : '--by runner';
+    const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who} -- ${run}` : run;
     const t0 = Date.now();
     const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
     let r = await sh(line, [], opts);
     if (r.code !== 0 && heavy) {
       // Agents still load the machine: rerun once before a round is spent.
-      this.emit(`#${n} check failed, rerun: ${cmd}`);
+      this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
       r = await sh(line, [], opts);
     }
     const ms = Date.now() - t0;
-    const secs = Math.round(ms / 1000);
+    const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
+    const times = gateTimes(ms, waitedMs);
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms }); // a catch-up has no ticket
     this.save();
     if (r.code !== 0) {
-      this.emit(`#${n} check failed (${secs}s): ${cmd}`);
+      this.emit(`#${n} check failed (${times}): ${cmd}${note}`);
       const killed = r.timedOut ? `\nKilled: it ran over ${opts.timeoutMs / 60e3} min.` : '';
       return { cmd, tail: gateTail(`${r.out}${r.err}${killed}`) };
     }
-    this.emit(`#${n} check ok (${secs}s): ${cmd}`);
+    this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
   }
 
@@ -100,7 +208,9 @@ export class SwarmGates extends SwarmWorktrees {
     T.gateHead = git(merge, 'rev-parse', 'HEAD');
     this.setStep(n, 'gates'); // saves the state
     await this.pauseGate();
-    const failed = await this.runChecks(n, merge, stage);
+    // A ticket gate runs only what the ticket needs; catch-up, a split's final merge and the end of a run run all.
+    const { stage: ran, level, e2e } = this.ticketGates(n, merge, stage);
+    const failed = await this.runChecks(n, merge, ran, { affected: true, level, e2e });
     delete T.gateHead;
     if (failed) {
       this.gateFail(n, tier, { ...failed, stage });
@@ -199,7 +309,7 @@ export class SwarmGates extends SwarmWorktrees {
     return this.pipelineOf(n).stages.find((s) => s.kind === 'review');
   }
 
-  /** The task of a reviewer. `ran`: the gate commands that passed on this HEAD; `swarm.checks` when none. */
+  /** The task of a reviewer. `ran`: the gate commands that passed on this HEAD; the ticket gates when none. */
   reviewTask(n, ran) {
     const gates = ran ? ran.map((c) => `"${c}"`).join(', ') : this.gatesList();
     const done = gates

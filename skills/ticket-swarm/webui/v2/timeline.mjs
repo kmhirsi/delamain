@@ -172,6 +172,16 @@ function card(round, { ticket, next, live, pipeline, models }) {
   );
 }
 
+/** The total the ticket waited for the test locks; null with no record. */
+function waitedNote(waited) {
+  if (!waited) {
+    return null;
+  }
+  const { runnerMs, agentMs } = waited;
+  const split = `runner ${duration(runnerMs)}, agents ${duration(agentMs)}`;
+  return h('p', { class: 'muted' }, `Waited for locks: ${duration(runnerMs + agentMs)} (${split})`);
+}
+
 /**
  * The cards of the rounds of `ticket`, newest first.
  * @param {import('../webui-features.mjs').Ticket} ticket
@@ -184,5 +194,6 @@ export function timeline(ticket, live, pipeline, models) {
   const history = ticket.history ?? [];
   const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline, models }));
   const none = h('p', { class: 'muted' }, 'No round is recorded.');
-  return h('div', { class: 'timeline' }, ...(cards.length > 0 ? cards.toReversed() : [none]));
+  const rows = cards.length > 0 ? cards.toReversed() : [none];
+  return h('div', { class: 'timeline' }, ...[waitedNote(ticket.waited), ...rows].filter(Boolean));
 }

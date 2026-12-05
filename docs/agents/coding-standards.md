@@ -1,12 +1,19 @@
 # Coding Standards
 
-Enforced gates for `kodawari-gh/delamain`.
+Enforced gates for `kmhirsi/delamain`.
 
 ## Commands
 
 - `npm run check`: Run all read-only gates (`check:format`, `check:lint`) in parallel via `skills/setup-coding-standards/check.mjs`.
 - `npm run fix`: Auto-format with Prettier (`fix:format`), then run `npm run check`.
 - `npm test`: Run the `node --test` suite across `bin/**/*.test.mjs` and `skills/**/*.test.mjs`.
+- `npm run test:unit -- [files...]`: Run every test file that is not end-to-end, plus the files given (`bin/test-unit.mjs`). It warns about each file that took over 60 s.
+
+## Test levels
+
+- A test that runs the whole runner or app, or takes over 60 s, is end-to-end. Its file is named `*.e2e.test.mjs`.
+- Every other test is a unit test, in a `*.test.mjs` file.
+- A ticket round runs the unit tests and the end-to-end files the ticket added or changed (`swarm.ticketChecks`, `swarm.e2e`). The full gates (`swarm.checks`) run every test at the end of a feature (`docs/adr/0006-unit-per-ticket-full-gates-per-feature.md`).
 
 ## Tools & Configs
 

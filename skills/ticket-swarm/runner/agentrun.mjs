@@ -17,6 +17,7 @@ import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
 import { changedSince, snapshotRepo, withoutOthersMoves } from './guard.mjs';
 import { tierName } from './ladder.mjs';
+import { liveBases, pidAlive } from './peers.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
@@ -249,9 +250,13 @@ export class SwarmAgents extends SwarmTriggers {
   guardSnapshot(n, role) {
     try {
       const snap = snapshotRepo(this.root);
-      // The runner lands other tickets on the base of this run. The default branch is never such a base.
-      if (this.base !== defaultBranch(this.root)) {
-        delete snap.branches[this.base];
+      // Runners land tickets on their bases: this run's and any live peer's (a `ticket --base loose/<n>` run makes
+      // its own). The default branch is never such a base.
+      const main = defaultBranch(this.root);
+      for (const base of [this.base, ...liveBases(this.dir, new Date(), pidAlive)]) {
+        if (base !== main) {
+          delete snap.branches[base];
+        }
       }
       return snap;
     } catch (error) {
