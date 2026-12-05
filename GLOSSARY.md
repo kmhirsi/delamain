@@ -16,6 +16,18 @@ _Avoid_: Epic, milestone
 A child GitHub issue belonging to a feature, tracked on the project board with a `Status` and `Planned model`.
 _Avoid_: Task, card, story
 
+**Plan session**:
+The grill conversation in the Web UI that turns an idea into a spec and a draft for a new feature.
+_Avoid_: Planning chat, wizard
+
+**Draft**:
+The tickets a plan session proposes, which the user reads and changes before they go on the board.
+_Avoid_: Preview, proposal
+
+**Test seam**:
+Where a ticket's tests attach, written in its text; a ticket that needs no new test says `Tests: none` instead, and then gets no tester.
+_Avoid_: Test plan, test hook
+
 **Provider**:
 The agent CLI that runs a swarm's agents (Claude Code or Antigravity CLI).
 _Avoid_: Backend, engine, model
