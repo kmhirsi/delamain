@@ -30,9 +30,13 @@ function rulesFile(root, name, fix) {
   return size > CLAUDE_BUDGET ? result('warn', detail, { open: name }) : result('pass', detail);
 }
 
+/** The rules file of `provider`, else of the config's: `agy` does not read `CLAUDE.md`. */
+export const rulesName = (root, provider) =>
+  (provider || configOf(root)?.swarm?.provider) === 'antigravity' ? 'AGENTS.md' : 'CLAUDE.md';
+
 /** `CLAUDE.md`; on Antigravity `AGENTS.md`, since `agy` does not read `CLAUDE.md`. */
 function claudeMd(root, { provider } = {}) {
-  if ((provider || configOf(root)?.swarm?.provider) !== 'antigravity') {
+  if (rulesName(root, provider) === 'CLAUDE.md') {
     return rulesFile(root, 'CLAUDE.md', { skill: '/init' });
   }
   const outcome = rulesFile(root, 'AGENTS.md', { command: 'delamain init --target antigravity' });
@@ -109,29 +113,32 @@ function markdown(dir) {
   });
 }
 
-function docSizeIgnore(root) {
+/** The `health` section of the board config of `root`; {} with none, or with one that cannot be read. */
+export function healthConfig(root) {
   const file = path.join(root, 'docs', 'agents', 'board.json');
   if (!existsSync(file)) {
-    return new Set();
+    return {};
   }
   try {
-    const list = JSON.parse(readFileSync(file, 'utf8'))?.health?.docSizeIgnore;
-    if (!Array.isArray(list)) {
-      return new Set();
-    }
-    return new Set(
-      list
-        .filter((entry) => typeof entry === 'string')
-        .map((entry) => entry.replaceAll('\\', '/').replace(/^\.\//u, '')),
-    );
+    return JSON.parse(readFileSync(file, 'utf8'))?.health ?? {};
   } catch {
+    return {};
+  }
+}
+
+function docSizeIgnore(root) {
+  const list = healthConfig(root).docSizeIgnore;
+  if (!Array.isArray(list)) {
     return new Set();
   }
+  return new Set(
+    list.filter((entry) => typeof entry === 'string').map((entry) => entry.replaceAll('\\', '/').replace(/^\.\//u, '')),
+  );
 }
 
 /** The docs that no other row covers. `rules` names the file of the rules row. */
 function otherDocs(root, { provider } = {}) {
-  const rules = (provider || configOf(root)?.swarm?.provider) === 'antigravity' ? 'AGENTS.md' : 'CLAUDE.md';
+  const rules = rulesName(root, provider);
   const covered = new Set([rules, 'docs/MAP.md', 'GLOSSARY.md', ...adrFiles(root).map((f) => slashed(root, f))]);
   const ignore = docSizeIgnore(root);
   const docs = markdown(root)

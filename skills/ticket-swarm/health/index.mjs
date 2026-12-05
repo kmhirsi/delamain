@@ -9,6 +9,7 @@ import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
 import { pipelineChecks } from './pipeline.mjs';
+import { withReviews } from './review.mjs';
 import { defaultProvider, providerSet, runtimeChecks } from './runtime.mjs';
 import { searchChecks } from './search.mjs';
 import { standardsChecks } from './standards.mjs';
@@ -93,7 +94,7 @@ export function summarize(checks) {
  * Runs the checks of the repo `root`. `only` keeps the checks with one of these ids or groups. The per-Provider
  * checks run for each Provider of `providerSet`, and block only for the default one. A named `provider` (a start on
  * it) runs them for that Provider alone, and makes its `PROVIDER_CHECKS` blocking. `warnings` are outside the
- * score; `statfs` reads the free disk space for them.
+ * score; `statfs` reads the free disk space for them. A context doc row has the cached verdict of its review.
  * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string,
  *   statfs?: typeof import('node:fs').statfsSync }} opts
  * @returns {Health}
@@ -114,7 +115,8 @@ export function runChecks({ root, exec = execFile, only, provider, statfs }) {
       return checked(head, root, { exec, provider: id, named: Boolean(provider) && id === lead }, { provider: id });
     });
   });
-  const health = summarize(outcomes);
+  // A cached review verdict of a doc counts in place of its fast check.
+  const health = summarize(withReviews(root, outcomes, { provider }));
   return { ...health, warnings: hygieneWarnings(root, { exec, statfs, wanted }) };
 }
 

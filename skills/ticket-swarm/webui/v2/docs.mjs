@@ -1,5 +1,6 @@
 // The docs reader of the Health view: `#health/docs[/<page>[/<item>]]`. A page is `rules`, `map`, `glossary`,
 // `adr` or `standards`; an item is a glossary term or the file name of an ADR.
+// `#health/docs/lines/<path>/<n>` shows the source of one doc with its line numbers, at line `n`.
 import { h } from './dom.mjs';
 import { renderMarkdown } from './markdown.mjs';
 
@@ -100,8 +101,30 @@ async function read(query) {
 
 const readDoc = (doc) => read(`?path=${encodeURIComponent(doc.path)}`);
 
+/** The source of a doc, one numbered row per line; the line `wanted` is the target. A heading line is a heading. */
+function source(doc, wanted) {
+  let fenced = false;
+  const rows = doc.text
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .map((text, at) => {
+      if (/^[ \t]*(?:```|~~~)/u.test(text)) {
+        fenced = !fenced;
+      }
+      const level = fenced ? 0 : (/^(#{1,6})[ \t]/u.exec(text)?.[1].length ?? 0);
+      const body = level ? h(`h${level}`, {}, text) : text;
+      return h('li', { 'data-line': at + 1, 'data-target': at + 1 === wanted ? true : null }, body);
+    });
+  const el = h('article', { 'data-doc': doc.path }, h('p', { class: 'docs-path' }, doc.path));
+  el.append(h('ol', { class: 'docs-lines' }, ...rows));
+  return { nodes: [el], target: rows[wanted - 1] };
+}
+
 /** The content of a page, and the element to scroll to. */
-async function content(page, item) {
+async function content(page, item, line) {
+  if (page === 'lines') {
+    return source(await readDoc({ path: item }), Number(line));
+  }
   const { docs } = await read('');
   if (!Object.hasOwn(PAGES, page)) {
     const links = docs.map((doc) => {
@@ -129,10 +152,10 @@ function navigation(page) {
   return h('nav', { class: 'docs-nav', 'aria-label': 'Docs' }, h('a', { href: '#health' }, 'Back to Health'), ...links);
 }
 
-async function fill(box, page, item) {
+async function fill(box, page, item, line) {
   let shown;
   try {
-    shown = await content(page, item);
+    shown = await content(page, item, line);
   } catch (error) {
     shown = { nodes: [h('p', {}, error.message)] };
   }
@@ -141,9 +164,9 @@ async function fill(box, page, item) {
 }
 
 /** Draws the reader into `el`; `path` is the route after `docs`. */
-export function renderDocs(el, [page = '', item = '']) {
+export function renderDocs(el, [page = '', item = '', line = '']) {
   const wanted = decoded(item);
-  const seen = `${page}/${wanted}`;
+  const seen = `${page}/${wanted}/${line}`;
   // A new model must not redraw: the search text and the scroll position stay.
   if (el.querySelector(':scope > .docs')?.dataset.seen === seen) {
     return;
@@ -151,5 +174,5 @@ export function renderDocs(el, [page = '', item = '']) {
   const head = h('header', { class: 'health-head' }, h('h1', {}, PAGES[page] ?? 'Docs'), h('p', {}, 'Health docs'));
   const box = h('div', {}, h('p', { class: 'docs-empty' }, 'Reading.'));
   el.replaceChildren(head, h('div', { class: 'docs', 'data-seen': seen }, navigation(page), box));
-  void fill(box, page, wanted);
+  void fill(box, page, wanted, line);
 }

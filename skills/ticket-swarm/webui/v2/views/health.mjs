@@ -82,7 +82,29 @@ function actionOf(check) {
   return opens ? { word: 'Open', run: () => void openFile(check) } : null;
 }
 
-/** The buttons of a row: its action, and View on a context row and on the coding standards doc row. */
+/** The Review button of a row with a doc to judge; null with none. */
+function reviewButton({ id, review }) {
+  const click = () => void state.nav.post('/health-review', { id });
+  return review ? button('Review', `review:${id}`, { click }) : null;
+}
+
+/** The findings of the cached review under their row, each line linked into the docs reader; null with none. */
+function findingsOf({ review }) {
+  if (!review?.findings?.length) {
+    return null;
+  }
+  const items = review.findings.map(({ message, file, line }) => {
+    const at = [file, line].filter(Boolean).join(':');
+    // The reader shows only the reviewed docs.
+    const linked = line && review.files.includes(file);
+    const href = linked ? `#health/docs/lines/${encodeURIComponent(file)}/${line}` : null;
+    const ref = href ? h('a', { href }, at) : at;
+    return h('li', {}, ...(at ? [ref, ' '] : []), message);
+  });
+  return h('ul', { class: 'check-findings' }, ...items);
+}
+
+/** The buttons of a row: its action, Review, and View on a context row and on the coding standards doc row. */
 function buttonsOf(check, blocks) {
   const action = actionOf(check);
   const first = action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null;
@@ -91,7 +113,8 @@ function buttonsOf(check, blocks) {
     return first;
   }
   const click = () => state.nav.go(page ? `#health/docs/${page}` : '#health/docs');
-  return h('div', { class: 'check-actions' }, first, button('View', `view:${check.id}`, { click }));
+  const view = button('View', `view:${check.id}`, { click });
+  return h('div', { class: 'check-actions' }, first, reviewButton(check), view);
 }
 
 function button(text, mark, { primary = false, click }) {
@@ -125,13 +148,15 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
   const title = h('h3', {}, name, word);
   const detail = usage ? `${usage.used}% used · resets ${usage.resets}` : check.detail;
   const after = blocks ? 'blocks Start' : note;
-  const facts = h('p', {}, after ? `${detail} · ${after}` : detail);
+  const cost = check.review?.costUsd === undefined ? null : `review $${check.review.costUsd.toFixed(4)}`;
+  const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '));
   return h(
     'li',
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
     h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
     buttonsOf(check, blocks),
+    findingsOf(check),
   );
 }
 

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipelineSteps } from '../health/pipeline.mjs';
 import { probeRunner } from '../health/probe.mjs';
+import { reviewDoc } from '../health/review.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
 import { contextDoc, contextDocs } from './webui-docs.mjs';
 import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
@@ -149,6 +150,24 @@ async function healthProbe({ root, run = probe }, { req, res }) {
   }
 }
 
+/** `POST /health-review` with `{ id }`: reviews the doc of that row now, and reads the health checks again. */
+async function healthReview({ root, saved, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const { id } = (await readBody(req)) ?? {};
+    if (typeof id !== 'string' || !id) {
+      reply(res, 400, { error: 'Send the id of a check.' });
+      return;
+    }
+    await reviewDoc({ root, id });
+    await saved();
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 /** `POST /health-run` with `{ provider }`: starts the search probe of that Provider. */
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
@@ -168,8 +187,8 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `GET /health-file`, `POST /health-probe`,
- * `POST /health-run`, `GET /context-docs` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
- * lessons for all repos; `saved` runs after a write of the pipeline.
+ * `POST /health-review`, `POST /health-run`, `GET /context-docs` and `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro; `home` holds the
+ * lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or a review.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
  *   runHealth: (provider: string) => Promise<void>,
@@ -195,6 +214,10 @@ export function pageRoutes(options) {
     }
     if (req.method === 'POST' && url.pathname === '/health-probe') {
       void healthProbe({ root }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-review') {
+      void healthReview({ root, saved, changed }, { req, res });
       return true;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {
