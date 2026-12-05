@@ -1,11 +1,15 @@
 // The record of the waits for the machine-wide locks: `locks.jsonl` and the `lock-wait/` files of the main checkout.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { listFiles, processAlive, readJson, readLines } from './files.mjs';
 
-/** The git common dir of the repo at `cwd`: the same for the main checkout and each of its worktrees. */
-export const commonDir = (cwd) => path.resolve(cwd, run('git', ['rev-parse', '--git-common-dir'], { cwd }));
+/**
+ * The git common dir of the repo at `cwd`: the same for the main checkout and each of its worktrees. It names the
+ * lock, so it is the real path: a symlink or a Windows short name (`RUNNER~1`) must not give a second lock.
+ */
+export const commonDir = (cwd) =>
+  realpathSync.native(path.resolve(cwd, run('git', ['rev-parse', '--git-common-dir'], { cwd })));
 
 const swarmDir = (root) => path.join(root, '.claude', 'swarm');
 

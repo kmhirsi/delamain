@@ -1,11 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { acquire, withLock } from './lock.mjs';
+import { commonDir } from './lockrecord.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'swarm-lock-test-'));
@@ -138,6 +148,14 @@ test('a call from a worktree records in the main checkout, with the ticket and r
   for (const dir of trees) {
     assert.ok(!existsSync(path.join(dir, '.claude', 'swarm', 'locks.jsonl')), `no record in ${dir}`);
   }
+});
+
+test('each spelling of the repo path names the same lock', (t) => {
+  const { main, trees } = checkout(t, 't160-coder');
+  const link = path.join(path.dirname(main), 'link');
+  symlinkSync(main, link, 'junction'); // a symlink off Windows
+  assert.equal(commonDir(link), commonDir(main));
+  assert.equal(commonDir(trees[0]), commonDir(main));
 });
 
 test('the runner gives its ticket with --ticket and --by', async (t) => {
