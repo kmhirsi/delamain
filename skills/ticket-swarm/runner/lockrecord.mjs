@@ -26,11 +26,17 @@ function worktreeOwner(cwd) {
   return { ticket: Number(found.n ?? found.parent), role: found.role ?? found.catchup };
 }
 
-/** Run `write`. The record never stops the command, so a failure only prints. */
-function attempt(write) {
+/**
+ * Run `write`. The record never stops the command, so a failure only prints. An `EEXIST` is tried once more: on
+ * Windows, a recursive `mkdirSync` throws it when another process makes the same dir at the same time.
+ */
+function attempt(write, retry = true) {
   try {
     return write();
   } catch (error) {
+    if (retry && error.code === 'EEXIST') {
+      return attempt(write, false);
+    }
     console.error(`[lock] the wait was not recorded: ${error.message}`);
     return null;
   }
