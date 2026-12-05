@@ -238,6 +238,21 @@ async function load() {
   refresh();
 }
 
+/** Reads the agent definitions again, after a new one: the draft stays. */
+export async function reloadAgents() {
+  try {
+    const response = await fetch('/pipeline');
+    const { agents } = await response.json();
+    if (agents && state.draft) {
+      state.agents = agents;
+      drawSettings();
+      refresh();
+    }
+  } catch (error) {
+    console.error(error.message);
+  }
+}
+
 function add(kind) {
   if (state.draft) {
     state.selected = addStage(state.draft, kind);

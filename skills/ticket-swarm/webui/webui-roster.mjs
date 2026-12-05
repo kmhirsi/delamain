@@ -1,5 +1,5 @@
 // The agent roster of the Web UI view model: the roles and the models with their numbers of the last 30 days.
-// The roles come from `.claude/agents/swarm-*.md` and the orchestrator; "Plan it when" is the rubric of
+// The roles come from the `swarm-*.md` of `agents/` and `.claude/agents/`, and the orchestrator; "Plan it when" is the rubric of
 // `update-gh-board`.
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
@@ -31,6 +31,18 @@ const recent = (items, at, now) =>
     return ms > now.getTime() - WINDOW && ms <= now.getTime();
   });
 
+/** A value in double quotes, as the New agent form writes one with ": ", without them. */
+function unquoted(value) {
+  if (!value.startsWith('"')) {
+    return value;
+  }
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
 /** The `key: value` lines of the frontmatter of a markdown text. */
 function frontmatter(text) {
   const block = /^---\r?\n(?<body>[\s\S]*?)\r?\n---/u.exec(text)?.groups.body ?? '';
@@ -39,7 +51,7 @@ function frontmatter(text) {
       .split(/\r?\n/u)
       .map((line) => /^(?<key>\w+):\s*(?<value>.*)$/u.exec(line)?.groups)
       .filter(Boolean)
-      .map((g) => [g.key, g.value.trim()]),
+      .map((g) => [g.key, unquoted(g.value.trim())]),
   );
 }
 
@@ -62,11 +74,14 @@ function accessOf(role, description = '') {
 
 /** The roles: each `swarm-*.md` agent definition, then the orchestrator, with its description and file. */
 export function definitions(root) {
-  const claudeAgents = listFiles(path.join(root, '.claude', 'agents'));
-  const agentDir = claudeAgents.length > 0 ? '.claude/agents' : 'agents';
-  const agentFiles = claudeAgents.length > 0 ? claudeAgents : listFiles(path.join(root, 'agents'));
-  const agents = agentFiles
-    .map((name) => ({ role: /^swarm-(?<role>.+)\.md$/u.exec(name)?.groups.role, file: `${agentDir}/${name}` }))
+  // A definition in `.claude/agents` replaces the one of the same name in `agents`.
+  const files = new Map(
+    ['agents', '.claude/agents'].flatMap((dir) =>
+      listFiles(path.join(root, dir)).map((name) => [name, `${dir}/${name}`]),
+    ),
+  );
+  const agents = [...files]
+    .map(([name, file]) => ({ role: /^swarm-(?<role>.+)\.md$/u.exec(name)?.groups.role, file }))
     .filter((d) => d.role);
   const orchText = readText(path.join(root, ORCHESTRATOR.file));
   const orchFile = orchText ? ORCHESTRATOR.file : ORCHESTRATOR.fallback;

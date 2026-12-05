@@ -284,6 +284,7 @@ A **Plan session** in the page: a grill session that ends in tickets on the boar
 - **How to read a tier**: the 9 badges in order, then stop, and the person label. It is the legend of the Web UI.
 - **How a ticket runs**: the round flow (4.10) at full width with one line per step: who runs, what a FAIL does, when the tier climbs. It is the picture of the swarm for a new user.
 - **Roles**: Coder, Tester, Reviewer, Merger, Optimizer, Orchestrator. The orb pattern of the role, one line on the job, the access (own worktree and which files, or read-only), the tier it runs at (ladder, or pinned by `swarm.roleModels`), and 30-day numbers: runs, mean time, mean cost. A button opens the agent definition file.
+- **New agent**: a form (name `swarm-*`, kind worker or reviewer, description, model, prompt) writes `.claude/agents/<name>.md` from a template. It never overwrites a file and does not commit.
 - Later: a table of ticket kind against model with the first-pass rate, when tickets have a kind label.
 
 ### 5.7 Insights: cost, results, lessons
