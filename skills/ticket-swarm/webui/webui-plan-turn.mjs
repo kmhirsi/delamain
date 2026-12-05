@@ -10,7 +10,10 @@ const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
-const PLAN_SERVER = { command: process.execPath, args: [path.join(import.meta.dirname, '..', 'mcp', 'plan-mcp.mjs')] };
+const PLAN_SERVER = {
+  command: process.execPath,
+  args: [path.join(import.meta.dirname, '..', 'mcp', 'plan-mcp.mjs')],
+};
 /** Load board config for `root`, falling back to raw JSON or `{}` when `board.json` is absent or minimal. */
 export function readBoardConfig(root) {
   if (!root) {
@@ -90,15 +93,72 @@ function draftOf(raw) {
     model: asText(t?.model),
     why: asText(t?.why),
     blockedBy: strings(t?.blockedBy),
+    from: { sections: strings(t?.from?.sections), decisions: strings(t?.from?.decisions) },
   }));
   return { title: asText(raw.title), body: asText(raw.body), tickets };
 }
 
+/** The fields of a draft ticket that a rewrite can change, as one text. */
+const ticketText = ({ title, body, model, why, blockedBy, from }) =>
+  JSON.stringify([title, body, model, why, blockedBy, from]);
+const sameTicket = (a, b) => ticketText(a) === ticketText(b);
+
+/**
+ * Draft `next` where a ticket of `old` in `edited` keeps its text and gets the rewrite as its `suggestion`. An edited
+ * ticket that the rewrite left out stays as it was.
+ */
+function withSuggestions(old, next, edited) {
+  if (!old || edited.size === 0) {
+    return next;
+  }
+  const before = new Map((old.tickets ?? []).map((t) => [t.id, t]));
+  const tickets = next.tickets.map((t) => {
+    const was = before.get(t.id);
+    if (!was || !edited.has(t.id)) {
+      return t;
+    }
+    const { suggestion: _drop, ...kept } = was;
+    return sameTicket(kept, t) ? kept : { ...kept, suggestion: { by: 'session', ticket: t } };
+  });
+  const left = [...edited].filter((id) => before.has(id) && !next.tickets.some((t) => t.id === id));
+  return { ...next, tickets: [...tickets, ...left.map((id) => before.get(id))] };
+}
+
+/**
+ * The session with the rounds of a fix turn. The draft stays; each ticket of `targets` (id to the ticket as the turn
+ * got it) that a round rewrote gets the rewrite as its pending `suggestion`.
+ * @param {object} session
+ * @param {object[]} rounds
+ * @param {Map<string, object>} targets
+ */
+export function mergeFix(session, rounds, targets) {
+  const found = new Map(
+    rounds.flatMap((round) => (round?.draft ? draftOf(round.draft).tickets : [])).map((t) => [t.id, t]),
+  );
+  const merged = merge(
+    session,
+    rounds.map((round) => ({ ...round, draft: undefined })),
+  );
+  const tickets = merged.draft.tickets.map((t) => {
+    const was = targets.get(t.id);
+    const next = found.get(t.id);
+    return was && next && !sameTicket(draftOf({ tickets: [was] }).tickets[0], next)
+      ? { ...t, suggestion: { by: 'fix', ticket: next } }
+      : t;
+  });
+  return { ...merged, draft: { ...merged.draft, tickets } };
+}
+
 /**
  * The session with the rounds of one turn: a question asked again loses its answer. Each decision gets the number
- * of the round that asked it last. The newest draft of a round replaces the one of the session.
+ * of the round that asked it last. The newest draft of a round replaces the one of the session; a ticket in
+ * `edited` (ids of tickets that the owner edited) keeps its text and gets the rewrite as its `suggestion`.
+ * @param {object} session
+ * @param {object[]} rounds
+ * @param {{ edited?: Iterable<string> }} [options]
  */
-export function merge(session, rounds) {
+export function merge(session, rounds, { edited } = {}) {
+  const mine = new Set(edited ?? []);
   let { decisions, outline, draft = null } = session;
   for (const round of rounds) {
     const number = Math.max(0, ...decisions.map((d) => d.round ?? 1)) + 1;
@@ -114,7 +174,7 @@ export function merge(session, rounds) {
       ({ outline } = round);
     }
     if (round?.draft && typeof round.draft === 'object') {
-      draft = draftOf(round.draft);
+      draft = withSuggestions(draft, draftOf(round.draft), mine);
     }
   }
   return { ...session, decisions: withStatus(decisions), outline, draft };
@@ -179,8 +239,11 @@ function planEnv() {
   return env;
 }
 
-/** Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. */
-export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, message) {
+/**
+ * Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. A turn longer than
+ * `ms` is killed and has `timedOut: true`.
+ */
+export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS }, sessionId, message) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
@@ -191,8 +254,12 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
   }
   const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root });
   const read = (text) =>
-    provider.readPlanStream?.(text, { server: SERVER, tool: TOOL, model: PLAN_MODEL, cfg: resolvedCfg }) ??
-    readStream(text);
+    provider.readPlanStream?.(text, {
+      server: SERVER,
+      tool: TOOL,
+      model: PLAN_MODEL,
+      cfg: resolvedCfg,
+    }) ?? readStream(text);
   const env = providerEnv(provider, planEnv());
   return new Promise((resolve) => {
     let out = '';
@@ -209,8 +276,8 @@ export async function runTurn({ root, spawn, cfg, provider: asked }, sessionId, 
     const child = spawn(bin, argv, options);
     timer = setTimeout(() => {
       child.kill?.();
-      resolve(read(out));
-    }, TURN_MS);
+      resolve({ ...read(out), timedOut: true });
+    }, ms);
     timer.unref?.();
     child.stdout?.on?.('data', (chunk) => {
       out += String(chunk);
