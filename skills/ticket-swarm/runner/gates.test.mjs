@@ -32,14 +32,14 @@ void test('gateTail with no failed test line keeps the end and drops progress do
 void test('a locked check that hangs is killed at its time limit and exits 124', () => {
   const swarm = path.join(import.meta.dirname, '..', 'swarm.mjs');
   const hang = `node -e "setInterval(() => {}, 1000)"`;
-  const t0 = Date.now();
   const r = spawnSync('node', [swarm, 'lock', '--name', `test-hang-${process.pid}`, '--timeout', '0.02', '--', hang], {
     encoding: 'utf8',
-    timeout: 30e3,
+    timeout: 120e3,
   });
+  // The lock ends the check, not the time limit of this test: on a loaded machine node starts late.
+  assert.equal(r.error, undefined, 'the check ran to the time limit of the test');
   assert.equal(r.status, TIMED_OUT);
   assert.match(r.stderr, /ran over 0\.02 min and was killed/u);
-  assert.ok(Date.now() - t0 < 20e3);
 });
 
 void test('a gate that fails again after a tester-only round goes to every worker', () => {

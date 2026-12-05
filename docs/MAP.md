@@ -21,7 +21,7 @@ Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swa
 - **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `search-reachable.mjs`, `review.mjs` (context doc review), `standards.mjs`, `cheating.mjs` (gate cover, lint strictness, suppressions, standards doc), `suppressions.mjs` (the scanner: lint, type, test-skip, coverage and script bypasses in the tracked files), `probe.mjs` (the cheap read-only agent run and its verdict cache, used by the search probe and Review), `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`, `quality.mjs` (the A-F maintainability grade on `oxc-parser` and `jscpd`), `quality-history.mjs` (one record per main HEAD in `.claude/swarm/quality.jsonl`: churn, hotspots, `node --test` line coverage).
 - **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`.
 - **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `antigravity-plan.mjs` (the read-only Plan session on `agy`; registers the plan MCP server in `.agents/mcp_config.json`), `antigravity.mjs` (`agy`: role definitions generated into the worktree's `.agents/agents/`, never committed).
-- **Test data and third-party code**: `fixtures/`, `vendor/`.
+- **Test data and third-party code**: `fixtures/` (with `*-harness.mjs`: the fakes and repos one end-to-end suite shares across its split files), `vendor/`.
 
 Domain boundaries:
 
