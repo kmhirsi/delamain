@@ -73,6 +73,7 @@ function fullCell(orch, { models, redraw }) {
   );
   const el = element('div', 'orch', ring(orch, { models, size: 40 }), who);
   el.dataset.state = orch.state;
+  el.dataset.parent = orch.parent;
   if (orch.state === 'dead') {
     const back = element('button', '', 'Bring back');
     back.type = 'button';
@@ -97,6 +98,7 @@ function compactCell(orch, { models }) {
   );
   el.setAttribute('href', `#feature/${orch.parent}`);
   el.dataset.state = orch.state;
+  el.dataset.parent = orch.parent;
   const question = orch.question ? ' · has a question' : '';
   el.title = `Orchestrator of #${orch.parent}: ${STATUS[orch.state]} · ${money(orch.costUsd)}${question}`;
   if (orch.question) {

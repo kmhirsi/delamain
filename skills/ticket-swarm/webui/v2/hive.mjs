@@ -126,6 +126,7 @@ function optimizerCell({ key, ticket, reason }) {
   const mark = orb({ model: 'sonnet', role: 'optimizer', size: 28 });
   const el = cell('optimizer', { mark, head: element('b', '', `optimizer · #${ticket}`), line: reason ?? '' });
   el.title = `${key}: ${reason ?? ''}`;
+  el.dataset.optimizer = ticket;
   return el;
 }
 

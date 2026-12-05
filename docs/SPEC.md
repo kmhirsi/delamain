@@ -367,12 +367,12 @@ The rest of this section is the design of parent #161. Its later tickets build i
 - Map: compact cells (28 px orb, `#n`, `$`, an amber dot for a question, a tooltip), `+N` after three.
 - Inspector: an "Orchestrator #n" tab; on a phone the tabs are at the top of the sheet. Its feed covers the whole life of the feature and stays readable after it ships: session dividers with their spend (older sessions collapsed), a filter All, Actions, Messages, questions as cards with a countdown (answered in the tab, the Inbox or the lane; one answer closes the others and the card folds), and each action row links to its ticket. With chats off it shows only actions and spend.
 
-**Flights and stamps**:
+**Flights and stamps** (built):
 
 - A change to a ticket flies, in at most 600 ms, from the orchestrator or optimizer cell to the ticket and lands as a stamp that stays 4 s. A read gets an eye tag and no motion.
 - One flight at a time; more than 3 actions in 5 s become one flight with a stamp on each ticket. Nothing moves while idle.
 - Reduced motion or animations off: a 1 s highlight and the stamp. Below 900 px: a stamp on the row, no flight.
-- A stamp is a tag on the top border of the node: right edge 10 px from the node's, 10 px above its top, at most the node width less 24 px (then an ellipsis), 20 px high, with a 3 px ring of the page background.
+- A stamp is a tag on the top border of the node: right edge 10 px from the node's, 10 px above its top, at most the node width less 24 px (then an ellipsis), 20 px high, with a 3 px ring of the page background. Tags that share a place stack down. A row stamp, or one on a lane or fold that stands for the node, starts with `#<ticket>`.
 - The timing and queueing rules are a pure `flightPlan()` beside the change diff.
 
 ## 6. Live choreography

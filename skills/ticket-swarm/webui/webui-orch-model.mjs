@@ -1,10 +1,12 @@
 // The orchestrator of each delegated feature for the Web UI: its state, model, spend and last action.
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { readJson, readLines } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { processLive } from './webui-procs.mjs';
+import { actionText, isRead, ticketOfAction } from './v2/orch-feed.mjs';
 import { transcriptOf } from './webui-transcripts.mjs';
 import { orchestratorSpend } from './webui-usage.mjs';
 
@@ -12,7 +14,8 @@ import { orchestratorSpend } from './webui-usage.mjs';
 /**
  * `question` is true while a question of the orchestrator is open.
  * @typedef {{ parent: number, state: OrchState, model: string, tokens: number, costUsd: number,
- *   lastAction: string | null, question: boolean }} Orchestrator
+ *   lastAction: string | null, question: boolean,
+ *   actions?: { id: string, ticket: number, text: string, read: boolean }[] }} Orchestrator
  */
 
 function configOf(root) {
@@ -49,6 +52,38 @@ function lastActionOf(messages) {
   return last.kind === 'tool' ? `${last.tool.name} ${last.text}`.trim() : last.text.trim().split('\n')[0];
 }
 
+/** How many of the latest actions on tickets the model carries, for the flights and stamps. */
+const ACTIONS = 20;
+
+/**
+ * The time, tool and input of a tool call, hashed: the input can hold chat text. A step that `agy` sends again adds
+ * to what it says of the call, but keeps its `parameters`.
+ */
+function keyOf({ t, tool }) {
+  const call = JSON.stringify([t ?? null, tool.name, tool.input?.parameters ?? tool.input ?? null]);
+  return createHash('sha256').update(call).digest('hex').slice(0, 16);
+}
+
+/**
+ * The latest tool calls that name a ticket. An `id` comes from the call itself, not from its place: the messages are
+ * the tail of the stream, so places move as it grows. Equal calls count from the oldest.
+ */
+function actionsOf(messages, parent) {
+  const seen = new Map();
+  return messages
+    .flatMap((m) => {
+      const ticket = m.kind === 'tool' ? ticketOfAction(m, parent) : null;
+      if (!ticket) {
+        return [];
+      }
+      const key = keyOf(m);
+      const nth = seen.get(key) ?? 0;
+      seen.set(key, nth + 1);
+      return [{ id: `${key}#${nth}`, ticket, text: actionText(m), read: isRead(m) }];
+    })
+    .slice(-ACTIONS);
+}
+
 /** The tier of the model that the record names, else that name. */
 function tierOf(choice = 'opus') {
   return MODELS.find((m) => String(choice).toLowerCase().includes(m)) ?? String(choice);
@@ -75,6 +110,7 @@ export function orchestratorsModel({ root, features, decisions, pidAlive }) {
       ? transcriptOf(path.resolve(root, record.stream), getProvider(cfg, id))
       : { busy: false, messages: [] };
     const { costUsd = 0, tokens = 0 } = spend.get(feature.n) ?? {};
+    const actions = actionsOf(read.messages, feature.n);
     feature.orchestrator = {
       state: stateOf(root, record, read, pidAlive),
       model: tierOf(record.model),
@@ -82,6 +118,7 @@ export function orchestratorsModel({ root, features, decisions, pidAlive }) {
       costUsd,
       lastAction: lastActionOf(read.messages),
       question: decisions.some((d) => d.key === `p${feature.n}` && d.source !== 'runner'),
+      ...(actions.length > 0 && { actions }),
     };
     found.push({ parent: feature.n, ...feature.orchestrator });
   }
