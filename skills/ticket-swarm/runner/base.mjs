@@ -20,7 +20,7 @@ import { loopWhile } from './loop-while.mjs';
  * @typedef {{ slots: number, permissionMode: string, autoMode?: boolean, agentTimeoutMin: number, resultGraceSec: number, checkTimeoutMin: number, testFile: string, locked: string[],
  *   coAuthor: Record<string, string>, install?: string, shareDeps?: ShareDeps, log?: string, provider?: string, claudeBin?: string,
  *   modelMap?: Record<string, string>,
- *   checks?: string[], rerun?: string[], allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
+ *   checks?: string[], rerun?: string[], affected?: Record<string, string>, allow?: string[], gateFailsPerTier: number, reviewMaxLines: number,
  *   roleModels?: Record<string, string>, autoPause?: false | { atPercent?: number, mode?: 'soft' | 'hard' },
  *   backup?: boolean | string, backupWaitMin?: number }} SwarmConfig
  */

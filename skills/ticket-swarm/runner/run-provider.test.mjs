@@ -1088,3 +1088,72 @@ void test('with both Providers out, the swarm pauses until the first reset and r
   assert.ok(resumed && resumed.at < second, `work goes on at the first reset, not the later one\n${log}`);
   assert.equal(state.tickets[N].phase, 'done', log);
 });
+
+/**
+ * The gate of the finished-run tests: records its argument and whether it ran on the tip of branch `base`.
+ * With `.claude/fail-on-base`, it fails there.
+ */
+const BASE_GATE = `
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+const at = (name) => path.join(import.meta.dirname, name);
+const rev = (ref) => execFileSync('git', ['rev-parse', ref], { encoding: 'utf8', stdio: 'pipe' }).trim();
+const onBase = rev('HEAD') === rev('base');
+appendFileSync(at('base-gate.log'), JSON.stringify({ arg: process.argv[2], onBase }) + '\\n');
+if (onBase && existsSync(at('fail-on-base'))) {
+  console.error('the final gate failed on purpose');
+  process.exit(1);
+}
+`;
+
+/** Run ticket N to the end on the stand-in with the base gate as its test gate. Returns its gate runs and log. */
+async function finishedTicketRun(t, { fail = false } = {}) {
+  const root = makeRepo(t);
+  fakeCli(t, root);
+  const gate = path.join(root, '.claude', 'base-gate.mjs');
+  writeFileSync(gate, BASE_GATE);
+  if (fail) {
+    writeFileSync(path.join(root, '.claude', 'fail-on-base'), '');
+  }
+  const cmd = `node "${gate}" full`;
+  const cfg = configOf(root, { ...FLAT, checks: [cmd], affected: { [cmd]: `node "${gate}" affected {files}` } });
+  let error = null;
+  try {
+    await STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base', '--provider', 'standin']);
+  } catch (error_) {
+    error = error_;
+  }
+  const logFile = path.join(root, '.claude', 'base-gate.log');
+  const runs = existsSync(logFile)
+    ? readFileSync(logFile, 'utf8')
+        .trim()
+        .split(/\r?\n/u)
+        .map((line) => JSON.parse(line))
+    : [];
+  const log = readFileSync(path.join(root, '.claude', 'swarm', `t${N}.log`), 'utf8');
+  return { root, runs, log, cmd, error };
+}
+
+void test('a finished `ticket` run runs the full gates once on its base branch and logs it', OPTIONS, async (t) => {
+  const { root, runs, log, cmd, error } = await finishedTicketRun(t);
+  assert.equal(error, null, String(error?.stack ?? ''));
+  assert.equal(readState(root, `t${N}`).tickets[N].phase, 'done', log);
+  const onBase = runs.filter((r) => r.onBase);
+  assert.deepEqual(onBase, [{ arg: 'full', onBase: true }], `one full gate run on the base:\n${JSON.stringify(runs)}`);
+  const last = log.split(/\r?\n/u).findLast((l) => l.includes(cmd));
+  assert.ok(last, `the log names the final gate:\n${log}`);
+  assert.doesNotMatch(last, /fail/iu, last);
+});
+
+void test('a failed final gate of a `ticket` run is logged and named', OPTIONS, async (t) => {
+  const { runs, log, cmd } = await finishedTicketRun(t, { fail: true });
+  const onBase = runs.filter((r) => r.onBase);
+  assert.deepEqual(
+    onBase,
+    [{ arg: 'full', onBase: true }],
+    `the full gates run once on the base:\n${JSON.stringify(runs)}`,
+  );
+  const failed = log.split(/\r?\n/u).filter((l) => /fail/iu.test(l) && l.includes(cmd));
+  assert.ok(failed.length > 0, `the log names the failed gate:\n${log}`);
+});

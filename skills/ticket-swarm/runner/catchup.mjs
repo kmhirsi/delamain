@@ -60,10 +60,44 @@ export class SwarmCatchUp extends SwarmMerge {
 
   async catchUpGates(parent, p) {
     this.landing(parent, { step: 'tests', state: 'run' });
-    const failed = await this.runChecks(parent, p);
+    const failed = await this.runChecks(parent, p, this.boardGates(), { why: 'catch-up' });
     if (failed) {
       throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
     }
+  }
+
+  /**
+   * The end of a `ticket` run whose tickets `only` are all done: the full repo gates once on the base branch, in a
+   * detached worktree of their own. Logs the result; returns the failure, or null.
+   */
+  async endGates(only) {
+    if ((this.sw.checks ?? []).length === 0 || !only.every((n) => this.state.tickets[n]?.phase === 'done')) {
+      return null;
+    }
+    const label = only.join(',');
+    const p = path.join(this.root, '.claude', 'worktrees', `${this.key}-end`);
+    removeWorktree(this.root, this.sw.shareDeps, p);
+    gitOk(this.root, 'worktree', 'prune');
+    git(this.root, 'worktree', 'add', '--detach', p, this.base);
+    let failed;
+    try {
+      if (this.sw.shareDeps) {
+        await this.ensureDeps(label, p);
+      } else if (this.sw.install) {
+        await sh(this.sw.install, [], { cwd: p, shell: true, timeoutMs: 20 * 60e3 });
+      }
+      this.emit(`#${label} end gates: full suite on ${this.base} at ${git(p, 'rev-parse', '--short', 'HEAD')}`);
+      failed = await this.runChecks(label, p, this.boardGates(), { why: 'end of the run' });
+    } finally {
+      removeWorktree(this.root, this.sw.shareDeps, p);
+      gitOk(this.root, 'worktree', 'prune');
+    }
+    if (failed) {
+      this.emit(`#${label} END GATES FAILED on ${this.base}: ${failed.cmd}\n${failed.tail.slice(-800)}`);
+    } else {
+      this.emit(`#${label} end gates passed on ${this.base}`);
+    }
+    return failed;
   }
 
   /**
