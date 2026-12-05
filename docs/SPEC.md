@@ -336,7 +336,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 - No cheating checks that the gates cannot be bypassed: the gates cover format, lint, tests and types; no lint rule is weakened; no suppression remains in the tracked files (a lint, type, test-skip, coverage or script bypass). A suppression blocks Start.
 - Swarm runtime shows one card per Provider (icon and name), the default first and marked `default`, with the rows CLI and sign-in, agents loaded, skills loaded and plan usage (a bar of the most used window, with its reset time). A failure on another card shows `does not block Start`. The swarm pipeline and the shared install are plain rows under the cards.
 - Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
-- Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
+- Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock (`swarm.lockSlots` sets how many holders a lock admits, 1 by default).
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 
 ## 6. Live choreography

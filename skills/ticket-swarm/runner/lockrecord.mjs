@@ -16,6 +16,19 @@ const swarmDir = (root) => path.join(root, '.claude', 'swarm');
 /** The `.claude/swarm` folder of the main checkout of the repo at `cwd`. */
 const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 
+/** The most holders a lock can admit. */
+export const MAX_SLOTS = 16;
+
+/**
+ * How many holders the lock `name` admits: `swarm.lockSlots` of the board config in the main checkout of the repo
+ * at `cwd`. It is 1 when the name is not listed or its value is not an integer from 1 to `MAX_SLOTS`.
+ */
+export function lockSlots(cwd, name) {
+  const config = readJson(path.join(path.dirname(commonDir(cwd)), 'docs', 'agents', 'board.json'));
+  const slots = config?.swarm?.lockSlots?.[name];
+  return Number.isInteger(slots) && slots >= 1 && slots <= MAX_SLOTS ? slots : 1;
+}
+
 /** The ticket and role that the name of a swarm worktree gives: `t<n>-<role>` or `p<n>-catchup`. */
 function worktreeOwner(cwd) {
   const name = path.basename(run('git', ['rev-parse', '--show-toplevel'], { cwd }).trim());
@@ -38,7 +51,7 @@ function attempt(write) {
 
 /**
  * The record of one lock call. `by` is `runner` or `agent`; the runner gives its `ticket`, an agent has that of
- * its worktree. `wait()` writes the wait file once, `taken()` removes it, and `released()` appends the line.
+ * its worktree. `wait()` writes the wait file once, `taken(slot)` removes it, and `released()` appends the line.
  */
 export function lockRecord({ name, cmd, cwd, ticket, by = 'agent' }) {
   const t0 = Date.now();
@@ -49,6 +62,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent' }) {
   let waiting = false;
   let waitedMs = 0;
   let takenAt = 0;
+  let slot = 0;
   const endWait = () => {
     if (waiting) {
       attempt(() => rmSync(waitFile, { force: true }));
@@ -67,7 +81,8 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent' }) {
       });
     },
     endWait,
-    taken() {
+    taken(takenSlot) {
+      slot = takenSlot;
       takenAt = Date.now();
       // A lock that was free at once counts as no wait.
       waitedMs = waiting ? takenAt - t0 : 0;
@@ -80,7 +95,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent' }) {
       attempt(() => {
         mkdirSync(dir, { recursive: true });
         const heldMs = Date.now() - takenAt;
-        const line = { t: new Date().toISOString(), name, ...who, waitedMs, heldMs, cmd };
+        const line = { t: new Date().toISOString(), name, ...who, slot, waitedMs, heldMs, cmd };
         appendFileSync(path.join(dir, 'locks.jsonl'), `${JSON.stringify(line)}\n`);
       });
     },
