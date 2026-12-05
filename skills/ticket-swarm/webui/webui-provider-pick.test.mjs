@@ -1,4 +1,4 @@
-// The Provider picker next to Start swarm: availability, the locked Provider, the picker state and the start.
+// The Provider picker of Delegate: availability, the locked Provider, the picker state and the start.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

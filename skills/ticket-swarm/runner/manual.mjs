@@ -27,13 +27,13 @@ export function requestSlots(root, key, k) {
 }
 
 /**
- * Ask the runner of run `key` for another priority Provider (`priority`) or backup switch (`backup`): it applies
- * them from the next ticket attempt. A run that is not live takes them when it starts. Returns all that is pending.
+ * Ask the runner of run `key` for another priority Provider (`priority`), backup switch (`backup`) or optimizer
+ * switch (`optimizer`): it applies them from the next ticket attempt. A run that is not live takes them when it starts. Returns all that is pending.
  * @param {string} root
  * @param {string} key
- * @param {{ priority?: string, backup?: boolean }} change
+ * @param {{ priority?: string, backup?: boolean, optimizer?: boolean }} change
  */
-export function requestProvider(root, key, { priority, backup }) {
+export function requestProvider(root, key, { priority, backup, optimizer }) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
   const file = choiceFile(dir, key);
@@ -41,6 +41,7 @@ export function requestProvider(root, key, { priority, backup }) {
     ...readJson(file),
     ...(priority !== undefined && { priority }),
     ...(backup !== undefined && { backup }),
+    ...(optimizer !== undefined && { optimizer }),
   };
   writeFileSync(file, JSON.stringify(request));
   return request;

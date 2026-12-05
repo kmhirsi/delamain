@@ -237,7 +237,8 @@ async function parts({ root, exec, spawn, kill, home }) {
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
   hub = streams(root, (changed) => dataCache(source, changed), orch);
   const health = () => hub.cache.health.first();
-  const start = (parent, model, provider, backup) => orch.act({ action: 'start', parent, model, provider, backup });
+  const start = (parent, model, provider, backup, extra) =>
+    orch.act({ action: 'start', parent, model, provider, backup, ...extra });
   // Recorded data has recorded health: there only a named Provider is checked.
   const startChecks = async (parent, asked) => {
     const id = orch.providerOf(parent, asked);

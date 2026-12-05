@@ -38,11 +38,11 @@ const defaultModel = (cfg) => cfg?.swarm?.orchestrator?.model || 'opus';
 
 /**
  * The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default); its
- * runner uses Provider `run` (else the same one).
+ * runner uses Provider `run` (else the same one). `note` is the owner's note, part of the first prompt.
  */
-export function orchArgv(parent, model, cfg, providerId, run) {
+export function orchArgv(parent, model, cfg, providerId, run, note) {
   const provider = getProvider(cfg, providerId);
-  const prompt = orchPrompt(parent, run ?? provider.id);
+  const prompt = orchPrompt(parent, run ?? provider.id, note);
   return provider.orchArgs({ prompt, model: model ?? defaultModel(cfg), cfg });
 }
 
@@ -65,6 +65,15 @@ function textArg(value) {
     throw new OrchError(400, `Write a message of at most ${TEXT_MAX} characters that does not start with "-".`);
   }
   return text;
+}
+
+/** The owner's note of a start, trimmed; empty for none. */
+function noteArg(value = '') {
+  const note = typeof value === 'string' ? value.trim() : null;
+  if (note === null || note.length > TEXT_MAX || note.includes('\0')) {
+    throw new OrchError(400, `The note must be a text of at most ${TEXT_MAX} characters.`);
+  }
+  return note;
 }
 
 /**
@@ -141,7 +150,8 @@ function follower({ root, store, procs, readCfg }) {
 /** The `{ action, parent, model?, provider?, text? }` requests of the page. */
 function actions(root, procs, readCfg) {
   const ACTIONS = {
-    start: (parent, { model: named, provider, backup }) => {
+    start: (parent, { model: named, provider, backup, optimizer, note }) => {
+      const text = noteArg(note);
       const cfg = readCfg();
       const model = named ?? defaultModel(cfg);
       const id = providerArg(root, cfg, parent, provider);
@@ -149,10 +159,10 @@ function actions(root, procs, readCfg) {
       if (!resolved) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
-      const record = procs.start({ parent, model: resolved, choice: model, provider: id });
-      // The runner that the orchestrator starts takes the backup switch of the page from this request.
-      if (typeof backup === 'boolean') {
-        requestProvider(root, `p${parent}`, { backup });
+      const record = procs.start({ parent, model: resolved, choice: model, provider: id, note: text });
+      // The runner that the orchestrator starts takes the switches of the page from this request.
+      if (typeof backup === 'boolean' || typeof optimizer === 'boolean') {
+        requestProvider(root, `p${parent}`, { backup, optimizer });
       }
       return { record };
     },
@@ -192,7 +202,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
-    start: (parent, model, id, run) => orchArgv(parent, model, turnCfg(), id, run),
+    start: (parent, model, id, run, note) => orchArgv(parent, model, turnCfg(), id, run, note),
     resume: (sessionId, text, id) => resumeArgv(sessionId, text, turnCfg(), id),
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });

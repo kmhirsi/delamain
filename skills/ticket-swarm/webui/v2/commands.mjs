@@ -1,10 +1,10 @@
 // The entries of the command box and the keys of Web UI v2. SPEC section 8. No DOM.
-import { blockingFailOf, laneInfo, ticketState } from './lanes.mjs';
+import { laneInfo, ticketState } from './lanes.mjs';
 import { VIEWS } from './router.mjs';
 
 /**
  * What a command does its work with.
- * @typedef {{ go: (hash: string) => void, panel: () => void,
+ * @typedef {{ go: (hash: string) => void, panel: () => void, delegate: (parent: number) => void,
  *   post: (path: string, body: object) => void, open: (url: string) => void }} App
  */
 /** @typedef {{ id: string, label: string, run: (app: App) => void }} Command */
@@ -73,9 +73,8 @@ function pauseActions({ runs = [] }) {
   });
 }
 
-/** The start of each feature whose lane has it due. */
+/** The delegate or restart of each feature whose lane has it due. */
 function startActions(model) {
-  const blocker = blockingFailOf(model);
   return (model.features ?? []).flatMap((feature) => {
     const due = laneInfo({ ...feature, tickets: feature.tickets ?? [] }, model).action;
     if (due === 'restart') {
@@ -87,12 +86,9 @@ function startActions(model) {
     if (due !== 'start') {
       return [];
     }
-    // A blocking check that fails turns Start off: the command then overrides it, and the log records it.
-    const body = { action: 'start', parent: feature.n, ...(blocker ? { override: true } : {}) };
-    const label = blocker
-      ? `Start anyway ${named(feature)}: "${blocker.title}" fails`
-      : `Start swarm ${named(feature)}`;
-    return [{ id: `${due}:${feature.n}`, label, run: (app) => app.post('/action', body) }];
+    // The dialog shows the health checks and asks to delegate anyway when a blocking one fails.
+    const label = `Delegate ${named(feature)}`;
+    return [{ id: `${due}:${feature.n}`, label, run: (app) => app.delegate(feature.n) }];
   });
 }
 

@@ -316,8 +316,11 @@ export class SwarmBase {
     const backup = this.backup ?? 'off';
     this.emit(`PROVIDER priority ${this.provider.id}, backup ${backup}: applies from the next ticket attempt`);
   }
-  /** Set the priority Provider and the backup that request `asked` names. */
+  /** Set the priority Provider, the backup and the optimizer switch that request `asked` names. */
   applyChoice(asked) {
+    if (asked.optimizer !== undefined) {
+      this.state.optimizer = asked.optimizer;
+    }
     if (asked.backup !== undefined) {
       this.state.backup = asked.backup;
     }

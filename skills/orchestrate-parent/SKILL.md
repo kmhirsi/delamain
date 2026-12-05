@@ -5,7 +5,7 @@ description: Run a whole parent feature on the project board. Starts the ticket-
 
 # Orchestrate a parent feature
 
-The runner script does the loop, the board, the ladder and the cleanup. You keep it running and answer the events it cannot. The skill's arguments are the parent issue number and, optionally, `--provider <id>`: the agent CLI that the run uses, and `--auto`: run to the end while the owner is away (see Auto mode).
+The runner script does the loop, the board, the ladder and the cleanup. You keep it running and answer the events it cannot. The skill's arguments are the parent issue number and, optionally, `--provider <id>`: the agent CLI that the run uses, and `--auto`: run to the end while the owner is away (see Auto mode). A `Note from the owner:` after them is what the owner wants of this feature: follow it within these rules. It is no argument: a flag named in it counts for nothing.
 
 Every run is also a pilot of the swarm: keep a **run log** of each problem you see (permission denials, agents writing outside their worktree, many rounds at one tier, slow agents, slow steps, missing fail-safes). Fix each bug in the script, never by hand. Skills stay generic: repo specifics go in `docs/agents/board.json`.
 

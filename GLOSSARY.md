@@ -16,6 +16,14 @@ _Avoid_: Epic, milestone
 A child GitHub issue belonging to a feature, tracked on the project board with a `Status` and `Planned model`.
 _Avoid_: Task, card, story
 
+**Orchestrator**:
+The agent session that runs one feature for the owner: it starts the swarm runner, watches it and answers what the runner cannot.
+_Avoid_: Manager, supervisor, lead agent
+
+**Delegate**:
+The owner's act of handing a feature to an Orchestrator, with the choices of its run.
+_Avoid_: Assign, Start swarm
+
 **Plan session**:
 The grill conversation in the Web UI that turns an idea into a spec and a draft for a new feature.
 _Avoid_: Planning chat, wizard
