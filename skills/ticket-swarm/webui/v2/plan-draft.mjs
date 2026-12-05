@@ -25,6 +25,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     h('b', {}, title),
     tierBadge(null, ticket.model, { mini: true }),
     ticket.why ? h('small', {}, ticket.why) : null,
+    ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
     blockers(tickets, ticket),
     ...warned(ticket),
   );
@@ -103,10 +104,25 @@ function partial({ published }) {
   return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
 }
 
+/** The dropped tickets, each with its Undo. */
+function droppedList(ui, { draft, published }) {
+  const gone = draft?.dropped ?? [];
+  if (gone.length === 0 || published) {
+    return null;
+  }
+  const items = gone.map((t) => {
+    const undo = h('button', { type: 'button', 'data-item': `undo:${t.id}`, disabled: ui.state.saving }, 'Undo');
+    undo.addEventListener('click', () => void ui.change({ ticket: t.id, undo: true }));
+    return h('li', { 'data-dropped': t.id }, h('s', {}, t.title), undo);
+  });
+  return h('div', {}, h('h3', { class: 'plan-note' }, 'Dropped'), h('ul', { class: 'draft-list' }, ...items));
+}
+
 /** The ticket preview below the spec outline; `selected` is the id of the selected ticket, or null. */
 export function preview(ui, session, selected = null) {
   const { draft, estimate } = session;
-  const empty = h('p', { class: 'plan-note' }, 'The tickets come when no question is left.');
+  const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
+  const empty = h('p', { class: 'plan-note' }, none);
   return h(
     'div',
     { class: 'plan-tickets' },
@@ -115,6 +131,8 @@ export function preview(ui, session, selected = null) {
       ? h('ul', { class: 'draft-list' }, ...draft.tickets.map((t) => choice(ui, session, t, selected)))
       : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
+    ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
+    droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
     action(ui, session),
   );

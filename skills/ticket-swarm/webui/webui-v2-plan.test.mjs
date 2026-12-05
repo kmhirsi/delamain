@@ -10,6 +10,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { RUBRIC } from './v2/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
@@ -220,7 +221,7 @@ async function open(t) {
       .click();
     await middle.getByText(`build-marker-${n}`).waitFor();
   };
-  return { page, middle, row, select, errors, session };
+  return { page, middle, row, select, errors, session, url, id };
 }
 
 /** The visible text on one line. */
@@ -344,6 +345,93 @@ void test('the toggle switches between the design tree and the selected ticket',
   await tree.locator('xpath=..').locator('button, [role="tab"]').filter({ hasNotText: 'Design tree' }).click();
   await middle.getByText('build-marker-2').waitFor();
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
+  assert.deepEqual(errors, []);
+});
+
+/** The preview row with the title `title`. */
+const rowTitled = (page, title) =>
+  page
+    .getByRole('listitem')
+    .filter({ has: page.getByText(title, { exact: true }) })
+    .last();
+
+const readPlan = async ({ url, id }) => {
+  const response = await fetch(`${url}/plan?id=${id}`, { signal: AbortSignal.timeout(10e3) });
+  return response.json();
+};
+
+const editButton = (middle) => middle.getByRole('button', { name: /^edit/iu });
+
+void test('Edit opens a form with title, model rubric, blockers and Write and Preview', OPTIONS, async (t) => {
+  const { page, middle, select, errors } = await open(t);
+  await select(2);
+  await editButton(middle).click();
+  const title = middle.getByRole('textbox', { name: /title/iu });
+  assert.equal(await title.inputValue(), TITLES[1]);
+  const text = await textOf(middle);
+  for (const [model, when] of RUBRIC.filter(([name]) => name !== 'Human')) {
+    assert.ok(text.includes(model) && text.includes(when), `the rubric of ${model}: ${text}`);
+  }
+  assert.ok(text.includes(TITLES[0]) || /ticket 1/iu.test(text), `the blocker pill: ${text}`);
+  assert.match(text, /\+ ?add/iu);
+  for (const name of [/^write$/iu, /^preview$/iu, /^save/iu, /^cancel$/iu]) {
+    const control = middle.getByRole('button', { name }).or(middle.getByRole('tab', { name }));
+    assert.equal(await control.first().isVisible(), true, `${name}`);
+  }
+  assert.equal(await page.getByText('edited by you').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('a saved title edit is stored and its row shows "edited by you"', OPTIONS, async (t) => {
+  const view = await open(t);
+  const { page, middle, select, errors } = view;
+  await select(2);
+  await editButton(middle).click();
+  await middle.getByRole('textbox', { name: /title/iu }).fill('Bravo renamed by me');
+  const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/edit'));
+  await middle.getByRole('button', { name: /^save/iu }).click();
+  await posted;
+  const row = rowTitled(page, 'Bravo renamed by me');
+  await row.getByText('edited by you').waitFor();
+  assert.equal(await rowTitled(page, TITLES[3]).getByText('edited by you').count(), 0, 'another row');
+  const saved = await readPlan(view);
+  assert.equal(saved.draft.tickets.find((x) => x.id === 't2').title, 'Bravo renamed by me');
+  assert.deepEqual(errors, []);
+});
+
+void test('Cancel closes the edit form and saves nothing', OPTIONS, async (t) => {
+  const view = await open(t);
+  const { page, middle, select, errors } = view;
+  await select(2);
+  await editButton(middle).click();
+  await middle.getByRole('textbox', { name: /title/iu }).fill('Never saved title');
+  await middle.getByRole('button', { name: /^cancel$/iu }).click();
+  await middle.getByText('build-marker-2').waitFor();
+  assert.equal(await page.getByText('edited by you').count(), 0);
+  const saved = await readPlan(view);
+  assert.equal(saved.draft.tickets.find((x) => x.id === 't2').title, TITLES[1]);
+  assert.deepEqual(errors, []);
+});
+
+void test('Drop leaves a ticket out of the draft and Undo brings it back', OPTIONS, async (t) => {
+  const view = await open(t);
+  const { page, middle, select, errors } = view;
+  const kept = async () => {
+    const { draft } = await readPlan(view);
+    return draft.tickets.some((x) => x.id === 't4' && !x.marks?.includes('dropped'));
+  };
+  const until = async (wanted) => {
+    const end = Date.now() + 5000;
+    while ((await kept()) !== wanted) {
+      assert.ok(Date.now() < end, `ticket 4 in the draft: ${wanted}`);
+      await sleep(50);
+    }
+  };
+  await select(4);
+  await middle.getByRole('button', { name: /^drop/iu }).click();
+  await until(false);
+  await page.getByRole('button', { name: /^undo/iu }).first().click();
+  await until(true);
   assert.deepEqual(errors, []);
 });
 

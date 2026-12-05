@@ -4,8 +4,9 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
-import { BODY_MAX, TITLE_MAX, modelOf, repoArgs, textOf } from './webui-draft.mjs';
+import { repoArgs } from './webui-draft.mjs';
 import { warnings } from './webui-draft-hints.mjs';
+import { BODY_MAX, bodyField, modelField, textOf, titleField } from './webui-plan-fields.mjs';
 import { listLessons } from './webui-lessons.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 import { attemptsOf } from '../runner/backup.mjs';
@@ -283,13 +284,13 @@ function checkEdit(edit, n) {
   const out = {};
   try {
     if (edit?.title !== undefined) {
-      out.title = textOf(edit.title, 'title of the ticket', { max: TITLE_MAX });
+      out.title = titleField(edit.title, 'the ticket');
     }
     if (edit?.body !== undefined) {
-      out.body = textOf(edit.body, 'text of the ticket', { max: BODY_MAX, empty: true });
+      out.body = bodyField(edit.body, 'the ticket');
     }
     if (edit?.model !== undefined) {
-      out.model = modelOf(edit.model, 'the ticket');
+      out.model = modelField(edit.model, 'the ticket');
     }
   } catch (error) {
     throw refuse(400, error.message);

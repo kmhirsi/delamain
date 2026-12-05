@@ -390,6 +390,25 @@ void test('POST /plan/publish creates the draft on the board and answers with th
   assertPublished(tracker, draft(), got.body);
 });
 
+void test('POST /plan/publish after an edit and a drop creates the merged draft', async (t) => {
+  const { tracker, post, session } = await webui(t);
+  const id = session();
+  const change = async (fields) => ok(await post('/plan/edit', { id, ...fields }));
+  await change({ ticket: 'b', drop: true });
+  await change({ ticket: 'c', edit: { title: 'Show the new layout', model: 'Sonnet', blockedBy: [] } });
+  await change({ ticket: 'a', edit: { body: 'edited-body-a', blockedBy: ['c'] } });
+  assert.deepEqual(tracker.writes, [], 'an edit writes nothing to the tracker');
+  const got = await post('/plan/publish', publishBody(id));
+  ok(got);
+  const [c, a] = draft().tickets;
+  const tickets = [
+    { ...c, title: 'Show the new layout', model: 'Sonnet', blockedBy: [] },
+    { ...a, body: 'edited-body-a', blockedBy: ['c'] },
+  ];
+  assertPublished(tracker, { ...draft(), tickets }, got.body);
+  assert.deepEqual(tracker.byTitle('Load the layout'), [], 'the dropped ticket is not made');
+});
+
 void test('POST /plan/publish says what was created on a failure, and a retry makes no duplicates', async (t) => {
   const { tracker, post, session } = await webui(t);
   const id = session();
