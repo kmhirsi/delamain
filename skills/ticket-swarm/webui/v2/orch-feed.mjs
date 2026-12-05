@@ -6,12 +6,20 @@
 /** @typedef {{ parent?: number, sessionId?: string | null, startedAt?: string, provider?: string, usd?: number,
  *   estimate?: boolean, messages?: Message[] }} Record */
 
-/** The `swarm.mjs` commands that take a ticket number. */
-const SWARM_TICKET = /swarm\.mjs\s+(?:retry|debug|hold|release|unhold|split|model|answer|stop)\s+(?:p\d+\s+)?(\d+)\b/u;
+/** A call of a CLI by its script, its path quoted or not, or through `delamain`. */
+const SWARM = /(?:swarm\.mjs["']?|\bdelamain\s+swarm)\s+/u.source;
+const BOARD = /(?:board\.mjs["']?|\bdelamain\s+board)\s+/u.source;
+const VERBS = '(?:retry|debug|hold|release|unhold|split|model|answer|stop)';
+
+/** The swarm commands that take a ticket number, after the run key when there is one. */
+const SWARM_TICKET = new RegExp(String.raw`${SWARM}${VERBS}\s+(?:p?\d+\s+)?(\d+)\b`, 'u');
+/** The board commands that take a ticket number. */
+const BOARD_TICKET = new RegExp(String.raw`${BOARD}(?:show|issue|status|planned|rounds|cost|done)\s+(\d+)\b`, 'u');
 const NAMED = [
   /(?:^|[\s("'])#(\d+)\b/u,
   /\bgh\s+issue\s+[\w-]+\s+(\d+)\b/u,
   SWARM_TICKET,
+  BOARD_TICKET,
   /--(?:ticket|only)[\s=]+(?:ticket\/)?(\d+)\b/u,
   /\bticket\/(\d+)\b/u,
 ];
@@ -32,6 +40,17 @@ export function ticketOfAction(message, parent) {
   const found = [given, ...NAMED.map((pattern) => Number(pattern.exec(text)?.[1]))];
   return found.find((n) => n > 0 && n !== parent) ?? null;
 }
+
+/** The tool calls that change a ticket; every other one only reads it. */
+const CHANGES = [
+  new RegExp(String.raw`${SWARM}${VERBS}\b`, 'u'),
+  /\bgh\s+issue\s+(?:edit|comment|close|reopen|create|delete)\b/u,
+  new RegExp(String.raw`${BOARD}(?!list\b|show\b|get\b|view\b|json\b|issue\b)[a-z]`, 'u'),
+];
+const WRITERS = new Set(['Edit', 'Write']);
+
+export const isRead = (message) =>
+  !WRITERS.has(message.tool?.name) && !CHANGES.some((pattern) => pattern.test(commandOf(message.tool)));
 
 /** A command as its program and first plain words: no flag, no quoted text. */
 function commandSummary(command) {
