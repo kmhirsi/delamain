@@ -234,7 +234,30 @@ export function gitOptions(cwd) {
   return { cwd, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(path.resolve(cwd)) } };
 }
 
-export const git = (cwd, ...args) => run('git', args, gitOptions(cwd));
+/** A git lock another process holds for a moment (a status refresh, a Web UI read): the command did nothing. */
+export const LOCK_HELD = /\.lock'?: File exists/u;
+
+/**
+ * Run `exec` again while its git lock is held by another process, up to `tries` times with a growing pause.
+ * On #183 a `git reset --hard` in a new worktree failed on an `index.lock` that was gone a second later.
+ */
+export function retryLocked(exec, { tries = 8, pauseMs = 250 } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      return exec();
+    } catch (error) {
+      if (i >= tries - 1 || !LOCK_HELD.test(`${error.stderr ?? ''}${error.message ?? ''}`)) {
+        throw error;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs * (i + 1));
+    }
+  }
+}
+
+export const git = (cwd, ...args) => {
+  const opts = gitOptions(cwd);
+  return retryLocked(() => run('git', args, opts));
+};
 export const gitOk = (cwd, ...args) => {
   try {
     git(cwd, ...args);

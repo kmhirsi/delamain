@@ -79,9 +79,14 @@ function bareMachine(t) {
   });
 }
 
+/** The runs of the fake CLI that have not ended: a test's cleanup waits for them, else Windows cannot remove its dir. */
+const live = new Set();
+
 /** Run the fake CLI; the answer reads as the output text and as a `{ code, out, err }` of a process. */
 function runCli(command, args, options) {
   const { promise, resolve, reject } = Promise.withResolvers();
+  live.add(promise);
+  void promise.catch(() => {}).finally(() => live.delete(promise));
   const child = spawn(command, args, { cwd: options.cwd, windowsHide: true });
   let out = '';
   child.stdout.on('data', (data) => {
@@ -100,9 +105,8 @@ function setup(t, scenario, mcp = COCOINDEX) {
   bareMachine(t);
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'search-reach-')));
   // A CLI that still runs holds `root` as its cwd, and Windows then refuses the removal with EBUSY.
-  const running = [];
   t.after(async () => {
-    await Promise.allSettled(running);
+    await Promise.allSettled(live);
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
   const cli = path.join(root, 'fake-cli.cjs');
@@ -130,9 +134,7 @@ function setup(t, scenario, mcp = COCOINDEX) {
   const world = { head: SHA_1, time: Date.parse('2026-11-20T12:00:00Z') };
   const exec = (command, args = [], options = {}) => {
     if (Array.isArray(args) && args[0] === cli) {
-      const run = runCli(command, args, options);
-      running.push(run);
-      return run;
+      return runCli(command, args, options);
     }
     const line = [command, ...(Array.isArray(args) ? args : [])].join(' ');
     if (/^git\b.*\b(?:rev-parse|show-ref|ls-remote)\b/u.test(line)) {
