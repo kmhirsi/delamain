@@ -620,7 +620,10 @@ const draftTicket = (id, extra = {}) => ({
 const drafted = (tickets) =>
   [
     init,
-    asks({ questions: [], draft: { title: 'Layout', body: '## Storage rules\n\nSave it.', tickets } }),
+    asks({
+      questions: [],
+      draft: { title: 'Layout', body: '## Storage rules\n\nSave it.', tickets },
+    }),
     result(),
   ].join('');
 
@@ -665,4 +668,11 @@ void test('a draft ticket with a missing or malformed "from" is read with empty 
     read.body.draft.tickets.map((ticket) => ticket.from),
     [empty, empty, empty, empty, { sections: ['Storage rules'], decisions: [] }],
   );
+});
+
+void test('the first message tells Claude to give each ticket a Test seam or "Tests: none"', async (t) => {
+  const { server } = await started(t);
+  const { stdin } = server.calls[0];
+  assert.match(stdin, /test seam/iu, 'the Test seam section');
+  assert.ok(stdin.includes('Tests: none'), `the line for docs-only work: ${stdin}`);
 });

@@ -7,9 +7,11 @@ import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson } from '../runner/files.mjs';
+import { warnings } from './webui-draft-hints.mjs';
+import { listLessons } from './webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
 import { PlanError } from './webui-plan-fields.mjs';
-import { after, clear, ID, merge, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
+import { after, clear, ID, merge, mergeFix, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
@@ -26,7 +28,8 @@ decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) a
 "outline": the sections of the spec, each done, waiting or locked. After the call, end your turn: the answers
 come in the next message. When no question is left, call the tool once more with no question and with "draft":
 the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
-model; then end your turn. The owner creates the tickets: you cannot change the repo or the tracker.
+model; then end your turn. Before you return a draft, give every ticket a "## Test seam" section (names,
+signatures, test paths), or the line "Tests: none" for docs-only work. The owner creates the tickets: you cannot change the repo or the tracker.
 Give each ticket "from": "sections", the headings of the spec that it comes from, and "decisions", the ids of
 the decisions that it comes from.
 The owner may ask for a change in a message headed CHANGE, on one ticket or on the whole draft. Make it with
@@ -63,9 +66,10 @@ function save(home, session) {
 
 /**
  * Run a turn of `session` with `message` and save what it gave. A change turn (`keep`) keeps the draft when the
- * turn gives none, and the edits of the owner: an edited ticket gets the rewrite as its suggestion.
+ * turn gives none, and the edits of the owner: an edited ticket gets the rewrite as its suggestion. A fix turn
+ * (`fixing`, the targeted tickets by id) keeps the whole draft: each rewrite is only a suggestion.
  */
-async function turn({ home, spawn }, session, message, { keep = false } = {}) {
+async function turn({ home, spawn }, session, message, { keep = false, fixing } = {}) {
   const file = fileOf(home, session.id);
   // A chat saved with no Provider runs on the default and keeps it, also when the default changes during the turn.
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
@@ -78,9 +82,14 @@ async function turn({ home, spawn }, session, message, { keep = false } = {}) {
     );
     // A turn gives a new draft: an old one does not fit the new answers.
     // The edits belong to the old draft too.
-    const merged = keep
-      ? merge({ ...session, provider: pinned }, rounds, { edited: editedIds(session) })
-      : merge({ ...session, provider: pinned, draft: null, edits: undefined }, rounds);
+    let merged;
+    if (fixing) {
+      merged = mergeFix({ ...session, provider: pinned }, rounds, fixing);
+    } else if (keep) {
+      merged = merge({ ...session, provider: pinned }, rounds, { edited: editedIds(session) });
+    } else {
+      merged = merge({ ...session, provider: pinned, draft: null, edits: undefined }, rounds);
+    }
     const failed =
       !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
@@ -265,19 +274,20 @@ export function publishable({ home = homedir(), id }) {
 }
 
 /**
- * Save an edit, a drop or an undo of a drop of one draft ticket of session `id`. No turn runs and the spec stays.
+ * Save an edit, a drop, an undo of a drop, or the keep or discard of the pending suggestion of one draft ticket of
+ * session `id`. No turn runs and the spec stays.
  * Resolves to the saved session with the merged draft, and `changed`: the tickets whose blockers a drop or undo
  * changed.
  * @param {{ home?: string, id: string, ticket: string, edit?: { title?: string, body?: string, model?: string,
- *   blockedBy?: string[] }, drop?: boolean, undo?: boolean }} input
+ *   blockedBy?: string[] }, drop?: boolean, undo?: boolean, keep?: boolean, discard?: boolean }} input
  */
-export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo }) {
+export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo, keep, discard }) {
   const session = mustChange(home, id);
   if (!session.draft) {
     throw new PlanError(409, 'The session has no ticket draft.');
   }
-  const { edits, changed } = changeDraft(session, { ticket, edit, drop, undo });
-  const saved = save(home, { ...session, edits });
+  const { edits, changed, draft } = changeDraft(session, { ticket, edit, drop, undo, keep, discard });
+  const saved = save(home, { ...session, edits, draft: draft ?? session.draft });
   return { ...saved, draft: mergedDraft(saved), changed };
 }
 
@@ -406,4 +416,53 @@ export async function change({ home = homedir(), id, comment, ticket = null, spa
   const message = changeMessage(text, target, draft);
   const first = next.claudeSession ? message : `${startMessage(next)}\n${message}`;
   return turn({ home, spawn }, next, first, { keep: true });
+}
+
+/** The message of a fix turn: the warnings of each targeted ticket and the current merged draft. */
+function fixMessage(targets, draft) {
+  const { dropped: _dropped, ...rest } = draft;
+  const tickets = rest.tickets.map(({ marks: _marks, againstSpec: _against, suggestion: _s, ...t }) => t);
+  return [
+    'FIX:',
+    'Fix the warnings of these tickets. Change only what the warnings need and keep the rest of each text.',
+    ...targets.map(({ ticket: t, found }) => `- ticket ${t.id} "${t.title}": ${found.map((w) => w.text).join('; ')}`),
+    '',
+    'Make the fix with the tool: give the new "draft" and "outline". The owner keeps or discards each fix.',
+    '',
+    'CURRENT DRAFT:',
+    JSON.stringify({ ...rest, tickets }, null, 2),
+    '',
+  ].join('\n');
+}
+
+/**
+ * Ask session `id` to fix the warnings of draft ticket `ticket`, or of every ticket that has one when `ticket` is
+ * null. One turn runs; each rewrite is saved as the pending suggestion of its ticket. Resolves to the session after
+ * the turn.
+ * @param {{ home?: string, root?: string, id: string, ticket?: string | null, spawn?: Function }} input
+ */
+export async function fix({ home = homedir(), root, id, ticket = null, spawn = nodeSpawn }) {
+  const session = mustChange(home, id);
+  const draft = mergedDraft(session);
+  if (!draft) {
+    throw new PlanError(400, 'The session has no ticket draft.');
+  }
+  const one = ticket === undefined || ticket === null || ticket === '' ? null : ticket;
+  if (one !== null && !draft.tickets.some((t) => t.id === one)) {
+    throw new PlanError(400, `No ticket ${String(one)} in the draft.`);
+  }
+  const lessons = listLessons({ root: root ?? session.root, home });
+  const targets = draft.tickets
+    .filter((t) => one === null || t.id === one)
+    .map((t) => ({ ticket: t, found: warnings(t, lessons) }))
+    .filter(({ found }) => found.length > 0);
+  if (targets.length === 0) {
+    throw new PlanError(400, one === null ? 'No ticket has a warning.' : `Ticket ${one} has no warning.`);
+  }
+  const rewriting = targets.map((t) => t.ticket.id);
+  const next = save(home, { ...session, rewriting, state: 'thinking', error: null });
+  const message = fixMessage(targets, draft);
+  const first = next.claudeSession ? message : `${startMessage(next)}\n${message}`;
+  const byId = new Map(targets.map((t) => [t.ticket.id, t.ticket]));
+  return turn({ home, spawn }, next, first, { fixing: byId });
 }

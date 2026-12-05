@@ -140,17 +140,65 @@ function withEdit(session, raw, edit) {
 }
 
 /**
+ * The fields of the suggestion of ticket `raw` that differ from what the owner sees, as an edit. An empty title,
+ * text or model of the suggestion changes nothing.
+ */
+function suggested(session, raw) {
+  const next = raw.suggestion.ticket;
+  const now = edited(session, raw);
+  const edit = Object.fromEntries(
+    ['title', 'body', 'model']
+      .filter((name) => String(next[name] ?? '').trim() && String(next[name]).trim() !== String(now[name] ?? '').trim())
+      .map((name) => [name, next[name]]),
+  );
+  const known = new Set(session.draft.tickets.map((t) => t.id));
+  const wanted = (next.blockedBy ?? []).filter((id) => id !== raw.id && known.has(id) && !isDropped(session, id));
+  const old = (now.blockedBy ?? []).filter((id) => !isDropped(session, id));
+  if (wanted.length !== old.length || wanted.some((id) => !old.includes(id))) {
+    edit.blockedBy = wanted;
+  }
+  return edit;
+}
+
+/** Keep or discard of the pending suggestion of ticket `raw`; a keep saves it as an edit of the owner. */
+function settle(session, raw, keep) {
+  if (!raw.suggestion) {
+    throw new PlanError(400, `Ticket ${raw.id} has no suggestion.`);
+  }
+  const edit = keep ? suggested(session, raw) : {};
+  const edits =
+    Object.keys(edit).length > 0 ? { ...session.edits, [raw.id]: withEdit(session, raw, edit) } : session.edits;
+  const tickets = session.draft.tickets.map((t) => {
+    if (t.id !== raw.id) {
+      return t;
+    }
+    const { suggestion: _done, ...rest } = t;
+    return rest;
+  });
+  const draft = { ...session.draft, tickets };
+  if (edit.blockedBy) {
+    noLoop({ ...session, draft, edits }, raw.id);
+  }
+  return { edits, draft, changed: [] };
+}
+
+/**
  * The edits of `session` after one change of draft ticket `ticket` (an edit, a drop or an undo of a drop), and the
  * ids of the other tickets whose blockers the drop or undo changed. Throws `PlanError` and changes nothing.
- * @returns {{ edits: object, changed: string[] }}
+ * A keep or discard of a suggestion also gives the new `draft`.
+ * @returns {{ edits: object, changed: string[], draft?: object }}
  */
-export function changeDraft(session, { ticket, edit, drop, undo }) {
+export function changeDraft(session, { ticket, edit, drop, undo, keep, discard }) {
   const raw = session.draft.tickets.find((t) => t.id === ticket);
   if (!raw) {
     throw new PlanError(400, `No ticket ${String(ticket)} in the draft.`);
   }
-  if ([edit !== undefined, drop === true, undo === true].filter(Boolean).length !== 1) {
-    throw new PlanError(400, 'Send one of "edit", "drop" or "undo".');
+  const asked = [edit !== undefined, drop === true, undo === true, keep === true, discard === true];
+  if (asked.filter(Boolean).length !== 1) {
+    throw new PlanError(400, 'Send one of "edit", "drop", "undo", "keep" or "discard".');
+  }
+  if (keep === true || discard === true) {
+    return settle(session, raw, keep === true);
   }
   const entry =
     edit === undefined ? { ...entryOf(session, raw.id), dropped: drop === true } : withEdit(session, raw, edit);

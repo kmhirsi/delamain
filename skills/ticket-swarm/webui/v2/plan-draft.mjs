@@ -16,9 +16,38 @@ function blockers(tickets, ticket) {
 /** The warnings of a draft ticket, each in amber; nothing for none. */
 const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
 
+/**
+ * The pending suggestion of a ticket with Keep and Discard; nothing for none. `full` also shows the suggested text.
+ * `mark` keeps the `data-item` of the preview row apart from the one of the ticket view.
+ */
+export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
+  if (!ticket.suggestion) {
+    return null;
+  }
+  const button = (text, verb) => {
+    const props = { type: 'button', 'data-item': `${verb}${mark}`, disabled: ui.state.saving };
+    const el = h('button', props, text);
+    el.addEventListener('click', (e) => {
+      // A click in a preview row must not also select the row.
+      e.stopPropagation();
+      void ui.change({ ticket: ticket.id, [verb]: true });
+    });
+    return el;
+  };
+  const next = ticket.suggestion.ticket;
+  return h(
+    'div',
+    { class: 'draft-suggestion' },
+    h('small', {}, 'suggested rewrite'),
+    full ? h('p', {}, h('b', {}, next.title)) : null,
+    full ? h('p', { class: 'draft-text' }, next.body) : null,
+    h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard')),
+  );
+}
+
 const titleOf = (ticket, number) => (number ? `#${number} ${ticket.title}` : ticket.title);
 
-function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, number) } = {}) {
+function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, number), pending } = {}) {
   return h(
     'li',
     { 'data-ticket': ticket.id, ...props },
@@ -27,7 +56,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     ticket.why ? h('small', {}, ticket.why) : null,
     ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
     ticket.marks?.includes('rewriting') ? h('small', { class: 'draft-rewriting' }, 'rewriting') : null,
-    ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null,
+    pending ?? (ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null),
     blockers(tickets, ticket),
     ...warned(ticket),
   );
@@ -56,6 +85,7 @@ function choice(ui, { draft, published }, ticket, selected) {
   const el = row(draft.tickets, ticket, number, {
     props: { 'aria-current': selected === ticket.id ? 'true' : null },
     title: h('button', open, titleOf(ticket, number)),
+    pending: published ? null : suggestion(ui, ticket, { full: false, mark: `:${ticket.id}` }),
   });
   el.addEventListener('click', () => ui.show('ticket', ticket.id));
   return el;
@@ -97,6 +127,25 @@ function action(ui, session) {
   return el;
 }
 
+/** The number of open warnings, with Fix all; nothing for none. A warning never blocks the create button. */
+function openWarnings(ui, session) {
+  const { draft, published } = session;
+  const total = (draft?.tickets ?? []).reduce((n, t) => n + (t.warnings?.length ?? 0), 0);
+  if (total === 0 || published) {
+    return null;
+  }
+  const off = ui.state.sending || session.state === 'thinking';
+  const all = h('button', { type: 'button', 'data-item': 'fix-all', disabled: off }, 'Fix all');
+  all.addEventListener('click', () => void ui.fix(null));
+  const text = `${total} open ${total === 1 ? 'warning' : 'warnings'}`;
+  return h(
+    'div',
+    { class: 'plan-actions' },
+    h('span', { class: 'draft-warn', 'data-item': 'warning-count' }, text),
+    all,
+  );
+}
+
 /** What an earlier try made, when it stopped part way. */
 function partial({ published }) {
   if (!published || published.complete) {
@@ -136,6 +185,7 @@ export function preview(ui, session, selected = null) {
     ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
     droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
+    openWarnings(ui, session),
     action(ui, session),
   );
 }

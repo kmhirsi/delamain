@@ -695,8 +695,16 @@
 }
 
 /* A lesson warning of a draft ticket (SPEC 5.5): amber, so that it stands out from the why line. */
-.draft-list .draft-warn {
+.draft-list .draft-warn,
+.plan-actions .draft-warn {
   color: var(--amber);
+}
+
+.draft-suggestion .draft-text {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ask .draft-list {
