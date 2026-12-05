@@ -149,11 +149,22 @@ void test('with swarm.affected, a catch-up still runs the full gate commands', O
   assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
 });
 
-void test('with swarm.ticketChecks, a catch-up still runs swarm.checks', OPTIONS, async (t) => {
+void test('with swarm.ticketChecks, a catch-up runs them and not the full swarm.checks', OPTIONS, async (t) => {
   const root = makeRepo(t);
   await runCatchUp(root, { ticketChecks: true });
   assert.deepEqual(
     gateRuns(root).map((r) => r.gate),
+    ['unit'],
+  );
+  assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
+});
+
+void test('with no swarm.ticketChecks, a catch-up falls back to swarm.checks', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  assert.deepEqual(
+    gateRuns(root).map((r) => r.gate),
     ['first', 'second'],
   );
+  assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
 });

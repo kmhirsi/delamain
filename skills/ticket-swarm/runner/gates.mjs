@@ -208,7 +208,7 @@ export class SwarmGates extends SwarmWorktrees {
     T.gateHead = git(merge, 'rev-parse', 'HEAD');
     this.setStep(n, 'gates'); // saves the state
     await this.pauseGate();
-    // A ticket gate runs only what the ticket needs; catch-up, a split's final merge and the end of a run run all.
+    // A ticket gate runs only what the ticket needs; only a split's final merge and the end of a run run all.
     const { stage: ran, level, e2e } = this.ticketGates(n, merge, stage);
     const failed = await this.runChecks(n, merge, ran, { affected: true, level, e2e });
     delete T.gateHead;
