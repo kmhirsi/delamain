@@ -2,7 +2,7 @@
 // groups, one row per warning (`model.warnings`: what finished work left behind, a low disk), with its command.
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
-import { healthSentence } from '../status.mjs';
+import { healthSentence, providerNameOf } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
 const GROUPS = {
@@ -19,6 +19,14 @@ const STATUS = {
   fail: { word: 'Fail', icon: 'died', tone: 'red' },
   skip: { word: 'Skipped', icon: 'skip', tone: 'grey' },
 };
+
+/** The rows of a Provider card, in order: the check id and the row title. */
+const CARD_ROWS = [
+  ['agent-cli', 'CLI and sign-in'],
+  ['agent-definitions', 'Agents loaded'],
+  ['webui-skills', 'Skills loaded'],
+  ['plan-usage', 'Plan usage'],
+];
 
 /** The view's navigation of the last draw: a dialog posts through it. */
 const state = { nav: null };
@@ -64,39 +72,95 @@ function button(text, mark, { primary = false, click }) {
   return el;
 }
 
-function row(check) {
+/** The most used window of a plan usage line, like `five_hour 98% (resets 01:10)`; null with none. */
+function usageOf(detail) {
+  const windows = [...String(detail).matchAll(/(?<used>\d+)%(?: \(resets (?<at>[^)]+)\))?/gu)];
+  const [top] = windows.map((match) => match.groups).toSorted((a, b) => Number(b.used) - Number(a.used));
+  return top ? { used: Number(top.used), resets: top.at ?? 'unknown' } : null;
+}
+
+function usageBar({ used, resets }, tone) {
+  const label = `Plan usage: ${used}% used, resets ${resets}`;
+  const bar = h('i', { style: `width:${Math.min(100, used)}%` });
+  return h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
+}
+
+/** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
+function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
   const action = actionOf(check);
   const blocks = check.blocking && check.status === 'fail';
   const word = h('span', { class: 'sr-only' }, ` (${status.word})`);
-  const title = h('h3', {}, check.title, word);
-  const facts = h('p', {}, blocks ? `${check.detail} · blocks Start` : check.detail);
+  const title = h('h3', {}, name, word);
+  const detail = usage ? `${usage.used}% used · resets ${usage.resets}` : check.detail;
+  const after = blocks ? 'blocks Start' : note;
+  const facts = h('p', {}, after ? `${detail} · ${after}` : detail);
   return h(
     'li',
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
-    h('div', {}, title, facts),
+    h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
     action ? button(action.word, check.id, { primary: blocks, click: action.run }) : null,
   );
 }
 
-function group(id, checks) {
+function cardRow(check, name, isDefault) {
+  const note = !isDefault && check.status === 'fail' ? 'does not block Start' : null;
+  const usage = check.id === 'plan-usage' && check.status !== 'fail' ? usageOf(check.detail) : null;
+  return row(check, { name, note, usage });
+}
+
+/** The card of Provider `id`: its icon and name, then its rows. */
+function card(id, checks, { model, main }) {
+  const isDefault = id === main;
+  const rows = CARD_ROWS.map(([checkId, name]) => {
+    const check = checks.find((c) => c.provider === id && c.id === checkId);
+    return check ? cardRow(check, name, isDefault) : null;
+  });
+  return h(
+    'article',
+    { class: 'provider-card', 'data-provider': id },
+    h(
+      'header',
+      {},
+      icon(`provider-${id}`),
+      h('h3', {}, providerNameOf(model, id)),
+      isDefault ? h('span', { class: 'provider-default' }, 'default') : null,
+    ),
+    h('ul', {}, ...rows),
+  );
+}
+
+/** One card per Provider with a per-Provider outcome, the default first; null with none. */
+function cards(checks, model) {
+  const main = model.defaultProvider ?? model.provider?.id ?? 'claude';
+  const ids = [...new Set(checks.filter((c) => c.provider).map((c) => c.provider))];
+  const ordered = ids.toSorted((a, b) => Number(b === main) - Number(a === main));
+  return ids.length > 0
+    ? h('div', { class: 'provider-cards' }, ...ordered.map((id) => card(id, checks, { model, main })))
+    : null;
+}
+
+function group(id, checks, model) {
   const counted = checks.filter((c) => c.status !== 'skip');
   const passed = counted.filter((c) => c.status === 'pass').length;
+  const plain = checks.filter((c) => !c.provider);
   return h(
     'section',
     { class: 'health-group', 'data-group': id },
     h('header', {}, h('h2', {}, GROUPS[id] ?? id), h('span', {}, `${passed} of ${counted.length}`)),
-    h('ul', {}, ...checks.map((check) => row(check))),
+    cards(checks, model),
+    h('ul', {}, ...plain.map((check) => row(check))),
   );
 }
 
-function groups({ checks }) {
+function groups({ checks }, model) {
   const ids = [...new Set(checks.map((c) => c.group))];
   const sections = ids.map((id) =>
     group(
       id,
       checks.filter((c) => c.group === id),
+      model,
     ),
   );
   return h('div', { class: 'health-groups' }, ...sections);
@@ -189,7 +253,8 @@ export function render(el, model, nav) {
   state.nav = nav;
   const health = model?.health;
   const warnings = model?.warnings ?? [];
-  const seen = JSON.stringify([health ?? null, warnings]);
+  const names = [model?.defaultProvider, model?.provider, model?.providers];
+  const seen = JSON.stringify([health ?? null, warnings, names]);
   // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
@@ -202,7 +267,7 @@ export function render(el, model, nav) {
   );
   const left = leftovers(warnings);
   const parts = health
-    ? [hero(health), left, groups(health)]
+    ? [hero(health), left, groups(health, model)]
     : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
   el.replaceChildren(head, h('div', { class: 'health', 'data-seen': seen }, ...parts));
 }

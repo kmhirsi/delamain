@@ -212,3 +212,62 @@ button.solid {
 .left-text p {
   margin: 0 0 0.25rem;
 }
+
+/* The Swarm runtime group: one card per Provider, then the plain rows. */
+.health-group[data-group='runtime'] {
+  grid-column: 1 / -1;
+}
+
+.provider-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0 0.875rem 0.875rem;
+}
+
+.provider-card {
+  border: 1px solid var(--line-soft);
+  border-radius: 0.5rem;
+}
+
+.health-group .provider-card header {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.provider-card header :is(img, svg) {
+  width: 1rem;
+  height: 1rem;
+}
+
+.provider-card h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.provider-default {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.usage-bar {
+  height: 0.375rem;
+  margin: 0.25rem 0;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--line-soft);
+}
+
+.usage-bar i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+
+.usage-bar[data-tone='amber'] i {
+  background: var(--amber);
+}
