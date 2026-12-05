@@ -98,11 +98,42 @@ function draftOf(raw) {
   return { title: asText(raw.title), body: asText(raw.body), tickets };
 }
 
+/** The fields of a draft ticket that a rewrite can change, as one text. */
+const ticketText = ({ title, body, model, why, blockedBy, from }) =>
+  JSON.stringify([title, body, model, why, blockedBy, from]);
+const sameTicket = (a, b) => ticketText(a) === ticketText(b);
+
+/**
+ * Draft `next` where a ticket of `old` in `edited` keeps its text and gets the rewrite as its `suggestion`. An edited
+ * ticket that the rewrite left out stays as it was.
+ */
+function withSuggestions(old, next, edited) {
+  if (!old || edited.size === 0) {
+    return next;
+  }
+  const before = new Map((old.tickets ?? []).map((t) => [t.id, t]));
+  const tickets = next.tickets.map((t) => {
+    const was = before.get(t.id);
+    if (!was || !edited.has(t.id)) {
+      return t;
+    }
+    const { suggestion: _drop, ...kept } = was;
+    return sameTicket(kept, t) ? kept : { ...kept, suggestion: { by: 'session', ticket: t } };
+  });
+  const left = [...edited].filter((id) => before.has(id) && !next.tickets.some((t) => t.id === id));
+  return { ...next, tickets: [...tickets, ...left.map((id) => before.get(id))] };
+}
+
 /**
  * The session with the rounds of one turn: a question asked again loses its answer. Each decision gets the number
- * of the round that asked it last. The newest draft of a round replaces the one of the session.
+ * of the round that asked it last. The newest draft of a round replaces the one of the session; a ticket in
+ * `edited` (ids of tickets that the owner edited) keeps its text and gets the rewrite as its `suggestion`.
+ * @param {object} session
+ * @param {object[]} rounds
+ * @param {{ edited?: Iterable<string> }} [options]
  */
-export function merge(session, rounds) {
+export function merge(session, rounds, { edited } = {}) {
+  const mine = new Set(edited ?? []);
   let { decisions, outline, draft = null } = session;
   for (const round of rounds) {
     const number = Math.max(0, ...decisions.map((d) => d.round ?? 1)) + 1;
@@ -118,7 +149,7 @@ export function merge(session, rounds) {
       ({ outline } = round);
     }
     if (round?.draft && typeof round.draft === 'object') {
-      draft = draftOf(round.draft);
+      draft = withSuggestions(draft, draftOf(round.draft), mine);
     }
   }
   return { ...session, decisions: withStatus(decisions), outline, draft };
