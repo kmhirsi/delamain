@@ -6,6 +6,7 @@ import { getProvider, listProviders } from '../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
 import { barsModel } from './webui-hive.mjs';
+import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
 import {
   alertId,
   events,
@@ -42,15 +43,26 @@ function isOld(key, tickets, { live, closed }) {
   return all.length > 0 && all.every((T) => T.phase === 'done' || T.phase === 'closed');
 }
 
+/** `tickets`, each with the lock wait it is in and the total it waited, from the records of `locks`. */
+function withLocks(tickets, { waits, lines }) {
+  return Object.fromEntries(
+    Object.entries(tickets).map(([n, T]) => {
+      const lockWait = waits.get(Number(n));
+      const waited = waitTotals(lines, Number(n));
+      return [n, { ...T, ...(lockWait && { lockWait }), ...(waited && { waited }) }];
+    }),
+  );
+}
+
 /** What the files of run `key` say. */
-function readRun(dir, key, { now, pidAlive, closed }) {
+function readRun(dir, key, { now, pidAlive, closed, locks }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
   const [stateFile, logFile, aliveFile] = files;
   const state = readJson(stateFile);
   const lines = logLines(readText(logFile));
   const alive = readJson(aliveFile);
   const live = runnerLive(alive, now, pidAlive);
-  const tickets = ticketStates(state, { live, closed });
+  const tickets = withLocks(ticketStates(state, { live, closed }), locks);
   const old = isOld(key, tickets, { live, closed });
   // With no log and no heartbeat file there is no sign that a runner ever ran.
   const ran = lines.length > 0 || changedMs(aliveFile) > 0;
@@ -211,8 +223,9 @@ export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
   const { branches = [], boards, boardsError, health = null } = opts;
   const dir = path.join(root, '.claude', 'swarm');
+  const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
   const found = runKeys(dir)
-    .map((k) => readRun(dir, k, { now, pidAlive, closed }))
+    .map((k) => readRun(dir, k, { now, pidAlive, closed, locks }))
     .toSorted((a, b) => Number(a.old) - Number(b.old) || b.changedAt.localeCompare(a.changedAt));
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));

@@ -40,6 +40,7 @@
     "autoMerge": true,
     "checks": ["npm run check", "npm test", "node skills/ticket-swarm/health/suppressions.mjs"],
     "rerun": ["npm test"],
+    "affected": { "npm test": "node --test {files}" },
     "allow": ["Bash(npx oxlint:*)"],
     "install": "npm ci",
     "shareDeps": {

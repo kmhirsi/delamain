@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { run } from '../../update-gh-board/board.mjs';
+import { commonDir, lockRecord } from './lockrecord.mjs';
 import { killTree } from './proc.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -79,7 +79,7 @@ function waiters(queue) {
  * Take lock `dir` in arrival order: a waiter tries it only when it is the first live entry of the queue, so a
  * ticket that waits long is never passed by one that came later.
  */
-export async function acquire(dir, name, { pollMs = 2000 } = {}) {
+export async function acquire(dir, name, { pollMs = 2000, onWait = () => {} } = {}) {
   const queue = `${dir}.q`;
   mkdirSync(queue, { recursive: true });
   const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${seq++}`;
@@ -100,6 +100,7 @@ export async function acquire(dir, name, { pollMs = 2000 } = {}) {
           }
         }
       }
+      onWait();
       if (waited % 30 === 0) {
         console.error(`[lock ${name}] waiting...`);
       }
@@ -110,18 +111,27 @@ export async function acquire(dir, name, { pollMs = 2000 } = {}) {
   }
 }
 
-/** Take the lock `name` of the repo at `cwd` for `cmd`. Returns the release function. */
-async function take(name, cmd, cwd = process.cwd()) {
-  const common = path.resolve(cwd, run('git', ['rev-parse', '--git-common-dir'], { cwd }));
+/** Take the lock `name` of the repo at `cwd` for `cmd`, and record the wait. Returns the release function. */
+async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
+  const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
-  await acquire(dir, name);
+  const record = lockRecord({ name, cmd, cwd, ticket, by });
+  try {
+    await acquire(dir, name, { onWait: record.wait });
+  } finally {
+    record.endWait();
+  }
+  record.taken();
   writeFileSync(path.join(dir, 'owner.json'), JSON.stringify({ pid: process.pid, t: Date.now(), cmd }));
-  return () => rmSync(dir, { recursive: true, force: true });
+  return () => {
+    rmSync(dir, { recursive: true, force: true });
+    record.released();
+  };
 }
 
-/** Run the function `job` under the lock `name` of the repo at `cwd`. */
-export async function withLock(name, job, { cwd } = {}) {
-  const release = await take(name, 'withLock', cwd);
+/** Run the function `job` under the lock `name` of the repo at `cwd`. `ticket` and `by` go to the record. */
+export async function withLock(name, job, { cwd, ticket, by } = {}) {
+  const release = await take(name, 'withLock', { cwd, ticket, by });
   try {
     return await job();
   } finally {
@@ -136,8 +146,8 @@ export const TIMED_OUT = 124;
  * Run `cmd` under the lock `name`. With `timeoutMin`, the command tree is killed that long after the lock
  * is taken (the wait does not count): a hung command must not hold the lock for every other ticket.
  */
-export async function lock(name, cmd, { timeoutMin = 0 } = {}) {
-  const release = await take(name, cmd);
+export async function lock(name, cmd, { timeoutMin = 0, ticket, by } = {}) {
+  const release = await take(name, cmd, { ticket, by });
   process.on('SIGINT', () => {
     release();
     process.exit(130);
