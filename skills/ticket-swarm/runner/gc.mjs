@@ -12,25 +12,40 @@ import { CATCH_UP_WORKTREE, TICKET_BRANCH, TICKET_WORKTREE, roleBranch, staleIte
 const lines = (text) => text.split(/\r?\n/u).filter(Boolean);
 const ENDED = new Set(['done', 'closed']);
 
-/** The runs of the swarm folder: key, base, tickets and whether a runner holds it now. */
+/**
+ * True while the process of heartbeat `alive` exists, even with a late beat: a runner busy in a sync call beats
+ * late, and gc must not take its work then (on p161 a gc removed two worktrees of a running p187 ticket).
+ */
+export const runnerHeld = (alive, pidAlive = processAlive) =>
+  runnerLive(alive, new Date(), pidAlive) || Boolean(alive?.pid && pidAlive(alive.pid));
+
+const stateFiles = (dir) => listFiles(dir).filter((f) => f.endsWith('.json') && !REQUEST_FILE.test(f));
+const aliveOf = (dir, f) => readJson(path.join(dir, `${f.slice(0, -'.json'.length)}.alive`));
+
+/**
+ * The runs of the swarm folder: key, base, tickets, whether a runner holds it now (`live`), and whether its
+ * process may still run (`held`).
+ */
 export function readRuns(dir) {
-  return listFiles(dir)
-    .filter((f) => f.endsWith('.json') && !REQUEST_FILE.test(f))
-    .flatMap((f) => {
-      const state = readJson(path.join(dir, f));
-      if (!state?.tickets) {
-        return [];
-      }
-      const key = f.slice(0, -'.json'.length);
-      const live = runnerLive(readJson(path.join(dir, `${key}.alive`)));
-      return [{ key, base: state.base, tickets: state.tickets, live }];
-    });
+  return stateFiles(dir).flatMap((f) => {
+    const state = readJson(path.join(dir, f));
+    if (!state?.tickets) {
+      return [];
+    }
+    const key = f.slice(0, -'.json'.length);
+    const alive = aliveOf(dir, f);
+    return [{ key, base: state.base, tickets: state.tickets, live: runnerLive(alive), held: runnerHeld(alive) }];
+  });
 }
 
-/** The ticket numbers that a live runner or a live `debug` agent may work on now. */
+/** True when a run whose runner may still run has a state file that cannot be read now: its tickets are unknown. */
+export const unknownHeldRun = (dir) =>
+  stateFiles(dir).some((f) => !readJson(path.join(dir, f))?.tickets && runnerHeld(aliveOf(dir, f)));
+
+/** The ticket numbers that a runner that may still run, or a live `debug` agent, may work on now. */
 function busyTickets(dir, runs) {
   const busy = new Set();
-  for (const run of runs.filter((r) => r.live)) {
+  for (const run of runs.filter((r) => r.held)) {
     for (const [n, T] of Object.entries(run.tickets)) {
       if (!ENDED.has(T.phase)) {
         busy.add(Number(n));
@@ -141,11 +156,15 @@ function staleInput(cfg) {
     }
     return !busy.has(Number(TICKET_WORKTREE.exec(w.name).groups.n));
   };
-  const worktrees = own.filter((w) => idle(w));
+  // A run that may still run, with a state file caught half-written: none of its tickets is known, so nothing goes.
+  const unknown = unknownHeldRun(dir);
+  const worktrees = unknown ? [] : own.filter((w) => idle(w));
   const held = new Set([...foreign, ...own.filter((w) => !idle(w)).map((w) => w.branch)]);
-  const branches = lines(git(root, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/ticket/')).filter(
-    (b) => TICKET_BRANCH.test(b) && !held.has(b) && !busy.has(Number(TICKET_BRANCH.exec(b).groups.n)),
-  );
+  const branches = unknown
+    ? []
+    : lines(git(root, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/ticket/')).filter(
+        (b) => TICKET_BRANCH.test(b) && !held.has(b) && !busy.has(Number(TICKET_BRANCH.exec(b).groups.n)),
+      );
   const nums = [
     ...worktrees.map((w) => TICKET_WORKTREE.exec(w.name)?.groups.n),
     ...branches.map((b) => TICKET_BRANCH.exec(b).groups.n),
