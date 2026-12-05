@@ -44,6 +44,22 @@ _Avoid_: Fallback, secondary
 A single step in a ticket's pipeline (such as `code`, `test`, `review`, or `merge`).
 _Avoid_: Phase, step
 
+**Ticket gate**:
+A gate of a ticket round (`swarm.ticketChecks`): only the tests the ticket needs, while its feature is being built.
+_Avoid_: Fast gate, partial gate
+
+**Full gate**:
+A gate of the end of a feature (`swarm.checks`), end-to-end tests included.
+_Avoid_: Big gate, final check
+
+**Unit test**:
+A small test that a ticket gate runs; the repo decides which tests these are.
+_Avoid_: Fast test
+
+**End-to-end test**:
+A test that only a full gate runs, unless the ticket adds or changes its file; the repo decides which tests these are.
+_Avoid_: Integration test, slow test
+
 **Ladder**:
 The ordered escalation of model and effort tiers a stage tries across rounds when a previous attempt fails.
 _Avoid_: Retry policy, fallback chain
