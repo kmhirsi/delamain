@@ -1,5 +1,6 @@
 // When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
-// for each new HEAD of main, under the swarm lock, and the search probe of each Provider once for each HEAD. Run it as a program with the repo root: it prints the result
+// for each new HEAD of main, under the swarm lock, followed by the quality record of that HEAD, and the search
+// probe of each Provider once for each HEAD. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
 // and prints the result, and a line `run <provider>` runs the search probe of that Provider now. The Web UI server
 // does that, so no check blocks it.
@@ -10,6 +11,7 @@ import { depsHash } from '../runner/deps.mjs';
 import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
+import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 import { testsRan } from './test-count.mjs';
@@ -55,20 +57,29 @@ function gateRunner(root, exec) {
     }
   };
 
-  /** Runs the gates at `sha`; the output of each gate, also of a failed one, goes to `outputs`. */
-  return async (sha, swarm, outputs) => {
+  /** Runs a line in the gates worktree, under the browser lock when it starts with a `locked` command. */
+  const guarded = async (line, { locked = [] }, name = line) => {
+    const needsLock = locked.some((l) => name.startsWith(l));
+    return await shell(needsLock ? `node "${SWARM}" lock --name browser -- ${line}` : line);
+  };
+
+  /**
+   * Runs the gates at `sha`; the output of each gate, also of a failed one, goes to `outputs`. `state.checkedOut`
+   * tells that the worktree is at `sha`.
+   */
+  const run = async (sha, swarm, outputs, state) => {
     let step = 'git checkout';
     let fix;
     try {
       await checkout(sha);
+      state.checkedOut = true;
       step = 'install';
       await install(swarm);
       for await (const gate of swarm.checks) {
         step = gate;
         // Only a failed gate has a fix: run it again. The checkout and the install belong to the gates worktree.
         fix = { command: gate };
-        const shared = (swarm.locked ?? []).some((l) => gate.startsWith(l));
-        outputs.push(await shell(shared ? `node "${SWARM}" lock --name browser -- ${gate}` : gate));
+        outputs.push(await guarded(gate, swarm));
       }
     } catch (error) {
       // A failed program has its output in the message.
@@ -77,14 +88,27 @@ function gateRunner(root, exec) {
     }
     return result('pass', `${swarm.checks.length} gates green at ${sha.slice(0, 8)}`);
   };
+
+  /** Records the quality of main at `sha`; its failure does not change the outcome of the gates. */
+  const record = async (sha, swarm, now) => {
+    // The test script runs here as it does under `npm test`, so a lock on that command holds for it too.
+    const coverage = (line) => guarded(line, swarm, 'npm test');
+    try {
+      await recordQuality({ root, dir, sha, exec, run: coverage, now });
+    } catch (error) {
+      process.stderr.write(`quality history at ${sha.slice(0, 8)}: ${error.message}
+`);
+    }
+  };
+  return { run, record };
 }
 
 /**
  * The gates check and the tests check: they start a run for a new HEAD of main and hold the outcomes of the last
  * one.
  */
-function gateCheck(root, exec, lock) {
-  const runGates = gateRunner(root, exec);
+function gateCheck(root, { exec, lock, now }) {
+  const runner = gateRunner(root, exec);
   let outcome = result('skip', 'not run yet');
   let tests = outcome;
   let ran = null;
@@ -99,8 +123,12 @@ function gateCheck(root, exec, lock) {
     try {
       await lock('gates', async () => {
         const outputs = [];
-        outcome = await runGates(sha, swarm, outputs);
+        const state = { checkedOut: false };
+        outcome = await runner.run(sha, swarm, outputs, state);
         tests = testsRan(root, { sha, outputs, keep: outcome.status === 'pass' });
+        if (state.checkedOut) {
+          await runner.record(sha, swarm, now);
+        }
       });
     } catch (error) {
       outcome = result('fail', `the gates did not run: ${error.message}`);
@@ -146,7 +174,7 @@ function gateCheck(root, exec, lock) {
  */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
-  const gates = gateCheck(root, exec, locked);
+  const gates = gateCheck(root, { exec, lock: locked, now });
   const search = searchReachable(root, exec);
   let fast = [];
   let warnings = [];
