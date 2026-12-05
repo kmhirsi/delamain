@@ -310,7 +310,8 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 - Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
 - A check is `pass`, `warn`, `fail` or `skip`, and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
-- A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file).
+- A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file). An Agent context row has View in place of Open.
+- Docs reader (`#health/docs`): `CLAUDE.md`/`AGENTS.md`, `docs/MAP.md`, `GLOSSARY.md`, the ADRs (a list with status and date) and the coding standards doc, as sanitised Markdown. The glossary has a search, and `#health/docs/glossary/<term>` scrolls to a term.
 
 | Group             | Checks                                                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
