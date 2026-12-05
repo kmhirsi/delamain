@@ -395,7 +395,7 @@ function makeRepo(t) {
 const CHECKLIST = ACCEPTANCE.map((a) => `- [ ] ${a}`);
 const SOURCE_BODY = ['## What to build', '', 'Two files.', '', '## Acceptance criteria', '', ...CHECKLIST].join('\n');
 
-/** Run the loop on the source ticket. `optimizer: null` omits `swarm.optimizer`. */
+/** Run the loop on the source ticket. `optimizer: null` omits the `swarm.optimizer` key; `false` sets it. */
 async function runSwarm(t, { optimizer = LIMITS, script = () => null, parent = null, timeoutMin = TIMEOUT_MIN } = {}) {
   const root = makeRepo(t);
   const bin = path.join(root, '.claude', 'claude-fake');
@@ -420,7 +420,7 @@ async function runSwarm(t, { optimizer = LIMITS, script = () => null, parent = n
     autoPause: false,
     agentTimeoutMin: timeoutMin,
     slots: 2,
-    ...(optimizer ? { optimizer } : {}),
+    ...(optimizer === null ? {} : { optimizer }),
   };
   const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: FIELDS };
   const swarm = new Swarm({ ...cfg, swarm: swarmCfg }, parent ? `p${parent}` : `t${SOURCE}`, 'base');
@@ -453,9 +453,9 @@ const OPTIONS = { timeout: 120_000 };
 
 // --- tests ---
 
-void test('with no swarm.optimizer, a FAIL climbs the ladder and no optimizer runs', OPTIONS, async (t) => {
+void test('with swarm.optimizer false, a FAIL climbs the ladder and no optimizer runs', OPTIONS, async (t) => {
   const run = await runSwarm(t, {
-    optimizer: null,
+    optimizer: false,
     script: (r) => {
       if (r.role === 'coder' && r.index === 1) {
         return { compactions: 9, cost: 50 };
@@ -478,6 +478,39 @@ void test('a ticket inside every limit starts no optimizer', OPTIONS, async (t) 
   const run = await runSwarm(t);
   assert.equal(optimizerRuns(run).length, 0, run.log);
   assert.equal(run.tracker.get(SOURCE).state, 'CLOSED', run.log);
+});
+
+// The coder fills its context many times and leaves part of the work undone: a size trigger.
+const sizeScript = (r) => {
+  if (r.role === 'coder' && r.n === SOURCE) {
+    return {
+      compactions: 7,
+      before: (it) => commitFile(it.cwd, 'source.txt', `half ${it.index}\n`),
+      out: { ...work, unmet: ['the b file: no context left'] },
+    };
+  }
+  return r.role === 'reviewer' && r.n === SOURCE ? { out: fail } : null;
+};
+
+void test(
+  'with no swarm.optimizer key, a scripted ticket that hits a trigger runs the optimizer',
+  OPTIONS,
+  async (t) => {
+    const run = await runSwarm(t, { optimizer: null, script: sizeScript });
+    assert.equal(optimizerRuns(run).length, 1, run.log);
+    noLadderStep(run);
+    assert.equal(run.subs.length, 2, run.log);
+  },
+);
+
+void test('with swarm.optimizer false, a size FAIL starts no optimizer and climbs the ladder', OPTIONS, async (t) => {
+  const run = await runSwarm(t, { optimizer: false, script: sizeScript });
+  assert.equal(optimizerRuns(run).length, 0, run.log);
+  assert.equal(run.subs.length, 0, run.log);
+  assert.ok(
+    run.agents.of('coder').some((r) => r.effort !== 'medium'),
+    run.log,
+  );
 });
 
 void test('a cost trigger starts the optimizer once, and running agents are not cut', OPTIONS, async (t) => {
@@ -647,4 +680,12 @@ void test('SKILL.md documents the optimizer role and config, with no repo specif
     assert.match(text, new RegExp(`\\b${key}\\b`, 'u'));
   }
   assert.doesNotMatch(text, /pipeline[- ]city|kodawari/iu);
+});
+
+void test('SKILL.md says the optimizer is on by default and false turns it off', () => {
+  const text = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
+  const line = text.split('\n').find((l) => /swarm\.optimizer|"optimizer"/u.test(l) && /config/iu.test(l));
+  assert.ok(line, 'no config line for the optimizer');
+  assert.match(line, /on by default/iu);
+  assert.match(line, /optimizer"?\s*:\s*false|optimizer: false|`false`/u);
 });

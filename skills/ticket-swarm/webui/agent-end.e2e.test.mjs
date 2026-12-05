@@ -33,7 +33,7 @@ let endedAfterMs = 15_000;
 /** The fake `claude`. It reads its plan file, then plays it once it has its prompt. */
 const FAKE_AGENT = `
 import { spawn } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const send = (line) => process.stdout.write(JSON.stringify(line) + '\\n');
 const result = (summary) => send({
@@ -71,7 +71,9 @@ process.stdin.on('end', async () => {
     // The line grep passes on shows that tail and grep run; a loaded machine starts them late.
     await new Promise((resolve) => shell.stdout.once('data', resolve).once('end', resolve));
   }
-  await pause(2500);
+  // With a shell, the result waits until the test has seen it: the runner ends the tree soon after.
+  if (plan.bash) while (!existsSync(plan.go)) await pause(100);
+  else await pause(2500);
   writeFileSync(plan.returned, String(Date.now()));
   result('done');
   setInterval(() => {}, 1000);
@@ -151,6 +153,7 @@ function setup(t, plan) {
     pids: file('pids.txt'),
     returned: file('returned.txt'),
     finished: file('finished.txt'),
+    go: file('go.txt'),
     watched: file(`${marker}.out`).replaceAll('\\', '/'),
     marker,
   };
@@ -230,14 +233,15 @@ const bash = findBash();
 
 void test('no tail, grep or shell process of the agent survives it', { ...OPTIONS, skip: !bash }, async (t) => {
   const ctx = setup(t, { mode: 'hang', bash });
-  const running = ctx.run();
+  const running = ctx.run(DEADLINE_MS * 2);
   running.catch(() => null);
-  assert.ok(await until(() => existsSync(ctx.files.returned), 30_000), 'the fake agent gave no result');
-  const before = shellsWith(ctx.files.marker);
-  assert.ok(
-    before.some((line) => line.includes('tail')),
-    `the fake agent runs no tail: ${before.join('; ')}`,
-  );
+  let before = [];
+  const hasTail = () => {
+    before = shellsWith(ctx.files.marker);
+    return before.some((line) => line.includes('tail'));
+  };
+  assert.ok(await until(hasTail, 60_000), `the fake agent runs no tail: ${before.join('; ')}`);
+  writeFileSync(ctx.files.go, 'yes');
   await running;
   await until(() => shellsWith(ctx.files.marker).length === 0, 5000);
   assert.deepEqual(shellsWith(ctx.files.marker), []);
