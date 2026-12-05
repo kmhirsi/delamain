@@ -1,8 +1,11 @@
 // What changed between two view models, for the live choreography. SPEC section 6.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { diffModel } from './v2/changes.mjs';
+import { snapshot } from './webui-model.mjs';
 
 const AT = '2026-11-29T10:00:00.000Z';
 const LATER = '2026-11-29T10:05:00.000Z';
@@ -283,6 +286,13 @@ class FakeEl {
     this.append(...kids);
   }
 
+  after(next) {
+    const { parent } = this;
+    next.remove();
+    next.parent = parent;
+    parent.children.splice(parent.children.indexOf(this) + 1, 0, next);
+  }
+
   replaceWith(next) {
     const { parent } = this;
     next.parent = parent;
@@ -325,6 +335,14 @@ class FakeEl {
 
   addEventListener() {
     this.listens = true;
+  }
+
+  get firstElementChild() {
+    return this.children.find((c) => c instanceof FakeEl) ?? null;
+  }
+
+  contains(other) {
+    return all(this).includes(other);
   }
 }
 
@@ -429,4 +447,73 @@ void test('the message follows the number in the address', async (t) => {
   assert.match(el.textContent, /No open feature #93/u);
   assert.doesNotMatch(el.textContent, /#92/u);
   assert.ok(hrefs(el).includes('https://github.com/owner/name/issues/93'));
+});
+
+/** Stand-ins for what the graph canvas of the Feature view asks of a browser. */
+function browser(t) {
+  const before = [globalThis.ResizeObserver, globalThis.getComputedStyle];
+  globalThis.ResizeObserver = class {
+    observe() {
+      this.watches = true;
+    }
+  };
+  globalThis.getComputedStyle = () => ({ fontSize: '16px' });
+  t.after(() => {
+    [globalThis.ResizeObserver, globalThis.getComputedStyle] = before;
+  });
+}
+
+const PID = 4242;
+const MERGE_LINE = '11:00 #312 catch-up: merge main into parent/312';
+const BOARD_312 = { parent: { n: 312, title: 'Feature 312', state: 'OPEN', status: 'In progress' }, children: [] };
+
+/**
+ * The text of the Feature view of parent 312, whose catch-up wrote the log `lines` (none: no catch-up) and beat
+ * `age` ms ago; `wait`: it waits on the gates lock for that many minutes.
+ */
+async function catchUpText(t, lines, { age = 1000, wait = 0 } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-catchup-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(path.join(dir, 'lock-wait'), { recursive: true });
+  const now = new Date();
+  const ago = (ms) => new Date(now.getTime() - ms).toISOString();
+  const write = (name, value) => writeFileSync(path.join(dir, name), value);
+  if (lines) {
+    write('p312-catchup.json', JSON.stringify({ base: 'parent/312', tickets: {} }));
+    write('p312-catchup.log', `${lines.join('\n')}\n`);
+    write('p312-catchup.alive', JSON.stringify({ pid: PID, t: ago(age), cmd: 'catchup 312' }));
+  }
+  if (wait) {
+    const record = { name: 'gates', ticket: 312, by: 'runner', since: ago(wait * 60e3) };
+    write(path.join('lock-wait', `${PID}.json`), JSON.stringify(record));
+  }
+  const data = snapshot(root, now, { boards: { 312: BOARD_312 }, pidAlive: (pid) => pid === PID });
+  browser(t);
+  const { el, show } = await featureView(t);
+  show('312', { ...data, hive: null, webui: { ready: true, repo: 'owner/name' } });
+  return el.textContent;
+}
+
+void test('the Feature view with no catch-up has no catch-up row', async (t) => {
+  assert.doesNotMatch(await catchUpText(t, null), /catch-?up/iu);
+});
+
+void test('the Feature view shows the phase of a running catch-up', async (t) => {
+  const text = await catchUpText(t, [MERGE_LINE]);
+  assert.match(text, /catch-?up/iu);
+  assert.match(text, /merging/iu);
+});
+
+void test('the Feature view shows what a catch-up waits for and how long', async (t) => {
+  const text = await catchUpText(t, [MERGE_LINE], { wait: 38 });
+  assert.match(text, /waiting/iu);
+  assert.match(text, /gates/iu);
+  assert.match(text, /38\s*m/u);
+});
+
+void test('the Feature view shows a catch-up with no heartbeat as died', async (t) => {
+  const text = await catchUpText(t, [MERGE_LINE], { age: 3_600_000 });
+  // The chip of the feature may say "died" too: the row says it after its own name.
+  assert.match(text, /catch-?up[^]*died/iu);
 });

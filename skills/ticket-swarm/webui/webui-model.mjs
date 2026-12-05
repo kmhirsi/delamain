@@ -5,6 +5,7 @@ import { configPath, loadConfig, STATUSES } from '../../update-gh-board/board.mj
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
+import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
 import { barsModel } from './webui-hive.mjs';
 import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
 import {
@@ -246,7 +247,7 @@ function providerModel(root, cfg) {
  * the closed issues and `branches` the merged branches. `boards` holds every parent of the GitHub board, for
  * `features`, `loose` and `shipped`. `warnings` names what is left behind, a low disk and a failed read of the
  * boards (`boardsError`). `run` is null when there is no such run. `hive` holds the agents and free slots of the live
- * runs, `status` the global state. `health` is the result of the health checks; null before the first read.
+ * runs, `status` the global state. `parents` holds by number each parent with its `catchUp` (see `webui-catchup.mjs`). `health` is the result of the health checks; null before the first read.
  * @param {string} root the repo root
  * @param {Date} now
  * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
@@ -268,17 +269,21 @@ export function snapshot(root, now, opts = {}) {
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
+  const features = featuresAndInbox({ root, runs: found, boards, stale, now, closed });
+  const parents = parentsModel({ root, runs: found, features: features.features, pidAlive });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)
     .map((r) => {
       const own = (r === selected && board) || boardOf(r, boards);
-      return { key: r.key, agents: crew(root, r, { now, board: own }).agents };
+      const { agents } = crew(root, r, { now, board: own });
+      return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
   const providers = providerModel(root, cfg);
   return {
     ...barsModel({ dir, runs: found, lists, closed, now }),
-    ...featuresAndInbox({ root, runs: found, boards, stale, now, closed }),
+    ...features,
+    parents,
     ...providers.fields,
     warnings: [
       ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),

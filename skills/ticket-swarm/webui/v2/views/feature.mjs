@@ -1,5 +1,6 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
+import { catchUpRow } from '../catch-up.mjs';
 import { openChat, restoreChat } from '../chat.mjs';
 import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
@@ -98,6 +99,28 @@ function shellOf(el, n) {
   return box;
 }
 
+/** The catch-up row between the head and the graph; none without a catch-up. */
+function showCatchUp(box, catchUp, minute) {
+  const old = box.querySelector(':scope > .catch-up');
+  if (!catchUp) {
+    old?.remove();
+    return;
+  }
+  // Only a wait says how long it has taken.
+  const seen = JSON.stringify([catchUp, catchUp.phase === 'waiting' ? minute : null]);
+  // An unchanged row stays: a new one would close its gate output.
+  if (old?.dataset.seen === seen) {
+    return;
+  }
+  const row = catchUpRow(catchUp);
+  row.dataset.seen = seen;
+  if (old) {
+    old.replaceWith(row);
+  } else {
+    box.querySelector(':scope > .feature-head').after(row);
+  }
+}
+
 /** The content for a number with no open feature; before the data has loaded, only that it loads. */
 function missing(el, model, n) {
   const waits = !model || model.webui?.ready === false;
@@ -147,6 +170,7 @@ export function render(el, model, nav) {
     head.dataset.seen = seen;
     head.replaceChildren(...headOf(feature, model, nav));
   }
+  showCatchUp(box, model.parents?.[n]?.catchUp, minute);
   const selected = Number(nav.query?.sel) || null;
   const mine = (model.hive?.agents ?? []).filter((a) => feature.tickets.some((t) => t.n === a.ticket));
   const halts = feature.tickets.map((t) => haltOf(t, model));

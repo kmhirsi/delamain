@@ -692,3 +692,148 @@ void test('snapshot includes the stand-in provider when board.json sets swarm.pr
   assert.equal(provider.capabilities.proactiveUsage, false);
   assert.equal(provider.capabilities.interactivePermissions, false);
 });
+
+const MERGE_LINE = '11:00 #200 catch-up: merge main into parent/200';
+const CHECK_OK = '11:10 #200 check ok (40s): npm run check (full gate)';
+const WAIT_SINCE = new Date(NOW.getTime() - 38 * 60e3).toISOString();
+
+/** Write the files of the catch-up of parent 200: its log, and its heartbeat of age `age` (null: none). */
+function catchUpFiles(fx, lines, { age = 1000 } = {}) {
+  fx.write('p200-catchup.json', JSON.stringify({ base: 'parent/200', tickets: {} }));
+  fx.write('p200-catchup.log', `${lines.join('\n')}\n`);
+  if (age !== null) {
+    fx.write('p200-catchup.alive', beat(age));
+  }
+}
+
+const catchUpOf = (fx) => view(fx.root).parents?.[200]?.catchUp;
+
+void test('a parent with no catch-up files has no catchUp', (t) => {
+  assert.equal(catchUpOf(fixture(t)), undefined);
+});
+
+void test('a running catch-up that merges is in the phase merging', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE]);
+  assert.equal(catchUpOf(fx)?.phase, 'merging');
+});
+
+void test('a catch-up that waits on the gates lock says for what and since when', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE]);
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  const wait = { name: 'gates', ticket: 200, by: 'runner', since: WAIT_SINCE };
+  fx.write(path.join('lock-wait', `${PID}.json`), JSON.stringify(wait));
+  const c = catchUpOf(fx);
+  assert.match(c?.phase ?? '', /^waiting/u);
+  assert.match(JSON.stringify(c.waitingOn), /gates/u);
+  assert.ok(JSON.stringify(c).includes(WAIT_SINCE), 'the start of the wait');
+});
+
+void test('a catch-up that runs its gates is in the phase gates', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE, CHECK_OK]);
+  assert.match(catchUpOf(fx)?.phase ?? '', /^gates?$/u);
+});
+
+void test('a catch-up with a merger agent at work is in the phase merger and shows the agent', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE, '11:02 #200 catch-up conflicts: src/a.ts']);
+  mkdirSync(fx.file('p200-catchup'), { recursive: true });
+  const use = { type: 'tool_use', id: 'u1', name: 'Edit', input: { file_path: 'src/a.ts' } };
+  const line = { type: 'assistant', message: { id: 'm1', content: [use] } };
+  fx.write(path.join('p200-catchup', '200-merger.jsonl'), `${JSON.stringify(line)}\n`);
+  const c = catchUpOf(fx);
+  assert.equal(c?.phase, 'merger');
+  assert.match(JSON.stringify(c.agent ?? null), /merger/u);
+});
+
+void test('a catch-up with a DONE line is done, not died', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE, CHECK_OK, '11:20 #200 catch-up DONE: parent/200 at abc1234'], { age: null });
+  assert.equal(catchUpOf(fx)?.phase, 'done');
+});
+
+void test('a catch-up whose gate failed and whose runner ended is failed, not died', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE, '11:10 #200 check failed (40s): npm run check (full gate)'], { age: 3_600_000 });
+  assert.equal(catchUpOf(fx)?.phase, 'failed');
+});
+
+void test('a catch-up with a stale heartbeat and no end is died', (t) => {
+  const fx = fixture(t);
+  catchUpFiles(fx, [MERGE_LINE], { age: 3_600_000 });
+  assert.equal(catchUpOf(fx)?.phase, 'died');
+});
+
+const overlapLine = (key, count) => `11:00 PEER overlap: ${key} ${count} files: src/shared.ts, src/b.ts, ...`;
+const PEERS_LINE = '11:00 PEERS: p100 (tickets #101)';
+const CHECK_FAILED = '11:10 #200 check failed (40s): npm run check (full gate)';
+const DONE_LINE = '11:20 #200 catch-up DONE: parent/200 at abc1234';
+
+// A start writes its PEER lines before the merge line; a run that starts later appends them after it.
+for (const [name, lines, expected] of [
+  ['written after the merge line', [MERGE_LINE, overlapLine('p100', 12)], 12],
+  [
+    'written by its start, before the merge line',
+    [PEERS_LINE, overlapLine('p100', 12), '11:00 PEER live: p150 base parent/150 tickets #151', MERGE_LINE],
+    12,
+  ],
+  [
+    'counted for this run only, after a run that is done',
+    [overlapLine('p150', 12), MERGE_LINE, CHECK_OK, DONE_LINE, PEERS_LINE, overlapLine('p100', 3), MERGE_LINE],
+    3,
+  ],
+  [
+    'counted for this run only, after a run that failed',
+    [overlapLine('p150', 12), MERGE_LINE, CHECK_FAILED, PEERS_LINE, overlapLine('p100', 3), MERGE_LINE],
+    3,
+  ],
+  [
+    'absent when only an earlier run had one',
+    [overlapLine('p150', 12), MERGE_LINE, CHECK_FAILED, MERGE_LINE],
+    undefined,
+  ],
+]) {
+  void test(`the overlap of a catch-up: ${name}`, (t) => {
+    const fx = fixture(t);
+    catchUpFiles(fx, lines);
+    const shown = catchUpOf(fx);
+    assert.ok(shown, 'the catch-up is shown');
+    assert.equal(shown.overlap, expected);
+  });
+}
+
+void test('a catch-up keeps the overlap that its start wrote before the merge line, not that of a run before', (t) => {
+  const fx = fixture(t);
+  const before = [
+    '10:00 PEERS: p300 (tickets #301)',
+    '10:00 PEER overlap: p300 7 files: src/old.ts',
+    '10:01 #200 catch-up: merge main into parent/200',
+    '10:02 PEER overlap: p400 5 files: src/older.ts',
+  ];
+  const join = ['11:00 PEERS: p100 (tickets #101)', '11:00 PEER overlap: p100 12 files: src/shared.ts, ...'];
+  catchUpFiles(fx, [...before, ...join, '11:00 #200 install shared deps abc123', MERGE_LINE]);
+  assert.equal(catchUpOf(fx)?.overlap, 12);
+  catchUpFiles(fx, [...before, '10:30 #200 catch-up DONE: parent/200 at abc1234', MERGE_LINE]);
+  assert.equal(catchUpOf(fx)?.overlap, undefined);
+});
+
+void test('a catch-up changes no ticket total, round or cost of its parent', (t) => {
+  const fx = fixture(t);
+  const totals = () => {
+    const v = view(fx.root, { key: 'p200', boards: { 200: BOARD } });
+    const { done, total, costUsd, tickets } = v.features.find((f) => f.n === 200);
+    const run = v.runs.find((r) => r.key === 'p200');
+    return {
+      feature: { done, total, costUsd, rounds: tickets.map((x) => [x.n, x.round]) },
+      run: { done: run.done, total: run.total, costUsd: run.costUsd },
+    };
+  };
+  const before = totals();
+  catchUpFiles(fx, [MERGE_LINE, CHECK_OK]);
+  const record = { t: NOW.toISOString(), key: 'p200-catchup', ticket: 200, role: 'merger', costUsd: 9 };
+  appendFileSync(fx.file('usage.jsonl'), `\n${JSON.stringify(record)}\n`);
+  assert.ok(catchUpOf(fx), 'the catch-up is shown');
+  assert.deepEqual(totals(), before);
+});
