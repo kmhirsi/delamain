@@ -12,6 +12,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { publishDraft } from './webui-draft.mjs';
+import { saveLessons, setStatus } from './webui-lessons.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -373,7 +374,7 @@ async function webui(t, root = rootDir(t)) {
   t.after(server.close);
   await server.loaded();
   const url = server.url.replace(/\/$/u, '');
-  return { tracker, url, post: poster(url), session: sessionSaver({ root, home }) };
+  return { tracker, url, root, home, post: poster(url), session: sessionSaver({ root, home }) };
 }
 
 const ok = (got) => assert.ok(got.status >= 200 && got.status < 300, `${got.status} ${got.text}`);
@@ -504,6 +505,61 @@ void test('POST /ticket/quick from another origin writes nothing', async (t) => 
   assert.deepEqual(tracker.writes, []);
 });
 
+// --- the live warnings of the quick ticket form ---
+
+const WARN_BODY = '## What to build\nChange the webui.\n\n## Acceptance criteria\n- [ ] One item holds.';
+const WARN = { title: 'Change the webui', body: WARN_BODY, model: 'Sonnet' };
+const SEAM_KINDS = new Set(['no-seam', 'empty-seam', 'docs-only']);
+
+void test('POST /ticket/warnings gives the warnings of the ticket, lessons included, and writes nothing', async (t) => {
+  const { tracker, root, home, post } = await webui(t);
+  saveLessons({
+    root,
+    home,
+    lessons: [
+      {
+        id: 'seam-lesson',
+        title: 'Test seam is vague',
+        evidence: 'Three tickets had no test seam (evidence-seam).',
+        tickets: [201, 202],
+        scope: 'repo',
+        metric: 'firstPass',
+        before: 0.3,
+        action: 'Write the test seam first.',
+      },
+    ],
+  });
+  setStatus({ root, home, id: 'seam-lesson', status: 'applied' });
+  const got = await post('/ticket/warnings', WARN);
+  ok(got);
+  const { warnings: list } = got.body;
+  assert.ok(
+    list.some((w) => w.kind === 'no-seam' && w.text === 'No test seam'),
+    'the seam warning is there',
+  );
+  assert.ok(
+    list.some((w) => w.kind === 'lesson' && w.lesson === 'Test seam is vague'),
+    'the applied lesson is there',
+  );
+  assert.deepEqual(tracker.writes, []);
+});
+
+void test('POST /ticket/warnings with Tests: none gives no seam warning', async (t) => {
+  const { post } = await webui(t);
+  const got = await post('/ticket/warnings', { ...WARN, body: `${WARN_BODY}\n\nTests: none` });
+  ok(got);
+  assert.deepEqual(
+    got.body.warnings.filter((w) => SEAM_KINDS.has(w.kind)),
+    [],
+  );
+});
+
+void test('POST /ticket/warnings from another origin is refused and writes nothing', async (t) => {
+  const { tracker, post } = await webui(t);
+  refused(await post('/ticket/warnings', WARN, { origin: 'http://evil.example' }));
+  assert.deepEqual(tracker.writes, []);
+});
+
 // --- the health recheck after a tracker write ---
 
 /** The plan routes on their own server; `saved` counts its calls and gives what `result` gives. */
@@ -572,6 +628,12 @@ void test('a request that never reaches the tracker writes starts no recheck', a
   refused(await post('/plan/publish', { id: session() }));
   refused(await post('/ticket/quick', QUICK));
   refused(await post('/ticket/quick', { ...QUICK, confirm: true }, { origin: 'http://evil.example' }));
+  assert.equal(await savedCalls(calls), 0);
+});
+
+void test('a warnings request writes nothing, so it starts no recheck', async (t) => {
+  const { calls, post } = await routes(t);
+  ok(await post('/ticket/warnings', WARN));
   assert.equal(await savedCalls(calls), 0);
 });
 

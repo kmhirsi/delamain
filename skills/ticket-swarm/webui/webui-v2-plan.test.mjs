@@ -346,3 +346,28 @@ void test('the toggle switches between the design tree and the selected ticket',
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
   assert.deepEqual(errors, []);
 });
+
+void test('the quick ticket form shows "No test seam" under the text, with no Fix button', OPTIONS, async (t) => {
+  const { url } = await webui(t);
+  const browser = await chrome;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${url}/#plan`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  const form = page.locator('.plan-quick');
+  await form.locator('#quick-title').fill('Change the webui');
+  await form.locator('#quick-body').fill('Change the webui.');
+  // The warnings come after typing stops (a short debounce).
+  const warning = form.getByText('No test seam');
+  await warning.waitFor();
+  const field = await form.locator('#quick-body').boundingBox();
+  const shown = await warning.boundingBox();
+  assert.ok(field && shown, 'the text box and the warning are drawn');
+  assert.ok(shown.y >= field.y + field.height, 'the warning is under the text box');
+  assert.equal(await form.getByRole('button', { name: 'Fix', exact: true }).count(), 0, 'there is no Fix button');
+  assert.deepEqual(errors, []);
+});

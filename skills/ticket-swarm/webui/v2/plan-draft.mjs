@@ -122,12 +122,28 @@ export function preview(ui, session, selected = null) {
 
 function quickConfirm(ui) {
   const { title, body, model } = ui.state.quick;
+  const lines = (ui.state.quickWarnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text));
   ask(
     'Create this ticket?',
-    [h('p', {}, h('b', {}, title)), h('p', { class: 'draft-text' }, body), h('p', {}, `Planned model: ${model}`)],
+    [
+      h('p', {}, h('b', {}, title)),
+      h('p', { class: 'draft-text' }, body),
+      h('p', {}, `Planned model: ${model}`),
+      ...lines,
+    ],
     { label: 'Create ticket', submit: () => void ui.quick() },
   );
 }
+
+/** The warnings of the quick ticket under its text, each in amber; nothing for none. */
+const quickWarned = (warnings) =>
+  warnings.length > 0
+    ? h(
+        'ul',
+        { class: 'quick-warnings', 'aria-label': 'Warnings' },
+        ...warnings.map((w) => h('li', { class: 'draft-warn' }, w.text)),
+      )
+    : null;
 
 /** A control that keeps its value in `state.quick`. */
 function bound({ quick }, name, control) {
@@ -148,6 +164,10 @@ export function quickForm(ui) {
     { id: 'quick-model', 'data-item': 'quick-model' },
     ...TICKET_MODELS.map((m) => h('option', {}, m)),
   );
+  // Typing asks the warnings again, once it stops; the warnings never block the ticket.
+  title.addEventListener('input', () => ui.warnQuick());
+  text.addEventListener('input', () => ui.warnQuick());
+  model.addEventListener('change', () => ui.warnQuick());
   const fields = h(
     'div',
     { class: 'quick-fields' },
@@ -155,6 +175,7 @@ export function quickForm(ui) {
     bound(state, 'title', title),
     h('label', { for: 'quick-body' }, 'Text'),
     bound(state, 'body', text),
+    quickWarned(state.quickWarnings ?? []),
     h('label', { for: 'quick-model' }, 'Planned model'),
     bound(state, 'model', model),
     h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
