@@ -1,5 +1,4 @@
 // POST /action of the Web UI server. Apart from webui.test.mjs, which is at the line limit.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,6 +7,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './webui-server.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 
@@ -22,7 +22,7 @@ function fixtureCopy(t) {
 /** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = find();
     if (found !== undefined) {
       return found;
@@ -115,7 +115,7 @@ void test('POST /action runs the argv of each action', { timeout: 30e3 }, async 
     ['gc', { dry: true }, ['gc', '--dry']],
     ['debug', { n: 201, prompt: '$(rm -rf .)' }, ['debug', 'p200', '201', '--prompt', '$(rm -rf .)']],
   ];
-  for (const [i, [action, args, argv]] of cases.entries()) {
+  for await (const [i, [action, args, argv]] of cases.entries()) {
     const status = await post(url, { key: 'p200', action, args });
     assert.ok(accepted(status), `${action}: status ${status}`);
     await within(5000, () => calls[i], `exec of ${action}`);
@@ -139,7 +139,7 @@ void test('POST /action refuses bad input and runs nothing', { timeout: 30e3 }, 
     'not json',
     'null',
   ];
-  for (const body of bad) {
+  for await (const body of bad) {
     const status = await post(url, body);
     assert.ok(rejected(status), `${JSON.stringify(body)}: status ${status}`);
   }
@@ -159,7 +159,7 @@ void test('POST /action refuses a cross-origin or non-JSON request', { timeout: 
     { 'content-type': 'text/plain' },
     { 'content-type': 'application/x-www-form-urlencoded' },
   ];
-  for (const headers of bad) {
+  for await (const headers of bad) {
     const status = await post(url, DRAIN, headers);
     assert.ok(rejected(status), `${JSON.stringify(headers)}: status ${status}`);
   }

@@ -136,19 +136,22 @@ const blockingFails = (checks) => checks.filter((c) => c.blocking && c.status ==
  * result can be out of date: when it would refuse the start, `recheck` gives a fresh one to judge.
  */
 async function startFails({ health, own, override, recheck }) {
-  // A check of the selected Provider replaces the one of the repo default.
-  const restOf = (found) => (found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id));
-  let rest = restOf(await health());
-  if (recheck && override !== true && blockingFails(rest).length > 0) {
+  // A check of the selected Provider replaces the one of the repo default; a blocking warning refuses too.
+  const failsOf = (found) => ({
+    checks: blockingFails((found?.checks ?? []).filter((c) => !own.some((o) => o.id === c.id))),
+    warnings: (found?.warnings ?? []).filter((w) => w.blocking),
+  });
+  let saved = failsOf(await health());
+  if (recheck && override !== true && saved.checks.length + saved.warnings.length > 0) {
     try {
       const fresh = await recheck();
       // With no fresh result, the saved one decides.
-      rest = fresh ? restOf(fresh) : rest;
+      saved = fresh ? failsOf(fresh) : saved;
     } catch (error) {
       console.error(`health not checked again: ${error.message}`);
     }
   }
-  return blockingFails([...rest, ...own]);
+  return [...saved.checks, ...blockingFails(own), ...saved.warnings];
 }
 
 /**
@@ -284,7 +287,7 @@ async function runAll(exec, runs, output) {
     output.out = (output.out + text).slice(-OUT_MAX);
     output.changed();
   };
-  for (const argv of runs) {
+  for await (const argv of runs) {
     const before = output.out;
     const { code, out } = await exec(argv, add);
     // The whole output of a command replaces the parts that it streamed.

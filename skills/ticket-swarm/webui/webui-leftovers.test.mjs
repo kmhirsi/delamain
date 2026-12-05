@@ -1,5 +1,4 @@
 // The warnings about worktrees and branches that finished work left behind.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leftoverWarnings } from './webui-leftovers.mjs';

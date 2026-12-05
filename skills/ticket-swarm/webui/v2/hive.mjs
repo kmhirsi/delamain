@@ -2,6 +2,7 @@
 // and one per free slot.
 import { orb, tierBadge } from './marks.mjs';
 import { modelsOf } from './provider-mark.mjs';
+import { providerNameOf } from './status.mjs';
 
 /** The slot count sent for a run and not yet in the model, and why the last request failed. */
 const asked = { key: null, k: null, busy: false, error: null };
@@ -128,6 +129,19 @@ function freeCell({ key, next }) {
   return el;
 }
 
+/** The highest used share of a plan limit across Providers, with its name; none when no run read one. */
+function planUsage(model) {
+  const { usage, usageProvider } = model.status ?? {};
+  if (!usageProvider || (usage ?? null) === null) {
+    return [];
+  }
+  const name = element('b', '', providerNameOf(model, usageProvider));
+  const share = element('small', 'mono', `${Math.round(usage * 100)}% used`);
+  const el = element('div', 'hive-usage', element('span', 'who', name, share));
+  el.title = 'Highest plan usage across Providers';
+  return [el];
+}
+
 function draw(el) {
   const { model } = el;
   const { hive, run } = model;
@@ -145,7 +159,7 @@ function draw(el) {
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
     old.remove();
   }
-  el.append(...hive.agents.map((a) => agentCell(a, model)), ...hive.free.map((f) => freeCell(f)));
+  el.append(...hive.agents.map((a) => agentCell(a, model)), ...hive.free.map((f) => freeCell(f)), ...planUsage(model));
 }
 
 /** Puts the hive bar at the end of the view `el`, or brings it up to date. */
@@ -170,6 +184,8 @@ export function hiveBar(el, model) {
     run?.agents.map((a) => a.state),
     paused,
     model.runs?.map((r) => r.provider?.id),
+    model.status?.usage,
+    model.status?.usageProvider,
   ]);
   bar.model = model;
   if (bar.dataset.seen !== seen) {

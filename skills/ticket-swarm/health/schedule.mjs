@@ -1,7 +1,9 @@
 // When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
-// for each new HEAD of main, under the swarm lock. Run it as a program with the repo root: it prints the result
+// for each new HEAD of main, under the swarm lock, followed by the quality record of that HEAD, and the search
+// probe of each Provider once for each HEAD. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
-// and prints the result. The Web UI server does that, so no check blocks it.
+// and prints the result, and a line `run <provider>` runs the search probe of that Provider now. The Web UI server
+// does that, so no check blocks it.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -9,13 +11,17 @@ import { depsHash } from '../runner/deps.mjs';
 import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
+import { recordQuality } from './quality-history.mjs';
+import { searchReachable } from './search-reachable.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
+import { testsRan } from './test-count.mjs';
 
 const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
 const GATE_MS = 60 * 60e3;
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
 const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
+const TESTS = { id: 'tests-ran', group: 'standards', title: 'Tests ran on main', blocking: false };
 /** The end of a failed gate's output that the detail holds. */
 const TAIL = 400;
 
@@ -51,31 +57,60 @@ function gateRunner(root, exec) {
     }
   };
 
-  return async (sha, swarm) => {
+  /** Runs a line in the gates worktree, under the browser lock when it starts with a `locked` command. */
+  const guarded = async (line, { locked = [] }, name = line) => {
+    const needsLock = locked.some((l) => name.startsWith(l));
+    return await shell(needsLock ? `node "${SWARM}" lock --name browser -- ${line}` : line);
+  };
+
+  /**
+   * Runs the gates at `sha`; the output of each gate, also of a failed one, goes to `outputs`. `state.checkedOut`
+   * tells that the worktree is at `sha`.
+   */
+  const run = async (sha, swarm, outputs, state) => {
     let step = 'git checkout';
     let fix;
     try {
       await checkout(sha);
+      state.checkedOut = true;
       step = 'install';
       await install(swarm);
-      for (const gate of swarm.checks) {
+      for await (const gate of swarm.checks) {
         step = gate;
         // Only a failed gate has a fix: run it again. The checkout and the install belong to the gates worktree.
         fix = { command: gate };
-        const shared = (swarm.locked ?? []).some((l) => gate.startsWith(l));
-        await shell(shared ? `node "${SWARM}" lock --name browser -- ${gate}` : gate);
+        outputs.push(await guarded(gate, swarm));
       }
     } catch (error) {
+      // A failed program has its output in the message.
+      outputs.push(error.message);
       return stepFail({ step, sha, fix }, error);
     }
     return result('pass', `${swarm.checks.length} gates green at ${sha.slice(0, 8)}`);
   };
+
+  /** Records the quality of main at `sha`; its failure does not change the outcome of the gates. */
+  const record = async (sha, swarm, now) => {
+    // The test script runs here as it does under `npm test`, so a lock on that command holds for it too.
+    const coverage = (line) => guarded(line, swarm, 'npm test');
+    try {
+      await recordQuality({ root, dir, sha, exec, run: coverage, now });
+    } catch (error) {
+      process.stderr.write(`quality history at ${sha.slice(0, 8)}: ${error.message}
+`);
+    }
+  };
+  return { run, record };
 }
 
-/** The gates check: it starts a run for a new HEAD of main and holds the outcome of the last one. */
-function gateCheck(root, exec, lock) {
-  const runGates = gateRunner(root, exec);
+/**
+ * The gates check and the tests check: they start a run for a new HEAD of main and hold the outcomes of the last
+ * one.
+ */
+function gateCheck(root, { exec, lock, now }) {
+  const runner = gateRunner(root, exec);
   let outcome = result('skip', 'not run yet');
+  let tests = outcome;
   let ran = null;
   let running = false;
 
@@ -84,10 +119,20 @@ function gateCheck(root, exec, lock) {
     running = true;
     // The last outcome stays while the new run works: a red main does not turn green by a new commit.
     outcome = { ...outcome, detail: `running at ${sha.slice(0, 8)}` };
+    tests = { ...tests, detail: outcome.detail };
     try {
-      outcome = await lock('gates', async () => runGates(sha, swarm));
+      await lock('gates', async () => {
+        const outputs = [];
+        const state = { checkedOut: false };
+        outcome = await runner.run(sha, swarm, outputs, state);
+        tests = testsRan(root, { sha, outputs, keep: outcome.status === 'pass' });
+        if (state.checkedOut) {
+          await runner.record(sha, swarm, now);
+        }
+      });
     } catch (error) {
       outcome = result('fail', `the gates did not run: ${error.message}`);
+      tests = outcome;
     }
     running = false;
   };
@@ -99,6 +144,7 @@ function gateCheck(root, exec, lock) {
     }
     if (!swarm?.checks?.length) {
       outcome = result('skip', 'no swarm.checks in the board config');
+      tests = outcome;
       ran = null;
       return;
     }
@@ -109,40 +155,53 @@ function gateCheck(root, exec, lock) {
     }
   };
 
-  return { tick, check: () => ({ ...GATES, ...outcome }) };
+  const checks = () => [
+    { ...GATES, ...outcome },
+    { ...TESTS, ...tests },
+  ];
+  return { tick, checks };
 }
 
 /**
  * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
- * for the gates. With `again` the fast checks are due now. `result` is the outcome of the last runs. `now` gives
+ * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the search probe of
+ * `provider` now. `result` is the outcome of the last runs. `now` gives
  * the time in ms, and `lock` runs a function under the named swarm lock.
  * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
  *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T> }} opts
- * @returns {{ tick: (again?: boolean) => void, result: () => import('./index.mjs').Health }}
+ * @returns {{ tick: (again?: boolean) => void, run: (provider: string) => void,
+ *   result: () => import('./index.mjs').Health }}
  */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
-  const gates = gateCheck(root, exec, locked);
+  const gates = gateCheck(root, { exec, lock: locked, now });
+  const search = searchReachable(root, exec);
   let fast = [];
+  let warnings = [];
   let fastAt = null;
   const tick = (again = false) => {
     const at = now();
     if (again || fastAt === null || at - fastAt >= FAST_MS) {
       fastAt = at;
-      fast = runChecks({ root, exec }).checks;
+      ({ checks: fast, warnings } = runChecks({ root, exec }));
     }
     gates.tick();
+    search.tick();
   };
-  return { tick, result: () => summarize(fast.length > 0 ? [...fast, gates.check()] : []) };
+  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks()] : []);
+  const outcome = () => ({ ...summarize(all()), warnings });
+  return { tick, run: search.run, result: outcome };
 }
 
-/** The output of a program that runs beside the others. Rejects when it fails. */
+/** The output and error output of a program that runs beside the others. Rejects when it fails. */
 async function besides(cmd, args, options) {
   const { code, out, err } = await sh(cmd, args, options);
   if (code !== 0) {
     throw new Error(`${out}${err}`.trim() || `exit ${code}`);
   }
-  return out;
+  // jest prints its summary on stderr.
+  return `${out}
+${err}`;
 }
 
 /**
@@ -182,6 +241,11 @@ if (isMain()) {
   setInterval(() => step(false), TICK_MS);
   // With the input closed the reader is gone: nothing reads the result.
   createInterface({ input: process.stdin })
-    .on('line', () => step(true))
+    .on('line', (line) => {
+      if (line.startsWith('run ')) {
+        checks.run(line.slice(4));
+      }
+      step(true);
+    })
     .on('close', () => process.exit(0));
 }

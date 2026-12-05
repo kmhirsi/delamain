@@ -9,6 +9,7 @@ import { AGENT_DENY, SELF, claudeProvider } from './claude.mjs';
 import { getProvider, listProviders } from './index.mjs';
 import { probeUsage } from '../runner/proc.mjs';
 import { overLimit } from '../runner/usage.mjs';
+import { usageRecord } from '../runner/stream.mjs';
 
 const WIN = process.platform === 'win32';
 const EXE = WIN ? 'agy.exe' : 'agy';
@@ -172,19 +173,12 @@ void test('findAgy finds agy through a linked PATH folder', (t) => {
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
-void test('findAgy finds agy in its per-user install folder on Windows', { skip: !WIN }, (t) => {
-  const dir = tempDir(t);
-  const bin = fakeBin(dir, 'agy', 'bin', 'agy.exe');
-  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, LOCALAPPDATA: dir });
-  assert.ok(samePath(findAgy({}), bin), findAgy({}));
-});
-
 // `install.sh` puts `agy` in `~/.local/bin` on Linux and macOS; that folder need not be on PATH.
-void test('findAgy finds agy in its per-user install folder on Linux and macOS', { skip: WIN }, (t) => {
+void test('findAgy finds agy in its per-user install folder', (t) => {
   const dir = tempDir(t);
-  const bin = fakeBin(dir, '.local', 'bin', 'agy');
-  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, HOME: dir });
-  assert.equal(findAgy({}), bin);
+  const bin = fakeBin(dir, ...(WIN ? ['agy', 'bin', 'agy.exe'] : ['.local', 'bin', 'agy']));
+  withEnv(t, { AGY_BIN: undefined, PATH: SYSTEM_PATH, ...(WIN ? { LOCALAPPDATA: dir } : { HOME: dir }) });
+  assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
 void test('without agy installed, the error says how to set its path', (t) => {
@@ -409,4 +403,40 @@ void test('probeUsage reads the Claude /usage output when it is given no parser'
   const text = JSON.stringify({ result: 'Current week: 50% used · resets Jan 5, 2pm (X)' });
   const info = await probeUsage(process.execPath, prints(text));
   assert.equal(info?.unifiedWindows.week.utilization, 0.5);
+});
+
+/** The usage record of an `agy` run with these `step_update` events. */
+function recordOf(steps) {
+  const events = [...steps, { event: 'result', result: { status: 'SUCCESS', response: '', usage: {} } }];
+  const stream = antigravityProvider.readStream(events.map((e) => JSON.stringify(e)).join('\n'));
+  const ctx = { t: '2026-12-04T10:00:00.000Z', key: 'parent-124', ticket: 127, role: 'coder', model: 'sonnet' };
+  return usageRecord(stream, { ...ctx, effort: 'medium', limitWaitMs: 0 }, (s, model) =>
+    antigravityProvider.costOf(s, model, {}),
+  );
+}
+
+void test('the usage record of an agy run counts each tool step once by tool name', () => {
+  const SEARCH = 'mcp__cocoindex-code__search';
+  // `agy` sends a step again when its state changes: that is still one call.
+  // `agy` reports every MCP call as `call_mcp_tool`, with the server and tool in its parameters.
+  const mcp = ['call_mcp_tool', { ServerName: 'cocoindex-code', ToolName: 'search' }];
+  const grep = ['Grep', {}];
+  const steps = [mcp, grep, mcp, grep, mcp].flatMap(([name, parameters], i) => [
+    toolStep(i + 1, 'ACTIVE', name, parameters),
+    toolStep(i + 1, i === 4 ? 'ERROR' : 'DONE', name, parameters, i === 4 ? 'no match' : undefined),
+  ]);
+  steps.push({ event: 'step_update', step_update: { step_index: 6, text_delta: 'Done.' } });
+  assert.deepEqual(recordOf(steps).tools, { [SEARCH]: 3, Grep: 2 });
+});
+
+void test('an agy MCP step without a server or tool name counts as call_mcp_tool', () => {
+  const steps = [{}, { ServerName: 'cocoindex-code' }, { ToolName: 'search' }].map((parameters, i) =>
+    toolStep(i + 1, 'DONE', 'call_mcp_tool', parameters),
+  );
+  assert.deepEqual(recordOf(steps).tools, { call_mcp_tool: 3 });
+});
+
+void test('the usage record of an agy run with no tool calls has no tools', () => {
+  const text = { event: 'step_update', step_update: { step_index: 1, text_delta: 'Done.' } };
+  assert.equal(Object.hasOwn(recordOf([text]), 'tools'), false);
 });

@@ -1,0 +1,6 @@
+{
+  "name": "fixture-hits",
+  "scripts": {
+    "test": "node --test --passWithNoTests"
+  }
+}

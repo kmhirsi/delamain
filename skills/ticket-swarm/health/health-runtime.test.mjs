@@ -1,14 +1,13 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { runChecks } from './index.mjs';
+import { PROVIDER_CHECKS, runChecks } from './index.mjs';
 import { SKILLS, installCommand, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = '1'.repeat(40);
@@ -148,7 +147,13 @@ async function held(body, release) {
  * `world.hang` keeps that promise open; `world.red` names a gate that fails.
  */
 function fakeWorld(changes = {}) {
-  const world = { head: SHA_1, time: Date.parse('2026-11-20T12:00:00Z'), held: 0, calls: [], ...changes };
+  const world = {
+    head: SHA_1,
+    time: Date.parse('2026-11-20T12:00:00Z'),
+    held: 0,
+    calls: [],
+    ...changes,
+  };
   world.exec = (command, args, options) => {
     const line = [command, ...(Array.isArray(args) ? args : [])].join(' ');
     world.calls.push({ line, held: world.held, options });
@@ -205,7 +210,12 @@ async function tick(schedule) {
 
 async function start(t, changes, setup) {
   const world = fakeWorld(changes);
-  const schedule = scheduleChecks({ root: repo(t, setup), exec: world.exec, now: world.now, lock: world.lock });
+  const schedule = scheduleChecks({
+    root: repo(t, setup),
+    exec: world.exec,
+    now: world.now,
+    lock: world.lock,
+  });
   await tick(schedule);
   return { world, schedule, result: schedule.result() };
 }
@@ -226,7 +236,7 @@ function inGroup(result, anchor, pattern) {
   return hit;
 }
 
-const ANCHORS = { search: /index/iu, standards: /hook/iu, runtime: /\bcli\b/iu, git: /disk/iu };
+const ANCHORS = { search: /index/iu, standards: /hook/iu, runtime: /\bcli\b/iu };
 const ROWS = {
   search: { 'MCP server': /mcp|server/iu, index: /index/iu },
   standards: { CI: /\bci\b/iu, 'git hooks': /hook/iu },
@@ -236,12 +246,6 @@ const ROWS = {
     'agent definitions': /agent/iu,
     skills: /skill/iu,
     'shared install': /install|lockfile/iu,
-  },
-  git: {
-    'main and origin': /origin|sync/iu,
-    'working tree': /working|dirty|uncommitted/iu,
-    leftovers: /leftover|stale|merged|worktrees|branch/iu,
-    'disk space': /disk/iu,
   },
 };
 
@@ -257,10 +261,10 @@ for (const [group, rows] of Object.entries(ROWS)) {
   });
 }
 
-void test('the four new groups differ, and the result has a score and the blocking count', async (t) => {
+void test('the three new groups differ, and the result has a score and the blocking count', async (t) => {
   const { result } = await start(t);
   const groups = new Set(Object.values(ANCHORS).map((anchor) => groupOf(result, anchor)[0].group));
-  assert.equal(groups.size, 4);
+  assert.equal(groups.size, 3);
   assert.ok(result.score >= 0 && result.score <= 100, `score ${result.score}`);
   assert.equal(result.blocking, result.checks.filter((c) => c.blocking && c.status === 'fail').length);
 });
@@ -271,80 +275,11 @@ const hasFix = (c) => {
   assert.ok(typeof value === 'string' && value.length > 0, `${c.id} has no fix: ${JSON.stringify(c)}`);
 };
 
-for (const [name, group] of [
-  ['main and origin', 'git'],
-  ['working tree', 'git'],
-  ['leftovers', 'git'],
-  ['git hooks', 'standards'],
-]) {
-  void test(`a broken repo is flagged with a fix: ${name}`, async (t) => {
-    const { result } = await start(t, { broken: true });
-    const c = inGroup(result, ANCHORS[group], ROWS[group][name]);
-    flagged(c);
-    hasFix(c);
-  });
-}
-
-const leftoversOf = (result) => inGroup(result, ANCHORS.git, ROWS.git.leftovers);
-
-/** The words of the leftovers fix, so a branch name is found as a whole; none with no fix. */
-const fixWords = (result) => (leftoversOf(result).fix?.command ?? '').split(/[\s;&]+/u);
-
-function assertDeletes(result, { gone, kept }) {
-  const words = fixWords(result);
-  const command = words.join(' ');
-  for (const name of gone) {
-    assert.ok(words.includes(name), `the fix does not delete ${name}: "${command}"`);
-  }
-  for (const name of kept) {
-    assert.ok(!words.includes(name), `the fix deletes ${name}: "${command}"`);
-  }
-}
-
-/** The files of a swarm run on `base` with a heartbeat that is `age` ms old. */
-function runFiles(key, base, age) {
-  const beat = { t: new Date(Date.now() - age).toISOString(), pid: process.pid };
-  return {
-    [`.claude/swarm/${key}.json`]: JSON.stringify({ base, tickets: { 301: { phase: 'coding' } } }),
-    [`.claude/swarm/${key}.alive`]: JSON.stringify(beat),
-  };
-}
-
-const LIVE_PEER = { key: 'p300', base: 'fix/live', pid: process.pid, running: [301], files: [] };
-
-void test('the leftovers fix keeps an open parent branch and the ticket branches', async (t) => {
-  const stale = [{ branch: 'ticket/301', keep: 'no base holds it' }];
-  const merged = [...BROKEN_MERGED, 'ticket/302-coder'];
-  const { result } = await start(t, { merged, stale });
-  assertDeletes(result, { gone: ['old-work'], kept: ['parent/298', 'ticket/301', 'ticket/302-coder'] });
-});
-
-void test('the leftovers fix deletes a parent branch only when its issue is closed', async (t) => {
-  const { result } = await start(t, { merged: ['parent/297', 'parent/298'], closed: [297] });
-  flagged(leftoversOf(result));
-  assertDeletes(result, { gone: ['parent/297'], kept: ['parent/298'] });
-});
-
-void test('the leftovers fix keeps the base of a live run, not the base of an ended run', async (t) => {
-  const files = { ...runFiles('p300', 'fix/live', 0), ...runFiles('p200', 'fix/ended', 60 * MINUTE) };
-  // The clock agrees with the heartbeat files.
-  const changes = { time: Date.now(), merged: ['fix/live', 'fix/ended'], peers: [LIVE_PEER] };
-  const { result } = await start(t, changes, { files });
-  assertDeletes(result, { gone: ['fix/ended'], kept: ['fix/live'] });
-});
-
-void test('merged branches that are in use are no leftover', async (t) => {
-  const merged = ['parent/298', 'ticket/302', 'fix/live'];
-  const changes = { time: Date.now(), merged, peers: [LIVE_PEER] };
-  const { result } = await start(t, changes, { files: runFiles('p300', 'fix/live', 0) });
-  const c = leftoversOf(result);
-  assert.equal(c.status, 'pass', c.detail);
-  assert.equal(c.fix, undefined, JSON.stringify(c.fix));
-});
-
-void test('a parent branch stays when the state of its issue cannot be read', async (t) => {
-  const { result } = await start(t, { merged: ['old-work', 'parent/298'], noIssues: true });
-  assertDeletes(result, { gone: [], kept: ['parent/298'] });
+void test('a broken repo is flagged with a fix: git hooks', async (t) => {
+  const { result } = await start(t, { broken: true });
+  const c = inGroup(result, ANCHORS.standards, ROWS.standards['git hooks']);
+  flagged(c);
+  hasFix(c);
 });
 
 void test('a Claude CLI that does not run is flagged', async (t) => {
@@ -404,7 +339,7 @@ void test('a red gate is a blocking fail that names it, and the lock is free aga
 
 void test('the gates run once per HEAD of main', async (t) => {
   const { world, schedule } = await start(t, { red: 'gate-two' });
-  for (let i = 0; i < 3; i++) {
+  for await (const _ of loopWhile((i) => i < 3)) {
     world.time += 6 * MINUTE;
     await tick(schedule);
   }
@@ -450,7 +385,6 @@ void test('with no shareDeps each new HEAD installs the dependencies before its 
 void test('a slow gate does not hold the other checks, and does not start twice', async (t) => {
   const { world, schedule, result } = await start(t, { hang: true });
   assert.ok(result, 'no result while the gate runs');
-  groupOf(result, ANCHORS.git);
   groupOf(result, ANCHORS.runtime);
   const before = logins(world);
   world.time += 6 * MINUTE;
@@ -475,10 +409,10 @@ void test('the fast checks run at start and again after 5 minutes, not before', 
 
 void test('the fast checks see the change after 5 minutes', async (t) => {
   const { world, schedule } = await start(t);
-  world.broken = true;
+  world.redCi = true;
   world.time += 6 * MINUTE;
   await tick(schedule);
-  flagged(inGroup(schedule.result(), ANCHORS.git, ROWS.git['working tree']));
+  flagged(inGroup(schedule.result(), ANCHORS.standards, ROWS.standards.CI));
 });
 
 const RUNTIME_SKILLS = [
@@ -696,4 +630,172 @@ void test('every agy start of the health checks has its updater off', (t) => {
     assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', fake.calls.join('; '));
     assert.equal(env.PATH ?? env.Path, process.env.PATH ?? process.env.Path, 'PATH is kept');
   }
+});
+
+// Per-Provider runtime checks (#131). A check run for a Provider names it in `provider` or in its id
+// (`<check>@<provider>`); either form counts.
+const PER_PROVIDER = ['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills'];
+const baseId = (c) => c.id.split('@')[0];
+const providerTag = (c) => c.provider ?? c.id.split('@')[1];
+
+/** A machine with no agent CLI: an empty home, install folder and PATH, and no `AGY_BIN` or `CLAUDE_BIN`. */
+function bareMachine(t) {
+  isolate(t);
+  const empty = mkdtempSync(path.join(tmpdir(), 'health-path-'));
+  const names = ['PATH', 'Path', 'LOCALAPPDATA', 'CLAUDE_BIN'];
+  const before = names.map((name) => [name, process.env[name]]);
+  for (const name of names) {
+    Reflect.deleteProperty(process.env, name);
+  }
+  process.env.PATH = empty;
+  process.env.LOCALAPPDATA = empty;
+  t.after(() => {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
+      }
+    }
+    rmSync(empty, { recursive: true, force: true });
+  });
+}
+
+/** A repo with the skills of both CLIs and a board config whose `swarm` adds `swarm`. */
+function providersRepo(t, swarm) {
+  const files = { 'agy-fake': '', ...skillFiles('.claude/skills'), ...skillFiles('.agents/skills') };
+  const root = repo(t, { files });
+  const config = { ...CONFIG, swarm: { checks: GATES, ...swarm } };
+  writeFileSync(path.join(root, 'docs/agents/board.json'), JSON.stringify(config));
+  return root;
+}
+
+/**
+ * Claude and agy signed in. `agyFails` makes agy fail to run; `agyOnPath` false makes `where`/`which agy` find
+ * nothing.
+ */
+function bothExec({ agyFails = false, agyOnPath = true } = {}) {
+  const calls = [];
+  const exec = (command, args = []) => {
+    const cmd = String(command);
+    const list = Array.isArray(args) ? args.map(String) : [];
+    calls.push([cmd, ...list].join(' '));
+    if (/^(?:where|which)(?:\.exe)?$/iu.test(path.basename(cmd))) {
+      if (list.includes('agy') && agyOnPath) {
+        return `${path.join(tmpdir(), 'agy')}\n`;
+      }
+      throw failure(`${list.join(' ')}: not found`);
+    }
+    if (/agy/iu.test(cmd)) {
+      if (agyFails || !agyOnPath) {
+        throw failure('agy: command not found');
+      }
+      return list.includes('--version') ? '1.5.24\n' : 'Signed in\nWeekly quota: 80% left\n';
+    }
+    if (/claude/iu.test(cmd)) {
+      if (list.includes('--version')) {
+        return '2.1.332 (Claude Code)\n';
+      }
+      return list.includes('auth') ? '{"loggedIn": true}\n' : '';
+    }
+    return '';
+  };
+  return { calls, exec };
+}
+
+function tagged(result, id, provider) {
+  const hits = result.checks.filter((c) => baseId(c) === id && providerTag(c) === provider);
+  assert.equal(hits.length, 1, `want one ${id} for ${provider}: ${listed(result.checks)}`);
+  return hits[0];
+}
+
+/** A repo whose config names claude as the default and antigravity as the backup, with a fake `agy`. */
+function bothRepo(t) {
+  isolate(t);
+  const root = providersRepo(t, {});
+  const swarm = { checks: GATES, provider: 'claude', backup: 'antigravity', agyBin: path.join(root, 'agy-fake') };
+  writeFileSync(path.join(root, 'docs/agents/board.json'), JSON.stringify({ ...CONFIG, swarm }));
+  return root;
+}
+
+void test('a config naming claude and antigravity runs each per-provider check for both', (t) => {
+  const root = bothRepo(t);
+  const result = runChecks({ root, exec: bothExec().exec, only: 'runtime' });
+
+  for (const id of PER_PROVIDER) {
+    for (const provider of ['claude', 'antigravity']) {
+      const c = tagged(result, id, provider);
+      assert.ok(STATUSES.has(c.status), `${id}@${provider}: ${c.status}`);
+    }
+  }
+  assert.equal(tagged(result, 'agent-cli', 'claude').status, 'pass');
+  assert.equal(tagged(result, 'agent-cli', 'antigravity').status, 'pass');
+  assert.equal(tagged(result, 'webui-skills', 'antigravity').status, 'pass');
+  assert.equal(tagged(result, 'webui-skills', 'claude').status, 'pass');
+});
+
+void test('a failing agy agent-cli blocks only when antigravity is the named provider', (t) => {
+  const root = bothRepo(t);
+  const fake = bothExec({ agyFails: true });
+
+  const byDefault = runChecks({ root, exec: fake.exec, only: 'runtime' });
+  const agyDefault = tagged(byDefault, 'agent-cli', 'antigravity');
+  assert.equal(agyDefault.status, 'fail', agyDefault.detail);
+  assert.equal(agyDefault.blocking, false);
+  assert.equal(byDefault.blocking, 0, listed(byDefault.checks));
+
+  const onAgy = runChecks({ root, exec: fake.exec, only: 'runtime', provider: 'antigravity' });
+  const agyNamed = tagged(onAgy, 'agent-cli', 'antigravity');
+  assert.equal(agyNamed.status, 'fail', agyNamed.detail);
+  assert.equal(agyNamed.blocking, true);
+  assert.ok(onAgy.blocking >= 1, listed(onAgy.checks));
+});
+
+/** An `exec` that finds no program. */
+const noCli = (cmd) => {
+  throw failure(`${cmd}: command not found`);
+};
+
+void test('a failing default claude agent-cli still blocks under its own name', (t) => {
+  bareMachine(t);
+  const root = providersRepo(t, { provider: 'claude' });
+  const result = runChecks({ root, exec: noCli, only: 'runtime', provider: 'claude' });
+  const cli = tagged(result, 'agent-cli', 'claude');
+  assert.equal(cli.status, 'fail');
+  assert.equal(cli.blocking, true);
+  assert.ok(result.blocking >= 1);
+});
+
+void test('with only claude configured and agy not on PATH there is no agy outcome', (t) => {
+  bareMachine(t);
+  const root = providersRepo(t, { provider: 'claude' });
+  const result = runChecks({ root, exec: bothExec({ agyOnPath: false }).exec, only: 'runtime' });
+
+  const agy = result.checks.filter((c) => providerTag(c) === 'antigravity');
+  assert.deepEqual(
+    agy.map((c) => c.id),
+    [],
+  );
+  for (const id of PER_PROVIDER) {
+    tagged(result, id, 'claude');
+  }
+});
+
+void test('each provider outcome is counted once', (t) => {
+  const root = bothRepo(t);
+  const result = runChecks({ root, exec: bothExec({ agyFails: true }).exec, only: 'runtime' });
+  const clis = result.checks.filter((c) => baseId(c) === 'agent-cli');
+  assert.deepEqual(clis.map((c) => [providerTag(c), c.status]).toSorted(), [
+    ['antigravity', 'fail'],
+    ['claude', 'pass'],
+  ]);
+  const counted = result.checks.filter((c) => c.status !== 'skip');
+  const worth = { pass: 1, warn: 0.5, fail: 0 };
+  const sum = counted.reduce((total, c) => total + worth[c.status], 0);
+  assert.equal(result.score, Math.round((100 * sum) / counted.length));
+});
+
+void test('PROVIDER_CHECKS still names the checks a named provider blocks on', () => {
+  assert.ok(PROVIDER_CHECKS.includes('agent-cli'));
+  assert.ok(PROVIDER_CHECKS.includes('webui-skills'));
 });

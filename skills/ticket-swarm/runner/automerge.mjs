@@ -10,6 +10,7 @@ import { createRequest } from './ask.mjs';
 import { keepBeat, readLanding, writeLanding } from './landing.mjs';
 import { opt } from './options.mjs';
 import { git, gitOk } from './proc.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 /** A merge decision stays in the Web UI for a week. */
 const DECISION_MIN = 7 * 24 * 60;
@@ -135,7 +136,7 @@ function blockerLanded(d, root, blocker, main) {
  */
 async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
   const start = d.now();
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const r = d.gh(['pr', 'checks', String(n), '--repo', cfg.repo, '--json', 'name,state,bucket']);
     let checks = [];
     try {
@@ -169,7 +170,7 @@ async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
  */
 async function waitForHead(d, cfg, n, sha, { timeoutMs }) {
   const start = d.now();
-  for (;;) {
+  for await (const _ of loopWhile()) {
     if (viewPr(d, cfg, n).headRefOid === sha) {
       return true;
     }
@@ -182,7 +183,7 @@ async function waitForHead(d, cfg, n, sha, { timeoutMs }) {
 
 /** The mergeable state of PR `n`; GitHub computes it lazily, so UNKNOWN is read again a few times. */
 async function mergeableOf(d, cfg, n) {
-  for (let i = 0; i < 10; i++) {
+  for await (const _ of loopWhile((i) => i < 10)) {
     const pr = viewPr(d, cfg, n);
     if (pr.mergeable !== 'UNKNOWN') {
       return pr;

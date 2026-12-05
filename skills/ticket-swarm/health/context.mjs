@@ -6,7 +6,6 @@ import { configOf, result } from './shared.mjs';
 const CLAUDE_BUDGET = 10 * 1024;
 const DOC_BUDGET = 20 * 1024;
 const SKIPPED = new Set(['node_modules', 'dist', 'build', 'vendor', 'coverage', 'legacy']);
-const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 /** The folders that hold one folder per feature. */
 const FEATURE_DIRS = ['src/features', 'features'];
 /** The most names one detail line lists. */
@@ -31,13 +30,38 @@ function rulesFile(root, name, fix) {
   return size > CLAUDE_BUDGET ? result('warn', detail, { open: name }) : result('pass', detail);
 }
 
+/** The rules file of `provider`, else of the config's: `agy` does not read `CLAUDE.md`. */
+export const rulesName = (root, provider) =>
+  (provider || configOf(root)?.swarm?.provider) === 'antigravity' ? 'AGENTS.md' : 'CLAUDE.md';
+
 /** `CLAUDE.md`; on Antigravity `AGENTS.md`, since `agy` does not read `CLAUDE.md`. */
 function claudeMd(root, { provider } = {}) {
-  if ((provider || configOf(root)?.swarm?.provider) !== 'antigravity') {
+  if (rulesName(root, provider) === 'CLAUDE.md') {
     return rulesFile(root, 'CLAUDE.md', { skill: '/init' });
   }
   const outcome = rulesFile(root, 'AGENTS.md', { command: 'delamain init --target antigravity' });
   return { title: 'AGENTS.md and its size budget', ...outcome };
+}
+
+const slashed = (root, file) => path.relative(root, file).replaceAll('\\', '/');
+
+/**
+ * `outcome` of a doc row, with the size of the largest of `files` against the budget. It warns over the budget,
+ * unless `health.docSizeIgnore` lists the doc.
+ */
+function sized(root, files, outcome) {
+  const ignore = docSizeIgnore(root);
+  const docs = files
+    .map((file) => ({ name: slashed(root, file), size: statSync(file).size }))
+    .toSorted((a, b) => b.size - a.size);
+  const over = docs.filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET);
+  const [shown] = over.length > 0 ? over : docs;
+  const size = `${kb(shown.size)} of ${kb(DOC_BUDGET)}`;
+  const named = docs.length > 1 || over.length > 0 ? `${shown.name} ${size}` : size;
+  const detail = `${outcome.detail} · ${named}`;
+  return over.length > 0
+    ? result('warn', detail, outcome.fix ?? { open: shown.name })
+    : result(outcome.status, detail, outcome.fix);
 }
 
 function mapDoc(root) {
@@ -52,21 +76,29 @@ function mapDoc(root) {
   const words = new Set(text.toLowerCase().split(/[^\w-]+/u));
   const missing = features.filter((name) => !words.has(name.toLowerCase()));
   if (missing.length > 0) {
-    return result('warn', `docs/MAP.md does not name: ${listed(missing)}`, { open: 'docs/MAP.md' });
+    const outcome = result('warn', `docs/MAP.md does not name: ${listed(missing)}`, { open: 'docs/MAP.md' });
+    return sized(root, [file], outcome);
   }
-  return result('pass', features.length > 0 ? `covers ${features.length} feature folders` : 'present');
+  const detail = features.length > 0 ? `covers ${features.length} feature folders` : 'present';
+  return sized(root, [file], result('pass', detail));
 }
 
 function glossary(root) {
-  return existsSync(path.join(root, 'GLOSSARY.md'))
-    ? result('pass', 'GLOSSARY.md present')
+  const file = path.join(root, 'GLOSSARY.md');
+  return existsSync(file)
+    ? sized(root, [file], result('pass', 'GLOSSARY.md present'))
     : result('warn', 'GLOSSARY.md is missing', { skill: '/domain-modeling' });
 }
 
+export const adrFiles = (root) =>
+  entries(path.join(root, 'docs', 'adr'))
+    .filter((e) => e.name.endsWith('.md'))
+    .map((e) => path.join(root, 'docs', 'adr', e.name));
+
 function adrs(root) {
-  const count = entries(path.join(root, 'docs', 'adr')).filter((e) => e.name.endsWith('.md')).length;
-  return count > 0
-    ? result('pass', `${count} in docs/adr`)
+  const files = adrFiles(root);
+  return files.length > 0
+    ? sized(root, files, result('pass', `${files.length} in docs/adr`))
     : result('warn', 'no ADR in docs/adr', { skill: '/domain-modeling' });
 }
 
@@ -81,34 +113,38 @@ function markdown(dir) {
   });
 }
 
-function docSizeIgnore(root) {
+/** The `health` section of the board config of `root`; {} with none, or with one that cannot be read. */
+export function healthConfig(root) {
   const file = path.join(root, 'docs', 'agents', 'board.json');
   if (!existsSync(file)) {
-    return new Set();
+    return {};
   }
   try {
-    const list = JSON.parse(readFileSync(file, 'utf8'))?.health?.docSizeIgnore;
-    if (!Array.isArray(list)) {
-      return new Set();
-    }
-    return new Set(
-      list
-        .filter((entry) => typeof entry === 'string')
-        .map((entry) => entry.replaceAll('\\', '/').replace(/^\.\//u, '')),
-    );
+    return JSON.parse(readFileSync(file, 'utf8'))?.health ?? {};
   } catch {
-    return new Set();
+    return {};
   }
 }
 
-function docSizes(root) {
+function docSizeIgnore(root) {
+  const list = healthConfig(root).docSizeIgnore;
+  if (!Array.isArray(list)) {
+    return new Set();
+  }
+  return new Set(
+    list.filter((entry) => typeof entry === 'string').map((entry) => entry.replaceAll('\\', '/').replace(/^\.\//u, '')),
+  );
+}
+
+/** The docs that no other row covers. `rules` names the file of the rules row. */
+function otherDocs(root, { provider } = {}) {
+  const rules = rulesName(root, provider);
+  const covered = new Set([rules, 'docs/MAP.md', 'GLOSSARY.md', ...adrFiles(root).map((f) => slashed(root, f))]);
   const ignore = docSizeIgnore(root);
-  const docs = markdown(root);
+  const docs = markdown(root)
+    .map((file) => ({ name: slashed(root, file), size: statSync(file).size }))
+    .filter((doc) => !covered.has(doc.name));
   const large = docs
-    .map((file) => ({
-      name: path.relative(root, file).replaceAll('\\', '/'),
-      size: statSync(file).size,
-    }))
     .filter((doc) => !ignore.has(doc.name) && doc.size > DOC_BUDGET)
     .toSorted((a, b) => b.size - a.size);
   if (large.length === 0) {
@@ -118,13 +154,6 @@ function docSizes(root) {
   return result('warn', `${large.length} over ${kb(DOC_BUDGET)}: ${names}`, {
     open: large[0].name,
   });
-}
-
-function codingStandards(root) {
-  const found = STANDARDS.find((file) => existsSync(path.join(root, file)));
-  return found
-    ? result('pass', found)
-    : result('warn', 'no coding standards doc', { skill: '/setup-coding-standards' });
 }
 
 function mcpConfig(root) {
@@ -151,7 +180,6 @@ export const contextChecks = [
   check('map-doc', 'Map doc', mapDoc),
   check('glossary', 'Glossary', glossary),
   check('adr', 'Architecture decision records', adrs),
-  check('doc-size', 'Doc sizes', docSizes),
-  check('coding-standards', 'Coding standards doc', codingStandards),
-  check('mcp-config', 'MCP config', mcpConfig),
+  check('other-docs', 'Other docs', otherDocs),
+  { ...check('mcp-config', 'MCP config', mcpConfig), group: 'search' },
 ];

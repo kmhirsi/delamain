@@ -1,5 +1,4 @@
 // The Decisions inbox: runner events from the log, and questions from `swarm.mjs ask`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -10,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { check, format, resolveConfig } from 'prettier';
 import { openDecisions, writeAnswer } from './decisions.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
 
@@ -59,7 +59,7 @@ function repo(t) {
 /** The first open decision that `match` accepts, within 10 s. */
 async function appears(dir, match) {
   const end = Date.now() + 10e3;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = openDecisions(dir, [], new Date()).find((d) => match(d));
     if (found) {
       return found;

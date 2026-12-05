@@ -1,45 +1,16 @@
-// The health checks of git hygiene: main and origin, the working tree, leftovers and disk space. No check
+// The health warnings of git hygiene: leftovers and disk space. They are outside the score, and nothing here
 // fetches or removes anything.
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
 import { readRuns } from '../runner/gc.mjs';
 import { leftBehind } from '../webui/webui-leftovers.mjs';
-import { configOf, mainBranch, result, tryExec } from './shared.mjs';
+import { configOf, mainBranch, tryExec } from './shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', 'swarm.mjs')}" gc`;
 const STALE_LIST = path.join(import.meta.dirname, 'stale-list.mjs');
 const GB = 1024 ** 3;
 const DISK_WARN = 10 * GB;
 const DISK_FAIL = 2 * GB;
-
-/** The state of main against origin, as the last fetch left it. */
-function mainSync(root, { exec }) {
-  const main = mainBranch(root, exec);
-  const range = `refs/heads/${main}...refs/remotes/origin/${main}`;
-  const out = tryExec(exec, 'git', ['-C', root, 'rev-list', '--left-right', '--count', range]);
-  if (!out) {
-    return result('skip', `${main} or origin/${main} was not read`);
-  }
-  const [ahead, behind] = out.split(/\s+/u).map(Number);
-  if (!ahead && !behind) {
-    return result('pass', `${main} is in sync with origin`);
-  }
-  let command = `git switch ${main} && git pull --rebase`;
-  if (!behind) {
-    command = `git push origin ${main}`;
-  } else if (!ahead) {
-    command = `git switch ${main} && git pull --ff-only`;
-  }
-  return result('warn', `${main} is ${ahead} ahead and ${behind} behind origin`, { command });
-}
-
-function workingTree(root, { exec }) {
-  const out = String(exec('git', ['-C', root, 'status', '--porcelain']) ?? '');
-  const changed = out.split(/\r?\n/u).filter(Boolean).length;
-  return changed > 0
-    ? result('warn', `${changed} uncommitted files`, { command: 'git status' })
-    : result('pass', 'clean');
-}
 
 /** The numbers of the closed issues; none with no board config, or when `gh` fails. */
 function closedIssues(root, exec) {
@@ -87,27 +58,46 @@ function leftovers(root, { exec }) {
   const stale = staleTrees(root, exec);
   const merged = mergedBranches(root, exec);
   if (stale.length === 0 && merged.length === 0) {
-    return result('pass', 'no stale worktree or merged branch');
+    return null;
   }
   const command = stale.length > 0 ? GC : `git branch -d ${merged.join(' ')}`;
-  return result('warn', `${stale.length} stale items, ${merged.length} merged branches`, { command });
+  return { text: `${stale.length} stale items, ${merged.length} merged branches`, command };
 }
 
-function diskSpace(root) {
-  const { bavail, bsize } = statfsSync(root);
+/** Under `DISK_FAIL` the warning is `blocking`: Start is off. */
+function diskSpace(root, { statfs }) {
+  const { bavail, bsize } = statfs(root);
   const free = bavail * bsize;
-  const detail = `${(free / GB).toFixed(1)} GB free`;
   if (free >= DISK_WARN) {
-    return result('pass', detail);
+    return null;
   }
-  return result(free < DISK_FAIL ? 'fail' : 'warn', detail, { command: GC });
+  const text = `Disk space: ${(free / GB).toFixed(1)} GB free`;
+  return { text, command: GC, blocking: free < DISK_FAIL };
 }
 
-const check = (id, title, run) => ({ id, group: 'git', title, blocking: false, run });
-
-export const hygieneChecks = [
-  check('main-sync', 'Main in sync with origin', mainSync),
-  check('working-tree', 'Working tree', workingTree),
-  check('leftovers', 'Stale worktrees and merged branches', leftovers),
-  check('disk-space', 'Disk space', diskSpace),
+const WARNINGS = [
+  { id: 'leftovers', title: 'Stale worktrees and merged branches', run: leftovers },
+  { id: 'disk-space', title: 'Disk space', run: diskSpace },
 ];
+
+/**
+ * @typedef {{ id: string, title: string, text: string, command: string | null, blocking: boolean }} HealthWarning
+ */
+
+/**
+ * The warnings of the repo `root`; `wanted` keeps those with one of these ids. One that cannot be read says why.
+ * @param {string} root
+ * @param {{ exec: import('./index.mjs').Exec, statfs?: typeof statfsSync, wanted?: Set<string> }} tools
+ * @returns {HealthWarning[]}
+ */
+export function hygieneWarnings(root, { exec, statfs = statfsSync, wanted }) {
+  return WARNINGS.filter(({ id }) => !wanted || wanted.has(id)).flatMap(({ id, title, run: read }) => {
+    const head = { id, title, command: null, blocking: false };
+    try {
+      const found = read(root, { exec, statfs });
+      return found ? [{ ...head, ...found }] : [];
+    } catch (error) {
+      return [{ ...head, text: `${title}: ${String(error.stderr || error.message || error).trim()}` }];
+    }
+  });
+}

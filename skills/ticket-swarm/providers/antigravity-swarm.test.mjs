@@ -23,6 +23,7 @@ import { ALL, clearPause, readPauseFile } from '../runner/pause.mjs';
 import { STARTS } from '../runner/start.mjs';
 import { agyPermissions, antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 // A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
@@ -525,7 +526,7 @@ async function runWithQuota(t, quota, { atPercent = 95, onPause } = {}) {
     });
   let pause = null;
   let startedAtPause = 0;
-  while (!ticket.over) {
+  for await (const _ of loopWhile(() => !ticket.over)) {
     const found = readPauseFile(dir, ALL);
     if (found) {
       pause ??= found;

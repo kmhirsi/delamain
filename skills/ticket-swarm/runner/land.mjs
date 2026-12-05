@@ -9,6 +9,7 @@ import { SwarmCatchUp } from './catchup.mjs';
 import { StopError, critical } from './errors.mjs';
 import { RESUMABLE, tierName } from './ladder.mjs';
 import { git, gitOk, gitOptions, refuseDefaultBranch } from './proc.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const LOG_HEADER = '| Ticket | Round | Tier | Result | Notes |\n| --- | --- | --- | --- | --- |\n';
 
@@ -102,7 +103,7 @@ export class SwarmLand extends SwarmCatchUp {
 
   /** Wait until checkout `p` has no staged changes. */
   async waitForIndex(n, p) {
-    for (let i = 0; i < 30 && !gitOk(p, 'diff', '--cached', '--quiet'); i++) {
+    for await (const i of loopWhile((at) => at < 30 && !gitOk(p, 'diff', '--cached', '--quiet'))) {
       if (i === 0) {
         this.emit(`#${n} waiting: ${p} has staged changes from another session`);
       }

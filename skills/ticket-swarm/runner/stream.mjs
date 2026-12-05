@@ -32,6 +32,19 @@ function toolCall(event) {
   return { name: block.name, target: targetOf(block.input) };
 }
 
+/** Add the `tool_use` blocks of an assistant event to `tools`, by name; a subagent's calls are left out. */
+function countTools(tools, event) {
+  const content = event.message?.content;
+  if (event.isSidechain || event.parent_tool_use_id || !Array.isArray(content)) {
+    return;
+  }
+  for (const block of content) {
+    if (block.type === 'tool_use') {
+      tools.set(block.name, (tools.get(block.name) ?? 0) + 1);
+    }
+  }
+}
+
 /** The file, command or pattern of a tool input, on one line. */
 function targetOf(input) {
   const target = input?.file_path ?? input?.command ?? input?.pattern ?? '';
@@ -103,6 +116,18 @@ export function costOf(stream, model) {
   return { usd, estimate: true };
 }
 
+const SEARCH_TOOL = /^mcp__.*cocoindex/iu;
+
+/**
+ * The code search, Grep and Glob calls in the `tools` counts of a usage record. A search tool is any
+ * `mcp__*cocoindex*` name.
+ * @param {Record<string, number>} [tools]
+ */
+export function searchCalls(tools = {}) {
+  const search = Object.entries(tools).reduce((n, [name, calls]) => n + (SEARCH_TOOL.test(name) ? calls : 0), 0);
+  return { search, grep: tools.Grep ?? 0, glob: tools.Glob ?? 0 };
+}
+
 /**
  * One line of `usage.jsonl`: what an agent run used.
  * @param {ReturnType<typeof readStream>} stream
@@ -110,7 +135,7 @@ export function costOf(stream, model) {
  */
 export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }, costFn = costOf) {
   const { usd, estimate } = costFn(stream, model);
-  const { usage, durationMs, rateLimit, compactions } = stream;
+  const { usage, durationMs, rateLimit, compactions, tools = {} } = stream;
   return {
     t,
     key,
@@ -125,6 +150,7 @@ export function usageRecord(stream, { t, key, ticket, role, model, effort, limit
     limitWaitMs,
     rateLimit,
     compactions,
+    ...(Object.keys(tools).length > 0 ? { tools } : {}),
   };
 }
 
@@ -134,8 +160,8 @@ export function heartbeat(pid, now, cmd) {
 }
 
 /**
- * What a stream says so far: its result, the last tool call, the last rate-limit data, the number of
- * context compactions, and the token counts of its assistant turns (`turn`, each message counted once).
+ * What a stream says so far: its result, the last tool call, the tool calls counted by name (`tools`),
+ * the last rate-limit data, the number of context compactions, and the token counts of its assistant turns (`turn`, each message counted once).
  */
 export function readStream(text) {
   let result = null;
@@ -144,6 +170,8 @@ export function readStream(text) {
   /** @type {RateLimit | null} */
   let rateLimit = null;
   let compactions = 0;
+  /** @type {Map<string, number>} */
+  const tools = new Map();
   /** @type {Map<string, object>} */
   const turns = new Map();
   for (const event of streamEvents(text)) {
@@ -151,6 +179,7 @@ export function readStream(text) {
       result = event;
     } else if (event.type === 'assistant') {
       lastTool = toolCall(event) ?? lastTool;
+      countTools(tools, event);
       if (event.message?.usage) {
         turns.set(event.message.id ?? `#${turns.size}`, event.message.usage);
       }
@@ -168,7 +197,7 @@ export function readStream(text) {
     turn.cacheRead += t.cacheRead;
     turn.cacheWrite += t.cacheWrite;
   }
-  return { ...resultFields(result), lastTool, rateLimit, compactions, turn };
+  return { ...resultFields(result), lastTool, tools: Object.fromEntries(tools), rateLimit, compactions, turn };
 }
 
 /** @typedef {{ t: string | null, kind: 'user' | 'assistant' | 'tool' | 'result', text: string, tool?: { name: string, input: unknown } }} Message */

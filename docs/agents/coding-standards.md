@@ -18,5 +18,16 @@ Enforced gates for `kodawari-gh/delamain`.
 ## Exceptions
 
 - `skills/ticket-swarm/vendor/**` is excluded from Prettier and `oxlint` because it contains vendored third-party code (`thinking-orbs`).
-- `no-await-in-loop` is disabled in `.oxlintrc.json` because polling loops, sequential `gh`/git calls, and Playwright assertions intentionally `await` sequentially inside loops.
+- `no-await-in-loop` is on. A loop that awaits on purpose (polling, sequential `gh`/git calls) is a `for await` loop; `loopWhile` (`skills/ticket-swarm/runner/loop-while.mjs`) gives the turns of a `while` or counted loop.
 - `skills/ticket-swarm/fixtures/**` is excluded from Prettier so test fixtures retain their exact byte layout.
+
+## Zero suppressions
+
+This repo carries no suppression. Do not add one of these, in a file, in the lint config or in a lint, test or hook command:
+
+- a lint disable comment (`eslint-disable`, `oxlint-disable`, `biome-ignore`), or a type bypass (`@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`);
+- a coverage ignore comment (`istanbul ignore`, `c8 ignore`, `node:coverage ignore`);
+- a test skip call or option (`.skip(`, `.only(`, `.todo(`, `skip:`, `only:`, `todo:`);
+- a script or hook bypass flag (`--no-verify`, `--passWithNoTests`), or a lowered lint setting (a rule or category set below `error`).
+
+The `suppressions` health check (`skills/ticket-swarm/health/suppressions.mjs`) scans the tracked files and blocks Start when it finds one. Fix the code, or ask for a decision; do not suppress.

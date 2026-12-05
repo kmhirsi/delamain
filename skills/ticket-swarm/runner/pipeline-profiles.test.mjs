@@ -1,7 +1,5 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // cspell:words gpgsign
 // Pipeline profiles: the choice of one profile for a ticket, and a run that names it in its events.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -193,7 +191,6 @@ function fakeTracker({ body, labels }) {
   return { is, gh };
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- a fake ChildProcess, which is an EventEmitter
 const emitter = () => new EventEmitter();
 
 /** A fake `claude` process: each worker commits one file of its role, the reviewer passes. */
@@ -272,7 +269,6 @@ async function runSwarm(t, { pipeline = null, body = BODY, labels = [] } = {}) {
     roles.push(role);
     return fakeProcess(++pid, role, opts.cwd);
   };
-  // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- a fake ChildProcess for `claude`
   childProcess.spawn = (cmd, args, opts) => (cmd === bin ? start(args, opts) : REAL.spawn(cmd, args, opts));
   childProcess.execFileSync = (cmd, args, opts) =>
     cmd === 'gh' ? tracker.gh(args) : REAL.execFileSync(cmd, args, opts);

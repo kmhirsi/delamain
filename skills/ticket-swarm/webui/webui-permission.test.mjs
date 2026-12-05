@@ -1,5 +1,4 @@
 // The permission mode of the Web UI orchestrator, and "Always allow" that persists (#43).
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -11,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { answerJob } from './webui-answer.mjs';
 import { orchArgv, orchestrators, resumeArgv } from './webui-orch.mjs';
 import { openDecisions, permissionRule, writeAnswer } from '../runner/decisions.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const ASK = path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs');
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
@@ -75,7 +75,7 @@ const servers = new Map();
 function repo(t, swarm = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-perm-'));
   t.after(async () => {
-    for (const end of servers.get(root) ?? []) {
+    for await (const end of servers.get(root) ?? []) {
       await end();
     }
     await promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -163,7 +163,7 @@ const openPermission = (dir) => openDecisions(dir, [], new Date()).find((d) => d
 
 async function decisionOf(dir) {
   const end = Date.now() + 15e3;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = openPermission(dir);
     if (found) {
       return found;
@@ -199,7 +199,7 @@ async function allowsUnasked(ask, dir, tool, input) {
     state.reply = await ask(tool, input);
   })();
   const end = Date.now() + 15e3;
-  while (!state.reply) {
+  for await (const _ of loopWhile(() => !state.reply)) {
     const asked = openPermission(dir);
     if (asked) {
       writeAnswer(dir, asked.id, 'Deny');

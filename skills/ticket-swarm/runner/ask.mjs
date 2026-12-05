@@ -7,6 +7,7 @@ import { configPath } from '../../update-gh-board/api.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile, writeAnswer } from './decisions.mjs';
 import { readJson } from './files.mjs';
 import { opt } from './options.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const POLL_MS = 500;
 
@@ -34,7 +35,7 @@ export function createRequest(dir, fields) {
  */
 export async function waitForAnswer(dir, { id, key, timeoutMin, fallback, signal }) {
   const end = Date.now() + timeoutMin * 60e3;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const answer = readJson(answerFile(dir, id));
     if (typeof answer?.label === 'string') {
       return answer.label;

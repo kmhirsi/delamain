@@ -81,15 +81,15 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 ![Map](mocks/01-map.png)
 
-| Part         | Content                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                    |
-| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                 |
-| View         | The selected view.                                                                                                                                 |
-| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                 |
-| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                    |
-| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                   |
-| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter, spend today and per hour, Health score, last event, bell. |
+| Part         | Content                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                                                                             |
+| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                                                                          |
+| View         | The selected view.                                                                                                                                                                                          |
+| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                          |
+| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                                                                             |
+| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                                                                            |
+| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter (the highest used share across Providers, with its name), spend today and per hour, Health score, last event, bell. |
 
 The lead segment of the status bar takes the colour of the worst state: red (a runner died or a ticket stopped), amber (something needs you), blue (live), grey (idle). A click opens the Inbox. This is the VS Code debug-colour idiom.
 
@@ -145,7 +145,7 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 
 ### 4.8 Hive bar
 
-One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
+One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the model, last tool call in mono. One dashed ring per free slot, with the ticket it takes next or `nothing is Ready`. The stepper changes the slots of the run, one click per step (same request as `swarm.mjs slots`). A count the runner has not taken is marked `pending: <now> → <k>`; the runner takes it within a few seconds and starts Ready tickets for the new slots. The last cell shows the highest used share of a plan limit across Providers, with the name of that Provider; there is no such cell when no run read one. A redraw changes the stepper in place, so agent activity swallows no click. The hive bar is the stage of the orbs: all the agents that think are in one row.
 
 ### 4.9 Thinking orb
 
@@ -286,14 +286,16 @@ A grill session in the page. It ends in tickets on the board. Steps: **1 Grill, 
 
 Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos). Each chart has a tooltip and a table view.
 
-| Block                | Form                                 | Question it answers                                                                          |
-| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 6 tiles              | Number, with a change where it helps | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
-| Spend per day        | Stacked columns by model             | Where does the money go                                                                      |
-| Round that passed    | Columns: round 1, 2, 3, 4, 5+        | The success rate per round                                                                   |
-| Why rounds fail      | Bars, sorted                         | What to fix first                                                                            |
-| Planned → passed     | 3 × 3 table of counts                | Are the planned models right                                                                 |
-| Tokens per agent run | Dots per role, with the mean         | Which conversations are too large                                                            |
+| Block                | Form                                                      | Question it answers                                                                          |
+| -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 6 tiles              | Number, with a change where it helps                      | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
+| Plan usage           | One bar per Provider: used % and reset time; merged spend | How close is each plan to its limit                                                          |
+| Spend per day        | Stacked columns by Provider, or by model                  | Where does the money go                                                                      |
+| Round that passed    | Columns: round 1, 2, 3, 4, 5+                             | The success rate per round                                                                   |
+| Why rounds fail      | Bars, sorted                                              | What to fix first                                                                            |
+| Planned → passed     | 3 × 3 table of counts                                     | Are the planned models right                                                                 |
+| Tokens per agent run | Dots per role, with the mean                              | Which conversations are too large                                                            |
+| Code search vs grep  | Stacked columns per day: search and Grep+Glob calls       | Do the agents use code search                                                                |
 
 **Retro** (right column). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
 
@@ -306,19 +308,27 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 ![Health](mocks/08-health.png)
 
+- Two tabs: Readiness (`#health`, all that follows) and Code quality (`#health/quality`).
+- Code quality, from `.claude/swarm/quality.jsonl`: the repo grade (A to F), the coverage grade, the note of a part that did not run, a trend of the debt ratio (one point per main HEAD, with a table view) and the 10 files with the highest hotspot score, each with its grade, remediation time, coverage and issues (check, line, value, threshold). Plan a fix on a file opens Plan with an idea that names the file, its issues and the `improve-codebase-architecture` skill; it creates no ticket. These grades are no part of the score or the hero sentence.
 - Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
 - A check is `pass`, `warn`, `fail` or `skip`, and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
-- A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file).
+- A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file). An Agent context row has View in place of Open.
+- Docs reader (`#health/docs`): `CLAUDE.md`/`AGENTS.md`, `docs/MAP.md`, `GLOSSARY.md`, the ADRs (a list with status and date) and the coding standards doc, as sanitised Markdown. The glossary has a search, and `#health/docs/glossary/<term>` scrolls to a term.
+- Review: each context row with a doc, and the coding standards row, has a Review button. A cheap read-only agent judges the doc against a skill (`CLAUDE.md`/`AGENTS.md`: writing-for-agents; map: codebase-design; glossary and ADRs: domain-modeling; coding standards: setup-coding-standards; `board.json` `health.reviewSkills` replaces one, keyed by doc name such as `CLAUDE.md` or `MAP.md`, or by kind `rules`, `map`, `glossary`, `adr` or `standards`). The cached verdict of the current content replaces the row's status and detail, with the findings under the row (line links into the reader) and the cost. No review runs on a tick.
 
-| Group             | Checks                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent context     | `CLAUDE.md` present and under its size budget; `docs/MAP.md` covers the feature folders; `GLOSSARY.md`; ADRs; docs over the size budget; coding standards doc |
-| Code search       | The cocoindex MCP server answers; the index is at HEAD; `.mcp.json` is valid                                                                                  |
-| Standards on main | `swarm.checks` are green at the HEAD of main (blocking); CI on main; git hooks are installed                                                                  |
-| Tracker and board | `gh` login and scopes; `board.json` and the project fields; the triage labels; each open ticket has a planned model (blocking)                                |
-| Swarm runtime     | Claude CLI version and login; plan usage; the agent definitions; the skills the Web UI starts; the shared install matches the lockfile                        |
-| Git hygiene       | main in sync with origin; the working tree; stale worktrees and merged branches; disk space                                                                   |
+| Group             | Checks                                                                                                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent context     | `claude-md` (CLAUDE.md and its size budget), `map-doc` (`docs/MAP.md`, covers the feature folders), `glossary` (`GLOSSARY.md`), `adr` (the ADRs), `other-docs` (other docs over the budget), `mcp-config` (`.mcp.json` is valid)                |
+| Code search       | `search-server` (the cocoindex MCP server answers), `search-index` (the index is at HEAD); the search probe (each Provider's agent gets a search hit, once per HEAD of main and on **Run**) and `search-use` (agents use code search, not grep) |
+| No cheating       | `gates-cover` (the gates cover format, lint, tests and types), `lint-strict` (lint rules are not weakened), `suppressions` (no suppression in the repo, blocking), `coding-standards-doc` (the coding standards doc)                            |
+| Standards on main | `ci-main` (CI on main), `git-hooks` (git hooks are installed); the repo gates (blocking) and the tests run at the HEAD of main                                                                                                                  |
+| Tracker and board | `gh-login` (`gh` login and scopes), `board-config` (`board.json` matches the project), `triage-labels`, `planned-model` (each open ticket has a planned model, blocking)                                                                        |
+| Swarm runtime     | `agent-cli` (Claude CLI version and sign-in), `plan-usage`, `agent-definitions`, `webui-skills` (the skills the Web UI starts), `shared-install` (matches the lockfile); the first four run once per Provider                                   |
+| Swarm pipeline    | `pipeline-file` (the swarm pipeline, blocking)                                                                                                                                                                                                  |
 
+- No cheating checks that the gates cannot be bypassed: the gates cover format, lint, tests and types; no lint rule is weakened; no suppression remains in the tracked files (a lint, type, test-skip, coverage or script bypass). A suppression blocks Start.
+- Swarm runtime shows one card per Provider (icon and name), the default first and marked `default`, with the rows CLI and sign-in, agents loaded, skills loaded and plan usage (a bar of the most used window, with its reset time). A failure on another card shows `does not block Start`. The swarm pipeline and the shared install are plain rows under the cards.
+- Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min. The slow check (`swarm.checks`) runs on each new HEAD of main, under the swarm lock.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 

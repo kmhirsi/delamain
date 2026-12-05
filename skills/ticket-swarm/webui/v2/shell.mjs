@@ -131,7 +131,7 @@ function renderBars() {
   const first = lead(model);
   byId('lead').dataset.tone = first.tone;
   byId('lead-text').textContent = first.text;
-  const { share, ...texts } = statusTexts(model);
+  const { share, usageName, ...texts } = statusTexts(model);
   for (const [name, text] of Object.entries(texts)) {
     byId(`status-${name}`).textContent = text;
   }
@@ -142,6 +142,7 @@ function renderBars() {
   badgeEl.title = turbo ? TURBO_WARNING : 'Default Provider of the repo';
   drawProviderMenu(byId('provider-menu'), model, post);
   byId('usage').hidden = share === null;
+  byId('usage-name').textContent = usageName;
   byId('usage-meter').value = share ?? 0;
   byId('usage-text').textContent = `${Math.round((share ?? 0) * 100)}%`;
 }

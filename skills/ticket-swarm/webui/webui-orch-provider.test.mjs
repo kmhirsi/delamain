@@ -1,5 +1,4 @@
 // The Orchestrator and its chats run on the run's Provider, and each chat remembers it.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync, writeSync } from 'node:fs';
@@ -27,7 +26,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });

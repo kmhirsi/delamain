@@ -1,14 +1,16 @@
 // `swarm.mjs lock`: run a command under a machine-wide mutex.
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { run } from '../../update-gh-board/board.mjs';
 import { killTree } from './proc.mjs';
+import { loopWhile } from './loop-while.mjs';
 
 const STALE_MS = 30 * 60e3;
+let seq = 0;
 
 /**
  * Join argv into one shell line and quote each word that holds a space or a shell character,
@@ -46,24 +48,65 @@ function isDead(dir) {
   }
 }
 
-async function acquire(dir, name) {
-  for (let waited = 0; ; waited++) {
-    try {
-      mkdirSync(dir);
-      return;
-    } catch (error) {
-      if (error.code !== 'EEXIST') {
-        throw error;
-      }
-      if (isDead(dir)) {
-        rmSync(dir, { recursive: true, force: true });
-        continue;
+/** True while process `pid` runs. */
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+/**
+ * The waiters of lock `dir` in arrival order. Each waiter is a file `<time>-<pid>` in `<dir>.q`; the files
+ * of dead waiters are removed here.
+ */
+function waiters(queue) {
+  const live = [];
+  for (const f of readdirSync(queue).toSorted()) {
+    const pid = Number(f.split('-')[1]);
+    if (alive(pid)) {
+      live.push(f);
+    } else {
+      rmSync(path.join(queue, f), { force: true });
+    }
+  }
+  return live;
+}
+
+/**
+ * Take lock `dir` in arrival order: a waiter tries it only when it is the first live entry of the queue, so a
+ * ticket that waits long is never passed by one that came later.
+ */
+export async function acquire(dir, name, { pollMs = 2000 } = {}) {
+  const queue = `${dir}.q`;
+  mkdirSync(queue, { recursive: true });
+  const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${seq++}`;
+  writeFileSync(path.join(queue, me), '');
+  try {
+    for await (const waited of loopWhile()) {
+      if (waiters(queue)[0] === me) {
+        try {
+          mkdirSync(dir);
+          return;
+        } catch (error) {
+          if (error.code !== 'EEXIST') {
+            throw error;
+          }
+          if (isDead(dir)) {
+            rmSync(dir, { recursive: true, force: true });
+            continue;
+          }
+        }
       }
       if (waited % 30 === 0) {
         console.error(`[lock ${name}] waiting...`);
       }
-      await sleep(2000);
+      await sleep(pollMs);
     }
+  } finally {
+    rmSync(path.join(queue, me), { force: true });
   }
 }
 

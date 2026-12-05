@@ -1,5 +1,4 @@
 // The command box, the keys and the node labels of Web UI v2 (SPEC sections 3, 8 and 9).
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1,5 +1,4 @@
 // cspell:ignore numstat
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -10,6 +9,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseWorktrees } from '../webui.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const WEBUI = fileURLToPath(new URL('../webui.mjs', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
@@ -162,7 +162,7 @@ async function events(t, url) {
 /** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
-  for (;;) {
+  for await (const _ of loopWhile()) {
     const found = find();
     if (found !== undefined) {
       return found;
@@ -195,7 +195,7 @@ void test('the first event of the fixture holds the full model', { timeout: 30e3
 
 void test('?key= selects the run', { timeout: 30e3 }, async (t) => {
   const { url } = await serve(t, FIXTURE);
-  for (const [key, tickets] of [
+  for await (const [key, tickets] of [
     ['p100', [101]],
     ['p200', [201, 202, 203]],
   ]) {
@@ -227,7 +227,8 @@ void test('many changes give at most one event per 500 ms', { timeout: 30e3 }, a
   await sleep(700);
   const before = models.length;
   const start = Date.now();
-  for (let i = 1; i <= 20; i++) {
+  for await (const k of loopWhile((at) => at < 20)) {
+    const i = k + 1;
     setCost(root, 200 + i);
     await sleep(100);
   }
@@ -259,7 +260,7 @@ void test('the server listens on 127.0.0.1 only', { timeout: 30e3 }, async (t) =
     .flat()
     .filter((i) => i.family === 'IPv4' && i.address !== '127.0.0.1')
     .map((i) => i.address);
-  for (const host of ['::1', '127.0.0.2', ...others]) {
+  for await (const host of ['::1', '127.0.0.2', ...others]) {
     assert.equal(await reaches(host, port), false, `${host} is open`);
   }
 });

@@ -1,5 +1,4 @@
 // The stale worktrees in the Web UI: the real server on a real repository, with a fake `gh`.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
