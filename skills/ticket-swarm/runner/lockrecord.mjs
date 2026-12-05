@@ -52,9 +52,9 @@ function attempt(write) {
 /**
  * The record of one lock call. `by` is `runner` or `agent`; the runner gives its `ticket`, an agent has that of
  * its worktree. `wait()` writes the wait file once, `taken(slot)` removes it, and `released()` appends the line.
+ * `t0` is when the call began (ms): a wait counts from then.
  */
-export function lockRecord({ name, cmd, cwd, ticket, by = 'agent' }) {
-  const t0 = Date.now();
+export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now() }) {
   const dir = attempt(() => mainSwarmDir(cwd));
   const own = by === 'runner' ? null : attempt(() => worktreeOwner(cwd));
   const who = { ticket: Number(ticket) || own?.ticket || null, by, role: own?.role ?? null };
