@@ -127,7 +127,7 @@ export function showTicket(ticket, { feature, model, nav }) {
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
   // The feed updates in place: it is no part of what makes the ticket draw again.
-  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model) : null;
+  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model, nav.post) : null;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
     return;
   }
@@ -147,7 +147,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     root: model.webui?.root ?? '',
     feature: feature.n,
     redraw: nav.redraw,
-    orch: () => orch ?? orchPanel(feature.n, model),
+    orch: () => orch ?? orchPanel(feature.n, model, nav.post),
     models: modelsOf(model, key),
   };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
@@ -177,7 +177,7 @@ export function showOrchestrator(parent, { model, nav }) {
     return;
   }
   aside.hidden = false;
-  const panel = orchPanel(parent, model);
+  const panel = orchPanel(parent, model, nav.post);
   if (aside.querySelector(':scope > .orch')?.dataset.n === String(parent)) {
     return;
   }

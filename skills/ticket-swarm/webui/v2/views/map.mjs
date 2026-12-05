@@ -8,6 +8,7 @@ import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../
 import { orchLetter, orchOrb } from '../orch-cell.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
+import { questionCard } from '../question-card.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
@@ -134,7 +135,7 @@ function laneMark({ n, orchestrator }, info, model) {
     : [icon(info.kind), orchLetter(orchestrator, models)];
 }
 
-function laneHead(feature, info, model) {
+function laneHead(feature, info, { model, nav }) {
   const { n, title, done, total, costUsd, base } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
   return h(
@@ -157,7 +158,15 @@ function laneHead(feature, info, model) {
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
+    ...lanePrompts(n, model, nav),
   );
+}
+
+/** The open questions of the orchestrator of parent `n`, each answered in its lane. */
+function lanePrompts(n, model, nav) {
+  return (model.inbox ?? [])
+    .filter((i) => i.popup && i.key === `p${n}`)
+    .map((i) => questionCard({ ...i, text: i.detail }, nav.post));
 }
 
 function lane(feature, info, { model, nav }) {
@@ -165,12 +174,12 @@ function lane(feature, info, { model, nav }) {
   const el = h(
     'section',
     { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },
-    laneHead(feature, info, model),
+    laneHead(feature, info, { model, nav }),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`)),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
   );
   el.addEventListener('click', (event) => {
-    if (!event.target.closest('a, button, .provider-pick')) {
+    if (!event.target.closest('a, button, .provider-pick, .q')) {
       nav.go(`#feature/${feature.n}`);
     }
   });

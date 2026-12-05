@@ -212,7 +212,7 @@ const app = {
     location.hash = hash;
   },
   panel: togglePanel,
-  post: (path, body) => void post(path, body),
+  post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
     window.open(url, '_blank', 'noopener,noreferrer');

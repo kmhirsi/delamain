@@ -172,6 +172,10 @@
   text-decoration: none;
 }
 
+.lane-head .q {
+  cursor: default;
+}
+
 .lane-title svg {
   color: var(--branch, var(--muted));
 }

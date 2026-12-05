@@ -112,7 +112,7 @@ async function confirmStart(fields, save) {
   }
 }
 
-function switchRow(label, checked, change, title) {
+export function switchRow(label, checked, change, title) {
   const box = h('input', { type: 'checkbox', role: 'switch', 'aria-label': label, checked });
   box.addEventListener('change', () => change(box.checked));
   return h('label', { class: 'delegate-switch', title }, box, ` ${label}`);

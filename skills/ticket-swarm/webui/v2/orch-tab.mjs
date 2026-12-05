@@ -1,17 +1,26 @@
 // The "Orchestrator #n" tab of the inspector: the feed of the orchestrator of a feature, from `GET /orch/feed`.
+import { switchRow } from './delegate.mjs';
 import { h } from './dom.mjs';
 import { feedModel, FILTERS } from './orch-feed.mjs';
+import { questionCard } from './question-card.mjs';
 
 /** A live orchestrator writes with no change of the model: its feed is read again after this time. */
 const LIVE_MS = 5000;
 
-/** The feed of each parent: `{ el, data, stamp, filter, open }`. */
+/** The feed of each parent: `{ el, parent, data, stamp, filter, open, post, autoMerge, shipped }`. */
 const panels = new Map();
 
 const money = (usd, estimate) => `${estimate ? '~' : ''}$${usd.toFixed(2)}`;
 const note = (text) => h('p', { class: 'muted' }, text);
 
-function rowOf(row) {
+function rowOf(panel, row) {
+  if (row.type === 'question') {
+    return h(
+      'li',
+      { 'data-type': row.type },
+      questionCard(row, (path, body) => change(panel, path, body)),
+    );
+  }
   const who = row.type === 'message' ? h('b', {}, row.from) : null;
   const link = row.href ? h('a', { href: row.href }, `#${row.ticket}`) : null;
   return h('li', { 'data-type': row.type }, ...[who, h('span', {}, row.text), link].filter(Boolean));
@@ -31,10 +40,17 @@ function sessionOf(panel, session, i) {
     panel.open.set(session.id, !open);
     draw(panel);
   });
+  // Questions with no session have no divider.
+  if (session.id === 'questions') {
+    return h('section', {}, h('ul', { class: 'orch-rows' }, ...session.rows.map((row) => rowOf(panel, row))));
+  }
   if (!open) {
     return h('section', {}, divider);
   }
-  const rows = session.rows.length > 0 ? h('ul', { class: 'orch-rows' }, ...session.rows.map(rowOf)) : note('No rows.');
+  const rows =
+    session.rows.length > 0
+      ? h('ul', { class: 'orch-rows' }, ...session.rows.map((row) => rowOf(panel, row)))
+      : note('No rows.');
   return h('section', {}, divider, rows);
 }
 
@@ -57,6 +73,27 @@ function filterBar(panel, feed) {
   return h('div', { class: 'orch-filter' }, ...buttons, h('span', { class: 'total' }, money(feed.usd, estimate)));
 }
 
+/** Sends a change, then reads the feed again: a refused one shows the saved value. */
+async function change(panel, path, body) {
+  await panel.post(path, body);
+  await read(panel, panel.parent);
+}
+
+/** The switches of the feature, as the Delegate dialog has them; none once it shipped. */
+function switches(panel) {
+  if (panel.shipped) {
+    return null;
+  }
+  const autoMerge = (on) => void change(panel, '/settings', { autoMerge: on });
+  const optimizer = (on) => void change(panel, '/orch', { action: 'optimizer', parent: panel.parent, optimizer: on });
+  return h(
+    'div',
+    { class: 'orch-switches' },
+    switchRow('Auto merge', panel.autoMerge, autoMerge, 'Merge the finished parent'),
+    switchRow('Optimizer', panel.data.optimizer !== false, optimizer, 'Split or replan costly tickets'),
+  );
+}
+
 function content(panel) {
   const { data } = panel;
   if (!data) {
@@ -66,15 +103,15 @@ function content(panel) {
     return [note(data.error)];
   }
   const filter = data.chats ? panel.filter : 'all';
-  const feed = feedModel(data.records, { chats: data.chats, filter });
+  const feed = feedModel(data.records, { chats: data.chats, filter, questions: data.questions });
   if (feed.sessions.length === 0) {
-    return [note('This feature has no orchestrator session.')];
+    return [switches(panel), note('This feature has no orchestrator session.')];
   }
-  return [filterBar(panel, feed), ...feed.sessions.map((s, i) => sessionOf(panel, s, i))];
+  return [switches(panel), filterBar(panel, feed), ...feed.sessions.map((s, i) => sessionOf(panel, s, i))];
 }
 
 function draw(panel) {
-  panel.el.replaceChildren(...content(panel));
+  panel.el.replaceChildren(...content(panel).filter(Boolean));
 }
 
 async function read(panel, parent) {
@@ -90,20 +127,24 @@ async function read(panel, parent) {
 
 /**
  * The element of the feed of parent `parent`. It stays between two draws, and is read again when the orchestrator
- * of `model` or the chats setting changed.
+ * of `model`, its open questions or a setting changed. `post` sends an answer or a switch.
  */
-export function orchPanel(parent, model) {
+export function orchPanel(parent, model, post) {
   let panel = panels.get(parent);
   if (!panel) {
     const el = h('div', { class: 'orch-feed', 'data-parent': parent });
-    panel = { el, data: null, stamp: null, filter: 'all', open: new Map() };
+    panel = { el, parent, data: null, stamp: null, filter: 'all', open: new Map() };
     panels.set(parent, panel);
     draw(panel);
   }
+  panel.post = post;
+  panel.autoMerge = model.webui?.autoMerge === true;
+  panel.shipped = !model.features?.some((f) => f.n === parent);
   const chats = Boolean(model.webui?.chats);
   const own = model.webui?.orchestrators?.find((o) => o.parent === parent);
   const tick = own?.live ? Math.floor(Date.now() / LIVE_MS) : 0;
-  const stamp = JSON.stringify([chats, own, tick]);
+  const asked = (model.decisions ?? []).filter((d) => d.key === `p${parent}`).map((d) => d.id);
+  const stamp = JSON.stringify([chats, own, tick, asked, panel.autoMerge, panel.shipped]);
   // Keep no transcript text in the page while the setting is off.
   if (!chats && panel.data?.chats) {
     panel.data = null;
