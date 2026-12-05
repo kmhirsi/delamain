@@ -53,13 +53,13 @@ function read({ root, home }, { req, res, url }) {
  * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
  * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, confirm }`.
- * `exec` runs the tracker writes.
+ * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
  * @param {{ root: string, home?: string, exec: import('./webui-control.mjs').Exec, spawn?: Function,
- *   changed?: () => void }} options
+ *   changed?: () => void, saved?: () => unknown }} options
  */
-export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed }) {
+export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved }) {
   const posts = {
-    ...draftPosts({ root, home, exec }),
+    ...draftPosts({ root, home, exec, saved }),
     '/plan': async (body) => createSession({ home, root, idea: body?.idea, issue: body?.issue, spawn }),
     '/plan/answer': async (body) => {
       if (typeof body?.reopen === 'string') {

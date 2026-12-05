@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, init } from './board.mjs';
+import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, ensureItem, init } from './board.mjs';
 
 // An Issue as getIssue returns it. Only the fields boardJson reads are set.
 function issue({ n, title = `Ticket ${n}`, state = 'OPEN', item = null, openBlockers = [] } = {}) {
@@ -107,6 +107,154 @@ void test('children keep their input order and the output has exactly two keys',
 
 void test('no children gives an empty array', () => {
   assert.deepEqual(boardJson(issue({ n: 4 }), []).children, []);
+});
+
+// ensureItem with a fake gh: `state.onBoard` says whether the issue has its item. `onAdd` runs on each
+// item-add and may flip onBoard or throw; `showAfterReads` makes the item appear on that re-read.
+function ensureCfg() {
+  return {
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 9,
+    projectId: 'P',
+    fields: { status: { id: 'FS' }, planned: { id: 'FP' }, rounds: { id: 'FR' }, cost: { id: 'FC' } },
+  };
+}
+
+function issueResponse(onBoard) {
+  const projectItems = onBoard ? [{ id: 'PI9', project: { id: 'P' }, fieldValues: { nodes: [] } }] : [];
+  return {
+    data: {
+      repository: {
+        issue: {
+          id: 'I9',
+          number: 9,
+          state: 'OPEN',
+          title: 'Ticket 9',
+          body: '',
+          labels: { nodes: [] },
+          projectItems: { nodes: projectItems },
+          blockedBy: { nodes: [] },
+          blocking: { nodes: [] },
+          subIssues: { nodes: [] },
+        },
+      },
+    },
+  };
+}
+
+function fakeGh({ onBoard = false, onAdd = () => {}, showAfterReads = Infinity } = {}) {
+  const state = { onBoard, adds: 0, rereads: 0 };
+  const calls = [];
+  const exec = (args) => {
+    calls.push(args);
+    if (args[0] === 'api') {
+      if (state.adds > 0) {
+        state.rereads += 1;
+        if (state.rereads >= showAfterReads) {
+          state.onBoard = true;
+        }
+      }
+      return JSON.stringify(issueResponse(state.onBoard));
+    }
+    if (args[0] === 'project' && args[1] === 'item-add') {
+      state.adds += 1;
+      onAdd(state);
+      return '';
+    }
+    throw new Error(`unexpected gh call: ${args.join(' ')}`);
+  };
+  return { exec, state, calls };
+}
+
+function ghError(stderr) {
+  const e = new Error('Command failed: gh project item-add');
+  e.stderr = stderr;
+  return e;
+}
+
+const ALREADY = 'GraphQL: Content already exists in this project (addProjectV2ItemById)';
+
+void test('an item-add that loses a race with another adder is not an error', () => {
+  const waits = [];
+  const { exec, state } = fakeGh({
+    onAdd(s) {
+      s.onBoard = true;
+      throw ghError(ALREADY);
+    },
+  });
+  const is = ensureItem(ensureCfg(), 9, { exec, wait: (ms) => waits.push(ms) });
+  assert.equal(is.n, 9);
+  assert.ok(is.item, 'the returned issue carries its board item');
+  assert.equal(state.adds, 1);
+});
+
+void test('"already exists" in the error message (no stderr) is also not an error', () => {
+  const { exec } = fakeGh({
+    onAdd(s) {
+      s.onBoard = true;
+      throw new Error(`gh failed: ${ALREADY}`);
+    },
+  });
+  const is = ensureItem(ensureCfg(), 9, { exec, wait: () => {} });
+  assert.ok(is.item);
+});
+
+void test('an item that shows only on a later re-read is returned', () => {
+  const waits = [];
+  const { exec, state } = fakeGh({ showAfterReads: 3 });
+  const is = ensureItem(ensureCfg(), 9, { exec, wait: (ms) => waits.push(ms) });
+  assert.ok(is.item, 'the item shows on the third re-read');
+  assert.equal(state.rereads, 3);
+  assert.equal(state.adds, 1);
+  assert.ok(
+    waits.every((ms, i) => i === 0 || ms > waits[i - 1]),
+    `pauses grow: ${waits}`,
+  );
+});
+
+void test('after 5 re-reads with no item, ensureItem throws', () => {
+  const { exec, state } = fakeGh({ onAdd: () => {} });
+  assert.throws(() => ensureItem(ensureCfg(), 9, { exec, wait: () => {} }), /#9: item-add did not put it on the board/);
+  assert.equal(state.rereads, 5);
+});
+
+void test('a lost race that never shows the item throws after 5 re-reads', () => {
+  const { exec, state } = fakeGh({
+    onAdd() {
+      throw ghError(ALREADY);
+    },
+  });
+  assert.throws(() => ensureItem(ensureCfg(), 9, { exec, wait: () => {} }), /#9: item-add did not put it on the board/);
+  assert.equal(state.rereads, 5);
+});
+
+void test('any other item-add error is thrown at once, with no re-read', () => {
+  const waits = [];
+  const err = ghError('HTTP 422: Validation failed');
+  const { exec, state } = fakeGh({
+    onAdd() {
+      throw err;
+    },
+  });
+  assert.throws(
+    () => ensureItem(ensureCfg(), 9, { exec, wait: (ms) => waits.push(ms) }),
+    (e) => e === err,
+  );
+  assert.equal(state.rereads, 0);
+  assert.equal(waits.length, 0);
+});
+
+void test('an issue already on the board runs no item-add and no pause', () => {
+  const waits = [];
+  const { exec, state, calls } = fakeGh({ onBoard: true });
+  const is = ensureItem(ensureCfg(), 9, { exec, wait: (ms) => waits.push(ms) });
+  assert.ok(is.item);
+  assert.equal(state.adds, 0);
+  assert.equal(calls.length, 1, 'only the one issue read');
+  assert.deepEqual(waits, []);
 });
 
 function makeTempRoot(t) {

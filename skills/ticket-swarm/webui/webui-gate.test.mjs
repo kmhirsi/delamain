@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { control } from './webui-control.mjs';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 
@@ -183,7 +185,12 @@ void test('a start is refused only for a blocking fail, not for a warning', { ti
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-warn-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const checks = HEALTH.checks.map((c) =>
-    check({ id: c.id, title: c.title, status: c.blocking ? 'pass' : c.status, blocking: c.blocking }),
+    check({
+      id: c.id,
+      title: c.title,
+      status: c.blocking ? 'pass' : c.status,
+      blocking: c.blocking,
+    }),
   );
   const health = { ...HEALTH, checks };
   writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health }));
@@ -193,7 +200,14 @@ void test('a start is refused only for a blocking fail, not for a warning', { ti
     ran.push(argv.join(' '));
     return { code: 0, out: '' };
   };
-  const server = await startServer({ root, port: 0, exec, spawn: quietSpawn, kill: noKill, home: root });
+  const server = await startServer({
+    root,
+    port: 0,
+    exec,
+    spawn: quietSpawn,
+    kill: noKill,
+    home: root,
+  });
   t.after(() => server.close());
   const url = server.url.replace(/\/$/u, '');
   await healthModel(url);
@@ -219,4 +233,124 @@ void test('a restart of a live run keeps its own refusal, not the gate', { timeo
   assert.ok(rejected(status), `status ${status}: ${text}`);
   assert.ok(text.includes('live'), text);
   assert.ok(!text.includes(GATE.title), text);
+});
+
+// --- a fresh health result ---
+
+/** A health result with these checks. */
+const result = (...checks) => ({
+  checks,
+  score: 50,
+  blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
+});
+
+/** Rewrites the recorded data: the next recheck reads this health result. */
+const record = (root, health) => writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health }));
+
+const gate = (status) => check({ ...GATE, status, blocking: true });
+const OTHER = { id: 'tracker-labels', title: 'Tracker labels' };
+const refusal = (title) => `Start is off: the blocking check "${title}" fails. Start anyway to override.`;
+
+void test('a start is accepted when the saved fail passes in a fresh result', { timeout: 30e3 }, async (t) => {
+  const { root, post, ran } = await gateServer(t);
+  record(root, result(gate('pass')));
+  const { status, text } = await post(start());
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  await actionLog(root);
+  assert.ok(
+    ran.some((line) => line.includes('315')),
+    `no run of parent 315 started: ${ran.join(' | ')}`,
+  );
+  assert.doesNotMatch(await actionLog(root), /override/u);
+});
+
+void test('a start that still fails is refused and names the fresh check', { timeout: 30e3 }, async (t) => {
+  const { root, post, ran } = await gateServer(t);
+  record(root, result(gate('pass'), check({ ...OTHER, status: 'fail', blocking: true })));
+  const { status, text } = await post(start());
+  assert.equal(status, 409, text);
+  assert.equal(JSON.parse(text).error, refusal(OTHER.title));
+  await sleep(100);
+  assert.deepEqual(ran, []);
+});
+
+/** `POST /action` of `control` alone: `saved` is the saved health result, `recheck` gives the fresh one. */
+async function controlServer(t, { saved, recheck }) {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-control-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const calls = { recheck: 0, started: [] };
+  const act = control({
+    root,
+    exec: async () => ({ code: 0, out: '' }),
+    publish: () => null,
+    health: async () => saved,
+    start: (parent) => calls.started.push(parent),
+    recheck: async () => {
+      calls.recheck += 1;
+      return recheck();
+    },
+  });
+  const server = createServer((req, res) => void act(req, res, `http://127.0.0.1:${req.socket.localPort}`));
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = async (body) => {
+    const response = await fetch(`${url}/action`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10e3),
+    });
+    return { status: response.status, text: await response.text() };
+  };
+  return { post, calls };
+}
+
+void test('a start with no failed blocking check runs no recheck', { timeout: 30e3 }, async (t) => {
+  const saved = result(gate('pass'), check({ ...OTHER, status: 'warn', blocking: false }));
+  const { post, calls } = await controlServer(t, { saved, recheck: () => result(gate('fail')) });
+  const { status, text } = await post(start());
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  assert.equal(calls.recheck, 0);
+  assert.deepEqual(calls.started, [315]);
+});
+
+void test('a start with override true runs no recheck', { timeout: 30e3 }, async (t) => {
+  const saved = result(gate('fail'));
+  const { post, calls } = await controlServer(t, { saved, recheck: () => result(gate('pass')) });
+  const { status, text } = await post(start({ override: true }));
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  assert.equal(calls.recheck, 0);
+  assert.deepEqual(calls.started, [315]);
+});
+
+void test('a start with a saved fail runs one recheck and judges its result', { timeout: 30e3 }, async (t) => {
+  const saved = result(gate('fail'));
+  const { post, calls } = await controlServer(t, { saved, recheck: () => result(gate('pass')) });
+  const { status, text } = await post(start());
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  assert.equal(calls.recheck, 1);
+  assert.deepEqual(calls.started, [315]);
+});
+
+/** A recheck that fails to run. */
+function brokenRecheck() {
+  throw new Error('recheck-failed-marker');
+}
+
+void test('a recheck that throws leaves the saved result to decide', { timeout: 30e3 }, async (t) => {
+  const { post, calls } = await controlServer(t, {
+    saved: result(gate('fail')),
+    recheck: brokenRecheck,
+  });
+  const { status, text } = await post(start());
+  assert.equal(status, 409, text);
+  assert.equal(JSON.parse(text).error, refusal(GATE.title));
+  assert.equal(calls.recheck, 1);
+  assert.deepEqual(calls.started, []);
 });

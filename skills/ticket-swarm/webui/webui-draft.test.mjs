@@ -4,11 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { publishDraft } from './webui-draft.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
+import { planRoutes } from './webui-plan-routes.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
@@ -326,15 +329,10 @@ function fakeSpawn() {
 
 let sessions = 0;
 
-async function webui(t) {
-  const tracker = fakeTracker();
-  const root = rootDir(t);
-  const home = tempDir(t, 'webui-draft-home-');
-  const server = await startServer({ root, port: 0, exec: tracker.exec, spawn: fakeSpawn, home });
-  t.after(server.close);
-  await server.loaded();
-  const url = server.url.replace(/\/$/u, '');
-  const post = async (route, body, headers = {}) => {
+/** A `post(route, body, headers)` to the server at `url`. */
+const poster =
+  (url) =>
+  async (route, body, headers = {}) => {
     const response = await fetch(`${url}${route}`, {
       method: 'POST',
       headers: { origin: url, 'content-type': 'application/json', ...headers },
@@ -344,8 +342,11 @@ async function webui(t) {
     const text = await response.text();
     return { status: response.status, text, body: text.startsWith('{') ? JSON.parse(text) : null };
   };
-  /** Saves a plan session whose tree is finished, as the plan session server does; gives its id. */
-  const session = (fields = {}) => {
+
+/** Saves a plan session whose tree is finished, as the plan session server does; gives its id. */
+const sessionSaver =
+  ({ root, home }) =>
+  (fields = {}) => {
     sessions += 1;
     const id = `session-${sessions}`;
     const dir = path.join(home, '.claude', 'swarm-plan');
@@ -362,7 +363,15 @@ async function webui(t) {
     writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(saved));
     return id;
   };
-  return { tracker, post, session };
+
+async function webui(t, root = rootDir(t)) {
+  const tracker = fakeTracker();
+  const home = tempDir(t, 'webui-draft-home-');
+  const server = await startServer({ root, port: 0, exec: tracker.exec, spawn: fakeSpawn, home });
+  t.after(server.close);
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  return { tracker, url, post: poster(url), session: sessionSaver({ root, home }) };
 }
 
 const ok = (got) => assert.ok(got.status >= 200 && got.status < 300, `${got.status} ${got.text}`);
@@ -492,3 +501,136 @@ void test('POST /ticket/quick from another origin writes nothing', async (t) => 
   refused(await post('/ticket/quick', { ...QUICK, confirm: true }, { origin: 'http://evil.example' }));
   assert.deepEqual(tracker.writes, []);
 });
+
+// --- the health recheck after a tracker write ---
+
+/** The plan routes on their own server; `saved` counts its calls and gives what `result` gives. */
+async function routes(t, result = async () => null) {
+  const tracker = fakeTracker();
+  const root = rootDir(t);
+  const home = tempDir(t, 'webui-draft-home-');
+  const calls = { saved: 0 };
+  const saved = () => {
+    calls.saved += 1;
+    return result();
+  };
+  const handle = planRoutes({ root, home, exec: tracker.exec, spawn: fakeSpawn, saved });
+  const server = createServer((req, res) => {
+    if (!handle(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = `http://127.0.0.1:${server.address().port}`;
+  return { tracker, calls, post: poster(url), session: sessionSaver({ root, home }) };
+}
+
+/** The calls of `saved` after the work that follows a reply had time to run. */
+async function savedCalls(calls) {
+  await sleep(100);
+  return calls.saved;
+}
+
+void test('a publish that succeeds starts one recheck', async (t) => {
+  const { calls, post, session } = await routes(t);
+  ok(await post('/plan/publish', publishBody(session())));
+  assert.equal(await savedCalls(calls), 1);
+});
+
+void test('a publish that fails part way starts one recheck', async (t) => {
+  const { tracker, calls, post, session } = await routes(t);
+  tracker.fail = failCreate('Load the layout');
+  const got = await post('/plan/publish', publishBody(session()));
+  assert.ok(got.status >= 400, `the failure is an error: ${got.status}`);
+  assert.equal(await savedCalls(calls), 1);
+});
+
+void test('a quick ticket that succeeds starts one recheck', async (t) => {
+  const { calls, post } = await routes(t);
+  ok(await post('/ticket/quick', { ...QUICK, confirm: true }));
+  assert.equal(await savedCalls(calls), 1);
+});
+
+void test('a quick ticket that the tracker refuses starts one recheck', async (t) => {
+  const { tracker, calls, post } = await routes(t);
+  tracker.fail = failCreate(QUICK.title);
+  const got = await post('/ticket/quick', { ...QUICK, confirm: true });
+  assert.ok(got.status >= 400, `the failure is an error: ${got.status}`);
+  assert.equal(await savedCalls(calls), 1);
+});
+
+void test('a request that never reaches the tracker writes starts no recheck', async (t) => {
+  const { calls, post, session } = await routes(t);
+  refused(await post('/plan/publish', { id: session() }));
+  refused(await post('/ticket/quick', QUICK));
+  refused(await post('/ticket/quick', { ...QUICK, confirm: true }, { origin: 'http://evil.example' }));
+  assert.equal(await savedCalls(calls), 0);
+});
+
+void test('the reply of a tracker write does not wait for the recheck', async (t) => {
+  // A recheck that never ends.
+  const { calls, post, session } = await routes(t, () => new Promise(() => null));
+  ok(await post('/plan/publish', publishBody(session())));
+  ok(await post('/ticket/quick', { ...QUICK, confirm: true }));
+  assert.equal(await savedCalls(calls), 2);
+});
+
+/** The recorded data of `root` with a health result of this score. */
+function recordHealth(root, score) {
+  const file = path.join(root, 'webui-data.json');
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ ...data, health: { checks: [], score, blocking: 0 } }));
+}
+
+/** The health score of the first model of a new event stream. */
+async function shownScore(url) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 5000);
+  try {
+    const response = await fetch(`${url}/events`, { signal: abort.signal });
+    const decoder = new TextDecoder();
+    let text = '';
+    for await (const chunk of response.body) {
+      text += decoder.decode(chunk, { stream: true });
+      const end = text.indexOf('\n\n');
+      if (end !== -1) {
+        return JSON.parse(text.slice('data: '.length, end)).health?.score;
+      }
+    }
+    throw new Error('the event stream ended with no model');
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+}
+
+/** Waits until the Web UI shows the health score; fails after `ms`. */
+async function untilScore(url, score, ms) {
+  const end = Date.now() + ms;
+  for await (const _ of loopWhile()) {
+    if ((await shownScore(url)) === score) {
+      return;
+    }
+    assert.ok(Date.now() < end, `the health score ${score} did not show within ${ms} ms`);
+    await sleep(50);
+  }
+}
+
+for (const route of ['/plan/publish', '/ticket/quick']) {
+  void test(`the Web UI shows a fresh health result after ${route}`, { timeout: 30e3 }, async (t) => {
+    const root = rootDir(t);
+    recordHealth(root, 11);
+    const { url, post, session } = await webui(t, root);
+    await untilScore(url, 11, 5000);
+    recordHealth(root, 77);
+    ok(await post(route, route === '/plan/publish' ? publishBody(session()) : { ...QUICK, confirm: true }));
+    // Shorter than the age at which the server reads the health result again by itself.
+    await untilScore(url, 77, 4000);
+  });
+}
