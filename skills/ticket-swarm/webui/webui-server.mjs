@@ -10,6 +10,7 @@ import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
 import { orchestrators } from './webui-orch.mjs';
+import { qualityRecords } from './webui-quality.mjs';
 import { ownHost, pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -84,7 +85,7 @@ function message({ root, cache, orch }, key) {
     originError,
     read: cache.readState(),
   };
-  return { ...model, decisions, webui };
+  return { ...model, decisions, quality: qualityRecords(root), webui };
 }
 
 /** The followed chat of `client` as a `chat` event, while the chats are on. */

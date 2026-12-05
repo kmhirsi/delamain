@@ -308,6 +308,8 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 ![Health](mocks/08-health.png)
 
+- Two tabs: Readiness (`#health`, all that follows) and Code quality (`#health/quality`).
+- Code quality, from `.claude/swarm/quality.jsonl`: the repo grade (A to F), the coverage grade, the note of a part that did not run, a trend of the debt ratio (one point per main HEAD, with a table view) and the 10 files with the highest hotspot score, each with its grade, remediation time, coverage and issues (check, line, value, threshold). Plan a fix on a file opens Plan with an idea that names the file, its issues and the `improve-codebase-architecture` skill; it creates no ticket. These grades are no part of the score or the hero sentence.
 - Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
 - A check is `pass`, `warn`, `fail` or `skip`, and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
 - A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file). An Agent context row has View in place of Open.
