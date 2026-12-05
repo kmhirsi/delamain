@@ -59,7 +59,7 @@ function pick(list, name, what) {
 }
 
 const ISSUE_Q = `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){
-  id number state title body
+  id number state title body updatedAt
   labels(first:100){nodes{name}}
   projectItems(first:20){nodes{id project{id}
     fieldValues(first:40){nodes{
@@ -105,6 +105,7 @@ export function getIssue(cfg, n, exec = gh) {
     state: is.state,
     title: is.title,
     body: is.body,
+    updatedAt: is.updatedAt ?? null,
     labels: (is.labels?.nodes ?? []).map((l) => l.name),
     item,
     blockers: is.blockedBy.nodes,

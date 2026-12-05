@@ -61,10 +61,33 @@ function readJson(file) {
  * @returns {Peer[]}
  */
 export function livePeers(dir, now, isAlive) {
+  return liveRuns(dir, now, isAlive).map(({ key, base, pid, state }) => {
+    const running = Object.entries(state?.tickets ?? {})
+      .filter(([, T]) => T.phase === 'running')
+      .map(([n]) => Number(n));
+    return { key, base, pid, running, files: base ? changedFiles(dir, base, running) : [] };
+  });
+}
+
+/**
+ * The base branches of the live runs of swarm folder `dir`: cheap, with no git call.
+ * @param {string} dir
+ * @param {Date} now
+ * @param {(pid: number) => boolean} isAlive
+ * @returns {string[]}
+ */
+export function liveBases(dir, now, isAlive) {
+  return liveRuns(dir, now, isAlive)
+    .map((r) => r.base)
+    .filter(Boolean);
+}
+
+/** The runs of `dir` with a fresh heartbeat and a live process, with their state file. */
+function liveRuns(dir, now, isAlive) {
   if (!existsSync(dir)) {
     return [];
   }
-  const peers = [];
+  const runs = [];
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.alive'))) {
     const beat = readJson(path.join(dir, f));
     if (!beat || !(now.getTime() - Date.parse(beat.t) < FRESH_MS) || !isAlive(beat.pid)) {
@@ -72,13 +95,9 @@ export function livePeers(dir, now, isAlive) {
     }
     const key = f.slice(0, -'.alive'.length);
     const state = readJson(path.join(dir, `${key}.json`));
-    const base = state?.base ?? '';
-    const running = Object.entries(state?.tickets ?? {})
-      .filter(([, T]) => T.phase === 'running')
-      .map(([n]) => Number(n));
-    peers.push({ key, base, pid: beat.pid, running, files: base ? changedFiles(dir, base, running) : [] });
+    runs.push({ key, base: state?.base ?? '', pid: beat.pid, state });
   }
-  return peers;
+  return runs;
 }
 
 /**

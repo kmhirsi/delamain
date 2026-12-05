@@ -144,7 +144,8 @@ function decisionBoxes({ ui, session, byId, reopens }, at) {
   });
 }
 
-export function designTree(ui, session) {
+/** The middle column with the design tree; `toggle` switches to the selected ticket, null with no draft. */
+export function designTree(ui, session, toggle = null) {
   const { nodes, edges, reopens } = treeLayout(session.decisions);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const { at, root, width, height } = places(nodes);
@@ -174,6 +175,7 @@ export function designTree(ui, session) {
   return h(
     'section',
     { class: 'plan-tree', 'aria-label': 'Design tree' },
+    toggle,
     h('header', {}, h('h2', {}, 'Design tree'), legend(nodes)),
     h('div', { class: 'tree-scroll' }, graph),
     h('p', { class: 'plan-note' }, help),
