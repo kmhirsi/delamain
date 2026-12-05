@@ -1,12 +1,13 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
-import { dismissChat, openChat, restoreChat } from '../chat.mjs';
+import { dismissChat, restoreChat } from '../chat.mjs';
 import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { showOrchestrator, showTicket } from '../inspector.mjs';
 import { landingOf, laneInfo } from '../lanes.mjs';
+import { money, orchLetter, orchOrb } from '../orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
@@ -75,6 +76,18 @@ function openOrchestrator(nav, n) {
   nav.redraw();
 }
 
+/** The button that opens the orchestrator tab, with its orb, model letter and spend once it is delegated. */
+function orchButton({ n, orchestrator }, model, nav) {
+  const models = modelsOf(model, `p${n}`);
+  const orch = orchestrator ?? { state: 'idle', model: null };
+  const el = button('', { kind: 'orch-button', click: () => openOrchestrator(nav, n) });
+  el.append(orchOrb(orch, { models, size: 20 }), 'Orchestrator');
+  if (orchestrator) {
+    el.append(orchLetter(orchestrator, models), h('span', { class: 'mono' }, money(orchestrator.costUsd)));
+  }
+  return el;
+}
+
 function headOf(feature, model, nav) {
   const { n, title, done, total, costUsd, base, behind } = feature;
   const key = `p${n}`;
@@ -92,8 +105,7 @@ function headOf(feature, model, nav) {
     h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
-    button('Orchestrator', { click: () => openOrchestrator(nav, n) }),
-    button('Chat', { click: () => openChat(nav, n) }),
+    orchButton(feature, model, nav),
   ].filter(Boolean);
 }
 
@@ -143,7 +155,7 @@ export function render(el, model, nav) {
   const feature = model?.features?.find((f) => f.n === n);
   if (!feature) {
     missing(el, model, n);
-    hiveBar(el, model);
+    hiveBar(el, model, { parent: n });
     if (model && n && nav.query?.tab === 'orch') {
       showOrchestrator(n, { model, nav });
     }
@@ -157,8 +169,10 @@ export function render(el, model, nav) {
   // A line with a time changes each minute.
   const minute = Math.floor(Date.now() / MINUTE);
   const run = model.runs?.find((r) => r.key === `p${n}`);
+  const { orchestrator: orch } = feature;
   const seen = JSON.stringify([
-    feature,
+    // The last action and the tokens change often and are not in the head.
+    { ...feature, orchestrator: orch && [orch.state, orch.model, orch.costUsd] },
     minute,
     run?.live,
     run?.pause,
@@ -191,7 +205,7 @@ export function render(el, model, nav) {
   if (ticket) {
     showTicket(ticket, { feature, model, nav });
   }
-  hiveBar(el, model);
+  hiveBar(el, model, { parent: n });
   // A selected ticket or the feed has the inspector; the chat comes back after it.
   if (!selected && nav.query?.tab === 'orch') {
     showOrchestrator(n, { model, nav });

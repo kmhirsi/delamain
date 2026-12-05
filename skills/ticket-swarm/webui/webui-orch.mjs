@@ -10,6 +10,7 @@ import { choiceFile, choiceOf } from '../runner/backup.mjs';
 import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
+import { parentCost } from './webui-orch-cost.mjs';
 import { feedRecords } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
@@ -186,9 +187,11 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
 
 /**
  * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
- * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void }} options
+ * `exec` runs the board script for the Cost of a parent; without it the board is not written.
+ * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void,
+ *   exec?: import('./webui-control.mjs').Exec }} options
  */
-export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed }) {
+export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed, exec }) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);
@@ -208,7 +211,8 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const follow = follower({ root, store, procs, readCfg });
-  const settle = spendLedger({ root, dir, store, readCfg });
+  const written = exec && parentCost({ root, exec });
+  const settle = spendLedger({ root, dir, store, readCfg, written });
   const act = actions(root, procs, readCfg);
   const summary = (r) => ({
     parent: r.parent,

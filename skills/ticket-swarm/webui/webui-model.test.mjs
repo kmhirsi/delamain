@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
+import { spendModel } from './webui-usage.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 
 registerStandInProvider(OWN_CHOICES);
@@ -691,4 +692,93 @@ void test('snapshot includes the stand-in provider when board.json sets swarm.pr
   );
   assert.equal(provider.capabilities.proactiveUsage, false);
   assert.equal(provider.capabilities.interactivePermissions, false);
+});
+
+const orchBoard = (n) => ({
+  parent: { n, title: `Feature ${n}`, state: 'OPEN', status: 'In progress' },
+  children: [
+    { ...child(n + 1, 'Ready', 'Sonnet'), cost: 1.25 },
+    { ...child(n + 2, 'Ready', 'Sonnet'), cost: 2 },
+  ],
+});
+
+/** The record, stream and spend of the orchestrator of `parent`, as the Web UI server writes them. */
+function writeOrch(root, parent, { pid = 999_999_999, result = true, stopped = false } = {}) {
+  const dir = path.join(root, '.claude', 'swarm', 'orch');
+  mkdirSync(dir, { recursive: true });
+  const stream = path.join(dir, `p${parent}-session.jsonl`);
+  const session = `session-${parent}`;
+  const tool = { type: 'tool_use', id: 'u1', name: 'Bash', input: { command: 'gh issue view 301' } };
+  const lines = [
+    { type: 'system', subtype: 'init', session_id: session },
+    { type: 'assistant', message: { role: 'assistant', content: [tool] } },
+    ...(result ? [{ type: 'result', subtype: 'success', is_error: false, result: 'ok', session_id: session }] : []),
+  ];
+  writeFileSync(stream, lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
+  const record = { parent, pid, sessionId: session, stream, startedAt: new Date().toISOString(), stopped };
+  const kind = { provider: 'claude', model: 'opus', mode: 'orch', ledger: true };
+  writeFileSync(path.join(dir, `p${parent}.json`), JSON.stringify({ ...record, ...kind }));
+  const spend = [
+    { costUsd: 2, usage: { input: 100, output: 50, cacheRead: 1000, cacheWrite: 200 } },
+    { costUsd: 0.5, usage: { input: 10, output: 5, cacheRead: 100, cacheWrite: 35 } },
+  ].map((used) =>
+    Object.assign(
+      {
+        t: NOW.toISOString(),
+        key: `p${parent}`,
+        role: 'orchestrator',
+        model: 'opus',
+        parent,
+        provider: 'claude',
+        sessionId: session,
+      },
+      used,
+    ),
+  );
+  const ledger = path.join(root, '.claude', 'swarm', 'usage.jsonl');
+  appendFileSync(ledger, `\n${spend.map((r) => JSON.stringify(r)).join('\n')}\n`);
+}
+
+const orchView = (root, boards) =>
+  snapshot(root, NOW, { boards, pidAlive: (pid) => pid === PID || pid === process.pid });
+const featureOf = (v, n) => v.features.find((f) => f.n === n);
+
+for (const [state, options] of [
+  ['turn', { pid: process.pid, result: false }],
+  ['idle', {}],
+  ['stopped', { result: false, stopped: true }],
+  ['dead', { result: false }],
+]) {
+  void test(`a delegated feature carries its orchestrator in state ${state}`, (t) => {
+    const { root } = fixture(t);
+    writeOrch(root, 300, options);
+    const { orchestrator } = featureOf(orchView(root, [orchBoard(300)]), 300);
+    assert.equal(orchestrator?.state, state);
+    assert.match(String(orchestrator.model), /opus/iu);
+    assert.equal(tokenCount(orchestrator.tokens), 1500);
+    assert.equal(orchestrator.costUsd ?? orchestrator.spend, 2.5);
+    assert.match(JSON.stringify(orchestrator.lastAction ?? null), /Bash|gh issue view/u);
+  });
+}
+
+void test('the feature total is ticket spend plus orchestrator spend; ticket costs stay', (t) => {
+  const { root } = fixture(t);
+  writeOrch(root, 300);
+  const v = orchView(root, [orchBoard(300), orchBoard(400)]);
+  const delegated = featureOf(v, 300);
+  assert.equal(delegated.costUsd, 5.75);
+  assert.deepEqual(
+    delegated.tickets.map((x) => x.costUsd),
+    [1.25, 2],
+  );
+  const other = featureOf(v, 400);
+  assert.equal(other.costUsd, 3.25);
+  assert.ok(!other.orchestrator, 'a feature that nobody delegated has no orchestrator');
+});
+
+void test('spendModel counts orchestrator records in the total', () => {
+  const record = (role, costUsd) => ({ t: NOW.toISOString(), key: 'p300', role, costUsd, usage: { input: 1 } });
+  const spend = spendModel([record('coder', 1), record('orchestrator', 2.5)], NOW);
+  assert.equal(spend.total.costUsd, 3.5);
+  assert.equal(spend.spendToday, 3.5);
 });

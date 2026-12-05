@@ -2,7 +2,8 @@
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
 import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
 import path from 'node:path';
-import { readJson, readText, unfinished } from '../runner/files.mjs';
+import { readJson, readLines, readText, unfinished } from '../runner/files.mjs';
+import { orchestratorSpend } from './webui-usage.mjs';
 import { readLanding } from '../runner/landing.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
@@ -196,7 +197,7 @@ function featureOf({ parent, children = [] }, context) {
     landing: readLanding(context.root, parent.n),
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
-    costUsd: sum(tickets, 'costUsd'),
+    costUsd: sum(tickets, 'costUsd') + (context.orch.get(parent.n)?.costUsd ?? 0),
     tickets,
     ...providerChoiceOf(context.root, parent.n),
   };
@@ -210,7 +211,7 @@ function shippedOf({ parent, children = [] }, context) {
     title: parent.title ?? null,
     total: tickets.length,
     rounds: sum(tickets, 'round'),
-    costUsd: sum(tickets, 'costUsd'),
+    costUsd: sum(tickets, 'costUsd') + (context.orch.get(parent.n)?.costUsd ?? 0),
     closedAt: parent.closedAt ?? null,
     pr: parent.pr ?? null,
     warning: parent.warning ?? null,
@@ -224,7 +225,8 @@ function shippedOf({ parent, children = [] }, context) {
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
 export function featuresModel({ root, runs = [], boards = [], closed = new Set() }) {
-  const context = { root, runs: runs.map((r) => withContent(root, r)), closed };
+  const orch = orchestratorSpend(readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl')));
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);

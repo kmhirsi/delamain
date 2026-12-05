@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
-import { control, refreshRoute } from './webui-control.mjs';
+import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
@@ -234,7 +234,7 @@ async function parts({ root, exec, spawn, kill, home }) {
   const turnEnded = () => {
     hub.ended();
   };
-  const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded });
+  const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
   hub = streams(root, (changed) => dataCache(source, changed), orch);
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
