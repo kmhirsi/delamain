@@ -23,7 +23,10 @@ function configOf(root) {
   }
 }
 
-/** The state of `record`: a turn that ended is idle; one with no result and no process is dead. */
+/**
+ * The state of `record`: a turn that ended is idle; one with no result and no process is dead, or stopped when it
+ * ended with its feature.
+ */
 function stateOf(root, record, { busy, messages }, pidAlive) {
   if (record.stopped) {
     return 'stopped';
@@ -31,7 +34,10 @@ function stateOf(root, record, { busy, messages }, pidAlive) {
   if (!busy && messages.length > 0) {
     return 'idle';
   }
-  return processLive(root, record, pidAlive) ? 'turn' : 'dead';
+  if (processLive(root, record, pidAlive)) {
+    return 'turn';
+  }
+  return record.ended ? 'stopped' : 'dead';
 }
 
 /** The last tool call or text of the orchestrator; null with none. */

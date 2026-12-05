@@ -187,7 +187,10 @@ export class SwarmBase {
     const file = path.join(this.dir, `${this.key}.alive`);
     const cmd = process.argv.slice(2).join(' ');
     const beat = () => {
-      const content = heartbeat(process.pid, new Date(), cmd);
+      // `webui`: the Web UI or its orchestrator started this runner, so no terminal orchestrates its parent.
+      // Only a turn of the Web UI's orchestrator has `SWARM_ASK_KEY`.
+      const origin = process.env.SWARM_WEBUI || process.env.SWARM_ASK_KEY ? { webui: true } : {};
+      const content = { ...heartbeat(process.pid, new Date(), cmd), ...origin };
       writeFileSync(file, JSON.stringify(content));
     };
     await this.claimRun(file, beat);

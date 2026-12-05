@@ -58,7 +58,9 @@ function program(root, argv) {
   if (first === 'gh') {
     return ['gh', rest];
   }
-  return [process.execPath, first === 'board.mjs' ? [BOARD, ...rest] : [SELF, ...argv]];
+  // A runner that the Web UI starts is no terminal orchestrator's: its heartbeat says so.
+  const env = { ...process.env, SWARM_WEBUI: '1' };
+  return [process.execPath, first === 'board.mjs' ? [BOARD, ...rest] : [SELF, ...argv], { env }];
 }
 
 /**

@@ -132,7 +132,7 @@ It reads the run files in `.claude/swarm/`, the git worktrees, the live runs (`p
 
 The page has a title bar (command box `Ctrl K`, New feature), an activity bar (Map, Inbox, Plan, Agents, Insights, Health), the view, the inspector, the bottom Panel (`Ctrl J`: the run log and the action output) and a status bar (lead segment, branch, live runs, free slots, plan usage, spend, last event). Plan, Agents and Insights are not built yet.
 
-- **Map**: one lane per feature (state chip, `needs you` chip, child states, graph, and Delegate, Restart runner or Review PR), then the loose and the shipped tickets.
+- **Map**: one lane per feature (state chip, `needs you` chip, child states, graph, and Delegate or Review PR), then the loose and the shipped tickets.
 - **Feature** (`#feature/<n>`): the ticket graph, with Pause (now or drain), Resume, Catch up and the orchestrator Chat. A node opens the inspector: actions, branches (with Clean up for a stale one), Timeline, Brief, Diff and Transcripts. The agents, branches, slots and log are those of the run of the feature.
 - **Inbox**: all that waits for the owner. **Health**: what finished work left behind.
 - **Insights** Retro: `POST /retro { range }` runs `claude -p` (schema, prompt on stdin) on the rounds, findings, stops, usage and optimizer counts of the range. A bad result stores nothing. Lessons for all repos: `~/.claude/swarm/lessons.jsonl`; repo lessons: the Lessons section of `docs/agents/board.md`. `POST /lesson { id, status }`: Apply (`applied`, `preview: true` first shows the line) or Dismiss. `GET /lessons` marks an applied lesson Verified when its tile improves.
@@ -171,7 +171,7 @@ Decisions: each open decision is an Inbox item with its run, ticket, age, questi
 
 `retry` only writes the request: with no live runner, rerun the run command.
 
-The view model's `inbox` (`webui/webui-inbox.mjs`) lists all that waits for the owner. A `STOP critical`, and a stopped ticket that the log says nothing of, is no decision. Its Hold sends `answer` too: nothing runs, and the item leaves the inbox until the ticket is retried or stops again. "Restart runner" of a dead run sends `restart`. In the Inbox view, `J` `K` move, the letter of a button answers, `O` opens the ticket. Only a new item plays a sound and a desktop notice.
+The view model's `inbox` (`webui/webui-inbox.mjs`) lists all that waits for the owner. A `STOP critical`, and a stopped ticket that the log says nothing of, is no decision. Its Hold sends `answer` too: nothing runs, and the item leaves the inbox until the ticket is retried or stops again. "Restart runner" of a dead run with no orchestrator in charge sends `restart`. In the Inbox view, `J` `K` move, the letter of a button answers, `O` opens the ticket. Only a new item plays a sound and a desktop notice.
 
 ## Events to act on
 

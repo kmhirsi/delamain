@@ -23,7 +23,6 @@ const view = {
   filter: 'all',
   draw: null,
   model: null,
-  sent: new Map(),
   blocker: null,
   providers: {},
 };
@@ -60,47 +59,24 @@ const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-/** Restarts the dead runner of `parent`: its orchestrator starts again. */
-async function restart(parent) {
-  view.sent.set(parent, { busy: true });
-  view.draw();
-  try {
-    const response = await fetch('/orch', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'start', parent }),
-    });
-    if (response.ok) {
-      view.sent.delete(parent);
-    } else {
-      const { error } = await response.json();
-      view.sent.set(parent, { error });
-    }
-  } catch (error) {
-    view.sent.set(parent, { error: error.message });
-  }
-  view.draw();
-}
-
 function actionOf(feature, action) {
   if (action === 'review') {
     const { url } = feature.pr;
     const href = /^https?:/u.test(url) ? url : null;
     return h('a', { class: 'button accent', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
-  if (action === 'start') {
-    // A failing blocking check is named here; the dialog asks to delegate anyway.
-    const why = view.blocker ? `"${view.blocker.title}" fails` : null;
-    const button = h('button', { type: 'button', class: 'primary', title: why }, 'Delegate');
-    button.addEventListener('click', () => openDelegate(feature.n, { model: () => view.model }));
-    const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
-    return [reason, button];
-  }
-  const sent = view.sent.get(feature.n);
-  const button = h('button', { type: 'button', disabled: sent?.busy }, 'Restart runner');
-  button.addEventListener('click', () => void restart(feature.n));
-  const error = sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null;
-  return [button, error];
+  // A failing blocking check is named here; the dialog asks to delegate anyway.
+  const why = view.blocker ? `"${view.blocker.title}" fails` : null;
+  const button = h('button', { type: 'button', class: 'primary', title: why }, 'Delegate');
+  button.addEventListener('click', () => openDelegate(feature.n, { model: () => view.model }));
+  const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
+  return [reason, button];
+}
+
+/** Delegate of a parent that a terminal orchestrates: it is off. */
+function lockedDelegate() {
+  const title = 'This feature is orchestrated from a terminal';
+  return h('button', { type: 'button', class: 'primary', disabled: true, title }, 'Delegate');
 }
 
 function stateBar(tickets) {
@@ -170,7 +146,8 @@ function lanePrompts(n, model, nav) {
 }
 
 function lane(feature, info, { model, nav }) {
-  const action = info.action ? [actionOf(feature, info.action)].flat() : [];
+  const due = info.action ? [actionOf(feature, info.action)].flat() : [];
+  const action = info.terminal ? [lockedDelegate(), ...due] : due;
   const el = h(
     'section',
     { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },

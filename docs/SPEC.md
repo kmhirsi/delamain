@@ -194,7 +194,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - `main` is a vertical trunk on the left. Each feature (a parent ticket) is a **lane** that leaves the trunk. The colour of the branch line is the state of the lane.
 - Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
 - Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
-- Lane action, only when one is due: **Delegate** (5.9), **Restart runner**, **Review PR**.
+- Lane action, only when one is due: **Delegate** (5.9), **Review PR**.
 - In the Delegate dialog, a picker names the Provider (its icon beside each name, §2), preselected to the repo default. An unavailable one (no CLI, or no skills) is disabled with the reason and the fix. It is locked to the saved Provider while the run has unfinished tickets. The blocking health checks at start include the CLI and skills of the selected Provider. When a blocking check of the saved health result fails, a start with no override runs the checks again and judges the fresh result. A plan publish and a quick ticket also run them again.
 - Beside the picker, a **use backup** switch takes the repo default (`swarm.backup`). A live feature run keeps the picker and the switch on its lane: a change of priority or switch applies from the next ticket attempt (`swarm.mjs provider`). The ticket inspector lists the Provider of each attempt, and the time and reason of each switch.
 - The Provider badge of the status bar opens a menu that changes the repo default. It writes `swarm.provider` in `docs/agents/board.json` (a file change in git, for everyone once committed); flat `swarm.modelMap` and `swarm.coAuthor` move to `swarm.providers.<old>`. Saved runs and chats keep their Provider.
@@ -243,7 +243,7 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 | Permission  | `NEED permission`, `ask-mcp`     | Allow once, Always allow (adds the rule), Deny |
 | Question    | `ask-mcp` `ask`, `swarm.mjs ask` | The options of the question                    |
 | Stop        | exhausted, blocked, critical     | Retry, Retry on a model, Ask for a split, Hold |
-| Runner died | no heartbeat                     | Restart runner                                 |
+| Runner died | no heartbeat                     | Restart runner (with no orchestrator)          |
 | PR ready    | every child is done              | Review PR                                      |
 | Clean up    | stale worktrees and branches     | Clean up (shows the list first)                |
 
@@ -388,7 +388,7 @@ The rest of this section is the design of parent #161. Its later tickets build i
 | Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                              |
 | PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.   |
 | Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.              |
-| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner.                  |
+| The runner died            | The branch line of the lane turns red. Red chip. Inbox item as in the orchestrator rules.         |
 | Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                  |
 | The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                               |
 

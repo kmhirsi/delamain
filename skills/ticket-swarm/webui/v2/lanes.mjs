@@ -66,14 +66,17 @@ export function age(at, now = Date.now()) {
   return `${Math.floor(minutes / size)} ${unit} ago`;
 }
 
-/** The one action that is due, or null. An orchestrator that is live does the work: nothing is due then. */
+/**
+ * The one action that is due, or null. An orchestrator that is live does the work: nothing is due then. A dead
+ * runner is its work too, or an item of the Inbox.
+ */
 function dueAction({ feature, live, died, orchestrated }) {
   const { pr, lane, tickets } = feature;
   if (live || orchestrated) {
     return pr?.state === 'OPEN' && !live ? 'review' : null;
   }
-  if (died) {
-    return 'restart';
+  if (died || feature.terminal) {
+    return null;
   }
   if (pr?.state === 'OPEN') {
     return 'review';
@@ -164,7 +167,9 @@ export function laneInfo(feature, model) {
   return {
     live,
     kind: kindOf(context),
-    chip: chipOf(context),
+    // `chip` of a feature says what its orchestrator does (see `markOrchestration`): it goes first.
+    chip: feature.chip ?? chipOf(context),
+    terminal: feature.terminal === true,
     needs: Math.max(feature.lane === 'needs-you' ? Math.max(1, asking) : 0, itemsOf(feature, mine, model.inbox).length),
     agents,
     action: dueAction(context),
