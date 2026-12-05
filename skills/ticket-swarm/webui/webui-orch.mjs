@@ -10,6 +10,7 @@ import { choiceFile, choiceOf } from '../runner/backup.mjs';
 import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
+import { feedRecords } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
@@ -269,6 +270,11 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
+    /** The session records of the orchestrator of `parent`, for its feed; no transcript text while chats are off. */
+    feed: (parent) => {
+      const chats = saved().chats === true;
+      return { chats, records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent) };
+    },
     chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),
     terminal: (id) => terminalOf({ folderFor, adapter, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */

@@ -641,3 +641,89 @@
   border: 1px dashed var(--blue);
   border-radius: 0.5rem;
 }
+
+.orch-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1.5rem;
+}
+
+.orch-filter {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.orch-filter [aria-pressed='true'] {
+  border-color: var(--blue);
+}
+
+.orch-filter .total,
+.orch-session .spend {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.orch-session {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.orch-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-rows li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.orch-rows li > span {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+.orch-rows [data-type='action'] > span {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.orch-rows b {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.orch-rows a {
+  color: var(--blue);
+}
+
+.orch-feed .muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.commit-orch {
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+/* Five tabs fit the width of the inspector. */
+#inspector :is(.ticket, .orch) > .tabs {
+  gap: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}

@@ -1,13 +1,14 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
-import { openChat, restoreChat } from '../chat.mjs';
+import { dismissChat, openChat, restoreChat } from '../chat.mjs';
 import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
-import { showTicket } from '../inspector.mjs';
+import { showOrchestrator, showTicket } from '../inspector.mjs';
 import { landingOf, laneInfo } from '../lanes.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
+import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
 
 const MINUTE = 60e3;
@@ -65,6 +66,15 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
+/** Opens the "Orchestrator #n" tab of parent `n` in the inspector. */
+function openOrchestrator(nav, n) {
+  dismissChat(nav.inspector);
+  nav.inspector.replaceChildren();
+  chooseTab('Orchestrator');
+  nav.go(`#feature/${n}?tab=orch`);
+  nav.redraw();
+}
+
 function headOf(feature, model, nav) {
   const { n, title, done, total, costUsd, base, behind } = feature;
   const key = `p${n}`;
@@ -82,6 +92,7 @@ function headOf(feature, model, nav) {
     h('span', { class: 'numbers' }, `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
+    button('Orchestrator', { click: () => openOrchestrator(nav, n) }),
     button('Chat', { click: () => openChat(nav, n) }),
   ].filter(Boolean);
 }
@@ -102,7 +113,9 @@ function shellOf(el, n) {
 function missing(el, model, n) {
   const waits = !model || model.webui?.ready === false;
   const url = waits || !n ? null : issueUrl(model.webui?.repo, n);
-  const seen = JSON.stringify([waits, n, url]);
+  // A shipped feature keeps the feed of its orchestrator.
+  const feed = !waits && Boolean(model.webui?.orchestrators?.some((o) => o.parent === n));
+  const seen = JSON.stringify([waits, n, url, feed]);
   // An unchanged message stays: a new one would drop the focus of its links.
   if (el.querySelector(':scope > .empty')?.dataset.seen === seen) {
     return;
@@ -112,7 +125,15 @@ function missing(el, model, n) {
     ? [h('p', {}, 'Loading')]
     : [
         h('h1', {}, n ? `No open feature #${n}` : 'No open feature'),
-        h('p', {}, ...[h('a', { href: '#map' }, 'Map'), issue].filter(Boolean)),
+        h(
+          'p',
+          {},
+          ...[
+            h('a', { href: '#map' }, 'Map'),
+            issue,
+            feed ? h('a', { href: `#feature/${n}?tab=orch` }, `Orchestrator #${n}`) : null,
+          ].filter(Boolean),
+        ),
       ];
   el.replaceChildren(h('div', { class: 'empty', 'data-seen': seen }, ...body));
 }
@@ -123,6 +144,9 @@ export function render(el, model, nav) {
   if (!feature) {
     missing(el, model, n);
     hiveBar(el, model);
+    if (model && n && nav.query?.tab === 'orch') {
+      showOrchestrator(n, { model, nav });
+    }
     return;
   }
   el.querySelector(':scope > .empty')?.remove();
@@ -168,8 +192,10 @@ export function render(el, model, nav) {
     showTicket(ticket, { feature, model, nav });
   }
   hiveBar(el, model);
-  // A selected ticket has the inspector; the chat comes back after it.
-  if (!selected) {
+  // A selected ticket or the feed has the inspector; the chat comes back after it.
+  if (!selected && nav.query?.tab === 'orch') {
+    showOrchestrator(n, { model, nav });
+  } else if (!selected) {
     restoreChat(nav, n);
   }
 }

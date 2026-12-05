@@ -190,7 +190,7 @@ function shippedLine(line, model) {
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
   // With no repo known there is no issue to open: the line is not a link.
   const url = issueUrl(model.webui?.repo, n);
-  return h(
+  const commit = h(
     url ? 'a' : 'div',
     {
       class: 'commit',
@@ -206,6 +206,12 @@ function shippedLine(line, model) {
     ...providerTags(featureRuns(line, model)),
     url ? icon('external') : null,
   );
+  // The line is a link itself, so the way to the feed of the orchestrator is beside it.
+  const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
+  const feed = orchestrated
+    ? h('a', { class: 'commit-orch', href: `#feature/${n}?tab=orch` }, `Orchestrator #${n}`)
+    : null;
+  return [commit, feed].filter(Boolean);
 }
 
 function header(counts) {
@@ -258,7 +264,7 @@ function trunk(model, lanes, nav) {
     ...kept.map(([feature, info]) => lane(feature, info, { model, nav })),
     filter === 'all' && loose.length > 0 ? looseLane(loose, model) : null,
     lines.length > 0 ? h('h2', { class: 'caps' }, 'Shipped') : null,
-    ...lines.map((line) => shippedLine(line, model)),
+    ...lines.flatMap((line) => shippedLine(line, model)),
   );
 }
 
