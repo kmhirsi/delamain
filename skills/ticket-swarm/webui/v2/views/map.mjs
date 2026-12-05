@@ -91,13 +91,12 @@ async function start(parent, action, provider) {
           {
             action: 'start',
             parent,
-            model: 'opus',
             ...(provider && { provider }),
             ...(backup !== undefined && { backup }),
             ...override,
           },
         ]
-      : ['/orch', { action: 'start', parent, model: 'opus' }];
+      : ['/orch', { action: 'start', parent }];
   try {
     const response = await fetch(request[0], {
       method: 'POST',

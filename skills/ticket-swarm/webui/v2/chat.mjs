@@ -2,7 +2,7 @@
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
 import { draw, parentProvider } from './chat-draw.mjs';
 import { h } from './dom.mjs';
-import { providerModels } from './ticket-actions.mjs';
+import { presetTier, providerModels } from './ticket-actions.mjs';
 
 /** What the page keeps per feature, `{ open, pick }`, and the unsent text of each chat id. */
 const kept = new Map();
@@ -150,7 +150,10 @@ function startRow(chat, post) {
     { 'aria-label': 'Model' },
     ...models.map(({ tier, label }) => h('option', { value: tier }, label)),
   );
-  model.value = 'opus';
+  model.value = presetTier(models);
+  model.addEventListener('change', () => {
+    model.dataset.picked = model.value;
+  });
   const start = async () => {
     const { parent } = chat;
     if (await post('/orch', { action: 'start', parent, model: model.value })) {

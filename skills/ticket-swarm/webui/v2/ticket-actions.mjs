@@ -17,6 +17,9 @@ export const providerModels = (model) =>
   [model?.run?.provider?.models, model?.provider?.models].find((m) => Array.isArray(m) && m.length > 0) ??
   DEFAULT_MODELS;
 
+/** The tier that an orchestrator start picks by itself: the configured one, else Opus. */
+export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'opus';
+
 function button(text, { disabled = false, title = null, click } = {}) {
   const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);
   if (click) {

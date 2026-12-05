@@ -10,6 +10,7 @@ import { choiceFile, choiceOf } from '../runner/backup.mjs';
 import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
+import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
@@ -32,13 +33,17 @@ function safeConfig(root) {
   }
 }
 
+/** The model of a start that names none: `swarm.orchestrator.model`, else Opus. */
+const defaultModel = (cfg) => cfg?.swarm?.orchestrator?.model || 'opus';
+
 /**
  * The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default); its
  * runner uses Provider `run` (else the same one).
  */
 export function orchArgv(parent, model, cfg, providerId, run) {
   const provider = getProvider(cfg, providerId);
-  return provider.orchArgs({ prompt: orchPrompt(parent, run ?? provider.id), model, cfg });
+  const prompt = orchPrompt(parent, run ?? provider.id);
+  return provider.orchArgs({ prompt, model: model ?? defaultModel(cfg), cfg });
 }
 
 /** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
@@ -136,8 +141,9 @@ function follower({ root, store, procs, readCfg }) {
 /** The `{ action, parent, model?, provider?, text? }` requests of the page. */
 function actions(root, procs, readCfg) {
   const ACTIONS = {
-    start: (parent, { model = 'opus', provider, backup }) => {
+    start: (parent, { model: named, provider, backup }) => {
       const cfg = readCfg();
+      const model = named ?? defaultModel(cfg);
       const id = providerArg(root, cfg, parent, provider);
       const resolved = resolveModelChoice(model, cfg, id);
       if (!resolved) {
@@ -191,6 +197,8 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const follow = follower({ root, store, procs, readCfg });
+  const settle = spendLedger({ root, dir, store, readCfg });
+  const act = actions(root, procs, readCfg);
   const summary = (r) => ({
     parent: r.parent,
     live: procs.live(r),
@@ -199,7 +207,10 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     provider: r.provider ?? providerId(),
   });
   return {
-    act: actions(root, procs, readCfg),
+    act: (body) => {
+      settle();
+      return act(body);
+    },
     /** The Provider that a start of `parent` with `asked` uses; throws an OrchError for a refused one. */
     providerOf: (parent, asked) => providerArg(root, readCfg(), parent, asked),
     config: readCfg,
@@ -208,6 +219,7 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
      * longer waits for.
      */
     drain: () => {
+      settle();
       follow();
       procs.drain();
       deliverAnswers(root, {
