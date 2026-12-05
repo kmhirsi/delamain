@@ -29,14 +29,18 @@ function adapterOf(provider, cfg) {
   return provider && typeof provider === 'object' ? provider : getProvider(cfg, provider);
 }
 
-/** The text of the skill `skill` of the repo `root`, or ''. */
-function skillText(root, skill) {
+/** The skills that come with Delamain, for a repo with no copy of its own. */
+const BUNDLED = path.join(import.meta.dirname, '..', '..');
+
+/** The text of the skill `skill` of the repo `root`, else of the one that comes with Delamain, or ''. */
+export function skillText(root, skill) {
   if (!skill) {
     return '';
   }
   for (const file of [
     path.join(root, 'skills', skill, 'SKILL.md'),
     path.join(root, '.claude', 'skills', skill, 'SKILL.md'),
+    path.join(BUNDLED, skill, 'SKILL.md'),
   ]) {
     if (existsSync(file)) {
       return readFileSync(file, 'utf8');

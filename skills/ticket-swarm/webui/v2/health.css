@@ -277,6 +277,36 @@ button.solid {
   gap: 0.375rem;
 }
 
+.check-findings {
+  grid-column: 2 / -1;
+  margin: 0;
+  padding-left: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.check-findings a {
+  color: var(--blue);
+  font-family: var(--mono);
+}
+
+.docs-lines {
+  padding-left: 3rem;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+
+.docs-lines :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font-size: inherit;
+}
+
+.docs-lines li[data-target] {
+  background: var(--panel);
+  outline: 1px solid var(--blue);
+}
+
 /* The docs reader: `#health/docs/...`. */
 .docs {
   max-width: 52rem;
