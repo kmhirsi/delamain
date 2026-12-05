@@ -1,6 +1,6 @@
 # Coding Standards
 
-Enforced gates for `kodawari-gh/delamain`.
+Enforced gates for `kmhirsi/delamain`.
 
 ## Commands
 
