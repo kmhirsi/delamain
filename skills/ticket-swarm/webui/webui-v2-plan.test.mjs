@@ -139,11 +139,11 @@ function tempDir(t, prefix) {
 }
 
 /** A server with one plan session that has a draft of four tickets. */
-async function webui(t) {
+async function webui(t, extra = []) {
   const root = tempDir(t, 'webui-v2-plan-');
   cpSync(FIXTURE, root, { recursive: true });
   const home = tempDir(t, 'webui-v2-plan-home-');
-  const server = await startServer({ root, port: 0, exec, spawn: fakeClaude([ASK, DRAFT]), home });
+  const server = await startServer({ root, port: 0, exec, spawn: fakeClaude([ASK, DRAFT, ...extra]), home });
   t.after(() => server.close());
   await server.loaded?.();
   const url = server.url.replace(/\/$/u, '');
@@ -196,8 +196,9 @@ after(async () => {
 });
 
 /** The page of the session. `middle` is the second of the three columns. */
-async function open(t) {
-  const { url, id, session } = await webui(t);
+async function open(t, { extra = [], before } = {}) {
+  const { url, id, session } = await webui(t, extra);
+  await before?.({ url, id });
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   t.after(() => context.close());
@@ -457,5 +458,61 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   assert.ok(field && shown, 'the text box and the warning are drawn');
   assert.ok(shown.y >= field.y + field.height, 'the warning is under the text box');
   assert.equal(await form.getByRole('button', { name: 'Fix', exact: true }).count(), 0, 'there is no Fix button');
+  assert.deepEqual(errors, []);
+});
+
+// --- ask for a change ---
+
+/** The change box: the answer box after the last round. */
+const changeBox = (page) =>
+  page
+    .getByRole('textbox', { name: /change/iu })
+    .or(page.getByPlaceholder(/change/iu))
+    .first();
+
+void test('the change box shows the target pill: whole draft, then the ticket', OPTIONS, async (t) => {
+  const { page, select, errors } = await open(t);
+  const box = changeBox(page);
+  await box.waitFor();
+  await page.getByText('Whole draft', { exact: true }).first().waitFor();
+  // The smallest element around the box that holds the pill.
+  const holder = await box.evaluateHandle((el) => {
+    let node = el;
+    while (node && !node.textContent.includes('Whole draft')) {
+      node = node.parentElement;
+    }
+    return node;
+  });
+  await select(2);
+  const end = Date.now() + 5000;
+  let text = '';
+  while (Date.now() < end) {
+    // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- only the visible text counts
+    text = await holder.evaluate((node) => node?.innerText ?? '');
+    if (text.includes(TITLES[1]) && !text.includes('Whole draft')) {
+      break;
+    }
+    await sleep(50);
+  }
+  assert.ok(text.includes(TITLES[1]), `the pill names the selected ticket: ${text}`);
+  assert.ok(!text.includes('Whole draft'), `the pill is not "Whole draft": ${text}`);
+  assert.deepEqual(errors, []);
+});
+
+/** Ask the session for a change of the whole draft before the page opens. */
+const askChange = async ({ url, id }) => {
+  const response = await fetch(`${url}/plan/change`, {
+    method: 'POST',
+    headers: { origin: url, 'content-type': 'application/json' },
+    body: JSON.stringify({ id, comment: 'merge-marker 1 and 2' }),
+    signal: AbortSignal.timeout(10e3),
+  });
+  assert.equal(response.status, 200, await response.text());
+};
+
+void test('a change shows in the conversation as a round titled "Change: <comment>"', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, { extra: [DRAFT], before: askChange });
+  await page.getByText('Change: merge-marker 1 and 2').first().waitFor();
+  assert.equal(await changeBox(page).isVisible(), true, 'the change box stays after the round');
   assert.deepEqual(errors, []);
 });

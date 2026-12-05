@@ -34,7 +34,9 @@ function against(session, raw, ticket) {
 function marked(session, raw, mark) {
   const entry = entryOf(session, raw.id);
   const ticket = edited(session, raw);
-  const marks = [...(entry.edit ? ['edited'] : []), ...(mark ? [mark] : [])];
+  // A change turn that runs marks the tickets it rewrites.
+  const rewriting = session.state === 'thinking' && (session.rewriting ?? []).includes(raw.id);
+  const marks = [...(entry.edit ? ['edited'] : []), ...(rewriting ? ['rewriting'] : []), ...(mark ? [mark] : [])];
   const blockedBy = (ticket.blockedBy ?? []).filter((id) => !isDropped(session, id));
   return { ...ticket, blockedBy, marks, againstSpec: entry.edit ? against(session, raw, ticket) : [] };
 }

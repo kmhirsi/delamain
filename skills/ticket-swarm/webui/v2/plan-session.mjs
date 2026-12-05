@@ -118,10 +118,33 @@ function roundParts(ui, session, round) {
   return [...facts, answers, ...cards];
 }
 
-/** The rounds in order. */
+const changes = (session) => (session.rounds ?? []).filter((r) => r?.kind === 'change');
+
+/** The name of draft ticket `id` of the session. */
+const ticketName = (session, id) => session.draft?.tickets?.find((t) => t.id === id)?.title ?? id;
+
+/** A change that the owner asked for: a round titled with its comment. */
+function changeRound(session, entry, index) {
+  const target = entry.ticket ? ticketName(session, entry.ticket) : 'Whole draft';
+  return h(
+    'div',
+    { class: 'round change', 'data-item': `change:${index}`, 'data-round': 'change' },
+    icon('pass'),
+    h('b', {}, `Change: ${entry.comment}`),
+    h('span', { class: 'plan-chip' }, target),
+  );
+}
+
+/** The rounds in order; a change comes before the questions that its turn asked. */
 function rounds(ui, session) {
-  const numbers = [...new Set(session.decisions.map((d) => d.round ?? 1))].toSorted((a, b) => a - b);
-  return numbers.flatMap((round) => roundParts(ui, session, round));
+  const list = changes(session);
+  const numbers = [
+    ...new Set([...session.decisions.map((d) => d.round ?? 1), ...list.map((c) => c.round ?? 1)]),
+  ].toSorted((a, b) => a - b);
+  return numbers.flatMap((round) => {
+    const asked = list.flatMap((c, i) => ((c.round ?? 1) === round ? [changeRound(session, c, i)] : []));
+    return asked.concat(roundParts(ui, session, round));
+  });
 }
 
 function acceptAll(ui, session) {
@@ -143,12 +166,85 @@ function acceptAll(ui, session) {
   );
 }
 
+/** The ticket that a change targets: the selected one, or null for the whole draft. */
+export function changeTarget(ui, session) {
+  const { state } = ui;
+  const tickets = session.draft?.tickets ?? [];
+  return !state.whole && tickets.some((t) => t.id === state.ticket) ? state.ticket : null;
+}
+
+/** The change box of the open view: a new draw moves the same form, so it keeps its focus and its place. */
+const kept = new WeakMap();
+
+/** The form of the change box of `state`; made once, then moved by each new draw. */
+function changeForm(ui) {
+  const { state } = ui;
+  const old = kept.get(state);
+  if (old) {
+    return old;
+  }
+  const input = h('input', { id: 'plan-reply', 'data-item': 'change', autocomplete: 'off', maxlength: 8000 });
+  input.addEventListener('input', () => {
+    state.reply = input.value;
+  });
+  const pill = h('span', { class: 'change-pill' });
+  const form = h(
+    'form',
+    { class: 'answer-box change-box' },
+    orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 28 }),
+    pill,
+    input,
+    h('kbd', {}, 'Enter'),
+  );
+  const box = { form, pill, input, ticket: null };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = state.reply.trim();
+    if (text && !state.sending) {
+      state.reply = '';
+      void ui.ask(text, box.ticket);
+    }
+  });
+  kept.set(state, box);
+  return box;
+}
+
+/** After the last round, the answer box asks for a change: of the selected ticket or of the whole draft. */
+function changeBox(ui, session) {
+  const { state } = ui;
+  if (!session.draft || session.published) {
+    return null;
+  }
+  const ticket = changeTarget(ui, session);
+  const name = ticket ? ticketName(session, ticket) : 'Whole draft';
+  const box = changeForm(ui);
+  box.ticket = ticket;
+  box.pill.replaceChildren(
+    button(name, 'change-target', {
+      kind: 'plan-chip target',
+      off: !ticket && !state.ticket,
+      extra: { title: ticket ? 'Ask for a change of the whole draft' : 'Ask for a change of the selected ticket' },
+      click: () => {
+        state.whole = !state.whole;
+        ui.redraw();
+      },
+    }),
+  );
+  const { input } = box;
+  input.setAttribute('aria-label', `Ask for a change: ${name}`);
+  input.placeholder = ticket ? `Ask for a change of ${name}…` : 'Ask for a change, like "merge 1 and 2"…';
+  if (input.value !== state.reply) {
+    input.value = state.reply;
+  }
+  return box.form;
+}
+
 function answerBox(ui, session) {
   const { state } = ui;
   const open = asking(session);
   const target = open.find((d) => d.id === state.target) ?? open[0];
   if (!target) {
-    return null;
+    return changeBox(ui, session);
   }
   const name = label(session, target);
   const input = h('input', {
@@ -204,7 +300,9 @@ export function conversation(ui, session) {
     head,
     h('p', { class: 'idea' }, session.idea ?? `Grill issue #${session.issue}`),
     ...rounds(ui, session),
-    waiting ? writing('Claude writes the next round.') : null,
+    waiting
+      ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
+      : null,
     !waiting && session.error ? failure(ui, session) : null,
     session.state === 'done' ? h('p', { class: 'plan-note' }, 'No question is left.') : null,
     waiting ? null : acceptAll(ui, session),

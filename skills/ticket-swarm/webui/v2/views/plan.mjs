@@ -29,6 +29,8 @@ const state = {
   reply: '',
   /** The question that the answer box answers; null for the first one. */
   target: null,
+  /** True when the change box targets the whole draft and not the selected ticket. */
+  whole: false,
   /** The selected draft ticket; null for the first one. */
   ticket: null,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
@@ -120,6 +122,21 @@ async function send(answers) {
   state.sending = true;
   redraw();
   await state.nav.post('/plan/answer', { id: key, answers });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/** Asks for a change of draft ticket `ticket`, or of the whole draft for null. The request ends after the turn. */
+async function ask(comment, ticket) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/change', { id: key, comment, ticket });
   state.sending = false;
   state.at = 0;
   redraw();
@@ -239,7 +256,7 @@ function warnQuick() {
 
 /** Shows the design tree or draft ticket `id` in the middle column. */
 function show(middle, id) {
-  Object.assign(state, { middle, ticket: id });
+  Object.assign(state, { middle, ticket: id, whole: false });
   redraw();
 }
 
@@ -301,7 +318,21 @@ function cancel() {
   redraw();
 }
 
-const ui = { state, send, start, publish, quick, warnQuick, show, edit, cancel, change, redraw, other: answerBoxFocus };
+const ui = {
+  state,
+  send,
+  ask,
+  start,
+  publish,
+  quick,
+  warnQuick,
+  show,
+  edit,
+  cancel,
+  change,
+  redraw,
+  other: answerBoxFocus,
+};
 
 /**
  * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
@@ -340,7 +371,7 @@ export function render(el, _model, nav) {
   state.nav = nav;
   const key = nav.arg ?? '';
   if (key !== state.key) {
-    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null });
+    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
     Object.assign(state, { edit: null, note: '', saving: false });
     state.sending = false;
     state.loading = false;
@@ -359,6 +390,7 @@ export function render(el, _model, nav) {
     busy,
     state.target,
     state.ticket,
+    state.whole,
     state.middle,
     edits,
     state.quickWarnings,

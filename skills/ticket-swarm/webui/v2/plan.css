@@ -824,6 +824,25 @@
   color: var(--blue);
 }
 
+.draft-list .draft-rewriting,
+.draft-list .draft-suggestion {
+  color: var(--amber);
+}
+
+.change-box .change-pill {
+  display: contents;
+}
+
+.change-box .target {
+  white-space: nowrap;
+}
+
+.round.change {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 @media (width <= 48rem) {
   .edit-model,
   .plan-quick {

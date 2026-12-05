@@ -26,6 +26,8 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     tierBadge(null, ticket.model, { mini: true }),
     ticket.why ? h('small', {}, ticket.why) : null,
     ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
+    ticket.marks?.includes('rewriting') ? h('small', { class: 'draft-rewriting' }, 'rewriting') : null,
+    ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null,
     blockers(tickets, ticket),
     ...warned(ticket),
   );
