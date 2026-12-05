@@ -247,8 +247,12 @@ async function parts({ root, exec, spawn, kill, home }) {
     return asked ? providerChecks(root, id) : [];
   };
   const { terminal } = orch;
-  const act = control({ root, exec, publish: hub.publish, health, start, startChecks, terminal });
-  // The health checks say at once that the saved pipeline is not committed.
+  const recheck = async () => {
+    await hub.cache.recheckHealth();
+    return hub.cache.health.items();
+  };
+  const act = control({ root, exec, publish: hub.publish, health, start, startChecks, recheck, terminal });
+  // After a write: the health checks say at once what it changed, such as a saved pipeline that is not committed.
   const saved = async () => {
     try {
       await hub.cache.recheckHealth();

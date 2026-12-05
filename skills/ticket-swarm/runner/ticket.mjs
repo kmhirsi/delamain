@@ -6,6 +6,7 @@ import { SwitchError } from './backup.mjs';
 import { branchName } from './base.mjs';
 import { StopError } from './errors.mjs';
 import { routed, roleNote } from './findings.mjs';
+import { namedFiles } from './gates.mjs';
 import { ladderTier, tierName } from './ladder.mjs';
 import { profileEvents, resolveFromCopy } from './pipeline-copy.mjs';
 import { settleWorkers, git, gitOk, cleanWorktree } from './proc.mjs';
@@ -15,6 +16,9 @@ import { SwarmVerdict } from './verdict.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const STEP_NAMES = { coder: 'code', tester: 'test' };
+
+/** Handoffs a ticket may make: past them, a worker's blocker stops it. */
+const MAX_HANDOFFS = 2;
 
 /** The stage kinds that check a merged round. */
 const CHECK_KINDS = new Set(['gates', 'review']);
@@ -216,11 +220,15 @@ export class SwarmTicket extends SwarmVerdict {
     }
     let stage = 'work';
     try {
-      await this.workRound(round, relaunch);
+      const handoffs = await this.workRound(round, relaunch);
       T.cut = false;
       delete T.roundDone;
       delete T.heldRound;
       delete T.timedOutWork;
+      if (handoffs.length > 0) {
+        this.handOff(round, handoffs);
+        return 'failed';
+      }
       stage = 'merge';
       await this.holdBefore(n, 'gateHead');
       await this.roundMerge(round, workers);
@@ -276,13 +284,47 @@ export class SwarmTicket extends SwarmVerdict {
     const workers = this.workersOf(n).map((a) => a.role);
     const noteOf = (role) => timedOut + roleNote(this.t(n), role, { relaunch, workers });
     const tip = git(this.wt(n, this.intRole(n)), 'rev-parse', 'HEAD');
-    const blockers = [];
+    const [blockers, handoffs] = [[], []];
     this.setStep(n, workStep(relaunch, workers));
-    const jobs = relaunch.map(async (role) => this.runWorker(round, { role, tip, note: noteOf(role), blockers }));
+    const jobs = relaunch.map(async (role) =>
+      this.runWorker(round, { role, tip, note: noteOf(role), blockers, handoffs }),
+    );
     await settleWorkers(jobs, blockers);
+    return handoffs;
   }
 
-  async runWorker({ n, issue, tier }, { role, tip, note, blockers }) {
+  /**
+   * The other workers of ticket `n` that own a file the `blocker` of `role` names: the fix is theirs, so the
+   * ticket goes on. None after `MAX_HANDOFFS`: a handoff that comes back is a real stop.
+   */
+  handoffTo(n, role, blocker) {
+    if ((this.t(n).handoffs ?? 0) >= MAX_HANDOFFS) {
+      return [];
+    }
+    const workers = new Set(this.workersOf(n).map((a) => a.role));
+    const owners = namedFiles(blocker, this.wt(n, role)).map((f) => this.ownerOf(n, f));
+    return [...new Set(owners)].filter((o) => o && o !== role && workers.has(o));
+  }
+
+  /** A worker handed its blocker off: a FAIL round whose findings go to the owners. It costs no tier. */
+  handOff({ n, tier }, handoffs) {
+    const T = this.t(n);
+    T.handoffs = (T.handoffs ?? 0) + 1;
+    T.findings = handoffs.flatMap((h) =>
+      h.to.map((role) => ({
+        role,
+        file: '(handoff)',
+        problem: `The ${h.role} cannot fix this in the files it owns; it is yours: ${h.text}`,
+      })),
+    );
+    const note = handoffs.map((h) => `${h.role} -> ${h.to.join('+')}`).join('; ');
+    T.rows.push(`| #${n} | ${T.rounds} | ${tierName(tier)} | FAIL | handoff: ${note} |`);
+    this.history.recordFindings(T, T.findings);
+    this.history.closeRound(T, 'soft', 'handoff');
+    this.save();
+  }
+
+  async runWorker({ n, issue, tier }, { role, tip, note, blockers, handoffs }) {
     const p = this.wt(n, role);
     const keptText = this.prepare(n, p, tip);
     await this.relinkDeps(n, p);
@@ -301,9 +343,13 @@ export class SwarmTicket extends SwarmVerdict {
       schema: WORK_SCHEMA,
       part,
     });
+    const to = out.blocker ? this.handoffTo(n, role, out.blocker) : [];
     if (out.blocker && worker?.owns === 'tests') {
       // A failing test is the coder's work, not a stop: the reviewer sends it back as a finding.
       this.emit(`#${n} tester note: ${out.blocker.slice(0, 200)}`);
+    } else if (to.length > 0) {
+      handoffs.push({ role, to, text: out.blocker });
+      this.emit(`#${n} ${role} hands off to ${to.join(' + ')}: ${out.blocker.slice(0, 200)}`);
     } else if (out.blocker) {
       blockers.push(`${role} blocker: ${out.blocker}`);
       return;
