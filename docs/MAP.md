@@ -10,10 +10,10 @@
 Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swarm-domain-layout.md).
 
 - **Root entrypoints**: `SKILL.md`, `swarm.mjs` (thin CLI over `runner/`), `webui.mjs`.
-- **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `ticket.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `landing.mjs`, `pipeline*.mjs`, `pipeline.schema.json`, `optimizer*.mjs`, `worktrees.mjs`; `files.mjs`, `runlog.mjs`, `gitparse.mjs` are shared with `webui/`.
-- **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`.
-- **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `*.css`.
-- **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`.
+- **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `ticket.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `landing.mjs`, `pipeline*.mjs`, `pipeline.schema.json`, `optimizer*.mjs`, `worktrees.mjs`; `files.mjs`, `runlog.mjs`, `gitparse.mjs`, `loop-while.mjs` are shared with `webui/`.
+- **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-docs.mjs` (the context docs), `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`, `webui-quality.mjs` (the code quality history for the page).
+- **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `docs.mjs` (docs reader), `health-quality.mjs` (the Code quality tab), `markdown.mjs` (sanitising renderer), `*.css`.
+- **Health checks** (`health/`): `index.mjs`, `context.mjs`, `search.mjs`, `search-reachable.mjs`, `review.mjs` (context doc review), `standards.mjs`, `cheating.mjs` (gate cover, lint strictness, suppressions, standards doc), `suppressions.mjs` (the scanner: lint, type, test-skip, coverage and script bypasses in the tracked files), `probe.mjs` (the cheap read-only agent run and its verdict cache, used by the search probe and Review), `tracker.mjs`, `runtime.mjs`, `pipeline.mjs`, `quality.mjs` (the A-F maintainability grade on `oxc-parser` and `jscpd`), `quality-history.mjs` (one record per main HEAD in `.claude/swarm/quality.jsonl`: churn, hotspots, `node --test` line coverage).
 - **MCP servers** (`mcp/`): `ask-mcp.mjs`, `plan-mcp.mjs`.
 - **Providers** (`providers/`): `index.mjs`, `claude.mjs`, `antigravity-plan.mjs` (the read-only Plan session on `agy`; registers the plan MCP server in `.agents/mcp_config.json`), `antigravity.mjs` (`agy`: role definitions generated into the worktree's `.agents/agents/`, never committed).
 - **Test data and third-party code**: `fixtures/`, `vendor/`.

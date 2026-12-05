@@ -1,5 +1,4 @@
 // The Provider picker next to Start swarm: availability, the locked Provider, the picker state and the start.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,7 +33,7 @@ function defer(t, fn) {
     const stack = [];
     cleanups.set(t, stack);
     t.after(async () => {
-      for (const run of stack.toReversed()) {
+      for await (const run of stack.toReversed()) {
         await run();
       }
     });
@@ -196,9 +195,10 @@ for (const [asked, repoDefault] of [
       return args.includes('status') ? '{"loggedIn":true}' : '1.0.0';
     };
     const health = runChecks({ root, exec, only: 'agent-cli', provider: asked });
-    assert.equal(health.checks[0].status, 'pass', health.checks[0].detail);
-    assert.ok(ran.length > 0);
-    assert.deepEqual([...new Set(ran)], [cfg.swarm[`${asked}Bin`]]);
+    const mine = health.checks.find((c) => c.provider === asked);
+    assert.ok(mine, `an agent-cli outcome for ${asked}`);
+    assert.equal(mine.status, 'pass', mine.detail);
+    assert.ok(ran.includes(cfg.swarm[`${asked}Bin`]), `the ${asked} CLI ran`);
   });
 }
 
@@ -240,7 +240,7 @@ const state = (more = {}) =>
   pick({ providers: PROVIDERS, defaultProvider: 'claude', lockedProvider: null, selected: null, ...more });
 
 void test('the picker is preselected to the repo default and offers both Providers', async () => {
-  for (const id of ['claude', 'standin']) {
+  for await (const id of ['claude', 'standin']) {
     const s = await state({ defaultProvider: id });
     assert.equal(s.selected, id);
     assert.equal(s.locked, false);

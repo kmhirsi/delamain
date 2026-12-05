@@ -1,7 +1,5 @@
-/* oxlint-disable max-lines -- one test file for the seam; .test.ts files are exempt too */
 // Publish a draft and make a quick ticket (SPEC 5.5), with a fake tracker behind `exec`.
 // The fake takes `['gh', ...]` and `['board.mjs', ...]` argument lists. It never starts a process.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -12,6 +10,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { publishDraft } from './webui-draft.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -311,7 +310,6 @@ void test('a retry after a failed link makes no duplicates and finishes the link
 
 /** A `spawn` that starts no process: each child ends at once with no output. */
 function fakeSpawn() {
-  // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
   const child = new EventEmitter();
   child.pid = process.pid;
   child.stdout = new PassThrough();
@@ -429,7 +427,7 @@ void test('POST /plan/publish of a tree with an open node writes nothing', async
   const open = { id: 'q1', question: 'Which room?', status: 'asking', answer: null, after: [] };
   const asking = session({ state: 'asking', decisions: [open] });
   const done = session({ decisions: [open] });
-  for (const id of [asking, done]) {
+  for await (const id of [asking, done]) {
     refused(await post('/plan/publish', publishBody(id)));
   }
   assert.deepEqual(tracker.writes, []);
@@ -463,7 +461,7 @@ void test('POST /plan/publish with a bad draft writes nothing', async (t) => {
   const unknown = publishBody('no-such-session');
   refused(await post('/plan/publish', { confirm: true }));
   refused(await post('/plan/publish', unknown));
-  for (const wanted of bad) {
+  for await (const wanted of bad) {
     const id = session({ draft: wanted });
     refused(await post('/plan/publish', publishBody(id)));
   }
@@ -492,7 +490,7 @@ void test('POST /ticket/quick makes one ticket with its title, text and planned 
 
 void test('POST /ticket/quick refuses a bad title or model and writes nothing', async (t) => {
   const { tracker, post } = await webui(t);
-  for (const change of [{ title: '' }, { title: '   ' }, { title: undefined }, { model: 'gpt' }, { model: '' }]) {
+  for await (const change of [{ title: '' }, { title: '   ' }, { title: undefined }, { model: 'gpt' }, { model: '' }]) {
     refused(await post('/ticket/quick', { ...QUICK, confirm: true, ...change }));
   }
   assert.deepEqual(tracker.writes, []);
@@ -615,7 +613,10 @@ async function shownScore(url) {
 /** Waits until the Web UI shows the health score; fails after `ms`. */
 async function untilScore(url, score, ms) {
   const end = Date.now() + ms;
-  while ((await shownScore(url)) !== score) {
+  for await (const _ of loopWhile()) {
+    if ((await shownScore(url)) === score) {
+      return;
+    }
     assert.ok(Date.now() < end, `the health score ${score} did not show within ${ms} ms`);
     await sleep(50);
   }

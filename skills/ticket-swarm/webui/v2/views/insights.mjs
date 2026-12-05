@@ -2,9 +2,10 @@
 // for a time range and a scope, and the Retro card with its lessons. The numbers come from `GET /insights`; the
 // styles are in `insights.css`.
 import { h } from '../dom.mjs';
-import { charts } from '../insights-charts.mjs';
+import { charts, planBlock } from '../insights-charts.mjs';
 import { tileBlock } from '../insights-tiles.mjs';
 import { retroCard, retroSeen } from '../retro.mjs';
+import { providerNameOf } from '../status.mjs';
 import { emptyText, listenTips } from '../viz.mjs';
 
 /** The id, the label and the span in words of each time range. */
@@ -23,7 +24,7 @@ const MAX_AGE = 30_000;
 
 /** The read numbers of each `range scope`: `{ data, error, at, pending }`. */
 const cache = new Map();
-const page = { tables: false };
+const page = { tables: false, stack: 'provider' };
 
 async function read(entry, query, redraw) {
   entry.pending = true;
@@ -78,18 +79,33 @@ function headOf(query, redraw) {
   );
 }
 
+/** The blocks of the numbers `data`: the plan usage on top, then the tiles and the charts. */
+function blocksOf(data, { model, span, redraw }) {
+  const { tables, stack } = page;
+  const providerName = (id) => providerNameOf(model, id);
+  const onStack = (next) => {
+    page.stack = next;
+    redraw();
+  };
+  return [
+    planBlock(data, { tables, providerName }),
+    tileBlock(data, span, tables),
+    ...charts(data, { tables, stack, onStack, providerName }),
+  ];
+}
+
 export function render(el, model, nav) {
   const range = RANGES.find(({ id }) => id === nav.query.range) ?? RANGES[1];
   const scope = SCOPES.some(({ id }) => id === nav.query.scope) ? nav.query.scope : 'repo';
   const query = { range: range.id, scope };
   const { data, error } = entryOf(query, nav.redraw);
-  const seen = JSON.stringify([query, page.tables, error, data, retroSeen()]);
+  const seen = JSON.stringify([query, page, error, data, model?.providers, retroSeen()]);
   // An unchanged view stays, so that a mark keeps its focus and its tooltip.
   if (el.querySelector(':scope > .insights')?.dataset.seen === seen) {
     return;
   }
   const parts = data
-    ? [tileBlock(data, range.span, page.tables), ...charts(data, page.tables)]
+    ? blocksOf(data, { model, span: range.span, redraw: nav.redraw })
     : [emptyText(error ?? 'Reading the numbers.')];
   const main = h('div', { class: 'insights-main' }, ...parts);
   const retro = retroCard({ range: range.id, redraw: nav.redraw });

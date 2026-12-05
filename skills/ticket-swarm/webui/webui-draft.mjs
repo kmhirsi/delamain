@@ -205,7 +205,7 @@ export async function publishDraft({ root, draft, exec = swarmExec(root), done =
   }
   const parent = String(state.parent);
   await run.once(`planned ${parent}`, ['board.mjs', 'planned', parent, 'Parent']);
-  for (const ticket of checked.tickets) {
+  for await (const ticket of checked.tickets) {
     await publishTicket(run, state, ticket);
   }
   await run.once(`sync ${parent}`, ['board.mjs', 'sync', parent]);

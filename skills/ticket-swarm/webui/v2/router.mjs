@@ -1,4 +1,4 @@
-// The hash routes of Web UI v2: `#<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
+// The hash routes of Web UI v2: `#[/]<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
 
 export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
 
@@ -10,8 +10,9 @@ export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', '
  * @returns {Route}
  */
 export function parseHash(hash) {
-  const [route, search = ''] = hash.replace(/^#/u, '').split('?', 2);
-  const [view, arg = ''] = route.split('/', 2);
+  const [route, search = ''] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [view, ...rest] = route.split('/');
+  const arg = rest.join('/');
   if (!VIEWS.includes(view)) {
     return { view: 'map', arg: null, query: {} };
   }

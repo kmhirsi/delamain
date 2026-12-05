@@ -1,6 +1,4 @@
-/* oxlint-disable max-lines, import/max-dependencies -- one test file for the seam; .test.ts files are exempt too */
 // The lessons store and the retro: headless Claude with a fake `spawn`, the store, the status steps and the routes.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -99,7 +97,6 @@ function resultLines(structured, extra = {}) {
 function fakeSpawn(output, code = 0) {
   const calls = [];
   const spawn = (command, argv, options = {}) => {
-    // oxlint-disable-next-line unicorn/prefer-event-target -- a child process is an EventEmitter
     const child = new EventEmitter();
     child.pid = process.pid;
     child.stdout = new PassThrough();
@@ -278,7 +275,7 @@ void test('a bad retro result is an error and stores nothing', async (t) => {
     resultLines(GOOD, { is_error: true, subtype: 'error_during_execution' }),
     '',
   ];
-  for (const output of bad) {
+  for await (const output of bad) {
     const { root, home } = places(t);
     const claude = fakeSpawn(output);
     const got = await outcomeOf(async () => runRetro({ root, home, range: '7d', spawn: claude.spawn }));

@@ -135,11 +135,14 @@ function itemsOf(feature, mine, inbox = []) {
 }
 
 /**
- * The first blocking check that fails: while it does, Start is off for new runs. Null when none fails.
- * @param {{ health?: { checks?: { title: string, blocking: boolean, status: string }[] } | null } | null} model
+ * The first blocking check that fails, else the first blocking warning: while there is one, Start is off for new
+ * runs. Null when there is none.
+ * @param {{ health?: { checks?: { title: string, blocking: boolean, status: string }[] } | null,
+ *   warnings?: { title?: string, blocking?: boolean }[] } | null} model
  */
 export function blockingFailOf(model) {
-  return model?.health?.checks?.find((c) => c.blocking && c.status === 'fail') ?? null;
+  const check = model?.health?.checks?.find((c) => c.blocking && c.status === 'fail');
+  return check ?? model?.warnings?.find((w) => w.blocking) ?? null;
 }
 
 /**

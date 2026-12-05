@@ -1,5 +1,3 @@
-/* oxlint-disable max-lines, import/max-dependencies -- one test file for the seam; .test.ts files are exempt too */
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn as spawnProcess } from 'node:child_process';
@@ -18,6 +16,7 @@ import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
 import { REASONS } from '../runner/stale.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/inbox', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
@@ -63,7 +62,7 @@ function emptyRoot(t) {
 
 /** The id of the one open request file in `<dir>/ask/`, once the writer has made it. */
 async function requestId(dir) {
-  for (let k = 0; k < 200; k++) {
+  for await (const _ of loopWhile((k) => k < 200)) {
     const askDir = path.join(dir, 'ask');
     const files = existsSync(askDir) ? readdirSync(askDir).filter((f) => /^ask-.*\.json$/u.test(f)) : [];
     if (files.length > 0) {
@@ -172,7 +171,7 @@ for (const [name, key, make] of [
     // The start of an orchestrator names its parent and goes to `/orch`; any other action goes to `/action`.
     const status = await post(restart.action, restart.action.parent === undefined ? '/action' : '/orch');
     assert.ok(status >= 200 && status < 300, `${JSON.stringify(restart.action)}: status ${status}`);
-    for (let k = 0; k < 250 && calls.length + spawned.length === 0; k++) {
+    for await (const _ of loopWhile((k) => k < 250 && calls.length + spawned.length === 0)) {
       await sleep(20);
     }
     const started = [...calls, ...spawned];
@@ -225,12 +224,12 @@ for (const [name, prepare] of [
     prepare(root);
     // The real command runs, so a Hold that is a `swarm.mjs` command takes effect.
     const { calls, post } = await actionServer(t, root, swarmExec(root));
-    for (const n of [203, 204, 207]) {
+    for await (const n of [203, 204, 207]) {
       const hold = stopOf(root, n)?.answers.find((a) => isHold(a));
       assert.ok(hold?.action, `the stop of ticket ${n} has no Hold action`);
       const status = await post(hold.action);
       assert.ok(status >= 200 && status < 300, `Hold of ticket ${n}: status ${status}`);
-      for (let k = 0; k < 250 && stopOf(root, n); k++) {
+      for await (const _ of loopWhile((k) => k < 250 && stopOf(root, n))) {
         await sleep(20);
       }
       assert.equal(stopOf(root, n), undefined, `ticket ${n} is still in the inbox after Hold`);
@@ -427,7 +426,7 @@ void test('with no run, the server runs the cleanup answer: gc with a null key',
   const { calls, post } = await actionServer(t, root);
   const status = await post(action);
   assert.ok(status >= 200 && status < 300, `gc with a null key: status ${status}`);
-  for (let k = 0; k < 250 && calls.length === 0; k++) {
+  for await (const _ of loopWhile((k) => k < 250 && calls.length === 0)) {
     await sleep(20);
   }
   assert.deepEqual(calls, [['gc']]);
@@ -440,7 +439,7 @@ void test('with no run, the server runs the cleanup answer: gc with a null key',
 void test('the server accepts a null key for gc only', { timeout: 30e3 }, async (t) => {
   const bare = emptyRoot(t).root;
   const withRun = webuiFixture(t).root;
-  for (const root of [bare, withRun]) {
+  for await (const root of [bare, withRun]) {
     const { calls, post } = await actionServer(t, root);
     const bad = [
       { key: null, action: 'retry', args: { n: 203 } },
@@ -456,7 +455,7 @@ void test('the server accepts a null key for gc only', { timeout: 30e3 }, async 
       { key: '../p200', action: 'gc', args: {} },
       { key: 'p999', action: 'gc', args: {} },
     ];
-    for (const body of bad) {
+    for await (const body of bad) {
       const status = await post(body);
       assert.ok(status >= 400 && status < 500, `${JSON.stringify(body)}: status ${status}`);
     }
@@ -554,7 +553,7 @@ async function askedAndAnswered(root, call) {
   const reply = call('tools/call', { name: tool.name, arguments: args });
 
   let item = null;
-  for (let k = 0; k < 200 && !item; k++) {
+  for await (const _ of loopWhile((k) => k < 200 && !item)) {
     item = snapshot(root, new Date(), { pidAlive }).inbox.find((i) => JSON.stringify(i).includes('marker-82'));
     if (!item) {
       await sleep(50);

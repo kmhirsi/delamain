@@ -1,4 +1,4 @@
-// The five charts of the Insights view (SPEC section 5.7), each with its table view.
+// The plan usage and the six charts of the Insights view (SPEC section 5.7), each with its table view.
 import { MODELS } from '../../runner/ladder.mjs';
 import { h } from './dom.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
@@ -16,74 +16,136 @@ function niceMax(value) {
   return [1, 2, 5, 10].map((n) => n * power).find((n) => n >= value);
 }
 
+// ---- Plan usage ----
+
+const usedText = (usage) => (usage === null ? 'no reading' : percent(usage));
+
+const resetText = (rateLimit) =>
+  rateLimit?.resetsAt
+    ? new Date(rateLimit.resetsAt).toLocaleString('en', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    : 'unknown';
+
+function planBar({ provider, usage, rateLimit, costUsd }, name) {
+  const used = usedText(usage);
+  const detail = `resets ${resetText(rateLimit)} · ${money(costUsd)} in range`;
+  const tip = `${name}: ${used} used, ${detail}`;
+  const line = h('p', {}, h('span', {}, name), h('b', {}, used));
+  const bar = h('i', { style: `width:${Math.min(100, 100 * (usage ?? 0))}%` });
+  const track = h('div', { class: 'plan-usage-track' }, bar);
+  return h('li', { 'data-provider': provider }, marked('div', { tip }, line, track, h('small', {}, detail)));
+}
+
+/** The used share of the plan of each Provider, and the merged spend of the range. */
+export function planBlock({ providers, total: merged }, { tables, providerName }) {
+  const note = `Total spend in range: ${money(merged.costUsd)} · ${compact.format(merged.tokens)} tokens`;
+  const rows = () => [
+    ...providers.map((p) => [
+      providerName(p.provider),
+      usedText(p.usage),
+      resetText(p.rateLimit),
+      money(p.costUsd),
+      compact.format(p.tokens),
+    ]),
+    ['Total', '', '', money(merged.costUsd), compact.format(merged.tokens)],
+  ];
+  const block = {
+    id: 'plan',
+    title: 'Plan usage',
+    empty: providers.length === 0,
+    chart: () => [
+      h('ol', { class: 'plan-usage' }, ...providers.map((p) => planBar(p, providerName(p.provider)))),
+      h('p', { class: 'viz-note' }, note),
+    ],
+    head: ['Provider', 'Used', 'Resets', 'Spend', 'Tokens'],
+    rows,
+  };
+  return blockOf(block, tables);
+}
+
 // ---- Spend per day ----
 
 const noon = (day) => Date.parse(`${day}T12:00:00Z`);
 
-/** The days from the first to the last day with a cost; a day with none has a cost of zero. */
-function daysOf(spendByDay) {
-  if (spendByDay.length === 0) {
+/** The days from the first to the last day of `list`; a day it does not hold is `none` of that day. */
+function daysOf(list, none) {
+  if (list.length === 0) {
     return [];
   }
-  const known = new Map(spendByDay.map((d) => [d.day, d]));
-  const first = noon(spendByDay[0].day);
-  const count = 1 + Math.round((noon(spendByDay.at(-1).day) - first) / DAY_MS);
+  const known = new Map(list.map((d) => [d.day, d]));
+  const first = noon(list[0].day);
+  const count = 1 + Math.round((noon(list.at(-1).day) - first) / DAY_MS);
   return Array.from({ length: count }, (_, i) => {
     const day = new Date(first + i * DAY_MS).toISOString().slice(0, 10);
-    return known.get(day) ?? { day, costUsd: 0, models: {} };
+    return known.get(day) ?? none(day);
   });
 }
 
-/** The series of the spend: the ladder models in order, then any other model of the data. */
-function seriesOf(days) {
-  const seen = new Set(days.flatMap((d) => Object.keys(d.models)));
-  const others = [...seen].filter((m) => !MODELS.includes(m));
-  return [...MODELS.filter((m) => seen.has(m)), ...others];
+const noSpend = (day) => ({ day, costUsd: 0, models: {}, providers: {} });
+
+/** The field of a day that holds the costs of each `stack`. */
+const FIELD = { provider: 'providers', model: 'models' };
+
+/** The series of the spend: the ladder models in order, then any other key of the data. */
+function seriesOf(days, stack) {
+  const seen = new Set(days.flatMap((d) => Object.keys(d[FIELD[stack]] ?? {})));
+  const known = stack === 'model' ? MODELS : [];
+  const others = [...seen].filter((k) => !known.includes(k)).toSorted((a, b) => a.localeCompare(b));
+  return [...known.filter((k) => seen.has(k)), ...others];
 }
 
-const legend = (series) =>
-  h('ul', { class: 'viz-legend' }, ...series.map((m) => h('li', { 'data-model': m }, capital(m))));
+const legend = ({ series, stack, name }) =>
+  h('ul', { class: 'viz-legend' }, ...series.map((k) => h('li', { [`data-${stack}`]: k }, name(k))));
 
 const dollars = (v) => `$${Number(v.toFixed(2))}`;
 
-function yAxis(max) {
-  const ticks = [1, 0.5, 0].map((f) => h('span', { style: `bottom:${100 * f}%` }, dollars(max * f)));
+function yAxis(max, text = dollars) {
+  const ticks = [1, 0.5, 0].map((f) => h('span', { style: `bottom:${100 * f}%` }, text(max * f)));
   return h('div', { class: 'y-axis', 'aria-hidden': 'true' }, ...ticks);
 }
 
 /** The column of a day, on the scale of `series` and `max`; `label` is the text below it. */
-function dayColumn(d, { series, max }, label) {
-  const parts = series.filter((m) => d.models[m] > 0);
-  const detail = parts.map((m) => `${capital(m)} ${money(d.models[m])}`).join(', ');
+function dayColumn(d, { series, max, stack, name }, label) {
+  const costs = d[FIELD[stack]] ?? {};
+  const parts = series.filter((k) => costs[k] > 0);
+  const detail = parts.map((k) => `${name(k)} ${money(costs[k])}`).join(', ');
   const tip = `${d.day}: ${money(d.costUsd)}${detail ? ` (${detail})` : ''}`;
-  const stack = parts.map((m) => h('i', { 'data-model': m, style: `height:${(100 * d.models[m]) / max}%` }));
-  return h('li', {}, marked('div', { class: 'stack', tip }, ...stack), h('span', { 'aria-hidden': 'true' }, label));
+  const marks = parts.map((k) => h('i', { [`data-${stack}`]: k, style: `height:${(100 * costs[k]) / max}%` }));
+  return h('li', {}, marked('div', { class: 'stack', tip }, ...marks), h('span', { 'aria-hidden': 'true' }, label));
 }
 
-function spendChart(days, series) {
+function spendChart(days, look) {
   const max = niceMax(Math.max(...days.map((d) => d.costUsd)));
   const step = Math.ceil(days.length / 14);
-  const scale = { series, max };
+  const scale = { ...look, max };
   const columns = days.map((d, i) => dayColumn(d, scale, i % step === 0 ? Number(d.day.slice(8)) : ''));
-  return [h('div', { class: 'columns' }, yAxis(max), h('ol', {}, ...columns))];
+  return [h('div', { class: 'columns', 'data-stack': look.stack }, yAxis(max), h('ol', {}, ...columns))];
 }
 
-function spendRow({ day, costUsd, models }, series) {
-  const costs = series.map((m) => money(models[m] ?? 0));
-  return [day, costs, money(costUsd)].flat();
+function spendRow(d, { series, stack }) {
+  const costs = series.map((k) => money(d[FIELD[stack]]?.[k] ?? 0));
+  return [d.day, costs, money(d.costUsd)].flat();
 }
 
-function spendBlock({ spendByDay }) {
-  const days = daysOf(spendByDay);
-  const series = seriesOf(days);
+/** The button that changes what the columns stack by. */
+function stackToggle({ stack, onStack }) {
+  const next = stack === 'provider' ? 'model' : 'provider';
+  const button = h('button', { type: 'button', class: 'stack-toggle' }, `Stack by ${next}`);
+  button.addEventListener('click', () => onStack(next));
+  return button;
+}
+
+function spendBlock({ spendByDay }, { stack, onStack, providerName }) {
+  const days = daysOf(spendByDay, noSpend);
+  const name = stack === 'model' ? capital : providerName;
+  const look = { series: seriesOf(days, stack), stack, name };
   return {
     id: 'spend',
     title: 'Spend per day',
-    extra: legend(series),
+    extra: h('div', { class: 'viz-extra' }, legend(look), stackToggle({ stack, onStack })),
     empty: days.length === 0,
-    chart: () => spendChart(days, series),
-    head: ['Day', ...series.map((m) => capital(m)), 'Total'],
-    rows: () => days.map((d) => spendRow(d, series)),
+    chart: () => spendChart(days, look),
+    head: ['Day', ...look.series.map((k) => name(k)), 'Total'],
+    rows: () => days.map((d) => spendRow(d, look)),
   };
 }
 
@@ -218,11 +280,51 @@ function tokensBlock({ tokensByRole }) {
   };
 }
 
-/** The two rows of charts. `tables` shows each chart as its table. */
-export function charts(data, tables) {
-  const draw = (block) => blockOf(block(data), tables);
+// ---- Code search vs grep ----
+
+const TOOLS = { search: 'Code search', grep: 'Grep+Glob' };
+
+function toolColumn(d, max, label) {
+  const tip = `${d.day}: ${TOOLS.search} ${d.search}, ${TOOLS.grep} ${d.grep}`;
+  const bars = Object.keys(TOOLS)
+    .filter((k) => d[k] > 0)
+    .map((k) => h('i', { 'data-tool': k, style: `height:${(100 * d[k]) / max}%` }));
+  return h('li', {}, marked('div', { class: 'stack', tip }, ...bars), h('span', { 'aria-hidden': 'true' }, label));
+}
+
+function toolChart(days) {
+  const max = niceMax(Math.max(...days.map((d) => d.search + d.grep)));
+  const step = Math.ceil(days.length / 14);
+  const columns = days.map((d, i) => toolColumn(d, max, i % step === 0 ? Number(d.day.slice(8)) : ''));
+  const axis = yAxis(max, (v) => String(Number(v.toFixed(1))));
+  return [h('div', { class: 'columns' }, axis, h('ol', {}, ...columns))];
+}
+
+function searchBlock({ searchByDay }) {
+  const days = daysOf(searchByDay, (day) => ({ day, search: 0, grep: 0 }));
+  const keys = Object.entries(TOOLS).map(([k, name]) => h('li', { 'data-tool': k }, name));
+  return {
+    id: 'search',
+    title: 'Code search vs grep',
+    extra: h('ul', { class: 'viz-legend' }, ...keys),
+    empty: days.length === 0,
+    chart: () => toolChart(days),
+    head: ['Day', ...Object.values(TOOLS)],
+    rows: () => days.map((d) => [d.day, d.search, d.grep]),
+  };
+}
+
+/**
+ * The three rows of charts. `tables` shows each chart as its table; `spend` says how the spend columns stack.
+ * @param {object} data
+ * @param {{ tables: boolean, stack: 'provider' | 'model', onStack: (stack: string) => void,
+ *   providerName: (id: string) => string }} options
+ */
+export function charts(data, { tables, ...spend }) {
+  const draw = (block) => blockOf(block(data, spend), tables);
   return [
     h('div', { class: 'row-top' }, draw(spendBlock), draw(passBlock)),
     h('div', { class: 'row-low' }, draw(causesBlock), draw(matrixBlock), draw(tokensBlock)),
+    h('div', { class: 'row-search' }, draw(searchBlock)),
   ];
 }

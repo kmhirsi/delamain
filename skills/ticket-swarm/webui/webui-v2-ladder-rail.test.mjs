@@ -1,6 +1,5 @@
 // The ladder rail: the 9 rungs of a ticket and the rungs left before a stop. SPEC section 4.2. The inspector in
 // the page is in webui-v2-inspector.test.mjs, which is at the line limit.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rungs } from './v2/ladder-rail.mjs';

@@ -1,7 +1,6 @@
 // An agent run ends after its result, with its leftover processes (#47): the real runner and real processes,
 // with a fake agent in the place of `claude`.
 // cspell:words gpgsign
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -12,6 +11,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Swarm } from '../runner/loop.mjs';
 import { snapshot } from './webui-model.mjs';
+import { loopWhile } from '../runner/loop-while.mjs';
 
 const REAL = { spawn: childProcess.spawn, execFileSync: childProcess.execFileSync };
 
@@ -115,7 +115,7 @@ function kill(pid) {
 /** Poll until `check` is true or `ms` passed; gives the last answer. */
 async function until(check, ms) {
   const end = Date.now() + ms;
-  while (!check() && Date.now() < end) {
+  for await (const _ of loopWhile(() => !check() && Date.now() < end)) {
     await sleep(100);
   }
   return check();

@@ -1,5 +1,4 @@
 // Auto merge of a finished parent (#45): fixed checks with faked git, gh and process spawns.
-// oxlint-disable-next-line vitest/no-import-node-test -- vitest excludes .claude/; skill scripts run on node:test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -185,7 +184,7 @@ const noMerge = ({ calls }) => assert.equal(calls.merges.length, 0, 'the PR is n
 // --- the setting -------------------------------------------------------------------------------------
 
 void test('with swarm.autoMerge off, nothing is checked, merged or raised', async () => {
-  for (const cfg of [cfgOf(false), { root: 'C:/r', repo: 'o/r' }, { root: 'C:/r', repo: 'o/r', swarm: {} }]) {
+  for await (const cfg of [cfgOf(false), { root: 'C:/r', repo: 'o/r' }, { root: 'C:/r', repo: 'o/r', swarm: {} }]) {
     const r = await run({}, cfg);
     assert.equal(r.out.result, 'off');
     assert.deepEqual(r.calls.gh, []);
@@ -253,7 +252,7 @@ void test('a failed fetch holds the merge', async () => {
 // --- children and blockers ----------------------------------------------------------------------------
 
 void test('open children, Human ones included, make the merge wait', async () => {
-  for (const children of [
+  for await (const children of [
     [
       { number: 50, state: 'CLOSED' },
       { number: 51, state: 'OPEN' },
@@ -503,7 +502,7 @@ void test('on: true merges with swarm.autoMerge off and changes no setting', asy
 });
 
 void test('only on === true stands in for the setting', async () => {
-  for (const on of [undefined, false, 'true', 1]) {
+  for await (const on of [undefined, false, 'true', 1]) {
     const r = await run({}, cfgOf(false), { on });
     assert.equal(r.out.result, 'off', `on: ${String(on)}`);
     assert.deepEqual(r.calls.gh, []);
@@ -525,7 +524,7 @@ void test('with on: true, every failing check still holds the PR', async () => {
     [{ checks: [[]] }, /no CI/u],
     [{ mergeable: ['CONFLICTING'] }, /not mergeable/u],
   ];
-  for (const [over, reason] of cases) {
+  for await (const [over, reason] of cases) {
     const r = await run(over, cfgOf(false), { on: true });
     assertHeld(r, reason);
     noMerge(r);
@@ -533,7 +532,10 @@ void test('with on: true, every failing check still holds the PR', async () => {
 });
 
 void test('with on: true, open children or unlanded blockers still wait', async () => {
-  for (const over of [{ children: [{ number: 50, state: 'OPEN' }] }, { blockers: [{ number: 44, state: 'OPEN' }] }]) {
+  for await (const over of [
+    { children: [{ number: 50, state: 'OPEN' }] },
+    { blockers: [{ number: 44, state: 'OPEN' }] },
+  ]) {
     const r = await run(over, cfgOf(false), { on: true });
     assert.equal(r.out.result, 'wait', r.out.reason);
     noMerge(r);

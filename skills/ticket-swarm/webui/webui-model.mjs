@@ -196,8 +196,8 @@ function providerModel(root) {
  * Everything the Web UI page shows: every run, newest change first and the old ones last, the run `key`
  * (default: the first), the live runs (`peers`) and the stale and kept items of `gc` (`stale`). `closed` holds
  * the closed issues and `branches` the merged branches. `boards` holds every parent of the GitHub board, for
- * `features`, `loose` and `shipped`. `warnings` names what is left behind and a failed read of the boards
- * (`boardsError`). `run` is null when there is no such run. `hive` holds the agents and free slots of the live
+ * `features`, `loose` and `shipped`. `warnings` names what is left behind, a low disk and a failed read of the
+ * boards (`boardsError`). `run` is null when there is no such run. `hive` holds the agents and free slots of the live
  * runs, `status` the global state. `health` is the result of the health checks; null before the first read.
  * @param {string} root the repo root
  * @param {Date} now
@@ -229,7 +229,12 @@ export function snapshot(root, now, opts = {}) {
     ...barsModel({ dir, runs: found, lists, closed, now }),
     ...featuresAndInbox({ root, runs: found, boards, stale, now, closed }),
     ...providers.fields,
-    warnings: [...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }), ...unread],
+    warnings: [
+      ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),
+      // The page has its own rows for leftovers, from git data that also holds the branches on GitHub.
+      ...(health?.warnings ?? []).filter((w) => w.id !== 'leftovers'),
+      ...unread,
+    ],
     roster: rosterModel(root, found, now),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected

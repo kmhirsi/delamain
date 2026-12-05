@@ -20,9 +20,11 @@ export async function providerChecks(root, id) {
 
 /**
  * `health` gives the last result the child printed, and waits for the first one. A child that ended starts
- * again. `recheck` runs the fast checks now and waits for their result. `close` ends the child.
+ * again. `recheck` runs the fast checks now and waits for their result, and `run` first starts the search probe of
+ * one Provider. `close` ends the child.
  * @returns {{ health: () => Promise<import('../health/index.mjs').Health | null>,
- *   recheck: () => Promise<void>, providerChecks: (id: string) => Promise<object[]>, close: () => void }}
+ *   recheck: () => Promise<void>,
+ *   run: (provider: string) => Promise<void>, providerChecks: (id: string) => Promise<object[]>, close: () => void }}
  */
 export function healthSource(root) {
   let child = null;
@@ -51,6 +53,14 @@ export function healthSource(root) {
       }
     });
   };
+  /** Writes `line` to the child and waits for its answer. */
+  const ask = async (line) => {
+    if (child && !closed) {
+      const answer = Promise.race([once(lines, 'line'), once(child, 'close')]);
+      child.stdin.write(`${line}\n`);
+      await answer;
+    }
+  };
   return {
     providerChecks: async (id) => providerChecks(root, id),
     health: async () => {
@@ -60,13 +70,8 @@ export function healthSource(root) {
       await first?.promise;
       return latest;
     },
-    recheck: async () => {
-      if (child && !closed) {
-        const answer = Promise.race([once(lines, 'line'), once(child, 'close')]);
-        child.stdin.write('\n');
-        await answer;
-      }
-    },
+    recheck: async () => ask(''),
+    run: async (provider) => ask(`run ${provider}`),
     close: () => {
       closed = true;
       // Not `kill`: the child exits by itself, so it ends its gate processes first.

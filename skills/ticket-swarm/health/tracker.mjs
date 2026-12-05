@@ -35,31 +35,24 @@ function missingKeys({ owner, number, repo, projectId, fields = {} }) {
   ];
 }
 
-function boardConfig(root) {
+/** `board.json` is complete, and its fields are the fields of the project. */
+function boardConfig(root, { exec }) {
   if (!existsSync(configPath(root))) {
     return result('fail', 'docs/agents/board.json is missing', { command: INIT });
   }
-  const missing = missingKeys(loadConfig(root));
-  return missing.length > 0
-    ? result('fail', `board.json lacks: ${missing.join(', ')}`, { command: INIT })
-    : result('pass', 'board.json is complete');
-}
-
-/** The configured fields are the fields of the project. */
-function boardFields(root, { exec }) {
-  const skip = noConfig(root);
-  if (skip) {
-    return skip;
-  }
   const cfg = loadConfig(root);
+  const missing = missingKeys(cfg);
+  if (missing.length > 0) {
+    return result('fail', `board.json lacks: ${missing.join(', ')}`, { command: INIT });
+  }
   const args = ['project', 'field-list', String(cfg.number), '--owner', cfg.owner, '--format', 'json'];
   const ids = new Set(JSON.parse(exec('gh', args)).fields.map((f) => f.id));
-  const gone = Object.entries(cfg.fields ?? {})
+  const gone = Object.entries(cfg.fields)
     .filter(([, field]) => !ids.has(field.id))
     .map(([key]) => key);
   return gone.length > 0
     ? result('fail', `the project has no such field: ${gone.join(', ')}`, { command: INIT })
-    : result('pass', 'the project has each field');
+    : result('pass', 'board.json is complete and the project has each field');
 }
 
 /** The label of each triage role: the table of the repo's triage doc, or the role names. */
@@ -127,8 +120,7 @@ const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: fals
 
 export const trackerChecks = [
   check('gh-login', 'gh login', ghLogin),
-  check('board-config', 'Board config', boardConfig),
-  check('board-fields', 'Board fields', boardFields),
+  check('board-config', 'Board config matches the project', boardConfig),
   check('triage-labels', 'Triage labels', triageLabels),
   { ...check('planned-model', 'A planned model on each open ticket', plannedModel), blocking: true },
 ];
