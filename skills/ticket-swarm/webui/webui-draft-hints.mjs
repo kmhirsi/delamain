@@ -1,50 +1,90 @@
 // The hints of a Plan draft (SPEC 5.5): the warnings of a ticket and the estimate from similar past tickets.
 // Both are pure. `webui-draft.mjs` re-exports them.
 
-/** The lines under the heading `## name` of `body`, up to the next heading. */
+/** The lines under the heading `## name` of `body`, up to the next heading; null when there is no such heading. */
 function sectionOf(body, name) {
   const lines = String(body ?? '').split(/\r?\n/u);
   const title = `## ${name}`.toLowerCase();
   const start = lines.findIndex((l) => l.trim().toLowerCase() === title);
   if (start === -1) {
-    return [];
+    return null;
   }
   const next = lines.findIndex((l, i) => i > start && /^#{1,6}\s/u.test(l.trim()));
   return lines.slice(start + 1, next === -1 ? undefined : next);
 }
 
-/** The warning of an applied lesson, by its title. A lesson of another kind adds none. */
-const LESSON_WARNINGS = [
-  [/test seam/iu, 'test seam is vague'],
-  [/too large|split/iu, 'too large: split'],
+/** The text of each warning kind that is about the test seam. */
+const SEAM_TEXT = {
+  'no-seam': 'No test seam',
+  'empty-seam': 'Test seam is empty',
+  'docs-only': 'Docs only: say Tests: none',
+};
+
+/** Whether a path names a documentation file: `.md`, or under `docs/`. */
+const isDocPath = (path) => /\.md$/iu.test(path) || /(^|\/)docs\//iu.test(path);
+
+/** Whether the ticket is docs only: it says so, or every file it names is documentation. */
+function isDocsOnly(ticket, body) {
+  const text = `${ticket?.title ?? ''}\n${body}`;
+  if (/\bdocs only\b/iu.test(text)) {
+    return true;
+  }
+  const files = [...text.matchAll(/[\w./-]+\.[A-Za-z]{2,8}\b/gu)].map((m) => m[0].replace(/\\/gu, '/'));
+  return files.length > 0 && files.every((f) => isDocPath(f));
+}
+
+/** The seam warning kind of a ticket, or null when it has a seam (or says `Tests: none`). */
+function seamKind(ticket, body) {
+  if (body.split(/\r?\n/u).some((l) => l.trim() === 'Tests: none')) {
+    return null;
+  }
+  const lines = sectionOf(body, 'Test seam');
+  if (lines !== null && lines.some((l) => l.trim() !== '')) {
+    return null;
+  }
+  if (isDocsOnly(ticket, body)) {
+    return 'docs-only';
+  }
+  return lines === null ? 'no-seam' : 'empty-seam';
+}
+
+/** The lessons whose check a ticket fails, by the words of the lesson title. */
+const LESSON_CHECKS = [
+  [/test seam/iu, (failed) => failed.seam],
+  [/too large|split/iu, (failed) => failed.large],
 ];
 
 /**
- * The warnings of a draft ticket: a missing test seam, more than 6 acceptance items, and the warning of each
- * applied lesson. Each warning appears once.
+ * The warnings of a draft ticket: a missing or empty test seam (or docs only), more than 6 acceptance items, and
+ * each applied lesson whose check the ticket also fails. Each kind appears once; each lesson once.
  * @param {{ title: string, body: string, model: string }} ticket
- * @param {{ title: string, status: string }[]} lessons
- * @returns {string[]}
+ * @param {{ id?: string, title: string, status: string }[]} lessons
+ * @returns {{ kind: 'no-seam'|'empty-seam'|'docs-only'|'too-large'|'lesson', text: string, lesson?: string }[]}
  */
 export function warnings(ticket, lessons = []) {
+  const body = String(ticket?.body ?? '');
+  const seam = seamKind(ticket, body);
+  const items = (sectionOf(body, 'Acceptance criteria') ?? []).filter((l) => /^\s*[-*]\s*\[[ xX]\]/u.test(l));
+  const failed = { seam: seam !== null, large: items.length > 6 };
   const out = [];
-  if (!sectionOf(ticket?.body, 'Test seam').some((l) => l.trim() !== '')) {
-    out.push('test seam is vague');
+  if (seam) {
+    out.push({ kind: seam, text: SEAM_TEXT[seam] });
   }
-  const items = sectionOf(ticket?.body, 'Acceptance criteria').filter((l) => /^\s*[-*]\s*\[[ xX]\]/u.test(l));
-  if (items.length > 6) {
-    out.push('too large: split');
+  if (failed.large) {
+    out.push({ kind: 'too-large', text: 'Too large: split' });
   }
+  const seen = new Set();
   for (const lesson of lessons) {
-    if (lesson?.status !== 'applied') {
+    if (lesson?.status !== 'applied' || !lesson.title || seen.has(lesson.id ?? lesson.title)) {
       continue;
     }
-    const hit = LESSON_WARNINGS.find(([re]) => re.test(lesson.title ?? ''));
-    if (hit) {
-      out.push(hit[1]);
+    const check = LESSON_CHECKS.find(([re]) => re.test(lesson.title));
+    if (check && check[1](failed)) {
+      seen.add(lesson.id ?? lesson.title);
+      out.push({ kind: 'lesson', text: `Lesson: ${lesson.title}`, lesson: lesson.title });
     }
   }
-  return [...new Set(out)];
+  return out;
 }
 
 /**

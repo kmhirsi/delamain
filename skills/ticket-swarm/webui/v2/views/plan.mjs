@@ -3,7 +3,9 @@
 import { h } from '../dom.mjs';
 import { seedIdea } from '../health-quality.mjs';
 import { preview } from '../plan-draft.mjs';
+import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
+import { switcher, ticketView } from '../plan-ticket.mjs';
 import { conversation, outline, thinking } from '../plan-session.mjs';
 import { designTree } from '../plan-tree.mjs';
 
@@ -30,14 +32,30 @@ const state = {
   seeded: null,
   /** The question that the answer box answers; null for the first one. */
   target: null,
+  /** True when the change box targets the whole draft and not the selected ticket. */
+  whole: false,
+  /** The selected draft ticket; null for the first one. */
+  ticket: null,
+  /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
+  middle: null,
+  /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
+  edit: null,
+  /** What the last drop changed; empty for none. */
+  note: '',
+  /** True while a direct edit is on its way. */
+  saving: false,
   /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
-  /** True while a tracker write runs. */
+  /** True while a tracker write or the start of a swarm runs. */
   publishing: false,
+  /** The parents whose swarm this page started. */
+  started: new Set(),
   /** The fields of the quick ticket; a new draw keeps them. */
   quick: { title: '', body: '', model: 'Sonnet' },
   /** What the last quick ticket made. */
   quickMade: '',
+  /** The warnings of the quick ticket, as `POST /ticket/warnings` replied them; empty for none. */
+  quickWarnings: [],
 };
 
 async function read(key) {
@@ -114,6 +132,36 @@ async function send(answers) {
   redraw();
 }
 
+/** Asks for a change of draft ticket `ticket`, or of the whole draft for null. The request ends after the turn. */
+async function ask(comment, ticket) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/change', { id: key, comment, ticket });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/** Asks Claude to fix the warnings of draft ticket `ticket`, or of every ticket for null. */
+async function fix(ticket) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/fix', { id: key, ...(ticket && { ticket }) });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
 async function start() {
   const idea = state.idea.trim();
   if (!idea || state.starting) {
@@ -176,13 +224,17 @@ async function write(run) {
   }
 }
 
-/** Creates the tickets of session `id`, starts the swarm of the parent and moves to the Map. */
+/** Creates the tickets of session `id`; the swarm does not start. */
 const publish = async (id) =>
   write(async () => {
-    if (await state.nav.post('/plan/publish', { id, confirm: true })) {
-      const { published } = await read(id);
-      await state.nav.post('/action', { action: 'start', parent: published.parent });
-      state.nav.go('#map');
+    await state.nav.post('/plan/publish', { id, confirm: true });
+  });
+
+/** Starts the swarm of the published `parent`. */
+const startSwarm = async (parent) =>
+  write(async () => {
+    if (await state.nav.post('/action', { action: 'start', parent })) {
+      state.started.add(parent);
     }
   });
 
@@ -192,10 +244,140 @@ const quick = async () =>
     if (await state.nav.post('/ticket/quick', { ...state.quick, confirm: true })) {
       state.quickMade = `Created "${state.quick.title.trim()}" on the board.`;
       Object.assign(state.quick, { title: '', body: '' });
+      state.quickWarnings = [];
     }
   });
 
-const ui = { state, send, start, publish, quick, other: answerBoxFocus };
+/** The wait after the last key of the quick ticket before its warnings are asked. */
+const QUICK_WARN_MS = 400;
+let quickTimer = 0;
+let quickAsked = 0;
+
+/** Asks the warnings of the quick ticket once typing stops. A reply to an older ask is replaced by the newer one. */
+function warnQuick() {
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(async () => {
+    const asked = ++quickAsked;
+    const { title, body, model } = state.quick;
+    let warnings = [];
+    try {
+      const headers = { 'content-type': 'application/json' };
+      const response = await fetch('/ticket/warnings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title, body, model }),
+      });
+      warnings = response.ok ? ((await response.json()).warnings ?? []) : [];
+    } catch {
+      warnings = [];
+    }
+    if (asked === quickAsked) {
+      state.quickWarnings = warnings;
+      redraw();
+    }
+  }, QUICK_WARN_MS);
+}
+
+/** Shows the design tree or draft ticket `id` in the middle column. */
+function show(middle, id) {
+  Object.assign(state, { middle, ticket: id, whole: false });
+  redraw();
+}
+
+/** The note of a drop: the dropped ticket and the tickets whose blockers changed. */
+function dropNote({ draft, changed }, ticket) {
+  const gone = draft.dropped.find((t) => t.id === ticket);
+  const names = changed.map((id) => draft.tickets.find((t) => t.id === id)?.title ?? id);
+  const more = names.length > 0 ? ` Removed from the blockers of: ${names.join(', ')}.` : '';
+  return `Dropped "${gone?.title ?? ticket}".${more}`;
+}
+
+/** Saves a direct edit, a drop or an undo of a drop; a refusal shows in the open form, else as the note. */
+async function change(body) {
+  const { key } = state;
+  if (state.saving) {
+    return;
+  }
+  state.saving = true;
+  state.note = '';
+  redraw();
+  let reply;
+  try {
+    const response = await fetch('/plan/edit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: key, ...body }),
+    });
+    reply = await response.json();
+    reply = response.ok ? reply : { error: reply.error };
+  } catch (error) {
+    reply = { error: error.message };
+  }
+  state.saving = false;
+  if (state.key !== key) {
+    return;
+  }
+  if (reply.error && state.edit && body.edit) {
+    state.edit.error = reply.error;
+  } else if (reply.error) {
+    state.note = reply.error;
+  } else {
+    // The reply is the merged session: it shows at once.
+    state.data = reply;
+    state.edit = body.edit ? null : state.edit;
+    state.note = body.drop ? dropNote(reply, body.ticket) : '';
+  }
+  state.at = 0;
+  redraw();
+}
+
+/** Opens the edit form of draft ticket `id`; `section` names the heading of the text that takes the cursor. */
+function edit(id, section) {
+  Object.assign(state, { middle: 'ticket', ticket: id, edit: { id, section }, note: '' });
+  redraw();
+}
+
+function cancel() {
+  state.edit = null;
+  redraw();
+}
+
+const ui = {
+  state,
+  send,
+  ask,
+  fix,
+  start,
+  publish,
+  startSwarm,
+  quick,
+  warnQuick,
+  show,
+  edit,
+  cancel,
+  change,
+  redraw,
+  other: answerBoxFocus,
+};
+
+/**
+ * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
+ * open in the tree, until the owner picks the other side of its toggle.
+ */
+function columns(data) {
+  const tickets = data.draft?.tickets ?? [];
+  if (tickets.length === 0) {
+    return [designTree(ui, data), outline(data, preview(ui, data))];
+  }
+  const id = tickets.some((t) => t.id === state.ticket) ? state.ticket : tickets[0].id;
+  const settled = data.decisions.every((d) => d.status === 'settled');
+  const middle = state.middle ?? (settled ? 'ticket' : 'tree');
+  const editing = state.edit?.id === id && !data.published;
+  const one = () => (editing ? editForm(ui, data, id) : ticketView(ui, data, id));
+  const column = middle === 'ticket' ? one() : designTree(ui, data, switcher(ui, data, id, 'tree'));
+  const selected = middle === 'ticket' || state.ticket ? id : null;
+  return [column, outline(data, preview(ui, data, selected))];
+}
 
 function parts() {
   const { data, key } = state;
@@ -208,7 +390,7 @@ function parts() {
   if (!key) {
     return [index(ui, data.sessions ?? [])];
   }
-  return [conversation(ui, data), designTree(ui, data), outline(data, preview(ui, data))];
+  return [conversation(ui, data), ...columns(data)];
 }
 
 /** A seed in the route fills the idea box once, so a later draw keeps what the owner writes. */
@@ -225,15 +407,30 @@ export function render(el, _model, nav) {
   seed(nav.query);
   const key = nav.arg ?? '';
   if (key !== state.key) {
-    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, sending: false });
+    Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
+    Object.assign(state, { edit: null, note: '', saving: false });
+    state.sending = false;
     state.loading = false;
   }
   if (Date.now() - state.at >= FRESH_MS) {
     void load();
   }
   schedule();
-  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
-  const seen = JSON.stringify([key, state.data, busy, state.target]);
+  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade, [...state.started]];
+  // The title and the text of the edit form are left out: typing does not draw the view again.
+  const { id, tab, rev, error } = state.edit ?? {};
+  const edits = [id, tab, rev, error, state.note, state.saving];
+  const seen = JSON.stringify([
+    key,
+    state.data,
+    busy,
+    state.target,
+    state.ticket,
+    state.whole,
+    state.middle,
+    edits,
+    state.quickWarnings,
+  ]);
   // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;

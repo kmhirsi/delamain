@@ -14,15 +14,50 @@ function blockers(tickets, ticket) {
 }
 
 /** The warnings of a draft ticket, each in amber; nothing for none. */
-const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w));
+const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
 
-function row(tickets, ticket, number) {
+/**
+ * The pending suggestion of a ticket with Keep and Discard; nothing for none. `full` also shows the suggested text.
+ * `mark` keeps the `data-item` of the preview row apart from the one of the ticket view.
+ */
+export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
+  if (!ticket.suggestion) {
+    return null;
+  }
+  const button = (text, verb) => {
+    const props = { type: 'button', 'data-item': `${verb}${mark}`, disabled: ui.state.saving };
+    const el = h('button', props, text);
+    el.addEventListener('click', (e) => {
+      // A click in a preview row must not also select the row.
+      e.stopPropagation();
+      void ui.change({ ticket: ticket.id, [verb]: true });
+    });
+    return el;
+  };
+  const next = ticket.suggestion.ticket;
+  return h(
+    'div',
+    { class: 'draft-suggestion' },
+    h('small', {}, 'suggested rewrite'),
+    full ? h('p', {}, h('b', {}, next.title)) : null,
+    full ? h('p', { class: 'draft-text' }, next.body) : null,
+    h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard')),
+  );
+}
+
+const titleOf = (ticket, number) => (number ? `#${number} ${ticket.title}` : ticket.title);
+
+function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, number), pending, status } = {}) {
   return h(
     'li',
-    { 'data-ticket': ticket.id },
-    h('b', {}, number ? `#${number} ${ticket.title}` : ticket.title),
+    { 'data-ticket': ticket.id, ...props },
+    h('b', {}, title),
     tierBadge(null, ticket.model, { mini: true }),
+    status ? h('small', { class: 'draft-status' }, status) : null,
     ticket.why ? h('small', {}, ticket.why) : null,
+    ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
+    ticket.marks?.includes('rewriting') ? h('small', { class: 'draft-rewriting' }, 'rewriting') : null,
+    pending ?? (ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null),
     blockers(tickets, ticket),
     ...warned(ticket),
   );
@@ -36,8 +71,27 @@ function estimateLine(estimate) {
   return h('p', { class: 'plan-note', 'data-item': 'estimate' }, text);
 }
 
-const rows = (draft, published) =>
-  draft.tickets.map((t) => row(draft.tickets, t, published?.created.find((c) => c.draftId === t.id)?.number));
+/** The issue number of draft ticket `id` once it is on the board; else undefined. */
+export const numberOf = (published, id) => published?.created.find((c) => c.draftId === id)?.number;
+
+const rows = (draft, published) => draft.tickets.map((t) => row(draft.tickets, t, numberOf(published, t.id)));
+
+/**
+ * A row of the preview: a click on it shows its ticket in the middle column. The title is a button, so that the
+ * keyboard reaches the row and the row stays a list item.
+ */
+function choice(ui, { draft, published }, ticket, { selected, status }) {
+  const number = numberOf(published, ticket.id);
+  const open = { type: 'button', class: 'draft-open', 'data-item': `ticket:${ticket.id}` };
+  const el = row(draft.tickets, ticket, number, {
+    props: { 'aria-current': selected === ticket.id ? 'true' : null },
+    title: h('button', open, titleOf(ticket, number)),
+    pending: published ? null : suggestion(ui, ticket, { full: false, mark: `:${ticket.id}` }),
+    status,
+  });
+  el.addEventListener('click', () => ui.show('ticket', ticket.id));
+  return el;
+}
 
 /** The dialog that lists the issues to make; `publish` runs on its main button. */
 function confirm(ui, session) {
@@ -45,24 +99,20 @@ function confirm(ui, session) {
   const parent = published?.parent ? `#${published.parent} ` : '';
   const note = published
     ? 'The tickets with a number are on the board: only the missing parts are made.'
-    : 'This makes a parent issue and these sub-issues, then starts the swarm.';
+    : 'This makes a parent issue and these sub-issues.';
   ask(
     'Create on the board?',
     [
-      h('p', {}, note),
+      h('p', {}, `${note} It does not start the swarm.`),
       h('p', {}, h('b', {}, `Parent: ${parent}${draft.title}`)),
       h('ul', { class: 'draft-list' }, ...rows(draft, published)),
     ],
-    { label: 'Create and start', submit: () => void ui.publish(session.id) },
+    { label: 'Create on the board', submit: () => void ui.publish(session.id) },
   );
 }
 
-function action(ui, session) {
+function createButton(ui, session) {
   const { draft, published } = session;
-  if (published?.complete) {
-    const link = h('a', { href: '#map' }, 'Open the Map');
-    return h('p', { class: 'plan-note' }, `Parent #${published.parent} is on the board. `, link);
-  }
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
   const total = draft?.tickets.length ?? 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
@@ -75,6 +125,49 @@ function action(ui, session) {
   return el;
 }
 
+/** Start swarm: off until the draft is fully on the board, and after this page started it. */
+function startButton(ui, { published }) {
+  const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
+  const props = { type: 'button', class: published?.complete ? 'solid' : null, 'data-item': 'start-swarm' };
+  const el = h('button', { ...props, disabled: !ready }, 'Start swarm');
+  el.addEventListener('click', () => void ui.startSwarm(published.parent));
+  return el;
+}
+
+/** The number of open warnings; nothing for none. Fix all comes with it while the draft may change. */
+function openWarnings(ui, session) {
+  const { draft, published } = session;
+  const total = (draft?.tickets ?? []).reduce((n, t) => n + (t.warnings?.length ?? 0), 0);
+  if (total === 0) {
+    return [];
+  }
+  const text = `${total} open ${total === 1 ? 'warning' : 'warnings'}`;
+  const shown = h('span', { class: 'draft-warn', 'data-item': 'warning-count' }, text);
+  if (published) {
+    return [shown];
+  }
+  const off = ui.state.sending || session.state === 'thinking';
+  const all = h('button', { type: 'button', 'data-item': 'fix-all', disabled: off }, 'Fix all');
+  all.addEventListener('click', () => void ui.fix(null));
+  return [shown, all];
+}
+
+/**
+ * Create beside Start swarm; once the draft is on the board, Start swarm beside the Map link. A warning never blocks
+ * a button.
+ */
+function actions(ui, session) {
+  const done = session.published?.complete;
+  return h(
+    'div',
+    { class: 'plan-actions' },
+    done ? null : createButton(ui, session),
+    startButton(ui, session),
+    done ? h('a', { href: '#map' }, 'Open the Map') : null,
+    ...openWarnings(ui, session),
+  );
+}
+
 /** What an earlier try made, when it stopped part way. */
 function partial({ published }) {
   if (!published || published.complete) {
@@ -84,29 +177,82 @@ function partial({ published }) {
   return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
 }
 
-/** The ticket preview below the spec outline. */
-export function preview(ui, session) {
-  const { draft, published, estimate } = session;
-  const empty = h('p', { class: 'plan-note' }, 'The tickets come when no question is left.');
+/** The dropped tickets, each with its Undo. */
+function droppedList(ui, { draft, published }) {
+  const gone = draft?.dropped ?? [];
+  if (gone.length === 0 || published) {
+    return null;
+  }
+  const items = gone.map((t) => {
+    const undo = h('button', { type: 'button', 'data-item': `undo:${t.id}`, disabled: ui.state.saving }, 'Undo');
+    undo.addEventListener('click', () => void ui.change({ ticket: t.id, undo: true }));
+    return h('li', { 'data-dropped': t.id }, h('s', {}, t.title), undo);
+  });
+  return h('div', {}, h('h3', { class: 'plan-note' }, 'Dropped'), h('ul', { class: 'draft-list' }, ...items));
+}
+
+/** The parent of a published draft, as the first line of its list. */
+const parentRow = ({ draft, published }, status) =>
+  h(
+    'li',
+    { 'data-item': 'parent' },
+    h('b', {}, `#${published.parent} ${draft.title}`),
+    h('small', {}, 'Parent'),
+    status ? h('small', { class: 'draft-status' }, status) : null,
+  );
+
+/**
+ * The ticket preview below the spec outline; `selected` is the id of the selected ticket, or null. Once the draft is
+ * fully on the board it lists the parent and its tickets, in Todo until the swarm starts.
+ */
+export function preview(ui, session, selected = null) {
+  const { draft, estimate, published } = session;
+  const done = Boolean(published?.complete);
+  const started = done && ui.state.started.has(published.parent);
+  const status = done && !started ? 'Todo' : null;
+  const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
+  const empty = h('p', { class: 'plan-note' }, none);
+  const items = (draft?.tickets ?? []).map((t) => choice(ui, session, t, { selected, status }));
+  const first = done ? parentRow(session, status) : null;
+  const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
   return h(
     'div',
     { class: 'plan-tickets' },
-    h('h2', {}, 'Ticket preview'),
-    draft?.tickets.length ? h('ul', { class: 'draft-list' }, ...rows(draft, published)) : empty,
+    h('h2', {}, done ? 'On the board' : 'Ticket preview'),
+    done ? h('p', { class: 'plan-note', role: 'status' }, note) : null,
+    draft?.tickets.length ? h('ul', { class: 'draft-list' }, first, ...items) : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
+    ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
+    droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
-    action(ui, session),
+    actions(ui, session),
   );
 }
 
 function quickConfirm(ui) {
   const { title, body, model } = ui.state.quick;
+  const lines = (ui.state.quickWarnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text));
   ask(
     'Create this ticket?',
-    [h('p', {}, h('b', {}, title)), h('p', { class: 'draft-text' }, body), h('p', {}, `Planned model: ${model}`)],
+    [
+      h('p', {}, h('b', {}, title)),
+      h('p', { class: 'draft-text' }, body),
+      h('p', {}, `Planned model: ${model}`),
+      ...lines,
+    ],
     { label: 'Create ticket', submit: () => void ui.quick() },
   );
 }
+
+/** The warnings of the quick ticket under its text, each in amber; nothing for none. */
+const quickWarned = (warnings) =>
+  warnings.length > 0
+    ? h(
+        'ul',
+        { class: 'quick-warnings', 'aria-label': 'Warnings' },
+        ...warnings.map((w) => h('li', { class: 'draft-warn' }, w.text)),
+      )
+    : null;
 
 /** A control that keeps its value in `state.quick`. */
 function bound({ quick }, name, control) {
@@ -127,6 +273,10 @@ export function quickForm(ui) {
     { id: 'quick-model', 'data-item': 'quick-model' },
     ...TICKET_MODELS.map((m) => h('option', {}, m)),
   );
+  // Typing asks the warnings again, once it stops; the warnings never block the ticket.
+  title.addEventListener('input', () => ui.warnQuick());
+  text.addEventListener('input', () => ui.warnQuick());
+  model.addEventListener('change', () => ui.warnQuick());
   const fields = h(
     'div',
     { class: 'quick-fields' },
@@ -134,6 +284,7 @@ export function quickForm(ui) {
     bound(state, 'title', title),
     h('label', { for: 'quick-body' }, 'Text'),
     bound(state, 'body', text),
+    quickWarned(state.quickWarnings ?? []),
     h('label', { for: 'quick-model' }, 'Planned model'),
     bound(state, 'model', model),
     h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
