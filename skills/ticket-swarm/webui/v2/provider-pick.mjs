@@ -1,4 +1,4 @@
-// What the Provider picker next to Start swarm shows. No DOM.
+// What the Provider picker of the Delegate dialog and of a live lane shows. No DOM.
 
 /** What the **Turbo** mode of a Provider means. */
 export const TURBO_WARNING = 'Turbo: every action is approved, only the deny list is refused.';

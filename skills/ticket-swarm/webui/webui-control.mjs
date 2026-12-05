@@ -163,25 +163,30 @@ async function startJob(body, { health, start, startChecks, recheck }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
-  const { parent, model, provider, backup } = body;
+  const { parent, model, provider, backup, optimizer, note } = body;
   if (backup !== undefined && typeof backup !== 'boolean') {
     throw new RefusalError(400, 'The backup flag must be true or false.');
+  }
+  if (optimizer !== undefined && typeof optimizer !== 'boolean') {
+    throw new RefusalError(400, 'The optimizer flag must be true or false.');
   }
   const own = await startChecks(parent, provider);
   const failed = await startFails({ health, own, override: body.override, recheck });
   if (failed.length > 0 && body.override !== true) {
     throw new RefusalError(
       409,
-      `Start is off: the blocking check "${failed[0].title}" fails. Start anyway to override.`,
+      `Start is off: the blocking check "${failed[0].title}" fails. Delegate anyway to override.`,
     );
   }
-  start(parent, model, provider, backup);
+  start(parent, model, provider, backup, { optimizer, note });
   const overrode = failed.length > 0 && body.override === true;
   const log = {
     parent,
     model,
     ...(provider && { provider }),
     ...(backup !== undefined && { backup }),
+    ...(optimizer !== undefined && { optimizer }),
+    ...(note && { note }),
     ...(overrode ? { override: true, checks: failed.map((c) => c.id) } : {}),
   };
   return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs: [], log };
@@ -330,13 +335,14 @@ async function perform({ root, exec, publish, running }, job, id) {
 
 /**
  * The handler of `POST /action`. It answers when the command starts; `publish` gets its output and its end.
- * `health` gives the result of the health checks: a health fix comes from it. `start(parent, model, provider, backup)`
- * starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
+ * `health` gives the result of the health checks: a health fix comes from it.
+ * `start(parent, model, provider, backup, { optimizer, note })` starts the orchestrator of a parent: the Start action, after `startChecks(parent, provider)`.
  * `recheck()` runs the health checks again and gives their result: a start that the saved result would refuse.
  * `terminal(chat)` gives the `[provider, ...args]` that opens a chat in a terminal: the `terminal` action.
  * @param {{ root: string, exec?: Exec, publish: (event: object) => void,
  *   health: () => Promise<import('../health/index.mjs').Health | null>,
- *   start: (parent: number, model: string | undefined, provider?: string, backup?: boolean) => unknown,
+ *   start: (parent: number, model: string | undefined, provider?: string, backup?: boolean,
+ *     extra?: { optimizer?: boolean, note?: string }) => unknown,
  *   startChecks?: (parent: number, provider?: string) => Promise<{ id: string, title: string,
  *     status: string, blocking: boolean }[]>,
  *   recheck?: () => Promise<import('../health/index.mjs').Health | null>,

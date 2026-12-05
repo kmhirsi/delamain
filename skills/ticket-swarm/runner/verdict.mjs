@@ -67,7 +67,7 @@ export class SwarmVerdict extends SwarmOptimize {
     T.failRounds = (T.failRounds ?? 0) + 1;
     T.unfinished = Boolean(rv.unfinished);
     // Work left undone because of the size goes to the optimizer before the ladder takes a step.
-    if (T.unfinished && optimizerConfig(this.cfg) && !T.triggered?.includes('size')) {
+    if (T.unfinished && optimizerConfig(this.cfg) && this.state.optimizer !== false && !T.triggered?.includes('size')) {
       this.history.closeRound(T, 'fail');
       this.save();
       return;

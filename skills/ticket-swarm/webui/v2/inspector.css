@@ -400,6 +400,32 @@
   font: inherit;
 }
 
+.delegate h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.delegate p {
+  margin: 0.25rem 0 0;
+}
+
+.delegate ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delegate .provider-pick {
+  align-items: flex-start;
+  max-width: none;
+  text-align: left;
+}
+
 .branches {
   overflow: hidden;
   border: 1px solid var(--line-soft);

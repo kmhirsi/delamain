@@ -1,4 +1,4 @@
-// The Provider picker next to Start swarm, drawn from `pickerState`.
+// The Provider picker of the Delegate dialog and of a live lane, drawn from `pickerState`.
 import { h, icon } from './dom.mjs';
 
 /** The "use backup" switch; null with no `toggle` or no backup in `state`. */

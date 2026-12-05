@@ -1,6 +1,7 @@
 // The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
 // SPEC section 5.1.
 import { issueUrl } from '../commands.mjs';
+import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
@@ -13,29 +14,17 @@ import { targetWarning } from '../status.mjs';
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
 /**
- * What stays between two draws: the filter, the last draw, the start request, the picked Provider and backup switch of each parent,
+ * What stays between two draws: the filter, the last draw and model, the restart request of each parent,
  * the failing blocking check, and the Providers of the model.
  */
 const view = {
   filter: 'all',
   draw: null,
+  model: null,
   sent: new Map(),
-  picked: new Map(),
-  backups: new Map(),
   blocker: null,
   providers: {},
 };
-
-/** The Provider picker of `feature`; null with a model that names no Providers. */
-function pickOf(feature) {
-  const { providers, defaultProvider, defaultBackup } = view.providers;
-  const { n, lockedProvider } = feature;
-  const backup = view.backups.get(n) ?? feature.backup;
-  const selected = view.picked.get(n);
-  return providers
-    ? pickerState({ providers, defaultProvider, lockedProvider, selected, backup, defaultBackup })
-    : null;
-}
 
 /**
  * The picker of the live run of `feature`: each choice goes to `swarm.mjs provider` and applies from the next ticket
@@ -61,11 +50,7 @@ function livePicker(feature, { model, nav }) {
     feature.n,
     state,
     (priority) => change({ priority }),
-    (backup) => {
-      // The run's choice is now the newer one: it must win over a switch moved before the start.
-      view.backups.delete(feature.n);
-      change({ backup });
-    },
+    (backup) => change({ backup }),
   );
 }
 
@@ -73,56 +58,26 @@ const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-/**
- * Starts the orchestrator of `parent`. Start swarm goes through `/action`, which checks the blocking checks; a
- * failing one is overridden here by the click. Restart runner goes to `/orch`: it restarts a dead runner.
- */
-async function start(parent, action, provider) {
-  // Only a switch that the operator moved is sent: else the saved one or the repo default applies.
-  const backup = view.backups.get(parent);
-  // A refused start is one of the checks of the Provider, too: the next click overrides it.
-  const override = action === 'start' && (view.blocker || view.sent.get(parent)?.refused) ? { override: true } : {};
+/** Restarts the dead runner of `parent`: its orchestrator starts again. */
+async function restart(parent) {
   view.sent.set(parent, { busy: true });
   view.draw();
-  const request =
-    action === 'start'
-      ? [
-          '/action',
-          {
-            action: 'start',
-            parent,
-            ...(provider && { provider }),
-            ...(backup !== undefined && { backup }),
-            ...override,
-          },
-        ]
-      : ['/orch', { action: 'start', parent }];
   try {
-    const response = await fetch(request[0], {
+    const response = await fetch('/orch', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(request[1]),
+      body: JSON.stringify({ action: 'start', parent }),
     });
     if (response.ok) {
       view.sent.delete(parent);
-      // The run holds the switch now: a later change there must not be reverted by the next start.
-      view.backups.delete(parent);
     } else {
       const { error } = await response.json();
-      view.sent.set(parent, { error, refused: response.status === 409 });
+      view.sent.set(parent, { error });
     }
   } catch (error) {
     view.sent.set(parent, { error: error.message });
   }
   view.draw();
-}
-
-/** The text of the lane button: Start swarm, Start anyway after or before a refusal, or Restart runner. */
-function startLabel(action, anyway) {
-  if (anyway) {
-    return 'Start anyway';
-  }
-  return action === 'start' ? 'Start swarm' : 'Restart runner';
 }
 
 function actionOf(feature, action) {
@@ -131,38 +86,19 @@ function actionOf(feature, action) {
     const href = /^https?:/u.test(url) ? url : null;
     return h('a', { class: 'button accent', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
+  if (action === 'start') {
+    // A failing blocking check is named here; the dialog asks to delegate anyway.
+    const why = view.blocker ? `"${view.blocker.title}" fails` : null;
+    const button = h('button', { type: 'button', class: 'primary', title: why }, 'Delegate');
+    button.addEventListener('click', () => openDelegate(feature.n, { model: () => view.model }));
+    const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
+    return [reason, button];
+  }
   const sent = view.sent.get(feature.n);
-  // A failing blocking check turns Start off: the button says which one, and one click starts anyway.
-  const why = action === 'start' && view.blocker ? `Start off: "${view.blocker.title}" fails` : null;
-  const pick = action === 'start' ? pickOf(feature) : null;
-  const button = h(
-    'button',
-    {
-      type: 'button',
-      class: action === 'start' ? 'primary' : null,
-      disabled: sent?.busy || pick?.canStart === false,
-      title: why,
-      'aria-label': why,
-    },
-    startLabel(action, why || sent?.refused),
-  );
-  button.addEventListener('click', () => void start(feature.n, action, pick?.selected));
-  const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
-  const choose = (map, value) => {
-    map.set(feature.n, value);
-    view.sent.delete(feature.n);
-    view.draw();
-  };
-  const picker = pick
-    ? providerPicker(
-        feature.n,
-        pick,
-        (id) => choose(view.picked, id),
-        (on) => choose(view.backups, on),
-      )
-    : null;
+  const button = h('button', { type: 'button', disabled: sent?.busy }, 'Restart runner');
+  button.addEventListener('click', () => void restart(feature.n));
   const error = sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null;
-  return [reason, picker, button, error];
+  return [button, error];
 }
 
 function stateBar(tickets) {
@@ -336,6 +272,7 @@ function countsOf(lanes, shipped) {
 }
 
 function draw(el, model, nav) {
+  view.model = model;
   view.blocker = blockingFailOf(model);
   const { providers, defaultProvider, defaultBackup } = model ?? {};
   view.providers = { providers, defaultProvider, defaultBackup };

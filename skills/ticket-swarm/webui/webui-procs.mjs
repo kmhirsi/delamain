@@ -12,8 +12,14 @@ import { readPart } from './webui-transcripts.mjs';
 /** @typedef {Session & { parent: number, pid: number, model?: string, mode?: 'orch' | 'chat', stopped?: boolean,
  *   moved?: boolean, ledger?: boolean, earlier?: Session[] }} Orch */
 
-/** The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`. */
-export const orchPrompt = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
+/**
+ * The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`; `note` is the
+ * owner's note to it.
+ */
+export const orchPrompt = (parent, provider, note) => {
+  const command = `/orchestrate-parent ${parent} --provider ${provider}`;
+  return note ? `${command}\n\nNote from the owner: ${note}` : command;
+};
 
 /** A request that the orchestrators refuse, with its HTTP status. */
 export class OrchError extends Error {
@@ -182,21 +188,21 @@ function newStream(dir, parent, startedAt) {
  * Start a new orchestrator session on Provider `provider`, whose runner uses `run`, and return its record. `model`
  * is its CLI model; `choice` the one the owner picked, kept for a later session on another Provider.
  */
-function open(ctx, { parent, model, choice, provider, run = provider }) {
+function open(ctx, { parent, model, choice, provider, run = provider, note }) {
   mkdirSync(ctx.dir, { recursive: true });
   const startedAt = new Date().toISOString();
   const stream = newStream(ctx.dir, parent, startedAt);
-  writeFileSync(stream, userLine(orchPrompt(parent, run), null));
-  const argv = ctx.argv.start(parent, model, provider, run);
+  writeFileSync(stream, userLine(orchPrompt(parent, run, note), null));
+  const argv = ctx.argv.start(parent, model, provider, run, note);
   const pid = launch(ctx, { parent, provider, argv, stream, mode: 'orch' });
   return { parent, pid, sessionId: null, stream, startedAt, provider, model: choice, mode: 'orch', ledger: true };
 }
 
-function start(ctx, { parent, model, choice, provider }) {
+function start(ctx, { parent, model, choice, provider, note }) {
   if (isLive(ctx, ctx.store.get(parent))) {
     throw new OrchError(409, `The orchestrator of #${parent} is already live.`);
   }
-  const record = open(ctx, { parent, model, choice, provider });
+  const record = open(ctx, { parent, model, choice, provider, note });
   ctx.queues.delete(parent);
   ctx.store.put(record);
   return record;
@@ -276,7 +282,7 @@ function drain(ctx) {
  * The orchestrator processes of `ctx.root`. `argv` builds the CLI arguments of a Provider.
  * @param {{ root: string, dir: string, store: ReturnType<typeof records>, spawn: Function,
  *   kill: (pid: number) => void, alive: (pid: number) => boolean, changed: () => void,
- *   argv: { start: (parent: number, model: string, provider: string, run: string) => string[],
+ *   argv: { start: (parent: number, model: string, provider: string, run: string, note?: string) => string[],
  *     resume: (sessionId: string, text: string, provider: string) => string[] } }} options
  */
 export function processes(options) {
