@@ -7,7 +7,7 @@ import { DEFAULT_LADDER } from './ladder.mjs';
 import { BUILTIN_PROFILES, profileErrors } from './pipeline-profiles.mjs';
 import { isObject, schemaErrors } from './pipeline-schema.mjs';
 
-export { resolvePipeline } from './pipeline-profiles.mjs';
+export { resolvePipeline, unitOf } from './pipeline-profiles.mjs';
 
 export const PIPELINE_FILE = 'docs/agents/pipeline.json';
 
@@ -19,7 +19,7 @@ export const DEFAULT_PIPELINE = {
       kind: 'work',
       agents: [
         { role: 'coder', agent: 'swarm-coder', owns: 'source' },
-        { role: 'tester', agent: 'swarm-tester', owns: 'tests' },
+        { role: 'tester', agent: 'swarm-tester', owns: 'tests', skipWhen: 'Tests: none' },
       ],
     },
     { id: 'merge', kind: 'merge', order: ['base', 'coder', 'tester'], conflict: 'owner', resolver: 'swarm-merger' },
