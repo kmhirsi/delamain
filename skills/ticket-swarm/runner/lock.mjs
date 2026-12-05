@@ -140,10 +140,12 @@ export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = ()
 
 /** Take the lock `name` of the repo at `cwd` for `cmd`, and record the wait. Returns the release function. */
 async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
+  // Before the git calls below: a loaded machine runs them slowly, and the holder's time passes meanwhile.
+  const t0 = Date.now();
   const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
   const slots = lockSlots(cwd, name);
-  const record = lockRecord({ name, cmd, cwd, ticket, by });
+  const record = lockRecord({ name, cmd, cwd, ticket, by, t0 });
   let slot;
   try {
     slot = await acquire(dir, name, { slots, onWait: record.wait });

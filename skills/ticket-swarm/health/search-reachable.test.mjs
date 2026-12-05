@@ -157,13 +157,20 @@ function row(schedule) {
 }
 
 const settled = (schedule) => rows(schedule).some((c) => c.status === 'pass' || c.status === 'fail');
+/** A new run keeps the last status, so only the detail tells that it still works. */
+const running = (schedule) => rows(schedule).some((c) => c.detail.startsWith('running at'));
+
+/** Wait for `done`, for at most about a minute: a loaded machine starts the agent late. */
+async function until(done) {
+  for await (const _ of loopWhile((i) => i < 1200 && !done())) {
+    await sleep(50);
+  }
+}
 
 /** Tick and wait until the probe has its verdict; `tick` itself does not wait for it. */
 async function verdict(schedule) {
   void schedule.tick();
-  for await (const _ of loopWhile((i) => i < 200 && !settled(schedule))) {
-    await sleep(50);
-  }
+  await until(() => settled(schedule) && !running(schedule));
   return row(schedule);
 }
 
@@ -230,10 +237,10 @@ void test('a second tick on the same HEAD does not run again; a new HEAD of main
 
   env.world.head = SHA_2;
   await again(env, schedule);
-  for await (const _ of loopWhile((i) => i < 200 && env.runs() < 2)) {
-    await sleep(50);
-  }
+  // The probe must also end here: it holds the temp repo that the teardown removes.
+  await until(() => env.runs() === 2 && !running(schedule));
   assert.equal(env.runs(), 2);
+  assert.ok(!running(schedule), 'the second probe did not end');
 });
 
 void test('the verdict is cached by HEAD and MCP config: a restart does not run again', async (t) => {
@@ -249,10 +256,6 @@ void test('the verdict is cached by HEAD and MCP config: a restart does not run 
   const servers = { ...COCOINDEX.mcpServers, ...OTHER.mcpServers };
   writeFileSync(path.join(env.root, '.mcp.json'), JSON.stringify({ mcpServers: servers }));
   const changed = env.schedule();
-  void changed.tick();
-  for await (const _ of loopWhile((i) => i < 200 && env.runs() < 2)) {
-    await sleep(50);
-  }
-  assert.equal(env.runs(), 2, 'a changed MCP config did not run');
   await verdict(changed);
+  assert.equal(env.runs(), 2, 'a changed MCP config did not run');
 });
