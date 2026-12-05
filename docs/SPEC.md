@@ -343,6 +343,8 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 **Delegate** hands a feature to an **Orchestrator** (`GLOSSARY.md`). It is on the lane, in the command box and in Plan ("Publish and delegate"). Its dialog, "Delegate #n to an orchestrator", has the orchestrator model (preselected from `swarm.orchestrator.model`, default Opus), the Provider, the backup switch, Auto merge, an optimizer switch (on by default), an optional note that the orchestrator gets with its first prompt, and the health block. When a blocking check fails, or after the server refused the start, the confirm reads "Delegate anyway" and overrides.
 
+**Orchestrator tab** (built): the inspector has an "Orchestrator #n" tab, opened from the Orchestrator button of the feature head (`#feature/n?tab=orch`), also after the feature shipped (its Shipped line links to it). It shows the sessions with their spend, all but the latest collapsed, a filter All, Actions, Messages, and a link on each action row that names a ticket; with chats off, actions and spend only.
+
 The rest of this section is the design of parent #161. Its later tickets build it; what runs today is what the sections above say.
 
 **Lifecycle** (Web UI only in v1):

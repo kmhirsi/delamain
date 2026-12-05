@@ -3,6 +3,7 @@
 import { branchBox, branchesOf } from './branches.mjs';
 import { h } from './dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
+import { orchPanel } from './orch-tab.mjs';
 import { modelsOf, providerTag } from './provider-mark.mjs';
 import { pips, stateMark } from './marks.mjs';
 import { agentsOf, lookOf } from './node.mjs';
@@ -36,13 +37,18 @@ function attemptList(ticket, model) {
   return rows.length > 0 ? h('ul', { class: 'insp-attempts' }, ...rows) : null;
 }
 
+function closeButton(feature, nav) {
+  const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
+  close.setAttribute('aria-label', 'Close');
+  close.addEventListener('click', () => nav.go(`#feature/${feature}`));
+  return close;
+}
+
 function headOf(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const { n, title, planned, round, costUsd } = ticket;
   const repo = model.webui?.repo;
-  const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
-  close.setAttribute('aria-label', 'Close');
-  close.addEventListener('click', () => nav.go(`#feature/${feature.n}`));
+  const close = closeButton(feature.n, nav);
   const link = repo
     ? h(
         'a',
@@ -119,6 +125,8 @@ export function showTicket(ticket, { feature, model, nav }) {
   ]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
+  // The feed updates in place: it is no part of what makes the ticket draw again.
+  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model) : null;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
     return;
   }
@@ -138,6 +146,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     root: model.webui?.root ?? '',
     feature: feature.n,
     redraw: nav.redraw,
+    orch: () => orch ?? orchPanel(feature.n, model),
     models: modelsOf(model, key),
   };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
@@ -145,4 +154,34 @@ export function showTicket(ticket, { feature, model, nav }) {
   if (focus) {
     el.querySelector(`[data-act="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
+}
+
+/**
+ * Shows the "Orchestrator #n" tab of parent `parent` with no ticket selected, in the aside of `nav`; also after
+ * the feature shipped. An open chat stays.
+ */
+export function showOrchestrator(parent, { model, nav }) {
+  const aside = nav.inspector;
+  if (aside.querySelector(':scope > .chat')) {
+    return;
+  }
+  aside.hidden = false;
+  const panel = orchPanel(parent, model);
+  if (aside.querySelector(':scope > .orch')?.dataset.n === String(parent)) {
+    return;
+  }
+  const head = h(
+    'header',
+    { class: 'insp-head' },
+    h(
+      'div',
+      { class: 'insp-line' },
+      h('h2', {}, `Orchestrator of #${parent}`),
+      h('span', { class: 'grow' }),
+      closeButton(parent, nav),
+    ),
+  );
+  const tab = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, `Orchestrator #${parent}`);
+  const bar = h('div', { class: 'tabs', role: 'tablist' }, tab);
+  aside.replaceChildren(h('div', { class: 'orch', 'data-n': parent }, head, bar, panel));
 }
