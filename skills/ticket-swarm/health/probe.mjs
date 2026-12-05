@@ -46,7 +46,7 @@ function skillText(root, skill) {
 }
 
 /** The CLI arguments and the stdin framing of a read-only run of `provider` on `model`. */
-export function probeArgs({ provider, root, model, schema, mcp, cfg }) {
+export function probeArgs({ provider, root, model, schema, mcp, allow = [], cfg }) {
   if (provider.prepareRun) {
     // `agy`: the reviewer rules refuse each write; no agent definition is written.
     return {
@@ -54,7 +54,7 @@ export function probeArgs({ provider, root, model, schema, mcp, cfg }) {
       input: stdinLine,
     };
   }
-  const settings = JSON.stringify({ permissions: { allow: [], deny: DENIED } });
+  const settings = JSON.stringify({ permissions: { allow, deny: DENIED } });
   return {
     args: provider.workerArgs({
       root,
@@ -124,9 +124,12 @@ function verdictOf(r, stream, schema) {
 
 /**
  * One cheap read-only run, cached: with `kind`, `id` and `hash` it returns the cached verdict of
- * `<kind>:<id>:<hash>` with no run, else runs and caches the verdict. Without them it always runs.
+ * `<kind>:<id>:<hash>` with no run, else runs and caches the verdict. Without them it always runs. `fresh` runs
+ * also with a cached verdict. `allow` names the tools a Claude-like run may call besides the read tools, and `judge`
+ * turns the verdict of a run into the one that counts.
  * @param {{ root: string, provider?: unknown, prompt: string, skill?: string, mcp?: string, schema: unknown,
- *   kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function }} options
+ *   kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function, allow?: string[], fresh?: boolean,
+ *   judge?: (ran: { run: any, stream: any, verdict: any }) => any }} options
  * @returns {Promise<{ status: string, detail: string, findings: unknown[], costUsd: number, at: string }>}
  */
 export async function cheapRun({ kind, id, hash, ...options }) {
@@ -141,10 +144,11 @@ export async function cheapRun({ kind, id, hash, ...options }) {
  * (after the text of `skill`) and the JSON `schema`. Appends one `usage.jsonl` record with `role: 'health'`.
  * @returns {Promise<{ status: string, detail: string, findings: unknown[], costUsd: number, at: string }>}
  */
-async function runOnce({ root, provider, prompt, skill, mcp, schema, cfg = configOf(root), exec = sh }) {
+async function runOnce(options) {
+  const { root, provider, prompt, skill, mcp, schema, allow, judge, cfg = configOf(root), exec = sh } = options;
   const adapter = adapterOf(provider, cfg);
   const model = cheapestModel(adapter);
-  const { args, input } = probeArgs({ provider: adapter, root, model, schema, mcp, cfg });
+  const { args, input } = probeArgs({ provider: adapter, root, model, schema, mcp, allow, cfg });
   const text = [skillText(root, skill), prompt].filter(Boolean).join('\n\n');
   const bin = adapter.findBin(cfg);
   const r = await exec(bin, args, {
@@ -165,7 +169,9 @@ async function runOnce({ root, provider, prompt, skill, mcp, schema, cfg = confi
   };
   mkdirSync(swarmDir(root), { recursive: true });
   appendFileSync(path.join(swarmDir(root), 'usage.jsonl'), `${JSON.stringify(record)}\n`);
-  return { ...verdictOf(r, stream, schema), costUsd: record.costUsd ?? 0, at };
+  const read = verdictOf(r, stream, schema);
+  const verdict = judge ? judge({ run: r, stream, verdict: read }) : read;
+  return { ...verdict, costUsd: record.costUsd ?? 0, at };
 }
 
 /** The cache key of a verdict: `<kind>:<id>:<content hash>`. */
@@ -199,9 +205,9 @@ const entryOf = ({ status, detail, findings, costUsd, at }) => ({ status, detail
  * The cached verdict of `<kind>:<id>:<hash>`, else a `cheapRun` whose verdict is cached. `cached` says which.
  * @param {Parameters<typeof cheapRun>[0] & { kind: string, id: string, hash: string }} options
  */
-export async function cachedRun({ kind, id, hash, ...options }) {
+export async function cachedRun({ kind, id, hash, fresh = false, ...options }) {
   const key = cacheKey(kind, id, hash);
-  const hit = readCache(options.root)[key];
+  const hit = fresh ? null : readCache(options.root)[key];
   if (hit) {
     return { ...hit, key, cached: true };
   }

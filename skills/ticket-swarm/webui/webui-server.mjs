@@ -255,10 +255,11 @@ async function parts({ root, exec, spawn, kill, home }) {
       console.error(error.message);
     }
   };
+  const runHealth = async (provider) => hub.cache.runHealth(provider);
   return {
     hub,
     act,
-    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, spawn, home }),
+    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, runHealth, spawn, home }),
   };
 }
 

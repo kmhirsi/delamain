@@ -11,15 +11,23 @@ const USE_DAYS = 7;
 /** Under this percent of agent runs with a code search, the use check warns. */
 const USE_MIN = 20;
 
-/** True when `.mcp.json` names the cocoindex server. An invalid file is the MCP config check's to name. */
-function usesCocoindex(root) {
+/**
+ * The names of the cocoindex servers of the MCP config `file`; none for no file. An invalid file is the MCP config
+ * check's to name.
+ */
+export function cocoindexServers(file) {
   try {
-    const { mcpServers = {} } = JSON.parse(readFileSync(path.join(root, '.mcp.json'), 'utf8'));
-    return Object.entries(mcpServers).some(([name, s]) => /cocoindex/iu.test(name) || s?.command === 'ccc');
+    const { mcpServers = {} } = JSON.parse(readFileSync(file, 'utf8'));
+    return Object.entries(mcpServers)
+      .filter(([name, s]) => /cocoindex/iu.test(name) || s?.command === 'ccc')
+      .map(([name]) => name);
   } catch {
-    return false;
+    return [];
   }
 }
+
+/** True when `.mcp.json` names the cocoindex server. */
+const usesCocoindex = (root) => cocoindexServers(path.join(root, '.mcp.json')).length > 0;
 
 function searchServer(root, { exec }) {
   if (!usesCocoindex(root)) {

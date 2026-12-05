@@ -57,6 +57,11 @@ function timedCaches(source, changed, done) {
     await source.recheck?.();
     await health.refresh(true);
   };
+  /** Starts the search probe of `provider` and reads the result, which says that it runs. */
+  const runHealth = async (provider) => {
+    await source.run?.(provider);
+    await health.refresh(true);
+  };
   return {
     stale: cache({ read: source.stale, ms: STALE_MS, label: 'stale worktrees' }),
     closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues', done }),
@@ -64,6 +69,7 @@ function timedCaches(source, changed, done) {
     features: cache({ read: source.features, ms: BOARD_MS, label: 'GitHub features', done }),
     health,
     recheckHealth,
+    runHealth,
   };
 }
 

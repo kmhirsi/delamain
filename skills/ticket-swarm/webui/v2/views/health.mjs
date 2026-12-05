@@ -57,8 +57,11 @@ async function openFile({ id, title }) {
   ask(detail.file ?? title, [body], {});
 }
 
-/** The one action of a check: Fix runs a command or a skill, Open shows the file. Null for none. */
+/** The one action of a check: Run probes again, Fix runs a command or a skill, Open shows the file. Null for none. */
 function actionOf(check) {
+  if (check.id === 'search-reachable') {
+    return { word: 'Run', run: () => void state.nav.post('/health-run', { provider: check.provider }) };
+  }
   if (fixLine(check.fix)) {
     return { word: 'Fix', run: () => confirmFix(check) };
   }
@@ -71,6 +74,9 @@ function button(text, mark, { primary = false, click }) {
   el.addEventListener('click', click);
   return el;
 }
+
+/** The mark of a row's button, for the focus; the search probe has one row per Provider. */
+const markOf = ({ id, provider }) => (id === 'search-reachable' ? `${id}:${provider}` : id);
 
 /** The most used window of a plan usage line, like `five_hour 98% (resets 01:10)`; null with none. */
 function usageOf(detail) {
@@ -100,7 +106,7 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
     h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
-    action ? button(action.word, check.id, { primary: blocks, click: action.run }) : null,
+    action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null,
   );
 }
 
@@ -131,10 +137,13 @@ function card(id, checks, { model, main }) {
   );
 }
 
+/** A check that a Provider card shows; another per-Provider check, as the search probe, stays a plain row. */
+const onCard = (check) => Boolean(check.provider) && CARD_ROWS.some(([id]) => id === check.id);
+
 /** One card per Provider with a per-Provider outcome, the default first; null with none. */
 function cards(checks, model) {
   const main = model.defaultProvider ?? model.provider?.id ?? 'claude';
-  const ids = [...new Set(checks.filter((c) => c.provider).map((c) => c.provider))];
+  const ids = [...new Set(checks.filter(onCard).map((c) => c.provider))];
   const ordered = ids.toSorted((a, b) => Number(b === main) - Number(a === main));
   return ids.length > 0
     ? h('div', { class: 'provider-cards' }, ...ordered.map((id) => card(id, checks, { model, main })))
@@ -144,7 +153,7 @@ function cards(checks, model) {
 function group(id, checks, model) {
   const counted = checks.filter((c) => c.status !== 'skip');
   const passed = counted.filter((c) => c.status === 'pass').length;
-  const plain = checks.filter((c) => !c.provider);
+  const plain = checks.filter((c) => !onCard(c));
   return h(
     'section',
     { class: 'health-group', 'data-group': id },

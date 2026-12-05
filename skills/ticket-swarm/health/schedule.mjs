@@ -1,7 +1,8 @@
 // When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
-// for each new HEAD of main, under the swarm lock. Run it as a program with the repo root: it prints the result
+// for each new HEAD of main, under the swarm lock, and the search probe of each Provider once for each HEAD. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
-// and prints the result. The Web UI server does that, so no check blocks it.
+// and prints the result, and a line `run <provider>` runs the search probe of that Provider now. The Web UI server
+// does that, so no check blocks it.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -9,6 +10,7 @@ import { depsHash } from '../runner/deps.mjs';
 import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
+import { searchReachable } from './search-reachable.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 import { testsRan } from './test-count.mjs';
 
@@ -134,15 +136,18 @@ function gateCheck(root, exec, lock) {
 
 /**
  * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
- * for the gates. With `again` the fast checks are due now. `result` is the outcome of the last runs. `now` gives
+ * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the search probe of
+ * `provider` now. `result` is the outcome of the last runs. `now` gives
  * the time in ms, and `lock` runs a function under the named swarm lock.
  * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
  *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T> }} opts
- * @returns {{ tick: (again?: boolean) => void, result: () => import('./index.mjs').Health }}
+ * @returns {{ tick: (again?: boolean) => void, run: (provider: string) => void,
+ *   result: () => import('./index.mjs').Health }}
  */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root }));
   const gates = gateCheck(root, exec, locked);
+  const search = searchReachable(root, exec);
   let fast = [];
   let warnings = [];
   let fastAt = null;
@@ -153,9 +158,11 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
       ({ checks: fast, warnings } = runChecks({ root, exec }));
     }
     gates.tick();
+    search.tick();
   };
-  const outcome = () => ({ ...summarize(fast.length > 0 ? [...fast, ...gates.checks()] : []), warnings });
-  return { tick, result: outcome };
+  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks()] : []);
+  const outcome = () => ({ ...summarize(all()), warnings });
+  return { tick, run: search.run, result: outcome };
 }
 
 /** The output and error output of a program that runs beside the others. Rejects when it fails. */
@@ -206,6 +213,11 @@ if (isMain()) {
   setInterval(() => step(false), TICK_MS);
   // With the input closed the reader is gone: nothing reads the result.
   createInterface({ input: process.stdin })
-    .on('line', () => step(true))
+    .on('line', (line) => {
+      if (line.startsWith('run ')) {
+        checks.run(line.slice(4));
+      }
+      step(true);
+    })
     .on('close', () => process.exit(0));
 }
