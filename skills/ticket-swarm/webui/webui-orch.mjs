@@ -11,7 +11,7 @@ import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
 import { parentCost } from './webui-orch-cost.mjs';
-import { feedRecords } from './webui-orch-feed.mjs';
+import { feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
@@ -149,7 +149,7 @@ function follower({ root, store, procs, readCfg }) {
   };
 }
 
-/** The `{ action, parent, model?, provider?, text? }` requests of the page. */
+/** The `{ action, parent, model?, provider?, text?, optimizer? }` requests of the page. */
 function actions(root, procs, readCfg) {
   const ACTIONS = {
     start: (parent, { model: named, provider, backup, optimizer, note }) => {
@@ -170,6 +170,14 @@ function actions(root, procs, readCfg) {
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
     stop: (parent) => procs.stop(parent),
+    // The switch of the Delegate dialog, for a run that was delegated already.
+    optimizer: (parent, { optimizer }) => {
+      if (typeof optimizer !== 'boolean') {
+        throw new OrchError(400, 'The optimizer flag must be true or false.');
+      }
+      requestProvider(root, `p${parent}`, { optimizer });
+      return { optimizer };
+    },
   };
   return (body) => {
     if (!Object.hasOwn(ACTIONS, body?.action ?? '')) {
@@ -274,10 +282,18 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
-    /** The session records of the orchestrator of `parent`, for its feed; no transcript text while chats are off. */
+    /**
+     * The session records of the orchestrator of `parent`, for its feed, with no transcript text while chats are
+     * off; its questions and the optimizer switch of its run.
+     */
     feed: (parent) => {
       const chats = saved().chats === true;
-      return { chats, records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent) };
+      return {
+        chats,
+        records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent),
+        questions: feedQuestions(root, parent),
+        optimizer: optimizerSwitch(root, parent),
+      };
     },
     chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),
     terminal: (id) => terminalOf({ folderFor, adapter, store, procs }, id),

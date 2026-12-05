@@ -1,7 +1,9 @@
 // The records of an orchestrator for its feed: one per session of the feature, from the streams and the spend ledger.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { listFiles, readText } from '../runner/files.mjs';
+import { choiceFile } from '../runner/backup.mjs';
+import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../runner/decisions.mjs';
+import { listFiles, readJson, readText } from '../runner/files.mjs';
 import { actionText, ticketOfAction } from './v2/orch-feed.mjs';
 
 const cache = new Map();
@@ -61,6 +63,46 @@ function sessionsOf({ root, dir, record }, parent) {
   return [...byFile].toSorted(([a, x], [b, y]) =>
     `${x.startedAt}${a.slice(0, -6)}`.localeCompare(`${y.startedAt}${b.slice(0, -6)}`),
   );
+}
+
+/** The sources of a question of an orchestrator: the question tool and `swarm.mjs ask`. */
+const ASKED = new Set(['question', 'ask']);
+
+/** Question `id` of run `key` as a card; null for another request, and for one that ended with no answer. */
+function questionOf(dir, id, key, now) {
+  const request = readJson(requestFile(dir, id));
+  if (request?.key !== key || !ASKED.has(request.source) || typeof request.text !== 'string') {
+    return null;
+  }
+  const { text, since, timeoutMin = DEFAULT_TIMEOUT_MIN, options = [] } = request;
+  const fallback = typeof request.default === 'string' ? request.default : null;
+  const ends = timeoutMin === null ? Infinity : Date.parse(since) + timeoutMin * 60e3;
+  const given = readJson(answerFile(dir, id))?.label;
+  const ended = now.getTime() >= ends;
+  const answer = typeof given === 'string' ? given : ended ? fallback : null;
+  if (ended && answer === null) {
+    return null;
+  }
+  const deadline = fallback !== null && Number.isFinite(ends) ? new Date(ends).toISOString() : null;
+  // An interactive session cannot be answered from the Web UI.
+  return { id, key, text, since, deadline, fallback, answer, options: request.interactive ? [] : options };
+}
+
+/** The questions of the orchestrator of `parent`, open and answered, the oldest first. */
+export function feedQuestions(root, parent, now = new Date()) {
+  const dir = path.join(root, '.claude', 'swarm');
+  return listFiles(askDir(dir))
+    .filter((f) => f.endsWith('.json') && !f.endsWith('.answer.json'))
+    .map((f) => questionOf(dir, f.slice(0, -'.json'.length), `p${parent}`, now))
+    .filter(Boolean)
+    .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+}
+
+/** The optimizer switch of the run of `parent`: a pending change over the saved one; on with neither. */
+export function optimizerSwitch(root, parent) {
+  const dir = path.join(root, '.claude', 'swarm');
+  const request = readJson(choiceFile(dir, `p${parent}`));
+  return (request?.optimizer ?? readJson(path.join(dir, `p${parent}.json`))?.optimizer) !== false;
 }
 
 /** A message with no transcript text: an action keeps its tool, its summary and its ticket. */
