@@ -1,4 +1,5 @@
-// The checks a repo adds in `swarm.health` of its board config: a command that exits 0 passes.
+// The checks a repo adds in `swarm.health` of its board config: a command that exits 0 passes. `swarm.health` is
+// their list, or an object with the list in `checks` beside the `gates` mode.
 import { existsSync } from 'node:fs';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 
@@ -19,7 +20,8 @@ function runCommand(command, root, { exec }) {
 export function customChecks(root) {
   let listed = [];
   try {
-    listed = existsSync(configPath(root)) ? (loadConfig(root).swarm?.health ?? []) : [];
+    const health = existsSync(configPath(root)) ? loadConfig(root).swarm?.health : null;
+    listed = Array.isArray(health) ? health : (health?.checks ?? []);
   } catch {
     return [];
   }
