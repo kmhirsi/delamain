@@ -1,4 +1,5 @@
-// The plan routes of the Web UI (SPEC 5.5): `POST /plan`, `POST /plan/answer`, `GET /plan?id=` and the tracker
+// The plan routes of the Web UI (SPEC 5.5): `POST /plan`, `POST /plan/answer`, `POST /plan/edit`,
+// `GET /plan?id=` and the tracker
 // writes of `webui-draft-routes.mjs`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -8,7 +9,7 @@ import { estimate, warnings } from './webui-draft-hints.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from './webui-insights.mjs';
 import { listLessons } from './webui-lessons.mjs';
-import { answer, createSession, listSessions, loadSession, reopen } from './webui-plan.mjs';
+import { answer, createSession, editDraft, listSessions, loadSession, mergedDraft, reopen } from './webui-plan.mjs';
 
 /** The session with the hints of its draft (SPEC 5.5): the warnings of each ticket and the estimate of the draft. */
 function hintsOf(session, { root, home }) {
@@ -43,7 +44,11 @@ function read({ root, home }, { req, res, url }) {
       return;
     }
     const session = loadSession({ home, id });
-    reply(res, session ? 200 : 404, session ? hintsOf(session, { root, home }) : { error: 'No such session.' });
+    if (!session) {
+      reply(res, 404, { error: 'No such session.' });
+      return;
+    }
+    reply(res, 200, hintsOf({ ...session, draft: mergedDraft(session) }, { root, home }));
   } catch (error) {
     reply(res, error.status ?? 500, { error: error.message });
   }
@@ -52,6 +57,7 @@ function read({ root, home }, { req, res, url }) {
 /**
  * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
  * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
+ * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true }`; it runs no turn.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, confirm }`.
  * `POST /ticket/warnings` takes `{ title, body, model }` and replies `{ warnings }`; it writes nothing.
  * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
@@ -67,6 +73,10 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         return reopen({ home, id: body?.id, decision: body.reopen });
       }
       return answer({ home, id: body?.id, answers: body?.answers, spawn });
+    },
+    '/plan/edit': async (body) => {
+      const { id, ticket, edit, drop, undo } = body ?? {};
+      return hintsOf(await editDraft({ home, id, ticket, edit, drop, undo }), { root, home });
     },
   };
   // The reads that write nothing: no `changed` after them.

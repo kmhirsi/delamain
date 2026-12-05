@@ -7,6 +7,8 @@ import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson } from '../runner/files.mjs';
+import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
+import { PlanError } from './webui-plan-fields.mjs';
 import { after, clear, ID, merge, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
@@ -33,14 +35,7 @@ ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
 
 `;
 
-/** A refused plan request; `status` is the HTTP status. */
-export class PlanError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.name = 'PlanError';
-    this.status = status;
-  }
-}
+export { mergedDraft, PlanError };
 
 /** The sessions with a turn that runs in this process, by file. */
 const running = new Set();
@@ -76,7 +71,8 @@ async function turn({ home, spawn }, session, message) {
       message,
     );
     // A turn gives a new draft: an old one does not fit the new answers.
-    const merged = merge({ ...session, provider: pinned, draft: null }, rounds);
+    // The edits belong to the old draft too.
+    const merged = merge({ ...session, provider: pinned, draft: null, edits: undefined }, rounds);
     const failed =
       !result || Boolean(result.is_error || result.status === 'error' || result.status === 'failed' || result.error);
     const open = merged.decisions.some((d) => d.status !== 'settled');
@@ -238,7 +234,7 @@ function mustChange(home, id) {
 }
 
 /**
- * The session `id` ready to publish: its tree has no open node and it has a draft.
+ * The session `id` ready to publish: its tree has no open node and it has a draft. The draft is the merged one.
  * @param {{ home?: string, id: string }} input
  */
 export function publishable({ home = homedir(), id }) {
@@ -250,7 +246,24 @@ export function publishable({ home = homedir(), id }) {
   if (!session.draft) {
     throw new PlanError(409, 'The session has no ticket draft.');
   }
-  return session;
+  return { ...session, draft: mergedDraft(session) };
+}
+
+/**
+ * Save an edit, a drop or an undo of a drop of one draft ticket of session `id`. No turn runs and the spec stays.
+ * Resolves to the saved session with the merged draft, and `changed`: the tickets whose blockers a drop or undo
+ * changed.
+ * @param {{ home?: string, id: string, ticket: string, edit?: { title?: string, body?: string, model?: string,
+ *   blockedBy?: string[] }, drop?: boolean, undo?: boolean }} input
+ */
+export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo }) {
+  const session = mustChange(home, id);
+  if (!session.draft) {
+    throw new PlanError(409, 'The session has no ticket draft.');
+  }
+  const { edits, changed } = changeDraft(session, { ticket, edit, drop, undo });
+  const saved = save(home, { ...session, edits });
+  return { ...saved, draft: mergedDraft(saved), changed };
 }
 
 /**
@@ -327,5 +340,5 @@ export function reopen({ home = homedir(), id, decision }) {
   }
   const ids = new Set([decision, ...after(session.decisions, [decision])]);
   const decisions = withStatus(clear(session.decisions, ids));
-  return save(home, { ...session, decisions, state: 'asking', draft: null });
+  return save(home, { ...session, decisions, state: 'asking', draft: null, edits: undefined });
 }

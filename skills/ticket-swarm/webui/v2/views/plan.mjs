@@ -2,6 +2,7 @@
 // tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
 import { h } from '../dom.mjs';
 import { preview } from '../plan-draft.mjs';
+import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
 import { switcher, ticketView } from '../plan-ticket.mjs';
 import { conversation, outline, thinking } from '../plan-session.mjs';
@@ -32,6 +33,12 @@ const state = {
   ticket: null,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
+  /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
+  edit: null,
+  /** What the last drop changed; empty for none. */
+  note: '',
+  /** True while a direct edit is on its way. */
+  saving: false,
   /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
   /** True while a tracker write runs. */
@@ -236,7 +243,65 @@ function show(middle, id) {
   redraw();
 }
 
-const ui = { state, send, start, publish, quick, warnQuick, show, other: answerBoxFocus };
+/** The note of a drop: the dropped ticket and the tickets whose blockers changed. */
+function dropNote({ draft, changed }, ticket) {
+  const gone = draft.dropped.find((t) => t.id === ticket);
+  const names = changed.map((id) => draft.tickets.find((t) => t.id === id)?.title ?? id);
+  const more = names.length > 0 ? ` Removed from the blockers of: ${names.join(', ')}.` : '';
+  return `Dropped "${gone?.title ?? ticket}".${more}`;
+}
+
+/** Saves a direct edit, a drop or an undo of a drop; a refusal shows in the open form, else as the note. */
+async function change(body) {
+  const { key } = state;
+  if (state.saving) {
+    return;
+  }
+  state.saving = true;
+  state.note = '';
+  redraw();
+  let reply;
+  try {
+    const response = await fetch('/plan/edit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: key, ...body }),
+    });
+    reply = await response.json();
+    reply = response.ok ? reply : { error: reply.error };
+  } catch (error) {
+    reply = { error: error.message };
+  }
+  state.saving = false;
+  if (state.key !== key) {
+    return;
+  }
+  if (reply.error && state.edit && body.edit) {
+    state.edit.error = reply.error;
+  } else if (reply.error) {
+    state.note = reply.error;
+  } else {
+    // The reply is the merged session: it shows at once.
+    state.data = reply;
+    state.edit = body.edit ? null : state.edit;
+    state.note = body.drop ? dropNote(reply, body.ticket) : '';
+  }
+  state.at = 0;
+  redraw();
+}
+
+/** Opens the edit form of draft ticket `id`. */
+function edit(id) {
+  Object.assign(state, { middle: 'ticket', ticket: id, edit: { id }, note: '' });
+  redraw();
+}
+
+function cancel() {
+  state.edit = null;
+  redraw();
+}
+
+const ui = { state, send, start, publish, quick, warnQuick, show, edit, cancel, change, redraw, other: answerBoxFocus };
 
 /**
  * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
@@ -250,7 +315,9 @@ function columns(data) {
   const id = tickets.some((t) => t.id === state.ticket) ? state.ticket : tickets[0].id;
   const settled = data.decisions.every((d) => d.status === 'settled');
   const middle = state.middle ?? (settled ? 'ticket' : 'tree');
-  const column = middle === 'ticket' ? ticketView(ui, data, id) : designTree(ui, data, switcher(ui, data, id, 'tree'));
+  const editing = state.edit?.id === id && !data.published;
+  const one = () => (editing ? editForm(ui, data, id) : ticketView(ui, data, id));
+  const column = middle === 'ticket' ? one() : designTree(ui, data, switcher(ui, data, id, 'tree'));
   const selected = middle === 'ticket' || state.ticket ? id : null;
   return [column, outline(data, preview(ui, data, selected))];
 }
@@ -274,6 +341,7 @@ export function render(el, _model, nav) {
   const key = nav.arg ?? '';
   if (key !== state.key) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null });
+    Object.assign(state, { edit: null, note: '', saving: false });
     state.sending = false;
     state.loading = false;
   }
@@ -282,7 +350,19 @@ export function render(el, _model, nav) {
   }
   schedule();
   const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade];
-  const seen = JSON.stringify([key, state.data, busy, state.target, state.ticket, state.middle, state.quickWarnings]);
+  // The title and the text of the edit form are left out: typing does not draw the view again.
+  const { id, tab, rev, error } = state.edit ?? {};
+  const edits = [id, tab, rev, error, state.note, state.saving];
+  const seen = JSON.stringify([
+    key,
+    state.data,
+    busy,
+    state.target,
+    state.ticket,
+    state.middle,
+    edits,
+    state.quickWarnings,
+  ]);
   // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;

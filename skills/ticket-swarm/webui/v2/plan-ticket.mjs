@@ -88,6 +88,31 @@ function links(label, tickets) {
   return names.length > 0 ? h('p', { class: 'plan-note' }, `${label}: ${names.join(', ')}`) : null;
 }
 
+/** The note of an edit that took out what the spec or a decision says; nothing for none. */
+export function specNote({ againstSpec = [] }) {
+  if (againstSpec.length === 0) {
+    return null;
+  }
+  const said = againstSpec.map((text) => `"${text}"`).join(', ');
+  const text = `Your edit goes against the spec, which says ${said}. The spec is not changed.`;
+  return h('p', { class: 'draft-warn', role: 'note' }, text);
+}
+
+/** Edit and Drop. */
+function actions(ui, ticket) {
+  const button = (text, mark, click) => {
+    const el = h('button', { type: 'button', 'data-item': mark, disabled: ui.state.saving }, text);
+    el.addEventListener('click', click);
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'plan-actions' },
+    button('Edit', 'edit', () => ui.edit(ticket.id)),
+    button('Drop', 'drop', () => void ui.change({ ticket: ticket.id, drop: true })),
+  );
+}
+
 /** The element of the middle column for draft ticket `ticketId` of `session`. */
 export function ticketView(ui, session, ticketId) {
   const { tickets } = session.draft;
@@ -104,6 +129,9 @@ export function ticketView(ui, session, ticketId) {
       'article',
       { 'data-ticket': ticket.id },
       h('header', {}, h('h2', {}, title), tierBadge(null, ticket.model)),
+      ticket.marks?.includes('edited') ? h('p', { class: 'plan-note' }, 'edited by you') : null,
+      session.published ? null : actions(ui, ticket),
+      specNote(ticket),
       links('Blocked by', blockers),
       links('Blocks', blocked),
       ...(ticket.warnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text)),
