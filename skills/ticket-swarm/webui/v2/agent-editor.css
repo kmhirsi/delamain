@@ -141,7 +141,10 @@ a.ae-sm {
   white-space: nowrap;
 }
 
-.ae-only :is(img, svg) {
+/* A Provider logo in a setting or in "Runs as": sized here, since a bare `img` has its natural size. */
+.ae-only :is(img, svg),
+.ae-stack :is(img, svg) {
+  flex: none;
   width: 0.875rem;
   height: 0.875rem;
   object-fit: contain;
