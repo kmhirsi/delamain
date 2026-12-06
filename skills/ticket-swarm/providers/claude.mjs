@@ -1,11 +1,12 @@
 // Claude Code provider adapter for ticket-swarm: CLI discovery, worker arguments,
 // permissions/settings construction, stream parsing, model mapping, pricing, and rate-limit detection.
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
-import { costOf, readStream, readTranscript } from '../runner/stream.mjs';
+import { costOf, readStream, readTranscript, turnState } from '../runner/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
 import { providerOverride } from './overrides.mjs';
 
@@ -223,6 +224,56 @@ function resumeArgs({ sessionId, text, cfg }) {
   return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
 }
 
+/** The CLI arguments of the one long-lived Orchestrator process; every message, the first too, goes in on stdin. */
+function liveArgs({ sessionId, model, cfg }) {
+  const resolved = model ? (this?.mapModel ?? mapModel)(model, cfg) : null;
+  return [
+    '-p',
+    ...(sessionId ? ['--resume', sessionId] : []),
+    '--input-format',
+    'stream-json',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--replay-user-messages',
+    ...(resolved ? ['--model', resolved] : []),
+    ...permissionFlags(cfg),
+    ...ASK_FLAGS,
+  ];
+}
+
+/** One stdin line: the user message `text`, then `images` (`{ mediaType, data }`, base64). */
+export function inputLine(text, images = []) {
+  const content = [
+    { type: 'text', text },
+    ...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.data } })),
+  ];
+  return `${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`;
+}
+
+/** One stdin line: a control request (`{ subtype, ... }`) with request id `id`. */
+export function controlLine(request, id = randomUUID()) {
+  return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
+}
+
+export const interruptLine = () => controlLine({ subtype: 'interrupt' });
+
+/** A permission-mode change; throws for a mode an Orchestrator cannot run in. */
+export function modeLine(mode) {
+  if (![...ORCH_MODES, 'plan'].includes(mode)) {
+    throw new Error(`Unknown permission mode: ${mode}`);
+  }
+  return controlLine({ subtype: 'set_permission_mode', mode });
+}
+
+export const modelLine = (model) => controlLine({ subtype: 'set_model', model });
+
+/** Not for Claude: the host turns this line into the end of stdin. */
+export const closeLine = '{"swarm":"close"}\n';
+
+export { turnState };
+
 /** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
 export function projectDir(home, root) {
   return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
@@ -274,6 +325,7 @@ export const claudeProvider = {
     proactiveUsage: true,
     interactivePermissions: true,
     nativeJsonSchema: true,
+    liveInput: true,
   },
   findBin: findClaude,
   env: {},
@@ -289,6 +341,7 @@ export const claudeProvider = {
   permissionSettings,
   orchArgs,
   resumeArgs,
+  liveArgs,
   sessionsDir,
   sessionFile,
   planArgs,
