@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
   cpSync,
@@ -926,4 +927,33 @@ void test('spendModel counts orchestrator records in the total', () => {
   const spend = spendModel([record('coder', 1), record('orchestrator', 2.5)], NOW);
   assert.equal(spend.total.costUsd, 3.5);
   assert.equal(spend.spendToday, 3.5);
+});
+
+// #245: with nothing changed, `ticket.places` must not make a later build slow; the stream builds every 500 ms.
+void test('a build with nothing changed stays fast after the first, also seconds later', async (t) => {
+  const { root } = fixture(t);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  execFileSync('git', ['init', '--quiet'], { cwd: root, env });
+  const first = view(root);
+  assert.ok(first.run.tickets.length > 0);
+  assert.ok(
+    first.run.tickets.every((x) => Array.isArray(x.places)),
+    'every ticket has its places',
+  );
+  const build = async (wait) => {
+    await new Promise((r) => setTimeout(r, wait));
+    const start = performance.now();
+    const later = view(root);
+    return { wait, took: Math.round(performance.now() - start), later };
+  };
+  const builds = [await build(0)];
+  builds.push(await build(3500));
+  builds.push(await build(3500));
+  for (const { wait, took, later } of builds) {
+    assert.deepEqual(
+      later.run.tickets.map((x) => x.places),
+      first.run.tickets.map((x) => x.places),
+    );
+    assert.ok(took < 400, `a build ${wait} ms later with nothing changed took ${took} ms`);
+  }
 });
