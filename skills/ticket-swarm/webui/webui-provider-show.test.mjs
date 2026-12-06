@@ -14,6 +14,7 @@ import { providerInfo } from './webui-providers.mjs';
 import { startServer } from './webui-server.mjs';
 import { providerTag, providerTags } from './v2/provider-mark.mjs';
 import { providerPicker } from './v2/provider-picker.mjs';
+import { drawProviderMenu } from './v2/provider-menu.mjs';
 import { providerModels } from './v2/ticket-actions.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 
@@ -288,4 +289,61 @@ void test('the picker shows why Antigravity is unavailable and the command that 
   const picker = providerPicker(200, { selected: 'claude', locked: false, options: [option], note: null }, () => {});
   assert.ok(seen(picker).includes(reason), seen(picker));
   assert.ok(seen(picker).includes(fix), seen(picker));
+});
+
+const statusOf = async (t, models) => {
+  const { providerStatus } = await import('./webui-providers.mjs');
+  const root = makeRepo(t, { runs: {} });
+  const cfg = { repo: 'acme/demo', swarm: { provider: 'claude' } };
+  return providerStatus(root, cfg, { findBin: () => process.execPath, models });
+};
+
+void test('providerStatus marks a model the CLI list misses as not listed', async (t) => {
+  const list = await statusOf(t, (provider) =>
+    provider.id === 'antigravity' ? [{ id: 'gemini-4-hydrogen' }, { id: 'gemini-4-carbon' }] : null,
+  );
+  const agy = list.find((p) => p.id === 'antigravity');
+  const neon = agy.models.find((m) => m.model === 'gemini-4-neon');
+  assert.equal(neon.listed, false);
+  assert.notEqual(agy.models.find((m) => m.model === 'gemini-4-carbon').listed, false);
+  assert.notEqual(agy.modelsSource, 'defaults');
+});
+
+void test('providerStatus with no list gives Antigravity the defaults source', async (t) => {
+  const list = await statusOf(t, () => null);
+  assert.equal(list.find((p) => p.id === 'antigravity').modelsSource, 'defaults');
+});
+
+/** A menu element that keeps what it draws. */
+function drawMenu(providers) {
+  const menu = { kids: [], replaceChildren: (...kids) => menu.kids.push(...kids), hidePopover: () => {} };
+  drawProviderMenu(menu, { providers, defaultProvider: providers[0].id }, async () => {});
+  return { kids: menu.kids, seen: menu.kids.map(seen).join(' '), told: menu.kids.map(told).join(' ') };
+}
+
+const card = (extra) => ({
+  id: 'antigravity',
+  displayName: 'Antigravity',
+  available: true,
+  models: [
+    { tier: 'haiku', model: 'gemini-4-hydrogen', label: 'Hydrogen' },
+    { tier: 'sonnet', model: 'gemini-4-neon', label: 'Neon', listed: false },
+  ],
+  ...extra,
+});
+
+void test('the card marks an unlisted model and notes built-in names', (t) => {
+  fakeDom(t);
+  const drawn = drawMenu([card({ modelsSource: 'defaults' })]);
+  assert.match(drawn.told, /gemini-4-neon is not in the models Antigravity lists/u);
+  assert.match(drawn.told, /Built-in model names: Antigravity gave no model list/u);
+  assert.match(drawn.seen, /Neon/u);
+  assert.match(drawn.seen, /gemini-4-hydrogen/u);
+});
+
+void test('the card shows no warning or note for listed models from a CLI list', (t) => {
+  fakeDom(t);
+  const models = card().models.map((m) => Object.assign({}, m, { listed: true }));
+  const drawn = drawMenu([card({ models, modelsSource: 'cli' })]);
+  assert.doesNotMatch(drawn.told, /is not in the models|Built-in model names/u);
 });

@@ -4,9 +4,8 @@ import path from 'node:path';
 import { configPath } from '../../update-gh-board/api.mjs';
 import { installCommand, missingSkills } from '../health/runtime.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';
-import { MODEL_LABELS } from '../providers/model-list.mjs';
+import { cachedModels, tierModels } from '../providers/model-list.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
-import { MODELS } from '../runner/ladder.mjs';
 import { pinSessions } from './webui-plan.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
@@ -33,18 +32,19 @@ function cachedBin(provider, cfg) {
 }
 
 /** The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. */
-export function providerInfo(provider, cfg) {
-  const labels = MODEL_LABELS[provider.id] ?? {};
+export function providerInfo(provider, cfg, models = cachedModels(provider, cfg).models) {
+  const { models: tiers, modelsSource } = tierModels(provider, cfg, models);
+  const hasList = typeof provider.listModels === 'function';
   return {
     id: provider.id,
     displayName: provider.displayName,
     mode: provider.mode === 'turbo' ? 'turbo' : 'auto',
-    models: MODELS.map((tier) => {
-      const model = provider.mapModel(tier, cfg);
+    ...(hasList && { modelsSource }),
+    models: tiers.map((entry) => {
       // The picker of the chat starts on the model of `swarm.orchestrator.model`.
-      const preset = [tier, model].includes(cfg?.swarm?.orchestrator?.model);
-      const entry = { tier, model, label: labels[tier] ?? tier };
-      return preset ? Object.assign(entry, { preset }) : entry;
+      const preset = [entry.tier, entry.model].includes(cfg?.swarm?.orchestrator?.model);
+      const own = hasList ? entry : { tier: entry.tier, model: entry.model, label: entry.label };
+      return preset ? Object.assign(own, { preset }) : own;
     }),
     capabilities: {
       proactiveUsage: Boolean(provider.capabilities?.proactiveUsage),
@@ -71,11 +71,12 @@ function problem(root, cfg, provider, findBin) {
  * @returns {{ id: string, displayName: string, mode: 'turbo' | 'auto', available: boolean, reason: string | null, fix: string | null,
  *   models: object[], capabilities: { proactiveUsage: boolean, interactivePermissions: boolean } }[]}
  */
-export function providerStatus(root, cfg, { findBin = cachedBin } = {}) {
+export function providerStatus(root, cfg, { findBin = cachedBin, models } = {}) {
   return listProviders().map((id) => {
     const provider = getProvider(cfg, id);
     const { reason, fix } = problem(root, cfg, provider, findBin);
-    return Object.assign(providerInfo(provider, cfg), { available: reason === null, reason, fix });
+    const info = providerInfo(provider, cfg, models ? models(provider, cfg) : undefined);
+    return Object.assign(info, { available: reason === null, reason, fix });
   });
 }
 
