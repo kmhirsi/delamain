@@ -57,9 +57,9 @@ function timedCaches(source, changed, done) {
     await source.recheck?.();
     await health.refresh(true);
   };
-  /** Starts the search probe of `provider` and reads the result, which says that it runs. */
-  const runHealth = async (provider) => {
-    await source.run?.(provider);
+  /** Starts the check `check` of `provider` and reads the result, which says that it runs. */
+  const runHealth = async (provider, check) => {
+    await source.run?.(provider, check);
     await health.refresh(true);
   };
   return {

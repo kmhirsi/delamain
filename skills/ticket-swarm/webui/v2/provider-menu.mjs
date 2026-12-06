@@ -1,6 +1,7 @@
 // The menu of the status bar badge: it changes the default Provider of the repo.
 import { h, icon } from './dom.mjs';
 import { pickerState } from './provider-pick.mjs';
+import { modelLines, modelsNoteOf } from './provider-picker.mjs';
 
 const NOTE =
   'A change edits docs/agents/board.json, a file in git: it applies to everyone once committed. ' +
@@ -34,7 +35,8 @@ export function drawProviderMenu(menu, model, post) {
     return;
   }
   drawn.set(menu, seen);
-  const { options, selected, warning } = pickerState({ providers, defaultProvider });
+  const state = pickerState({ providers, defaultProvider });
+  const { options, selected, warning } = state;
   const buttons = options.map((option) => optionButton(menu, option, selected, post));
   const problems = options
     .filter((option) => option.reason)
@@ -43,5 +45,16 @@ export function drawProviderMenu(menu, model, post) {
     );
   const group = h('div', { class: 'seg', role: 'group', 'aria-label': 'Default Provider' }, ...buttons);
   const turbo = warning ? h('p', { class: 'turbo-warning' }, `⚠ ${warning}`) : null;
-  menu.replaceChildren(h('div', { class: 'provider-pick' }, group, turbo, ...problems, h('p', {}, NOTE)));
+  menu.replaceChildren(
+    h(
+      'div',
+      { class: 'provider-pick' },
+      group,
+      turbo,
+      ...problems,
+      ...modelLines(state),
+      modelsNoteOf(state),
+      h('p', {}, NOTE),
+    ),
+  );
 }
