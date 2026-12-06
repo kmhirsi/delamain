@@ -59,12 +59,12 @@ function writeOrchestrator(root) {
   writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ chats: true }));
 }
 
-const ask = (root) =>
+const ask = (root, text = QUESTION) =>
   createRequest(swarmDir(root), {
     source: 'question',
     key: KEY,
     ticket: null,
-    text: QUESTION,
+    text,
     options: [PICK, SAFE],
     mode: 'orch',
     timeoutMin: 30,
@@ -78,7 +78,7 @@ const exec = async () => {
 };
 
 /** A server on a copy of `fixtures/webui` with a stand-in orchestrator; `question` says whether it asked. */
-async function serve(t, { question = true } = {}) {
+async function serve(t, { question = true, text = QUESTION } = {}) {
   const root = tempDir(t, 'orch-q-');
   cpSync(FIXTURE, root, { recursive: true });
   const bin = path.join(tempDir(t, 'orch-q-bin-'), 'standin');
@@ -87,7 +87,7 @@ async function serve(t, { question = true } = {}) {
   const swarm = { provider: 'standin', standinBin: bin, autoMerge: false };
   writeFileSync(boardFile(root), JSON.stringify({ repo: 'acme/demo', swarm }));
   writeOrchestrator(root);
-  const id = question ? ask(root) : null;
+  const id = question ? ask(root, text) : null;
   const spawned = [];
   const spawn = (command, argv) => {
     spawned.push(Array.isArray(argv) ? argv.map(String) : []);
@@ -400,4 +400,32 @@ void test('the optimizer switch of the tab head changes the optimizer of the run
   await again.click();
   await until(() => saved() === true, 'the optimizer was not turned on', 8000);
   assert.deepEqual(errors, []);
+});
+
+void test('a long question scrolls inside the pop-up and keeps its answers in view', OPTIONS, async (t) => {
+  const long = Array.from({ length: 120 }, (_, i) => `- point ${i + 1}: **${QUESTION}** needs a decision`).join('\n');
+  const s = await serve(t, { text: `## Plan\n\n${long}` });
+  const browser = await chrome;
+  const context = await browser.newContext({ viewport: { width: 1000, height: 560 } });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  await page.goto(`${s.url}/#feature/${PARENT}`);
+  const popup = page.getByRole('dialog', { name: 'Question' });
+  await popup.waitFor({ state: 'visible' });
+  const box = await popup.boundingBox();
+  assert.ok(box.y >= 0 && box.y + box.height <= 560, 'the pop-up fits the window');
+  const text = popup.locator('.question-text');
+  assert.ok(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 100), 'the long text scrolls');
+  const options = popup.getByRole('group', { name: 'Answers' });
+  const answer = options.getByRole('button', { name: new RegExp(PICK, 'u') });
+  const skip = popup.getByRole('button', { name: 'Answer later' });
+  const [answerAt, skipAt] = await Promise.all([answer.boundingBox(), skip.boundingBox()]);
+  assert.ok(answerAt && answerAt.y + answerAt.height <= 560, 'the answers stay in view');
+  assert.ok(skipAt && skipAt.y + skipAt.height <= 560, 'Answer later stays in view');
+  assert.equal(await options.getByRole('button', { name: 'Answer later' }).count(), 0, 'later is not an answer');
+  assert.match((await skip.getAttribute('class')) ?? '', /ghost/u);
+  assert.doesNotMatch((await skip.getAttribute('class')) ?? '', /primary/u);
+  await answer.click();
+  await until(() => s.sent().length > 0, 'the answer did not reach the orchestrator');
 });
