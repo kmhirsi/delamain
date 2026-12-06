@@ -19,6 +19,8 @@ import { checkSplit } from './optimizer.mjs';
  *   setPlanned: (n: number, model: string) => void,
  *   comments: (n: number) => string[],
  *   comment: (n: number, body: string) => void,
+ *   closeIssue: (n: number) => void,
+ *   reopenIssue: (n: number) => void,
  * }} Tracker
  */
 
@@ -170,6 +172,32 @@ export function applyAnswer({ source, answer, numbers = {}, tracker, log }) {
 }
 
 /**
+ * Take an applied answer back: a split closes its new `children` and reopens the source; both a split and a replan
+ * restore the `planned` model. The children close last, so a failure on the way leaves the split waiting.
+ * A tracker failure throws; call again to finish it.
+ * @param {{ source: number, action: 'split' | 'replan', children?: number[], planned?: string | null,
+ *   tracker: Tracker, log: (line: string) => void }} input
+ */
+export function undoAnswer({ source, action, children = [], planned, tracker, log }) {
+  if (planned) {
+    tracker.setPlanned(source, titleOf(planned));
+  }
+  if (action === 'split') {
+    tracker.reopenIssue(source);
+  }
+  const body = `Swarm optimizer: the ${action} was undone.`;
+  if (!tracker.comments(source).some((text) => text.trim() === body)) {
+    tracker.comment(source, body);
+  }
+  if (action === 'split') {
+    for (const child of children) {
+      tracker.closeIssue(child);
+    }
+  }
+  log(`#${source}: optimizer ${action} undone`);
+}
+
+/**
  * The tracker on GitHub Issues and the project board.
  * @param {{ repo: string }} cfg the board config
  * @returns {Tracker}
@@ -188,8 +216,11 @@ export function ghTracker(cfg) {
     getIssue: (n) => getIssue(cfg, n),
     findIssue(text) {
       // A list, not a search: the search index is late for a new issue.
-      const args = ['issue', 'list', '--repo', cfg.repo, '--state', 'all', '--limit', '300', '--json', 'number,body'];
-      return JSON.parse(gh(args)).find((issue) => issue.body.includes(text))?.number ?? null;
+      const fields = 'number,body,stateReason';
+      const args = ['issue', 'list', '--repo', cfg.repo, '--state', 'all', '--limit', '300', '--json', fields];
+      // An undone sub-ticket was closed as not planned: a later split makes a new one.
+      const live = JSON.parse(gh(args)).filter((issue) => issue.stateReason !== 'NOT_PLANNED');
+      return live.find((issue) => issue.body.includes(text))?.number ?? null;
     },
     createIssue({ title, body }) {
       const args = ['issue', 'create', '--repo', cfg.repo, '--title', title, '--body', body];
@@ -204,5 +235,15 @@ export function ghTracker(cfg) {
       return JSON.parse(out).comments.map((c) => c.body);
     },
     comment: (n, body) => comment(cfg, n, body),
+    closeIssue(n) {
+      if (getIssue(cfg, n).state === 'OPEN') {
+        gh(['issue', 'close', String(n), '--repo', cfg.repo, '--reason', 'not planned']);
+      }
+    },
+    reopenIssue(n) {
+      if (getIssue(cfg, n).state !== 'OPEN') {
+        gh(['issue', 'reopen', String(n), '--repo', cfg.repo]);
+      }
+    },
   };
 }

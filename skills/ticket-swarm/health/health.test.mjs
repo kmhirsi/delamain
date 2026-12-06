@@ -507,3 +507,43 @@ void test('default claude provider checks CLAUDE.md in context', (t) => {
   const missingRoot = repo(t, { files: { 'CLAUDE.md': null } });
   assert.equal(rootGuideCheck(missingRoot).status, 'fail');
 });
+
+/** The items of a health result, checks or warnings, that name `swarm.optimizer`: the optimizer note. */
+const optimizerNotes = (health) =>
+  [...health.checks, ...(health.warnings ?? [])].filter((item) => /swarm\.optimizer/u.test(JSON.stringify(item)));
+
+void test('a repo with no swarm.optimizer key gets one info note naming the default and swarm.optimizer: false', (t) => {
+  const notes = optimizerNotes(runChecks({ root: repo(t), exec: fakeExec() }));
+  assert.equal(notes.length, 1, JSON.stringify(notes));
+  const text = JSON.stringify(notes[0]);
+  assert.match(text, /default/iu);
+  assert.match(text, /swarm\.optimizer:\s*false/u);
+});
+
+void test('the optimizer note does not block Start', (t) => {
+  const root = repo(t);
+  const health = runChecks({ root, exec: fakeExec() });
+  const [note] = optimizerNotes(health);
+  assert.ok(note, 'no optimizer note');
+  assert.notEqual(note.blocking, true, JSON.stringify(note));
+  assert.ok(!blocksStart(note), JSON.stringify(note));
+  const off = runChecks({ root: repo(t, { config: { ...CONFIG, swarm: { optimizer: false } } }), exec: fakeExec() });
+  assert.equal(health.blocking, off.blocking);
+});
+
+void test('the next health run on the same repo does not return the optimizer note', (t) => {
+  const root = repo(t);
+  assert.equal(optimizerNotes(runChecks({ root, exec: fakeExec() })).length, 1);
+  assert.equal(optimizerNotes(runChecks({ root, exec: fakeExec() })).length, 0);
+  assert.equal(optimizerNotes(runChecks({ root, exec: fakeExec() })).length, 0);
+});
+
+void test('a repo that sets swarm.optimizer, to anything, never gets the optimizer note', (t) => {
+  for (const optimizer of [false, true, {}, { cost: 40 }]) {
+    const root = repo(t, { config: { ...CONFIG, swarm: { optimizer } } });
+    for (let pass = 0; pass < 2; pass += 1) {
+      const notes = optimizerNotes(runChecks({ root, exec: fakeExec() }));
+      assert.deepEqual(notes, [], `${JSON.stringify(optimizer)}: ${JSON.stringify(notes)}`);
+    }
+  }
+});

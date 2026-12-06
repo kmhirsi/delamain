@@ -116,20 +116,24 @@ test('the second of two calls records the wait for the first, which records none
     'two',
     async () => {
       held.resolve();
+      // Count the hold from when the second waits: a loaded machine reaches that late.
+      await until(() => waitFiles(swarm).length > 0, 'the second waits');
       await sleep(2500);
     },
     { cwd: main },
   );
   await held.promise;
-  await Promise.all([first, withLock('two', () => {}, { cwd: main })]);
+  const t0 = Date.now();
+  const second = withLock('two', () => {}, { cwd: main }).then(() => Date.now() - t0);
+  const [, elapsed] = await Promise.all([first, second]);
   const [a, b] = records(swarm);
   assert.equal(records(swarm).length, 2);
   assert.equal(a.name, 'two');
-  assert.ok(a.waitedMs < 1000, `the first waited ${a.waitedMs}`);
+  assert.equal(a.waitedMs, 0, 'the first did not wait');
   assert.ok(a.heldMs >= 2400, `the first held ${a.heldMs}`);
   assert.ok(b.waitedMs >= 2400, `the second waited ${b.waitedMs}`);
-  // The second runs nothing, but a loaded machine (a full suite in parallel) can take over a second to record it.
-  assert.ok(b.heldMs < a.heldMs - 500, `the second held ${b.heldMs}, the first ${a.heldMs}`);
+  // The wait and the hold are apart, so together they fit in the call, however slow the machine is.
+  assert.ok(b.waitedMs + b.heldMs <= elapsed, `waited ${b.waitedMs}, held ${b.heldMs} in ${elapsed} ms`);
   assert.ok(!Number.isNaN(new Date(a.t).getTime()), 'the record has a time');
 });
 

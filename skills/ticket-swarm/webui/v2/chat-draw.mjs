@@ -2,7 +2,7 @@
 import { h, icon } from './dom.mjs';
 import { providerTag } from './provider-mark.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
-import { providerModels } from './ticket-actions.mjs';
+import { presetTier, providerModels } from './ticket-actions.mjs';
 
 function message(chat, { t, kind, text, tool }) {
   if (kind === 'user' || kind === 'assistant') {
@@ -138,10 +138,12 @@ function drawModels(chat) {
   if (model.dataset.seen === seen) {
     return;
   }
-  const prev = model.value || 'opus';
+  const preset = presetTier(list);
+  // Only a model that the operator picked outlasts a change of the preset.
+  const prev = model.dataset.picked || preset;
   model.dataset.seen = seen;
   model.replaceChildren(...list.map(({ tier, label }) => h('option', { value: tier }, label)));
-  model.value = list.some((m) => m.tier === prev) ? prev : 'opus';
+  model.value = list.some((m) => m.tier === prev) ? prev : preset;
 }
 
 function drawProvider({ parts: { tag } }, provider) {

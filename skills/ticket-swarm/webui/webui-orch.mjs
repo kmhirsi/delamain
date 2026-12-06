@@ -7,12 +7,17 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { ORCH_MODES, permissionModeOf } from '../providers/claude.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { choiceFile, choiceOf } from '../runner/backup.mjs';
+import { writePause } from '../runner/pause.mjs';
 import { requestProvider } from '../runner/manual.mjs';
 import { allowedModels, resolveModelChoice } from './webui-actions.mjs';
 import { deliverAnswers } from './webui-answer.mjs';
+import { parentCost } from './webui-orch-cost.mjs';
+import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
+import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
+import { bringBackMessage, deadRunOf, endLanded, terminalParents, watchRunners } from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-providers.mjs';
 import { chatOf, sessionList, terminalOf } from './webui-transcripts.mjs';
@@ -32,13 +37,17 @@ function safeConfig(root) {
   }
 }
 
+/** The model of a start that names none: `swarm.orchestrator.model`, else Opus. */
+const defaultModel = (cfg) => cfg?.swarm?.orchestrator?.model || 'opus';
+
 /**
  * The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default); its
- * runner uses Provider `run` (else the same one).
+ * runner uses Provider `run` (else the same one). `note` is the owner's note, part of the first prompt.
  */
-export function orchArgv(parent, model, cfg, providerId, run) {
+export function orchArgv(parent, model, cfg, providerId, run, note) {
   const provider = getProvider(cfg, providerId);
-  return provider.orchArgs({ prompt: orchPrompt(parent, run ?? provider.id), model, cfg });
+  const prompt = orchPrompt(parent, run ?? provider.id, note);
+  return provider.orchArgs({ prompt, model: model ?? defaultModel(cfg), cfg });
 }
 
 /** The CLI arguments that send `text` to session `sessionId` of Provider `providerId` (else the repo default). */
@@ -60,6 +69,15 @@ function textArg(value) {
     throw new OrchError(400, `Write a message of at most ${TEXT_MAX} characters that does not start with "-".`);
   }
   return text;
+}
+
+/** The owner's note of a start, trimmed; empty for none. */
+function noteArg(value = '') {
+  const note = typeof value === 'string' ? value.trim() : null;
+  if (note === null || note.length > TEXT_MAX || note.includes('\0')) {
+    throw new OrchError(400, `The note must be a text of at most ${TEXT_MAX} characters.`);
+  }
+  return note;
 }
 
 /**
@@ -99,7 +117,7 @@ function wantedProvider(run) {
  */
 function dueMove(root, procs, record) {
   const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.json`));
-  if (!run?.provider || record.stopped || (record.mode === 'chat' && procs.live(record))) {
+  if (!run?.provider || record.stopped || record.ended || (record.mode === 'chat' && procs.live(record))) {
     return null;
   }
   const to = wantedProvider(run);
@@ -133,25 +151,66 @@ function follower({ root, store, procs, readCfg }) {
   };
 }
 
-/** The `{ action, parent, model?, provider?, text? }` requests of the page. */
-function actions(root, procs, readCfg) {
+/** The model, Provider and runner Provider of a new session that takes over from `record`. */
+function successor(root, readCfg, record) {
+  const cfg = readCfg();
+  const id = getProvider(cfg, record.provider).id;
+  const choice = record.model ?? defaultModel(cfg);
+  const model = resolveModelChoice(choice, cfg, id) ?? resolveModelChoice('opus', cfg, id);
+  const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.json`))?.provider ?? id;
+  return { model, choice, provider: id, run };
+}
+
+/** Refuses a second orchestrator of a parent that one in a terminal runs. */
+function refuseTerminal(root, store, parent) {
+  const dir = path.join(root, '.claude', 'swarm');
+  if (terminalParents(dir, store.all(), new Date(), processAlive).has(parent)) {
+    throw new OrchError(409, `#${parent} is orchestrated from a terminal.`);
+  }
+}
+
+/** The `{ action, parent, model?, provider?, text?, pause?, optimizer? }` requests of the page. */
+function actions({ root, store, procs, readCfg }) {
   const ACTIONS = {
-    start: (parent, { model = 'opus', provider, backup }) => {
+    start: (parent, { model: named, provider, backup, optimizer, note }) => {
+      const text = noteArg(note);
+      refuseTerminal(root, store, parent);
       const cfg = readCfg();
+      const model = named ?? defaultModel(cfg);
       const id = providerArg(root, cfg, parent, provider);
       const resolved = resolveModelChoice(model, cfg, id);
       if (!resolved) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
-      const record = procs.start({ parent, model: resolved, choice: model, provider: id });
-      // The runner that the orchestrator starts takes the backup switch of the page from this request.
-      if (typeof backup === 'boolean') {
-        requestProvider(root, `p${parent}`, { backup });
+      const record = procs.start({ parent, model: resolved, choice: model, provider: id, note: text });
+      // A runner that died before the start is no death that this orchestrator has to answer for.
+      store.put({ ...record, runner: { death: deadRunOf(root, parent)?.id ?? null, restarts: 0 } });
+      // The runner that the orchestrator starts takes the switches of the page from this request.
+      if (typeof backup === 'boolean' || typeof optimizer === 'boolean') {
+        requestProvider(root, `p${parent}`, { backup, optimizer });
       }
       return { record };
     },
     send: (parent, { text }) => procs.send(parent, textArg(text)),
-    stop: (parent) => procs.stop(parent),
+    stop: (parent, { pause }) => {
+      const result = procs.stop(parent);
+      if (pause !== true) {
+        return result;
+      }
+      const request = { mode: 'soft', until: null, reason: 'stopped with its orchestrator', by: 'user' };
+      writePause(path.join(root, '.claude', 'swarm'), `p${parent}`, request);
+      return { ...result, paused: true };
+    },
+    'bring-back': (parent) =>
+      procs.bringBack(parent, bringBackMessage(parent), (record) => successor(root, readCfg, record)),
+    // The switch of the Delegate dialog, for a run that was delegated already.
+    optimizer: (parent, { optimizer }) => {
+      if (typeof optimizer !== 'boolean') {
+        throw new OrchError(400, 'The optimizer flag must be true or false.');
+      }
+      requestProvider(root, `p${parent}`, { optimizer });
+      return { optimizer };
+    },
   };
   return (body) => {
     if (!Object.hasOwn(ACTIONS, body?.action ?? '')) {
@@ -169,9 +228,11 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
 
 /**
  * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
- * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void }} options
+ * `exec` runs the board script for the Cost of a parent; without it the board is not written.
+ * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void,
+ *   exec?: import('./webui-control.mjs').Exec }} options
  */
-export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed }) {
+export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed, exec }) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);
@@ -186,29 +247,43 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
-    start: (parent, model, id, run) => orchArgv(parent, model, turnCfg(), id, run),
+    start: (parent, model, id, run, note) => orchArgv(parent, model, turnCfg(), id, run, note),
     resume: (sessionId, text, id) => resumeArgv(sessionId, text, turnCfg(), id),
   };
   const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
   const follow = follower({ root, store, procs, readCfg });
+  const written = exec && parentCost({ root, exec });
+  const settle = spendLedger({ root, dir, store, readCfg, written });
+  const act = actions({ root, store, procs, readCfg });
   const summary = (r) => ({
     parent: r.parent,
     live: procs.live(r),
     queued: procs.queued(r.parent),
     startedAt: r.startedAt,
     provider: r.provider ?? providerId(),
+    state: procs.state(r),
+    newSession: r.newSession === true,
+    asked: r.runner?.asked === true,
+    question: r.runner?.question ?? null,
   });
   return {
-    act: actions(root, procs, readCfg),
+    act: (body) => {
+      settle();
+      return act(body);
+    },
     /** The Provider that a start of `parent` with `asked` uses; throws an OrchError for a refused one. */
     providerOf: (parent, asked) => providerArg(root, readCfg(), parent, asked),
     config: readCfg,
     /**
-     * Follow each Provider switch, send the queued messages, then each answer to a question that its tool call no
-     * longer waits for.
+     * End each orchestrator whose feature landed or has its PR open (`boards`: those of GitHub), follow each
+     * Provider switch, tell of each runner that died, send the queued messages, then each answer to a question that
+     * its tool call no longer waits for.
      */
-    drain: () => {
+    drain: (boards = []) => {
+      settle();
+      endLanded({ root, store, procs, boards });
       follow();
+      watchRunners({ root, store, procs });
       procs.drain();
       deliverAnswers(root, {
         live: (parent) => procs.live(store.get(parent)) || procs.queued(parent) > 0,
@@ -247,6 +322,20 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
         .all()
         .toSorted((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
         .map((record) => summary(record)),
+    /**
+     * The session records of the orchestrator of `parent`, for its feed, with no transcript text while chats are
+     * off; its questions and the optimizer switch of its run.
+     */
+    feed: (parent) => {
+      const chats = saved().chats === true;
+      return {
+        chats,
+        records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent),
+        questions: feedQuestions(root, parent),
+        optimizer: optimizerSwitch(root, parent),
+        optimizerRows: feedOptimizer(root, parent),
+      };
+    },
     chat: (id) => chatOf({ root, folderFor, adapter, store, procs }, id),
     terminal: (id) => terminalOf({ folderFor, adapter, store, procs }, id),
     /** The interactive sessions of every Provider, the newest first. */

@@ -7,6 +7,10 @@ import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
 import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
 import { barsModel } from './webui-hive.mjs';
+import { orchestratorsModel } from './webui-orch-model.mjs';
+import { allDecisions } from '../runner/decisions.mjs';
+import { openStarts, optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
+import { STOPPED } from '../runner/ladder.mjs';
 import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
 import {
   alertId,
@@ -188,6 +192,17 @@ function crew(root, run, { now, board }) {
   return { tickets, slots, pause, agents };
 }
 
+/** The optimizer runs with no answer yet, of the live runs `runs`. A stopped ticket has none. */
+function optimizersOf(dir, runs) {
+  return runs
+    .filter((r) => r.live)
+    .flatMap(({ key, tickets }) =>
+      openStarts(readEvents(dir, key))
+        .filter((e) => !STOPPED.has(tickets[e.ticket]?.phase))
+        .map(({ t, ticket, trigger, reason }) => ({ key, ticket, trigger, reason, since: t })),
+    );
+}
+
 /** The board of a run's parent among all `boards`; null with none. */
 function boardOf(run, boards) {
   const parent = Number(/^parent\/(?<n>\d+)$/u.exec(run.base ?? '')?.groups.n);
@@ -198,6 +213,7 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
+  const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
     died,
@@ -205,7 +221,10 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     pause,
     slots,
     startedAt: startedAt(lines),
-    tickets,
+    tickets: tickets.map((T) => {
+      const rows = optimizer.filter((r) => r.ticket === T.n);
+      return rows.length > 0 ? Object.assign({}, T, { optimizer: rows }) : T;
+    }),
     agents,
     failures: failures(lines, states),
     events: events(lines),
@@ -258,7 +277,7 @@ function providerModel(root, cfg) {
  */
 export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
-  const { branches = [], boards, boardsError, health = null } = opts;
+  const { branches = [], boards, boardsError, health = null, orchestrators } = opts;
   const dir = path.join(root, '.claude', 'swarm');
   const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
   const cfg = boardConfig(root);
@@ -269,8 +288,8 @@ export function snapshot(root, now, opts = {}) {
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
-  const features = featuresAndInbox({ root, runs: found, boards, stale, now, closed });
-  const parents = parentsModel({ root, runs: found, features: features.features, pidAlive });
+  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
+  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)
@@ -280,9 +299,11 @@ export function snapshot(root, now, opts = {}) {
       return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
   const providers = providerModel(root, cfg);
+  const decisions = allDecisions(dir, now, closed);
+  const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
-    ...barsModel({ dir, runs: found, lists, closed, now }),
-    ...features,
+    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
+    ...tracked,
     parents,
     ...providers.fields,
     warnings: [

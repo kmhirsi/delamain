@@ -29,6 +29,20 @@ function read(orch, { req, res, url }) {
   reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
 }
 
+/** `GET /orch/feed?parent=`: also with the chats off, then with actions and spend only. */
+function feed(orch, { req, res, url }) {
+  const parent = Number(url.searchParams.get('parent'));
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the own address reads the feed.' });
+    return;
+  }
+  if (!Number.isInteger(parent) || parent <= 0) {
+    reply(res, 400, { error: 'The parent must be an issue number.' });
+    return;
+  }
+  reply(res, 200, orch.feed(parent));
+}
+
 /** `POST /settings` `{ chats }`, `{ permissionMode }`, `{ autoMerge }` or `{ provider }`. */
 function changeSettings(orch, body, saved) {
   if (body?.provider !== undefined) {
@@ -73,6 +87,10 @@ export function chatRoutes(orch, changed, saved) {
         changed();
         return done;
       });
+      return true;
+    }
+    if (req.method === 'GET' && url.pathname === '/orch/feed') {
+      feed(orch, { req, res, url });
       return true;
     }
     if (req.method === 'GET' && (url.pathname === '/sessions' || url.pathname === '/transcript')) {

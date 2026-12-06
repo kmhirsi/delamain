@@ -2,10 +2,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { diffModel } from './v2/changes.mjs';
 import { snapshot } from './webui-model.mjs';
+
+// The orb engine is served by the Web UI server: here it draws nothing.
+const ENGINE = 'export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };';
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === '/orbs.js'
+      ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true }
+      : next(specifier, context),
+});
 
 const AT = '2026-11-29T10:00:00.000Z';
 const LATER = '2026-11-29T10:05:00.000Z';
@@ -363,6 +373,8 @@ function page(t) {
     activeElement: null,
     createElement: (tag) => new FakeEl(tag),
     createElementNS: (_ns, tag) => new FakeEl(tag),
+    documentElement: {},
+    addEventListener: () => {},
   };
   t.after(() => {
     globalThis.document = before;
@@ -451,15 +463,27 @@ void test('the message follows the number in the address', async (t) => {
 
 /** Stand-ins for what the graph canvas of the Feature view asks of a browser. */
 function browser(t) {
-  const before = [globalThis.ResizeObserver, globalThis.getComputedStyle];
-  globalThis.ResizeObserver = class {
+  // The head of a Feature view has the orchestrator orb, which animates and watches the media queries.
+  const names = ['ResizeObserver', 'MutationObserver', 'getComputedStyle', 'matchMedia'];
+  const before = names.map((name) => globalThis[name]);
+  const observer = class {
     observe() {
       this.watches = true;
     }
   };
-  globalThis.getComputedStyle = () => ({ fontSize: '16px' });
+  // The engine loads after the test ends, and then asks for a frame: these two stay.
+  globalThis.requestAnimationFrame = () => 0;
+  globalThis.cancelAnimationFrame = () => {};
+  Object.assign(globalThis, {
+    ResizeObserver: observer,
+    MutationObserver: observer,
+    getComputedStyle: () => ({ fontSize: '16px' }),
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+  });
   t.after(() => {
-    [globalThis.ResizeObserver, globalThis.getComputedStyle] = before;
+    names.forEach((name, i) => {
+      globalThis[name] = before[i];
+    });
   });
 }
 

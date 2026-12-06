@@ -631,12 +631,13 @@ function staleRoot(t, { ago, orch = null, grace, lines = [startLine(ago)] }) {
 const staleView = (root) => view(root, { pidAlive: orchAlive, key: 'p200' });
 
 /** Asserts that the run, its alerts and the inbox all say `died`. */
-function assertDied(root, died) {
+function assertDied(root, died, { orchestrated = false } = {}) {
   const v = staleView(root);
   assert.equal(v.run.died, died, 'run.died');
   assert.equal(v.runs.find((r) => r.key === 'p200').died, died, 'runs[].died');
   assert.equal(v.run.alerts.filter((a) => a.kind === 'died').length, died ? 1 : 0, 'died alerts');
-  assert.equal(v.inbox.filter((i) => i.kind === 'died').length, died ? 1 : 0, 'died inbox items');
+  // An orchestrator handles its runner's death, or shows its own Bring back item: never both.
+  assert.equal(v.inbox.filter((i) => i.kind === 'died').length, died && !orchestrated ? 1 : 0, 'died inbox items');
 }
 
 for (const [name, options, died] of [
@@ -650,7 +651,7 @@ for (const [name, options, died] of [
   ['a shorter swarm.diedGraceSec alerts sooner', { ago: 90, orch: 'live', grace: 30 }, true],
 ]) {
   void test(`runner died: ${name}`, (t) => {
-    assertDied(staleRoot(t, options), died);
+    assertDied(staleRoot(t, options), died, { orchestrated: Boolean(options.orch) });
   });
 }
 
@@ -703,7 +704,7 @@ void test('runner died: the alarm sounds only for a new alert id', (t) => {
   sound(emptyRoot(t).root);
   sound(staleRoot(t, { ago: 60, orch: 'live' }));
   assert.equal(tones, 0, 'a restart within the grace makes no sound');
-  const dead = staleRoot(t, { ago: 600, orch: 'live' });
+  const dead = staleRoot(t, { ago: 600 });
   sound(dead);
   assert.equal(tones, 1, 'a new died item sounds once');
   sound(dead);

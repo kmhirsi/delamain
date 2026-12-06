@@ -90,7 +90,7 @@ When no new test applies (a config change, a reformat, an auto-fix that existing
 
 ## Checks
 
-The commands the reviewer runs: the test files, plus the checks the repo requires (`AGENTS.md` or `CLAUDE.md`, and the repo notes in `docs/agents/board.md`). For visual work, the screenshot to capture.
+The commands the reviewer runs: only this ticket's own test files and commands. Never list the full suite or `npm test`, nor a repo gate (`swarm.checks`, `swarm.ticketChecks`): the runner runs those. For visual work, the screenshot to capture.
 
 </issue-template>
 

@@ -5,6 +5,7 @@ import { alarm, listenAudio } from './alarm.mjs';
 import { diffModel } from './changes.mjs';
 import * as stage from './choreography.mjs';
 import { commandBox } from './command-box.mjs';
+import { openDelegate } from './delegate.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
@@ -211,7 +212,8 @@ const app = {
     location.hash = hash;
   },
   panel: togglePanel,
-  post: (path, body) => void post(path, body),
+  post: (path, body) => post(path, body),
+  delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   },

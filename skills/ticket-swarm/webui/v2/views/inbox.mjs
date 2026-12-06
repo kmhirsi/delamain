@@ -13,6 +13,7 @@ const KINDS = {
   died: { word: 'Runner died', icon: 'died', tone: 'red' },
   pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
+  orch: { word: 'Orchestrator died', icon: 'died', tone: 'red' },
 };
 const MINUTE = 60e3;
 /** How long an answered item takes no second answer while the model still has it. */
@@ -63,7 +64,8 @@ async function send(item, action) {
   state.pending.add(item.id);
   const next = state.items[state.index + 1] ?? state.items[state.index - 1];
   open(next?.id ?? item.id);
-  const ran = await state.nav.post('/action', action);
+  // An action of an orchestrator names its parent.
+  const ran = await state.nav.post(action.parent === undefined ? '/action' : '/orch', action);
   if (ran) {
     setTimeout(() => {
       state.pending.delete(item.id);

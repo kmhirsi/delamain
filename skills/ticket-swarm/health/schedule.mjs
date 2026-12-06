@@ -1,6 +1,7 @@
-// When the health checks run: the fast ones at the start and each 5 min, the repo gates (`swarm.checks`) once
-// for each new HEAD of main, under the swarm lock, followed by the quality record of that HEAD, and the search
-// probe of each Provider once for each HEAD. Run it as a program with the repo root: it prints the result
+// When the health checks run: the fast ones at the start and each 5 min, the repo gates, and the search
+// probe of each Provider once for each HEAD. The repo gates come from CI on main (`ci-state.mjs`); in `local` mode
+// `swarm.checks` runs once for each new HEAD of main, under the swarm lock, followed by the quality record of that
+// HEAD. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
 // and prints the result, and a line `run <provider>` runs the search probe of that Provider now. The Web UI server
 // does that, so no check blocks it.
@@ -10,11 +11,14 @@ import { createInterface } from 'node:readline';
 import { depsHash } from '../runner/deps.mjs';
 import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
+import { ciWatch, gatesMode } from './ci-state.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
 import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
 import { testsRan } from './test-count.mjs';
+
+export { ciState } from './ci-state.mjs';
 
 const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
@@ -104,10 +108,10 @@ function gateRunner(root, exec) {
 }
 
 /**
- * The gates check and the tests check: they start a run for a new HEAD of main and hold the outcomes of the last
- * one.
+ * The gates check and the tests check. In `ci` mode they show the CI state of main. In `local` mode they start a run
+ * for a new HEAD of main and hold the outcomes of the last one.
  */
-function gateCheck(root, { exec, lock, now }) {
+function gateCheck(root, { exec, lock, now, ciState }) {
   const runner = gateRunner(root, exec);
   let outcome = result('skip', 'not run yet');
   let tests = outcome;
@@ -137,9 +141,17 @@ function gateCheck(root, { exec, lock, now }) {
     running = false;
   };
 
-  const tick = () => {
+  const watch = ciWatch(root, { exec, now, read: ciState });
+  const tick = (again) => {
     const swarm = configOf(root)?.swarm;
     if (running) {
+      return;
+    }
+    if (gatesMode(root) === 'ci') {
+      outcome = watch(again);
+      // CI output has no test count and no coverage, so this mode keeps no count and no quality record.
+      tests = result('skip', 'not counted: CI runs the tests');
+      ran = null;
       return;
     }
     if (!swarm?.checks?.length) {
@@ -166,15 +178,16 @@ function gateCheck(root, { exec, lock, now }) {
  * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
  * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the search probe of
  * `provider` now. `result` is the outcome of the last runs. `now` gives
- * the time in ms, and `lock` runs a function under the named swarm lock.
+ * the time in ms, `lock` runs a function under the named swarm lock, and `ciState` gives the CI outcome of a HEAD.
  * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
- *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T> }} opts
+ *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T>,
+ *   ciState?: (root: string, sha: string) => import('./index.mjs').Outcome }} opts
  * @returns {{ tick: (again?: boolean) => void, run: (provider: string) => void,
  *   result: () => import('./index.mjs').Health }}
  */
-export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
+export function scheduleChecks({ root, exec = execAll, now = Date.now, lock, ciState }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root, by: 'runner' }));
-  const gates = gateCheck(root, { exec, lock: locked, now });
+  const gates = gateCheck(root, { exec, lock: locked, now, ciState });
   const search = searchReachable(root, exec);
   let fast = [];
   let warnings = [];
@@ -185,7 +198,7 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, lock }) {
       fastAt = at;
       ({ checks: fast, warnings } = runChecks({ root, exec }));
     }
-    gates.tick();
+    gates.tick(again);
     search.tick();
   };
   const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks()] : []);

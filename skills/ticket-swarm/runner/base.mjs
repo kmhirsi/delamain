@@ -196,7 +196,10 @@ export class SwarmBase {
     const file = path.join(this.dir, `${this.key}.alive`);
     const cmd = process.argv.slice(2).join(' ');
     const beat = () => {
-      const content = heartbeat(process.pid, new Date(), cmd);
+      // `webui`: the Web UI or its orchestrator started this runner, so no terminal orchestrates its parent.
+      // Only a turn of the Web UI's orchestrator has `SWARM_ASK_KEY`.
+      const origin = process.env.SWARM_WEBUI || process.env.SWARM_ASK_KEY ? { webui: true } : {};
+      const content = { ...heartbeat(process.pid, new Date(), cmd), ...origin };
       writeAtomic(file, JSON.stringify(content));
     };
     await this.claimRun(file, beat);
@@ -330,8 +333,11 @@ export class SwarmBase {
     const backup = this.backup ?? 'off';
     this.emit(`PROVIDER priority ${this.provider.id}, backup ${backup}: applies from the next ticket attempt`);
   }
-  /** Set the priority Provider and the backup that request `asked` names. */
+  /** Set the priority Provider, the backup and the optimizer switch that request `asked` names. */
   applyChoice(asked) {
+    if (asked.optimizer !== undefined) {
+      this.state.optimizer = asked.optimizer;
+    }
     if (asked.backup !== undefined) {
       this.state.backup = asked.backup;
     }
