@@ -68,8 +68,13 @@ function show(item, post) {
   );
   const dialog = h('dialog', { class: 'ask question-popup', 'aria-label': 'Question', 'data-id': item.id }, body);
   later.addEventListener('click', () => dialog.close());
-  // `Esc` closes the pop-up only, not the inspector below it.
-  dialog.addEventListener('keydown', (event) => event.stopPropagation());
+  // The pop-up does not block the page. `Esc` in it closes it only, not the inspector below it.
+  dialog.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      dialog.close();
+    }
+  });
   dialog.addEventListener('close', () => {
     dialog.remove();
     open.id = null;
@@ -79,7 +84,7 @@ function show(item, post) {
   open.dialog = dialog;
   remember(item.id);
   document.body.append(dialog);
-  dialog.showModal();
+  dialog.show();
 }
 
 /**

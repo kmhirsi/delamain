@@ -225,8 +225,8 @@ function listenCommands() {
   byId('command').addEventListener('click', () => box.open());
   listenKeys({
     view: () => state.route.view,
-    // An open dialog keeps its keys.
-    busy: () => box.isOpen() || Boolean(document.querySelector('dialog[open]')),
+    // An open modal dialog keeps its keys; the question pop-up does not block the page.
+    busy: () => box.isOpen() || Boolean(document.querySelector('dialog[open]:not(.question-popup)')),
     perform: (action) => perform(action, { model: state.model, route: state.route, app, box }),
   });
 }
