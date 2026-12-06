@@ -97,6 +97,71 @@ Example:
 - Health check: the pipeline file is valid, and each agent definition it names exists.
 - Insights: the "Why rounds fail" chart can group by stage.
 
+### 3.5 Execution units
+
+A unit is a named variant of the pipeline: an entry of `profiles` (see 3.2). A ticket runs with one unit. The unit changes the stages and roles of the pipeline for that ticket only; the file keeps the rest.
+
+**Keys of a unit.** `about` is the hint of the Web UI unit picker. `when` picks the unit from a label or the start of a line of the text, when the ticket has no `Unit:` line; it is optional. The other keys change the pipeline:
+
+| Key      | What it does                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove` | Roles that the unit removes (for example `tester`).                                                                                            |
+| `drop`   | Ids of `gates` or `review` stages that the unit removes. `work`, `merge` and `land` cannot be dropped.                                         |
+| `add`    | `{ "after": <stage id>, "stage": { ... } }`: a `gates` or `review` stage, inserted after a stage between `merge` and `land`.                   |
+| `agents` | `{ <stage id>: [ ... ] }`: agents appended to a `work` or `review` stage. A worker appended this way is merged after the others.               |
+| `stages` | `{ <stage id>: { ... } }`: settings that replace those of a stage. Not `id` or `kind`.                                                         |
+| `ladder` | Keys of the pipeline `ladder` that the unit replaces (`models`, `efforts`, `softFailsPerTier`, `pin`). Each key replaces the file's key whole. |
+
+**The `Unit:` line and the match order.** A ticket names its unit with a line `Unit: <name>`. The first such line counts. The unit of a ticket is the first of these that applies:
+
+1. The unit named by its `Unit:` line. A name that the file does not have sets an unknown unit: the runner asks a `NEED unit` decision and changes nothing else.
+2. The first unit, in the order of the file, whose `when` matches a label or the start of a line of the text.
+3. The built-in `no-tests` unit (`when: Tests: none`, `remove: ["tester"]`), which comes last, unless the file names a unit `no-tests`.
+4. None: the pipeline as written.
+
+A worker with `skipWhen` is then removed from a ticket whose text or labels match it.
+
+**Agent `model` and `effort`.** A `worker` or `reviewer` entry can set `model` (`haiku`, `sonnet`, `opus`) and `effort` (`medium`, `high`, `xhigh`). The model of an agent is the first of: its entry's `model`, the `ladder.pin` of its role, the model of the ticket's tier. Its effort is the first of: its entry's `effort`, the effort of the tier. An entry's `model` is fixed: that agent does not climb the ladder. The `model:` in the frontmatter of the agent file does not fix a model; only the pipeline entry does (#206).
+
+**Stage `back`.** A `gates` or `review` stage can set `back`. `who` (`roles-in-findings`, `all-workers`, or a list of worker roles) replaces the pipeline's `who` when that stage fails. `recheck` (`all`, the default, or `from-failed`) sets which check stages run in the next round: all of them, or those from the stage that failed.
+
+**The blocked verdict.** A reviewer answers `FAIL` with `kind: "blocked"` and a `reason` when it cannot do the review, for example when a UI reviewer cannot take its screenshots. A blocked FAIL sends no findings back and takes no ladder step. The ticket stops as `blocked` with the reason. `retry` runs the checks again from this stage.
+
+**Example: `light`.** One worker, no gates, one Haiku reviewer. For small text changes. A ticket with the line `Unit: light` gets it.
+
+```json
+"light": {
+  "about": "One worker, no gates, one Haiku reviewer. For small text changes.",
+  "remove": ["tester"],
+  "drop": ["gates"],
+  "stages": {
+    "review": { "agents": [{ "role": "reviewer", "agent": "swarm-reviewer", "model": "haiku" }] }
+  }
+}
+```
+
+**Example: `ui`.** Adds a UI review after the review. It runs only when the review passes. Its agent is `swarm-ui-reviewer`, fixed to Opus by its entry. A FAIL of the UI review sends the findings back to the coder, and the next round checks again only from the UI review on. A ticket with the line `Unit: ui` gets it.
+
+```json
+"ui": {
+  "about": "Adds a UI review of screenshots after the review, on Opus.",
+  "add": [
+    {
+      "after": "review",
+      "stage": {
+        "id": "ui-review",
+        "kind": "review",
+        "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "opus" }],
+        "fail": "hard",
+        "back": { "who": ["coder"], "recheck": "from-failed" }
+      }
+    }
+  ]
+}
+```
+
+These examples go in `profiles` of a pipeline file that has the default stages (`build`, `merge`, `gates`, `review`, `land`; workers `coder` and `tester`).
+
 ## 4. Out of scope
 
 - A free graph: branches, more than one loop, stages that run in parallel with other stages.
