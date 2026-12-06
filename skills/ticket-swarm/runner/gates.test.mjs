@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { SwarmGates, gateTail } from './gates.mjs';
+import { SwarmGates, failedTestFiles, gateTail } from './gates.mjs';
 import { TIMED_OUT, withLock } from './lock.mjs';
 import { loopWhile } from './loop-while.mjs';
 import { defaultPipeline } from './pipeline.mjs';
@@ -555,6 +555,66 @@ if (!existsSync(mark)) {
     lines.join('\n'),
   );
   assert.match(readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8'), /"gates"/u);
+});
+
+/**
+ * A rerun gate whose first run fails and names `lib/a.test.mjs` as `node --test` does. `retest` is a script that
+ * exits 0 when `pass`, else 1, and records its arguments in `retest.args`.
+ */
+function retestRepo(t, pass) {
+  const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
+  const gate = path.join(tools, 'gate.mjs');
+  writeFileSync(
+    gate,
+    `import { existsSync, writeFileSync } from 'node:fs';
+const mark = import.meta.filename + '.ran';
+if (existsSync(mark)) process.exit(0);
+writeFileSync(mark, '');
+console.log('✖ failing tests:\\n\\ntest at lib\\\\a.test.mjs:3:1\\n✖ it works (2ms)');
+process.exit(1);
+`,
+  );
+  const retest = path.join(tools, 'retest.mjs');
+  writeFileSync(
+    retest,
+    `import { writeFileSync } from 'node:fs';
+writeFileSync(import.meta.filename.replace(/mjs$/u, 'args'), JSON.stringify(process.argv.slice(2)));
+process.exit(${pass ? 0 : 1});
+`,
+  );
+  sw.ticketChecks = [`node "${gate}" {e2e}`];
+  sw.rerun = [...sw.ticketChecks];
+  sw.retest = `node "${retest}"`;
+  const args = () => JSON.parse(readFileSync(path.join(tools, 'retest.args'), 'utf8'));
+  return { root, sw, args };
+}
+
+void test('a failed rerun gate retests only its failed test files, and passes as flaky when they pass', async (t) => {
+  const { root, sw, args } = retestRepo(t, true);
+  const lines = await ticketGate(root, sw);
+  assert.deepEqual(args(), ['lib/a.test.mjs']);
+  assert.ok(
+    lines.some((l) => /check flaky.*lib\/a\.test\.mjs/u.test(l)),
+    lines.join('\n'),
+  );
+  assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), 'the full command does not run again');
+});
+
+void test('a failed rerun gate whose failed test files fail again alone fails with no full rerun', async (t) => {
+  const { root, sw, args } = retestRepo(t, false);
+  const { self, lines, failures } = gatesOf(root, sw);
+  const stage = defaultPipeline(sw).stages.find((s) => s.kind === 'gates');
+  assert.equal(await self.gateStage({ n: 1, tier: TIER }, stage, root), false);
+  assert.deepEqual(args(), ['lib/a.test.mjs']);
+  assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), lines.join('\n'));
+  assert.match(failures[0].tail, /lib\\a\.test\.mjs:3:1/u, 'the finding keeps the output of the full run');
+});
+
+void test('failedTestFiles reads the files of node --test failures that exist under the dir', (t) => {
+  const { root } = ticketRepo(t, E2E_FILES);
+  const out = 'test at lib\\a.test.mjs:3:1\n✖ x\ntest at lib/a.test.mjs:9:1\ntest at gone/b.test.mjs:1:1\n';
+  assert.deepEqual(failedTestFiles(out, root), ['lib/a.test.mjs']);
+  assert.deepEqual(failedTestFiles('no failures here', root), []);
 });
 
 void test('this repo runs unit tests and the touched end-to-end files in a ticket gate', () => {
