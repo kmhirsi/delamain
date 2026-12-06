@@ -160,6 +160,14 @@ export function tierBadge(tier, planned, { mini = false, models } = {}) {
   return describe(el, tierText(label, models));
 }
 
+/** The name of the unit of a ticket; null for the default one. */
+export function unitMark(name) {
+  if (!name || name === 'default') {
+    return null;
+  }
+  return describe(element('span', 'unit-name', name), `Unit: ${name}`);
+}
+
 /** The round pips of a ticket, from its round history: `{ round, verdict }` entries (see `roundPips`). */
 export function pips(rounds) {
   const list = roundPips(rounds);

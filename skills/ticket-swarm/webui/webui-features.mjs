@@ -15,7 +15,8 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
  * `step`, `stepAt`, `history` and `agents`.
  * @typedef {{ n: number, title?: string, state?: string, status?: string | null, planned?: string | null,
  *   rounds?: number | null, cost?: number | null, blockedBy?: number[], openBlockers?: number[],
- *   step?: string, stepAt?: string, history?: import('./webui-history.mjs').Round[], agents?: Worker[] }} Card
+ *   step?: string, stepAt?: string, history?: import('./webui-history.mjs').Round[], agents?: Worker[],
+ *   unit?: string }} Card
  */
 /**
  * A parent with its children. A board with no parent holds the loose tickets.
@@ -36,7 +37,7 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
  *   tier: { model: string, effort: string } | null, blockedBy: number[], openBlockers: number[],
  *   step: string | null, stepAt: string | null, reason: string | null,
  *   history: import('./webui-history.mjs').Round[], noTests: boolean, agents?: Worker[],
- *   pipeline?: import('./v2/stages.mjs').WebuiPipeline }} Ticket
+ *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string }} Ticket
  */
 /** @typedef {'needs-you' | 'live' | 'pr' | 'planned'} Lane */
 /**
@@ -119,6 +120,7 @@ function ticketOf(card, { runs, closed }) {
     phase,
     run: run?.key ?? null,
     planned: card.planned ?? null,
+    ...(card.unit && { unit: card.unit }),
     tier: tierOf(card, run),
     round: T?.rounds ?? card.rounds ?? 0,
     costUsd: T?.cost ?? card.cost ?? 0,

@@ -5,7 +5,7 @@ import { seedIdea } from '../health-quality.mjs';
 import { preview } from '../plan-draft.mjs';
 import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
-import { switcher, ticketView } from '../plan-ticket.mjs';
+import { pipelineUnits, switcher, ticketView } from '../plan-ticket.mjs';
 import { conversation, outline, thinking } from '../plan-session.mjs';
 import { designTree } from '../plan-tree.mjs';
 
@@ -51,7 +51,7 @@ const state = {
   /** The parents whose swarm this page started. */
   started: new Set(),
   /** The fields of the quick ticket; a new draw keeps them. */
-  quick: { title: '', body: '', model: 'Sonnet' },
+  quick: { title: '', body: '', model: 'Sonnet', unit: '' },
   /** What the last quick ticket made. */
   quickMade: '',
   /** The warnings of the quick ticket, as `POST /ticket/warnings` replied them; empty for none. */
@@ -243,7 +243,7 @@ const quick = async () =>
     state.quickMade = '';
     if (await state.nav.post('/ticket/quick', { ...state.quick, confirm: true })) {
       state.quickMade = `Created "${state.quick.title.trim()}" on the board.`;
-      Object.assign(state.quick, { title: '', body: '' });
+      Object.assign(state.quick, { title: '', body: '', unit: '' });
       state.quickWarnings = [];
     }
   });
@@ -258,14 +258,14 @@ function warnQuick() {
   clearTimeout(quickTimer);
   quickTimer = setTimeout(async () => {
     const asked = ++quickAsked;
-    const { title, body, model } = state.quick;
+    const { title, body, model, unit } = state.quick;
     let warnings = [];
     try {
       const headers = { 'content-type': 'application/json' };
       const response = await fetch('/ticket/warnings', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ title, body, model }),
+        body: JSON.stringify({ title, body, model, unit }),
       });
       warnings = response.ok ? ((await response.json()).warnings ?? []) : [];
     } catch {
@@ -430,6 +430,8 @@ export function render(el, _model, nav) {
     state.middle,
     edits,
     state.quickWarnings,
+    // A late read of the units draws the selects again.
+    pipelineUnits(redraw),
   ]);
   // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
