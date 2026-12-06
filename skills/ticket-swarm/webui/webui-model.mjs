@@ -5,6 +5,7 @@ import { configPath, loadConfig, STATUSES } from '../../update-gh-board/board.mj
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
 import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../runner/files.mjs';
+import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
 import { barsModel } from './webui-hive.mjs';
 import { orchestratorsModel } from './webui-orch-model.mjs';
 import { allDecisions } from '../runner/decisions.mjs';
@@ -21,6 +22,7 @@ import {
   ticketAlerts,
   unfinished,
 } from '../runner/runlog.mjs';
+import { stampTime } from '../runner/decisions.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
@@ -58,8 +60,35 @@ function withLocks(tickets, { waits, lines }) {
   );
 }
 
+/** `swarm.diedGraceSec` by default: a run that started this short ago may still have no heartbeat. */
+const DIED_GRACE_SEC = 120;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** True when the process of the orchestrator of run `key` runs; false when it ended; null with no orchestrator. */
+function orchestratorLive(dir, key, pidAlive) {
+  const parent = /^p(?<n>\d+)(?:-catchup)?$/u.exec(key)?.groups.n;
+  const record = parent ? readJson(path.join(dir, 'orch', `p${parent}.json`)) : null;
+  return record ? Boolean(record.pid) && pidAlive(record.pid) : null;
+}
+
+/** True when the last start line is at most `graceMs` old. Its stamp has no date, so an old log is never young. */
+function justStarted({ lines, logFile, now, graceMs }) {
+  const stamp = startedAt(lines);
+  return Boolean(stamp) && now - changedMs(logFile) < DAY_MS && now - Date.parse(stampTime(stamp, now)) <= graceMs;
+}
+
+/**
+ * What a run that stopped with no end line is: `died`, or within the grace of a restart. It is `restarting` when a
+ * live orchestrator restarts it. A run whose orchestrator ended died at once.
+ */
+function haltState({ dir, key, pidAlive, ...start }) {
+  const orchestrated = orchestratorLive(dir, key, pidAlive);
+  const quiet = orchestrated !== false && justStarted(start);
+  return { died: !quiet, restarting: quiet && orchestrated === true };
+}
+
 /** What the files of run `key` say. */
-function readRun(dir, key, { now, pidAlive, closed, locks }) {
+function readRun(dir, key, { now, pidAlive, closed, locks, graceMs }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
   const [stateFile, logFile, aliveFile] = files;
   const state = readJson(stateFile);
@@ -71,6 +100,7 @@ function readRun(dir, key, { now, pidAlive, closed, locks }) {
   // With no log and no heartbeat file there is no sign that a runner ever ran.
   const ran = lines.length > 0 || changedMs(aliveFile) > 0;
   const changed = Math.max(...files.map((f) => changedMs(f)));
+  const halted = !live && !old && ran && unfinished(lines);
   return {
     key,
     base: state?.base ?? null,
@@ -81,13 +111,15 @@ function readRun(dir, key, { now, pidAlive, closed, locks }) {
     lines,
     live,
     old,
-    died: !live && !old && ran && unfinished(lines),
+    died: false,
+    restarting: false,
+    ...(halted && haltState({ dir, key, pidAlive, lines, logFile, now, graceMs })),
     closed,
     changedAt: new Date(changed).toISOString(),
   };
 }
 
-function summary({ key, base, pause, pipeline, live, old, died, changedAt, tickets }, provider) {
+function summary({ key, base, pause, pipeline, live, old, died, restarting, changedAt, tickets }, provider) {
   const all = Object.values(tickets);
   return {
     key,
@@ -98,6 +130,7 @@ function summary({ key, base, pause, pipeline, live, old, died, changedAt, ticke
     live,
     old,
     died,
+    restarting,
     changedAt,
     done: all.filter((T) => T.phase === 'done').length,
     total: all.length,
@@ -178,12 +211,13 @@ function boardOf(run, boards) {
 
 function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
-  const { key, lines, tickets: states, live, died } = run;
+  const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
   const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
     died,
+    restarting,
     pause,
     slots,
     startedAt: startedAt(lines),
@@ -201,17 +235,20 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   };
 }
 
+/** The board config of the repo `root`, as written when it does not load. */
+function boardConfig(root) {
+  try {
+    return loadConfig(root);
+  } catch {
+    return readJson(configPath(root)) ?? {};
+  }
+}
+
 /**
  * The repo default Provider (`provider`, `defaultProvider`) and the state of every Provider (`fields`), and the
  * Provider of a run with saved id `id` (`of`): the default one when it has none or an unknown one.
  */
-function providerModel(root) {
-  let cfg;
-  try {
-    cfg = loadConfig(root);
-  } catch {
-    cfg = readJson(configPath(root)) ?? {};
-  }
+function providerModel(root, cfg) {
   const provider = getProvider(cfg);
   const fields = {
     provider: providerInfo(provider, cfg),
@@ -229,7 +266,7 @@ function providerModel(root) {
  * the closed issues and `branches` the merged branches. `boards` holds every parent of the GitHub board, for
  * `features`, `loose` and `shipped`. `warnings` names what is left behind, a low disk and a failed read of the
  * boards (`boardsError`). `run` is null when there is no such run. `hive` holds the agents and free slots of the live
- * runs, `status` the global state. `health` is the result of the health checks; null before the first read.
+ * runs, `status` the global state. `parents` holds by number each parent with its `catchUp` (see `webui-catchup.mjs`). `health` is the result of the health checks; null before the first read.
  * @param {string} root the repo root
  * @param {Date} now
  * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
@@ -243,26 +280,31 @@ export function snapshot(root, now, opts = {}) {
   const { branches = [], boards, boardsError, health = null, orchestrators } = opts;
   const dir = path.join(root, '.claude', 'swarm');
   const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
+  const cfg = boardConfig(root);
+  const graceMs = (cfg.swarm?.diedGraceSec ?? DIED_GRACE_SEC) * 1000;
   const found = runKeys(dir)
-    .map((k) => readRun(dir, k, { now, pidAlive, closed, locks }))
+    .map((k) => readRun(dir, k, { now, pidAlive, closed, locks, graceMs }))
     .toSorted((a, b) => Number(a.old) - Number(b.old) || b.changedAt.localeCompare(a.changedAt));
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
+  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
+  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)
     .map((r) => {
       const own = (r === selected && board) || boardOf(r, boards);
-      return { key: r.key, agents: crew(root, r, { now, board: own }).agents };
+      const { agents } = crew(root, r, { now, board: own });
+      return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
-  const providers = providerModel(root);
-  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
+  const providers = providerModel(root, cfg);
   const decisions = allDecisions(dir, now, closed);
   const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
     ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
     ...tracked,
+    parents,
     ...providers.fields,
     warnings: [
       ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),

@@ -123,11 +123,13 @@ export class SwarmLand extends SwarmCatchUp {
     delete T.roundDone;
     this.history.closeRound(T, 'fail'); // a stop cut the round: it names the stage the stop was in
     this.setStep(n, null); // saves the state
-    this.emit(
-      T.phase === 'permission'
-        ? `#${n} NEED permission: ${err.message} (add a rule to swarm.allow in board.json, then rerun)`
-        : `#${n} STOP ${T.phase}: ${err.message}`,
-    );
+    let line = `STOP ${T.phase}: ${err.message}`;
+    if (T.phase === 'permission') {
+      line = `NEED permission: ${err.message} (add a rule to swarm.allow in board.json, then rerun)`;
+    } else if (err.review) {
+      line = `NEED blocked ${n}: ${err.message}`;
+    }
+    this.emit(`#${n} ${line}`);
     const wip = this.saveWip(n);
     if (wip.length > 0) {
       this.emit(`#${n} uncommitted work saved: ${wip.join(', ')}`);

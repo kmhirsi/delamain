@@ -5,6 +5,7 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
 import { readJson } from '../runner/files.mjs';
+import { knownUnits } from '../runner/pipeline.mjs';
 
 const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
@@ -24,6 +25,23 @@ export function readBoardConfig(root) {
   } catch {
     return readJson(configPath(root)) ?? {};
   }
+}
+
+/** The part of the planner prompt that lists the units of the pipeline of `root`; empty with none. */
+export function unitPrompt(root) {
+  const lines = (knownUnits(root) ?? []).map(({ name, about, when }) =>
+    [`- ${name}`, about && `: ${about}`, when && ` (when: ${when})`].filter(Boolean).join(''),
+  );
+  if (lines.length === 0) {
+    return '';
+  }
+  return [
+    'UNITS:',
+    'A ticket can name, in "unit", the unit of the pipeline that runs it. Give it only when one fits.',
+    ...lines,
+    '',
+    '',
+  ].join('\n');
 }
 
 function isPlanTool(name) {
@@ -86,7 +104,8 @@ const asText = (value) => (typeof value === 'string' ? value : '');
 
 /** The ticket draft of the tool input, with each field of the right type; the publish checks its values. */
 function draftOf(raw) {
-  const tickets = (Array.isArray(raw.tickets) ? raw.tickets : []).map((t) => ({
+  const list = Array.isArray(raw.tickets) ? raw.tickets : [];
+  const tickets = list.map((t) => ({
     id: String(t?.id ?? ''),
     title: asText(t?.title),
     body: asText(t?.body),
@@ -95,12 +114,18 @@ function draftOf(raw) {
     blockedBy: strings(t?.blockedBy),
     from: { sections: strings(t?.from?.sections), decisions: strings(t?.from?.decisions) },
   }));
+  // Only a ticket with a unit has the field.
+  for (const [i, ticket] of tickets.entries()) {
+    if (asText(list[i]?.unit)) {
+      ticket.unit = list[i].unit;
+    }
+  }
   return { title: asText(raw.title), body: asText(raw.body), tickets };
 }
 
 /** The fields of a draft ticket that a rewrite can change, as one text. */
-const ticketText = ({ title, body, model, why, blockedBy, from }) =>
-  JSON.stringify([title, body, model, why, blockedBy, from]);
+const ticketText = ({ title, body, model, unit, why, blockedBy, from }) =>
+  JSON.stringify([title, body, model, unit ?? '', why, blockedBy, from]);
 const sameTicket = (a, b) => ticketText(a) === ticketText(b);
 
 /**

@@ -6,7 +6,7 @@ import { SELF } from './agents.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
 import { runnerWaitedMs } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
-import { reviewParts, partTask, mergeReviews } from './review.mjs';
+import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
 import { loopWhile } from './loop-while.mjs';
@@ -69,6 +69,24 @@ export function gateTail(out) {
     .trim()
     .slice(failed ? -800 : -2500);
   return failed ? `Failed tests:\n${failed}\n…\nEnd of the output:\n${end}` : end;
+}
+
+/** The names of the failed tests in the full output of a gate (`gateTail` cuts some off); at most 20. */
+export function failedTestNames(out) {
+  const names = String(out)
+    .split(/\r?\n/u)
+    .flatMap((line) => {
+      const mark = FAILED_TEST.exec(line)?.[0];
+      if (!mark) {
+        return [];
+      }
+      const rest = line.slice(mark.length);
+      // Only TAP numbers its tests; with another mark, a leading number is part of the name.
+      const unnumbered = mark.endsWith('not ok') ? rest.replace(/^\s*(?:\d+\s*)?(?:-\s+)?/u, '') : rest;
+      const name = unnumbered.replace(/\s*\([\d.]+\s*m?s\)\s*$/u, '').trim();
+      return name && name !== 'failing tests:' ? [name] : [];
+    });
+  return [...new Set(names)].slice(0, 20);
 }
 
 // A longer command line runs the full command: Windows cuts a command line at 8191 characters.
@@ -199,8 +217,8 @@ export class SwarmGates extends SwarmWorktrees {
   /**
    * Run one gate command; one in `rerun` runs again once after a failure. With `swarm.retest` set and failed test
    * files named in the output (`failedTestFiles`), only those files run again, with `swarm.retest`. Returns its
-   * failure (the output of the first run when only the files ran again), or null when it passes.
-   * `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
+   * failure `{ cmd, tail, failedTests }` (the output of the first run when only the files ran again), or null when it
+   * passes. `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
    */
   async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '' }) {
     const shared = this.sw.locked.some((l) => cmd.startsWith(l));
@@ -246,7 +264,8 @@ export class SwarmGates extends SwarmWorktrees {
     if (r.code !== 0) {
       this.emit(`#${n} check failed (${times}): ${cmd}${note}`);
       const killed = r.timedOut ? `\nKilled: it ran over ${opts.timeoutMs / 60e3} min.` : '';
-      return { cmd, tail: gateTail(`${r.out}${r.err}${killed}`) };
+      const out = `${r.out}${r.err}${killed}`;
+      return { cmd, tail: gateTail(out), failedTests: failedTestNames(out) };
     }
     if (flaky) {
       this.emit(`#${n} check flaky (${times}): ${cmd}${note}: failed, then passed alone: ${flaky}`);
@@ -340,7 +359,7 @@ export class SwarmGates extends SwarmWorktrees {
     const reviews = [];
     for await (const k of loopWhile((at) => at * 3 < jobs.length)) {
       const batch = jobs.slice(k * 3, k * 3 + 3).map(async ({ a, index }) => {
-        const extra = this.reviewTask(n, ran) + partTask(parts, index);
+        const extra = this.reviewTask(n, ran) + this.shotLine(n) + partTask(parts, index);
         const prompt = this.facts({ n, issue, role: 'reviewer', tier, extra });
         // Parallel reviewers write one stream file each.
         const own = a.agent === `swarm-${a.role}` ? '' : a.role;
@@ -356,6 +375,23 @@ export class SwarmGates extends SwarmWorktrees {
       reviews.push(...settled.map((r) => r.value));
     }
     return mergeReviews(reviews);
+  }
+
+  /** The screenshot line of a reviewer prompt: `swarm.shot` with the folder of this round, or that there is none. */
+  shotLine(n) {
+    const dir = path.join(
+      this.root,
+      '.claude',
+      'swarm',
+      'shots',
+      String(this.key),
+      String(n),
+      String(this.t(n).rounds),
+    );
+    // Forward slashes: a POSIX shell reads a backslash as an escape.
+    const out = `${dir.replaceAll('\\', '/')}/`;
+    const command = shotCommand(this.sw, /\s/u.test(out) ? `"${out}"` : out);
+    return command ? `Screenshot command: ${command}\n` : 'There is no screenshot command.\n';
   }
 
   /** The first `review` stage of ticket `n`. */

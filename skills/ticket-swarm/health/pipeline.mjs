@@ -2,8 +2,8 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
-import { result, tryExec } from './shared.mjs';
+import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
+import { configOf, result, tryExec } from './shared.mjs';
 
 /** The pipeline file is not there: the swarm runs the default pipeline. */
 const hasFile = (root) => existsSync(path.join(root, ...PIPELINE_FILE.split('/')));
@@ -54,6 +54,108 @@ function pipelineFile(root, { exec }) {
     : result('pass', `${PIPELINE_FILE} is valid and committed`, OPEN);
 }
 
-export const pipelineChecks = [
-  { id: 'pipeline-file', group: 'runtime', title: 'Swarm pipeline', blocking: true, run: pipelineFile },
-];
+const UI_REVIEWER = 'swarm-ui-reviewer';
+
+/** The agents that a pipeline names: those of its stages, and the resolver of each merge stage. */
+function namedAgents(pipeline) {
+  const stages = Array.isArray(pipeline?.stages) ? pipeline.stages : [];
+  const names = stages.flatMap((s) => {
+    const agents = Array.isArray(s?.agents) ? s.agents.map((a) => a?.agent) : [];
+    return s?.kind === 'merge' ? agents.concat([s.resolver]) : agents;
+  });
+  return names.filter((name) => typeof name === 'string');
+}
+
+const agentFile = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
+
+/** The pipeline file at `root`, loaded; null when there is no file or it does not load. */
+function fileOf(root) {
+  if (!hasFile(root)) {
+    return null;
+  }
+  try {
+    return loadPipeline(root);
+  } catch {
+    return null;
+  }
+}
+
+/** The names of the units of the pipeline file: its `profiles`. */
+const unitsOf = (pipeline) => Object.keys(pipeline?.profiles ?? {});
+
+/** The pipeline of unit `name`, with its changes. Throws when the unit does not resolve. */
+function resolvedUnit(pipeline, name) {
+  const resolved = resolvePipeline(pipeline, { body: `Unit: ${name}` });
+  if (resolved.unknownUnit !== undefined) {
+    throw new Error(`no unit "${name}"`);
+  }
+  return resolved;
+}
+
+/** A unit resolves, and each agent it names has a definition in `.claude/agents/`. */
+function unitRow(root, name) {
+  const pipeline = fileOf(root);
+  if (!pipeline) {
+    return result('skip', `no ${PIPELINE_FILE} to resolve the unit "${name}" in`, OPEN);
+  }
+  let resolved;
+  try {
+    resolved = resolvedUnit(pipeline, name);
+  } catch (error) {
+    return result('fail', `unit "${name}" does not resolve: ${error.message}`, OPEN);
+  }
+  const missing = [...new Set(namedAgents(resolved).filter((agent) => !existsSync(agentFile(root, agent))))];
+  if (missing.length > 0) {
+    const lines = missing.map(
+      (agent) => `unit "${name}" names ${agent}: no agent definition .claude/agents/${agent}.md`,
+    );
+    return result('fail', lines.join('; '), OPEN);
+  }
+  return result('pass', `unit "${name}" resolves, and its agents have definitions`, OPEN);
+}
+
+/** Warns when the base pipeline or a unit names `swarm-ui-reviewer` and `board.json` has no `swarm.shot`. */
+function shotRow(root, pipeline) {
+  const resolved = unitsOf(pipeline).flatMap((name) => {
+    try {
+      return [resolvedUnit(pipeline, name)];
+    } catch {
+      return [];
+    }
+  });
+  const usesUi = [pipeline, ...resolved].some((p) => namedAgents(p).includes(UI_REVIEWER));
+  if (!usesUi) {
+    return result('pass', `no unit names ${UI_REVIEWER}`);
+  }
+  if (configOf(root)?.swarm?.shot) {
+    return result('pass', `${UI_REVIEWER} is used, and board.json has swarm.shot`);
+  }
+  return result('warn', `${UI_REVIEWER} is used, and board.json has no swarm.shot`, { open: 'docs/agents/board.json' });
+}
+
+/**
+ * The checks of the pipeline in the repo of `ctx` (`{ root, exec }`): the file, then a row per unit of the file and
+ * the screenshot row. Without a root, or with no file that loads, only the file check.
+ */
+export function pipelineChecks(ctx = {}) {
+  const file = { id: 'pipeline-file', group: 'runtime', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
+  const pipeline = ctx.root ? fileOf(ctx.root) : null;
+  if (!pipeline) {
+    return [file];
+  }
+  const units = unitsOf(pipeline).map((name) => ({
+    id: `pipeline-unit-${name}`,
+    group: 'runtime',
+    title: `Swarm unit ${name}`,
+    blocking: true,
+    run: (root) => unitRow(root, name),
+  }));
+  const shot = {
+    id: 'pipeline-shot',
+    group: 'runtime',
+    title: 'Swarm screenshots',
+    blocking: false,
+    run: (root) => shotRow(root, fileOf(root) ?? pipeline),
+  };
+  return [file, ...units, shot];
+}

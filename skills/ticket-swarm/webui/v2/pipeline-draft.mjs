@@ -1,4 +1,7 @@
 // The changes of the pipeline editor on a draft of the file. No DOM and no Node, so a test can import it.
+import { allRoles, freeName, newAgent, newStage, profileOf } from './pipeline-units.mjs';
+
+export { unitEdit, unitFlow } from './pipeline-units.mjs';
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -19,32 +22,33 @@ export function flowPipeline(draft) {
   return { workers: workers.length > 0 ? workers : ['?'], stages: draft.stages };
 }
 
-/** `base`, else `base-2`, `base-3`, …: the first that is not in `taken`. */
-function freeName(base, taken) {
-  let name = base;
-  for (let i = 2; taken.has(name); i++) {
-    name = `${base}-${i}`;
-  }
-  return name;
-}
-
 /** The name of a renamed agent in the lists of roles. It stays while the typed role is empty or taken. */
 const listed = new WeakMap();
 
 const nameOf = (agent) => listed.get(agent) ?? agent.role;
 
-const rolesOf = (draft) => new Set(draft.stages.flatMap((s) => (s.agents ?? []).flatMap((a) => [a.role, nameOf(a)])));
+const unitsOf = (draft) => Object.keys(draft.profiles ?? {});
 
-/** The new agent of a `work` or `review` stage. */
-function newAgent(draft, kind) {
-  return kind === 'work'
-    ? { role: freeName('worker', rolesOf(draft)), agent: 'swarm-coder', owns: 'docs' }
-    : { role: freeName('reviewer', rolesOf(draft)), agent: 'swarm-reviewer' };
-}
+/** All roles in use, also those of the units: a unit would be invalid if the base took one of its roles. */
+const rolesOf = (draft) => {
+  const roles = new Set(draft.stages.flatMap((s) => (s.agents ?? []).flatMap((a) => [a.role, nameOf(a)])));
+  for (const unit of unitsOf(draft)) {
+    for (const role of allRoles(draft, profileOf(draft, unit))) {
+      roles.add(role);
+    }
+  }
+  return roles;
+};
+
+/** All stage ids in use, also those that the units add. */
+const idsOf = (draft) => {
+  const added = unitsOf(draft).flatMap((unit) => profileOf(draft, unit).add ?? []);
+  return new Set([...draft.stages.map((s) => s.id), ...added.map((e) => e?.stage?.id)]);
+};
 
 /** Adds an agent to `stage`. A worker also joins the merge order. */
 export function addAgent(draft, stage) {
-  const agent = newAgent(draft, stage.kind);
+  const agent = newAgent(stage.kind, rolesOf(draft));
   stage.agents = [...(stage.agents ?? []), agent];
   const order = stageOfKind(draft, 'merge')?.order;
   if (stage.kind === 'work' && Array.isArray(order)) {
@@ -69,8 +73,8 @@ function replaceRole(draft, from, to) {
         if (next.remove.length === 0) {
           delete next.remove;
         }
-        // A profile that removes nothing and replaces no setting has no use.
-        return next.remove || next.stages ? [[name, next]] : [];
+        // A profile with nothing but its `when` has no use.
+        return Object.keys(next).some((key) => key !== 'when') ? [[name, next]] : [];
       }),
     );
   }
@@ -120,11 +124,8 @@ export function renameStage(draft, stage, id) {
 
 /** Adds a `gates` or `review` stage before the `land` stage. Returns its place. */
 export function addStage(draft, kind) {
-  const id = freeName(kind, new Set(draft.stages.map((s) => s.id)));
-  const stage =
-    kind === 'gates'
-      ? { id, kind, commands: [], fail: 'soft' }
-      : { id, kind, agents: [newAgent(draft, kind)], fail: 'hard' };
+  const id = freeName(kind, idsOf(draft));
+  const stage = newStage(kind, id, rolesOf(draft));
   const land = draft.stages.findIndex((s) => s.kind === 'land');
   const at = land === -1 ? draft.stages.length : land;
   draft.stages.splice(at, 0, stage);

@@ -89,6 +89,16 @@ export function resetGates(T) {
   }
 }
 
+/** The check stages (ids) that the running round skips: `recheck: from-failed` starts at the one that failed. */
+export function recordSkipped(T, ids) {
+  const round = running(T);
+  if (round && ids.length > 0) {
+    round.skipped = ids;
+  } else if (round) {
+    delete round.skipped;
+  }
+}
+
 export function recordGate(T, gate) {
   running(T)?.gates.push(gate);
 }

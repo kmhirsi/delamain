@@ -1,10 +1,12 @@
 // The pipeline editor of the Agents view: the round flow of the draft, the settings of the selected stage in the
-// inspector, and the save with its diff. The server checks each change. `docs/PIPELINE.md` 3.4; the
-// styles are in `pipeline.css`. The import has no DOM access.
+// inspector, and the save with its diff. With a unit picked, the flow shows that unit and each change is its diff.
+// The server checks each change. `docs/PIPELINE.md` 3.4; the styles are in `pipeline.css`. The import has no DOM
+// access.
 import { h } from './dom.mjs';
 import { roundFlow } from './flow.mjs';
-import { addStage, editable, flowPipeline, within } from './pipeline-draft.mjs';
-import { button, stageSettings } from './pipeline-fields.mjs';
+import { addStage, editable, flowPipeline, unitEdit, within } from './pipeline-draft.mjs';
+import { button, stageSettings, unitSettings } from './pipeline-fields.mjs';
+import { changeList, errorPaths, unitPicker, viewOf } from './pipeline-picker.mjs';
 import { checkStages } from './stages.mjs';
 import { ask } from './ticket-actions.mjs';
 
@@ -28,6 +30,7 @@ const state = {
   saved: '',
   agents: [],
   errors: [],
+  unit: null,
   selected: null,
   checking: 0,
   checked: 0,
@@ -51,29 +54,53 @@ async function send(dryRun) {
 
 const errorLine = ({ field, message }) => h('li', {}, h('code', {}, field), ` ${message}`);
 
-/** The stage of each node of the flow, as its place in the draft. */
-function nodeStages() {
-  const { stages } = state.draft;
+/** The stage of each node of the flow, as its place in the stages of the view. */
+function nodeStages(stages) {
   const place = (kind) => stages.findIndex((s) => s.kind === kind);
-  const workers = flowPipeline(state.draft).workers.map(() => place('work'));
-  return [...workers, ...checkStages(state.draft).map((s) => stages.indexOf(s)), place('land')];
+  const workers = flowPipeline({ stages }).workers.map(() => place('work'));
+  return [...workers, ...checkStages({ stages }).map((s) => stages.indexOf(s)), place('land')];
 }
 
-const hasError = (i) => state.errors.some((e) => within(e.field, `stages[${i}]`));
+/** The errors of the stage `i` of the view, or of the whole unit. */
+function errorsOf(i) {
+  const paths = errorPaths(state, i);
+  return state.errors.filter((e) => paths.some((path) => within(e.field, path)));
+}
 
-/** Draws the round flow of the draft; a click on a node selects its stage. */
+const hasError = (i) => errorsOf(i).length > 0;
+
+/** What the unit does to the node of the stage `stage`: `added`, `dropped`, `agents` (it adds some) or null. */
+function markOf(node, stage, marks) {
+  if (!marks) {
+    return null;
+  }
+  if (node.dataset.kind === 'work') {
+    return marks.agents[node.dataset.node] ?? null;
+  }
+  const own = (stage?.agents ?? []).some((a) => marks.agents[a.role] === 'added');
+  return marks.stages[stage?.id] ?? (own ? 'agents' : null);
+}
+
+const MARK_TEXT = { added: ', added', dropped: ', dropped', agents: ', with added agents' };
+
+/** Draws the round flow of the view; a click on a node selects its stage. */
 function drawFlow() {
   const place = state.el.querySelector('.pipe-flow');
   const focus = [...place.querySelectorAll('.flow-node')].indexOf(document.activeElement);
-  const graph = roundFlow(EXAMPLE, { wide: true, pipeline: flowPipeline(state.draft) });
-  const stages = nodeStages();
+  const { stages, marks } = viewOf(state);
+  const graph = roundFlow(EXAMPLE, { wide: true, pipeline: flowPipeline({ stages }) });
+  const places = nodeStages(stages);
   for (const [k, node] of graph.querySelectorAll('.flow-node').entries()) {
-    const i = stages[k];
+    const i = places[k];
+    const mark = markOf(node, stages[i], marks);
     node.setAttribute('role', 'button');
     node.setAttribute('tabindex', '0');
     node.setAttribute('aria-pressed', String(i === state.selected));
     node.toggleAttribute('data-invalid', hasError(i));
-    node.title = `Settings of the ${state.draft.stages[i]?.id ?? ''} stage`;
+    if (mark) {
+      node.dataset.mark = mark;
+    }
+    node.title = `Settings of the ${stages[i]?.id ?? ''} stage${MARK_TEXT[mark] ?? ''}`;
     node.setAttribute('aria-label', `${node.title}${hasError(i) ? ': has an error' : ''}`);
     node.addEventListener('click', () => select(i));
     node.addEventListener('keydown', (event) => {
@@ -105,7 +132,7 @@ function markFields() {
     control.title = own.map((e) => e.message).join('; ');
     control.querySelector('input, select, textarea')?.setAttribute('aria-invalid', String(own.length > 0));
   }
-  const mine = state.errors.filter((e) => within(e.field, `stages[${state.selected}]`));
+  const mine = errorsOf(state.selected);
   box.querySelector('.pipe-errors').replaceChildren(...mine.map((e) => errorLine(e)));
 }
 
@@ -121,6 +148,7 @@ function statusText() {
 
 /** The parts that follow each check: the flow, the marks, the errors and the buttons. */
 function refresh() {
+  drawUnits();
   drawFlow();
   markFields();
   state.el.querySelector('.pipe-status').textContent = statusText();
@@ -146,10 +174,11 @@ async function check() {
   }
 }
 
-/** Shows the settings of the selected stage in the inspector, or closes them. */
+/** Shows the settings of the selected stage or unit in the inspector, or closes them. */
 function drawSettings() {
   const { aside, selected } = state;
-  if (selected === null || !state.draft.stages[selected]) {
+  const stages = state.draft ? viewOf(state).stages : [];
+  if (!(selected === 'unit' ? state.unit : stages[selected])) {
     state.selected = null;
     if (aside.querySelector(':scope > .pipe-settings')) {
       aside.replaceChildren();
@@ -158,7 +187,13 @@ function drawSettings() {
     return;
   }
   const editing = {
-    draft: state.draft,
+    get draft() {
+      return state.draft;
+    },
+    unit: state.unit,
+    apply: (draft) => {
+      state.draft = draft;
+    },
     agents: state.agents,
     changed: () => void check(),
     redraw: () => {
@@ -171,8 +206,43 @@ function drawSettings() {
       void check();
     },
   };
-  aside.replaceChildren(h('div', { class: 'pipe-settings' }, ...stageSettings(selected, editing)));
+  const parts = selected === 'unit' ? unitSettings(editing) : stageSettings(selected, editing);
+  aside.replaceChildren(h('div', { class: 'pipe-settings' }, ...parts));
   aside.hidden = false;
+}
+
+/** Shows the unit `name`, or the default with none. */
+function pick(name) {
+  state.unit = name;
+  state.selected = null;
+  drawSettings();
+  refresh();
+}
+
+/** The picker above the flow, and the list of what the picked unit changes. */
+function drawUnits() {
+  const actions = {
+    pick,
+    settings: () => select('unit'),
+    changed: (draft) => {
+      state.draft = draft;
+      drawSettings();
+      void check();
+    },
+    create: (draft, name) => {
+      state.draft = draft;
+      pick(name);
+      select('unit');
+      void check();
+    },
+  };
+  const picker = state.el.querySelector('.pipe-picker');
+  const focused = picker.contains(document.activeElement);
+  picker.replaceChildren(...unitPicker(state, actions));
+  if (focused) {
+    picker.querySelector('select')?.focus({ preventScroll: true });
+  }
+  state.el.querySelector('.pipe-changes').replaceChildren(...changeList(state, actions));
 }
 
 function select(i) {
@@ -230,6 +300,9 @@ async function load() {
     return;
   }
   state.draft = answer.pipeline;
+  if (!Object.hasOwn(answer.pipeline.profiles ?? {}, state.unit)) {
+    state.unit = null;
+  }
   state.saved = JSON.stringify(answer.pipeline);
   state.agents = answer.agents;
   state.errors = answer.errors;
@@ -238,9 +311,34 @@ async function load() {
   refresh();
 }
 
+/** Reads the agent definitions again, after a new one: the draft stays. */
+export async function reloadAgents() {
+  try {
+    const response = await fetch('/pipeline');
+    const { agents } = await response.json();
+    if (agents && state.draft) {
+      state.agents = agents;
+      drawSettings();
+      refresh();
+    }
+  } catch (error) {
+    console.error(error.message);
+  }
+}
+
+/** Adds a stage to the draft, or to the unit. Returns its place in the view. */
+function addedStage(kind) {
+  if (!state.unit) {
+    return addStage(state.draft, kind);
+  }
+  const before = new Set(viewOf(state).stages.map((s) => s.id));
+  state.draft = unitEdit(state.draft, state.unit, { op: 'addStage', kind });
+  return viewOf(state).stages.findIndex((s) => !before.has(s.id));
+}
+
 function add(kind) {
   if (state.draft) {
-    state.selected = addStage(state.draft, kind);
+    state.selected = addedStage(kind);
     drawSettings();
     void check();
   }
@@ -272,8 +370,10 @@ function build() {
   return h(
     'div',
     { class: 'pipe-editor' },
+    h('div', { class: 'pipe-picker' }),
     h('p', { class: 'pipe-hint' }, 'Select a stage to change it.'),
     h('div', { class: 'pipe-flow' }),
+    h('ul', { class: 'pipe-changes', 'aria-label': 'Changes of the unit' }),
     tools,
     h('ul', { class: 'pipe-all-errors pipe-errors' }),
   );

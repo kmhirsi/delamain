@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SwarmGates } from './gates.mjs';
-import { reviewParts, partTask, mergeReviews } from './review.mjs';
+import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 
 void test('partTask adds nothing for one part and gives the checks to part 1 only', () => {
   assert.equal(partTask([['a.ts']], 0), '');
@@ -37,7 +37,7 @@ const LINT = 'node tools/lint.mjs';
 const FULL = 'node tools/full-suite.mjs';
 
 /** The prompt the reviewer of ticket 1 gets, without the ticket's own text. `ran`: the gates that just passed. */
-async function reviewerPrompt(t, { body = '', ran } = {}) {
+async function reviewerPrompt(t, { body = '', ran, shot } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-review-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (...args) => execFileSync('git', args, { cwd: root, windowsHide: true });
@@ -46,7 +46,7 @@ async function reviewerPrompt(t, { body = '', ran } = {}) {
   run('branch', 'base');
   const prompts = [];
   const T = { rounds: 1, rows: [], findings: [] };
-  const sw = { locked: [], coAuthor: {}, ticketChecks: [UNIT], checks: [LINT, FULL], reviewMaxLines: 1000 };
+  const sw = { locked: [], coAuthor: {}, ticketChecks: [UNIT], checks: [LINT, FULL], reviewMaxLines: 1000, shot };
   const self = Object.assign(Object.create(SwarmGates.prototype), {
     root,
     base: 'base',
@@ -99,4 +99,40 @@ void test('to-tickets says a ticket Checks never list the full suite or npm test
   const skill = readFileSync(new URL('../../to-tickets/SKILL.md', import.meta.url), 'utf8').replaceAll('\r', '');
   const checks = skill.split('\n## Checks\n')[1]?.split('</issue-template>')[0] ?? '';
   assert.match(checks, /\b(never|not|no)\b[^\n]*(full (test )?suite|npm test)/iu);
+});
+
+void test('shotCommand fills every {out} of swarm.shot with the folder', () => {
+  assert.equal(shotCommand({ shot: 'node shot.mjs {out}' }, 'shots/a/'), 'node shot.mjs shots/a/');
+  assert.equal(shotCommand({ shot: 'x --out {out} --log {out}log' }, 'd/'), 'x --out d/ --log d/log');
+});
+
+void test('shotCommand is null with no swarm.shot', () => {
+  assert.equal(shotCommand({}, 'shots/a/'), null);
+});
+
+void test('the reviewer prompt holds the screenshot command with the folder of this ticket and round', async (t) => {
+  const prompt = await reviewerPrompt(t, { shot: 'node tools/shot.mjs {out}' });
+  // Either path separator will do.
+  const flat = prompt.replaceAll('\\', '/');
+  assert.match(flat, /node tools\/shot\.mjs [^\n]*\.claude\/swarm\/shots\/[^/\s]+\/1\/1(?!\d)/u);
+  assert.ok(!prompt.includes('{out}'), `{out} should be filled in:\n${prompt}`);
+});
+
+void test('with no swarm.shot, the reviewer prompt says there is no screenshot command', async (t) => {
+  const prompt = await reviewerPrompt(t);
+  assert.match(prompt, /no screenshot command/iu);
+});
+
+void test("delamain's swarm.shot shoots the Web UI into the folder", () => {
+  const board = JSON.parse(readFileSync(new URL('../../../docs/agents/board.json', import.meta.url), 'utf8'));
+  assert.equal(shotCommand(board.swarm, 'shots/a/'), 'node skills/ticket-swarm/webui.mjs --shot shots/a/');
+});
+
+void test('mergeReviews keeps a blocked part blocked, with its reason', () => {
+  const pass = { verdict: 'PASS', findings: [], commands: [] };
+  const blocked = { verdict: 'FAIL', kind: 'blocked', reason: 'no browser', findings: [], commands: [] };
+  const merged = mergeReviews([pass, blocked]);
+  assert.equal(merged.verdict, 'FAIL');
+  assert.equal(merged.kind, 'blocked');
+  assert.match(merged.reason, /no browser/u);
 });

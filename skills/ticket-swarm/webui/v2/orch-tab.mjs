@@ -89,7 +89,11 @@ function switches(panel) {
   if (panel.shipped) {
     return null;
   }
-  const autoMerge = (on) => void change(panel, '/settings', { autoMerge: on });
+  // The read after the post draws the switch again: it shows the new value, not the one of the last model.
+  const autoMerge = (on) => {
+    panel.autoMerge = on;
+    void change(panel, '/settings', { autoMerge: on });
+  };
   const optimizer = (on) => void change(panel, '/orch', { action: 'optimizer', parent: panel.parent, optimizer: on });
   return h(
     'div',

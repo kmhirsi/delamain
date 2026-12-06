@@ -28,26 +28,35 @@
         "who": { "enum": ["roles-in-findings", "all-workers"] }
       }
     },
-    "ladder": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "models": { "type": "array", "minItems": 1, "items": { "enum": ["haiku", "sonnet", "opus"] } },
-        "efforts": { "type": "array", "minItems": 1, "items": { "enum": ["medium", "high", "xhigh"] } },
-        "softFailsPerTier": { "type": "integer", "minimum": 1 },
-        "pin": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
-      }
-    },
+    "ladder": { "$ref": "#/$defs/ladder" },
     "profiles": {
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["when"],
         "additionalProperties": false,
         "properties": {
+          "about": { "type": "string", "minLength": 1 },
           "when": { "type": "string", "minLength": 1 },
           "remove": { "type": "array", "items": { "$ref": "#/$defs/name" } },
-          "stages": { "type": "object", "additionalProperties": { "type": "object" } }
+          "stages": { "type": "object", "additionalProperties": { "type": "object" } },
+          "drop": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["after", "stage"],
+              "additionalProperties": false,
+              "properties": {
+                "after": { "$ref": "#/$defs/name" },
+                "stage": { "$ref": "#/properties/stages/items" }
+              }
+            }
+          },
+          "agents": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "object" } }
+          },
+          "ladder": { "$ref": "#/$defs/ladder" }
         }
       }
     }
@@ -56,6 +65,26 @@
     "name": { "type": "string", "pattern": "^[A-Za-z][\\w-]*$" },
     "commands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "fail": { "enum": ["soft", "hard"] },
+    "stageBack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "who": {},
+        "recheck": { "enum": ["all", "from-failed"] }
+      }
+    },
+    "model": { "enum": ["haiku", "sonnet", "opus"] },
+    "effort": { "enum": ["medium", "high", "xhigh"] },
+    "ladder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/model" } },
+        "efforts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effort" } },
+        "softFailsPerTier": { "type": "integer", "minimum": 1 },
+        "pin": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
+      }
+    },
     "worker": {
       "type": "object",
       "required": ["role", "agent", "owns"],
@@ -64,7 +93,9 @@
         "role": { "$ref": "#/$defs/name" },
         "agent": { "$ref": "#/$defs/name" },
         "owns": { "type": "string", "minLength": 1 },
-        "skipWhen": { "type": "string", "minLength": 1 }
+        "skipWhen": { "type": "string", "minLength": 1 },
+        "model": { "$ref": "#/$defs/model" },
+        "effort": { "$ref": "#/$defs/effort" }
       }
     },
     "reviewer": {
@@ -73,7 +104,9 @@
       "additionalProperties": false,
       "properties": {
         "role": { "$ref": "#/$defs/name" },
-        "agent": { "$ref": "#/$defs/name" }
+        "agent": { "$ref": "#/$defs/name" },
+        "model": { "$ref": "#/$defs/model" },
+        "effort": { "$ref": "#/$defs/effort" }
       }
     },
     "work": {
@@ -107,7 +140,8 @@
         "kind": { "const": "gates" },
         "commands": { "$ref": "#/$defs/commands" },
         "rerun": { "$ref": "#/$defs/commands" },
-        "fail": { "$ref": "#/$defs/fail" }
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
       }
     },
     "review": {
@@ -119,7 +153,8 @@
         "kind": { "const": "review" },
         "agents": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reviewer" } },
         "splitAbove": { "type": "integer", "minimum": 1 },
-        "fail": { "$ref": "#/$defs/fail" }
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
       }
     },
     "land": {

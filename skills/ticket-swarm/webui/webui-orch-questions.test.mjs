@@ -367,6 +367,8 @@ void test('the Auto merge switch of the tab head changes swarm.autoMerge', OPTIO
   await box.click();
   await until(() => saved() === true, 'Auto merge was not turned on', 8000);
   await until(() => box.isChecked(), 'the switch does not show on', 8000);
+  await until(() => box.isEnabled(), 'the switch is not ready for the next change', 8000);
+  await until(async () => (await box.isChecked()) && saved() === true, 'the switch is not settled on', 8000);
   await box.click();
   await until(() => saved() === false, 'Auto merge was not turned off', 8000);
   assert.deepEqual(errors, []);

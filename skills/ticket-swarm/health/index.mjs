@@ -47,7 +47,7 @@ export const CHECKS = [
   ...cheatingChecks,
   ...trackerChecks,
   ...runtimeChecks,
-  ...pipelineChecks,
+  ...pipelineChecks(),
 ];
 
 /**
@@ -110,7 +110,11 @@ export function summarize(checks) {
  */
 export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   const wanted = only && new Set([only].flat());
-  const all = [...CHECKS, ...modelsListed(root, configOf(root), { models: cachedList }), ...customChecks(root)];
+  // The rows of the repo's pipeline (a row per unit) join the static checks; the file check is already in CHECKS.
+  const known = new Set(CHECKS.map((c) => c.id));
+  const pipeline = pipelineChecks({ root, exec }).filter((c) => !known.has(c.id));
+  const listed = modelsListed(root, configOf(root), { models: cachedList });
+  const all = [...CHECKS, ...pipeline, ...listed, ...customChecks(root)];
   const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
   let set = null;
   const providers = () => (set ??= providerSet(root, { exec, provider }));

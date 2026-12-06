@@ -104,6 +104,7 @@ function runCli(command, args, options) {
 function setup(t, scenario, mcp = COCOINDEX) {
   bareMachine(t);
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'search-reach-')));
+  // A CLI that still runs holds `root` as its cwd, and Windows then refuses the removal with EBUSY.
   t.after(async () => {
     await Promise.allSettled(live);
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

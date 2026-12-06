@@ -307,6 +307,29 @@ void test('a run of a Tests: none ticket names the built-in profile in the event
   assert.match(run.log, new RegExp(String.raw`#${N}\b.*no-tests`, 'u'));
 });
 
+void test('a unit ladder climbs after one soft FAIL, and a reviewer with a model keeps it', OPTIONS, async (t) => {
+  // A dynamic import: this harness has gates and review verdicts, which the fake of this file has not.
+  const ladderRun = await import('../fixtures/pipeline-ladder-harness.mjs');
+  const pipeline = ladderRun.softGate(2);
+  ladderRun.stageOf(pipeline, 'review').agents[0].model = 'opus';
+  pipeline.profiles = { quick: { when: 'Kind: quick', ladder: { softFailsPerTier: 1 } } };
+  const { fails, tiers, closed } = ladderRun;
+  const body = `${ladderRun.BODY}\n\nUnit: quick`;
+  const done = await ladderRun.runSwarm(t, { pipeline, verdicts: fails(1), body });
+  closed(done);
+  // The repo goes when the test ends, so the cost records are read now.
+  const [root] = done.runs[0].cwd.split(`${path.sep}.claude${path.sep}`);
+  const usage = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  // One soft gate FAIL climbs, then the reviewer's hard FAIL climbs the workers again.
+  assert.deepEqual(tiers(done, 'coder'), ['sonnet medium', 'sonnet high', 'sonnet xhigh'], done.log);
+  assert.deepEqual(tiers(done, 'reviewer'), ['opus high', 'opus xhigh'], done.log);
+  const recorded = usage.filter((r) => r.role === 'reviewer').map((r) => `${r.model} ${r.effort}`);
+  assert.deepEqual(recorded, ['opus high', 'opus xhigh'], 'the cost records carry the model used');
+});
+
 void test('a run with no matching profile names none', OPTIONS, async (t) => {
   const pipeline = withProfiles({ [LEAN]: { when: 'docs', remove: ['tester'] } });
   const run = await runSwarm(t, { pipeline });

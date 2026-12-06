@@ -32,9 +32,20 @@ export function partTask(parts, index) {
   return `The diff is split into ${parts.length} parts, one reviewer each. You are part ${index + 1}: review only the files below (read others only to understand them). Report an acceptance item as unmet only when your files show it. ${checks}\n<files>\n${parts[index].join('\n')}\n</files>\n`;
 }
 
-/** One verdict from the verdicts of every part: a FAIL in any part fails the review. */
+/** The `swarm.shot` command with `{out}` filled in; null when the repo has none. */
+export function shotCommand(swarm, out) {
+  return swarm?.shot ? swarm.shot.replaceAll('{out}', () => out) : null;
+}
+
+/** One verdict from the verdicts of every part: a FAIL in any part fails the review, a blocked one blocks it. */
 export function mergeReviews(reviews) {
+  const blocked = reviews.filter((r) => r.verdict === 'FAIL' && r.kind === 'blocked');
+  const reason = blocked
+    .map((r) => r.reason)
+    .filter(Boolean)
+    .join('; ');
   return {
+    ...(blocked.length > 0 && { kind: 'blocked', reason }),
     verdict: reviews.every((r) => r.verdict === 'PASS') ? 'PASS' : 'FAIL',
     findings: reviews.flatMap((r) => r.findings ?? []),
     commands: reviews.flatMap((r) => r.commands ?? []),
