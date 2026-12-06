@@ -81,15 +81,15 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 ![Map](mocks/01-map.png)
 
-| Part         | Content                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title bar    | Repo switcher. Command box (`Ctrl K`): go to a ticket, run any action. Pause all. **New feature** (opens Plan).                                                                                             |
-| Activity bar | Map, Inbox, Plan, Agents, Insights, Health; Settings at the bottom. Inbox and Health show a count.                                                                                                          |
-| View         | The selected view.                                                                                                                                                                                          |
-| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                          |
-| Hive bar     | Bottom of Map and Feature. One cell per agent at work, one per free slot, and the slot stepper.                                                                                                             |
-| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                                                                            |
-| Status bar   | Lead segment, branch and sync state, live runs, agents and free slots, plan usage meter (the highest used share across Providers, with its name), spend today and per hour, Health score, last event, bell. |
+| Part         | Content                                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title bar    | Brand and repo name. Command box (`Ctrl K`): go to a ticket, run any action. **Refresh**: an icon with the time of the last read. The **bell** with the Inbox count: it opens the Inbox tray (5.4). **New feature** (opens Plan). No button is there without an action.                                                                                       |
+| Activity bar | The places: Map, Agents, Insights, Health. Health shows its score. The Inbox and the Plan view open from the title bar; below 900 px each has a tab here (section 9).                                                                                                                                                                                         |
+| View         | The selected view.                                                                                                                                                                                                                                                                                                                                            |
+| Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                                                                                                                                                                            |
+| Hive bar     | Bottom of Feature. One cell per agent at work, one per free slot, and the slot stepper. On the Map each lane has its own hive (5.1); a bar under the Map shows only the runs and orchestrators of no lane.                                                                                                                                                    |
+| Panel        | Closed by default (`Ctrl J`). Tabs: Log (the raw run log of v1), Output (the output of actions).                                                                                                                                                                                                                                                              |
+| Status bar   | Lead segment, Provider badge, live runs, agents and free slots, plan usage meter (the highest used share across Providers, with its name), spend today and per hour, last event. Each fact is in one place: the Health score is in the activity bar, the time of the last read on Refresh, the Inbox on the bell, and how far a branch is behind in its lane. |
 
 The lead segment of the status bar takes the colour of the worst state: red (a runner died or a ticket stopped), amber (something needs you), blue (live), grey (idle). A click opens the Inbox. This is the VS Code debug-colour idiom.
 
@@ -133,7 +133,7 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 
 ### 4.6 Mini node
 
-160 × 46 px, for the Map. Line 1: number and title, cut. Line 2: tier badge without words, pips, and one orb at the right while a model works on the ticket.
+160 × 56 px, for the Map. Line 1: number and title, cut. Line 2: the phase track (4.4). Line 3: the active phase and its time while the ticket runs, else the state word; then the round. While agents work on the ticket, the orb of each one (20 px, 4.9) hovers at the top right corner of the node, like a bee at its flower; a paused or lock-waiting one is still, and so are all with reduced motion.
 
 ### 4.7 Edges and the land node
 
@@ -151,22 +151,22 @@ One cell per agent: its 40 px orb (4.9), role, ticket, the letter label of the m
 
 v1 has animated orbs (`vendor/thinking-orbs`). In v2 **the orb is the agent.** It has no frame: the dots are the mark. An orb shows that a model thinks now, which model, and what kind of work it does.
 
-| Rule                    | Detail                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The colour is the model | Haiku, Sonnet or Opus colour. An orb with no model (the mark of a role, the brand) is white or blue.                                                                    |
-| The pattern is the work | Coder `working`, tester `composing`, reviewer `searching`, merger `weaving`, optimizer `solving`, orchestrator `connecting`. Claude waits for you in Plan: `listening`. |
-| Never a spinner         | A load, a gate or a git command is not thinking. It uses the phase track.                                                                                               |
-| No frame, no glow       | The orb sits on the surface like an icon. It replaces the icon of the thing that thinks; it is never an extra ornament.                                                 |
-| 20 px or more           | Below 20 px the dots do not read. A small orb gets more ink (alpha × 2 at 28 px or less).                                                                               |
-| One orb per thing       | A ticket has one orb (its state icon) even with two agents. Each agent has its own orb in the hive bar.                                                                 |
-| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends (its process has exited, not only returned its result): the state icon comes back.        |
-| One loop                | One animation loop paints all orbs. It stops when the tab is hidden. Reduced motion or "animations off": one still frame.                                               |
+| Rule                    | Detail                                                                                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The colour is the model | Haiku, Sonnet or Opus colour. An orb with no model (the mark of a role, the brand) is white or blue.                                                                                                                      |
+| The pattern is the work | Coder `working`, tester `composing`, reviewer `searching`, merger `weaving`, optimizer `solving`, orchestrator `connecting`. Claude waits for you in Plan: `listening`.                                                   |
+| Never a spinner         | A load, a gate or a git command is not thinking. It uses the phase track.                                                                                                                                                 |
+| No frame, no glow       | The orb sits on the surface like an icon. It replaces the icon of the thing that thinks; it is never an extra ornament.                                                                                                   |
+| 20 px or more           | Below 20 px the dots do not read. A small orb gets more ink (alpha × 2 at 28 px or less).                                                                                                                                 |
+| One orb per thing       | A ticket node has one orb (its state icon) even with two agents. Each agent has its own orb: in the hive bar, and on the Map at the mini node of its ticket, where its hive cell keeps a ring in the colour of its model. |
+| It stops                | Pause: the orb holds one frame. Lock wait: `breathing`, still. The agent ends (its process has exited, not only returned its result): the state icon comes back.                                                          |
+| One loop                | One animation loop paints all orbs. It stops when the tab is hidden. Reduced motion or "animations off": one still frame.                                                                                                 |
 
 Places and sizes:
 
 - Brand mark in the title bar: 24 px, blue. It moves while a run is live.
-- Lane head on the Map: 20 px, blue, in place of the state icon of a live feature.
-- Ticket node and mini node: 20 px, in place of the state icon, in the colour of the model.
+- Lane hive on the Map: the orchestrator of the feature, 40 px, in its cell; it moves only during a turn.
+- Ticket node: 20 px, in place of the state icon, in the colour of the model. Mini node: 20 px per agent, at its corner.
 - Hive bar: 40 px, one per agent at work.
 - Inspector: 32 px on the running round, beside the role and the last tool.
 - Plan: 32 px on a fact lookup; 28 px `listening` in the answer box while Claude waits; 96 px in the session while Claude writes the next round.
@@ -192,17 +192,18 @@ The swarm runs each ticket in rounds. The text of this loop is in `.claude/skill
 The home view. It answers: what runs, what waits for me, what is next.
 
 - `main` is a vertical trunk on the left. Each feature (a parent ticket) is a **lane** that leaves the trunk. The colour of the branch line is the state of the lane.
-- Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 agents · parent/312`.
+- Lane head: state icon, number, title; a runner chip (`live 1h 12m`, `runner died 14m ago`, `PR #309 waits for you`, `not started`); a `needs you` chip; a segmented bar of the child states; `2 of 9 done · $3.63 · 3 behind · parent/312`.
 - Lane body: the graph of the child tickets as mini nodes, with edges and the land node.
 - Lane action, only when one is due: **Delegate** (5.9), **Review PR**.
+- Lane hive, along the bottom of a lane that has one: the cell of its orchestrator (state in words, green during a turn and red when dead, spend, last action, **Bring back** when dead), the slot stepper while its run is live and selected, one cell per agent at work and one ring per free slot (4.8). The orb of an agent is at its ticket (4.6). The lane of a dead orchestrator has a red branch line. While a pointer is down in a lane hive the Map does not redraw, so a redraw takes no click.
 - In the Delegate dialog, a picker names the Provider (its icon beside each name, §2), preselected to the repo default. An unavailable one (no CLI, or no skills) is disabled with the reason and the fix. It is locked to the saved Provider while the run has unfinished tickets. The blocking health checks at start include the CLI and skills of the selected Provider. When a blocking check of the saved health result fails, a start with no override runs the checks again and judges the fresh result. A plan publish and a quick ticket also run them again.
 - Beside the picker, a **use backup** switch takes the repo default (`swarm.backup`). A live feature run keeps the picker and the switch on its lane: a change of priority or switch applies from the next ticket attempt (`swarm.mjs provider`). The ticket inspector lists the Provider of each attempt, and the time and reason of each switch.
 - The Provider badge of the status bar opens a menu that changes the repo default. It writes `swarm.provider` in `docs/agents/board.json` (a file change in git, for everyone once committed); flat `swarm.modelMap` and `swarm.coAuthor` move to `swarm.providers.<old>`. Saved runs and chats keep their Provider.
 - When a swarm switches to its backup, the Orchestrator starts a new session there (its runner keeps the priority `--provider`), and returns once no ticket runs on the backup. Its chat shows the earlier sessions too. A stopped Orchestrator stays stopped; chats and Plan sessions do not move.
 - Every Provider tag (runs and chats) and the status bar badge show the mode: `auto`, or an amber **Turbo** warning (every action is approved, only the deny list is refused), which the picker, the menu and the chat notes spell out.
 - One live runner per parent. A second start of the same parent, even at the same moment, refuses and names the live runner (pid and command). The runner of a delegated feature cuts a new `parent/<n>` from the default branch fetched from origin, not from the checkout. No swarm step moves the local default branch.
-- Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost, age). A line opens the GitHub issue of its feature in a new tab; with no repo known it is not a link.
-- Filters: All, Live, Needs you, Planned, Shipped.
+- Order: lanes that need you, live lanes, lanes with a PR, planned lanes. Then **Loose tickets** (no parent). Then **Shipped**: one line per merged feature, as a commit dot on the trunk (tickets, rounds, cost and age, one column each; the logo of its Provider; an icon that opens the feed of its orchestrator). The filter All shows the newest 8 and **Show N more**. A line opens the GitHub issue of its feature in a new tab; with no repo known it is not a link.
+- Filters: All, Live, Needs you, Planned, Shipped, each with its count; a count of 0 does not show. Beside them, one dot per ticket state, with the word as its tooltip.
 - Wrong target: when the newest PR from `parent/<n>` does not target the default branch, the lane head, the Feature head and the shipped line show `PR #<pr> targets <target>, not <expected>`. It shows while the PR is open, and after a merge while the default branch (as last fetched) does not hold the head commit of the PR; a commit that is not present locally counts as missing. It clears once those commits reach the default branch (a squash of them does not count). A PR that targets the default branch never warns.
 - A click on a lane opens the Feature view. A click on a mini node opens it with that ticket selected.
 - A lane with more than 4 columns or 4 rows folds its done tickets into one `+5 done` node.
@@ -255,6 +256,7 @@ Questions (both Providers): the Orchestrator and chats ask through the `ask` too
 - `J` `K` move, the letter on the button answers. An answer opens the next item.
 - Worktrees have no panel. Clean up is one Inbox item and one Health row. Nothing else shows worktrees, apart from the Branches of a ticket.
 - Each item also shows on its node (amber halo), on its lane (chip) and in the status bar (lead segment).
+- **Inbox tray**: the bell of the title bar opens the same items as a list under it, in any view. Each row has its kind icon, title, run and ticket, age and timer, and opens its item in the Inbox view. An item shows up to two of its answers and the tray sends them as the Inbox view does; an answer that opens a page, and a Clean up (it shows its list first), stay in the Inbox view.
 - Empty: "Nothing needs you" and the time of the last answer.
 
 ### 5.5 Plan: from an idea to tickets
@@ -380,20 +382,20 @@ The rest of this section is the design of parent #161. Its later tickets build i
 
 ## 6. Live choreography
 
-| Event                      | What the user sees                                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tickets are created (Plan) | A lane grows from the trunk. The nodes appear one by one from left to right, then the edges draw.                             |
-| A blocker lands            | Its edges turn green. The blocked node loses its dashed border and pops once: Ready.                                          |
-| A ticket is dispatched     | An orb leaves a free cell of the hive bar and goes to the node. The node turns blue.                                          |
-| An agent works             | Its orb moves in the hive bar and as the state icon of the node. Both show the last tool.                                     |
-| The phase changes          | The next segment of the phase track starts to shimmer.                                                                        |
-| FAIL                       | A red `✕` joins the pips. The tier badge moves one rung up and shows `↑1`.                                                    |
-| Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                                                          |
-| PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.                               |
-| Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.                                          |
-| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner. Not within the grace of a live orchestrator. |
-| Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                                              |
-| The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                                                           |
+| Event                      | What the user sees                                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tickets are created (Plan) | A lane grows from the trunk. The nodes appear one by one from left to right, then the edges draw.                                                                |
+| A blocker lands            | Its edges turn green. The blocked node loses its dashed border and pops once: Ready.                                                                             |
+| A ticket is dispatched     | An orb leaves a free ring of the hive and goes to the node, where it stays. The node turns blue.                                                                 |
+| An agent works             | Its orb moves: in the hive bar and as the state icon of the node (Feature), at the corner of the mini node (Map). The hive cell and the node show the last tool. |
+| The phase changes          | The next segment of the phase track starts to shimmer.                                                                                                           |
+| FAIL                       | A red `✕` joins the pips. The tier badge moves one rung up and shows `↑1`.                                                                                       |
+| Soft FAIL                  | An amber `≈` joins the pips. The tier does not move.                                                                                                             |
+| PASS                       | The node pops green. A dot goes along the edge to the land node. A toast shows rounds and cost.                                                                  |
+| Needs you                  | Amber halo on the node, chip on the lane, new Inbox item, amber lead segment, sound.                                                                             |
+| The runner died            | The branch line of the lane turns red. Red chip. Inbox item with Restart runner. Not within the grace of a live orchestrator.                                    |
+| Pause                      | The orbs stop on one frame. The lane chip says `paused` and why.                                                                                                 |
+| The feature lands          | The lane folds into one Shipped line with a green dot on the trunk.                                                                                              |
 
 **The runner died** applies to a run with no live heartbeat whose log has no FINISHED line after the last START, unless it started at most `swarm.diedGraceSec` seconds ago (default 120) and its orchestrator is live or it has none. A run whose orchestrator ended died at once. Within the grace of a live orchestrator the lane chip is a grey `restarting`: no sound, no Inbox item.
 
@@ -425,13 +427,13 @@ The chat also has an **Auto merge** checkbox: the setting `swarm.autoMerge` of `
 
 ## 9. Small screens and access
 
-- Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone.
+- Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone, and the Plan view has a tab; the bell of the title bar does not show there.
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Haiku high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
 
 The server runs `git fetch --prune origin` at its start and then about every 60 s, and reads the merged branches and the features again after each fetch, so "N behind main" and merged branches follow a merge on GitHub. It is on by default. The fetch changes only the remote-tracking refs, never the working tree or a local branch. It never asks for a credential, stops after 60 s and never overlaps another fetch. A failed fetch keeps the last data and shows a warning in the status bar (`webui.originError`). A repo with no `origin` remote and recorded (fixture) data get no fetch.
 
-The **Refresh** button of the title bar (`POST /refresh`) fetches from origin, then reads closed issues, merged branches, features (with their PRs), every board read so far and the worktrees again, so a PR merged on GitHub shows as merged when it ends. The button is off while a refresh runs, and requests made meanwhile share that run. The status bar says when GitHub was last read without error, and says if a read failed (`webui.read`: `at`, `error`, `refreshing`). Only the page of the Web UI's own address may trigger it, by the rule of `POST /action`; the answer is `webui.read` after the refresh.
+The **Refresh** button of the title bar (`POST /refresh`) fetches from origin, then reads closed issues, merged branches, features (with their PRs), every board read so far and the worktrees again, so a PR merged on GitHub shows as merged when it ends. The button is off while a refresh runs, and requests made meanwhile share that run. The button shows the time GitHub was last read without error, and its tooltip says when that was, and says if a read failed (`webui.read`: `at`, `error`, `refreshing`). Only the page of the Web UI's own address may trigger it, by the rule of `POST /action`; the answer is `webui.read` after the refresh.
 
 On Windows a swarm opens no terminal window: every child process of the server, runner, health scheduler and board scripts is hidden, and a detached runner or orchestrator runs on a hidden console (`runner/hidden.mjs`) that its tool calls inherit. Both still survive a restart of the Web UI.
 

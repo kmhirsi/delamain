@@ -254,6 +254,11 @@ void test('the Refresh button says when GitHub was last read', () => {
   assert.doesNotMatch(never.text, /null|undefined|NaN|Invalid/u);
 });
 
+void test('the face of the Refresh button is the time of the last read, and empty before one', () => {
+  assert.match(idle(ago(5 * 60e3)).time, /^\d\d:\d\d$/u);
+  assert.equal(idle(null).time, '');
+});
+
 void test('the Refresh button says that a read failed', () => {
   for (const at of [null, ago(60e3)]) {
     const state = refreshState({ at, error: 'closed issues not read: boom', refreshing: false });

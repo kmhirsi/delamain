@@ -11,7 +11,8 @@ import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
-const BAR = ['map', 'inbox', 'plan', 'agents', 'insights', 'health'];
+/** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
+const BAR = ['map', 'agents', 'insights', 'health'];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -125,14 +126,41 @@ void test('the page loads with no error and reads the view model from /events', 
   assert.deepEqual(errors, []);
 });
 
-void test('each of the 6 views has an activity bar entry that opens its route', OPTIONS, async (t) => {
+void test('each of the 4 places has an activity bar entry that opens its route', OPTIONS, async (t) => {
   const { page } = await open(t, { hash: '#health' });
+  const bar = page.getByRole('navigation', { name: 'Views' });
   for await (const view of BAR) {
     const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
-    const entry = page.getByRole('link', { name }).or(page.getByRole('button', { name })).first();
-    await entry.click();
+    await bar.getByRole('link', { name }).click();
     await page.waitForFunction((want) => location.hash.startsWith(`#${want}`), view);
   }
+  for await (const view of ['inbox', 'plan']) {
+    const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
+    assert.equal(await bar.getByRole('link', { name }).count(), 0, `${view} is in the activity bar`);
+  }
+});
+
+void test('the bell of the title bar opens the Inbox tray, which opens the Inbox view', OPTIONS, async (t) => {
+  const { page, errors } = await open(t);
+  const tray = page.locator('#inbox-tray');
+  assert.equal(await tray.isVisible(), false);
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: /^Inbox/u })
+    .click();
+  await tray.waitFor({ state: 'visible' });
+  await tray.getByRole('link', { name: 'Open the Inbox' }).click();
+  await page.waitForFunction(() => location.hash.startsWith('#inbox'));
+  assert.equal(await tray.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+void test('New feature is the one way to the Plan view, and no button of the title bar is off', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  const bar = page.getByRole('banner');
+  assert.equal(await bar.locator('button:disabled').count(), 0);
+  await bar.getByRole('link', { name: 'New feature' }).click();
+  await page.waitForFunction(() => location.hash.startsWith('#plan'));
 });
 
 void test('each hash route shows its view, and an unknown hash shows the map', OPTIONS, async (t) => {

@@ -40,19 +40,6 @@ export function lead(model) {
   return { tone, text: texts[tone](model) };
 }
 
-/** The base branch of the selected run, and how far it is behind the default branch when the board says it. */
-function branchText(model) {
-  const base = model.run?.base ?? model.runs.find((r) => r.key === model.webui.selected)?.base;
-  if (!base) {
-    return 'no run';
-  }
-  const behind = model.features.find((f) => f.base === base)?.behind;
-  if (typeof behind !== 'number') {
-    return base;
-  }
-  return `${base} · ${behind === 0 ? 'in sync' : `${behind} behind`}`;
-}
-
 function lastEvent(event) {
   if (!event) {
     return 'No event';
@@ -86,12 +73,17 @@ export function eventTime(t) {
   return Number.isNaN(date.getTime()) ? String(t ?? '') : date.toTimeString().slice(0, 5);
 }
 
-/** The Refresh button: off while a refresh runs, and when GitHub was last read. */
+/** The Refresh button: off while a refresh runs, when GitHub was last read, and that time alone for its face. */
 export function refreshState(webui) {
   const { at = null, error = null, refreshing = false } = webui?.read ?? {};
   const last = at ? `GitHub read ${eventTime(at)}` : 'GitHub not read yet';
   const settled = error ? `GitHub read failed · ${at ? `last read ${eventTime(at)}` : 'never read'}` : last;
-  return { disabled: refreshing, text: refreshing ? 'Reading GitHub…' : settled, failed: Boolean(error) };
+  return {
+    disabled: refreshing,
+    text: refreshing ? 'Reading GitHub…' : settled,
+    failed: Boolean(error),
+    time: at ? eventTime(at) : '',
+  };
 }
 
 /** The active provider badge text: its name and mode (e.g. "Claude Code · auto"). */
@@ -149,7 +141,6 @@ export function statusTexts(model) {
   const shown = Boolean(usageProvider) || (provider?.capabilities?.proactiveUsage ?? true);
   return {
     provider: providerBadge(model),
-    branch: branchText(model),
     live: plural(status.live, 'run live', 'runs live'),
     agents: agentsText(model),
     share: shown ? status.usage : null,

@@ -4,8 +4,7 @@ import { issueUrl } from '../commands.mjs';
 import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
-import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
-import { orchLetter, orchOrb } from '../orch-cell.mjs';
+import { age, blockingFailOf, FILTERS, laneInfo, runsOf, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { questionCard } from '../question-card.mjs';
@@ -15,9 +14,13 @@ import { targetWarning } from '../status.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
+/** The Shipped lines the filter `All` shows before `Show more`. */
+const SHIPPED_SHOWN = 8;
+
 /**
  * What stays between two draws: the filter, the last draw and model, the restart request of each parent,
- * the failing blocking check, and the Providers of the model.
+ * the failing blocking check, the Providers of the model, whether all Shipped lines show, and whether a pointer
+ * is down in a lane hive.
  */
 const view = {
   filter: 'all',
@@ -25,7 +28,65 @@ const view = {
   model: null,
   blocker: null,
   providers: {},
+  allShipped: false,
+  held: false,
 };
+
+/** The view elements that tell the Map when a pointer is released. */
+const listening = new WeakSet();
+
+/** The keys of the runs of `feature`: its own and its catch-up, and each run that holds one of its tickets. */
+const keysOf = (feature, model) =>
+  new Set([`p${feature.n}`, `p${feature.n}-catchup`, ...runsOf(feature, model.runs ?? []).map((r) => r.key)]);
+
+const pick = (list = [], keeps) => list.filter((entry) => keeps(entry));
+
+/** The part of the hive of `model` that `keepsKey` and `keepsParent` keep, with the selected run when it is one. */
+function hivePart(model, keepsKey, keepsParent) {
+  const { hive, run, webui } = model;
+  const part = {
+    agents: pick(hive.agents, (a) => keepsKey(a.key)),
+    optimizers: pick(hive.optimizers, (o) => keepsKey(o.key)),
+    free: pick(hive.free, (f) => keepsKey(f.key)),
+    orchestrators: pick(hive.orchestrators, (o) => keepsParent(o.parent)),
+  };
+  // A run that is over takes no slot change: its stepper says nothing.
+  const selected = run?.live && keepsKey(webui?.selected) ? run : null;
+  const empty = !selected && Object.values(part).every((list) => list.length === 0);
+  return empty ? null : { ...model, run: selected, hive: part };
+}
+
+/**
+ * The hive of a lane: the orchestrator of `parent`, the slot stepper of the selected run and the slots of the runs
+ * `keys`. The orb of an agent is at its ticket. Null with nothing to show.
+ */
+function laneHive(model, keys, parent) {
+  const part = model.hive
+    ? hivePart(
+        model,
+        (key) => keys.has(key),
+        (n) => n === parent,
+      )
+    : null;
+  if (!part) {
+    return null;
+  }
+  const strip = h('div', { class: 'lane-hive' });
+  // The plan usage is in the status bar.
+  hiveBar(strip, { ...part, status: { ...part.status, usageProvider: null } }, { parent, away: true });
+  // A redraw between press and release would take the click of a button: the Map waits for the release.
+  strip.addEventListener('pointerdown', () => {
+    view.held = true;
+  });
+  return strip;
+}
+
+function release() {
+  if (view.held) {
+    view.held = false;
+    setTimeout(() => view.draw?.(), 0);
+  }
+}
 
 /**
  * The picker of the live run of `feature`: each choice goes to `swarm.mjs provider` and applies from the next ticket
@@ -100,27 +161,16 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-/** The mark of a lane: the orb during a turn of its orchestrator, else the state icon and the model letter. */
-function laneMark({ n, orchestrator }, info, model) {
-  if (!orchestrator) {
-    return [icon(info.kind)];
-  }
-  const models = modelsOf(model, `p${n}`);
-  return orchestrator.state === 'turn'
-    ? [orchOrb(orchestrator, { models, size: 20 })]
-    : [icon(info.kind), orchLetter(orchestrator, models)];
-}
-
 function laneHead(feature, info, { model, nav }) {
-  const { n, title, done, total, costUsd, base } = feature;
-  const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
+  const { n, title, done, total, costUsd, base, behind } = feature;
+  const numbers = [`${done} of ${total} done`, money(costUsd), behind > 0 ? `${behind} behind` : null];
   return h(
     'div',
     { class: 'lane-head' },
     h(
       'a',
       { class: 'lane-title', href: `#feature/${n}` },
-      ...laneMark(feature, info, model),
+      icon(info.kind),
       h('b', {}, `#${n}`),
       h('span', {}, title ?? ''),
     ),
@@ -148,20 +198,31 @@ function lanePrompts(n, model, nav) {
 function lane(feature, info, { model, nav }) {
   const due = info.action ? [actionOf(feature, info.action)].flat() : [];
   const action = info.terminal ? [lockedDelegate(), ...due] : due;
+  const props = {
+    class: 'lane',
+    'data-n': feature.n,
+    'data-kind': info.kind,
+    'data-needs': info.needs > 0,
+    'data-orch': feature.orchestrator?.state ?? null,
+  };
   const el = h(
     'section',
-    { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },
+    props,
     laneHead(feature, info, { model, nav }),
-    featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`)),
+    featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`), model),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
+    laneHive(model, keysOf(feature, model), feature.n),
   );
   el.addEventListener('click', (event) => {
-    if (!event.target.closest('a, button, .provider-pick, .q')) {
+    if (!event.target.closest('a, button, .provider-pick, .q, .lane-hive')) {
       nav.go(`#feature/${feature.n}`);
     }
   });
   return el;
 }
+
+/** The keys of the runs that hold a loose ticket. */
+const looseKeys = (tickets) => new Set(tickets.map((t) => t.run).filter(Boolean));
 
 function looseLane(tickets, model) {
   const mark = icon('planned');
@@ -178,14 +239,16 @@ function looseLane(tickets, model) {
     'section',
     { class: 'lane', 'data-kind': 'loose' },
     head,
-    looseNodes(tickets, (t) => modelsOf(model, t.run)),
+    looseNodes(tickets, (t) => modelsOf(model, t.run), model),
+    laneHive(model, looseKeys(tickets), null),
   );
 }
 
 function shippedLine(line, model) {
   const { n, title, total, rounds, costUsd, closedAt } = line;
   const merged = age(closedAt);
-  const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
+  // One column each: the numbers of all lines are in line.
+  const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged ? `merged ${merged}` : ''];
   // With no repo known there is no issue to open: the line is not a link.
   const url = issueUrl(model.webui?.repo, n);
   const commit = h(
@@ -199,25 +262,52 @@ function shippedLine(line, model) {
     },
     h('code', {}, `#${n}`),
     h('b', {}, title ?? ''),
-    h('span', {}, numbers.filter(Boolean).join(' · ')),
+    ...numbers.map((text) => h('span', { class: 'num' }, text)),
     targetChip(line),
     ...providerTags(featureRuns(line, model)),
     url ? icon('external') : null,
   );
   // The line is a link itself, so the way to the feed of the orchestrator is beside it.
   const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
+  const name = `Orchestrator #${n}`;
   const feed = orchestrated
-    ? h('a', { class: 'commit-orch', href: `#feature/${n}?tab=orch` }, `Orchestrator #${n}`)
+    ? h(
+        'a',
+        { class: 'commit-orch', href: `#feature/${n}?tab=orch`, title: name, 'aria-label': name },
+        icon('question'),
+      )
     : null;
-  return [commit, feed].filter(Boolean);
+  return h('div', { class: 'shipped-line' }, commit, feed);
+}
+
+/** The Shipped lines to show, and the button for the rest when the filter `All` hides some. */
+function shippedLines(shipped, model) {
+  const all = view.allShipped || view.filter === 'shipped' || shipped.length <= SHIPPED_SHOWN;
+  const lines = (all ? shipped : shipped.slice(0, SHIPPED_SHOWN)).map((line) => shippedLine(line, model));
+  if (all) {
+    return lines;
+  }
+  const more = h(
+    'button',
+    { type: 'button', class: 'ghost shipped-more' },
+    `Show ${shipped.length - SHIPPED_SHOWN} more`,
+  );
+  more.addEventListener('click', () => {
+    view.allShipped = true;
+    view.draw();
+  });
+  return [...lines, more];
 }
 
 function header(counts) {
   const filters = FILTERS.map(({ id, name }) => {
+    // A filter that keeps nothing is dim.
+    const empty = counts[id] === 0;
     const button = h(
       'button',
-      { type: 'button', 'data-filter': id, 'aria-pressed': String(view.filter === id) },
-      `${name} ${counts[id]}`,
+      { type: 'button', 'data-filter': id, 'data-empty': empty, 'aria-pressed': String(view.filter === id) },
+      `${name} `,
+      h('b', {}, counts[id]),
     );
     button.addEventListener('click', () => {
       view.filter = id;
@@ -228,14 +318,14 @@ function header(counts) {
   const legend = LEGEND.map((id) => {
     const dot = h('i');
     dot.style.background = `var(--${STATES[id].color})`;
-    return h('span', {}, dot, STATES[id].word);
+    return h('span', { title: STATES[id].word }, dot, h('span', { class: 'sr-only' }, STATES[id].word));
   });
   return h(
     'header',
     { class: 'map-head' },
-    h('h1', {}, 'Map'),
+    h('h1', { class: 'sr-only' }, 'Map'),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Filters' }, ...filters),
-    h('div', { class: 'legend' }, ...legend),
+    h('div', { class: 'legend', role: 'group', 'aria-label': 'Ticket states' }, ...legend),
   );
 }
 
@@ -262,7 +352,7 @@ function trunk(model, lanes, nav) {
     ...kept.map(([feature, info]) => lane(feature, info, { model, nav })),
     filter === 'all' && loose.length > 0 ? looseLane(loose, model) : null,
     lines.length > 0 ? h('h2', { class: 'caps' }, 'Shipped') : null,
-    ...lines.flatMap((line) => shippedLine(line, model)),
+    ...shippedLines(lines, model),
   );
 }
 
@@ -276,6 +366,9 @@ function countsOf(lanes, shipped) {
 }
 
 function draw(el, model, nav) {
+  if (view.held && el.querySelector(':scope > .map')) {
+    return;
+  }
   view.model = model;
   view.blocker = blockingFailOf(model);
   const { providers, defaultProvider, defaultBackup } = model ?? {};
@@ -294,10 +387,37 @@ function draw(el, model, nav) {
   } else {
     el.replaceChildren(map);
   }
-  hiveBar(el, model, { compact: true });
+  restHive(el, model);
+}
+
+/** The hive bar under the Map holds only what no lane shows: the runs and orchestrators of no feature. */
+function restHive(el, model) {
+  if (!model?.hive) {
+    return;
+  }
+  const features = model.features ?? [];
+  const claimed = new Set([...features.flatMap((f) => [...keysOf(f, model)]), ...looseKeys(model.loose ?? [])]);
+  const parents = new Set(features.map((f) => f.n));
+  const rest = hivePart(
+    model,
+    (key) => !claimed.has(key),
+    (n) => !parents.has(n),
+  );
+  if (rest) {
+    hiveBar(el, rest, { compact: true });
+  } else {
+    el.querySelector(':scope > .hive')?.remove();
+  }
 }
 
 export function render(el, model, nav) {
+  if (!listening.has(el)) {
+    listening.add(el);
+    // A pointer that leaves the view is released for the Map.
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      el.addEventListener(type, release);
+    }
+  }
   view.draw = () => draw(el, model, nav);
   view.draw();
 }

@@ -15,7 +15,7 @@ export const providerTag = (provider) =>
   provider
     ? h(
         'span',
-        { class: 'provider-tag', 'data-provider': provider.id },
+        { class: 'provider-tag', 'data-provider': provider.id, title: provider.displayName },
         icon(`provider-${provider.id}`),
         provider.displayName,
         modeMark(provider.mode),
