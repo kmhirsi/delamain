@@ -36,7 +36,10 @@ class El {
     this.children = kids;
   }
 
-  addEventListener() {}
+  addEventListener(type, listener) {
+    this.listeners ??= new Map();
+    this.listeners.set(type, listener);
+  }
 
   querySelector() {
     return null;
@@ -252,4 +255,38 @@ void test('Swarm pipeline stays a plain row under the cards', (t) => {
     assert.ok(!all(card).includes(pipeline), 'the row is in no card');
     assert.ok(order.indexOf(pipeline) > order.indexOf(all(card).at(-1)), 'the row comes after the cards');
   }
+});
+
+/** A `model-check` row of Provider `provider`. */
+const modelRow = (provider, status, detail) => ({
+  id: 'model-check',
+  group: 'runtime',
+  title: `Models ${provider}`,
+  blocking: false,
+  provider,
+  status,
+  detail,
+});
+
+test('a model-check row has a Run button that posts the Provider and the check', (t) => {
+  fakeDom(t);
+  const checks = [modelRow('claude', 'skip', 'not run yet'), modelRow('antigravity', 'fail', 'sonnet gemini-4-neon')];
+  const posts = [];
+  const post = (...args) => {
+    posts.push(args);
+    return Promise.resolve(true);
+  };
+  const el = new El('main');
+  render(el, { health: { checks, score: 50 }, warnings: [], defaultProvider: 'claude' }, { post });
+  const rows = all(el).filter((e) => e.attrs.get('data-check') === 'model-check');
+  assert.equal(rows.length, 2);
+  for (const item of rows) {
+    const run = all(item).find((e) => e.tag === 'button' && seen(e).trim() === 'Run');
+    assert.ok(run, `a Run button on ${seen(item)}`);
+    run.listeners.get('click')();
+  }
+  assert.deepEqual(posts, [
+    ['/health-run', { provider: 'claude', check: 'model-check' }],
+    ['/health-run', { provider: 'antigravity', check: 'model-check' }],
+  ]);
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { antigravityProvider, agyPermissions, findAgy } from './antigravity.mjs';
+import { antigravityProvider, agyPermissions, findAgy, parseModelList } from './antigravity.mjs';
 import { AGENT_DENY, SELF, claudeProvider } from './claude.mjs';
 import { getProvider, listProviders } from './index.mjs';
 import { probeUsage } from '../runner/proc.mjs';
@@ -439,4 +439,54 @@ void test('an agy MCP step without a server or tool name counts as call_mcp_tool
 void test('the usage record of an agy run with no tool calls has no tools', () => {
   const text = { event: 'step_update', step_update: { step_index: 1, text_delta: 'Done.' } };
   assert.equal(Object.hasOwn(recordOf([text]), 'tools'), false);
+});
+
+const MODEL_SAMPLE = `Fetching available models...
+gemini-4-neon-high\tGemini 4 Neon (High)
+gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)
+gemini-4-carbon-low\tGemini 4 Carbon (Low)
+gemini-pro-orchestrator\tOrchestrator (Carbon)
+claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)
+`;
+
+test('parseModelList returns the IDs and names, skipping lines without a tab', () => {
+  assert.deepEqual(parseModelList(MODEL_SAMPLE), [
+    { id: 'gemini-4-neon-high', name: 'Gemini 4 Neon (High)' },
+    { id: 'gemini-4-neon-xhigh', name: 'Gemini 4 Neon (XHigh)' },
+    { id: 'gemini-4-carbon-low', name: 'Gemini 4 Carbon (Low)' },
+    { id: 'gemini-pro-orchestrator', name: 'Orchestrator (Carbon)' },
+    { id: 'claude-sonnet-5-5-medium', name: 'Claude Sonnet 5.5 (Medium)' },
+  ]);
+});
+
+test('parseModelList gives null for garbage and empty output', () => {
+  assert.equal(parseModelList('garbage with no tabs\nat all'), null);
+  assert.equal(parseModelList(''), null);
+});
+
+test('listModels resolves the parsed models and passes the updater-off env', async () => {
+  const calls = [];
+  const exec = async (cmd, args, opts) => {
+    calls.push({ cmd, args, opts });
+    return { code: 0, out: MODEL_SAMPLE, err: '' };
+  };
+  const models = await antigravityProvider.listModels({ bin: 'agy-fake', exec });
+  assert.equal(models.length, 5);
+  assert.equal(models[0].id, 'gemini-4-neon-high');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].cmd, 'agy-fake');
+  assert.equal(calls[0].opts.env.AGY_CLI_DISABLE_AUTO_UPDATE, 'true');
+});
+
+test('listModels resolves null on exit 1, on a timeout and on garbage', async () => {
+  const results = [
+    { code: 1, out: MODEL_SAMPLE, err: 'boom' },
+    { code: null, out: '', err: '', timedOut: true },
+    { code: 0, out: '', err: '', timedOut: true },
+    { code: 0, out: 'not a model list', err: '' },
+  ];
+  const outs = await Promise.all(
+    results.map((result) => antigravityProvider.listModels({ bin: 'agy-fake', exec: async () => result })),
+  );
+  assert.deepEqual(outs, [null, null, null, null]);
 });

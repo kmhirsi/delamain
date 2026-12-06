@@ -3,7 +3,7 @@
 // `swarm.checks` runs once for each new HEAD of main, under the swarm lock, followed by the quality record of that
 // HEAD. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
-// and prints the result, and a line `run <provider>` runs the search probe of that Provider now. The Web UI server
+// and prints the result, and a line `run <provider> [check]` runs the search probe (or the named check) of that Provider now. The Web UI server
 // does that, so no check blocks it.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { ciWatch, gatesMode } from './ci-state.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
+import { modelCheck } from './model-check.mjs';
 import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
 import { configOf, mainBranch, result, tryExec } from './shared.mjs';
@@ -176,19 +177,20 @@ function gateCheck(root, { exec, lock, now, ciState }) {
 
 /**
  * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
- * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the search probe of
- * `provider` now. `result` is the outcome of the last runs. `now` gives
+ * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the check `check`
+ * (`search-reachable` by default, or `model-check`) of `provider` now. `result` is the outcome of the last runs. `now` gives
  * the time in ms, `lock` runs a function under the named swarm lock, and `ciState` gives the CI outcome of a HEAD.
  * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
  *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T>,
  *   ciState?: (root: string, sha: string) => import('./index.mjs').Outcome }} opts
- * @returns {{ tick: (again?: boolean) => void, run: (provider: string) => void,
+ * @returns {{ tick: (again?: boolean) => void, run: (provider: string, check?: string) => void,
  *   result: () => import('./index.mjs').Health }}
  */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, lock, ciState }) {
   const locked = lock ?? (async (name, run) => withLock(name, run, { cwd: root, by: 'runner' }));
   const gates = gateCheck(root, { exec, lock: locked, now, ciState });
   const search = searchReachable(root, exec);
+  const models = modelCheck(root);
   let fast = [];
   let warnings = [];
   let fastAt = null;
@@ -200,10 +202,19 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, lock, ciS
     }
     gates.tick(again);
     search.tick();
+    models.tick();
   };
-  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks()] : []);
+  const run = (provider, check = 'search-reachable') => {
+    if (check === 'model-check') {
+      // `run` of the model check never rejects: its outcome holds the error.
+      void models.run(provider);
+    } else if (check === 'search-reachable') {
+      search.run(provider);
+    }
+  };
+  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks(), ...models.checks()] : []);
   const outcome = () => ({ ...summarize(all()), warnings });
-  return { tick, run: search.run, result: outcome };
+  return { tick, run, result: outcome };
 }
 
 /** The output and error output of a program that runs beside the others. Rejects when it fails. */
@@ -256,7 +267,8 @@ if (isMain()) {
   createInterface({ input: process.stdin })
     .on('line', (line) => {
       if (line.startsWith('run ')) {
-        checks.run(line.slice(4));
+        const [provider, check] = line.slice(4).split(' ');
+        checks.run(provider, check);
       }
       step(true);
     })

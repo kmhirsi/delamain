@@ -4,15 +4,18 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { run } from '../../update-gh-board/board.mjs';
+import { cachedModels } from '../providers/model-list.mjs';
 import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
+import { modelsListed } from './models-listed.mjs';
 import { pipelineChecks } from './pipeline.mjs';
 import { withReviews } from './review.mjs';
 import { defaultProvider, providerSet, runtimeChecks } from './runtime.mjs';
 import { searchChecks } from './search.mjs';
+import { configOf } from './shared.mjs';
 import { standardsChecks } from './standards.mjs';
 import { trackerChecks } from './tracker.mjs';
 
@@ -52,6 +55,9 @@ export const CHECKS = [
  * the lead Provider: the named one, else the default.
  */
 export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
+
+/** The cached model list of a Provider, never waiting on its CLI. */
+const cachedList = (adapter, cfg) => cachedModels(adapter, cfg).models;
 
 const TIMEOUT_MS = 60e3;
 /** What each status adds to the score. A skipped check does not count. */
@@ -107,7 +113,8 @@ export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   // The rows of the repo's pipeline (a row per unit) join the static checks; the file check is already in CHECKS.
   const known = new Set(CHECKS.map((c) => c.id));
   const pipeline = pipelineChecks({ root, exec }).filter((c) => !known.has(c.id));
-  const all = [...CHECKS, ...pipeline, ...customChecks(root)];
+  const listed = modelsListed(root, configOf(root), { models: cachedList });
+  const all = [...CHECKS, ...pipeline, ...listed, ...customChecks(root)];
   const asked = all.filter((c) => !wanted || wanted.has(c.id) || wanted.has(c.group));
   let set = null;
   const providers = () => (set ??= providerSet(root, { exec, provider }));

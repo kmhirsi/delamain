@@ -5,6 +5,11 @@ import { DEFAULT_PROVIDER } from './overrides.mjs';
 
 export { DEFAULT_PROVIDER };
 
+/**
+ * Optional adapter method: `listModels({ bin, exec })` resolves to `{ id, name }[]` of the models the CLI
+ * offers, or null (no command, non-zero exit, timeout, unparsable output). Only Antigravity has it.
+ */
+
 /** @type {Map<string, object>} */
 const providers = new Map();
 
