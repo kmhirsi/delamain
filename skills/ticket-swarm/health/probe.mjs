@@ -132,7 +132,7 @@ function verdictOf(r, stream, schema) {
  * also with a cached verdict. `allow` names the tools a Claude-like run may call besides the read tools, and `judge`
  * turns the verdict of a run into the one that counts.
  * @param {{ root: string, provider?: unknown, prompt: string, skill?: string, mcp?: string, schema: unknown,
- *   kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function, allow?: string[], fresh?: boolean,
+ *   model?: string, kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function, allow?: string[], fresh?: boolean,
  *   judge?: (ran: { run: any, stream: any, verdict: any }) => any }} options
  * @returns {Promise<{ status: string, detail: string, findings: unknown[], costUsd: number, at: string }>}
  */
@@ -144,14 +144,15 @@ export async function cheapRun({ kind, id, hash, ...options }) {
 }
 
 /**
- * One uncached cheap read-only run: `provider` (an adapter or an id; else the config's) on its cheapest model, with `prompt`
- * (after the text of `skill`) and the JSON `schema`. Appends one `usage.jsonl` record with `role: 'health'`.
+ * One uncached cheap read-only run: `provider` (an adapter or an id; else the config's) on `model` (a ladder tier; the
+ * cheapest model by default), with `prompt` (after the text of `skill`) and the JSON `schema`. Appends one
+ * `usage.jsonl` record with `role: 'health'` and the model that ran.
  * @returns {Promise<{ status: string, detail: string, findings: unknown[], costUsd: number, at: string }>}
  */
 async function runOnce(options) {
   const { root, provider, prompt, skill, mcp, schema, allow, judge, cfg = configOf(root), exec = sh } = options;
   const adapter = adapterOf(provider, cfg);
-  const model = cheapestModel(adapter);
+  const model = options.model ?? cheapestModel(adapter);
   const { args, input } = probeArgs({ provider: adapter, root, model, schema, mcp, allow, cfg });
   const text = [skillText(root, skill), prompt].filter(Boolean).join('\n\n');
   const bin = adapter.findBin(cfg);

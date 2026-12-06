@@ -36,6 +36,10 @@ export function pickerState(input) {
       fix: p.available ? null : p.fix,
     })),
     note: noteOf(current),
+    cli: current?.displayName,
+    models: current?.models ?? [],
+    modelsNote:
+      current?.modelsSource === 'defaults' ? `Built-in model names: ${current.displayName} gave no model list` : null,
     canStart: Boolean(current?.available),
     ...(backup !== undefined && { backup: Boolean(backup) }),
     ...(current?.mode === 'turbo' && { warning: TURBO_WARNING }),

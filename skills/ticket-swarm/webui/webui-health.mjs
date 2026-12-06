@@ -71,7 +71,7 @@ export function healthSource(root) {
       return latest;
     },
     recheck: async () => ask(''),
-    run: async (provider) => ask(`run ${provider}`),
+    run: async (provider, check) => ask(['run', provider, check].filter(Boolean).join(' ')),
     close: () => {
       closed = true;
       // Not `kill`: the child exits by itself, so it ends its gate processes first.

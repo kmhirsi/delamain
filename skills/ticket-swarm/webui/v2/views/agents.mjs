@@ -3,14 +3,17 @@
 import { EFFORTS, MODELS } from '../../../runner/ladder.mjs';
 import { newAgentButton } from '../agent-new.mjs';
 import { h, icon } from '../dom.mjs';
-import { orb, tierBadge } from '../marks.mjs';
+import { modelName, orb, tierBadge } from '../marks.mjs';
 import { pipelineEditor } from '../pipeline-editor.mjs';
 import { ask } from '../ticket-actions.mjs';
 
 /** The files a role with its own worktree writes. */
 const FILES = { coder: 'source and docs', tester: 'test files', merger: 'files in conflict' };
 /** The tier of a role that does not climb the ladder and has no pin. */
-const OWN_TIER = { optimizer: 'own tier: Sonnet medium', orchestrator: 'your session model' };
+const OWN_TIER = {
+  optimizer: (models) => `own tier: ${modelName('sonnet', models)} medium`,
+  orchestrator: () => 'your session model',
+};
 
 /** One line per step of the loop: who runs, what a FAIL does, when the tier climbs. */
 const STEPS = [
@@ -75,23 +78,24 @@ function learned(lessons = []) {
   return h('ul', { class: 'learned' }, ...items);
 }
 
-function modelCard(model) {
-  const name = model.model.toLowerCase();
-  const first = MODELS.indexOf(name) * EFFORTS.length + 1;
+function modelCard(model, models) {
+  const { tier } = model;
+  const name = modelName(tier, models);
+  const first = MODELS.indexOf(tier) * EFFORTS.length + 1;
   const rungsText = `rungs ${first} to ${first + EFFORTS.length - 1}`;
-  const words = h('div', {}, h('h3', {}, model.model), h('p', {}, rungsText));
+  const words = h('div', {}, h('h3', {}, name), h('p', {}, rungsText));
   const cost = h('strong', {}, money(model.meanCost));
   const top = h(
     'header',
     {},
-    h('span', { class: 'letter', 'aria-hidden': 'true' }, model.model.charAt(0)),
+    h('span', { class: 'letter', 'aria-hidden': 'true' }, name.charAt(0)),
     words,
     h('div', { class: 'cost' }, cost, h('p', {}, 'per agent run')),
   );
   const when = sentences(model.planWhen).map((line) => h('li', {}, line));
   return h(
     'article',
-    { class: `model-card c-${name}`, 'data-model': name },
+    { class: `model-card c-${tier}`, 'data-model': tier },
     top,
     passRate(model),
     h('h4', {}, 'Plan it when'),
@@ -100,12 +104,12 @@ function modelCard(model) {
   );
 }
 
-function rung(model, effort) {
+function rung(model, effort, models) {
   return h(
     'li',
     {},
     // With no planned model, the badge shows no climb.
-    tierBadge({ model, effort }, null, { mini: true }),
+    tierBadge({ model, effort }, null, { mini: true, models }),
     h('span', {}, effort),
   );
 }
@@ -113,14 +117,14 @@ function rung(model, effort) {
 const arrow = () => h('li', { class: 'next', 'aria-hidden': 'true' }, '›');
 
 /** The rungs of a model, then the arrow to the next part. */
-function rungsOf(model) {
-  const own = EFFORTS.map((effort) => rung(model, effort));
+function rungsOf(model, models) {
+  const own = EFFORTS.map((effort) => rung(model, effort, models));
   own.push(arrow());
   return own;
 }
 
-function legend() {
-  const rungs = MODELS.flatMap((model) => rungsOf(model));
+function legend(models) {
+  const rungs = MODELS.flatMap((model) => rungsOf(model, models));
   const stop = h('span', { class: 'stop' }, icon('died'), 'stop');
   const words = h(
     'div',
@@ -152,11 +156,11 @@ function jobOf(description) {
   return all.find((line) => !/^(?:Ticket-swarm|Read-only|Used only)/u.test(line)) ?? description;
 }
 
-function tierOf({ role, pinned }) {
+function tierOf({ role, pinned }, models) {
   if (pinned) {
-    return `pinned ${capital(pinned)}`;
+    return `pinned ${modelName(pinned, models)}`;
   }
-  return OWN_TIER[role] ?? 'ladder tier';
+  return OWN_TIER[role]?.(models) ?? 'ladder tier';
 }
 
 function numbersOf({ runs, meanMs, meanCost }) {
@@ -164,7 +168,7 @@ function numbersOf({ runs, meanMs, meanCost }) {
   return runs > 0 ? `${count} · ${duration(meanMs)} · ${money(meanCost)}` : count;
 }
 
-function roleCard(entry) {
+function roleCard(entry, models) {
   const { role, description, access, file } = entry;
   const name = capital(role);
   const open = h(
@@ -176,7 +180,7 @@ function roleCard(entry) {
   const files = access === 'own worktree' && FILES[role] ? ` · ${FILES[role]}` : '';
   const rows = [
     ['Access', `${access}${files}`],
-    ['Runs at', tierOf(entry)],
+    ['Runs at', tierOf(entry, models)],
     ['Last 30 d', numbersOf(entry)],
   ];
   return h(
@@ -189,14 +193,14 @@ function roleCard(entry) {
   );
 }
 
-function cards({ models, roles }, editor) {
+function cards({ models: stats, roles }, models, editor) {
   return [
     h('h2', { class: 'agents-label' }, 'Models: the 9 rungs of the ladder'),
-    h('div', { class: 'model-cards' }, ...models.map((model) => modelCard(model))),
-    legend(),
+    h('div', { class: 'model-cards' }, ...stats.map((model) => modelCard(model, models))),
+    legend(models),
     flow(editor),
     h('div', { class: 'roles-head' }, h('h2', { class: 'agents-label' }, 'Roles'), newAgentButton()),
-    h('div', { class: 'role-cards' }, ...roles.map((role) => roleCard(role))),
+    h('div', { class: 'role-cards' }, ...roles.map((role) => roleCard(role, models))),
   ];
 }
 
@@ -214,14 +218,16 @@ function head(status) {
 export function render(el, model, nav) {
   const roster = model?.roster;
   const status = model?.status;
-  const seen = JSON.stringify([roster ?? null, status?.agents, status?.free]);
+  const models = model?.provider?.models;
+  const labels = models?.map(({ label }) => label);
+  const seen = JSON.stringify([roster ?? null, status?.agents, status?.free, labels]);
   const old = el.querySelector(':scope > .agents');
   // An unchanged view stays, so that a button keeps its focus.
   if (old?.dataset.seen === seen) {
     return;
   }
   const parts = roster
-    ? cards(roster, pipelineEditor(nav.inspector, !old?.querySelector('.pipe-editor')))
+    ? cards(roster, models, pipelineEditor(nav.inspector, !old?.querySelector('.pipe-editor')))
     : [h('p', {}, 'No agent data yet.')];
   el.replaceChildren(head(status), h('div', { class: 'agents', 'data-seen': seen }, ...parts));
 }
