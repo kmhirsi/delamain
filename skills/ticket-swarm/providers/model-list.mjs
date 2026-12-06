@@ -1,4 +1,5 @@
 // The models each Provider's CLI offers, cached, and the tier labels the Web UI shows.
+import { tmpdir } from 'node:os';
 import { sh } from '../runner/proc.mjs';
 
 export const MODEL_LABELS = {
@@ -17,8 +18,9 @@ function keyOf(adapter, cfg) {
   return JSON.stringify([adapter.id, cfg?.swarm?.claudeBin, process.env.CLAUDE_BIN, process.env.PATH]);
 }
 
+// A background listing must not hold the working folder of its caller.
 const exec = (cmd, args, opts = {}) =>
-  sh(cmd, args, { ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
+  sh(cmd, args, { cwd: tmpdir(), ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
 
 /** Ask the CLI of `adapter` for its models; null when it cannot. */
 async function defaultList(adapter, cfg) {

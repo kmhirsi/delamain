@@ -8,7 +8,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
-import { listProviders } from '../providers/index.mjs';
+import { getProvider, listProviders } from '../providers/index.mjs';
+import { cachedModels } from '../providers/model-list.mjs';
 import { startServer } from './webui-server.mjs';
 
 registerStandInProvider();
@@ -23,7 +24,10 @@ const REGISTER = pathToFileURL(path.join(import.meta.dirname, '..', 'fixtures', 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];
 
 // The modules under test load in each test, so one that is missing fails only its own tests.
-const status = async (...args) => (await import('./webui-providers.mjs')).providerStatus(...args);
+// No model list is asked of a CLI: a refresh left running would hold the working folder of the test.
+const noList = () => null;
+const status = async (root, cfg, options) =>
+  (await import('./webui-providers.mjs')).providerStatus(root, cfg, { models: noList, ...options });
 const pick = async (args) => (await import('./v2/provider-pick.mjs')).pickerState(args);
 
 const cleanups = new WeakMap();
@@ -348,6 +352,11 @@ async function webui(t, repo) {
     return { pid: process.pid, on: () => {}, unref: () => {} };
   };
   const { root, home } = repo;
+  // A list is cached for each Provider, so the server asks no CLI: that would hold the working folder.
+  for (const id of listProviders()) {
+    cachedModels(getProvider(repo.cfg, id), repo.cfg, { list: async () => [] });
+  }
+  await sleep(0);
   const server = await startServer({ root, port: 0, exec, spawn, kill: () => {}, home });
   defer(t, () => server.close());
   await server.loaded();
