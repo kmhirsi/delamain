@@ -197,5 +197,7 @@ export function showOrchestrator(parent, { model, nav }) {
   );
   const tab = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, `Orchestrator #${parent}`);
   const bar = h('div', { class: 'tabs', role: 'tablist' }, tab);
-  aside.replaceChildren(h('div', { class: 'orch', 'data-n': parent }, head, bar, panel));
+  aside.replaceChildren(
+    h('div', { class: 'orch', 'data-n': parent }, h('div', { class: 'orch-top' }, head, bar), panel),
+  );
 }

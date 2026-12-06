@@ -761,17 +761,17 @@
   }
 }
 
-/* The head of the chat window stays in view while the conversation scrolls. */
-@media (width >= 900px) {
-  #inspector > .orch > .insp-head,
-  #inspector > .orch > .tabs {
-    position: sticky;
-    z-index: 2;
-    background: var(--panel);
-  }
+/* The head and the tab of the chat stay in view while the conversation scrolls; on a phone the sheet orders them. */
+#inspector .orch-top {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--panel);
+}
 
-  #inspector > .orch > .insp-head {
-    top: 0;
+@media (width < 900px) {
+  #inspector .orch-top {
+    display: contents;
   }
 }
 
@@ -933,7 +933,7 @@
 }
 
 /* Five tabs fit the width of the inspector. */
-#inspector :is(.ticket, .orch) > .tabs {
+#inspector :is(.ticket, .orch, .orch-top) > .tabs {
   gap: 0;
   overflow-x: auto;
   white-space: nowrap;
