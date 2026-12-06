@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+import { OWN_CHOICES, STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { cheapRun } from './probe.mjs';
 
 const MODELS = ['standin-tiny', 'standin-mid', 'standin-big'];
@@ -40,9 +40,11 @@ function setup(t, answer) {
   writeFileSync(cli, FAKE_CLI);
   writeFileSync(runsFile, '');
   const calls = [];
+  const argvs = [];
   const env = {
     root,
     calls,
+    argvs,
     setAnswer: (value) => writeFileSync(answerFile, typeof value === 'string' ? value : JSON.stringify(value)),
     runs: () => readFileSync(runsFile, 'utf8').split('\n').filter(Boolean).length,
     usage: () => {
@@ -62,7 +64,10 @@ function setup(t, answer) {
     findBin: () => process.execPath,
     workerArgs: (ctx = {}) => {
       calls.push(ctx);
-      return [cli, answerFile, runsFile];
+      // The model flag carries the adapter's mapped ID of the tier the run was asked for.
+      const args = [cli, answerFile, runsFile, '--model', ctx.model ? OWN_CHOICES.mapModel(ctx.model, ctx.cfg) : ''];
+      argvs.push(args);
+      return args;
     },
     costOf: () => ({ usd: 0.0012, estimate: false }),
   });
@@ -103,6 +108,34 @@ test('cheapRun runs the cheapest model read-only, parses the verdict and logs on
   const usage = env.usage();
   assert.equal(usage.length, 1);
   assert.equal(usage[0].role, 'health');
+  assert.equal(usage[0].model, MODELS[0], 'the record carries the model that ran');
+});
+
+test('cheapRun with model opus runs the mapped Opus ID and logs the opus tier', async (t) => {
+  const env = setup(t, GOOD);
+  const verdict = await run(env, 'h1', { model: 'opus' });
+  assert.equal(verdict.status, 'pass');
+  assert.equal(env.runs(), 1);
+  assert.equal(env.calls[0].model, 'opus', 'the adapter is asked for the opus tier');
+  const argv = env.argvs[0];
+  assert.equal(argv[argv.indexOf('--model') + 1], OWN_CHOICES.mapModel('opus', env.calls[0].cfg), 'the mapped Opus ID');
+  const usage = env.usage();
+  assert.equal(usage.length, 1);
+  assert.equal(usage[0].model, 'opus', 'the record carries the model that ran');
+});
+
+test('cheapRun with model opus and no kind, id or hash runs uncached with the opus tier', async (t) => {
+  const env = setup(t, GOOD);
+  const verdict = await cheapRun({
+    root: env.root,
+    provider: STAND_IN_ID,
+    prompt: 'Is the readme current?',
+    schema: SCHEMA,
+    model: 'opus',
+  });
+  assert.equal(verdict.status, 'pass');
+  assert.equal(env.calls[0].model, 'opus');
+  assert.equal(env.usage()[0].model, 'opus');
 });
 
 test('a second call with the same hash returns the cached verdict with no run', async (t) => {
