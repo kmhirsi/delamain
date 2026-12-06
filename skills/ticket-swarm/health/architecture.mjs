@@ -4,6 +4,7 @@
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { checkStories } from './architecture-stories.mjs';
 import { rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
 import { readMap } from './map-reader.mjs';
@@ -272,7 +273,17 @@ function placesOf(parts, lines, terms) {
 export async function architectureOf(root, { exec, sha: given, parser: givenParser } = {}) {
   const sha = given ?? (await mainSha(root, exec));
   if (!sha) {
-    const empty = { parts: [], areas: [], files: [], interfaces: [], uses: [], stories: [], terms: [], findings: [] };
+    const empty = {
+      parts: [],
+      areas: [],
+      files: [],
+      interfaces: [],
+      uses: [],
+      imports: [],
+      stories: [],
+      terms: [],
+      findings: [],
+    };
     return { sha: null, ...empty, note: 'No commit to read: the repo has no main branch.' };
   }
   const tree = await treeOf(root, sha, exec);
@@ -292,20 +303,32 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   }
   const places = placesOf(map.parts, lines, terms);
   const read = await usesAt({ root, sha, tree, exec, places, parser, notes });
+  const stories = storiesOf(storiesText);
+  const stepFiles = new Set(stories.flatMap((story) => story.steps.map((step) => step.file)));
+  const imports = read.imports
+    .filter((one) => one.target && (stepFiles.has(one.file) || stepFiles.has(one.target)))
+    .map(({ file, target, names }) => ({ file, target, names }));
+  const checked = checkStories({ ...places, files: read.files, uses: read.uses, imports, stories });
+  const merged = checked.stories.map((story, at) => ({
+    ...stories[at],
+    hasPath: story.hasPath,
+    steps: story.steps.map((step, i) => ({ ...stories[at].steps[i], ...step })),
+  }));
   const snapshot = {
     sha,
     ...places,
     files: read.files,
     interfaces: read.interfaces,
     uses: read.uses,
+    imports,
     links: read.links,
-    stories: storiesOf(storiesText),
+    stories: merged,
     terms,
-    findings: map.findings,
+    findings: [...map.findings, ...checked.findings],
     note: notes.join('; '),
   };
   const found = structureFindings(snapshot, rulesOf(root), terms);
-  snapshot.findings = [...map.findings.filter((one) => one.kind !== 'not-on-the-map'), ...found];
+  snapshot.findings = [...map.findings.filter((one) => one.kind !== 'not-on-the-map'), ...checked.findings, ...found];
   snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found, snapshot) }));
   return snapshot;
 }
@@ -332,7 +355,7 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const links = result.imports
     .filter((one) => one.target)
     .map((one) => ({ file: one.file, target: one.target, names: one.names }));
-  return { files, interfaces: result.interfaces, uses: result.uses, links };
+  return { files, imports: result.imports, interfaces: result.interfaces, uses: result.uses, links };
 }
 
 /** The last snapshot written for `root`; null with none. */
