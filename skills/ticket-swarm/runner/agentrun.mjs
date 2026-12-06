@@ -16,7 +16,7 @@ import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
 import { changedSince, snapshotRepo, withoutOthersMoves } from './guard.mjs';
-import { tierName } from './ladder.mjs';
+import { agentTier as tierOfAgent, tierName } from './ladder.mjs';
 import { liveBases, pidAlive } from './peers.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
@@ -79,11 +79,13 @@ function streamSink(file, onLimit, parse) {
 export class SwarmAgents extends SwarmTriggers {
   /** The model and effort of agent `role` at `tier` for ticket `n`. `as`: its pipeline role, else its own name. */
   agentTier(role, tier, { n, as } = {}) {
-    const pin = this.ladderOf(n).pin?.[as ?? role.replace(/^swarm-/u, '')];
-    return {
-      model: pin ?? tier.model, // a pinned role skips the ladder's model
-      effort: (role === 'swarm-coder' && process.env.SWARM_EFFORT) || tier.effort,
-    };
+    const name = as ?? role.replace(/^swarm-/u, '');
+    // Role names are unique over the stages of a pipeline.
+    const entry = this.pipelineOf(n)
+      .stages.flatMap((s) => s.agents ?? [])
+      .find((a) => a.role === name);
+    const effort = (role === 'swarm-coder' && process.env.SWARM_EFFORT) || tier.effort;
+    return tierOfAgent(entry, this.ladderOf(n), { model: tier.model, effort }, name);
   }
 
   agentArgs(role, tier, { schema, ...who }) {
