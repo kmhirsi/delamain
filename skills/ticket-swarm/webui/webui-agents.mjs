@@ -122,7 +122,9 @@ function agent({ dir, ticket }, worker) {
       round: ticket.round,
       since: ticket.stepAt,
       state: agentState(text, lastTool),
+      // No stream yet: the agent waits for a slot of the run, and holds no agent budget.
       lastTool,
+      queued: text === '',
     },
   ];
 }
@@ -164,14 +166,14 @@ function ticketAgents({ dir, ticket, pause, pipeline }) {
 }
 
 /**
- * One entry per running role, then one per free slot with the ticket it takes next.
+ * One entry per running role, then one per free slot (the slots are an agent budget) with the ticket it takes next.
  * `dir` holds the run's streams; `tickets` are the model's tickets; `pipeline` is that of the run.
  */
 export function agentList({ dir, tickets, slots, board, pause = null, pipeline = null }) {
   const running = tickets.filter((T) => T.phase === 'running');
   const agents = running.flatMap((ticket) => ticketAgents({ dir, ticket, pause, pipeline }));
   const next = pause ? [] : waiting(tickets, board);
-  const free = Array.from({ length: Math.max(0, slots - running.length) }, (_, i) => ({
+  const free = Array.from({ length: Math.max(0, slots - agents.filter((a) => !a.queued).length) }, (_, i) => ({
     state: 'free',
     next: next[i] ?? null,
   }));

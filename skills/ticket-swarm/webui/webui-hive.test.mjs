@@ -127,10 +127,7 @@ void test('each free slot names the ticket it takes next, null when nothing is R
   const { hive } = view(fixture(t).root);
   assert.deepEqual(
     hive.free.map((f) => [f.key, f.next]),
-    [
-      ['p200', 205],
-      ['p200', null],
-    ],
+    [['p200', 205]],
   );
 });
 
@@ -140,9 +137,9 @@ void test('free slots follow the slot count and take resumed then Ready tickets'
   const v = view(fx.root, { board: board(child(208, 'Ready')) });
   assert.deepEqual(
     v.hive.free.map((f) => f.next),
-    [205, 208, null],
+    [205, 208],
   );
-  assert.equal(v.status.free, 3);
+  assert.equal(v.status.free, 2);
 });
 
 void test('a full run has no free slot', (t) => {
@@ -159,7 +156,7 @@ void test('the hive and the status bar count every live run', (t) => {
   const v = view(fx.root, { key: 'p200' });
   assert.equal(v.status.live, 2);
   assert.equal(of(v.hive.agents, 'p200').length, 2);
-  assert.equal(of(v.hive.free, 'p200').length, 2);
+  assert.equal(of(v.hive.free, 'p200').length, 1);
   const other = view(fx.root, { key: 'p100' }).run.agents.filter((a) => a.state === 'free').length;
   assert.ok(other > 0);
   assert.equal(of(v.hive.free, 'p100').length, other);
@@ -181,7 +178,7 @@ void test('the status bar counts live runs, agents and free slots', (t) => {
   const { status } = view(fixture(t).root);
   assert.equal(status.live, 1);
   assert.equal(status.agents, 2);
-  assert.equal(status.free, 2);
+  assert.equal(status.free, 1);
 });
 
 void test('the status bar shows spend today, spend per hour and the usage meter', (t) => {

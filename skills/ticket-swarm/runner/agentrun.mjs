@@ -12,6 +12,7 @@ import {
 import path from 'node:path';
 import { comment } from '../../update-gh-board/board.mjs';
 import { providerEnv } from '../providers/index.mjs';
+import { AgentGate } from './agent-gate.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
@@ -119,7 +120,21 @@ export class SwarmAgents extends SwarmTriggers {
    * Run agent `role` for ticket `n` until it returns a result; two failed attempts stop the ticket.
    * `part` keeps the stream files of agents apart that run the same role at the same time.
    */
-  async agent({ role, n, cwd, tier, prompt, schema, part, as }) {
+  async agent(options) {
+    // The slots are an agent budget: an agent waits here for one. The optimizer takes none.
+    if (options.role === 'swarm-optimizer') {
+      return this.runAgent(options);
+    }
+    this.gate ??= new AgentGate(() => this.sw.slots);
+    const release = await this.gate.take();
+    try {
+      return await this.runAgent(options);
+    } finally {
+      release();
+    }
+  }
+
+  async runAgent({ role, n, cwd, tier, prompt, schema, part, as }) {
     const { model, effort } = this.agentTier(role, tier, { n, as });
     const provider = this.providerFor(n);
     const bin = this.binOf(provider);
