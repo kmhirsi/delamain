@@ -23,6 +23,8 @@ import {
   unfinished,
 } from '../runner/runlog.mjs';
 import { stampTime } from '../runner/decisions.mjs';
+import { readArchitecture } from '../health/architecture.mjs';
+import { placesOf } from './webui-places.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
@@ -213,6 +215,7 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
+  const map = readArchitecture(root);
   const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
@@ -223,7 +226,8 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
-      return rows.length > 0 ? Object.assign({}, T, { optimizer: rows }) : T;
+      const places = placesOf({ root, ticket: { ...T, base: run.base }, snapshot: map });
+      return Object.assign({}, T, { places }, rows.length > 0 && { optimizer: rows });
     }),
     agents,
     failures: failures(lines, states),
