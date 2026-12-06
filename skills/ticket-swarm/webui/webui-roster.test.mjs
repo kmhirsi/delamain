@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
-import { roster } from './webui-roster.mjs';
+import { AGENT_DENY } from '../providers/claude.mjs';
+import { roster, ticketsOf } from './webui-roster.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -117,6 +118,41 @@ void test('reviewer and optimizer are read-only; the coder is not', () => {
   assert.match(access('reviewer'), /read-only/iu);
   assert.match(access('optimizer'), /read-only/iu);
   assert.doesNotMatch(access('coder'), /read-only/iu);
+});
+
+void test('each role has the name of its definition', (t) => {
+  const { roles } = view(fixture(t));
+  const names = Object.fromEntries(roles.map((r) => [r.role, r.definition]));
+  assert.equal(names.coder, 'swarm-coder');
+  assert.equal(names.optimizer, 'swarm-optimizer');
+  // The orchestrator is a skill: its settings key is its role.
+  assert.equal(names.orchestrator, 'orchestrator');
+});
+
+void test('each role has its mean compactions per run of the last 30 days', (t) => {
+  const usage = [
+    { ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 3 },
+    { ...usageRecord(2, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 0 },
+    // A record with no count, as an orchestrator turn has, counts as none.
+    usageRecord(3, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
+    { ...usageRecord(50, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 99 },
+  ];
+  const { roles } = view(fixture(t), { usage });
+  assert.equal(find(roles, 'role', 'coder').compactions, 1);
+  assert.equal(find(roles, 'role', 'tester').compactions, 0);
+});
+
+void test('spawnTokens is the mean of the records that have it, and null with none', (t) => {
+  const usage = [
+    { ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), spawnTokens: 18_000 },
+    { ...usageRecord(2, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), spawnTokens: 20_000 },
+    usageRecord(3, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
+    usageRecord(3, { role: 'reviewer', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
+  ];
+  const { roles } = view(fixture(t), { usage });
+  assert.equal(find(roles, 'role', 'coder').spawnTokens, 19_000);
+  assert.equal(find(roles, 'role', 'reviewer').spawnTokens, null);
+  assert.equal(find(roles, 'role', 'tester').spawnTokens, null);
 });
 
 void test('each role has runs, mean time and mean cost of the last 30 days', (t) => {
@@ -305,4 +341,165 @@ void test('round pass rates count only the rounds of the active provider; no pro
     { passed: haiku('antigravity').passed, rounds: haiku('antigravity').rounds },
     { passed: 0, rounds: 1 },
   );
+});
+
+const tier = (model, effort) => ({ model, effort });
+const roundAt = (daysAgo, model, effort, verdict) => ({ ...round(daysAgo, model, verdict), tier: tier(model, effort) });
+const runAt = (model, effort, costUsd) => ({
+  ...usageRecord(1, { role: 'coder', model, costUsd, durationMs: 1 }),
+  effort,
+});
+const ticket = (phase, rounds, more = {}) => ({ phase, rounds, cost: 0, provider: null, unit: null, ...more });
+const rungOf = (models, model, effort) => find(models, 'model', model).rungs.find((r) => r.effort === effort);
+
+void test('each model has one rung per effort with its rounds and the mean cost of a run', (t) => {
+  const usage = [runAt('haiku', 'medium', 0.1), runAt('haiku', 'medium', 0.3), runAt('haiku', 'xhigh', 2)];
+  const history = [
+    roundAt(1, 'haiku', 'medium', 'pass'),
+    roundAt(2, 'haiku', 'medium', 'fail'),
+    roundAt(2, 'haiku', 'medium', 'soft'),
+    roundAt(1, 'haiku', 'medium', 'running'),
+    roundAt(3, 'haiku', 'high', 'pass'),
+    roundAt(50, 'haiku', 'high', 'pass'), // older than 30 days: left out
+  ];
+  const { models } = view(fixture(t), { usage, history });
+  assert.deepEqual(
+    find(models, 'model', 'Haiku').rungs.map((r) => r.effort),
+    ['medium', 'high', 'xhigh'],
+  );
+  const medium = rungOf(models, 'Haiku', 'medium');
+  assert.deepEqual({ passed: medium.passed, rounds: medium.rounds }, { passed: 1, rounds: 3 });
+  assert.ok(near(medium.meanCost, 0.2));
+  assert.deepEqual(rungOf(models, 'Haiku', 'high'), { effort: 'high', passed: 1, rounds: 1, meanCost: null });
+  assert.equal(rungOf(models, 'Haiku', 'xhigh').meanCost, 2);
+  // No run and no round: the cost is not a zero.
+  assert.deepEqual(rungOf(models, 'Opus', 'medium'), { effort: 'medium', passed: 0, rounds: 0, meanCost: null });
+});
+
+void test('without the tickets the roster has no landed, starts, stopped or units', (t) => {
+  const r = view(fixture(t));
+  assert.ok(r.models.every((m) => !Object.hasOwn(m, 'starts')));
+  assert.ok(r.models.every((m) => m.rungs.every((rung) => !Object.hasOwn(rung, 'landed'))));
+  assert.ok(!Object.hasOwn(r, 'stopped') && !Object.hasOwn(r, 'units'));
+});
+
+const TICKETS = [
+  // Started on Haiku, climbed, landed at Sonnet medium.
+  ticket(
+    'done',
+    [
+      roundAt(5, 'haiku', 'medium', 'fail'),
+      roundAt(4, 'haiku', 'xhigh', 'fail'),
+      roundAt(3, 'sonnet', 'medium', 'pass'),
+    ],
+    { cost: 3, unit: 'default' },
+  ),
+  ticket('done', [roundAt(2, 'haiku', 'medium', 'pass')], { cost: 1, unit: 'default' }),
+  // Every tier failed: it needs a person.
+  ticket('exhausted', [roundAt(6, 'opus', 'high', 'fail'), roundAt(5, 'opus', 'xhigh', 'fail')], {
+    cost: 9,
+    unit: 'ui',
+  }),
+  // Passed the review but did not land.
+  ticket('critical', [roundAt(1, 'opus', 'medium', 'pass')], { cost: 2, unit: 'ui' }),
+  // Still running, and its log names no unit.
+  ticket('running', [roundAt(1, 'sonnet', 'medium', 'running')], { cost: 5 }),
+  // Started before the 30 days and landed in them.
+  ticket('done', [roundAt(40, 'haiku', 'medium', 'fail'), roundAt(20, 'haiku', 'high', 'pass')], { unit: 'light' }),
+  // Too old, another Provider, and no round: all left out.
+  ticket('done', [roundAt(50, 'haiku', 'medium', 'pass')], { unit: 'default' }),
+  ticket('exhausted', [roundAt(1, 'opus', 'xhigh', 'fail')], { provider: 'antigravity', unit: 'ui' }),
+  ticket('exhausted', [], { unit: 'ui' }),
+];
+const counted = (t) => view(fixture(t), { tickets: TICKETS });
+
+void test('a rung has the tickets that landed at it', (t) => {
+  const { models } = counted(t);
+  assert.equal(rungOf(models, 'Sonnet', 'medium').landed, 1);
+  assert.equal(rungOf(models, 'Haiku', 'medium').landed, 1);
+  assert.equal(rungOf(models, 'Haiku', 'high').landed, 1);
+  assert.equal(rungOf(models, 'Haiku', 'xhigh').landed, 0);
+  // A pass of the review is not a landing.
+  assert.equal(rungOf(models, 'Opus', 'medium').landed, 0);
+});
+
+void test('a model has the tickets that started on it in the 30 days', (t) => {
+  const starts = Object.fromEntries(counted(t).models.map((m) => [m.model, m.starts]));
+  assert.deepEqual(starts, { Haiku: 2, Sonnet: 1, Opus: 2 });
+});
+
+void test('stopped counts the tickets that failed every rung', (t) => {
+  assert.equal(counted(t).stopped, 1);
+  assert.equal(view(fixture(t), { tickets: TICKETS, provider: 'antigravity' }).stopped, 1);
+  assert.equal(view(fixture(t), { tickets: [] }).stopped, 0);
+});
+
+void test('each unit has its tickets and their mean cost; a ticket with no known unit is in none', (t) => {
+  const { units } = counted(t);
+  assert.deepEqual(Object.keys(units).toSorted(), ['default', 'light', 'ui']);
+  assert.deepEqual(units.default, { tickets: 2, meanCost: 2 });
+  assert.deepEqual(units.ui, { tickets: 2, meanCost: 5.5 });
+  assert.deepEqual(units.light, { tickets: 1, meanCost: 0 });
+  assert.deepEqual(view(fixture(t), { tickets: [] }).units, {});
+});
+
+const line = (n, text) => ({ t: '10:00', ticket: n, text });
+
+void test('ticketsOf reads the unit of a ticket from the log of its run', () => {
+  const runs = [
+    {
+      providerId: 'claude',
+      lines: [
+        line(null, 'START parent #200'),
+        line(1, 'profile light'),
+        line(1, 'profile ui, no tester'),
+        line(2, 'Tests: none, no tester (profile no-tests)'),
+        line(3, 'Tests: none, no tester'),
+        line(4, 'round 1 sonnet medium: coder + tester'),
+      ],
+      tickets: {
+        1: { phase: 'done', cost: 2, history: [round(1, 'haiku', 'pass')] },
+        2: { phase: 'done' },
+        3: { phase: 'done' },
+        4: { phase: 'running', provider: 'antigravity' },
+        5: { phase: 'blocked' },
+      },
+    },
+    { providerId: null, tickets: { 6: { phase: 'done' } } },
+  ];
+  const found = ticketsOf(runs);
+  assert.deepEqual(
+    found.map((T) => T.unit),
+    ['ui', 'no-tests', 'default', 'default', null, null],
+  );
+  assert.deepEqual(
+    found.map((T) => T.provider),
+    ['claude', 'claude', 'claude', 'antigravity', 'claude', null],
+  );
+  assert.deepEqual(
+    { phase: found[0].phase, cost: found[0].cost, rounds: found[0].rounds.length },
+    {
+      phase: 'done',
+      cost: 2,
+      rounds: 1,
+    },
+  );
+  assert.deepEqual(found[4].rounds, []);
+});
+
+void test('the roster has the deny rules and the tools the runner gives every swarm agent', (t) => {
+  const { baseDeny, baseTools } = view(fixture(t));
+  assert.deepEqual(baseDeny, AGENT_DENY);
+  assert.ok(baseDeny.includes('Bash(git push:*)'));
+  assert.deepEqual(baseTools, ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Monitor', 'TaskStop']);
+});
+
+void test('the roster of the snapshot counts the tickets of the runs', (t) => {
+  const root = fixture(t);
+  cpSync(FIXTURE, root, { recursive: true });
+  const { roster: r } = snapshot(root, NOW, { board: BOARD, worktrees: WORKTREES, pidAlive });
+  assert.equal(typeof r.stopped, 'number');
+  assert.equal(typeof r.units, 'object');
+  assert.ok(r.models.every((m) => typeof m.starts === 'number' && m.rungs.length === 3));
+  assert.ok(Array.isArray(r.baseDeny) && Array.isArray(r.baseTools));
 });
