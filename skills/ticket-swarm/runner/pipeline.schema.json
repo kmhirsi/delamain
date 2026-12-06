@@ -65,6 +65,14 @@
     "name": { "type": "string", "pattern": "^[A-Za-z][\\w-]*$" },
     "commands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "fail": { "enum": ["soft", "hard"] },
+    "stageBack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "who": {},
+        "recheck": { "enum": ["all", "from-failed"] }
+      }
+    },
     "model": { "enum": ["haiku", "sonnet", "opus"] },
     "effort": { "enum": ["medium", "high", "xhigh"] },
     "ladder": {
@@ -132,7 +140,8 @@
         "kind": { "const": "gates" },
         "commands": { "$ref": "#/$defs/commands" },
         "rerun": { "$ref": "#/$defs/commands" },
-        "fail": { "$ref": "#/$defs/fail" }
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
       }
     },
     "review": {
@@ -144,7 +153,8 @@
         "kind": { "const": "review" },
         "agents": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reviewer" } },
         "splitAbove": { "type": "integer", "minimum": 1 },
-        "fail": { "$ref": "#/$defs/fail" }
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
       }
     },
     "land": {

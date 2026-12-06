@@ -8,6 +8,7 @@ import { StopError } from './errors.mjs';
 import { routed, roleNote } from './findings.mjs';
 import { namedFiles } from './gates.mjs';
 import { ladderTier, tierName } from './ladder.mjs';
+import { checksFrom } from './pipeline.mjs';
 import { profileEvents, resolveFromCopy } from './pipeline-copy.mjs';
 import { settleWorkers, git, gitOk, cleanWorktree } from './proc.mjs';
 import { WORK_SCHEMA } from './schemas.mjs';
@@ -19,9 +20,6 @@ const STEP_NAMES = { coder: 'code', tester: 'test' };
 
 /** Handoffs a ticket may make: past them, a worker's blocker stops it. */
 const MAX_HANDOFFS = 2;
-
-/** The stage kinds that check a merged round. */
-const CHECK_KINDS = new Set(['gates', 'review']);
 
 /** The step name of a work round that runs `roles`, in the order of `workers`; null when it runs none. */
 function workStep(roles, workers) {
@@ -149,14 +147,14 @@ export class SwarmTicket extends SwarmVerdict {
     }
     const planned = issue.item?.planned;
     const workers = this.roles(n).filter((r) => r !== 'merge');
-    const [ladder, who] = [this.ladderOf(n), this.pipelineOf(n).back?.who];
+    const ladder = this.ladderOf(n);
     for (const line of profileEvents(T.noTests, this.pipelineOf(n).profile)) {
       this.emit(`#${n} ${line}`);
     }
     if (T.askSplit && (await this.splitAsked({ n, issue, tier: ladderTier(T, planned, ladder) }, workers))) {
       return;
     }
-    let relaunch = routed(T, workers, who);
+    let relaunch = routed(T.findings, workers, this.backOf(n));
     if (this.passedBeforeStop(n, this.wt(n, this.intRole(n)), workers)) {
       this.emit(`#${n} passed review before the stop: landing`);
       return this.land(n, issue, ladderTier(T, planned, ladder));
@@ -184,8 +182,15 @@ export class SwarmTicket extends SwarmVerdict {
       // A timeout cut the round: it goes on where it was.
       held = outcome === 'work' ? 'timeout' : null;
       pending = outcome === 'merge';
-      relaunch = routed(T, workers, who);
+      relaunch = routed(T.findings, workers, this.backOf(n));
     }
+  }
+
+  /** The `back` of the check stage that failed last, with the `who` of the pipeline when that stage has none. */
+  backOf(n) {
+    const pipeline = this.pipelineOf(n);
+    const failed = pipeline.stages.find((s) => s.id === this.t(n).failedStage);
+    return { who: failed?.back?.who ?? pipeline.back?.who, recheck: failed?.back?.recheck ?? 'all' };
   }
 
   /** Count a new round, unless a cut one goes on. Returns the roles that run in it. */
@@ -384,13 +389,21 @@ export class SwarmTicket extends SwarmVerdict {
   /**
    * The check stages of the resolved pipeline, in the order of its `stages`: each `gates` and `review` stage.
    * The first FAIL ends the round. True on a PASS of all; else the ticket holds the findings for the next round.
+   * With `recheck: from-failed` on the stage that failed last, the round starts at that stage: the history
+   * records the skipped ones.
    */
   async roundPasses(round) {
     const { n } = round;
     const T = this.t(n);
     const merge = this.wt(n, this.intRole(n));
-    const stages = (round.pipeline ?? this.pipelineOf(n)).stages.filter((s) => CHECK_KINDS.has(s.kind));
+    const all = (round.pipeline ?? this.pipelineOf(n)).stages;
+    const stages = checksFrom(all, T.failedStage ?? null, this.backOf(n).recheck);
+    const skipped = checksFrom(all, null, 'all').filter((s) => !stages.includes(s));
     this.history.resetGates(T);
+    this.history.recordSkipped(
+      T,
+      skipped.map((s) => s.id),
+    );
     const ran = [];
     const commands = [];
     const findings = [];
@@ -400,6 +413,8 @@ export class SwarmTicket extends SwarmVerdict {
           ? await this.gateStage(round, stage, merge)
           : await this.reviewStage(round, { stage, merge, ran });
       if (!passed) {
+        T.failedStage = stage.id;
+        this.save();
         return false;
       }
       if (stage.kind === 'gates') {
@@ -412,6 +427,7 @@ export class SwarmTicket extends SwarmVerdict {
     this.logRow(n, round.tier, { verdict: 'PASS', commands });
     T.commands = [...ran.map((c) => `${c}: ok (runner)`), ...commands];
     this.history.recordFindings(T, findings);
+    delete T.failedStage;
     this.history.closeRound(T, 'pass');
     this.save();
     return true;

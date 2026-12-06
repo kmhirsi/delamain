@@ -45,13 +45,13 @@ A pipeline is a **line of stages with one loop back**. It is not a free graph.
 | `land`     | 1, last   | Squash and close. Not editable in this scope                                                                       |
 
 - `gates` and `review` stages can be in any order between `merge` and `land`. Example: gates, review, then a second review by a UI reviewer.
-- A FAIL in any stage goes back to the `work` stage. The pipeline says who works again (`back.who`): `roles-in-findings` or `all-workers`. A finding that names no worker of the pipeline goes to all workers.
+- A FAIL in any stage goes back to the `work` stage. The pipeline says who works again (`back.who`): `roles-in-findings` or `all-workers`. A finding that names no worker of the pipeline goes to all workers. A `gates` or `review` stage can have its own `back`: `who` (`roles-in-findings`, `all-workers`, or a list of worker roles) replaces the `who` of the pipeline when that stage fails, and `recheck` (`all`, the default, or `from-failed`) says which check stages run in the next round: all, or those from the one that failed. The round history records the skipped stages (`skipped`).
 - The ladder is part of the file: the models, the efforts, the soft fails per tier, the pinned model of a role.
 - **Profiles**: a pipeline can have named variants, chosen by a ticket label or a line of the ticket text. `Tests: none` becomes the built-in profile with no tester. Example: a `docs` profile with one worker and a cheap reviewer.
   - A profile has `when`, and `remove` (roles), `stages` (by stage id, the settings that replace those of the stage; not `id` or `kind`), or both: `"docs": { "when": "docs", "remove": ["tester"], "stages": { "review": { "agents": [{ "role": "reviewer", "agent": "swarm-docs-reviewer" }] } } }`.
   - Only the first profile that matches applies, in the order of the file. The built-in `no-tests` comes last when the file does not name it. The resolved pipeline names it in `profile`, and so do the events.
 
-Rules of the check: stage ids are unique; roles are unique over all stages and are not `base` or `merge`; each agent has a file in `.claude/agents/`; the merge order names `base` and each worker; `back.to` is the `work` stage; a profile removes known roles and leaves an agent in each stage. A worker can have `skipWhen`. A profile or `skipWhen` matches a ticket label or the start of a line of its text.
+Rules of the check: stage ids are unique; roles are unique over all stages and are not `base` or `merge`; each agent has a file in `.claude/agents/`; the merge order names `base` and each worker; `back.to` is the `work` stage; the roles in a stage `back.who` list are workers; a profile removes known roles and leaves an agent in each stage. A worker can have `skipWhen`. A profile or `skipWhen` matches a ticket label or the start of a line of its text.
 
 Example:
 
