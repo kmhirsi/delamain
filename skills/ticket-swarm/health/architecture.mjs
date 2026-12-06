@@ -4,6 +4,7 @@
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { isReadable, usesOf } from './architecture-uses.mjs';
 import { readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from './quality.mjs';
 import { mainBranch } from './shared.mjs';
@@ -16,6 +17,17 @@ export const NOT_ON_THE_MAP = 'Not on the map';
 /** The part of the files at the root of a repo with no map doc. */
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 64 << 20 };
+/** The state of a file whose language is not read for uses. */
+export const OTHER_LANGUAGE = 'Uses not read: not JS or TS';
+
+/** The parser of the quality engine; null when it cannot load. */
+async function loadParser() {
+  try {
+    return await import('oxc-parser');
+  } catch {
+    return null;
+  }
+}
 
 /** The file of the last snapshot of `root`. */
 export const architectureFile = (root) => path.join(root, '.claude', 'swarm', 'architecture.json');
@@ -221,10 +233,10 @@ function placesOf(parts, lines, terms) {
  *   terms: object[], findings: Array<{ kind: string, severity: string, text: string, places: string[] }>,
  *   note: string }>}
  */
-export async function architectureOf(root, { exec, sha: given } = {}) {
+export async function architectureOf(root, { exec, sha: given, parser: givenParser } = {}) {
   const sha = given ?? (await mainSha(root, exec));
   if (!sha) {
-    const empty = { parts: [], areas: [], files: [], stories: [], terms: [], findings: [] };
+    const empty = { parts: [], areas: [], files: [], interfaces: [], uses: [], stories: [], terms: [], findings: [] };
     return { sha: null, ...empty, note: 'No commit to read: the repo has no main branch.' };
   }
   const { tracked, lines } = await treeOf(root, sha, exec);
@@ -234,20 +246,48 @@ export async function architectureOf(root, { exec, sha: given } = {}) {
   const terms = readGlossary(glossaryText);
   const map = mapOf(mapText, tracked);
   const notes = [];
+  const parser = givenParser === undefined ? await loadParser() : givenParser;
   if (storiesText === null) {
     notes.push(`No stories: there is no ${STORIES_DOC}`);
   }
   if (glossaryText === null) {
     notes.push(`No terms: there is no ${GLOSSARY_DOC}`);
   }
+  const places = placesOf(map.parts, lines, terms);
+  const read = await usesAt({ root, sha, tracked, exec, places, parser, notes });
   return {
     sha,
-    ...placesOf(map.parts, lines, terms),
+    ...places,
+    files: read.files,
+    interfaces: read.interfaces,
+    uses: read.uses,
     stories: storiesOf(storiesText),
     terms,
     findings: map.findings,
     note: notes.join('; '),
   };
+}
+
+/** The uses of the JS and TS files of the places; the files of other languages carry a state and no uses. */
+async function usesAt({ root, sha, tracked, exec, places, parser, notes }) {
+  const readable = places.files.filter((file) => isReadable(file.path));
+  const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tracked, exec)));
+  const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
+  const result = usesOf({
+    files: places.files.map((file) => ({ ...file, text: withText.get(file.path) })),
+    parts: places.parts,
+    parser,
+  });
+  const other = places.files.filter((file) => !isReadable(file.path));
+  if (!parser) {
+    notes.push('No uses: oxc-parser could not load');
+  } else if (other.length > 0) {
+    notes.push(`${other.length} files of other languages carry a state and no uses: only JS and TS files are read`);
+  }
+  const files = places.files.map((file) =>
+    isReadable(file.path) ? file : { ...file, state: OTHER_LANGUAGE, uses: [] },
+  );
+  return { files, interfaces: result.interfaces, uses: result.uses };
 }
 
 /** The last snapshot written for `root`; null with none. */
