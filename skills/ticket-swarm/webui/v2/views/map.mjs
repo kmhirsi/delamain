@@ -191,9 +191,16 @@ function laneHead(feature, info, { model, nav }) {
 
 /** The open questions of the orchestrator of parent `n`, each answered in its lane. */
 function lanePrompts(n, model, nav) {
-  return (model.inbox ?? [])
-    .filter((i) => i.popup && i.key === `p${n}`)
-    .map((i) => questionCard({ ...i, text: i.detail }, nav.post));
+  const open = (model.inbox ?? []).filter((i) => i.popup && i.key === `p${n}`);
+  // The same question asked again (a runner that dies twice) is one card, not a stack that grows the lane.
+  const groups = Map.groupBy(open, (i) => i.detail);
+  return Array.from(groups.values(), (same) => {
+    const card = questionCard({ ...same.at(-1), text: same.at(-1).detail }, nav.post);
+    if (same.length > 1) {
+      card.append(h('small', { class: 'muted q-repeat' }, `Asked ${same.length} times`));
+    }
+    return card;
+  });
 }
 
 function lane(feature, info, { model, nav }) {
