@@ -56,9 +56,10 @@ export class SwarmVerdict extends SwarmOptimize {
 
   /** The log row of a reviewed round. */
   logRow(n, tier, rv) {
-    const failNote =
+    // A PASS of a whole round has no `findings`: read them for a FAIL only.
+    const failNote = () =>
       rv.kind === 'blocked' ? `blocked: ${rv.reason}` : rv.findings.map((f) => `${f.file}: ${f.problem}`).join('; ');
-    const note = rv.verdict === 'PASS' ? clip(rv.commands.join('; '), 200) : clip(failNote, 300);
+    const note = rv.verdict === 'PASS' ? clip(rv.commands.join('; '), 200) : clip(failNote(), 300);
     this.t(n).rows.push(
       `| #${n} | ${this.t(n).rounds} | ${tierName(tier)} | ${rv.verdict} | ${note.replaceAll('|', '/').replaceAll(/\r?\n/gu, ' ')} |`,
     );
