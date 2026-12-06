@@ -8,7 +8,7 @@ Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integr
 
 - `bin/cli.mjs`, `bin/init.mjs`: CLI entry point (`delamain health`, `webui`, `swarm`, `board`, `check`, `init`)
 - `skills/`: Engineering skills and `ticket-swarm` (`skills/ticket-swarm/`: `swarm.mjs` and `webui.mjs` entrypoints; `runner/`, `webui/`, `mcp/`, `health/`, `providers/`, `fixtures/`, `vendor/`; see `docs/MAP.md`)
-- `agents/`: Swarm agent definitions (`swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-merger`, `swarm-optimizer`)
+- `agents/`: Swarm agent definitions (`swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-ui-reviewer`, `swarm-merger`, `swarm-optimizer`)
 - `docs/`: Specifications (`docs/SPEC.md`, `docs/PIPELINE.md`) and per-repo agent configuration (`docs/agents/`)
 
 ## Commands

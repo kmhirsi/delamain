@@ -6,12 +6,14 @@ import path from 'node:path';
 import { ActionError } from './webui-actions.mjs';
 import { repoArgs } from './webui-draft.mjs';
 import { warnings } from './webui-draft-hints.mjs';
-import { BODY_MAX, bodyField, modelField, textOf, titleField } from './webui-plan-fields.mjs';
+import { BODY_MAX, bodyField, modelField, textOf, titleField, unitField } from './webui-plan-fields.mjs';
 import { listLessons } from './webui-lessons.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 import { attemptsOf } from '../runner/backup.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { git } from './webui-git.mjs';
+import { knownUnits } from '../runner/pipeline.mjs';
+import { setUnitLine } from '../runner/text.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';
 import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
@@ -187,7 +189,7 @@ async function boardIssue({ exec, n, parent }) {
 
 const editable = (issue, T) => WAITING.has(issue.status) && !started(T);
 
-async function briefOf({ exec, n, T, parent, lessons }) {
+async function briefOf({ exec, n, T, parent, lessons, units }) {
   const { issue } = await boardIssue({ exec, n, parent });
   const body = issue.body ?? '';
   const title = issue.title ?? '';
@@ -200,7 +202,7 @@ async function briefOf({ exec, n, T, parent, lessons }) {
     blocks: issue.blocks ?? [],
     title,
     model,
-    warnings: issue.error ? [] : warnings({ title, body, model }, lessons),
+    warnings: issue.error ? [] : warnings({ title, body, model }, lessons, units),
     editable: !issue.error && editable(issue, T),
     updatedAt: issue.updatedAt ?? null,
     ...(issue.error ? { error: issue.error } : {}),
@@ -275,7 +277,7 @@ export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
   const { number, state, T, parent } = target({ root, key, n });
   const lessons = listLessons({ root, home });
   const [brief, diff] = await Promise.all([
-    briefOf({ exec, n: number, T, parent, lessons }),
+    briefOf({ exec, n: number, T, parent, lessons, units: knownUnits(root) }),
     diffOf(root, number, state),
   ]);
   const waited = waitTotals(lockLines(root), number);
@@ -296,6 +298,10 @@ function checkEdit(edit, n) {
     }
     if (edit?.model !== undefined) {
       out.model = modelField(edit.model, 'the ticket');
+    }
+    if (edit?.unit !== undefined) {
+      // An empty unit removes the line.
+      out.unit = unitField(edit.unit, 'the ticket') || null;
     }
   } catch (error) {
     throw refuse(400, error.message);
@@ -343,6 +349,22 @@ function checkLoop({ n, blockedBy, siblings }) {
   }
 }
 
+/** `edit` with its unit written as the `Unit:` line of the new text, or of the text of the issue. */
+function withUnitLine(edit, issue) {
+  if (edit.unit === undefined) {
+    return edit;
+  }
+  const was = edit.body ?? issue.body ?? '';
+  const body = setUnitLine(was, edit.unit);
+  if (body === was) {
+    return edit;
+  }
+  if (body.length > BODY_MAX) {
+    throw refuse(400, `The text of the ticket must be a text of at most ${BODY_MAX} characters.`);
+  }
+  return { ...edit, body };
+}
+
 /** The commands that write `edit` of ticket `n`; `was` are its blockers now. */
 function editCommands({ root, n, edit, was }) {
   const gh = ['gh', 'issue', 'edit', String(n), ...repoArgs(root)];
@@ -376,7 +398,7 @@ function editCommands({ root, n, edit, was }) {
  * checks come before the first write. Throws an `ActionError` with `status`: 400 for a refused edit, 409 when the
  * issue changed since, 502 when a write failed.
  * @param {{ root: string, key: unknown, n: unknown, updatedAt: unknown,
- *   edit: { title?: string, body?: string, model?: string, blockedBy?: number[] },
+ *   edit: { title?: string, body?: string, model?: string, unit?: string | null, blockedBy?: number[] },
  *   exec: import('./webui-control.mjs').Exec }} input
  * @returns {Promise<{ number: number }>}
  */
@@ -411,7 +433,7 @@ export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
     }
     checkLoop({ n: number, blockedBy: checked.blockedBy, siblings: tickets ?? [] });
   }
-  const commands = editCommands({ root, n: number, edit: checked, was });
+  const commands = editCommands({ root, n: number, edit: withUnitLine(checked, issue), was });
   for await (const at of loopWhile((i) => i < commands.length)) {
     const { code, out = '' } = await exec(commands[at]);
     if (code !== 0) {
@@ -481,7 +503,8 @@ export async function fixTicket({ root, key, n, exec, spawn = nodeSpawn, home = 
   }
   const title = issue.title ?? '';
   const body = issue.body ?? '';
-  const list = warnings({ title, body, model: issue.planned ?? null }, listLessons({ root, home }));
+  const lessons = listLessons({ root, home });
+  const list = warnings({ title, body, model: issue.planned ?? null }, lessons, knownUnits(root));
   if (list.length === 0) {
     throw refuse(400, `Ticket #${number} has no warning to fix.`);
   }

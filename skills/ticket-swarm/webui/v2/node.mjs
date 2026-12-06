@@ -4,7 +4,7 @@ import { h } from './dom.mjs';
 import { nodeLabel } from './graph.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { isDone, ticketState } from './lanes.mjs';
-import { orb, pips, stateMark, tierBadge } from './marks.mjs';
+import { orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
 import { lockWaitText } from './status.mjs';
 
@@ -225,6 +225,7 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'span',
       { class: 'node-meta' },
       tierBadge(ticket.tier, ticket.planned, { models }),
+      unitMark(ticket.unit),
       h('span', { class: 'grow' }),
       ...rounds,
       cost,

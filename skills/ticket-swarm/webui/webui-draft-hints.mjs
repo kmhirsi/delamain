@@ -1,5 +1,6 @@
 // The hints of a Plan draft (SPEC 5.5): the warnings of a ticket and the estimate from similar past tickets.
 // Both are pure. `webui-draft.mjs` re-exports them.
+import { BUILTIN_PROFILES, unitOf } from '../runner/pipeline-profiles.mjs';
 
 /** The lines under the heading `## name` of `body`, up to the next heading; null when there is no such heading. */
 function sectionOf(body, name) {
@@ -48,6 +49,15 @@ function seamKind(ticket, body) {
   return lines === null ? 'no-seam' : 'empty-seam';
 }
 
+/** The unit of a ticket that the pipeline does not have, or null. With no `units`, nothing is checked. */
+function unknownUnit(ticket, body, units) {
+  const unit = ticket?.unit || unitOf({ body });
+  if (!units || !unit || Object.hasOwn(BUILTIN_PROFILES, unit)) {
+    return null;
+  }
+  return units.some((u) => (u?.name ?? u) === unit) ? null : unit;
+}
+
 /** The lessons whose check a ticket fails, by the words of the lesson title. */
 const LESSON_CHECKS = [
   [/test seam/iu, (failed) => failed.seam],
@@ -55,13 +65,16 @@ const LESSON_CHECKS = [
 ];
 
 /**
- * The warnings of a draft ticket: a missing or empty test seam (or docs only), more than 6 acceptance items, and
- * each applied lesson whose check the ticket also fails. Each kind appears once; each lesson once.
- * @param {{ title: string, body: string, model: string }} ticket
+ * The warnings of a draft ticket: a missing or empty test seam (or docs only), more than 6 acceptance items, a unit
+ * that is not in the pipeline, and each applied lesson whose check the ticket also fails. Each kind appears once;
+ * each lesson once. The unit is `ticket.unit`, else that of the `Unit:` line.
+ * @param {{ title: string, body: string, model: string, unit?: string }} ticket
  * @param {{ id?: string, title: string, status: string }[]} lessons
- * @returns {{ kind: 'no-seam'|'empty-seam'|'docs-only'|'too-large'|'lesson', text: string, lesson?: string }[]}
+ * @param {({ name: string } | string)[]} [units] the units of the pipeline
+ * @returns {{ kind: 'no-seam'|'empty-seam'|'docs-only'|'too-large'|'unknown-unit'|'lesson', text: string,
+ *   lesson?: string }[]}
  */
-export function warnings(ticket, lessons = []) {
+export function warnings(ticket, lessons = [], units = undefined) {
   const body = String(ticket?.body ?? '');
   const seam = seamKind(ticket, body);
   const items = (sectionOf(body, 'Acceptance criteria') ?? []).filter((l) => /^\s*[-*]\s*\[[ xX]\]/u.test(l));
@@ -72,6 +85,10 @@ export function warnings(ticket, lessons = []) {
   }
   if (failed.large) {
     out.push({ kind: 'too-large', text: 'Too large: split' });
+  }
+  const unit = unknownUnit(ticket, body, units);
+  if (unit !== null) {
+    out.push({ kind: 'unknown-unit', text: `unit "${unit}" is not in docs/agents/pipeline.json` });
   }
   const seen = new Set();
   for (const lesson of lessons) {

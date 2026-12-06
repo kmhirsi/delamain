@@ -1,6 +1,6 @@
 // The direct edits of a Plan draft (SPEC 5.5). The session keeps, per draft ticket, the fields that the owner
 // changed and a dropped flag: `edits[id] = { edit?, dropped? }`. Both functions are pure; `webui-plan.mjs` saves.
-import { bodyField, modelField, PlanError, titleField } from './webui-plan-fields.mjs';
+import { bodyField, modelField, PlanError, titleField, unitField } from './webui-plan-fields.mjs';
 
 const entryOf = (session, id) => (Object.hasOwn(session.edits ?? {}, id) ? session.edits[id] : {});
 const isDropped = (session, id) => entryOf(session, id).dropped === true;
@@ -94,6 +94,7 @@ const FIELDS = {
   body: (_session, raw, value) => bodyField(value, raw.id),
   model: (_session, raw, value) => modelField(value, raw.id),
   blockedBy: blockersField,
+  unit: (_session, raw, value) => unitField(value, raw.id),
 };
 
 /** True when `value` is what the draft of the session already has. */
@@ -141,13 +142,13 @@ function withEdit(session, raw, edit) {
 
 /**
  * The fields of the suggestion of ticket `raw` that differ from what the owner sees, as an edit. An empty title,
- * text or model of the suggestion changes nothing.
+ * text, model or unit of the suggestion changes nothing.
  */
 function suggested(session, raw) {
   const next = raw.suggestion.ticket;
   const now = edited(session, raw);
   const edit = Object.fromEntries(
-    ['title', 'body', 'model']
+    ['title', 'body', 'model', 'unit']
       .filter((name) => String(next[name] ?? '').trim() && String(next[name]).trim() !== String(now[name] ?? '').trim())
       .map((name) => [name, next[name]]),
   );

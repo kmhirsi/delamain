@@ -1,5 +1,5 @@
 // The pipeline routes of the Web UI: `GET /pipeline` reads the file for the editor, `POST /pipeline` checks and
-// writes it. It does not commit the file. Design: `docs/PIPELINE.md` 3.4.
+// writes it. It does not commit the file. `GET /pipeline/units` lists the units. Design: `docs/PIPELINE.md` 3.4.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ownHost } from './webui-chat.mjs';
@@ -7,7 +7,7 @@ import { guard, readBody, reply } from './webui-control.mjs';
 import { readJson } from '../runner/files.mjs';
 import { isObject } from '../runner/pipeline-schema.mjs';
 import { pipelineText, textDiff } from '../runner/pipeline-text.mjs';
-import { completed, loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
+import { completed, listUnits, loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
 
 const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));
 
@@ -69,13 +69,13 @@ async function post(context, req, res) {
   }
 }
 
-function get({ root }, req, res) {
+function get({ root }, req, res, answer) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read the pipeline.' });
     return;
   }
   try {
-    reply(res, 200, read(root));
+    reply(res, 200, answer(root));
   } catch (error) {
     reply(res, 500, { error: error.message });
   }
@@ -87,11 +87,15 @@ function get({ root }, req, res) {
  */
 export function pipelineRoutes(context) {
   return (req, res, url) => {
+    if (url.pathname === '/pipeline/units' && req.method === 'GET') {
+      get(context, req, res, listUnits);
+      return true;
+    }
     if (url.pathname !== '/pipeline' || (req.method !== 'GET' && req.method !== 'POST')) {
       return false;
     }
     if (req.method === 'GET') {
-      get(context, req, res);
+      get(context, req, res, read);
     } else {
       void post(context, req, res);
     }

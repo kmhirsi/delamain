@@ -7,11 +7,22 @@ import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson } from '../runner/files.mjs';
+import { knownUnits } from '../runner/pipeline.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from './webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
 import { PlanError } from './webui-plan-fields.mjs';
-import { after, clear, ID, merge, mergeFix, readBoardConfig, runTurn, withStatus } from './webui-plan-turn.mjs';
+import {
+  after,
+  clear,
+  ID,
+  merge,
+  mergeFix,
+  readBoardConfig,
+  runTurn,
+  unitPrompt,
+  withStatus,
+} from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
@@ -176,7 +187,7 @@ function issueText(provider, root, issue) {
 
 function startMessage({ idea, issue, root, provider: id }) {
   const provider = getProvider(readBoardConfig(root), id);
-  const parts = [prompt(provider.planTool(SERVER, TOOL))];
+  const parts = [prompt(provider.planTool(SERVER, TOOL)), unitPrompt(root)];
   if (issue !== null) {
     parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }
@@ -201,7 +212,7 @@ export async function createSession({ home = homedir(), root, idea, issue, spawn
   // The chat keeps this Provider when the repo default changes.
   const provider = getProvider(readBoardConfig(base.root)).id;
   const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [] });
-  return turn({ home, spawn }, session, startMessage(fields));
+  return turn({ home, spawn }, session, startMessage(session));
 }
 
 /**
@@ -452,9 +463,10 @@ export async function fix({ home = homedir(), root, id, ticket = null, spawn = n
     throw new PlanError(400, `No ticket ${String(one)} in the draft.`);
   }
   const lessons = listLessons({ root: root ?? session.root, home });
+  const units = knownUnits(root ?? session.root);
   const targets = draft.tickets
     .filter((t) => one === null || t.id === one)
-    .map((t) => ({ ticket: t, found: warnings(t, lessons) }))
+    .map((t) => ({ ticket: t, found: warnings(t, lessons, units) }))
     .filter(({ found }) => found.length > 0);
   if (targets.length === 0) {
     throw new PlanError(400, one === null ? 'No ticket has a warning.' : `Ticket ${one} has no warning.`);
