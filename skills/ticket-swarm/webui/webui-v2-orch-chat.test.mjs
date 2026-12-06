@@ -446,6 +446,12 @@ void test('on a desktop the chat floats over the graph, and the orb opens and cl
   assert.equal(await s.inspector.evaluate((el) => getComputedStyle(el).position), 'fixed', 'the chat floats');
   assert.ok(aside.x + aside.width <= view.width - 8 && aside.y + aside.height <= view.height, 'inside the window');
   assert.ok(aside.x > view.width / 2, 'it sits at the right');
+  const past = await s.inspector.evaluate((el) => el.scrollWidth - el.clientWidth);
+  assert.ok(past <= 0, `the chat window does not scroll sideways (${past}px)`);
+  const map = await s.page.evaluate(
+    () => document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth,
+  );
+  assert.ok(map <= 0, `the view does not scroll sideways (${map}px)`);
   await s.inspector.getByRole('button', { name: 'Close' }).click();
   await s.box.waitFor({ state: 'detached' });
   assert.equal(await s.inspector.isVisible(), false, 'the chat is closed');

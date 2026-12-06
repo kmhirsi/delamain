@@ -757,6 +757,7 @@
     border: 1px solid var(--line);
     border-radius: 0.875rem;
     box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.28);
+    overflow: hidden auto;
     animation: orch-pop 0.14s ease-out;
   }
 }
@@ -807,6 +808,12 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
+}
+
+#inspector:has(> .orch) > .orch {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .orch-head {
