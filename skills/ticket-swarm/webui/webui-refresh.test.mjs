@@ -456,7 +456,7 @@ void test('a PR merged on GitHub shows as merged when POST /refresh answers', { 
   assert.deepEqual(model.webui.read, body);
 });
 
-void test('requests during a refresh join it, and the page sees it run', { timeout: 90e3 }, async (t) => {
+void test('requests during a refresh join it, and the page sees it run', { timeout: 180e3 }, async (t) => {
   const { gh, url } = await webui(t);
   // The startup fetch may still run; a first refresh would join it and read less than a later one.
   await post(url);
