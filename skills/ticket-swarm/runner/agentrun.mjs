@@ -447,7 +447,7 @@ export class SwarmAgents extends SwarmTriggers {
     const checksLine = gates
       ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
       : '';
-    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}`;
+    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

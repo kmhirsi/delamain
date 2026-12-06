@@ -1,11 +1,20 @@
 // Swarm runner state: config, the state file, the event log and the names of a ticket's worktrees.
-import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from './backup.mjs';
 import * as history from './history.mjs';
-import { changedMs, processAlive, readJson, runnerLive, unfinished } from './files.mjs';
+import {
+  aliveHeld,
+  changedMs,
+  processAlive,
+  readAlive,
+  readJson,
+  runnerLive,
+  unfinished,
+  writeAtomic,
+} from './files.mjs';
 import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
@@ -168,7 +177,7 @@ export class SwarmBase {
   }
   save() {
     if (!this.readOnly) {
-      writeFileSync(this.statePath, JSON.stringify(this.state, null, 2));
+      writeAtomic(this.statePath, JSON.stringify(this.state, null, 2));
     }
   }
   /** Save what ticket `n` does now (`null`: no step runs) and when that step started. */
@@ -191,7 +200,7 @@ export class SwarmBase {
       // Only a turn of the Web UI's orchestrator has `SWARM_ASK_KEY`.
       const origin = process.env.SWARM_WEBUI || process.env.SWARM_ASK_KEY ? { webui: true } : {};
       const content = { ...heartbeat(process.pid, new Date(), cmd), ...origin };
-      writeFileSync(file, JSON.stringify(content));
+      writeAtomic(file, JSON.stringify(content));
     };
     await this.claimRun(file, beat);
     // A drain request is for the run that was live then: a new run does not take an old one.
@@ -237,9 +246,14 @@ export class SwarmBase {
       }
     }
     try {
-      const alive = readJson(file);
+      const alive = readAlive(file);
+      if (alive?.unreadable && aliveHeld(file)) {
+        throw new Error(
+          `${this.key} already has a live runner: its heartbeat file is being written. Stop it or wait for it to end.`,
+        );
+      }
       // `restart` writes the first beat with the pid of the hidden host of this runner (Windows).
-      if (alive && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
+      if (alive && !alive.unreadable && alive.pid !== process.pid && alive.pid !== ownHostPid() && runnerLive(alive)) {
         throw new Error(
           `${this.key} already has a live runner: pid ${alive.pid} (${alive.cmd || 'no command'}), last beat ${alive.t}. Stop it or wait for it to end.`,
         );
@@ -487,5 +501,18 @@ export class SwarmBase {
   /** The gates of a ticket round (`swarm.ticketChecks`, else `swarm.checks`) as a quoted list, or ''. */
   gatesList() {
     return (this.sw.ticketChecks ?? this.sw.checks ?? []).map((c) => `"${c}"`).join(', ');
+  }
+  /**
+   * The line that keeps an agent off the full gates (`swarm.checks` not in `swarm.ticketChecks`), or '' when a ticket
+   * round runs the full gates. A ticket's Checks may still name them; they run once on the parent branch.
+   */
+  laterGatesLine() {
+    const ticket = this.sw.ticketChecks;
+    const later = ticket ? (this.sw.checks ?? []).filter((c) => !ticket.includes(c)) : [];
+    if (!later.length) {
+      return '';
+    }
+    const list = later.map((c) => `"${c}"`).join(', ');
+    return `Do not run ${list}, even when the ticket's Checks name it: the runner runs it once on the parent branch before its PR.\n`;
   }
 }

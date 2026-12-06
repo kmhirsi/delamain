@@ -52,6 +52,31 @@
   color: var(--amber);
 }
 
+.catch-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.catch-up .facts {
+  color: var(--muted);
+}
+
+.catch-up ul,
+.catch-up details {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.catch-up pre {
+  max-height: 14rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
 .menu {
   position: relative;
 }
