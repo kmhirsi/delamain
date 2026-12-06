@@ -38,7 +38,7 @@ Domain boundaries:
 
 ## Agents & Docs
 
-- `agents/` — Prompt definitions for `swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-merger`, `swarm-optimizer`.
+- `agents/` — Prompt definitions for `swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-ui-reviewer`, `swarm-merger`, `swarm-optimizer`.
 - `docs/SPEC.md` — Web UI v2 specification.
 - `docs/PIPELINE.md` — Editable `docs/agents/pipeline.json` format.
 - `docs/agents/` — Per-repo configuration (`board.json`, `issue-tracker.md`, `triage-labels.md`, `domain.md`, `coding-standards.md`).

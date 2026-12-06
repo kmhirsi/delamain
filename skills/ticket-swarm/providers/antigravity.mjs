@@ -116,7 +116,7 @@ function allowRule(rule) {
 }
 
 /** The roles that only read: `agy` refuses them its file-writing tool. */
-const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-optimizer']);
+const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-ui-reviewer', 'swarm-optimizer']);
 
 /**
  * The `tools:` list of the definition of `role`: without one, `agy` gives a custom agent no tool at all.
