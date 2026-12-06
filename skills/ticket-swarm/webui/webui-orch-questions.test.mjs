@@ -415,6 +415,8 @@ void test('a long question scrolls inside the pop-up and keeps its answers in vi
   await popup.waitFor({ state: 'visible' });
   const box = await popup.boundingBox();
   assert.ok(box.y >= 0 && box.y + box.height <= 560, 'the pop-up fits the window');
+  assert.ok(box.width <= 400, 'the pop-up is small');
+  assert.equal(await popup.evaluate((el) => el.matches(':modal')), false, 'the pop-up does not block the page');
   const text = popup.locator('.question-text');
   assert.ok(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 100), 'the long text scrolls');
   const options = popup.getByRole('group', { name: 'Answers' });
