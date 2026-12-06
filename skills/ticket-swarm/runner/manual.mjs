@@ -1,6 +1,9 @@
 // The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gh } from '../../update-gh-board/api.mjs';
+import { getIssue } from '../../update-gh-board/board.mjs';
 import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
@@ -8,6 +11,7 @@ import { MODELS, STOPPED } from './ladder.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';
 import { restart } from './restart.mjs';
+import { setUnitLine } from './text.mjs';
 import { listProviders } from '../providers/index.mjs';
 
 const stateDir = (root) => path.join(root, '.claude', 'swarm');
@@ -163,7 +167,26 @@ function resume(cfg, [target]) {
   console.log(held ? `${target}: still paused by --all; run: resume --all` : `${target}: resumed`);
 }
 
+/** Set the `Unit:` line of issue `n` to `name`; `default` removes the line. */
+function unit(cfg, [n, name]) {
+  if (!(Number(n) > 0) || !name) {
+    throw new Error('unit needs an issue number and a unit name or "default", like: unit 12 ui');
+  }
+  const { body } = getIssue(cfg, Number(n));
+  const dir = mkdtempSync(path.join(tmpdir(), 'swarm-unit-'));
+  try {
+    // A file, not an argument: a long issue text does not fit a Windows command line.
+    const file = path.join(dir, 'body.md');
+    writeFileSync(file, setUnitLine(body, name === 'default' ? null : name));
+    gh(['issue', 'edit', String(n), '--repo', cfg.repo, '--body-file', file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  console.log(name === 'default' ? `#${n}: Unit: line removed` : `#${n}: Unit: ${name}`);
+}
+
 export const MANUAL_COMMANDS = {
+  unit,
   retry,
   split,
   drain,

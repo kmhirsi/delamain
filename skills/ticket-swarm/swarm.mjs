@@ -30,6 +30,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   status [<key>]                                 phase, rounds and tier of each ticket in a run
   retry <key> <n>                                [--model <m>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <m>; else exhausted: one more top-tier round)
   split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
+  unit <n> <name|default>                        set the Unit: line of issue <n> (default: remove it)
   slots <key> <k>                                run k tickets at once in a live run, within a few seconds
   peers [--json]                                 live runs: key, base, pid, running tickets and the files they change
   drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
