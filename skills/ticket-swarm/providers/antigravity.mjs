@@ -592,6 +592,38 @@ function coAuthor(tier, cfg) {
   return `Co-Authored-By: ${name} <noreply@google.com>`;
 }
 
+/** The `{ id, name }` models in the output of `agy models`: lines of an ID, a tab, a name. Null if none. */
+export function parseModelList(text) {
+  const models = [];
+  for (const line of String(text ?? '').split(/\r?\n/u)) {
+    if (!line.includes('\t')) {
+      continue;
+    }
+    const [id, ...rest] = line.split('\t');
+    const name = rest.join('\t').trim();
+    if (id.trim() && name) {
+      models.push({ id: id.trim(), name });
+    }
+  }
+  return models.length > 0 ? models : null;
+}
+
+/** The models `agy` offers, from `agy models`; null on a non-zero exit, a timeout or output it cannot parse. */
+async function listModels({ bin, exec }) {
+  try {
+    const res = await exec(bin, ['models'], {
+      env: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
+      timeoutMs: 20_000,
+    });
+    if (!res || res.timedOut || res.code !== 0) {
+      return null;
+    }
+    return parseModelList(res.out);
+  } catch {
+    return null;
+  }
+}
+
 export const antigravityProvider = {
   id: ANTIGRAVITY_ID,
   displayName: 'Antigravity',
@@ -615,6 +647,7 @@ export const antigravityProvider = {
   readTranscript,
   costOf,
   mapModel,
+  listModels,
   isRateLimited,
   probeArgs: ['usage'],
   parseUsage,
