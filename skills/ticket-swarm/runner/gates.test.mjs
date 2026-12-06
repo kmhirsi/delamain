@@ -21,6 +21,24 @@ void test('gateTail names a failed test that is far above the end of the output'
   assert.match(tail, /ℹ fail 1$/u);
 });
 
+void test('gateTail gives the errors of the failing tests section, not repeats of the list of names', () => {
+  const names = Array.from({ length: 5 }, (_, i) => `✖ a run with profile number ${i} names it in the events (900ms)`);
+  const list = [...names, 'ℹ tests 1737', 'ℹ pass 1732', 'ℹ fail 5', 'ℹ cancelled 0', 'ℹ skipped 0', 'ℹ todo 0'];
+  const details = names.flatMap((name, i) => [
+    '',
+    `test at skills\\ticket-swarm\\runner\\pipeline-profiles.e2e.test.mjs:${40 + i}:1`,
+    name,
+    `  AssertionError [ERR_ASSERTION]: expected profile ${i}`,
+    '      at TestContext.<anonymous> (file:///C:/x/pipeline-profiles.e2e.test.mjs:52:10)',
+    '      at async Test.run (node:internal/test_runner/test:1054:7)',
+  ]);
+  const tail = gateTail([...list, ...list, ...list, '✖ failing tests:', ...details].join('\n'));
+  for (const i of [0, 4]) {
+    assert.match(tail, new RegExp(`AssertionError \\[ERR_ASSERTION\\]: expected profile ${i}`, 'u'));
+  }
+  assert.doesNotMatch(tail, /at async Test\.run/u);
+});
+
 void test('gateTail with no failed test line keeps the end and drops progress dots', () => {
   const out = `${'a'.repeat(3000)}\n${'.'.repeat(40)}\nerror TS2304: Cannot find name 'foo'.`;
   const tail = gateTail(out);
