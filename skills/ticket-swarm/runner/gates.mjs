@@ -17,20 +17,44 @@ export function namedFiles(text, dir) {
 }
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
+// The section where `node --test` prints each failed test with its error, after the summary.
+const FAILING_SECTION = /^\s*✖ failing tests:\s*$/u;
+const STACK_FRAME = /^\s+at /u;
+
+/** The 12-line blocks that start at a failed test line, none starting inside the one before. */
+function failedBlocks(lines) {
+  const blocks = [];
+  let end = 0;
+  for (const [i, line] of lines.entries()) {
+    if (i >= end && FAILED_TEST.test(line)) {
+      end = i + 12;
+      blocks.push(lines.slice(i, end).join('\n'));
+    }
+  }
+  return blocks;
+}
 
 /**
  * The failed tests of a gate's output, then its end, without a test runner's progress-dot lines.
- * A long run prints its failures far above the summary, so the end alone does not name them.
+ * A long run prints its failures far above the summary, so the end alone does not name them. When the
+ * output has a failing tests section, that section gives them, with their errors and no stack frames: the
+ * names alone repeat in each summary and fill the space before any error.
  */
 export function gateTail(out) {
-  const lines = out.split('\n').filter((line) => !/^[·.x*-]{20,}\s*$/u.test(line));
-  const blocks = [];
-  for (const [i, line] of lines.entries()) {
-    if (FAILED_TEST.test(line)) {
-      blocks.push(lines.slice(i, i + 12).join('\n'));
-    }
+  let lines = out.split('\n').filter((line) => !/^[·.x*-]{20,}\s*$/u.test(line));
+  const hasSection = lines.some((line) => FAILING_SECTION.test(line));
+  if (hasSection) {
+    lines = lines.filter((line) => !STACK_FRAME.test(line));
   }
-  const failed = blocks.join('\n…\n').slice(0, 2000);
+  const section = lines.findLastIndex((line) => FAILING_SECTION.test(line));
+  const failed = (
+    hasSection
+      ? lines
+          .slice(section + 1)
+          .join('\n')
+          .trim()
+      : failedBlocks(lines).join('\n…\n')
+  ).slice(0, 2000);
   const end = lines
     .join('\n')
     .trim()
