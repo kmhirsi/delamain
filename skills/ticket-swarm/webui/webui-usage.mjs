@@ -1,6 +1,8 @@
 // The spend figures of the Web UI, from the records of `usage.jsonl`.
 import path from 'node:path';
 import { readLines } from '../runner/files.mjs';
+import { DEFAULT_PROVIDER } from '../providers/overrides.mjs';
+import { configOf } from '../health/shared.mjs';
 import { roster, roundsOf } from './webui-roster.mjs';
 
 const HOUR = 3600e3;
@@ -134,8 +136,12 @@ export function usageModel(records, key, now) {
   };
 }
 
-/** The agent roster of the repo at `root`, from `usage.jsonl` and the rounds of the runs `runs`. */
+/**
+ * The agent roster of the repo at `root`, from `usage.jsonl` and the rounds of the runs `runs`, counted for the
+ * active Provider (`swarm.provider`, else the default).
+ */
 export function rosterModel(root, runs, now) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
-  return roster({ root, usage, history: roundsOf(runs), now });
+  const provider = configOf(root)?.swarm?.provider || DEFAULT_PROVIDER;
+  return roster({ root, usage, history: roundsOf(runs), now, provider });
 }
