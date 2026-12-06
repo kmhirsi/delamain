@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SwarmBase } from './base.mjs';
-import { HOST_PID_ENV, hiddenSpawn, ownHostPid } from './hidden.mjs';
+import { HOST_PID_ENV, hiddenSpawn, hostedSpawn, ownHostPid } from './hidden.mjs';
 import { restart } from './restart.mjs';
 
 const HOST = fileURLToPath(new URL('hidden-host.mjs', import.meta.url));
@@ -57,6 +57,15 @@ void test('elsewhere a detached start runs the program itself', (t) => {
   fakePlatform(t, 'linux');
   hiddenSpawn('tool', ['-x'], { detached: true });
   assert.deepEqual(calls, [{ command: 'tool', args: ['-x'], options: { detached: true } }]);
+});
+
+void test('a hosted start runs the program under the hidden host on every platform', (t) => {
+  const calls = fakeSpawn(t, 4242);
+  fakePlatform(t, 'linux');
+  hostedSpawn('tool', ['-x'], { detached: true });
+  assert.deepEqual(calls, [
+    { command: process.execPath, args: [HOST, 'tool', '-x'], options: { detached: true, windowsHide: true } },
+  ]);
 });
 
 void test('the hidden host runs the command hidden, gives it its pid and ends with its code', (t) => {
