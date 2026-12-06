@@ -163,6 +163,7 @@ Decisions: each open decision is an Inbox item with its run, ticket, age, questi
 | Event                | Buttons (what they run)                                                            |
 | -------------------- | ---------------------------------------------------------------------------------- |
 | `NEED planned model` | Haiku, Sonnet, Opus (`board.mjs planned`)                                          |
+| `NEED unit <name>`   | Each unit of the pipeline, and `default` (`swarm.mjs unit <n> <name>`)             |
 | `NEED permission`    | Always allow (`swarm.mjs allow <rule>`, then `retry`); Deny (ticket stays stopped) |
 | `STOP exhausted`     | Retry, Retry on model (`retry`, `retry --model`); Hold (nothing runs)              |
 | `STOP blocked`       | The coder's reason, with Edit ticket (opens the issue), Retry and Hold             |
@@ -173,11 +174,12 @@ The view model's `inbox` (`webui/webui-inbox.mjs`) lists all that waits for the 
 
 ## Events to act on
 
-The owner can answer `NEED planned model`, `NEED permission`, `STOP blocked` and `STOP exhausted` in the Web UI Inbox. Check that the event is still open before you act.
+The owner can answer `NEED planned model`, `NEED unit`, `NEED permission`, `STOP blocked` and `STOP exhausted` in the Web UI Inbox. Check that the event is still open before you act.
 
 | Event line                          | Action                                                                                                                                                                                                                                                              |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEED planned model`                | Set the planned model. The run picks it up within 2 minutes.                                                                                                                                                                                                        |
+| `NEED unit <name>`                  | The `Unit:` line names no unit. Set it, or remove it: `swarm.mjs unit <n> <name\|default>`.                                                                                                                                                                         |
 | `NEED permission: ...`              | Ask the user to allow the command. Add the rule to `swarm.allow`, then rerun to resume.                                                                                                                                                                             |
 | `STOP blocked: ...`                 | The coder cannot build the ticket as written. (A blocker that names a file another worker owns, such as a test file, goes to that worker as a finding instead, twice at most per ticket.) Fix the ticket with the user, then `swarm.mjs retry <key> <n>` and rerun. |
 | `uncommitted work saved`            | Read the ref named in the issue comment before you rerun.                                                                                                                                                                                                           |
