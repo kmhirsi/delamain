@@ -57,7 +57,8 @@ void test('a pipeline with no tester gives the same run as Tests: none', OPTIONS
 
 void test('a third worker gets its own worktree and branch and runs in parallel', OPTIONS, async (t) => {
   const delays = { coder: 400, tester: 400, docs: 400 };
-  const run = await runSwarm(t, { pipeline: withDocs(), extraRoles: ['docs'], delays });
+  // Three workers at once: the agent budget (slots) must allow all three.
+  const run = await runSwarm(t, { pipeline: withDocs(), extraRoles: ['docs'], delays, slots: 3 });
   assert.equal(run.tracker.is.state, 'CLOSED', run.log);
   const docs = run.runs.filter((r) => r.role === 'docs');
   assert.equal(docs.length, 1, run.log);
