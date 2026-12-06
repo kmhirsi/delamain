@@ -2,6 +2,8 @@
 // a sentence that names the files. `health.architecture.rules` of `board.json` is a list of `{ from, deny, why }`.
 // Each part gets one Structure state, the worst that applies.
 import { healthConfig } from './context.mjs';
+import { THRESHOLDS } from './quality.mjs';
+import { ALL_NAMES } from './architecture-uses.mjs';
 
 const NOT_ON_THE_MAP = 'Not on the map';
 
@@ -348,3 +350,168 @@ export const rulesOf = (root) => {
   const rules = healthConfig(root).architecture?.rules;
   return Array.isArray(rules) ? rules.filter((rule) => rule?.from && rule?.deny) : [];
 };
+
+const NEEDS_WORK = new Set(['D', 'F']);
+const OFTEN = 3;
+const THIN_LINES = 8;
+const TESTED = 0.7;
+
+const SENTENCES = {
+  'argument-count': 'a function takes too many arguments',
+  'complex-logic': 'a condition is too complex',
+  'file-lines': 'the file is too long',
+  'method-complexity': 'a function is far too complex',
+  'file-complexity': 'the file is too complex',
+  'method-count': 'the file holds too many functions',
+  'method-lines': 'a function is far too long',
+  'nested-control-flow': 'the code is nested too deep',
+  'return-statements': 'a function returns in too many places',
+  'identical-code': 'a block of code is copied',
+  'similar-code': 'a block of code is nearly copied',
+};
+
+const overBy = (issue) => issue.value / (issue.threshold ?? THRESHOLDS[issue.check] ?? 1);
+const sentence = (row) => `${row.file}: ${worstIssue(row.issues)}.`;
+const score = (row) => (row.churn ?? 0) * row.issues.length;
+const make = (kind, severity, row, rank, text) => ({
+  kind,
+  lens: 'quality',
+  severity,
+  text,
+  places: [row.file],
+  score: rank,
+});
+
+/** The worst issue of a file as a sentence: the one furthest above its threshold. */
+export function worstIssue(issues = []) {
+  const worst = issues.toSorted((a, b) => overBy(b) - overBy(a))[0];
+  if (!worst) {
+    return '';
+  }
+  const text = SENTENCES[worst.check] ?? `a check fails (${worst.check})`;
+  return worst.check === 'file-lines' || worst.check === 'file-complexity' ? text : `${text} (line ${worst.line})`;
+}
+
+const percent = (ratio) => `${Math.round(ratio * 100)}%`;
+
+/**
+ * The findings of the Code quality lens, in order: fix first, needs work, thinly tested, thin modules, unused
+ * exports, each group with the worst first.
+ * @param {{ files?: object[], exports?: object[], interfaces?: object[] }} snapshot
+ * @param {Array<{ files?: object[] }>} records the quality records, the last one is read
+ */
+export function qualityFindings(snapshot, records = []) {
+  const rows = records.at(-1)?.files ?? [];
+  const needs = rows.filter((row) => NEEDS_WORK.has(row.grade) && (row.issues ?? []).length > 0);
+  const first = needs.filter((row) => (row.churn ?? 0) >= OFTEN).toSorted((a, b) => score(b) - score(a));
+  const firstFiles = new Set(first.map((row) => row.file));
+  const out = first.map((row) =>
+    make('fix-first', 'warning', row, score(row), `${sentence(row)} It changed ${row.churn} times in 90 days.`),
+  );
+  const rest = needs.filter((row) => !firstFiles.has(row.file)).toSorted((a, b) => b.issues.length - a.issues.length);
+  out.push(...rest.map((row) => make('needs-work', 'warning', row, row.issues.length, sentence(row))));
+  const thin = rows
+    .filter((row) => row.coverage != null && row.coverage < TESTED)
+    .filter((row) => needs.includes(row) || (row.churn ?? 0) >= OFTEN)
+    .toSorted((a, b) => a.coverage - b.coverage);
+  out.push(
+    ...thin.map((row) => {
+      const worst = worstIssue(row.issues ?? []);
+      const text = `${row.file} has ${percent(row.coverage)} of its lines covered.${worst ? ` Worst issue: ${worst}.` : ''}`;
+      return make('thinly-tested', 'warning', row, 1 - row.coverage, text);
+    }),
+  );
+  out.push(...thinModules(snapshot).toSorted((a, b) => b.score - a.score));
+  out.push(...unusedExports(snapshot).toSorted((a, b) => b.score - a.score));
+  return out;
+}
+
+/** The hidden pairs of the snapshot as findings of the Structure lens, in the shape of the other Structure findings. */
+export function pairFindings(snapshot) {
+  return (snapshot.pairs ?? []).map((pair) => ({
+    id: `pair:${pair.a}|${pair.b}`,
+    lens: 'structure',
+    severity: 'warning',
+    text: `${pair.a} and ${pair.b} changed in the same ${pair.shared} commits (${percent(pair.shareOfLess)} of the commits of the one that changed less) and do not import each other.`,
+    files: [pair.a, pair.b],
+    parts: [],
+    place: 'Hidden pairs',
+  }));
+}
+
+function thinModules(snapshot) {
+  const lines = new Map((snapshot.files ?? []).map((file) => [file.path, file.lines]));
+  const interfaces = new Set((snapshot.interfaces ?? []).flatMap((one) => one.files ?? []));
+  const found = [];
+  for (const one of snapshot.exports ?? []) {
+    if (!(one.importers > 0) || !lines.has(one.file)) {
+      continue;
+    }
+    const weight = (one.own ?? one.names.length) + (one.params ?? 0);
+    const passOnly = (one.own ?? 0) === 0 && one.names.length > 0;
+    if (passOnly && interfaces.has(one.file)) {
+      continue;
+    }
+    const each = passOnly ? 0 : lines.get(one.file) / weight;
+    if (passOnly || (weight > 0 && each < THIN_LINES)) {
+      const text = passOnly
+        ? `${one.file} only passes ${one.names.length} names on.`
+        : `${one.file} adds ${weight} names and parameters in ${lines.get(one.file)} lines, and hides little.`;
+      found.push({ kind: 'thin-module', lens: 'quality', severity: 'info', text, places: [one.file], score: -each });
+    }
+  }
+  return found;
+}
+
+/** The names of each file that no import takes: read from the exports and the links of every file. */
+function unusedExports(snapshot) {
+  const taken = new Map();
+  for (const link of snapshot.links ?? []) {
+    const set = taken.get(link.target) ?? new Set();
+    (link.names ?? []).forEach((name) => set.add(name));
+    taken.set(link.target, set);
+  }
+  const found = [];
+  for (const one of snapshot.exports ?? []) {
+    const set = taken.get(one.file);
+    if (!set || set.has(ALL_NAMES)) {
+      continue;
+    }
+    const unused = one.names.filter((name) => !set.has(name));
+    if (unused.length > 0) {
+      const text = `${one.file} offers ${unused.length} names that no file takes: ${unused.join(', ')}.`;
+      found.push({
+        kind: 'unused-exports',
+        lens: 'quality',
+        severity: 'info',
+        text,
+        places: [one.file],
+        score: unused.length,
+      });
+    }
+  }
+  return found;
+}
+
+/** The findings of both lenses of a HEAD: Structure (each finding once, hidden pairs among them), and Code quality. */
+export function lensesOf(snapshot, { records = [] } = {}) {
+  const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
+  const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
+  return { structure, quality: qualityFindings(snapshot, records) };
+}
+
+/** The counts of a snapshot for the record of its HEAD (SPEC 5.10). */
+export function architectureCounts(snapshot, quality) {
+  const count = (prefix) => (snapshot.findings ?? []).filter((one) => one.id?.startsWith(prefix)).length;
+  const interfaces = snapshot.interfaces ?? [];
+  return {
+    issues: (quality?.files ?? []).reduce((sum, row) => sum + (row.issues?.length ?? 0), 0),
+    ruleBreaks: count('rule:'),
+    cycles: count('cycle:'),
+    around: (snapshot.uses ?? []).filter((use) => use.around).length,
+    noInterface: interfaces.filter((one) => !one.hasInterface && !one.top && (one.reliedOnBy ?? []).length > 0).length,
+    noPath: (snapshot.stories ?? []).filter((story) => (story.steps ?? []).length === 0).length,
+    hiddenPairs: (snapshot.pairs ?? []).length,
+    thin: thinModules(snapshot).length,
+  };
+}

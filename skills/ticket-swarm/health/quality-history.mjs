@@ -3,6 +3,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { architectureCounts } from './architecture-findings.mjs';
 import { recordArchitecture } from './architecture.mjs';
 import { qualityOf } from './quality.mjs';
 
@@ -33,6 +34,15 @@ function readText(file) {
     return readFileSync(file, 'utf8');
   } catch {
     return '';
+  }
+}
+
+/** The last record of the quality history of `root`; null with none. */
+export function lastQualityRecord(root) {
+  try {
+    return JSON.parse(readText(historyOf(root)).trimEnd().split('\n').pop());
+  } catch {
+    return null;
   }
 }
 
@@ -159,8 +169,9 @@ function joined(dir, graded, churn, coverage) {
  *   run: (line: string) => Promise<string>, now: () => number }} opts
  */
 export async function recordQuality({ root, dir, sha, exec, run, now }) {
+  let snapshot = null;
   try {
-    await recordArchitecture({ root, sha, exec });
+    snapshot = await recordArchitecture({ root, sha, exec });
   } catch (error) {
     process.stderr.write(`architecture record at ${sha.slice(0, 8)}: ${error.message}
 `);
@@ -190,6 +201,7 @@ export async function recordQuality({ root, dir, sha, exec, run, now }) {
     ratio: quality.ratio,
     coverageGrade,
     files,
+    architecture: architectureCounts(snapshot ?? {}, { files }),
     note: [quality.note, ...notes, coverage.note].filter(Boolean).join('; '),
   };
   const file = historyOf(root);

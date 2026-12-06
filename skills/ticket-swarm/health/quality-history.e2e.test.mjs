@@ -51,3 +51,14 @@ test('the record has the HEAD, the time, the grades and the issues of each file'
   assert.match(row.grade, /^[A-F]$/u);
   assert.equal(row.issues.length, 1);
 });
+
+test('the record of a HEAD holds the eight architecture counts', async (t) => {
+  const { root, record } = await recordOf(t, { 'src/a.js': source(1) }, { covered: { 'src/a.js': 95 } });
+  assert.ok(root);
+  const counts = record.architecture;
+  assert.equal(typeof counts, 'object');
+  assert.equal(Object.keys(counts).length, 8, JSON.stringify(counts));
+  for (const [name, value] of Object.entries(counts)) {
+    assert.ok(Number.isInteger(value) && value >= 0, `${name}: ${value}`);
+  }
+});

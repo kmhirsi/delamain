@@ -71,6 +71,12 @@ const importedName = (spec) => {
   return spec.type === 'ImportNamespaceSpecifier' ? ALL_NAMES : nameOf(spec.imported);
 };
 
+/** The parameters of the functions that an `export` declaration declares. */
+function paramCount(declaration) {
+  const functions = (declaration?.declarations ?? [declaration]).map((one) => (one?.init ? one.init : one));
+  return functions.reduce((sum, one) => sum + (one?.params?.length ?? 0), 0);
+}
+
 /** What one top-level statement adds: names exported, names passed on from a source, names imported. */
 function readStatement(node, into) {
   const source = node.source?.value;
@@ -82,8 +88,10 @@ function readStatement(node, into) {
     into.imports.push({ source, names: names.map((one) => one.from) });
   } else if (node.type === 'ExportNamedDeclaration') {
     into.own.push(...declaredNames(node.declaration), ...node.specifiers.map((spec) => nameOf(spec.exported)));
+    into.params += paramCount(node.declaration);
   } else if (node.type === 'ExportDefaultDeclaration') {
     into.own.push('default');
+    into.params += paramCount(node.declaration);
   } else if (node.type === 'ExportAllDeclaration') {
     into.passed.push({ source, all: true, as: node.exported ? nameOf(node.exported) : null });
     into.imports.push({ source, names: [ALL_NAMES] });
@@ -98,7 +106,7 @@ function parseFile(parser, file, text) {
   } catch {
     return null;
   }
-  const into = { own: [], passed: [], imports: [] };
+  const into = { own: [], passed: [], imports: [], params: 0 };
   for (const node of program.body) {
     readStatement(node, into);
   }
@@ -312,6 +320,9 @@ export function usesOf({ files, parts, parser }) {
     file,
     part: partOf.get(file) ?? null,
     names: [...offered(file, parsed, tracked)].toSorted(),
+    own: parsed.get(file).own.length,
+    params: parsed.get(file).params,
+    importers: imports.filter((one) => one.target === file).length,
   }));
   const interfaces = parts.map((part) => {
     const interfaceFiles = part.interfaceFiles ?? [];
