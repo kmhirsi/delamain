@@ -108,6 +108,9 @@ function withSession({ root, store }, record) {
 /** The MCP tool timeout of a turn: 31 min for the Orchestrator, a day for a chat whose question waits. */
 const TOOL_TIMEOUT_MS = { orch: '1860000', chat: '86400000' };
 
+/** The autocompact window of an Orchestrator turn, in tokens: it compacts well before its context is full. */
+const ORCH_COMPACT_WINDOW = '150000';
+
 /**
  * The environment of a turn: it asks in the Web UI. The Orchestrator's turn (`orch`) takes the safe default of a
  * question after 30 min; a turn that the owner's message started (`chat`) waits for the answer.
@@ -118,6 +121,7 @@ function turnEnv(parent, mode = 'orch') {
     SWARM_HEADLESS: '1',
     SWARM_ASK_KEY: `p${parent}`,
     MCP_TOOL_TIMEOUT: TOOL_TIMEOUT_MS[mode],
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW: ORCH_COMPACT_WINDOW,
   };
   // A headless turn asks as the Orchestrator by itself: only a chat names its mode.
   if (mode !== 'orch') {

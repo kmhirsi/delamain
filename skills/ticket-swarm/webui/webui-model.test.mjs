@@ -444,7 +444,7 @@ void test('a heartbeat under 30 s old with a live pid is live', (t) => {
 });
 
 for (const [name, content] of [
-  ['a stale heartbeat', beat(31_000)],
+  ['a stale heartbeat', beat(180_000)],
   ['a dead pid', beat(1000, 999)],
 ]) {
   void test(`${name} with no FINISHED line means the run died`, (t) => {
@@ -638,7 +638,7 @@ void test('a later NEED line of the same ticket gets a new alert id', (t) => {
 
 void test('the died alert has a stable id of its own', (t) => {
   const fx = fixture(t);
-  fx.write('p200.alive', beat(31_000));
+  fx.write('p200.alive', beat(180_000));
   const [died] = alertsOf(view(fx.root), 'died');
   const later = new Date(NOW.getTime() + 600_000);
   const [again] = alertsOf(snapshot(fx.root, later, { pidAlive }), 'died');

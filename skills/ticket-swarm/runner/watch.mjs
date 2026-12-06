@@ -2,7 +2,9 @@
 import { existsSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { processAlive, readJson, readText } from './files.mjs';
 import { loopWhile } from './loop-while.mjs';
+import { logLines, unfinished } from './runlog.mjs';
 
 export const WATCH_MATCH = 'NEED|STOP|denial|FINISHED|DONE|failed|not run|critical|PAUSED|RESUMED|PEER';
 
@@ -28,8 +30,15 @@ function printMatches(lines, re) {
   return false;
 }
 
+/** True when the runner of `key` is gone: its heartbeat names a pid that no longer exists, and the log has no end. */
+function runnerGone(dir, key) {
+  const alive = readJson(path.join(dir, `${key}.alive`));
+  // A late beat with a live pid is a busy runner, not a dead one.
+  return Boolean(alive && !processAlive(alive.pid) && unfinished(logLines(readText(path.join(dir, `${key}.log`)))));
+}
+
 /**
- * Print each new matching line of a run's event log. Exit at FINISHED or after `min` minutes.
+ * Print each new matching line of a run's event log. Exit at FINISHED, when the runner died (`RUNNER DIED`), or after `min` minutes.
  * It replaces `tail -F | grep`: on Windows a killed Monitor shell leaves `tail` running forever.
  */
 export async function watch(cfg, key, { match, min }) {
@@ -50,6 +59,10 @@ export async function watch(cfg, key, { match, min }) {
       if (printMatches(lines, re)) {
         return;
       }
+    }
+    if (runnerGone(path.dirname(file), key)) {
+      console.log(`RUNNER DIED ${key}: restart it with \`swarm.mjs restart ${key}\`, then watch again`);
+      return;
     }
     await sleep(1000);
   }
