@@ -1,5 +1,5 @@
 // The Orchestrator's questions and switches: a card in its tab, an Inbox item and a lane prompt, one answer for
-// all three, and the Auto merge and optimizer switches in the tab head.
+// all three, and the Auto merge and optimizer switches in the Settings popover of the tab head.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -350,6 +350,16 @@ void test('an answered card folds to one line that shows the answer', OPTIONS, a
 const switchOf = (inspector, name) =>
   inspector.getByRole('switch', { name }).or(inspector.getByRole('checkbox', { name })).first();
 
+/** The switch `name` of the tab, with the Settings popover that holds it open. */
+async function openSwitch(page, name) {
+  const inspector = await toTab(page);
+  const popover = inspector.locator('details.orch-settings');
+  if (!(await popover.evaluate((el) => el.open))) {
+    await popover.locator('summary').click();
+  }
+  return switchOf(inspector, name);
+}
+
 const readJsonFile = (file) => {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -361,7 +371,7 @@ const readJsonFile = (file) => {
 void test('the Auto merge switch of the tab head changes swarm.autoMerge', OPTIONS, async (t) => {
   const s = await serve(t, { question: false });
   const { page, errors } = await openPage(t, s);
-  const box = switchOf(await toTab(page), /auto[ -]?merge/iu);
+  const box = await openSwitch(page, /auto[ -]?merge/iu);
   const saved = () => readJsonFile(boardFile(s.root))?.swarm?.autoMerge;
   assert.equal(await box.isChecked(), false);
   await box.click();
@@ -377,7 +387,7 @@ void test('the Auto merge switch of the tab head changes swarm.autoMerge', OPTIO
 void test('the optimizer switch of the tab head changes the optimizer of the run', OPTIONS, async (t) => {
   const s = await serve(t, { question: false });
   const { page, errors } = await openPage(t, s);
-  const box = switchOf(await toTab(page), /optimi[sz]er/iu);
+  const box = await openSwitch(page, /optimi[sz]er/iu);
   // The same request that a start from the Delegate dialog leaves for the runner.
   const saved = () => readJsonFile(choiceFile(swarmDir(s.root), KEY))?.optimizer;
   assert.equal(await box.isChecked(), true, 'the optimizer is on by default');
@@ -385,7 +395,7 @@ void test('the optimizer switch of the tab head changes the optimizer of the run
   await until(() => saved() === false, 'the optimizer was not turned off', 8000);
   await page.reload();
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  const again = switchOf(await toTab(page), /optimi[sz]er/iu);
+  const again = await openSwitch(page, /optimi[sz]er/iu);
   await until(async () => !(await again.isChecked()), 'the switch forgot that the optimizer is off', 8000);
   await again.click();
   await until(() => saved() === true, 'the optimizer was not turned on', 8000);

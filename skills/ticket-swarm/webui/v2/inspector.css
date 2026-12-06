@@ -642,11 +642,76 @@
   border-radius: 0.5rem;
 }
 
+/* The feed is a column: head, the log that takes the room, and the composer at the bottom of the inspector. */
+#inspector:has(.orch-feed) > :is(.ticket, .orch) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+#inspector:has(.orch-feed) > :is(.ticket, .orch) > * {
+  flex-shrink: 0;
+}
+
+#inspector:has(.orch-feed) > :is(.ticket, .orch) > .orch-feed {
+  flex: 1 0 auto;
+}
+
 .orch-feed {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.orch-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.orch-head .grow {
+  flex: 1;
+}
+
+.orch-status {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.orch-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.orch-status[data-status='working'] .orch-dot {
+  animation: orch-pulse 1.2s ease-in-out infinite;
+}
+
+.orch-head .menu > div {
+  z-index: 3;
+  min-width: 10rem;
+}
+
+.orch-switches {
   display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+}
+
+.orch-log {
+  display: grid;
+  flex: 1;
+  align-content: start;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  padding: 0.75rem 1rem 1.5rem;
+  padding: 0.75rem 1rem 1rem;
 }
 
 .orch-filter {
@@ -728,12 +793,6 @@
   white-space: nowrap;
 }
 
-.orch-switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
 .orch-rows li > .q {
   flex: 1;
   min-width: 0;
@@ -801,4 +860,358 @@
 
 .opt-row button {
   justify-self: start;
+}
+
+/* Messages: the owner's on the right, the orchestrator's as Markdown, its actions as one line each. */
+.orch-rows li.orch-msg {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.125rem 0;
+}
+
+.orch-msg.you {
+  justify-items: end;
+}
+
+.orch-bubble {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 85%;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.75rem 0.75rem 0.125rem;
+  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.orch-msg.pending .orch-bubble {
+  opacity: 0.7;
+}
+
+.orch-msg.pending[data-status='failed'] .orch-bubble {
+  border: 1px solid var(--red);
+  opacity: 1;
+}
+
+.orch-pending-line {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.orch-msg.pending[data-status='failed'] .orch-pending-line {
+  color: var(--red);
+}
+
+.orch-pending-line button {
+  height: 1.375rem;
+  padding: 0 0.375rem;
+}
+
+.orch-pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.orch-pics img {
+  max-width: 6rem;
+  max-height: 4.5rem;
+  border-radius: 0.25rem;
+}
+
+.orch-msg.bot > b {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.orch-md {
+  overflow-wrap: anywhere;
+}
+
+.orch-md > :first-child {
+  margin-top: 0;
+}
+
+.orch-md > :last-child {
+  margin-bottom: 0;
+}
+
+.orch-md p,
+.orch-md ul,
+.orch-md ol,
+.orch-md pre,
+.orch-md table,
+.orch-md blockquote {
+  margin: 0.375rem 0;
+}
+
+.orch-md pre {
+  overflow-x: auto;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--raised);
+  font-size: 0.75rem;
+}
+
+.orch-md code {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.orch-md :not(pre) > code {
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--raised);
+}
+
+.orch-md blockquote {
+  padding-left: 0.625rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.orch-md table {
+  border-collapse: collapse;
+}
+
+.orch-md :is(th, td) {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line-soft);
+}
+
+.orch-md a {
+  color: var(--blue);
+}
+
+.orch-act {
+  align-items: baseline;
+}
+
+.orch-step {
+  flex: 1;
+  min-width: 0;
+}
+
+.orch-step summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.orch-step pre {
+  overflow-x: auto;
+  margin: 0.25rem 0;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--raised);
+  font-size: 0.6875rem;
+}
+
+.orch-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.orch-working {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.orch-dots {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+  animation: orch-pulse 1.2s ease-in-out infinite;
+}
+
+.orch-caret {
+  display: inline-block;
+  width: 0.5rem;
+  height: 1em;
+  margin-left: 0.125rem;
+  background: var(--muted);
+  vertical-align: text-bottom;
+  animation: orch-blink 1s steps(2) infinite;
+}
+
+@keyframes orch-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes orch-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orch-dots,
+  .orch-caret,
+  .orch-status[data-status='working'] .orch-dot {
+    animation: none;
+  }
+}
+
+/* The composer stays at the bottom of the inspector while the feed scrolls. */
+.orch-dock {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.orch-off {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.625rem 1rem;
+}
+
+.orch-off p {
+  margin: 0;
+}
+
+.orch-jump {
+  position: absolute;
+  right: 1rem;
+  bottom: 100%;
+  margin-bottom: 0.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+.orch-composer {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem 0.625rem;
+}
+
+.orch-composer[data-drop='true'] {
+  outline: 2px dashed var(--blue);
+  outline-offset: -4px;
+}
+
+.orch-input {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-end;
+}
+
+.orch-input textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 12.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.orch-attach {
+  width: 1.75rem;
+  padding: 0;
+  justify-content: center;
+}
+
+.orch-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.orch-thumb {
+  display: inline-flex;
+  position: relative;
+}
+
+.orch-thumb img {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  object-fit: cover;
+}
+
+.orch-thumb-x {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.orch-foot {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.orch-foot .orch-slot {
+  display: inline-flex;
+}
+
+.orch-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.orch-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.75rem;
+}
+
+.orch-modes {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.orch-modes button {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.orch-modes button + button {
+  border-left: 1px solid var(--line);
+}
+
+.orch-modes [aria-checked='true'] {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.orch-modes button:disabled {
+  opacity: 0.5;
+}
+
+.orch-stop {
+  border-color: var(--red);
+  color: var(--red);
 }
