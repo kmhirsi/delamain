@@ -200,6 +200,16 @@ async function pick(page, name) {
   }
 }
 
+/** Polls `read` until `ok(value)` holds, for 15 s at most; returns the last value. */
+async function until(read, ok, end = Date.now() + 15e3) {
+  const value = await read();
+  if (ok(value) || Date.now() >= end) {
+    return value;
+  }
+  await sleep(50);
+  return until(read, ok, end);
+}
+
 const saveButton = (page) => page.getByRole('button', { name: /^Save…$/u });
 
 /** Waits until the text of the file is not `before`, for `tries` times 50 ms at most. */
@@ -241,7 +251,10 @@ for (const [width, height] of [
   browserTest(`at ${width}px the picker offers Default, each unit with its about, and New unit`, async (t) => {
     const { page, errors } = await open(t, pipelineWith(), { width, height });
     await pick(page, 'ui');
-    const html = await page.content();
+    const html = await until(
+      () => page.content(),
+      (h) => new RegExp(ABOUT, 'u').test(h) && /New unit/u.test(h),
+    );
     assert.match(html, new RegExp(ABOUT, 'u'));
     assert.match(html, /New unit/u);
     await pick(page, 'Default');
@@ -265,11 +278,15 @@ browserTest('a review stage added with ui picked is saved as profiles.ui.add', a
 
 browserTest('an added stage is marked as added, and only for its unit', async (t) => {
   const { page } = await open(t, pipelineWith({ add: [{ after: 'review', stage: UI_REVIEW }] }));
+  await node(page, 'review').waitFor();
   assert.equal(await node(page, 'ui-review').count(), 0, 'Default does not draw it');
   await pick(page, 'ui');
   const added = node(page, 'ui-review');
   await added.waitFor();
-  const said = await added.evaluate((el) => `${el.getAttribute('aria-label')} ${el.title} ${el.textContent}`);
+  const said = await until(
+    () => added.evaluate((el) => `${el.getAttribute('aria-label')} ${el.title} ${el.textContent}`),
+    (text) => /added/iu.test(text),
+  );
   assert.match(said, /added/iu);
 });
 
@@ -287,9 +304,9 @@ browserTest('a removed base stage is saved as drop, shows struck through and can
     .or(node(page, 'gates'))
     .first();
   await gone.waitFor();
-  assert.ok(await struck(gone), 'the dropped stage is struck through');
+  assert.ok(await until(() => struck(gone), Boolean), 'the dropped stage is struck through');
   const restore = page.getByRole('button', { name: /restore/iu }).first();
-  if (!(await restore.isVisible())) {
+  if (!(await until(() => restore.isVisible(), Boolean))) {
     await gone.click();
   }
   await restore.click();
@@ -308,7 +325,7 @@ browserTest('a unit with no review stage shows the error and blocks the save', a
     .getByText(/no "review" stage/u)
     .first()
     .waitFor();
-  assert.equal(await saveButton(page).isDisabled(), true);
+  assert.equal(await until(() => saveButton(page).isDisabled(), Boolean), true);
   assert.equal(readFileSync(fileOf(root), 'utf8'), before);
 });
 
@@ -351,8 +368,22 @@ browserTest('the inspector sets the model and effort of an agent; blank leaves t
   await node(page, 'build').click();
   const model = page.getByRole('combobox', { name: /\bmodel\b/iu }).first();
   const effort = page.getByRole('combobox', { name: /\beffort\b/iu }).first();
-  assert.equal(await model.inputValue(), '');
-  assert.equal(await effort.inputValue(), '');
+  await model.waitFor();
+  await effort.waitFor();
+  assert.equal(
+    await until(
+      () => model.inputValue(),
+      (v) => v === '',
+    ),
+    '',
+  );
+  assert.equal(
+    await until(
+      () => effort.inputValue(),
+      (v) => v === '',
+    ),
+    '',
+  );
   await model.selectOption('opus');
   await effort.selectOption('high');
   const set = stageOf(await save(page, root), 'build').agents[0];
@@ -443,7 +474,14 @@ browserTest('the error for no review stage marks the field of the dropped stage'
     .getByText(/no "review" stage/u)
     .first()
     .waitFor();
-  assert.notEqual(await lookOfField(page, restore), valid, 'the field looks invalid');
+  assert.notEqual(
+    await until(
+      () => lookOfField(page, restore),
+      (look) => look !== valid,
+    ),
+    valid,
+    'the field looks invalid',
+  );
 });
 
 browserTest('the error for a stage with no agent marks the removed agents and blocks the save', async (t) => {
@@ -459,8 +497,11 @@ browserTest('the error for a stage with no agent marks the removed agents and bl
     .getByText(/with no agent/u)
     .first()
     .waitFor();
-  assert.equal(await saveButton(page).isDisabled(), true);
-  const looks = await Promise.all((await restores.all()).map((restore) => lookOfField(page, restore)));
+  assert.equal(await until(() => saveButton(page).isDisabled(), Boolean), true);
+  const looks = await until(
+    async () => Promise.all((await restores.all()).map((restore) => lookOfField(page, restore))),
+    (all) => all.length === 2 && all.some((look) => look !== valid),
+  );
   assert.equal(looks.length, 2);
   assert.ok(
     looks.some((look) => look !== valid),
@@ -474,7 +515,13 @@ browserTest('a review stage added on Default after one added in a unit keeps the
   await page.getByRole('button', { name: 'Add review stage' }).click();
   await pick(page, 'Default');
   await page.getByRole('button', { name: 'Add review stage' }).click();
-  assert.equal(await saveButton(page).isDisabled(), false);
+  assert.equal(
+    await until(
+      () => saveButton(page).isDisabled(),
+      (v) => !v,
+    ),
+    false,
+  );
   const file = await save(page, root);
   const stages = [...file.stages, ...file.profiles.ui.add.map((entry) => entry.stage)];
   const ids = stages.map((s) => s.id);
@@ -492,7 +539,13 @@ browserTest('an agent added on Default after one added in a unit keeps the unit 
   await pick(page, 'Default');
   await node(page, 'review').click();
   await page.getByRole('button', { name: 'Add agent' }).click();
-  assert.equal(await saveButton(page).isDisabled(), false);
+  assert.equal(
+    await until(
+      () => saveButton(page).isDisabled(),
+      (v) => !v,
+    ),
+    false,
+  );
   const file = await save(page, root);
   const roles = [...file.stages.flatMap((s) => s.agents ?? []), ...file.profiles.ui.agents.review].map((a) => a.role);
   assert.equal(new Set(roles).size, roles.length, `each role is used once: ${roles.join(', ')}`);
