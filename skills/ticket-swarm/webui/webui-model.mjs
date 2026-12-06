@@ -23,7 +23,8 @@ import {
   unfinished,
 } from '../runner/runlog.mjs';
 import { stampTime } from '../runner/decisions.mjs';
-import { readArchitecture } from '../health/architecture.mjs';
+import { statSync } from 'node:fs';
+import { architectureFile, readArchitecture } from '../health/architecture.mjs';
 import { placesOf } from './webui-places.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
@@ -211,11 +212,31 @@ function boardOf(run, boards) {
   return Object.values(boards ?? {}).find((b) => b?.parent?.n === parent) ?? null;
 }
 
+const architectureCache = new Map();
+
+/** The architecture record of `root`, read again only when its file changes. */
+function cachedArchitecture(root) {
+  let stamp = 'none';
+  try {
+    const s = statSync(architectureFile(root));
+    stamp = `${s.mtimeMs}:${s.size}`;
+  } catch {
+    // no record
+  }
+  const hit = architectureCache.get(root);
+  if (hit?.stamp === stamp) {
+    return hit.map;
+  }
+  const map = readArchitecture(root);
+  architectureCache.set(root, { stamp, map });
+  return map;
+}
+
 function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
-  const map = readArchitecture(root);
+  const map = cachedArchitecture(root);
   const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
