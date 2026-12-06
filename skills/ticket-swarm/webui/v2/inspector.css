@@ -759,29 +759,19 @@
     box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.28);
     animation: orch-pop 0.14s ease-out;
   }
+}
 
-  .orch-launcher {
-    position: fixed;
-    z-index: 14;
-    right: 1.25rem;
-    bottom: 2.75rem;
-    display: inline-flex;
-    gap: 0.5rem;
-    align-items: center;
-    padding: 0.625rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+/* The head of the chat window stays in view while the conversation scrolls. */
+@media (width >= 900px) {
+  #inspector > .orch > .insp-head,
+  #inspector > .orch > .tabs {
+    position: sticky;
+    z-index: 2;
     background: var(--panel);
-    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.25);
-    font-weight: 600;
   }
 
-  .orch-launcher[data-busy='true']::after {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--blue);
-    content: '';
+  #inspector > .orch > .insp-head {
+    top: 0;
   }
 }
 

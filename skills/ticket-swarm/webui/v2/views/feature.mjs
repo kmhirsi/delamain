@@ -96,38 +96,6 @@ function orchButton({ n, orchestrator }, model, nav) {
   return el;
 }
 
-/** The round bubble at the corner that opens the chat; it is gone while the chat is open. */
-function showBubble(el, feature, model, nav) {
-  const old = el.querySelector(':scope > .orch-launcher');
-  const open = nav.query?.tab === 'orch' && !nav.query?.sel;
-  if (open) {
-    old?.remove();
-    return;
-  }
-  const { orchestrator, n } = feature;
-  const busy = orchestrator?.state === 'turn';
-  const seen = JSON.stringify([n, orchestrator?.state, orchestrator?.model]);
-  if (old?.dataset.seen === seen) {
-    return;
-  }
-  const models = modelsOf(model, `p${n}`);
-  const orb = orchOrb(orchestrator ?? { state: 'idle', model: null }, { models, size: 22 });
-  const bubble = button('', {
-    kind: 'orch-launcher',
-    title: 'Talk to the orchestrator',
-    click: () => openOrchestrator(nav, n),
-  });
-  bubble.setAttribute('aria-label', 'Chat with the orchestrator');
-  bubble.dataset.seen = seen;
-  bubble.dataset.busy = String(busy);
-  bubble.append(orb, 'Orchestrator');
-  if (old) {
-    old.replaceWith(bubble);
-  } else {
-    el.append(bubble);
-  }
-}
-
 function headOf(feature, model, nav) {
   const { n, title, done, total, costUsd, optimizerUsd, base, behind } = feature;
   const key = `p${n}`;
@@ -150,7 +118,8 @@ function headOf(feature, model, nav) {
     ),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
-    orchButton(feature, model, nav),
+    // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.
+    feature.orchestrator ? null : orchButton(feature, model, nav),
   ].filter(Boolean);
 }
 
@@ -274,7 +243,6 @@ export function render(el, model, nav) {
     showTicket(ticket, { feature, model, nav });
   }
   hiveBar(el, model, { parent: n });
-  showBubble(el, feature, model, nav);
   // A selected ticket or the feed has the inspector; the chat comes back after it.
   if (!selected && nav.query?.tab === 'orch') {
     showOrchestrator(n, { model, nav });

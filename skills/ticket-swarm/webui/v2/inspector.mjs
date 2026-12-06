@@ -41,7 +41,8 @@ function attemptList(ticket, model) {
 function closeButton(feature, nav) {
   const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
   close.setAttribute('aria-label', 'Close');
-  close.addEventListener('click', () => nav.go(`#feature/${feature}`));
+  // A chat opened from the Map closes to the Map.
+  close.addEventListener('click', () => nav.go(nav.view === 'map' ? '#map' : `#feature/${feature}`));
   return close;
 }
 

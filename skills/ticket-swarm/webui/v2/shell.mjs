@@ -269,7 +269,7 @@ function connect(key) {
     state.model = JSON.parse(e.data);
     stage.add(diffModel(prev, state.model), prev, state.model);
     alarm(state.model);
-    popQuestions(state.model, post);
+    popQuestions(state.model, post, state.route);
     renderBars();
     renderPanel();
     void renderView();
