@@ -1,4 +1,5 @@
-// The tabs of the inspector: Timeline, Brief, Diff and Transcripts. The last three come from `GET /ticket`.
+// The tabs of the inspector: Timeline, Brief, Diff, Transcripts and the Orchestrator feed of the feature. Brief,
+// Diff and Transcripts come from `GET /ticket`.
 // SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from './dom.mjs';
@@ -272,15 +273,22 @@ function transcripts({ transcripts: list }, { root }) {
 
 const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts };
 
-function tabBar(redraw) {
-  const buttons = TABS.map((name) => {
+/** Picks the tab that the next inspector shows. */
+export const chooseTab = (name) => {
+  chosen = name;
+};
+
+/** The tab bar; the last tab is the feed of the orchestrator of parent `feature`. */
+function tabBar(redraw, feature) {
+  const tabs = [...TABS.map((name) => [name, name]), ['Orchestrator', `Orchestrator #${feature}`]];
+  const buttons = tabs.map(([name, label]) => {
     const props = {
       type: 'button',
       role: 'tab',
       'data-act': `tab:${name}`,
       'aria-selected': String(name === chosen),
     };
-    const button = h('button', props, name);
+    const button = h('button', props, label);
     button.addEventListener('click', () => {
       chosen = name;
       redraw();
@@ -300,12 +308,15 @@ function content(data, at) {
 
 /**
  * The tab bar and the body of the chosen tab. `at` holds the run `key`, the `live` agents, the `pipeline` of the
- * ticket, the repo `root`, the parent number (`feature`) and `redraw`.
+ * ticket, the repo `root`, the parent number (`feature`), `redraw` and `orch`, which gives the feed element.
  */
 export function ticketTabs(ticket, at) {
-  const bar = tabBar(at.redraw);
+  const bar = tabBar(at.redraw, at.feature);
+  if (chosen === 'Orchestrator') {
+    return [bar, at.orch()];
+  }
   if (chosen === 'Timeline') {
-    return [bar, timeline(ticket, at.live, at.pipeline, at.models)];
+    return [bar, timeline(ticket, at.live, at.pipeline, at.models, at.post)];
   }
   const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
   const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);

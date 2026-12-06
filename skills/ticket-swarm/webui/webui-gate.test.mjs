@@ -1,4 +1,4 @@
-// The blocking gate of Start swarm: a blocking fail refuses a new run unless the owner overrides it.
+// The blocking gate of Delegate: a blocking fail refuses a new run unless the owner overrides it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -249,7 +249,7 @@ const record = (root, health) => writeFileSync(path.join(root, 'webui-data.json'
 
 const gate = (status) => check({ ...GATE, status, blocking: true });
 const OTHER = { id: 'tracker-labels', title: 'Tracker labels' };
-const refusal = (title) => `Start is off: the blocking check "${title}" fails. Start anyway to override.`;
+const refusal = (title) => `Start is off: the blocking check "${title}" fails. Delegate anyway to override.`;
 
 void test('a start is accepted when the saved fail passes in a fresh result', { timeout: 30e3 }, async (t) => {
   const { root, post, ran } = await gateServer(t);

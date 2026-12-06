@@ -2,14 +2,22 @@
 import { getIssue, setStatus } from '../../update-gh-board/board.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
+import { readJson } from './files.mjs';
 import { SwarmLand } from './land.mjs';
 import { tierName } from './ladder.mjs';
-import { applyAnswer, ghTracker } from './optimizer-apply.mjs';
+import { applyAnswer, ghTracker, undoAnswer } from './optimizer-apply.mjs';
+import { optimizerRows, readEvents, writeEvent } from './optimizer-events.mjs';
 import { git, gitOk, cleanWorktree } from './proc.mjs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
 import { OPTIMIZER_SCHEMA } from './schemas.mjs';
 
 /** The optimizer has its own tier: the ticket's ladder is for the work. `swarm.roleModels.optimizer` pins a model. */
 const OPTIMIZER_TIER = { model: 'sonnet', effort: 'medium' };
+
+/** What the optimizer's agent runs cost on ticket state `T`. */
+const optimizerCost = (T) =>
+  (T.attempts ?? []).filter((a) => a.role === 'optimizer').reduce((sum, a) => sum + (a.cost ?? 0), 0);
 
 /** What led to the optimizer run: it goes in the prompt and in the comment on the issue. */
 function numbersOf(T, { trigger, reason }) {
@@ -39,13 +47,24 @@ export class SwarmOptimize extends SwarmLand {
     this.setStep(n, null); // saves the state
     this.emit(`#${n} optimizer starts (${hit.trigger}): ${hit.reason}`);
     const numbers = numbersOf(T, hit);
-    const answer = await this.askOptimizer(round, numbers);
+    const event = { id: `${n}-${hit.trigger}-${Date.now()}`, ticket: n, trigger: hit.trigger, reason: hit.reason };
+    writeEvent(this.dir, this.key, { event: 'start', ...event });
+    const spent = optimizerCost(T);
+    let answer = null;
+    try {
+      answer = await this.askOptimizer(round, numbers);
+    } finally {
+      if (!answer) {
+        const costUsd = optimizerCost(this.t(n)) - spent;
+        writeEvent(this.dir, this.key, { event: 'answer', ...event, answer: 'failed', costUsd });
+      }
+    }
     delete T.askSplit; // the owner's request had its run
     if (!answer) {
       return false;
     }
     // Kept until it is applied: a tracker failure is finished by the rerun, with no second optimizer run.
-    T.answer = { answer, numbers, tier };
+    T.answer = { answer, numbers, tier, event: { ...event, costUsd: optimizerCost(T) - spent } };
     this.save();
     return this.applyPending(n);
   }
@@ -95,15 +114,35 @@ ${facts.join('\n')}
   /** Apply the kept optimizer answer of ticket `n`. True when it split the ticket. */
   applyPending(n) {
     const T = this.t(n);
-    const { answer, numbers, tier } = T.answer;
+    const { answer, numbers, tier, event } = T.answer;
     let out;
     try {
       const tracker = this.tracker ?? ghTracker(this.cfg);
+      if (!T.answer.before) {
+        // Read before the first apply: a rerun would read the new model.
+        const issue = tracker.getIssue(n);
+        const planned = issue.item?.planned ?? issue.planned ?? tier?.model ?? null;
+        T.answer.before = { planned, restart: T.restart ?? null };
+        this.save();
+      }
       out = applyAnswer({ source: n, answer, numbers, tracker, log: (line) => this.emit(line) });
     } catch (error) {
       throw critical(`optimizer answer not applied on the tracker: ${String(error.stderr || error.message)}`);
     }
+    const { before } = T.answer;
     delete T.answer;
+    if (event) {
+      writeEvent(this.dir, this.key, {
+        event: 'answer',
+        ...event,
+        answer: answer.action,
+        reasons: answer.reason?.trim() ?? '',
+        children: out.children,
+        model: answer.action === 'replan' ? String(answer.model).toLowerCase() : null,
+        applied: out.applied,
+        before,
+      });
+    }
     if (out.applied && answer.action === 'replan') {
       // The ladder starts again at the new planned model.
       T.restart = { model: answer.model.toLowerCase(), at: T.failures };
@@ -114,6 +153,53 @@ ${facts.join('\n')}
     }
     this.takeSplit(n, out.children, tier);
     return true;
+  }
+
+  /** Take the `undo` requests of the owner. A refused or failed one only goes to the log. */
+  takeUndos() {
+    const pre = `${this.key}.undo-`;
+    const files = existsSync(this.dir) ? readdirSync(this.dir) : [];
+    for (const f of files.filter((x) => x.startsWith(pre) && x.endsWith('.json'))) {
+      const file = path.join(this.dir, f);
+      const request = readJson(file);
+      rmSync(file);
+      if (request) {
+        this.undo(request.id);
+      }
+    }
+  }
+
+  /** Take back the optimizer answer `id`, while that is still possible. */
+  undo(id) {
+    const events = readEvents(this.dir, this.key);
+    const row = optimizerRows(events, { key: this.key, tickets: this.state.tickets }).find((r) => r.id === id);
+    if (!row?.undo) {
+      this.emit(`optimizer undo refused: ${row ? `#${row.ticket} cannot be undone any more` : `no answer ${id}`}`);
+      return;
+    }
+    const { ticket: n, answer: action, children } = row;
+    const { before } = events.find((e) => e.event === 'answer' && e.id === id);
+    try {
+      const tracker = this.tracker ?? ghTracker(this.cfg);
+      const log = (line) => this.emit(line);
+      undoAnswer({ source: n, action, children, planned: before?.planned, tracker, log });
+    } catch (error) {
+      this.emit(`#${n} optimizer undo failed: ${String(error.stderr || error.message)}`);
+      return;
+    }
+    const T = this.t(n);
+    if (action === 'replan') {
+      // With no earlier restart, one at failure 0 is the ladder of the planned model.
+      T.restart = before?.restart ?? (before?.planned ? { model: before.planned.toLowerCase(), at: 0 } : undefined);
+    } else {
+      for (const child of children) {
+        delete this.state.tickets[child];
+      }
+      delete T.split;
+      T.phase = 'resume';
+    }
+    this.save();
+    writeEvent(this.dir, this.key, { event: 'undo', id, ticket: n });
   }
 
   /** Take the sub-tickets into the run, with the integration branch of `n` as their base. */

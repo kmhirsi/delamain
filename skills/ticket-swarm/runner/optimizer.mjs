@@ -14,10 +14,27 @@ import { MODELS } from './ladder.mjs';
  */
 
 /**
- * `swarm.optimizer` of the board config. An omitted limit turns its trigger off; a timeout and a size FAIL always
- * trigger.
+ * `swarm.optimizer` of the board config. An omitted limit takes its default (`OPTIMIZER_DEFAULTS`); `false` turns the
+ * optimizer off. A timeout and a size FAIL always trigger.
  * @typedef {{ compactions?: number, failRounds?: number, cost?: number }} Limits
  */
+
+/** The limits of a repo that sets no `swarm.optimizer` key, or an object that names only some of them. */
+export const OPTIMIZER_DEFAULTS = Object.freeze({ compactions: 3, failRounds: 3, cost: 15 });
+
+/**
+ * The optimizer settings of a board config: the defaults, with the keys of `swarm.optimizer` on top. The optimizer
+ * is on unless the config sets `swarm.optimizer` to `false`.
+ * @param {{ swarm?: { optimizer?: Limits | false } }} cfg the board config
+ * @returns {Limits | null} the merged settings, or null when the optimizer is off
+ */
+export function optimizerConfig(cfg) {
+  const setting = cfg?.swarm?.optimizer;
+  if (setting === false) {
+    return null;
+  }
+  return { ...OPTIMIZER_DEFAULTS, ...setting };
+}
 
 /** @typedef {'timeout' | 'size' | 'compactions' | 'failRounds' | 'cost'} TriggerName */
 
@@ -48,8 +65,8 @@ function checks(T, limits) {
     ['size', T.unfinished ? 'the review found work left undone because of the ticket size' : null],
     [
       'compactions',
-      compactions > (limits.compactions ?? Infinity)
-        ? `an agent run compacted ${compactions} times, over the limit of ${limits.compactions}`
+      compactions >= (limits.compactions ?? Infinity)
+        ? `an agent run compacted ${compactions} times, at or over the limit of ${limits.compactions}`
         : null,
     ],
     [
@@ -68,11 +85,11 @@ function checks(T, limits) {
 /**
  * The first trigger that fires and has not started the optimizer on this ticket yet, or null.
  * @param {TicketState} ticketState
- * @param {{ swarm?: { optimizer?: Limits } }} cfg the board config
+ * @param {{ swarm?: { optimizer?: Limits | false } }} cfg the board config
  * @returns {{ trigger: TriggerName, reason: string } | null}
  */
 export function triggerFor(ticketState, cfg) {
-  const limits = cfg.swarm?.optimizer;
+  const limits = optimizerConfig(cfg);
   if (!limits) {
     return null;
   }

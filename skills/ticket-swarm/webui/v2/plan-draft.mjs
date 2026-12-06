@@ -95,7 +95,7 @@ function choice(ui, { draft, published }, ticket, { selected, status }) {
   return el;
 }
 
-/** The dialog that lists the issues to make; `publish` runs on its main button. */
+/** The dialog that lists the issues to make; it publishes, or publishes and then opens the Delegate dialog. */
 function confirm(ui, session) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
@@ -109,7 +109,11 @@ function confirm(ui, session) {
       h('p', {}, h('b', {}, `Parent: ${parent}${draft.title}`)),
       h('ul', { class: 'draft-list' }, ...rows(draft, published)),
     ],
-    { label: 'Create on the board', submit: () => void ui.publish(session.id) },
+    {
+      label: 'Create on the board',
+      submit: () => void ui.publish(session.id),
+      also: { label: 'Publish and delegate', submit: () => void ui.publish(session.id, true) },
+    },
   );
 }
 
@@ -118,21 +122,22 @@ function createButton(ui, session) {
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
   const total = draft?.tickets.length ?? 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const el = h(
+  const disabled = open || total === 0 || ui.state.publishing;
+  const create = h(
     'button',
-    { type: 'button', class: 'solid', 'data-item': 'create', disabled: open || total === 0 || ui.state.publishing },
+    { type: 'button', class: 'solid', 'data-item': 'create', disabled },
     ui.state.publishing ? 'Creating…' : text,
   );
-  el.addEventListener('click', () => confirm(ui, session));
-  return el;
+  create.addEventListener('click', () => confirm(ui, session));
+  return create;
 }
 
-/** Start swarm: off until the draft is fully on the board, and after this page started it. */
-function startButton(ui, { published }) {
+/** Delegate: off until the draft is fully on the board, and after this page started it. */
+function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
-  const props = { type: 'button', class: published?.complete ? 'solid' : null, 'data-item': 'start-swarm' };
-  const el = h('button', { ...props, disabled: !ready }, 'Start swarm');
-  el.addEventListener('click', () => void ui.startSwarm(published.parent));
+  const props = { type: 'button', class: published?.complete ? 'solid' : null, 'data-item': 'delegate' };
+  const el = h('button', { ...props, disabled: !ready }, 'Delegate');
+  el.addEventListener('click', () => ui.delegate(published.parent));
   return el;
 }
 
@@ -155,7 +160,7 @@ function openWarnings(ui, session) {
 }
 
 /**
- * Create beside Start swarm; once the draft is on the board, Start swarm beside the Map link. A warning never blocks
+ * Create beside Delegate; once the draft is on the board, Delegate beside the Map link. A warning never blocks
  * a button.
  */
 function actions(ui, session) {
@@ -164,7 +169,7 @@ function actions(ui, session) {
     'div',
     { class: 'plan-actions' },
     done ? null : createButton(ui, session),
-    startButton(ui, session),
+    delegateButton(ui, session),
     done ? h('a', { href: '#map' }, 'Open the Map') : null,
     ...openWarnings(ui, session),
   );

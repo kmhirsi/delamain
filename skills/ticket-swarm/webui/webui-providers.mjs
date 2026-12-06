@@ -43,7 +43,13 @@ export function providerInfo(provider, cfg) {
     id: provider.id,
     displayName: provider.displayName,
     mode: provider.mode === 'turbo' ? 'turbo' : 'auto',
-    models: MODELS.map((tier) => ({ tier, model: provider.mapModel(tier, cfg), label: labels[tier] ?? tier })),
+    models: MODELS.map((tier) => {
+      const model = provider.mapModel(tier, cfg);
+      // The picker of the chat starts on the model of `swarm.orchestrator.model`.
+      const preset = [tier, model].includes(cfg?.swarm?.orchestrator?.model);
+      const entry = { tier, model, label: labels[tier] ?? tier };
+      return preset ? Object.assign(entry, { preset }) : entry;
+    }),
     capabilities: {
       proactiveUsage: Boolean(provider.capabilities?.proactiveUsage),
       interactivePermissions: Boolean(provider.capabilities?.interactivePermissions),

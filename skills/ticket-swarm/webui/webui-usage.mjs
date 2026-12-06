@@ -12,6 +12,25 @@ const tokensOf = (r) => sum(Object.values(r.usage ?? {}), (x) => x);
 
 export const totals = (list) => ({ costUsd: sum(list, (r) => r.costUsd), tokens: sum(list, tokensOf) });
 
+/** The spend and tokens of the orchestrator of each parent, by parent number. */
+export function orchestratorSpend(records) {
+  const own = records.filter((r) => r.role === 'orchestrator');
+  const groups = Map.groupBy(own, (r) => r.parent ?? Number(String(r.key).slice(1)));
+  return new Map(Array.from(groups, ([parent, list]) => [parent, totals(list)]));
+}
+
+/** True for the record of an optimizer run. The runner drops the `swarm-` of the agent name. */
+const isOptimizer = (r) => r.role === 'optimizer' || r.role === 'swarm-optimizer';
+
+/** The parent of a record of a parent's run; null for another one. */
+const parentOfKey = (r) => Number(/^p(?<n>\d+)(?:-catchup)?$/u.exec(r.key ?? '')?.groups.n) || null;
+
+/** The optimizer's spend of each feature, by parent number, from the records of its runs. */
+export function optimizerSpend(records) {
+  const groups = Map.groupBy(records.filter(isOptimizer), parentOfKey);
+  return new Map(Array.from(groups, ([parent, list]) => [parent, totals(list)]));
+}
+
 function byModel(list) {
   const groups = Map.groupBy(list, (r) => r.model ?? 'unknown');
   const split = Array.from(groups, ([model, rs]) => {
@@ -84,6 +103,8 @@ export function spendModel(records, now) {
   return {
     ...spendOf(all),
     total: totals(all),
+    // A line of its own; `total` holds it too.
+    optimizer: totals(all.filter(isOptimizer)),
     providers,
     usage: highest?.usage ?? null,
     usageProvider: highest?.provider ?? null,

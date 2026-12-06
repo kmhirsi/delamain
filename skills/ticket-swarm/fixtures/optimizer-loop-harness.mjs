@@ -392,7 +392,7 @@ export function makeRepo(t) {
 export const CHECKLIST = ACCEPTANCE.map((a) => `- [ ] ${a}`);
 export const SOURCE_BODY = ['## What to build', '', 'Two files.', '', '## Acceptance criteria', '', ...CHECKLIST].join('\n');
 
-/** Run the loop on the source ticket. `optimizer: null` omits `swarm.optimizer`. */
+/** Run the loop on the source ticket. `optimizer: null` omits the `swarm.optimizer` key; `false` sets it. */
 export async function runSwarm(t, { optimizer = LIMITS, script = () => null, parent = null, timeoutMin = TIMEOUT_MIN } = {}) {
   const root = makeRepo(t);
   const bin = path.join(root, '.claude', 'claude-fake');
@@ -417,7 +417,7 @@ export async function runSwarm(t, { optimizer = LIMITS, script = () => null, par
     autoPause: false,
     agentTimeoutMin: timeoutMin,
     slots: 2,
-    ...(optimizer ? { optimizer } : {}),
+    ...(optimizer === null ? {} : { optimizer }),
   };
   const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: FIELDS };
   const swarm = new Swarm({ ...cfg, swarm: swarmCfg }, parent ? `p${parent}` : `t${SOURCE}`, 'base');
@@ -480,3 +480,16 @@ export function splitRanToTheEnd(run) {
   assert.ok(at(`close ${a}`) < at(`close ${SOURCE}`) && at(`close ${b}`) < at(`close ${SOURCE}`), log);
   assert.equal(tracker.get(SOURCE).state, 'CLOSED', log);
 }
+
+/** The coder fills its context many times and leaves part of the work undone: a size trigger. */
+export const sizeScript = (r) => {
+  if (r.role === 'coder' && r.n === SOURCE) {
+    return {
+      compactions: 7,
+      before: (it) => commitFile(it.cwd, 'source.txt', `half ${it.index}
+`),
+      out: { ...work, unmet: ['the b file: no context left'] },
+    };
+  }
+  return r.role === 'reviewer' && r.n === SOURCE ? { out: fail } : null;
+};

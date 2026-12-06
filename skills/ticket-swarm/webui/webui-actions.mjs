@@ -99,6 +99,13 @@ function textArg(value, name) {
 const ACTIONS = {
   retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg, run.provider)],
   split: ({ key, args, run }) => ['split', key, ticketArg(args, run)],
+  undo: ({ key, args, run }) => {
+    const n = ticketArg(args, run);
+    if (typeof args.id !== 'string' || !/^\w[\w-]*$/u.test(args.id)) {
+      throw new ActionError('No such optimizer answer.');
+    }
+    return ['undo', key, n, args.id];
+  },
   slots: ({ key, args, run, cfg }) => {
     if (!run.live) {
       throw new ActionError('Only a live run can change its slots.');
