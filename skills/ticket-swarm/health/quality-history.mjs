@@ -3,6 +3,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { recordArchitecture } from './architecture.mjs';
 import { qualityOf } from './quality.mjs';
 
 const CHURN_DAYS = 90;
@@ -151,12 +152,19 @@ function joined(dir, graded, churn, coverage) {
 }
 
 /**
- * Appends the quality record of main at `sha` to the history of `root`, once per HEAD. `dir` is a checkout of
- * `sha`, and `run` runs a shell line in it. A part that fails is left out and named in the note of the record.
+ * Appends the quality record of main at `sha` to the history of `root`, once per HEAD, and writes the architecture
+ * record of that HEAD. `dir` is a checkout of `sha`, and `run` runs a shell line in it. A part that fails is left
+ * out and named in the note of the record; a failed architecture record changes nothing in the quality record.
  * @param {{ root: string, dir: string, sha: string, exec: import('./index.mjs').Exec,
  *   run: (line: string) => Promise<string>, now: () => number }} opts
  */
 export async function recordQuality({ root, dir, sha, exec, run, now }) {
+  try {
+    await recordArchitecture({ root, sha, exec });
+  } catch (error) {
+    process.stderr.write(`architecture record at ${sha.slice(0, 8)}: ${error.message}
+`);
+  }
   if (recorded(root, sha)) {
     return;
   }
