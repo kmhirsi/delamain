@@ -108,6 +108,21 @@ export function stateMark(state) {
   return describe(element('span', `state-mark c-${tone}`, icon(name)), text);
 }
 
+/**
+ * The coin of a ticket that a person does, at the corner of its node. Neutral while the ticket waits on others,
+ * amber and pulsing once it is ready and nobody has taken it. With `gates` it counts the open tickets behind it.
+ * @param {{ due?: boolean, gates?: number }} [state]
+ */
+export function humanCoin({ due = false, gates = 0 } = {}) {
+  const behind = gates > 0 ? `, ${gates} open ticket${gates === 1 ? '' : 's'} wait behind it` : '';
+  const text = `A person does this${due ? ': it waits for you now' : ''}${behind}`;
+  const coin = element('span', due ? 'human-coin due' : 'human-coin', icon('person'));
+  if (gates > 0) {
+    coin.append(element('b', '', String(gates)));
+  }
+  return describe(coin, text);
+}
+
 const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 
 function effortBars(bars) {

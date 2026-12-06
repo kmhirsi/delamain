@@ -830,6 +830,58 @@ main:has(> .hive) > .map {
   height: 0.75rem;
 }
 
+/*
+ * The coin of a ticket that a person does, at the top right corner of its node. Light and neutral while the
+ * ticket waits on others; amber and pulsing once it is ready and nobody has taken it. No hue of its own: pink,
+ * purple and teal already mean agents and review.
+ */
+.human-coin {
+  --coin: var(--text);
+
+  display: inline-flex;
+  position: absolute;
+  z-index: 2;
+  top: -0.6875rem;
+  right: -0.5rem;
+  align-items: center;
+  gap: 0.1875rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3125rem;
+  border: 2px solid var(--canvas);
+  border-radius: 0.75rem;
+  background: var(--coin);
+  box-shadow: 0 0 0 1px var(--coin);
+  color: var(--canvas);
+  font: 700 0.6875rem/1 var(--ui);
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.human-coin .icon {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  stroke-width: 2;
+}
+
+.human-coin.due {
+  --coin: var(--amber);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .human-coin.due {
+    animation: coin 2s ease-in-out infinite;
+  }
+}
+
+@keyframes coin {
+  50% {
+    box-shadow:
+      0 0 0 1px var(--coin),
+      0 0 0.875rem var(--coin);
+  }
+}
+
 /* The effort: bars of rising height, like a signal meter. */
 .eff {
   display: inline-flex;
