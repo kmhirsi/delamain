@@ -93,6 +93,8 @@ Example:
   - Add or remove an agent in a `work` or `review` stage. Add, remove or move a `gates` or `review` stage.
   - Each change validates at once. An invalid pipeline cannot be saved, and the field with the error is marked.
   - Save shows the diff of the file first, then writes it. The status bar and a Health row say that the pipeline changed and is not committed.
+  - A unit picker (Default, each unit, New unit) is above the flow. With a unit picked, the flow shows its stages, marks what it adds and strikes through what it drops (both can be restored), and each change is saved as that unit's diff (`add`, `drop`, `agents`, `remove`, `stages`, `ladder`). The base stages do not change.
+  - The inspector sets `model` and `effort` of an agent (blank: the ladder), `back` of a check stage, and the `ladder` keys of a unit.
 - A unit select (Default and the units, with `about` as the hint) is on a draft ticket, the quick ticket form and the Brief tab of a Todo ticket; a pick on a ticket saves at once as its `Unit:` line. A ticket card names a unit that is not the default.
 - Health check: the pipeline file is valid, and each agent definition it names exists.
 - Insights: the "Why rounds fail" chart can group by stage.
