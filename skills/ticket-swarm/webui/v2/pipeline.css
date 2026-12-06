@@ -1,32 +1,325 @@
-/* The pipeline editor: the round flow of the Agents view and the settings of a stage in the inspector. */
-.pipe-editor {
-  display: grid;
-  gap: 0.5rem;
-}
-
+/* The pipeline editor: the Pipeline card of the Agents view with its flow, the save bar, and the settings of a
+   stage in the inspector. */
 .statusbar > #status-pipeline,
 .statusbar > #status-origin {
   color: var(--amber);
 }
 
-.pipe-hint,
-.pipe-status {
+.pipe-editor .pipe-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.pipe-picker .seg .new {
+  padding-inline: 0.375rem;
+}
+
+.pipe-picker .seg .new .i {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pipe-picker > button {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* The flow: stage cards on the canvas, left to right, with the ways back under them. */
+.pflow-box {
+  overflow: auto hidden;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0 0 0.625rem 0.625rem;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.pflow-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
   color: var(--muted);
   font-size: 0.75rem;
 }
 
-.pipe-flow .flow-node {
+.pflow-meta b {
+  color: var(--text);
+}
+
+.pflow {
+  position: relative;
+  margin: 0 auto;
+}
+
+.pflow > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.pflow .wire {
+  stroke: var(--grey);
+}
+
+.pflow .soft {
+  stroke: var(--amber);
+  stroke-dasharray: 4 4;
+}
+
+.pflow .hard {
+  stroke: var(--red);
+  stroke-dasharray: 4 4;
+}
+
+.pflow .stage {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
-.pipe-flow .flow-node[aria-pressed='true'] {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+.pflow .stage:hover,
+.pflow .stage.sel {
+  border-color: var(--blue);
 }
 
-.pipe-flow .flow-node[data-invalid] {
+.pflow .stage.sel {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);
+}
+
+.pflow .stage.add,
+.pflow .stage.chg {
+  border-color: color-mix(in srgb, var(--green) 60%, var(--line));
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.pflow .stage.drop {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  opacity: 0.55;
+}
+
+.pflow .stage[data-invalid] {
   border-color: var(--red);
   background: color-mix(in srgb, var(--red) 12%, var(--panel));
+}
+
+.pflow .stage.drop header b,
+.pflow .fa.drop b {
+  text-decoration: line-through;
+}
+
+.pflow .stage > header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pflow .stage > header b {
+  white-space: nowrap;
+}
+
+.pflow .stage > header .i {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--muted);
+}
+
+.pflow .stage > header .caps {
+  font-size: 0.625rem;
+}
+
+.pflow .stage .sb {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 0;
+  padding: 0.25rem 0.5rem;
+}
+
+.pflow .fa {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  height: 1.625rem;
+}
+
+.pflow .fa.drop {
+  opacity: 0.5;
+}
+
+.pflow .fa small,
+.pflow .stage .ln {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.pflow .stage .ln.mono {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+/* The point on a wire where a stage can go in. */
+.pflow .ins {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+}
+
+.pflow .ins summary {
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--muted);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pflow .ins summary::-webkit-details-marker {
+  display: none;
+}
+
+.pflow .ins summary:hover,
+.pflow .ins[open] summary {
+  border-color: var(--grey);
+  color: var(--text);
+}
+
+.pflow .ins .i {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.pflow .ins > div {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 50%;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  transform: translateX(-50%);
+}
+
+.pflow .loop {
+  position: absolute;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 1rem;
+  background: var(--canvas);
+  color: var(--c);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.pflow .pland {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+  border-radius: 2rem;
+  background: var(--panel);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.pflow .pland span {
+  display: grid;
+  line-height: 1.2;
+}
+
+.pflow .pland small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+/* What the picked unit changes, under its flow. */
+.pipe-changes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.pipe-changes:empty {
+  display: none;
+}
+
+.pipe-changes li,
+.pipe-removed {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pipe-changes li {
+  min-height: 2rem;
+  padding: 0.25rem 0.875rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.pipe-changes li > span {
+  color: var(--muted);
+}
+
+.pipe-changes li[data-mark='added'] > span {
+  color: var(--green);
+}
+
+.pipe-changes button {
+  height: 1.5rem;
+  margin-left: auto;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* The save bar: it stays at the bottom of the view while a change waits. */
+.pipe-bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 4;
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  font-size: 0.75rem;
 }
 
 .pipe-tools,
@@ -38,10 +331,10 @@
 }
 
 .pipe-tools .pipe-status {
-  margin-left: auto;
+  flex: 1;
+  margin: 0;
 }
 
-.pipe-tools button,
 .pipe-settings button {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--line);
@@ -52,19 +345,11 @@
   cursor: pointer;
 }
 
-.pipe-tools button[data-act='save']:enabled {
-  border-color: var(--blue);
-  background: var(--blue);
-  color: var(--panel);
-}
-
-.pipe-tools button:disabled,
 .pipe-settings button:disabled {
   cursor: default;
   opacity: 0.5;
 }
 
-.agents .pipe-errors,
 .pipe-errors {
   margin: 0;
   padding: 0;
@@ -150,77 +435,6 @@
 
 .ask .pipe-diff {
   white-space: pre;
-}
-
-.pipe-picker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.pipe-unit {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-}
-
-.pipe-unit select {
-  min-width: 0;
-  max-width: 20rem;
-  padding: 0.25rem 0.375rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
-}
-
-.pipe-picker button,
-.pipe-changes button {
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.pipe-changes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.75rem;
-}
-
-.pipe-changes:empty {
-  display: none;
-}
-
-.pipe-changes li,
-.pipe-removed {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.pipe-flow .flow-node[data-mark='added'],
-.pipe-flow .flow-node[data-mark='agents'] {
-  border: 2px dashed var(--blue);
-}
-
-.pipe-flow .flow-node[data-mark='dropped'] {
-  border-style: dashed;
-  text-decoration: line-through;
-  opacity: 0.55;
 }
 
 .pipe-settings fieldset[data-mark='added'] {

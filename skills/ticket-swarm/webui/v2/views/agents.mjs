@@ -1,233 +1,316 @@
-// The Agents view of Web UI v2: the models, the legend of the tier badge, how a ticket runs, and the roles. SPEC
-// section 5.6; the styles are in `agents.css`.
-import { EFFORTS, MODELS } from '../../../runner/ladder.mjs';
-import { newAgentButton } from '../agent-new.mjs';
-import { h, icon } from '../dom.mjs';
-import { modelName, orb, tierBadge } from '../marks.mjs';
-import { pipelineEditor } from '../pipeline-editor.mjs';
-import { ask } from '../ticket-actions.mjs';
+// The Agents view of Web UI v2: the hive mark, the ladder, the pipeline, the agents and the units. A click on an
+// agent opens its inspector; New agent, New unit and Ask an agent… replace the page with the assistant canvas.
+// SPEC section 5.6; the styles are in `agents.css` and `pipeline.css`.
+import { agentCanvas } from '../agent-canvas.mjs';
+import { agentEditor, markAgentFields } from '../agent-editor.mjs';
+import { hiveMark, liveByRole } from '../agents-hive-mark.mjs';
+import { ladderCard } from '../agents-ladder.mjs';
+import { chip, glyph } from '../agents-marks.mjs';
+import { agentsCard, unitsCard } from '../agents-rows.mjs';
+import { h } from '../dom.mjs';
+import {
+  closeSettings,
+  discardPipeline,
+  draftChanged,
+  pickUnit,
+  pipelineBar,
+  pipelineEditor,
+  pipelineState,
+  reloadAgents,
+  reloadPipeline,
+  savePipeline,
+  watchPipeline,
+} from '../pipeline-editor.mjs';
 
-/** The files a role with its own worktree writes. */
-const FILES = { coder: 'source and docs', tester: 'test files', merger: 'files in conflict' };
-/** The tier of a role that does not climb the ladder and has no pin. */
-const OWN_TIER = {
-  optimizer: (models) => `own tier: ${modelName('sonnet', models)} medium`,
-  orchestrator: () => 'your session model',
+/** The Provider of a view model that names none. */
+const CLAUDE = {
+  id: 'claude',
+  displayName: 'Claude Code',
+  models: ['haiku', 'sonnet', 'opus'].map((tier) => ({
+    tier,
+    model: tier,
+    label: tier[0].toUpperCase() + tier.slice(1),
+  })),
+};
+const TABS = new Set(['prompt', 'limits', 'permissions', 'context']);
+
+/**
+ * What the owner picked: the agent in the inspector with its tab, the canvas (`{ kind, target, from }`), and the
+ * Provider of the ladder card. `query` is the query of the route that set them last; `shown` is what the
+ * inspector holds, `canvas` the element of the open canvas, `read` the state of the read of the pipeline that a
+ * canvas waits for (`wait`, then `done`).
+ */
+const ui = {
+  agent: null,
+  tab: 'limits',
+  assist: null,
+  provider: null,
+  unit: null,
+  query: '',
+  shown: null,
+  canvas: null,
+  read: null,
 };
 
-/** One line per step of the loop: who runs, what a FAIL does, when the tier climbs. */
-const STEPS = [
-  [
-    'Coder and tester',
-    'Two agents write the source and the tests at the same time, each in its own worktree. After a FAIL, only the roles that the findings name run again.',
-  ],
-  [
-    'Merge',
-    'The runner merges the base, the coder and the tester into the ticket branch. The merger settles a conflict once.',
-  ],
-  [
-    'Gates',
-    'The runner runs the repo checks. A failure is a soft FAIL: the output goes back to the workers. The tier climbs only after repeated soft FAILs.',
-  ],
-  [
-    'Review',
-    'The reviewer, read-only, checks the diff against the ticket. A FAIL goes back to the named roles and climbs one rung. A FAIL on the last rung stops the ticket.',
-  ],
-  ['Land', 'The runner makes one squash commit on the base, closes the issue and removes the worktrees.'],
-];
-
-const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
-const duration = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.round(ms / 60_000)}m`);
-
-/** Shows the definition file of a role. The server gives its path. */
-async function openFile(role, file) {
-  let detail;
-  try {
-    const response = await fetch(`/agent-file?${new URLSearchParams({ role })}`);
-    detail = await response.json();
-  } catch (error) {
-    detail = { error: error.message };
-  }
-  const body = detail.error ? h('p', {}, detail.error) : h('pre', { class: 'fix-file' }, detail.text);
-  ask(detail.file ?? file, [body], {});
-}
-
-function passRate({ passed, rounds }) {
-  const share = rounds > 0 ? Math.round((100 * passed) / rounds) : 0;
-  const counts =
-    rounds > 0 ? [h('b', {}, `${share}%`), ` ${passed} of ${rounds} rounds`] : ['no rounds in the last 30 days'];
-  return h(
-    'div',
-    { class: 'pass-rate' },
-    h('p', {}, h('span', {}, 'Round pass rate'), h('span', {}, ...counts)),
-    h('meter', { min: 0, max: 100, value: share, 'aria-label': `Round pass rate ${share}%` }),
-  );
-}
-
-/** The sentences of a text, without their full stops. */
-const sentences = (text) =>
-  (text ?? '')
-    .split(/(?<=\.)\s+/u)
-    .map((line) => line.replace(/\.$/u, ''))
-    .filter(Boolean);
-
-/** The "Learned here" lessons of a card. The place stays, empty with no lesson. */
-function learned(lessons = []) {
-  const items = lessons.map((lesson) => h('li', {}, `Learned here: ${lesson.title ?? lesson}`));
-  return h('ul', { class: 'learned' }, ...items);
-}
-
-function modelCard(model, models) {
-  const { tier } = model;
-  const name = modelName(tier, models);
-  const first = MODELS.indexOf(tier) * EFFORTS.length + 1;
-  const rungsText = `rungs ${first} to ${first + EFFORTS.length - 1}`;
-  const words = h('div', {}, h('h3', {}, name), h('p', {}, rungsText));
-  const cost = h('strong', {}, money(model.meanCost));
-  const top = h(
-    'header',
-    {},
-    h('span', { class: 'letter', 'aria-hidden': 'true' }, name.charAt(0)),
-    words,
-    h('div', { class: 'cost' }, cost, h('p', {}, 'per agent run')),
-  );
-  const when = sentences(model.planWhen).map((line) => h('li', {}, line));
-  return h(
-    'article',
-    { class: `model-card c-${tier}`, 'data-model': tier },
-    top,
-    passRate(model),
-    h('h4', {}, 'Plan it when'),
-    h('ul', { class: 'plan-when' }, ...when),
-    learned(model.lessons),
-  );
-}
-
-function rung(model, effort, models) {
-  return h(
-    'li',
-    {},
-    // With no planned model, the badge shows no climb.
-    tierBadge({ model, effort }, null, { mini: true, models }),
-    h('span', {}, effort),
-  );
-}
-
-const arrow = () => h('li', { class: 'next', 'aria-hidden': 'true' }, '›');
-
-/** The rungs of a model, then the arrow to the next part. */
-function rungsOf(model, models) {
-  const own = EFFORTS.map((effort) => rung(model, effort, models));
-  own.push(arrow());
-  return own;
-}
-
-function legend(models) {
-  const rungs = MODELS.flatMap((model) => rungsOf(model, models));
-  const stop = h('span', { class: 'stop' }, icon('died'), 'stop');
-  const words = h(
-    'div',
-    {},
-    h('h2', {}, 'How to read a tier'),
-    h(
-      'p',
-      {},
-      'The label is the model, in its colour. The bars are the effort. A FAIL climbs one rung to the right. A FAIL on the last rung stops the ticket.',
-    ),
-  );
-  return h(
-    'section',
-    { class: 'agents-card tier-legend' },
-    words,
-    h('ol', {}, ...rungs, h('li', {}, stop)),
-    h('p', { class: 'person' }, tierBadge(null, 'Human'), 'never swarmed'),
-  );
-}
-
-function flow(editor) {
-  const steps = STEPS.map(([name, text]) => h('li', {}, h('b', {}, name), h('p', {}, text)));
-  return h('section', { class: 'agents-card how' }, h('h2', {}, 'How a ticket runs'), editor, h('ol', {}, ...steps));
-}
-
-/** The first sentence of a description that says what the agent does. */
-function jobOf(description) {
-  const all = description.split(/(?<=\.)\s+/u);
-  return all.find((line) => !/^(?:Ticket-swarm|Read-only|Used only)/u.test(line)) ?? description;
-}
-
-function tierOf({ role, pinned }, models) {
-  if (pinned) {
-    return `pinned ${modelName(pinned, models)}`;
-  }
-  return OWN_TIER[role]?.(models) ?? 'ladder tier';
-}
-
-function numbersOf({ runs, meanMs, meanCost }) {
-  const count = `${runs} ${runs === 1 ? 'run' : 'runs'}`;
-  return runs > 0 ? `${count} · ${duration(meanMs)} · ${money(meanCost)}` : count;
-}
-
-function roleCard(entry, models) {
-  const { role, description, access, file } = entry;
-  const name = capital(role);
-  const open = h(
-    'button',
-    { type: 'button', class: 'open-file', title: `Open ${file}`, 'aria-label': `Open ${file}` },
-    icon('file'),
-  );
-  open.addEventListener('click', () => void openFile(role, file));
-  const files = access === 'own worktree' && FILES[role] ? ` · ${FILES[role]}` : '';
-  const rows = [
-    ['Access', `${access}${files}`],
-    ['Runs at', tierOf(entry, models)],
-    ['Last 30 d', numbersOf(entry)],
-  ];
-  return h(
-    'article',
-    { class: 'role-card', 'data-role': role },
-    h('header', {}, orb({ role, size: 44, still: true, plain: true }), h('h3', {}, name), open),
-    h('p', { class: 'job' }, jobOf(description)),
-    h('dl', {}, ...rows.flatMap(([term, value]) => [h('dt', {}, term), h('dd', {}, value)])),
-    learned(entry.lessons),
-  );
-}
-
-function cards({ models: stats, roles }, models, editor) {
-  return [
-    h('h2', { class: 'agents-label' }, 'Models: the 9 rungs of the ladder'),
-    h('div', { class: 'model-cards' }, ...stats.map((model) => modelCard(model, models))),
-    legend(models),
-    flow(editor),
-    h('div', { class: 'roles-head' }, h('h2', { class: 'agents-label' }, 'Roles'), newAgentButton()),
-    h('div', { class: 'role-cards' }, ...roles.map((role) => roleCard(role, models))),
-  ];
-}
-
-function head(status) {
-  const free = status ? `${status.free} free ${status.free === 1 ? 'slot' : 'slots'}` : null;
-  return h(
-    'header',
-    { class: 'agents-head' },
-    h('h1', {}, 'Agents'),
-    h('p', {}, 'Who can work, and what each is good at.'),
-    status ? h('span', { class: 'at-work' }, `${status.agents} at work · ${free}`) : null,
-  );
-}
-
-export function render(el, model, nav) {
-  const roster = model?.roster;
-  const status = model?.status;
-  const models = model?.provider?.models;
-  const labels = models?.map(({ label }) => label);
-  const seen = JSON.stringify([roster ?? null, status?.agents, status?.free, labels]);
-  const old = el.querySelector(':scope > .agents');
-  // An unchanged view stays, so that a button keeps its focus.
-  if (old?.dataset.seen === seen) {
+/** Takes the choices of a link: `?agent=`, `&tab=`, `?assist=agent|unit` (`&from=`), `?provider=`, `?unit=`. */
+function readQuery(query = {}) {
+  const text = JSON.stringify(query);
+  if (text === ui.query) {
     return;
   }
-  const parts = roster
-    ? cards(roster, models, pipelineEditor(nav.inspector, !old?.querySelector('.pipe-editor')))
-    : [h('p', {}, 'No agent data yet.')];
-  el.replaceChildren(head(status), h('div', { class: 'agents', 'data-seen': seen }, ...parts));
+  ui.query = text;
+  ui.agent = query.agent ?? ui.agent;
+  ui.tab = TABS.has(query.tab) ? query.tab : ui.tab;
+  ui.provider = query.provider ?? ui.provider;
+  if (query.assist === 'agent' || query.assist === 'unit') {
+    ui.assist = { kind: query.assist, target: undefined, from: query.from };
+  }
+  ui.unit = query.unit ?? null;
+}
+
+const providersOf = (model) => {
+  const all = model?.providers?.length > 0 ? model.providers : [model?.provider?.id ? model.provider : CLAUDE];
+  return all.filter((p) => Array.isArray(p.models));
+};
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The parts of the head: the hive mark, the title, the count at work and the two buttons. */
+function head(model, roles, { assist }) {
+  const { hive, status } = model ?? {};
+  const free = status?.free ?? hive?.free?.length ?? 0;
+  const count = status?.agents ?? 0;
+  const button = (text, kind, accent) => {
+    const label = `Ask an agent for a ${text.toLowerCase()}`;
+    const el = h(
+      'button',
+      { type: 'button', class: accent ? 'sm accent' : 'sm', title: label, 'aria-label': label },
+      glyph('plus'),
+      text,
+    );
+    el.addEventListener('click', () => assist(kind));
+    return el;
+  };
+  const dot = h('span', { class: count > 0 ? 'dot live' : 'dot' });
+  return [
+    hiveMark({ roles, hive: { ...hive, agents: hive?.agents ?? [] }, free, models: model?.provider?.models }),
+    h('h1', {}, 'Agents'),
+    h('span', { class: 'muted' }, 'Who works, how each one runs, and what it costs.'),
+    h('span', { class: 'grow' }),
+    status ? chip(`${count} at work · ${plural(free, 'free slot')}`, 'blue', dot) : null,
+    button('New unit', 'unit', false),
+    button('New agent', 'agent', true),
+  ].filter(Boolean);
+}
+
+const slot = (name) => h('div', { class: `ag-slot ag-${name}-slot` });
+
+/** The page: a slot for each card that a change draws again, around the Pipeline card that stays. */
+function skeleton(el, editor) {
+  const page = h('div', { class: 'ag-page' }, slot('ladder'), editor, slot('rows'), slot('units'), pipelineBar());
+  el.replaceChildren(h('header', { class: 'ag-head' }), page);
+  return page;
+}
+
+/** Shows the inspector of the picked agent, or takes it away. It stays as it is while nothing of it changed. */
+function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
+  const agent = roster.roles.find((r) => r.role === ui.agent) ?? null;
+  const { draft, unit, errors, dirty } = pipelineState();
+  if (!agent || !draft) {
+    if (ui.shown && ui.shown.el.parentElement === aside) {
+      aside.replaceChildren();
+      aside.hidden = true;
+    }
+    ui.shown = null;
+    return;
+  }
+  const key = { agent: agent.role, tab: ui.tab, draft, unit };
+  const same = ui.shown && ui.shown.el.parentElement === aside;
+  // After a save the footer of the inspector is drawn again: nothing waits any more.
+  const saved = ui.shown?.dirty && !dirty;
+  if (same && !saved && Object.keys(key).every((name) => ui.shown[name] === key[name])) {
+    ui.shown.dirty = dirty;
+    deps.markAgentFields?.(ui.shown.el, errors);
+    return;
+  }
+  const el = deps.agentEditor(agent, {
+    draft,
+    unit,
+    errors,
+    providers,
+    dirty: () => pipelineState().dirty,
+    save: savePipeline,
+    discard: discardPipeline,
+    assist: (definition) => assist('agent', definition),
+    duplicate: (definition) => assist('agent', undefined, definition),
+    root,
+    baseDeny: roster.baseDeny,
+    baseTools: roster.baseTools,
+    tab: ui.tab,
+    onTab: (tab) => {
+      ui.tab = tab;
+      nav.redraw?.();
+    },
+    onChange: draftChanged,
+    close: () => {
+      ui.agent = null;
+      nav.redraw?.();
+    },
+  });
+  aside.replaceChildren(el);
+  aside.hidden = false;
+  ui.shown = { el, ...key, dirty };
+}
+
+/** Replaces the page with the assistant canvas; it stays until it closes. */
+function drawCanvas(el, model, { nav, deps }) {
+  if (ui.canvas && ui.canvas.parentElement === el) {
+    return;
+  }
+  // A link opens the canvas before the pipeline is read: the canvas waits for that read, once.
+  if (!pipelineState().draft && ui.read !== 'done') {
+    if (!ui.read) {
+      ui.read = 'wait';
+      pipelineEditor(nav.inspector, false);
+      void reloadPipeline().then(() => {
+        ui.read = 'done';
+        nav.redraw?.();
+      });
+    }
+    el.replaceChildren(h('p', { class: 'ag-none' }, 'Reading the pipeline.'));
+    return;
+  }
+  const done = () => {
+    ui.assist = null;
+    ui.canvas = null;
+    nav.redraw?.();
+  };
+  ui.canvas = deps.agentCanvas(ui.assist.kind, {
+    target: ui.assist.target,
+    from: ui.assist.from,
+    draft: pipelineState().draft,
+    roster: model?.roster,
+    close: done,
+    kept: () => {
+      void reloadAgents();
+      void reloadPipeline();
+    },
+  });
+  nav.inspector.replaceChildren();
+  nav.inspector.hidden = true;
+  ui.shown = null;
+  el.replaceChildren(ui.canvas);
+}
+
+/** The ladder of the picked unit, when it has its own models. */
+function unitLadder(draft, unit) {
+  const models = draft?.profiles?.[unit]?.ladder?.models;
+  return unit && Array.isArray(models) && models.length > 0 ? { name: unit, models } : null;
+}
+
+/** Draws the cards that follow the model and the draft. */
+function fill(page, model, { nav, live, providers }) {
+  const { roster } = model;
+  const { draft, unit } = pipelineState();
+  const active = model.provider?.id ?? providers[0].id;
+  const picked = providers.some((p) => p.id === ui.provider) ? ui.provider : active;
+  const models = model.provider?.models;
+  const redraw = () => nav.redraw?.();
+  const ladder = ladderCard({
+    roster,
+    providers,
+    picked,
+    active,
+    unit: unitLadder(draft, unit),
+    softFails: draft?.ladder?.softFailsPerTier ?? 2,
+    pick: (id) => {
+      ui.provider = id;
+      redraw();
+    },
+  });
+  const open = (role) => {
+    closeSettings();
+    ui.agent = ui.agent === role ? null : role;
+    redraw();
+  };
+  const look = { live, models, providers, active, draft, unit, selected: ui.agent };
+  page.querySelector('.ag-ladder-slot').replaceChildren(ladder);
+  page.querySelector('.ag-rows-slot').replaceChildren(agentsCard(roster.roles, look, open));
+  page
+    .querySelector('.ag-units-slot')
+    .replaceChildren(unitsCard({ draft, picked: unit, models, stats: roster.units }, pickUnit));
+}
+
+/** What the cards show of the editor: a change of it draws them again. */
+function draftKey() {
+  const { draft, unit, selected } = pipelineState();
+  return [draft?.agents, draft?.profiles, draft?.ladder, draft?.stages?.map((s) => s.id), unit, selected];
+}
+
+/**
+ * Draws the view in `el`. `deps` has the inspector of an agent and the assistant canvas: a test gives its own.
+ */
+export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAgentFields }) {
+  readQuery(nav.query);
+  const tools = { nav, deps };
+  watchPipeline(() => nav.redraw?.());
+  if (ui.assist) {
+    drawCanvas(el, model, tools);
+    return;
+  }
+  const roster = model?.roster;
+  const assist = (kind, target, from) => {
+    ui.assist = { kind, target, from };
+    ui.agent = null;
+    nav.redraw?.();
+  };
+  if (!roster) {
+    el.replaceChildren(
+      h('header', { class: 'ag-head' }, ...head(model, [], { assist })),
+      h('p', { class: 'ag-none' }, 'No agent data yet.'),
+    );
+    return;
+  }
+  const providers = providersOf(model);
+  const live = liveByRole(model.hive);
+  const active = providers.find((p) => p.id === model.provider?.id) ?? providers[0];
+  const backup = model.defaultBackup ? providers.find((p) => p.id !== active.id && p.available !== false) : null;
+  const old = el.querySelector(':scope > .ag-page');
+  const editor = pipelineEditor(nav.inspector, !old, {
+    live,
+    models: model.provider?.models,
+    provider: active,
+    backup: backup ?? null,
+    ask: (unit) => assist('unit', unit ?? undefined),
+  });
+  const page = old ?? skeleton(el, editor);
+  if (ui.unit) {
+    pickUnit(ui.unit);
+    ui.unit = pipelineState().draft ? null : ui.unit;
+  }
+  // A stage in the inspector takes the place of an agent.
+  if (pipelineState().selected !== null) {
+    ui.agent = null;
+  }
+  drawInspector(nav.inspector, roster, { ...tools, providers, assist, root: model.webui?.root });
+  const labels = providers.map((p) => [p.id, p.displayName, p.models.map((m) => [m.model, m.label, m.maxEffort])]);
+  const seen = JSON.stringify([
+    roster,
+    live,
+    model.status?.agents,
+    model.status?.free,
+    labels,
+    model.provider?.id,
+    ui.agent,
+    ui.provider,
+    draftKey(),
+  ]);
+  // An unchanged view stays, so that a button keeps its focus.
+  if (page.dataset.seen === seen) {
+    return;
+  }
+  page.dataset.seen = seen;
+  const roles = roster.roles.map((r) => r.role);
+  el.querySelector(':scope > .ag-head').replaceChildren(...head(model, roles, { assist }));
+  fill(page, model, { nav, live, providers });
 }

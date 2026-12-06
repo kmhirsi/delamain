@@ -1,30 +1,30 @@
-// The pipeline editor of the Agents view: the round flow of the draft, the settings of the selected stage in the
-// inspector, and the save with its diff. With a unit picked, the flow shows that unit and each change is its diff.
-// The server checks each change. `docs/PIPELINE.md` 3.4; the styles are in `pipeline.css`. The import has no DOM
-// access.
+// The pipeline editor of the Agents view: the Pipeline card with the flow of the draft, the settings of the selected
+// stage in the inspector, and the save bar with its diff. With a unit picked, the flow shows that unit and each
+// change is its diff. The server checks each change. `docs/PIPELINE.md` 3.4; the styles are in `pipeline.css`. The
+// import has no DOM access.
 import { h } from './dom.mjs';
-import { roundFlow } from './flow.mjs';
-import { addStage, editable, flowPipeline, unitEdit, within } from './pipeline-draft.mjs';
-import { button, stageSettings, unitSettings } from './pipeline-fields.mjs';
+import { glyph, plogo } from './agents-marks.mjs';
+import { addStage, editable, moveStage, unitEdit, within } from './pipeline-draft.mjs';
+import { stageSettings, unitSettings } from './pipeline-fields.mjs';
+import { fitFlow, pipeFlow } from './pipeline-flow.mjs';
 import { changeList, errorPaths, unitPicker, viewOf } from './pipeline-picker.mjs';
-import { checkStages } from './stages.mjs';
+import { profileOf } from './pipeline-units.mjs';
 import { ask } from './ticket-actions.mjs';
-
-/** The ticket the round flow shows: a FAIL of the review, then a PASS. */
-const EXAMPLE = {
-  state: 'done',
-  history: [
-    { round: 1, verdict: 'fail', stage: 'review', findings: [{ role: 'coder' }, { role: 'tester' }] },
-    { round: 2, verdict: 'pass', agents: [{ role: 'coder' }, { role: 'tester' }] },
-  ],
-};
 
 /**
  * `saved` is the text of the pipeline on disk, `draft` the edited one; `checking` holds the number of the last
- * check, until its answer comes.
+ * check, until its answer comes. `bar` is the save bar, `look` what the view gives for the flow, `watch` the
+ * function of the view that follows each change, `file` the path of the pipeline file.
  */
+/** The path of the pipeline file in a repo. */
+const FILE = 'docs/agents/pipeline.json';
+
 const state = {
   el: null,
+  bar: null,
+  look: {},
+  watch: null,
+  file: null,
   aside: null,
   draft: null,
   saved: '',
@@ -54,13 +54,6 @@ async function send(dryRun) {
 
 const errorLine = ({ field, message }) => h('li', {}, h('code', {}, field), ` ${message}`);
 
-/** The stage of each node of the flow, as its place in the stages of the view. */
-function nodeStages(stages) {
-  const place = (kind) => stages.findIndex((s) => s.kind === kind);
-  const workers = flowPipeline({ stages }).workers.map(() => place('work'));
-  return [...workers, ...checkStages({ stages }).map((s) => stages.indexOf(s)), place('land')];
-}
-
 /** The errors of the stage `i` of the view, or of the whole unit. */
 function errorsOf(i) {
   const paths = errorPaths(state, i);
@@ -69,50 +62,71 @@ function errorsOf(i) {
 
 const hasError = (i) => errorsOf(i).length > 0;
 
-/** What the unit does to the node of the stage `stage`: `added`, `dropped`, `agents` (it adds some) or null. */
-function markOf(node, stage, marks) {
-  if (!marks) {
-    return null;
-  }
-  if (node.dataset.kind === 'work') {
-    return marks.agents[node.dataset.node] ?? null;
-  }
-  const own = (stage?.agents ?? []).some((a) => marks.agents[a.role] === 'added');
-  return marks.stages[stage?.id] ?? (own ? 'agents' : null);
+/** The model of each pinned role, as the picked unit has it. */
+function pins() {
+  const own = state.unit ? profileOf(state.draft, state.unit).ladder?.pin : null;
+  return { ...state.draft.ladder?.pin, ...own };
 }
 
-const MARK_TEXT = { added: ', added', dropped: ', dropped', agents: ', with added agents' };
+/** Adds a stage of `kind` at the insert point: at the place `at` of the view, after the stage `after`. */
+function insertStage(kind, { at, after }) {
+  if (state.unit) {
+    const before = new Set(viewOf(state).stages.map((s) => s.id));
+    state.draft = unitEdit(state.draft, state.unit, { op: 'addStage', kind, after });
+    state.selected = viewOf(state).stages.findIndex((s) => !before.has(s.id));
+  } else {
+    // A new stage goes before the land: it moves from there to its place.
+    let i = addStage(state.draft, kind);
+    for (; i > at; i--) {
+      moveStage(state.draft, i, -1);
+    }
+    state.selected = i;
+  }
+  drawSettings();
+  void check();
+}
 
-/** Draws the round flow of the view; a click on a node selects its stage. */
+/** Draws the flow of the view; a click on a stage selects it. */
 function drawFlow() {
   const place = state.el.querySelector('.pipe-flow');
-  const focus = [...place.querySelectorAll('.flow-node')].indexOf(document.activeElement);
-  const { stages, marks } = viewOf(state);
-  const graph = roundFlow(EXAMPLE, { wide: true, pipeline: flowPipeline({ stages }) });
-  const places = nodeStages(stages);
-  for (const [k, node] of graph.querySelectorAll('.flow-node').entries()) {
-    const i = places[k];
-    const mark = markOf(node, stages[i], marks);
-    node.setAttribute('role', 'button');
-    node.setAttribute('tabindex', '0');
-    node.setAttribute('aria-pressed', String(i === state.selected));
-    node.toggleAttribute('data-invalid', hasError(i));
-    if (mark) {
-      node.dataset.mark = mark;
-    }
-    node.title = `Settings of the ${stages[i]?.id ?? ''} stage${MARK_TEXT[mark] ?? ''}`;
-    node.setAttribute('aria-label', `${node.title}${hasError(i) ? ': has an error' : ''}`);
-    node.addEventListener('click', () => select(i));
-    node.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        event.stopPropagation();
-        select(i);
-      }
-    });
+  if (!state.draft) {
+    place.replaceChildren();
+    return;
   }
-  place.replaceChildren(graph);
-  place.querySelectorAll('.flow-node')[focus]?.focus({ preventScroll: true });
+  const focus = [...place.querySelectorAll('.stage')].indexOf(document.activeElement);
+  const { live, models } = state.look;
+  const flow = pipeFlow(
+    { ...viewOf(state), base: state.draft.stages },
+    {
+      selected: state.selected,
+      invalid: hasError,
+      select,
+      add: insertStage,
+      live,
+      models,
+      pin: pins(),
+      back: state.draft.back,
+      softFails: state.draft.ladder?.softFailsPerTier,
+    },
+  );
+  place.replaceChildren(flow);
+  fitFlow(flow, place);
+  place.querySelectorAll('.stage')[focus]?.focus({ preventScroll: true });
+}
+
+const named = (p) => [plogo(p), h('b', {}, p.displayName)];
+
+/** The line above the flow: the Provider of a run, and the one that goes on at a usage limit. */
+function drawMeta() {
+  const { provider, backup } = state.look;
+  state.el
+    .querySelector('.pflow-meta')
+    .replaceChildren(
+      ...(provider ? ['Runs on', ...named(provider)] : []),
+      ...(provider && backup ? [h('span', {}, '· at a usage limit it goes on with'), ...named(backup)] : []),
+      h('span', { class: 'grow' }),
+      h('span', {}, 'Select a stage to change it'),
+    );
 }
 
 /** Marks each control of the inspector that has an error, and lists the errors of its stage. */
@@ -151,10 +165,20 @@ function refresh() {
   drawUnits();
   drawFlow();
   markFields();
-  state.el.querySelector('.pipe-status').textContent = statusText();
-  state.el.querySelector('.pipe-all-errors').replaceChildren(...state.errors.map((e) => errorLine(e)));
-  state.el.querySelector('[data-act="save"]').disabled = !dirty() || !valid();
-  state.el.querySelector('[data-act="discard"]').disabled = !dirty();
+  drawBar(statusText());
+  state.el.querySelector('.pipe-file').textContent = state.file ? FILE : 'no file: this is the default';
+  state.watch?.();
+}
+
+/** The save bar: it shows while there is a text, a change or an error. */
+function drawBar(text) {
+  const { bar } = state;
+  const changed = Boolean(state.draft) && dirty();
+  bar.hidden = !text && !changed && state.errors.length === 0;
+  bar.querySelector('.pipe-status').textContent = text;
+  bar.querySelector('.pipe-all-errors').replaceChildren(...state.errors.map((e) => errorLine(e)));
+  bar.querySelector('.pipe-save').disabled = !changed || !valid();
+  bar.querySelector('.pipe-discard').disabled = !changed;
 }
 
 /** Checks the draft; only the answer of the last check counts. */
@@ -237,10 +261,10 @@ function drawUnits() {
     },
   };
   const picker = state.el.querySelector('.pipe-picker');
-  const focused = picker.contains(document.activeElement);
+  const focused = picker.contains(document.activeElement) ? document.activeElement.dataset.item : null;
   picker.replaceChildren(...unitPicker(state, actions));
   if (focused) {
-    picker.querySelector('select')?.focus({ preventScroll: true });
+    [...picker.querySelectorAll('button')].find((b) => b.dataset.item === focused)?.focus({ preventScroll: true });
   }
   state.el.querySelector('.pipe-changes').replaceChildren(...changeList(state, actions));
 }
@@ -295,8 +319,10 @@ async function load() {
   if (answer.error || !editable(answer.pipeline)) {
     const why = answer.error ?? 'The editor cannot read this pipeline: edit the file by hand.';
     state.draft = null;
-    state.el.querySelector('.pipe-status').textContent = why;
-    state.el.querySelector('.pipe-all-errors').replaceChildren(...(answer.errors ?? []).map((e) => errorLine(e)));
+    state.errors = answer.errors ?? [];
+    drawFlow();
+    drawBar(why);
+    state.watch?.();
     return;
   }
   state.draft = answer.pipeline;
@@ -307,7 +333,8 @@ async function load() {
   state.agents = answer.agents;
   state.errors = answer.errors;
   state.checked = state.checking;
-  state.message = answer.file ? '' : 'No pipeline file: this is the default.';
+  state.file = Boolean(answer.file);
+  state.message = '';
   refresh();
 }
 
@@ -350,45 +377,139 @@ function discard() {
   void load();
 }
 
-/** A button of the editor. Save and Discard wait for a change. */
-function act(name, text, click) {
-  const el = button(text, { click, disabled: name === 'save' || name === 'discard' });
+/** A small button of the card or of the bar, with an icon when `mark` names one. */
+function act(name, text, { click, mark = null, disabled = false, accent = false }) {
+  const el = h(
+    'button',
+    { type: 'button', class: `sm pipe-${name}${accent ? ' accent' : ''}`, disabled },
+    mark ? glyph(mark) : null,
+    text,
+  );
   el.dataset.act = name;
+  el.addEventListener('click', click);
   return el;
 }
 
-function build() {
-  const tools = h(
-    'div',
-    { class: 'pipe-tools' },
-    act('add-gates', 'Add gates stage', () => add('gates')),
-    act('add-review', 'Add review stage', () => add('review')),
-    h('p', { class: 'pipe-status', role: 'status' }),
-    act('discard', 'Discard', discard),
-    act('save', 'Save…', () => void save()),
-  );
+function buildBar() {
   return h(
     'div',
-    { class: 'pipe-editor' },
-    h('div', { class: 'pipe-picker' }),
-    h('p', { class: 'pipe-hint' }, 'Select a stage to change it.'),
-    h('div', { class: 'pipe-flow' }),
-    h('ul', { class: 'pipe-changes', 'aria-label': 'Changes of the unit' }),
-    tools,
+    { class: 'pipe-bar', hidden: true },
+    h(
+      'div',
+      { class: 'pipe-tools' },
+      h('p', { class: 'pipe-status', role: 'status' }),
+      act('discard', 'Discard', { click: discard, disabled: true }),
+      act('save', 'Save…', { click: () => void save(), disabled: true, accent: true }),
+    ),
     h('ul', { class: 'pipe-all-errors pipe-errors' }),
   );
 }
 
+function build() {
+  const flow = h('div', { class: 'pipe-flow' });
+  new ResizeObserver(() => fitFlow(flow.querySelector('.pflow'), flow)).observe(flow);
+  return h(
+    'section',
+    { class: 'card pipe-editor' },
+    h(
+      'header',
+      {},
+      h('h2', {}, 'Pipeline'),
+      h('span', { class: 'pipe-picker' }),
+      h('span', { class: 'grow' }),
+      h('span', { class: 'mono muted plain pipe-file' }),
+      act('add-gates', 'Add gates stage', { click: () => add('gates'), mark: 'plus' }),
+      act('add-review', 'Add review stage', { click: () => add('review'), mark: 'plus' }),
+      act('ask', 'Ask an agent…', { click: () => state.look.ask?.(state.unit), mark: 'spark' }),
+    ),
+    h('div', { class: 'pflow-box' }, h('div', { class: 'pflow-meta' }), flow),
+    h('ul', { class: 'pipe-changes', 'aria-label': 'Changes of the unit' }),
+  );
+}
+
+/** What of `look` the flow and its line show. */
+const lookKey = ({ live, models, provider, backup }) =>
+  JSON.stringify([live, models?.map((m) => m.label), provider?.id, backup?.id]);
+
 /**
- * The editor element; it stays between two draws of the view. `aside` is the inspector. A `fresh` view reads the
- * file again, when no change waits.
+ * The Pipeline card; it stays between two draws of the view. `aside` is the inspector. A `fresh` view reads the
+ * file again, when no change waits. `look` is `{ live, models, provider, backup, ask(unit) }`: the agents at work
+ * by role, the models and the Provider of a run, the Provider that goes on at a usage limit, and what the
+ * **Ask an agent…** button does.
  */
-export function pipelineEditor(aside, fresh) {
+export function pipelineEditor(aside, fresh, look = {}) {
   state.aside = aside;
-  state.el ??= build();
+  if (!state.el) {
+    state.bar = buildBar();
+    state.el = build();
+  }
+  const changed = lookKey(look) !== lookKey(state.look);
+  state.look = look;
+  if (changed) {
+    drawMeta();
+    drawFlow();
+  }
   if (fresh && !(state.draft && dirty())) {
     state.selected = null;
     void load();
   }
   return state.el;
+}
+
+/** The save bar of the editor: the state of the draft, Discard and Save. */
+export const pipelineBar = () => state.bar;
+
+/** What the view reads of the editor: the draft with its errors, the picked unit and the selected stage. */
+export const pipelineState = () => ({
+  draft: state.draft,
+  unit: state.unit,
+  selected: state.selected,
+  agents: state.agents,
+  errors: state.errors,
+  dirty: Boolean(state.draft) && dirty(),
+});
+
+/** Shows the diff of the draft; its button writes the file. */
+export function savePipeline() {
+  void save();
+}
+
+/** Drops the changes of the draft: reads the file again. */
+export function discardPipeline() {
+  discard();
+}
+
+/** `watch` runs after each change of the draft, of the picked unit and of the selected stage. */
+export function watchPipeline(watch) {
+  state.watch = watch;
+}
+
+/** Shows the unit `name` in the flow, or the default with none. */
+export function pickUnit(name) {
+  if (state.draft) {
+    pick(Object.hasOwn(state.draft.profiles ?? {}, name) ? name : null);
+  }
+}
+
+/** Closes the settings of a stage: the inspector shows something else. */
+export function closeSettings() {
+  if (state.selected !== null) {
+    state.selected = null;
+    drawSettings();
+    drawFlow();
+  }
+}
+
+/** Something else changed the draft object: checks it and draws the editor again. */
+export function draftChanged() {
+  if (state.draft) {
+    void check();
+  }
+}
+
+/** Reads the file again after something else wrote it: the draft is gone. */
+export async function reloadPipeline() {
+  state.selected = null;
+  drawSettings();
+  await load();
 }
