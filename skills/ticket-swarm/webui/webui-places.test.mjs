@@ -110,3 +110,73 @@ test('with no map doc the places are the top folders', async (t) => {
   const saves = places.find((p) => p.part === 'saves');
   assert.deepEqual(saves.files, ['saves/store.mjs']);
 });
+
+// #244: places are cached between model builds.
+const counting = () => {
+  const calls = [];
+  const fn = (file, args, opts) => {
+    calls.push(args[0]);
+    return exec(file, args, opts);
+  };
+  return { calls, fn };
+};
+const until = async (fn, ms = 15000) => {
+  const v = await fn();
+  if (v || ms <= 0) {
+    return v;
+  }
+  await new Promise((r) => setTimeout(r, 250));
+  return until(fn, ms - 250);
+};
+
+test('two builds in a row with nothing changed reuse the first places', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  const c = counting();
+  const now = Date.now();
+  const first = await placesOf({ root, ticket, snapshot, exec: c.fn, now });
+  const used = c.calls.length;
+  assert.ok(used > 0);
+  const second = await placesOf({ root, ticket, snapshot, exec: c.fn, now: now + 1000 });
+  assert.deepEqual(second, first);
+  assert.ok(c.calls.length - used < used, `second build ran ${c.calls.length - used} git calls`);
+  assert.ok(c.calls.length - used <= 1);
+});
+
+test('a new commit on the ticket branch shows on a later build', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  git(tree, 'add', '.');
+  git(tree, 'commit', '-qm', 'store');
+  const c = counting();
+  await placesOf({ root, ticket, snapshot, exec: c.fn });
+  put(tree, 'webui/hud.mjs', 'b\n');
+  git(tree, 'add', '.');
+  git(tree, 'commit', '-qm', 'hud');
+  const seen = await until(async () => {
+    const places = await placesOf({ root, ticket, snapshot, exec: c.fn });
+    return places.some((p) => p.area === 'Hud');
+  });
+  assert.ok(seen);
+});
+
+test('a new uncommitted file shows on a later build', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  const c = counting();
+  await placesOf({ root, ticket, snapshot, exec: c.fn });
+  put(tree, 'webui/hud.mjs', 'b\n');
+  const seen = await until(async () => {
+    const places = await placesOf({ root, ticket, snapshot, exec: c.fn });
+    return places.some((p) => p.area === 'Hud');
+  });
+  assert.ok(seen);
+});
+
+test('a ticket not in progress runs no git', async (t) => {
+  const { root } = repo(t);
+  const c = counting();
+  await placesOf({ root, ticket: { ...ticket, phase: 'done' }, snapshot, exec: c.fn });
+  await placesOf({ root, ticket: { ...ticket, phase: 'new' }, snapshot, exec: c.fn });
+  assert.equal(c.calls.length, 0);
+});
