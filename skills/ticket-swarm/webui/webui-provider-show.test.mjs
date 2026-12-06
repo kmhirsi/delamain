@@ -202,6 +202,19 @@ void test('providerInfo gives Antigravity the mode turbo and Claude Code the mod
   assert.equal(info('claude').mode, 'auto');
 });
 
+void test('a model that Antigravity runs under xhigh has its highest effort as maxEffort', () => {
+  const caps = (id, cfg) => info(id, cfg).models.map((m) => [m.tier, m.maxEffort]);
+  assert.deepEqual(caps('antigravity'), [
+    ['haiku', undefined],
+    ['sonnet', undefined],
+    ['opus', 'high'],
+  ]);
+  // The cap is of the model, not of the tier: a tier mapped to the capped model has it too.
+  const mapped = { swarm: { providers: { antigravity: { modelMap: { haiku: 'gemini-4-carbon' } } } } };
+  assert.deepEqual(caps('antigravity', mapped)[0], ['haiku', 'high']);
+  assert.ok(info('claude').models.every((m) => !Object.hasOwn(m, 'maxEffort')));
+});
+
 void test('the Antigravity models show by name', () => {
   assert.deepEqual(
     info('antigravity').models.map((m) => [m.tier, m.model, m.label]),

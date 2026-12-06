@@ -1,17 +1,14 @@
-// The unit picker above the round flow, the dialog of a new unit, and the list of what a unit changes. The import has
-// no DOM access.
+// The unit picker of the pipeline flow, the dialog of a new unit, and the list of what a unit changes. The import has no DOM access.
 import { h } from './dom.mjs';
+import { glyph } from './agents-marks.mjs';
 import { button } from './pipeline-fields.mjs';
 import { profileOf, unitEdit, unitFlow } from './pipeline-units.mjs';
 import { ask } from './ticket-actions.mjs';
 
-/** The value of the choice that makes a unit; no unit can have this name. */
-const NEW = '+new';
 const NAME = '[A-Za-z][A-Za-z0-9_\\-]*';
 
 const input = (more) => h('input', { spellcheck: 'false', autocomplete: 'off', ...more });
 const labelled = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
-const option = (value, label) => h('option', { value }, label);
 
 /** The stages and marks of what the editor shows: the picked unit, else the draft. */
 export const viewOf = ({ draft, unit }) => (unit ? unitFlow(draft, unit) : { stages: draft.stages, marks: null });
@@ -51,33 +48,36 @@ function newUnit({ draft }, { create }) {
   ask('New unit', body, { label: 'Add unit', submit });
 }
 
-/** The select of Default, each unit with its `about`, and New unit. */
+const aboutOf = (profile) => (typeof profile?.about === 'string' ? profile.about : null);
+
+/** The switch of Default and each unit with a way to a new one, and the button of the settings of the picked unit. */
 export function unitPicker(state, actions) {
   if (!state.draft) {
     return [];
   }
   const units = Object.entries(state.draft.profiles ?? {});
-  const select = h(
-    'select',
-    {},
-    option('', 'Default'),
-    ...units.map(([name, p]) => option(name, p?.about ? `${name}: ${p.about}` : name)),
-    option(NEW, 'New unit…'),
-  );
-  select.value = state.unit ?? '';
-  select.addEventListener('change', () => {
-    if (select.value === NEW) {
-      select.value = state.unit ?? '';
-      newUnit(state, actions);
-    } else {
-      actions.pick(select.value || null);
-    }
-  });
-  const about = state.unit ? profileOf(state.draft, state.unit).about : null;
+  const entry = (name, label, title) => {
+    const picked = (state.unit ?? null) === name;
+    const el = h(
+      'button',
+      { type: 'button', 'aria-pressed': String(picked), title, 'data-item': `unit-${name ?? ''}` },
+      label,
+    );
+    el.addEventListener('click', () => actions.pick(name));
+    return el;
+  };
+  const label = 'New unit: its name, about and when';
+  const blank = h('button', { type: 'button', class: 'new', title: label, 'aria-label': label }, glyph('plus'));
+  blank.addEventListener('click', () => newUnit(state, actions));
   return [
-    h('label', { class: 'pipe-unit' }, h('span', {}, 'Unit'), select),
+    h(
+      'span',
+      { class: 'seg', role: 'group', 'aria-label': 'Unit' },
+      entry(null, 'Default', 'The pipeline as written'),
+      ...units.map(([name, profile]) => entry(name, name, aboutOf(profile))),
+      blank,
+    ),
     state.unit ? button('Unit settings', { click: actions.settings }) : null,
-    about ? h('p', { class: 'pipe-hint' }, about) : null,
   ].filter(Boolean);
 }
 

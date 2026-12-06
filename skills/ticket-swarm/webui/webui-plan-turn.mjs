@@ -44,11 +44,15 @@ export function unitPrompt(root) {
   ].join('\n');
 }
 
-function isPlanTool(name) {
+/** The tool of a plan turn: the name of its MCP server, the name of the tool, and the command of the server. */
+const PLAN = { server: SERVER, tool: TOOL, command: PLAN_SERVER };
+
+/** Whether `name` is the tool `tool`, bare or with the name of its MCP server before it. */
+function isPlanTool(name, tool) {
   if (typeof name !== 'string' || !name) {
     return false;
   }
-  return name === PLAN_TOOL || name === TOOL || name === `${SERVER}__${TOOL}` || name.endsWith(`__${TOOL}`);
+  return name === tool || name.endsWith(`__${tool}`);
 }
 
 /** Each decision gets its status from its answer and the answers of the decisions it depends on. */
@@ -205,8 +209,11 @@ export function merge(session, rounds, { edited } = {}) {
   return { ...session, decisions: withStatus(decisions), outline, draft };
 }
 
-/** The tool calls, the provider session id and the result of the stream-json text of a turn. */
-export function readStream(text) {
+/**
+ * The calls of `tool` (the plan tool with none), the provider session id and the result of the stream-json text
+ * of a turn.
+ */
+export function readStream(text, tool = TOOL) {
   const rounds = [];
   let sessionId = null;
   let result = null;
@@ -221,7 +228,7 @@ export function readStream(text) {
       sessionId = value.session_id;
     }
     if (value?.type === 'assistant') {
-      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && isPlanTool(c.name));
+      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && isPlanTool(c.name, tool));
       rounds.push(...calls.map((c) => c.input));
     } else if (value?.type === 'result') {
       result = value;
@@ -234,18 +241,20 @@ export function readStream(text) {
  * The CLI arguments of a plan turn, from the adapter of the provider. The message goes in on stdin.
  * @param {string | null} sessionId the provider session to resume, or null for a new one
  * @param {object} [cfg] board config selecting the provider and model mapping
- * @param {{ provider?: string, root?: string }} [opts] `provider` is that of the session, `root` its repo
+ * @param {{ provider?: string, root?: string, tool?: typeof PLAN }} [opts] `provider` is that of the session,
+ *   `root` its repo, `tool` the tool of the turn (the plan tool with none)
  */
 export function planArgv(sessionId, cfg, opts) {
   const provider = getProvider(cfg, opts?.provider);
+  const { server, tool, command } = opts?.tool ?? PLAN;
   return provider.planArgs({
     sessionId,
     model: provider.mapModel(PLAN_MODEL, cfg),
     cfg,
     root: opts?.root,
-    server: SERVER,
-    planTool: PLAN_TOOL,
-    mcpServers: { [SERVER]: PLAN_SERVER },
+    server,
+    planTool: opts?.tool ? `mcp__${server}__${tool}` : PLAN_TOOL,
+    mcpServers: { [server]: command },
   });
 }
 
@@ -266,25 +275,26 @@ function planEnv() {
 
 /**
  * Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. A turn longer than
- * `ms` is killed and has `timedOut: true`.
+ * `ms` is killed and has `timedOut: true`. `tool` is the MCP tool the turn answers through: the plan tool with
+ * none, and `rounds` are the inputs of its calls.
  */
-export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS }, sessionId, message) {
+export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN }, sessionId, message) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
   try {
-    provider.preparePlan?.({ root, name: SERVER, server: PLAN_SERVER });
+    provider.preparePlan?.({ root, name: tool.server, server: tool.command });
   } catch (error) {
     return { rounds: [], sessionId: null, result: { is_error: true, result: error.message } };
   }
-  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root });
+  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root, tool });
   const read = (text) =>
     provider.readPlanStream?.(text, {
-      server: SERVER,
-      tool: TOOL,
+      server: tool.server,
+      tool: tool.tool,
       model: PLAN_MODEL,
       cfg: resolvedCfg,
-    }) ?? readStream(text);
+    }) ?? readStream(text, tool.tool);
   const env = providerEnv(provider, planEnv());
   return new Promise((resolve) => {
     let out = '';

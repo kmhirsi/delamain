@@ -4,6 +4,8 @@
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
 import { listFiles, readJson, readText } from '../runner/files.mjs';
+import { EFFORTS } from '../runner/ladder.mjs';
+import { AGENT_DENY, AGENT_TOOLS } from '../providers/claude.mjs';
 import { DEFAULT_PROVIDER } from '../providers/overrides.mjs';
 
 const DAY = 24 * 3600e3;
@@ -28,6 +30,44 @@ export const roundsOf = (runs) =>
       roundHistory(T).map((R) => Object.assign({}, R, { provider: r.providerId ?? null })),
     ),
   );
+
+/** The log line that names the unit of a ticket (`profileEvents` of the runner writes it). */
+const UNIT_LINE = /^(?:profile (?<unit>[^\s,]+)|Tests: none, no tester(?: \(profile (?<builtin>[^)]+)\))?)/u;
+/** The name of the pipeline as written: a ticket with no unit ran with it. */
+const DEFAULT_UNIT = 'default';
+
+/** The unit of each ticket that the log `lines` of a run name, by ticket number: the last one the log says. */
+function unitsOf(lines) {
+  const units = new Map();
+  for (const { ticket, text } of lines) {
+    if (ticket !== null && !units.has(ticket)) {
+      units.set(ticket, DEFAULT_UNIT);
+    }
+    const named = UNIT_LINE.exec(text)?.groups;
+    if (ticket !== null && named) {
+      units.set(ticket, named.unit ?? named.builtin ?? DEFAULT_UNIT);
+    }
+  }
+  return units;
+}
+
+/**
+ * The tickets of the `runs` (the run summaries with their ticket states and log lines): each with its `phase`,
+ * its `rounds` (oldest first), its `cost`, its `provider` (its own, else that of its run) and its `unit`. The
+ * unit is the one the log of the run names, `default` when the log has lines of the ticket and names none, and
+ * null when the log has no line of the ticket.
+ */
+export const ticketsOf = (runs) =>
+  runs.flatMap((r) => {
+    const units = unitsOf(r.lines ?? []);
+    return Object.entries(r.tickets).map(([n, T]) => ({
+      phase: T.phase ?? null,
+      rounds: roundHistory(T),
+      cost: T.cost,
+      provider: T.provider || r.providerId || null,
+      unit: units.get(Number(n)) ?? null,
+    }));
+  });
 
 const mean = (xs) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const num = (x) => Number(x) || 0;
@@ -55,7 +95,7 @@ function unquoted(value) {
 }
 
 /** The `key: value` lines of the frontmatter of a markdown text. */
-function frontmatter(text) {
+export function frontmatter(text) {
   const block = /^---\r?\n(?<body>[\s\S]*?)\r?\n---/u.exec(text)?.groups.body ?? '';
   return Object.fromEntries(
     block
@@ -83,7 +123,11 @@ function accessOf(role, description = '') {
   return /read-only/iu.test(description) ? 'read-only' : 'own worktree';
 }
 
-/** The roles: each `swarm-*.md` agent definition, then the orchestrator, with its description and file. */
+/**
+ * The roles: each `swarm-*.md` agent definition, then the orchestrator, with its description and file.
+ * `definition` is the name of the agent definition, the key of its run settings in the pipeline file; the
+ * orchestrator, a skill with no definition file, has `orchestrator`.
+ */
 export function definitions(root) {
   // A definition in `.claude/agents` replaces the one of the same name in `agents`.
   const files = new Map(
@@ -92,15 +136,75 @@ export function definitions(root) {
     ),
   );
   const agents = [...files]
-    .map(([name, file]) => ({ role: /^swarm-(?<role>.+)\.md$/u.exec(name)?.groups.role, file }))
-    .filter((d) => d.role);
+    .map(([name, file]) => ({ definition: /^(?<name>swarm-.+)\.md$/u.exec(name)?.groups.name, file }))
+    .filter((d) => d.definition)
+    .map(({ definition, file }) => ({ role: definition.slice('swarm-'.length), file, definition }));
   const orchText = readText(path.join(root, ORCHESTRATOR.file));
   const orchFile = orchText ? ORCHESTRATOR.file : ORCHESTRATOR.fallback;
-  const all = [...agents, { role: 'orchestrator', file: orchFile }];
-  return all.map(({ role, file }) => {
+  const all = [...agents, { role: 'orchestrator', file: orchFile, definition: 'orchestrator' }];
+  return all.map(({ role, file, definition }) => {
     const meta = frontmatter(readText(path.join(root, file)));
-    return { role, file, description: meta.description ?? '', access: accessOf(role, meta.description) };
+    return { role, definition, file, description: meta.description ?? '', access: accessOf(role, meta.description) };
   });
+}
+
+/** The mean of the first-turn tokens (`spawnTokens`) of the `runs` that have them; null when none has. */
+function spawnMean(runs) {
+  const found = runs.map((r) => r.spawnTokens).filter((x) => Number.isFinite(x));
+  return found.length > 0 ? mean(found) : null;
+}
+
+/**
+ * The numbers of each rung of `model`, lowest effort first: the tickets that landed there (only with `landed`,
+ * the tiers at which the tickets landed), the rounds with a verdict and those that passed, and the mean cost of
+ * an agent run (null with no run).
+ */
+function rungsOf(model, { runs, closed, landed }) {
+  return EFFORTS.map((effort) => {
+    const mine = runs.filter((r) => same(r.model, model) && same(r.effort, effort));
+    const rounds = closed.filter((R) => same(R.tier?.model, model) && same(R.tier.effort, effort));
+    const here = landed ? { landed: landed.filter((t) => same(t.model, model) && same(t.effort, effort)).length } : {};
+    return Object.assign({ effort }, here, {
+      passed: rounds.filter((R) => R.verdict === 'pass').length,
+      rounds: rounds.length,
+      meanCost: mine.length > 0 ? mean(mine.map((r) => num(r.costUsd))) : null,
+    });
+  });
+}
+
+/** The tickets and their mean cost of each unit that a ticket of `tickets` ran with, by unit name. */
+function unitStats(tickets) {
+  const groups = Map.groupBy(
+    tickets.filter((T) => T.unit),
+    (T) => T.unit,
+  );
+  return Object.fromEntries(
+    Array.from(groups, ([unit, list]) => [
+      unit,
+      { tickets: list.length, meanCost: mean(list.map((T) => num(T.cost))) },
+    ]),
+  );
+}
+
+/** The last round of a ticket. */
+const last = (T) => T.rounds.at(-1);
+
+/**
+ * What the `tickets` (`ticketsOf`) of the Provider `active` say as of `now`: the first rounds of those that
+ * started in the 30 days (`started`), the tiers at which those that landed did (`landed`), the count that
+ * stopped after the last rung (`stopped`) and the numbers of the units. A ticket counts by its last round: one
+ * with no round has no time, and is left out.
+ */
+function ticketStats(tickets, active, now) {
+  const mine = tickets.filter((T) => providerOf(T) === active && T.rounds.length > 0);
+  const ran = recent(mine, (T) => last(T).startedAt, now);
+  const done = ran.filter((T) => T.phase === 'done' && last(T).verdict === 'pass');
+  return {
+    started: recent(mine, (T) => T.rounds[0].startedAt, now),
+    landed: done.map((T) => last(T).tier).filter(Boolean),
+    stopped: ran.filter((T) => T.phase === 'exhausted').length,
+    units: unitStats(ran),
+  };
 }
 
 const rank = (role) => {
@@ -109,15 +213,23 @@ const rank = (role) => {
 };
 
 /**
- * The roster of the agents as of `now`: `roles` from the agent definitions with the runs, mean time and mean cost
- * of each role over 30 days; `models` with the mean cost per agent run, the round pass rate (`passed` of
+ * The roster of the agents as of `now`: `roles` from the agent definitions with the runs, mean time, mean cost,
+ * mean `compactions` per run and mean `spawnTokens` (the tokens of the first turn; null when no record has
+ * them) of each role over 30 days, and its `definition` name (`orchestrator` for the orchestrator); `models` with the mean cost per agent run, the round pass rate (`passed` of
  * `rounds`, the rounds with a verdict) and the "Plan it when" rubric. A pinned role has its model in `pinned`.
  * Only the records and rounds of the active `provider` count; one with no provider is the default Provider.
- * Each model has its `tier` ('haiku' | 'sonnet' | 'opus').
- * @param {{ root: string, usage: object[], history: object[], now: Date, provider?: string }} opts `usage` are the
- *   records of `usage.jsonl`, `history` the rounds of every ticket (`roundsOf`)
+ * Each model has its `tier` ('haiku' | 'sonnet' | 'opus') and its `rungs`, one per effort: `{ effort, passed,
+ * rounds, meanCost }` (`meanCost` is null with no run at the rung).
+ * With `tickets`, each rung also has `landed` (the tickets that landed there), each model has `starts` (the
+ * tickets whose first round ran on it: the planned model they started at), and the roster has `stopped` (the
+ * tickets that stopped after the last rung) and `units` (`{ tickets, meanCost }` by unit name, for each unit a
+ * ticket ran with).
+ * `baseDeny` and `baseTools` are the deny rules and the tools that the runner gives every swarm agent.
+ * @param {{ root: string, usage: object[], history: object[], now: Date, provider?: string, tickets?: object[] }}
+ *   opts `usage` are the records of `usage.jsonl`, `history` the rounds of every ticket (`roundsOf`), `tickets`
+ *   the tickets of the runs (`ticketsOf`)
  */
-export function roster({ root, usage, history, now, provider }) {
+export function roster({ root, usage, history, now, provider, tickets }) {
   const active = provider || DEFAULT_PROVIDER;
   const pins = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};
   const runs = recent(usage, (r) => r.t, now).filter((r) => providerOf(r) === active);
@@ -125,10 +237,11 @@ export function roster({ root, usage, history, now, provider }) {
   const rubric = planWhenOf(readText(path.join(root, RUBRIC)) || readText(path.join(root, RUBRIC_FALLBACK)));
   const roles = definitions(root)
     .toSorted((a, b) => rank(a.role) - rank(b.role) || a.role.localeCompare(b.role))
-    .map(({ role, file, description, access }) => {
+    .map(({ role, definition, file, description, access }) => {
       const mine = runs.filter((r) => r.role === role);
       return {
         role,
+        definition,
         description,
         access,
         pinned: pins[role] ?? null,
@@ -136,19 +249,33 @@ export function roster({ root, usage, history, now, provider }) {
         runs: mine.length,
         meanMs: mean(mine.map((r) => num(r.durationMs))),
         meanCost: mean(mine.map((r) => num(r.costUsd))),
+        compactions: mean(mine.map((r) => num(r.compactions))),
+        spawnTokens: spawnMean(mine),
       };
     });
+  const counted = tickets ? ticketStats(tickets, active, now) : null;
+  const finished = rounds.filter((R) => R.verdict !== 'running');
   const models = MODEL_ORDER.map((model) => {
     const mine = runs.filter((r) => same(r.model, model));
-    const closed = rounds.filter((R) => same(R.tier?.model, model) && R.verdict !== 'running');
-    return {
+    const closed = finished.filter((R) => same(R.tier?.model, model));
+    const starts = counted
+      ? { starts: counted.started.filter((T) => same(T.rounds[0].tier?.model, model)).length }
+      : {};
+    return Object.assign(starts, {
       model,
       tier: model.toLowerCase(),
       meanCost: mean(mine.map((r) => num(r.costUsd))),
       passed: closed.filter((R) => R.verdict === 'pass').length,
       rounds: closed.length,
       planWhen: rubric[model] ?? '',
-    };
+      rungs: rungsOf(model, { runs: mine, closed, landed: counted?.landed }),
+    });
   });
-  return { roles, models };
+  return {
+    roles,
+    models,
+    ...(counted && { stopped: counted.stopped, units: counted.units }),
+    baseDeny: [...AGENT_DENY],
+    baseTools: AGENT_TOOLS.split(','),
+  };
 }
