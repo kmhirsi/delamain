@@ -173,6 +173,49 @@ void test('a repo without a board config still lists the roles, with no pin', (t
   assert.ok(roles.every((r) => r.pinned === null));
 });
 
+void test('the counts are those of the active Provider only', () => {
+  const usage = [
+    ...USAGE,
+    { ...usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 5, durationMs: 1 }), provider: 'antigravity' },
+  ];
+  const claude = roster({ root: REPO, usage, history: [], now: NOW, provider: 'claude' });
+  const antigravity = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
+  assert.ok(near(find(claude.models, 'model', 'Sonnet').meanCost, 0.3));
+  assert.ok(near(find(antigravity.models, 'model', 'Sonnet').meanCost, 5));
+  assert.equal(find(antigravity.roles, 'role', 'coder').runs, 1);
+  assert.equal(find(claude.roles, 'role', 'coder').runs, 2);
+});
+
+void test('a record with no provider counts under the default Provider', () => {
+  const usage = [{ ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.4, durationMs: 1 }), provider: null }];
+  const claude = roster({ root: REPO, usage, history: [], now: NOW });
+  const other = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
+  assert.ok(near(find(claude.models, 'model', 'Haiku').meanCost, 0.4));
+  assert.ok(near(find(other.models, 'model', 'Haiku').meanCost, 0));
+});
+
+void test('the round pass rates count only the rounds of the active Provider', () => {
+  const history = [
+    { ...round(1, 'haiku', 'pass'), provider: 'antigravity' },
+    { ...round(2, 'haiku', 'fail'), provider: 'claude' },
+    round(3, 'haiku', 'pass'), // no provider: the default
+  ];
+  const haiku = (provider) => {
+    const m = find(roster({ root: REPO, usage: [], history, now: NOW, provider }).models, 'model', 'Haiku');
+    return { passed: m.passed, rounds: m.rounds };
+  };
+  assert.deepEqual(haiku('claude'), { passed: 1, rounds: 2 });
+  assert.deepEqual(haiku('antigravity'), { passed: 1, rounds: 1 });
+});
+
+void test('each model entry carries its tier', () => {
+  const { models } = roster({ root: REPO, usage: [], history: [], now: NOW });
+  assert.deepEqual(
+    models.map((m) => m.tier),
+    ['haiku', 'sonnet', 'opus'],
+  );
+});
+
 void test('snapshot adds the roster', (t) => {
   const root = fixture(t, { roleModels: { merger: 'haiku' } });
   cpSync(FIXTURE, root, { recursive: true });
@@ -180,4 +223,86 @@ void test('snapshot adds the roster', (t) => {
   assert.ok(Array.isArray(v.roster.roles));
   assert.ok(Array.isArray(v.roster.models));
   assert.ok(v.roster.roles.some((r) => roleOf(r) === 'coder'));
+});
+
+const withProvider = (record, provider) => (provider === undefined ? record : { ...record, provider });
+const sonnetCost = (models) => find(models, 'model', 'Sonnet').meanCost;
+const CLAUDE_SONNET = withProvider(
+  usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 0.5, durationMs: 60_000 }),
+  'claude',
+);
+const ANTIGRAVITY_SONNET = withProvider(
+  usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 7, durationMs: 60_000 }),
+  'antigravity',
+);
+const NO_PROVIDER_SONNET = withProvider(
+  usageRecord(2, { role: 'coder', model: 'Sonnet', costUsd: 0.3, durationMs: 60_000 }),
+  undefined,
+);
+
+void test('an Antigravity record does not change the Claude Sonnet meanCost when Claude is active', (t) => {
+  const root = fixture(t);
+  const alone = roster({ root, usage: [CLAUDE_SONNET], history: [], now: NOW, provider: 'claude' });
+  const mixed = roster({
+    root,
+    usage: [CLAUDE_SONNET, ANTIGRAVITY_SONNET],
+    history: [],
+    now: NOW,
+    provider: 'claude',
+  });
+  assert.ok(near(sonnetCost(mixed.models), 0.5));
+  assert.equal(sonnetCost(mixed.models), sonnetCost(alone.models));
+});
+
+void test('a Claude record does not change the Sonnet meanCost when Antigravity is active', (t) => {
+  const root = fixture(t);
+  const mixed = roster({
+    root,
+    usage: [CLAUDE_SONNET, ANTIGRAVITY_SONNET],
+    history: [],
+    now: NOW,
+    provider: 'antigravity',
+  });
+  assert.ok(near(sonnetCost(mixed.models), 7));
+});
+
+void test('roles count only the runs of the active provider', (t) => {
+  const root = fixture(t);
+  const usage = [CLAUDE_SONNET, ANTIGRAVITY_SONNET];
+  const coderRuns = (provider) =>
+    roster({ root, usage, history: [], now: NOW, provider }).roles.find((r) => roleOf(r) === 'coder').runs;
+  assert.equal(coderRuns('claude'), 1);
+  assert.equal(coderRuns('antigravity'), 1);
+  assert.equal(coderRuns('other'), 0);
+});
+
+void test('a usage record with no provider counts under the default provider', (t) => {
+  const root = fixture(t);
+  const usage = [CLAUDE_SONNET, NO_PROVIDER_SONNET];
+  const claude = roster({ root, usage, history: [], now: NOW, provider: 'claude' });
+  assert.ok(near(sonnetCost(claude.models), 0.4));
+  const antigravity = roster({ root, usage, history: [], now: NOW, provider: 'antigravity' });
+  assert.equal(sonnetCost(antigravity.models), 0);
+});
+
+void test('each model entry carries its tier', (t) => {
+  const { models } = view(fixture(t), { provider: 'claude' });
+  const tiers = Object.fromEntries(models.map((m) => [m.model, m.tier]));
+  assert.deepEqual(tiers, { Haiku: 'haiku', Sonnet: 'sonnet', Opus: 'opus' });
+});
+
+void test('round pass rates count only the rounds of the active provider; no provider is the default', (t) => {
+  const root = fixture(t);
+  const rounds = [
+    withProvider(round(1, 'haiku', 'pass'), 'claude'),
+    withProvider(round(2, 'haiku', 'fail'), 'antigravity'),
+    withProvider(round(3, 'haiku', 'pass'), undefined),
+  ];
+  const haiku = (provider) =>
+    find(roster({ root, usage: [], history: rounds, now: NOW, provider }).models, 'model', 'Haiku');
+  assert.deepEqual({ passed: haiku('claude').passed, rounds: haiku('claude').rounds }, { passed: 2, rounds: 2 });
+  assert.deepEqual(
+    { passed: haiku('antigravity').passed, rounds: haiku('antigravity').rounds },
+    { passed: 0, rounds: 1 },
+  );
 });
