@@ -65,6 +65,13 @@ async function bringBack({ parent }, redraw) {
   redraw();
 }
 
+/** The chat of the orchestrator over the Map, or in its feature anywhere else; a second click closes it. */
+function toggleChat(parent) {
+  const onMap = /^#?\/?(map)?(\?|$)/u.test(location.hash);
+  const chat = onMap ? `#map?chat=${parent}` : `#feature/${parent}?tab=orch`;
+  location.hash = location.hash.replace(/^#\/?/u, '#') === chat ? (onMap ? '#map' : `#feature/${parent}`) : chat;
+}
+
 function fullCell(orch, { models, redraw }) {
   const head = element('b', '', `orchestrator · #${orch.parent}`, orchLetter(orch, models));
   const spend = `${tokensText(orch.tokens)} · ${money(orch.costUsd)}`;
@@ -81,6 +88,25 @@ function fullCell(orch, { models, redraw }) {
   const el = element('div', 'orch', ring(orch, { models, size: 40 }), who);
   el.dataset.state = orch.state;
   el.dataset.parent = orch.parent;
+  // The whole cell, the orb first, opens the chat.
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  el.title = `Chat with the orchestrator of #${orch.parent}`;
+  el.setAttribute('aria-label', `Orchestrator #${orch.parent}: open the chat`);
+  el.addEventListener('click', (event) => {
+    if (!event.target.closest('button')) {
+      toggleChat(orch.parent);
+    }
+  });
+  el.addEventListener('keydown', (event) => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target === el) {
+      event.preventDefault();
+      toggleChat(orch.parent);
+    }
+  });
+  if (orch.question) {
+    el.append(element('i', 'ask-dot'));
+  }
   if (orch.state === 'dead') {
     const back = element('button', '', 'Bring back');
     back.type = 'button';

@@ -6,6 +6,7 @@ import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../runner/
 import { listFiles, readJson, readText } from '../runner/files.mjs';
 import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { actionText, ticketOfAction } from './v2/orch-feed.mjs';
+import { readPart } from './webui-transcripts.mjs';
 
 const cache = new Map();
 
@@ -55,7 +56,7 @@ function sessionsOf({ root, dir, record }, parent) {
   const known = record ? [...(record.earlier ?? []), record] : [];
   const byFile = new Map(
     listFiles(dir)
-      .filter((f) => f.startsWith(`p${parent}-`) && f.endsWith('.jsonl'))
+      .filter((f) => f.startsWith(`p${parent}-`) && f.endsWith('.jsonl') && !f.endsWith('.in.jsonl'))
       .map((f) => [path.join(dir, f), { startedAt: startOf(f), provider: record?.provider }]),
   );
   for (const s of known) {
@@ -122,13 +123,58 @@ const bare = (message, parent) => ({
   ticket: ticketOfAction(message, parent),
 });
 
+/** The most of a streaming message that the feed carries. */
+const PARTIAL_MAX = 4000;
+/** The end of a stream that is read for the partial text. */
+const PARTIAL_TAIL = 64 * 1024;
+
+/**
+ * The text of the assistant message that streams at the end of `text` (a stream with `--include-partial-messages`):
+ * the text deltas since the last whole message, tool result, user line or result. '' when no message is in flight.
+ * @param {string} text
+ */
+export function partialOf(text) {
+  let said = '';
+  for (const line of text.split('\n')) {
+    let event = null;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (event?.parent_tool_use_id || event?.isSidechain) {
+      continue;
+    }
+    if (event?.type === 'stream_event') {
+      const inner = event.event ?? {};
+      if (inner.type === 'message_start') {
+        said = '';
+      } else if (inner.type === 'content_block_delta' && inner.delta?.type === 'text_delta') {
+        said += String(inner.delta.text ?? '');
+      }
+    } else if (['assistant', 'user', 'result'].includes(event?.type)) {
+      said = '';
+    }
+  }
+  return said.length > PARTIAL_MAX ? `…${said.slice(-PARTIAL_MAX)}` : said;
+}
+
+/** The partial text at the end of the stream `file`. */
+function partialOfFile(file) {
+  const text = readPart(file, PARTIAL_TAIL);
+  // A tail that starts inside a line drops that line.
+  const whole = text.length >= PARTIAL_TAIL ? text.slice(text.indexOf('\n') + 1) : text;
+  return partialOf(whole);
+}
+
 /**
  * The session records of the orchestrator of `parent`, the oldest first. With `chats` false they hold actions and
  * spend only.
  */
 export function feedRecords({ root, dir, record, adapter, chats }, parent) {
   const spend = spendOf(root, parent);
-  return sessionsOf({ root, dir, record }, parent).map(([file, session]) => {
+  const sessions = sessionsOf({ root, dir, record }, parent);
+  return sessions.map(([file, session], at) => {
     const { sessionId, messages } = wholeTranscript(file, adapter(session.provider));
     const id = session.sessionId ?? sessionId;
     const mine = id ? spend.filter((r) => r.sessionId === id) : [];
@@ -140,6 +186,8 @@ export function feedRecords({ root, dir, record, adapter, chats }, parent) {
       usd: mine.reduce((sum, r) => sum + (r.costUsd ?? 0), 0),
       estimate: mine.some((r) => r.costEstimate),
       messages: chats ? messages : messages.filter((m) => m.kind === 'tool').map((m) => bare(m, parent)),
+      // Only the latest session streams, and only to a page that may show the text.
+      partial: chats && at === sessions.length - 1 ? partialOfFile(file) : '',
     };
   });
 }

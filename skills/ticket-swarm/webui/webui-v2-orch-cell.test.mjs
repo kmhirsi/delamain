@@ -515,27 +515,22 @@ void test('the lane of a dead orchestrator says so and has Bring back', (t) => {
   );
 });
 
-void test('the Feature head has an Orchestrator button in place of Chat', (t) => {
+void test('the Feature head has no Orchestrator button once there is one: its orb in the hive bar opens the chat', (t) => {
   const view = page();
   featureView.render(view, stateModel(t, 'turn'), nav('300'));
   const head = all(view).find((e) => e.tagName === 'HEADER');
   assert.deepEqual(
-    buttons(head)
-      .map((b) => b.textContent.trim())
-      .filter((text) => text === 'Chat'),
+    buttons(head).filter((b) => /orchestrator/iu.test(`${labelOf(b)} ${b.textContent}`)),
     [],
+    'the head still has the button',
   );
-  const button = buttons(head).find((b) => b.textContent.includes('$2.50'));
-  assert.ok(button, head.textContent);
+  const cell = all(view).find((e) => e.className === 'orch' && e.getAttribute('role') === 'button');
+  assert.ok(cell, 'the orb has no button');
+  assert.match(cell.getAttribute('aria-label'), /Orchestrator #300/u);
   assert.ok(
-    all(button).some((e) => /orchestrator/iu.test(`${labelOf(e)} ${e.textContent}`)),
-    'the button does not say Orchestrator',
-  );
-  assert.ok(
-    all(button).some((e) => e.tagName === 'CANVAS'),
+    all(cell).some((e) => e.tagName === 'CANVAS'),
     'no orb',
   );
-  assert.ok(hasLetter(button, 'O'), button.textContent);
 });
 
 const PARENTS = [300, 400, 500, 600];

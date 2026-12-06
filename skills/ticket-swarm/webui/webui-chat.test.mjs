@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   promises,
@@ -22,7 +23,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { handlePrompt } from '../mcp/ask-mcp.mjs';
 import { openDecisions } from '../runner/decisions.mjs';
 import { antigravityProvider } from '../providers/antigravity.mjs';
-import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
+import { inputLine } from '../providers/claude.mjs';
+import { liveArgv, orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
+import { orchPrompt } from './webui-procs.mjs';
 import { startServer } from './webui-server.mjs';
 import { sessionList } from './webui-transcripts.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
@@ -73,20 +76,31 @@ function webuiRoot(t) {
   return root;
 }
 
+/** The lines that a live process got in its inbox file so far. */
+const inboxLines = (file) =>
+  file && existsSync(file)
+    ? readFileSync(file, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => `${l}\n`)
+    : [];
+
 /**
- * A `spawn` that starts no process. Each turn writes the session and a reply to its output, as Claude does,
- * and lives until `end()`. The pids are those of real processes, so they count as alive.
+ * A `spawn` that starts no process. Each process writes the session and a reply to its output, as Claude does,
+ * and lives until `end()`; `inbox()` has the lines that it got in its inbox file. The pids are those of real
+ * processes, so they count as alive.
  */
 function fakeClaude() {
   const turns = [];
   const spawn = (command, argv, options) => {
     const exits = [];
-    const pid = argv.includes('/orchestrate-parent 202 --provider claude') ? process.ppid : process.pid;
+    const pid = options.env.SWARM_ASK_KEY === 'p202' ? process.ppid : process.pid;
+    const file = options.env.SWARM_INBOX;
     const child = { pid, on: (event, run) => event === 'exit' && exits.push(run) };
     const [, out] = options.stdio;
     writeSync(out, line({ type: 'system', subtype: 'init', session_id: SESSION }));
     writeSync(out, says(`reply ${turns.length + 1}`));
-    turns.push({ argv, options, pid: child.pid, end: () => exits.map((run) => run(0)) });
+    turns.push({ argv, options, pid: child.pid, inbox: () => inboxLines(file), end: () => exits.map((run) => run(0)) });
     return child;
   };
   return { turns, spawn };
@@ -154,7 +168,12 @@ void test('Start spawns Claude in the repo root and writes the record and the st
   assert.equal(started.status, 202);
   assert.equal(server.turns.length, 1);
   const [turn] = server.turns;
-  assert.deepEqual(turn.argv, orchArgv(201, 'opus'));
+  assert.deepEqual(turn.argv, liveArgv({ model: 'opus', provider: 'claude' }));
+  assert.deepEqual(turn.inbox(), [inputLine(orchPrompt(201, 'claude'))], 'the first prompt is the first inbox line');
+  assert.equal(
+    turn.options.env.SWARM_INBOX,
+    `${path.resolve(server.root, recordOf(server.root, 201).stream)}.in.jsonl`,
+  );
   assert.equal(path.resolve(turn.options.cwd), path.resolve(server.root));
   assert.equal(turn.options.detached, true);
   const record = recordOf(server.root, 201);
@@ -197,26 +216,24 @@ void test('a message between turns resumes the session in the same stream', SLOW
   const sent = await send(server, 'go on');
   assert.equal(sent.body.queued, false);
   assert.equal(server.turns.length, 2);
-  assert.deepEqual(server.turns[1].argv, resumeArgv(SESSION, 'go on'));
+  assert.deepEqual(server.turns[1].argv, liveArgv({ sessionId: SESSION, provider: 'claude' }));
+  assert.deepEqual(server.turns[1].inbox(), [inputLine('go on')]);
   const { body } = await server.get('/transcript?chat=p201');
   const shown = texts(body).filter((text) => ['reply 1', 'go on', 'reply 2'].includes(text));
   assert.deepEqual(shown, ['reply 1', 'go on', 'reply 2']);
 });
 
-void test('a message during a turn is queued until the turn ends', SLOW, async (t) => {
+void test('a message during a turn is written to the inbox of the live process, not queued', SLOW, async (t) => {
   const server = await webui(t);
   await chats(server, true);
   await start(server, 201);
   const sent = await send(server, 'wait for me');
-  assert.equal(sent.body.queued, true);
+  assert.equal(sent.body.queued, false);
   assert.equal(server.turns.length, 1);
-  const waiting = await server.get('/transcript?chat=p201');
-  assert.equal(waiting.body.queued, 1);
-  server.turns[0].end();
-  await until(() => server.turns.length === 2, 'the resumed turn');
-  assert.deepEqual(server.turns[1].argv, resumeArgv(SESSION, 'wait for me'));
-  const sentOn = await server.get('/transcript?chat=p201');
-  assert.equal(sentOn.body.queued, 0);
+  assert.deepEqual(server.turns[0].inbox(), [inputLine(orchPrompt(201, 'claude')), inputLine('wait for me')]);
+  const shown = await server.get('/transcript?chat=p201');
+  assert.equal(shown.body.queued, 0);
+  assert.ok(texts(shown.body).includes('wait for me'));
 });
 
 void test('Stop ends the process of that orchestrator only', SLOW, async (t) => {
@@ -563,5 +580,5 @@ void test('a question whose tool call timed out reaches the chat on resume', SLO
   await until(() => server.turns.length > 1, 'a turn with the answer');
   const turn = server.turns.at(-1).argv;
   assert.ok(turn.includes(SESSION), `the answer went to another session: ${turn.join(' ')}`);
-  assert.match(turn.join(' '), /9090/u);
+  assert.match(server.turns.at(-1).inbox().join(' '), /9090/u);
 });

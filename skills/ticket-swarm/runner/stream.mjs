@@ -297,6 +297,8 @@ export function readTranscript(text) {
   let sessionId = null;
   let busy = false;
   const messages = [];
+  /** Texts of user lines the host wrote itself: the replay of the same text (`--replay-user-messages`) is its echo. */
+  const written = [];
   for (const event of streamEvents(text)) {
     sessionId = event.session_id ?? event.sessionId ?? sessionId;
     if (event.isSidechain || event.isMeta || event.isCompactSummary || event.parent_tool_use_id) {
@@ -306,8 +308,43 @@ export function readTranscript(text) {
     busy = line.busy ?? busy;
     const t = event.timestamp ?? null;
     for (const m of line.messages) {
+      if (event.type === 'user' && m.kind === 'user') {
+        const echo = event.isReplay ? written.indexOf(m.text) : -1;
+        if (echo !== -1) {
+          written.splice(echo, 1);
+          continue;
+        }
+        if (!event.isReplay) {
+          written.push(m.text);
+        }
+      }
       messages.push({ t, ...m, text: clip(m.text) });
     }
   }
   return { sessionId, busy, messages };
+}
+
+/**
+ * Whether the turn of a live process runs: 'busy' after a user line, an assistant line or a partial (`stream_event`)
+ * until a `result`; 'idle' before any line and after a `result`. Status, task, control and subagent lines say nothing.
+ * @param {string | Array<string | object>} lines The stream text, or its lines (text or parsed).
+ * @returns {'busy' | 'idle'}
+ */
+export function turnState(lines) {
+  const events =
+    typeof lines === 'string'
+      ? streamEvents(lines)
+      : streamEvents(lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n'));
+  let state = 'idle';
+  for (const event of events) {
+    if (event.isSidechain || event.isMeta || event.parent_tool_use_id) {
+      continue;
+    }
+    if (event.type === 'result') {
+      state = 'idle';
+    } else if (['user', 'assistant', 'stream_event'].includes(event.type)) {
+      state = 'busy';
+    }
+  }
+  return state;
 }

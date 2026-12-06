@@ -5,10 +5,13 @@ import { OrchError } from './webui-procs.mjs';
 /** A page of another site can reach this server by a name that it points here: only the own address reads. */
 export const ownHost = (req) => req.headers.host === `127.0.0.1:${req.socket.localPort}`;
 
+/** An owner message may carry up to 5 images of 5 MB: 5 x 5 MB as base64, and room for the text. */
+const BODY_MAX_IMAGES = 36 * 1024 * 1024;
+
 async function post(req, res, run) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-    const [status, value] = run(await readBody(req));
+    const [status, value] = run(await readBody(req, BODY_MAX_IMAGES));
     reply(res, status, value);
   } catch (error) {
     reply(res, error.status ?? 500, { error: error.message });

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { OWN_CHOICES, STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
+import { inputLine } from '../providers/claude.mjs';
 import { orchArgv, orchestrators, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -106,7 +107,9 @@ function fakeCli(repo) {
     writeSync(out, line({ type: 'system', subtype: 'init', session_id: session }));
     writeSync(out, line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } }));
     writeSync(out, line({ type: 'result', subtype: 'success', result: text }));
-    turns.push({ command, argv, end: () => exits.map((run) => run(0)) });
+    const file = options.env.SWARM_INBOX;
+    const inbox = () => (file && existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
+    turns.push({ command, argv, env: options.env, inbox, end: () => exits.map((run) => run(0)) });
     return child;
   };
   return { turns, spawn };
@@ -176,8 +179,14 @@ for (const [asked, repoDefault] of [
     start(s.orch, 42, { provider: asked });
     assert.equal(s.turns.length, 1);
     assert.equal(s.turns[0].command, s[asked]);
-    assert.equal(after(s.turns[0].argv, '-p'), prompt(42, asked));
-    (asked === 'standin' ? assertStandInArgv : assertClaudeArgv)(s.turns[0].argv);
+    if (asked === 'standin') {
+      assert.equal(after(s.turns[0].argv, '-p'), prompt(42, asked));
+      assertStandInArgv(s.turns[0].argv);
+    } else {
+      assertClaudeArgv(s.turns[0].argv);
+      assert.ok(!s.turns[0].argv.includes(prompt(42, asked)), 'the prompt goes in the inbox, not in the arguments');
+      assert.deepEqual(s.turns[0].inbox(), [inputLine(prompt(42, asked)).trim()]);
+    }
     assert.equal(recordOf(s.root, 42).provider, asked);
   });
 }
@@ -239,7 +248,11 @@ for (const [own, other] of [
     const [, turn] = s.turns;
     assert.equal(turn.command, s[own]);
     assert.equal(after(turn.argv, '--resume'), own === 'standin' ? STAND_IN_SESSION : CLAUDE_SESSION);
-    assert.ok(turn.argv.includes('keep going'));
+    if (own === 'standin') {
+      assert.ok(turn.argv.includes('keep going'));
+    } else {
+      assert.deepEqual(turn.inbox(), [inputLine('keep going').trim()]);
+    }
     (own === 'standin' ? assertStandInArgv : assertClaudeArgv)(turn.argv);
     assert.equal(recordOf(s.root, 42).provider, own);
   });
@@ -485,7 +498,12 @@ function assertAgyEnv(env, more = {}) {
   }
 }
 
-const turnVars = (parent) => ({ SWARM_HEADLESS: '1', SWARM_ASK_KEY: `p${parent}`, MCP_TOOL_TIMEOUT: '1860000' });
+const turnVars = (parent) => ({
+  SWARM_HEADLESS: '1',
+  SWARM_ASK_KEY: `p${parent}`,
+  MCP_TOOL_TIMEOUT: '1860000',
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW: '150000',
+});
 
 /** Names that differ between two environments: a failure must not print the values. */
 const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
@@ -508,6 +526,8 @@ void test('a Claude Code Orchestrator turn gets the environment it had', (t) => 
   start(orch, 42, { provider: 'claude' });
   const expected = { ...process.env, ...turnVars(42) };
   delete expected.CLAUDE_CODE_ENTRYPOINT;
+  assert.match(envs[0].SWARM_INBOX, /.in.jsonl$/u, 'a live process reads an inbox');
+  expected.SWARM_INBOX = envs[0].SWARM_INBOX;
   assert.deepEqual(differs(envs[0], expected), []);
 });
 

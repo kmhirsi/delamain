@@ -1,6 +1,7 @@
 // The card of a question of an orchestrator, in its feed and on its lane: the answers and the time until it decides
 // alone. An answered one folds to one line.
 import { h } from './dom.mjs';
+import { renderMarkdown } from './markdown.mjs';
 import { countdown } from './orch-feed.mjs';
 
 let ticking = false;
@@ -40,7 +41,11 @@ export function questionCard(question, post) {
     return h('div', { class: 'q', 'data-id': id, 'data-state': 'answered' }, ...line);
   }
   const buttons = answers.map(({ label, action }) => {
-    const button = h('button', { type: 'button', class: label === question.fallback ? 'primary' : null }, label);
+    const button = h(
+      'button',
+      { type: 'button', class: label === question.fallback ? 'q-answer primary' : 'q-answer' },
+      label,
+    );
     button.addEventListener('click', () => {
       for (const other of buttons) {
         other.disabled = true;
@@ -52,7 +57,7 @@ export function questionCard(question, post) {
   return h(
     'div',
     { class: 'q', 'data-id': id, 'data-state': 'open' },
-    h('p', { class: 'q-text' }, text),
+    h('div', { class: 'q-text orch-md', tabindex: 0 }, ...renderMarkdown(String(text ?? ''))),
     waitLine(question),
     h('div', { class: 'q-answers' }, ...buttons),
   );
