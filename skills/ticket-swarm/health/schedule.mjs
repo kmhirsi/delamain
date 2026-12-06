@@ -13,6 +13,7 @@ import { withLock } from '../runner/lock.mjs';
 import { sh } from '../runner/proc.mjs';
 import { ciWatch, gatesMode } from './ci-state.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
+import { recordArchitecture } from './architecture.mjs';
 import { modelCheck } from './model-check.mjs';
 import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
@@ -143,6 +144,20 @@ function gateCheck(root, { exec, lock, now, ciState }) {
   };
 
   const watch = ciWatch(root, { exec, now, read: ciState });
+  /** In `ci` mode only the architecture record of a new HEAD of main is written, with no gate run and no coverage. */
+  let drawn = null;
+  const draw = () => {
+    const ref = `refs/heads/${mainBranch(root, exec)}`;
+    const sha = tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
+    if (!sha || sha === drawn) {
+      return;
+    }
+    drawn = sha;
+    recordArchitecture({ root, sha, exec }).catch((error) => {
+      process.stderr.write(`architecture record at ${sha.slice(0, 8)}: ${error.message}
+`);
+    });
+  };
   const tick = (again) => {
     const swarm = configOf(root)?.swarm;
     if (running) {
@@ -153,6 +168,7 @@ function gateCheck(root, { exec, lock, now, ciState }) {
       // CI output has no test count and no coverage, so this mode keeps no count and no quality record.
       tests = result('skip', 'not counted: CI runs the tests');
       ran = null;
+      draw();
       return;
     }
     if (!swarm?.checks?.length) {
