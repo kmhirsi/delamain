@@ -6,6 +6,7 @@ import { diffModel } from './changes.mjs';
 import * as stage from './choreography.mjs';
 import { commandBox } from './command-box.mjs';
 import { openDelegate } from './delegate.mjs';
+import { drawInboxTray } from './inbox-tray.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
@@ -82,34 +83,32 @@ function markActivity() {
   }
 }
 
-function badge(id, count) {
-  const el = byId(id);
-  el.textContent = count;
-  el.hidden = count === 0;
+/** The count of the Inbox, on the bell and on the tab of a phone. */
+function inboxBadges(count) {
+  for (const el of document.querySelectorAll('.inbox-count')) {
+    el.textContent = count;
+    el.hidden = count === 0;
+  }
+  byId('inbox-bell').setAttribute('aria-label', count > 0 ? `Inbox, ${count} need you` : 'Inbox');
 }
 
 function renderHealth(mark) {
   const count = byId('health-count');
-  const status = byId('status-health');
   count.hidden = !mark;
-  status.hidden = !mark;
   count.textContent = mark?.score ?? '';
   count.dataset.tone = mark?.tone ?? '';
-  byId('status-health-text').textContent = mark ? `Health ${mark.score}` : '';
-  status.title = mark?.text ?? '';
+  count.parentElement.title = mark ? `Health ${mark.score}: ${mark.text}` : 'Health';
 }
 
 function renderRefresh() {
   const webui = state.model?.webui;
-  const { disabled, text, failed } = refreshState(webui);
+  const { disabled, text, failed, time } = refreshState(webui);
   const button = byId('refresh');
   // `refreshing` covers the time until the model says that the server reads.
   button.disabled = disabled || state.refreshing;
-  button.title = webui?.read?.error ?? text;
-  const status = byId('status-read');
-  status.textContent = text;
-  status.title = webui?.read?.error ?? '';
-  status.dataset.failed = String(failed);
+  button.title = [text, webui?.read?.error, 'Read GitHub and git again'].filter(Boolean).join(' · ');
+  button.dataset.failed = String(failed);
+  byId('refresh-time').textContent = time;
 }
 
 async function refresh() {
@@ -123,7 +122,9 @@ async function refresh() {
 function renderBars() {
   const { model } = state;
   renderRefresh();
-  badge('inbox-count', inboxCount(model));
+  byId('repo-name').textContent = model?.webui.repo ?? '';
+  inboxBadges(inboxCount(model));
+  drawInboxTray(byId('inbox-tray'), model, { post });
   renderHealth(healthMark(model));
   byId('status-pipeline').hidden = !pipelineDirty(model);
   const originError = model?.webui.originError ?? null;

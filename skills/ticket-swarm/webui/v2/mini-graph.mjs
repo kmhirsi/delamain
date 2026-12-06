@@ -3,9 +3,12 @@
 import { h, icon, s } from './dom.mjs';
 import { layout, nodeLabel } from './graph.mjs';
 import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
+import { orb } from './marks.mjs';
+import { agentsOf, haltOf, phaseBar, phaseOf } from './node.mjs';
+import { pipelineOf } from './stages.mjs';
 
 // The sizes of the mock, in px of a 16 px rem.
-const MINI = { node: { w: 160, h: 46, gx: 32, gy: 8 }, land: { w: 120, h: 40 } };
+const MINI = { node: { w: 160, h: 56, gx: 32, gy: 8 }, land: { w: 120, h: 40 } };
 const FULL = { node: { w: 264, h: 132, gx: 72, gy: 16 }, land: { w: 136, h: 48 } };
 /** The height that the bars of a landing add to the land node. */
 const BARS = 8;
@@ -106,14 +109,40 @@ function lines({ edges, tickets, at, land, size }) {
   return [...links, ...ends];
 }
 
-function miniNode(t, siblings, { feature, modelsFor }) {
+/** The orb of each agent at work on `t`, at the corner of its node; null with none. */
+function bees(t, { model, modelsFor, halt }) {
+  if (!model || halt) {
+    return null;
+  }
+  const run = model.runs?.find((r) => r.key === t.run);
+  const states = model.webui?.selected === t.run ? (model.run?.agents ?? []) : [];
+  const stateOf = (role) => states.find((a) => a.ticket === t.n && a.role === role)?.state;
+  const agents = agentsOf(t, model).map(({ role, model: tier }) => {
+    const state = stateOf(role);
+    const still = Boolean(run?.pause) || state === 'lock' || state === 'paused';
+    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, still });
+    return h('span', { class: still ? 'bee still' : 'bee', 'data-role': role }, mark);
+  });
+  return agents.length > 0 ? h('span', { class: 'bees' }, ...agents) : null;
+}
+
+/** The phase track of `t` and the words under it: the active phase and its time, else the state word. */
+function progress(t, state, { model, halt }) {
+  const pipeline = pipelineOf(t, model);
+  const { segments, line } = phaseOf({ ...t, pipeline }, Date.now(), halt);
+  const works = segments.includes('active');
+  return { bar: phaseBar(pipeline, segments), words: works ? line : STATES[state].word };
+}
+
+function miniNode(t, siblings, { feature, modelsFor, model }) {
   if (t.fold) {
     const label = `${t.fold} done tickets`;
     const props = { class: 'mini fold', 'data-state': 'done', role: 'group', tabindex: '0', 'aria-label': label };
     return h('div', props, `+${t.fold} done`);
   }
   const state = ticketState(t, siblings);
-  const { word } = STATES[state];
+  const halt = model ? haltOf(t, model) : null;
+  const { bar, words } = progress(t, state, { model, halt });
   const round = t.round ? `R${t.round}` : '';
   const title = t.title ?? '';
   const props = {
@@ -131,7 +160,9 @@ function miniNode(t, siblings, { feature, modelsFor }) {
     feature === null ? 'div' : 'a',
     props,
     h('span', { class: 'mini-title' }, h('b', {}, `#${t.n}`), h('span', {}, title)),
-    h('span', { class: 'mini-meta' }, [word, round].filter(Boolean).join(' · ')),
+    bar,
+    h('span', { class: 'mini-meta' }, [words, round].filter(Boolean).join(' · ')),
+    bees(t, { model, modelsFor, halt }),
   );
 }
 
@@ -207,9 +238,12 @@ function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
   return graph;
 }
 
-/** The graph of a lane of the Map: mini nodes; a large one folds its done tickets. */
-export function featureGraph(feature, modelsFor) {
-  const draw = (t, siblings) => miniNode(t, siblings, { feature: feature.n, modelsFor });
+/**
+ * The graph of a lane of the Map: mini nodes; a large one folds its done tickets. With `model`, a node has the orbs
+ * of the agents at work on its ticket.
+ */
+export function featureGraph(feature, modelsFor, model) {
+  const draw = (t, siblings) => miniNode(t, siblings, { feature: feature.n, modelsFor, model });
   return graphOf(feature, folded(feature.tickets), { sizes: MINI, draw, modelsFor });
 }
 
@@ -220,6 +254,7 @@ export function wholeGraph(feature, node, modelsFor) {
 }
 
 /** The loose tickets: mini nodes with no edge and no feature to open. */
-export function looseNodes(tickets, modelsFor) {
-  return h('div', { class: 'loose' }, ...tickets.map((t) => miniNode(t, tickets, { feature: null, modelsFor })));
+export function looseNodes(tickets, modelsFor, model) {
+  const nodes = tickets.map((t) => miniNode(t, tickets, { feature: null, modelsFor, model }));
+  return h('div', { class: 'loose' }, ...nodes);
 }
