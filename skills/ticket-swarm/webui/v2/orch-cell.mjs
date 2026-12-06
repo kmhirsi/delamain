@@ -26,9 +26,16 @@ function tokensText(n = 0) {
   return n >= 1e3 ? `${Math.round(n / 1e3)}k tokens` : `${n} tokens`;
 }
 
-/** The orb of an orchestrator: it moves only during a turn. */
+/** The orb of an orchestrator: it moves during a turn, drifts while idle, and is still when stopped or dead. */
 export const orchOrb = ({ state, model }, { models, size }) =>
-  orb({ model, models, role: 'orchestrator', size, still: state !== 'turn' });
+  orb({
+    model,
+    models,
+    role: 'orchestrator',
+    size,
+    still: state !== 'turn' && state !== 'idle',
+    idle: state === 'idle',
+  });
 
 /** The letter of the model of an orchestrator. */
 export const orchLetter = ({ model }, models) => tierBadge({ model }, null, { mini: true, models });
