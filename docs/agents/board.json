@@ -45,6 +45,7 @@
     "lockSlots": { "gates": 2 },
     "allow": ["Bash(npx oxlint:*)"],
     "install": "npm ci",
+    "shot": "node skills/ticket-swarm/webui.mjs --shot {out}",
     "shareDeps": {
       "keys": ["package-lock.json"],
       "dirs": ["node_modules"]

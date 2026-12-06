@@ -11,6 +11,17 @@ export const STOPPED = new Set(['critical', 'permission', 'blocked', 'exhausted'
 export const DEFAULT_LADDER = { models: MODELS, efforts: EFFORTS, softFailsPerTier: 2, pin: {} };
 
 /**
+ * The model and effort of one agent. Its pipeline `entry` wins, then the pinned model of its `role`, then the
+ * ticket's `tier`. An agent with a fixed model does not climb.
+ */
+export function agentTier(entry, ladder, tier, role) {
+  return {
+    model: entry?.model ?? ladder?.pin?.[role] ?? tier.model,
+    effort: entry?.effort ?? tier.effort,
+  };
+}
+
+/**
  * The place of model `name` in the `models` of a ladder. A ladder without it starts at its first stronger model,
  * else at its last one.
  */

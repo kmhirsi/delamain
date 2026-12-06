@@ -13,7 +13,13 @@ const TYPES = {
   integer: Number.isInteger,
 };
 
-const resolveRef = (s) => (s.$ref ? SCHEMA.$defs[s.$ref.split('/').pop()] : s);
+const resolveRef = (s) =>
+  s.$ref
+    ? s.$ref
+        .split('/')
+        .slice(1)
+        .reduce((at, key) => at[key], SCHEMA)
+    : s;
 
 function scalarError(s, v) {
   if (Object.hasOwn(s, 'const') && v !== s.const) {
@@ -99,6 +105,13 @@ function check(schema, v, at) {
 export function stageErrors(stage, field) {
   const out = [];
   check(SCHEMA.properties.stages.items, stage, { field, out });
+  return out;
+}
+
+/** The errors of the shape of `value` against the definition `name` (`worker`, `reviewer`, ...). */
+export function defErrors(name, value, field) {
+  const out = [];
+  check(SCHEMA.$defs[name], value, { field, out });
   return out;
 }
 

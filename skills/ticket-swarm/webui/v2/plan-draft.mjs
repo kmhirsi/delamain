@@ -1,7 +1,8 @@
 // The tickets of the Plan view (SPEC 5.5): the preview of the draft with its create button, and the quick ticket
 // form. Each tracker write comes after a dialog that shows what it makes.
 import { h } from './dom.mjs';
-import { tierBadge } from './marks.mjs';
+import { tierBadge, unitMark } from './marks.mjs';
+import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from './rubric.mjs';
 import { ask } from './ticket-actions.mjs';
 
@@ -53,6 +54,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     { 'data-ticket': ticket.id, ...props },
     h('b', {}, title),
     tierBadge(null, ticket.model, { mini: true }),
+    unitMark(ticket.unit ?? unitInBody(ticket.body)),
     status ? h('small', { class: 'draft-status' }, status) : null,
     ticket.why ? h('small', {}, ticket.why) : null,
     ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
@@ -235,7 +237,7 @@ export function preview(ui, session, selected = null) {
 }
 
 function quickConfirm(ui) {
-  const { title, body, model } = ui.state.quick;
+  const { title, body, model, unit } = ui.state.quick;
   const lines = (ui.state.quickWarnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text));
   ask(
     'Create this ticket?',
@@ -243,6 +245,7 @@ function quickConfirm(ui) {
       h('p', {}, h('b', {}, title)),
       h('p', { class: 'draft-text' }, body),
       h('p', {}, `Planned model: ${model}`),
+      unit ? h('p', {}, `Unit: ${unit}`) : null,
       ...lines,
     ],
     { label: 'Create ticket', submit: () => void ui.quick() },
@@ -292,6 +295,10 @@ export function quickForm(ui) {
     quickWarned(state.quickWarnings ?? []),
     h('label', { for: 'quick-model' }, 'Planned model'),
     bound(state, 'model', model),
+    unitPicker(pipelineUnits(ui.redraw), state.quick.unit, { item: 'quick-unit' }, (unit) => {
+      state.quick.unit = unit;
+      ui.warnQuick();
+    }),
     h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
   );
   const rubric = h(

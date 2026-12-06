@@ -45,7 +45,7 @@ Per ticket, per round:
 4. The board shows In review while the reviewer runs. The reviewer runs the ticket's other checks, judges the diff against the acceptance items and the scope, and returns PASS or FAIL with findings tagged by role.
 5. PASS: one squash commit on the base (swarm log rows included), issue closed, Done with `Rounds` and `Cost`, worktrees and branches removed. FAIL: In progress again, next round one step up the ladder.
 
-**Ladder**: start at the planned model, effort `medium`. Each hard FAIL raises effort (`medium` → `high` → `xhigh`), then the model (`haiku` → `sonnet` → `opus`) at `medium`. A FAIL at `opus xhigh` stops the ticket. A soft FAIL (a repo gate failure, or a review whose findings are all `small` and new) climbs only every `swarm.gateFailsPerTier`-th time in a row (default 2). `swarm.roleModels` (for example `{"merger": "haiku"}`) pins a role's model; its effort still follows the ladder. The `ladder` of the pipeline file (`models`, `efforts`, `softFailsPerTier`, `pin`) replaces these defaults and `board.json` keys; `back.who` says who works after a FAIL: `roles-in-findings` (a finding with an unknown role goes to all workers) or `all-workers`.
+**Ladder**: start at the planned model, effort `medium`. Each hard FAIL raises effort (`medium` → `high` → `xhigh`), then the model (`haiku` → `sonnet` → `opus`) at `medium`. A FAIL at `opus xhigh` stops the ticket. A soft FAIL (a repo gate failure, or a review whose findings are all `small` and new) climbs only every `swarm.gateFailsPerTier`-th time in a row (default 2). `swarm.roleModels` (for example `{"merger": "haiku"}`) pins a role's model; its effort still follows the ladder. A `model` or `effort` on a worker or reviewer entry of the pipeline wins over the pin and the ladder, at every tier. The `ladder` of the pipeline file (`models`, `efforts`, `softFailsPerTier`, `pin`) replaces these defaults and `board.json` keys; `back.who` says who works after a FAIL: `roles-in-findings` (a finding with an unknown role goes to all workers) or `all-workers`.
 
 **Pipeline file**: `swarm.mjs pipeline show` prints the loop as data (`docs/agents/pipeline.json`, else the built-in default); `pipeline check` names each wrong field. `run` and `ticket` refuse an invalid file. A run copies it into its state when it starts: resume, retry and restart use the copy, a change applies to later runs (`docs/PIPELINE.md`).
 
@@ -167,8 +167,10 @@ Decisions: each open decision is an Inbox item with its run, ticket, age, questi
 | Event                | Buttons (what they run)                                                            |
 | -------------------- | ---------------------------------------------------------------------------------- |
 | `NEED planned model` | Haiku, Sonnet, Opus (`board.mjs planned`)                                          |
+| `NEED unit <name>`   | Each unit of the pipeline, and `default` (`swarm.mjs unit <n> <name>`)             |
 | `NEED permission`    | Always allow (`swarm.mjs allow <rule>`, then `retry`); Deny (ticket stays stopped) |
 | `STOP exhausted`     | Retry, Retry on model (`retry`, `retry --model`); Hold (nothing runs)              |
+| `NEED blocked <n>`   | retry review (`retry`); stop (ticket stays stopped)                                |
 | `STOP blocked`       | The coder's reason, with Edit ticket (opens the issue), Retry and Hold             |
 
 `retry` only writes the request: with no live runner, rerun the run command.
@@ -177,12 +179,14 @@ The view model's `inbox` (`webui/webui-inbox.mjs`) lists all that waits for the 
 
 ## Events to act on
 
-The owner can answer `NEED planned model`, `NEED permission`, `STOP blocked` and `STOP exhausted` in the Web UI Inbox. Check that the event is still open before you act.
+The owner can answer `NEED planned model`, `NEED unit`, `NEED permission`, `NEED blocked`, `STOP blocked` and `STOP exhausted` in the Web UI Inbox. Check that the event is still open before you act.
 
 | Event line                          | Action                                                                                                                                                                                                                                                              |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEED planned model`                | Set the planned model. The run picks it up within 2 minutes.                                                                                                                                                                                                        |
+| `NEED unit <name>`                  | The `Unit:` line names no unit. Set it, or remove it: `swarm.mjs unit <n> <name\|default>`.                                                                                                                                                                         |
 | `NEED permission: ...`              | Ask the user to allow the command. Add the rule to `swarm.allow`, then rerun to resume.                                                                                                                                                                             |
+| `NEED blocked <n>: ...`             | A reviewer could not review (`swarm.shot` is the screenshot command of reviewers, `{out}` its image folder). No ladder step. Fix the cause, then `swarm.mjs retry <key> <n>` and rerun: only the checks run again, from that review.                                |
 | `STOP blocked: ...`                 | The coder cannot build the ticket as written. (A blocker that names a file another worker owns, such as a test file, goes to that worker as a finding instead, twice at most per ticket.) Fix the ticket with the user, then `swarm.mjs retry <key> <n>` and rerun. |
 | `uncommitted work saved`            | Read the ref named in the issue comment before you rerun.                                                                                                                                                                                                           |
 | `STOP exhausted`                    | Every tier failed. Report the findings (on the issue) to the user. On their go, `retry` gives one more top-tier round; `retry --model <m>` restarts the ladder at that model.                                                                                       |

@@ -56,6 +56,14 @@ function plannedOptions({ ticket }) {
   });
 }
 
+/** One option for each unit name, and `default`, which removes the `Unit:` line of the ticket. */
+export function unitOptions({ ticket, units }) {
+  const names = Array.isArray(units) ? units : Object.keys(units ?? {});
+  return [...names.filter((name) => name !== 'default'), 'default'].map((name) =>
+    option(name, ['unit', String(ticket), name]),
+  );
+}
+
 function permissionOptions({ key, ticket, text }) {
   const need = text
     .replace(/^NEED permission:\s*/u, '')
@@ -80,9 +88,16 @@ function blockedOptions({ key, ticket, repo }) {
   return [...edit, option('Retry', ['retry', key, String(ticket)]), option('Hold')];
 }
 
+/** A blocked review: run it again, or leave the ticket stopped. */
+function reviewBlockedOptions({ key, ticket }) {
+  return [option('retry review', ['retry', key, String(ticket)]), option('stop')];
+}
+
 const RUNNER = [
   ['planned', /^NEED planned model/u, plannedOptions],
   ['permission', /^NEED permission/u, permissionOptions],
+  ['unit', /^NEED unit /u, unitOptions],
+  ['review', /^NEED blocked /u, reviewBlockedOptions],
   ['exhausted', /^STOP exhausted/u, exhaustedOptions],
   ['blocked', /^STOP blocked/u, blockedOptions],
 ];
@@ -159,12 +174,14 @@ export function repoOf(dir) {
 function runnerDecision({ dir, lines, now, repo }, line) {
   const { ticket, kind, count, t, text } = line;
   const key = runKey(dir, lines, line);
-  const phase = key && readJson(path.join(dir, `${key}.json`))?.tickets?.[ticket]?.phase;
+  const state = key ? readJson(path.join(dir, `${key}.json`)) : null;
+  const phase = state?.tickets?.[ticket]?.phase;
   if (!key || phase === 'done' || phase === 'closed') {
     return null;
   }
   const id = `${key}-${ticket}-${kind}-${t.replace(':', '')}-${count}`;
-  const options = line.options({ key, ticket, text, repo });
+  const units = Object.keys(state?.pipeline?.profiles ?? {});
+  const options = line.options({ key, ticket, text, repo, units });
   return { id, source: 'runner', key, ticket, text, options, since: stampTime(t, now) };
 }
 

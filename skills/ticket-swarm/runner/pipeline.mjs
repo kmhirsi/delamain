@@ -7,7 +7,7 @@ import { DEFAULT_LADDER } from './ladder.mjs';
 import { BUILTIN_PROFILES, profileErrors } from './pipeline-profiles.mjs';
 import { isObject, schemaErrors } from './pipeline-schema.mjs';
 
-export { resolvePipeline } from './pipeline-profiles.mjs';
+export { resolvePipeline, unitOf } from './pipeline-profiles.mjs';
 
 export const PIPELINE_FILE = 'docs/agents/pipeline.json';
 
@@ -19,7 +19,7 @@ export const DEFAULT_PIPELINE = {
       kind: 'work',
       agents: [
         { role: 'coder', agent: 'swarm-coder', owns: 'source' },
-        { role: 'tester', agent: 'swarm-tester', owns: 'tests' },
+        { role: 'tester', agent: 'swarm-tester', owns: 'tests', skipWhen: 'Tests: none' },
       ],
     },
     { id: 'merge', kind: 'merge', order: ['base', 'coder', 'tester'], conflict: 'owner', resolver: 'swarm-merger' },
@@ -109,6 +109,25 @@ export function loadPipeline(root, sw = readJson(path.join(root, 'docs', 'agents
   return completed(value, sw);
 }
 
+/** The units (profiles) of the pipeline in use at `root`, in the order of the file. */
+export function listUnits(root) {
+  const { profiles } = loadPipeline(root) ?? {};
+  return Object.entries(isObject(profiles) ? profiles : {}).map(([name, p]) => ({
+    name,
+    about: p?.about,
+    when: p?.when,
+  }));
+}
+
+/** `listUnits`, or undefined when the pipeline file cannot be read: then no unit is checked. */
+export function knownUnits(root) {
+  try {
+    return listUnits(root);
+  } catch {
+    return undefined;
+  }
+}
+
 const list = (v) => (Array.isArray(v) ? v : []);
 
 /** `work` first, `merge` second, `land` last, one of each, and at least one `review`. */
@@ -190,10 +209,44 @@ function mergeErrors(stages, workers) {
   return [...unknown, ...missing.map((name) => ({ field, message: `lacks "${name}"` }))];
 }
 
-/** The errors of the names, the agent definitions and the merge order of `stages`. */
+export const WHO = ['roles-in-findings', 'all-workers'];
+
+/** The `who` of the `back` of a check stage: a `WHO` value, or a list of worker roles. */
+function stageBackErrors(stages, workers) {
+  return stages.flatMap((s, i) => {
+    const who = s?.back?.who;
+    const field = `stages[${i}].back.who`;
+    if (who === undefined || WHO.includes(who)) {
+      return [];
+    }
+    if (!Array.isArray(who) || who.length === 0) {
+      return [{ field, message: `must be one of: ${WHO.join(', ')}, or a list of worker roles` }];
+    }
+    return who.flatMap((role, k) =>
+      workers.includes(role) ? [] : [{ field: `${field}[${k}]`, message: `"${role}" is not a worker` }],
+    );
+  });
+}
+
+/** The errors of the names, the agent definitions, the merge order and the stage `back` of `stages`. */
 function staffErrors(stages, root) {
   const workers = list(stages.find((s) => s?.kind === 'work')?.agents).map((a) => a?.role);
-  return [...nameErrors(stages), ...agentErrors(stages, root), ...mergeErrors(stages, workers)];
+  return [
+    ...nameErrors(stages),
+    ...agentErrors(stages, root),
+    ...mergeErrors(stages, workers),
+    ...stageBackErrors(stages, workers),
+  ];
+}
+
+/**
+ * The check stages (`gates`, `review`) of `stages` that run in a round. With `recheck: 'from-failed'` and the
+ * id of the stage that failed last round, those from that stage on; else all of them.
+ */
+export function checksFrom(stages, failedId, recheck) {
+  const checks = stages.filter((s) => s?.kind === 'gates' || s?.kind === 'review');
+  const at = recheck === 'from-failed' && failedId ? checks.findIndex((s) => s.id === failedId) : -1;
+  return at > 0 ? checks.slice(at) : checks;
 }
 
 function backErrors(back, stages) {
