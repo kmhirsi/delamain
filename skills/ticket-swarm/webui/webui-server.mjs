@@ -264,7 +264,7 @@ async function parts({ root, exec, spawn, kill, home }) {
       console.error(error.message);
     }
   };
-  const runHealth = async (provider) => hub.cache.runHealth(provider);
+  const runHealth = async (provider, check) => hub.cache.runHealth(provider, check);
   return {
     hub,
     act,

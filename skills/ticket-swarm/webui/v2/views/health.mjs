@@ -81,6 +81,10 @@ function actionOf(check) {
   if (check.id === 'search-reachable') {
     return { word: 'Run', run: () => void state.nav.post('/health-run', { provider: check.provider }) };
   }
+  if (check.id === 'model-check') {
+    const body = { provider: check.provider, check: check.id };
+    return { word: 'Run', run: () => void state.nav.post('/health-run', body) };
+  }
   if (fixLine(check.fix)) {
     return { word: 'Fix', run: () => confirmFix(check) };
   }
@@ -130,8 +134,11 @@ function button(text, mark, { primary = false, click }) {
   return el;
 }
 
-/** The mark of a row's button, for the focus; the search probe has one row per Provider. */
-const markOf = ({ id, provider }) => (id === 'search-reachable' ? `${id}:${provider}` : id);
+/** The checks with one Run row per Provider outside the cards. */
+const PER_PROVIDER = new Set(['search-reachable', 'model-check']);
+
+/** The mark of a row's button, for the focus. */
+const markOf = ({ id, provider }) => (PER_PROVIDER.has(id) ? `${id}:${provider}` : id);
 
 /** The most used window of a plan usage line, like `five_hour 98% (resets 01:10)`; null with none. */
 function usageOf(detail) {

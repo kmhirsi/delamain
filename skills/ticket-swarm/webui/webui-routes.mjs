@@ -220,16 +220,23 @@ async function healthReview({ root, saved, changed }, { req, res }) {
   }
 }
 
-/** `POST /health-run` with `{ provider }`: starts the search probe of that Provider. */
+/** The checks `POST /health-run` can start. */
+const RUN_CHECKS = new Set(['search-reachable', 'model-check']);
+
+/** `POST /health-run` with `{ provider, check? }`: starts that check (the search probe by default) of the Provider. */
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-    const { provider } = (await readBody(req)) ?? {};
+    const { provider, check } = (await readBody(req)) ?? {};
     if (typeof provider !== 'string' || !/^[\w-]+$/u.test(provider)) {
       reply(res, 400, { error: 'Send a provider.' });
       return;
     }
-    await runHealth(provider);
+    if (check !== undefined && !RUN_CHECKS.has(check)) {
+      reply(res, 400, { error: 'Send a known check.' });
+      return;
+    }
+    await runHealth(provider, check);
     changed();
     reply(res, 200, { ok: true });
   } catch (error) {
@@ -245,7 +252,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  * tracker, or a review.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('./webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
- *   runHealth: (provider: string) => Promise<void>,
+ *   runHealth: (provider: string, check?: string) => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
  */
 export function pageRoutes(options) {
