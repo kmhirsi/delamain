@@ -137,10 +137,94 @@
   outline: 1px solid var(--red);
 }
 
+/* The `drop` and `remove` of a unit have no input: the box of their buttons takes the mark. */
+.pipe-settings :is(.pipe-buttons, .pipe-removed)[data-invalid] {
+  outline: 1px solid var(--red);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+  color: var(--red);
+}
+
 .pipe-settings [data-invalid] > span {
   color: var(--red);
 }
 
 .ask .pipe-diff {
   white-space: pre;
+}
+
+.pipe-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pipe-unit {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.pipe-unit select {
+  min-width: 0;
+  max-width: 20rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.pipe-picker button,
+.pipe-changes button {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.pipe-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.pipe-changes:empty {
+  display: none;
+}
+
+.pipe-changes li,
+.pipe-removed {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pipe-flow .flow-node[data-mark='added'],
+.pipe-flow .flow-node[data-mark='agents'] {
+  border: 2px dashed var(--blue);
+}
+
+.pipe-flow .flow-node[data-mark='dropped'] {
+  border-style: dashed;
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.pipe-settings fieldset[data-mark='added'] {
+  border-style: dashed;
+  border-color: var(--blue);
 }

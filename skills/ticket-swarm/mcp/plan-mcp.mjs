@@ -66,6 +66,7 @@ export const ASK_SCHEMA = {
               title: { type: 'string' },
               body: { type: 'string', description: 'What to build, the acceptance criteria and the test seam.' },
               model: { enum: TICKET_MODELS },
+              unit: { type: 'string', description: 'The unit of the pipeline that runs the ticket, if one fits.' },
               why: { type: 'string', description: 'One line: why this planned model.' },
               blockedBy: { ...ids, description: 'The ids of the tickets that must be done first.' },
               from: {

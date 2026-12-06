@@ -12,8 +12,9 @@ Domain layout and dependency rules are defined in [ADR-0002](adr/0002-ticket-swa
 
 - **Root entrypoints**: `SKILL.md`, `swarm.mjs` (thin CLI over `runner/`), `webui.mjs`.
 - **Runner** (`runner/`): `start.mjs`, `loop.mjs`, `ticket.mjs`, `gates.mjs`, `ladder.mjs`, `merge.mjs`, `land.mjs`, `landing.mjs`, `pipeline*.mjs`, `pipeline.schema.json`, `optimizer*.mjs`, `worktrees.mjs`; `files.mjs`, `runlog.mjs`, `gitparse.mjs`, `loop-while.mjs` are shared with `webui/`.
-- **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-docs.mjs` (the context docs), `webui-model.mjs`, `webui-features.mjs`, `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`, `webui-quality.mjs` (the code quality history for the page).
+- **Web UI server & model** (`webui/`): `webui-server.mjs`, `webui-routes.mjs`, `webui-docs.mjs` (the context docs), `webui-model.mjs`, `webui-features.mjs`, `webui-catchup.mjs` (the catch-up row of a parent), `webui-inbox.mjs`, `webui-insights.mjs`, `webui-plan*.mjs`, `webui-quality.mjs` (the code quality history for the page).
 - **Plan session and draft** (`webui/`): `webui-plan.mjs` (sessions, answers, change, fix, edit and publish), `webui-plan-turn.mjs` (one Claude turn and the merged draft), `webui-plan-edit.mjs` (direct edits, drops and undo), `webui-plan-fields.mjs` (field checks), `webui-plan-routes.mjs` (plan routes and `POST /ticket/warnings`), `webui-draft.mjs` (publishing a draft and the quick ticket), `webui-draft-routes.mjs` (`POST /plan/publish`, `POST /ticket/quick`), `webui-draft-hints.mjs` (the warnings and the estimate of a ticket).
+- **New agent** (`webui/`): `webui-agent-new.mjs` (`newAgent` for `POST /agents/new`), its templates in `agent-templates/` (`worker.md`, `reviewer.md`), the form in `v2/agent-new.mjs`.
 - **Ticket edit and fix** (`webui/`): `webui-ticket.mjs` (`editTicket` for `POST /ticket/edit`, `fixTicket` for `POST /ticket/fix`).
 - **Web UI v2 UI** (`webui/v2/`): `index.html`, `shell.mjs`, `views/*.mjs`, `docs.mjs` (docs reader), `health-quality.mjs` (the Code quality tab), `markdown.mjs` (sanitising renderer), `ticket-markdown.mjs` (ticket text renderer for the Plan view), `*.css`.
 - **Plan and ticket UI** (`webui/v2/`): `plan-session.mjs`, `plan-tree.mjs`, `plan-draft.mjs`, `plan-ticket.mjs`, `plan-edit.mjs`, `plan-index.mjs` (the list of sessions), `views/plan.mjs` (the Plan view), `ticket-tabs.mjs` (the Brief tab edit), `ticket-fix.mjs` (the Fix of a ticket).
@@ -38,7 +39,7 @@ Domain boundaries:
 
 ## Agents & Docs
 
-- `agents/` — Prompt definitions for `swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-merger`, `swarm-optimizer`.
+- `agents/` — Prompt definitions for `swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-ui-reviewer` (Opus, screenshots, `blocked` when it cannot review), `swarm-merger`, `swarm-optimizer`.
 - `docs/SPEC.md` — Web UI v2 specification.
 - `docs/PIPELINE.md` — Editable `docs/agents/pipeline.json` format.
 - `docs/agents/` — Per-repo configuration (`board.json`, `issue-tracker.md`, `triage-labels.md`, `domain.md`, `coding-standards.md`).

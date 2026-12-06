@@ -19,16 +19,31 @@ export class SwarmCatchUp extends SwarmMerge {
   async catchUp(parent, ref, { tier, note }) {
     this.landing(parent, { step: 'catchup', state: 'run', checks: [], reason: null });
     const stop = keepBeat(this.root, parent);
+    // A rerun starts with nothing of the last one.
+    const cleared = { commits: undefined, failedCmd: undefined, failedTests: undefined, tail: undefined };
+    // A run that died left its step; without it, `mark` dates the first step of this run.
+    this.state.step = null;
+    this.mark({ ...cleared, phase: 'running', step: 'merging', ref, tier, reason: undefined });
     try {
       await this.runCatchUp(parent, ref, { tier, note });
+      this.mark({ phase: 'done', step: null });
       this.landing(parent, { step: 'tests', state: 'done' });
     } catch (error) {
       // The first line names what failed; the rest is output.
-      this.landing(parent, { state: 'failed', reason: String(error.message).split(/\r?\n/u)[0].slice(0, 300) });
+      const reason = String(error.message).split(/\r?\n/u)[0].slice(0, 300);
+      this.mark({ phase: 'failed', step: null, reason });
+      this.landing(parent, { state: 'failed', reason });
       throw error;
     } finally {
       stop();
     }
+  }
+
+  /** Save where the catch-up stands in its state file, for the Web UI. A new `step` gets a new `stepAt`. */
+  mark(patch) {
+    const moved = patch.step !== undefined && patch.step !== this.state.step;
+    Object.assign(this.state, patch, moved && { stepAt: new Date().toISOString() });
+    this.save();
   }
 
   /** Write the landing record of `parent`. */
@@ -47,6 +62,10 @@ export class SwarmCatchUp extends SwarmMerge {
     } else if (this.sw.install) {
       await sh(this.sw.install, [], { cwd: p, shell: true, timeoutMs: 20 * 60e3 });
     }
+    if (gitOk(p, 'rev-parse', '-q', '--verify', `${ref}^{commit}`)) {
+      // Not from HEAD: the worktree kept by a failed run already holds its merge.
+      this.mark({ commits: Number(git(p, 'rev-list', '--count', `${this.base}..${ref}`)) });
+    }
     this.emit(`#${parent} catch-up: merge ${ref} into ${this.base}`);
     if (!gitOk(p, 'merge', '--no-ff', '--no-edit', ref)) {
       await this.settleCatchUp({ parent, p, ref, tier, note });
@@ -60,12 +79,14 @@ export class SwarmCatchUp extends SwarmMerge {
 
   async catchUpGates(parent, p) {
     this.landing(parent, { step: 'tests', state: 'run' });
+    this.mark({ step: 'gates' });
     // A catch-up runs the unit level, like a ticket round; the full suite runs at the end gates and in CI.
     const commands = this.sw.ticketChecks ?? this.sw.checks ?? [];
     const stage = { commands, rerun: this.sw.rerun ?? [], fail: 'soft' };
     const { stage: ran, level, e2e } = this.ticketGates(parent, p, stage);
     const failed = await this.runChecks(parent, p, ran, { why: 'catch-up', level, e2e });
     if (failed) {
+      this.mark({ failedCmd: failed.cmd, failedTests: failed.failedTests, tail: failed.tail.slice(-2500) });
       throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
     }
   }
@@ -115,6 +136,7 @@ export class SwarmCatchUp extends SwarmMerge {
         const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;
         this.emit(`#${parent} catch-up: merge ${ref}`);
         this.landing(parent, { step: 'catchup', state: 'run' });
+        this.mark({ step: 'merging' });
         if (!gitOk(p, 'merge', '--no-edit', cur)) {
           await this.settleCatchUp({ parent, p, ref, tier, note: undefined });
         }
@@ -134,6 +156,7 @@ export class SwarmCatchUp extends SwarmMerge {
     const files = git(p, 'diff', '--name-only', '--diff-filter=U').split(/\r?\n/u).filter(Boolean);
     this.emit(`#${parent} catch-up conflicts: ${files.join(', ')}`);
     const prompt = this.catchUpPrompt({ parent, p, ref, tier, note, files });
+    this.mark({ step: 'merger' });
     const out = await this.agent({ role: 'swarm-merger', n: parent, cwd: p, tier, prompt, schema: MERGE_SCHEMA });
     if (!out.resolved || gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
       this.dropSettledCatchUp(p);

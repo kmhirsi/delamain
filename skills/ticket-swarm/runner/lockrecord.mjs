@@ -1,4 +1,5 @@
-// The record of the waits for the machine-wide locks: `locks.jsonl` and the `lock-wait/` files of the main checkout.
+// The record of the waits for the machine-wide locks: `locks.jsonl` and the `lock-wait/` and `lock-held/` files of
+// the main checkout.
 import { appendFileSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
@@ -12,6 +13,9 @@ export const commonDir = (cwd) =>
   realpathSync.native(path.resolve(cwd, run('git', ['rev-parse', '--git-common-dir'], { cwd })));
 
 const swarmDir = (root) => path.join(root, '.claude', 'swarm');
+
+/** The count of the holds of this process, so that two holds at once have two files. */
+let holds = 0;
 
 /** The `.claude/swarm` folder of the main checkout of the repo at `cwd`. */
 const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
@@ -57,7 +61,8 @@ function attempt(write, retry = true) {
 
 /**
  * The record of one lock call. `by` is `runner` or `agent`; the runner gives its `ticket`, an agent has that of
- * its worktree. `wait()` writes the wait file once, `taken(slot)` removes it, and `released()` appends the line.
+ * its worktree. `wait()` writes the wait file once, `taken(slot)` removes it and writes the hold file, and
+ * `released()` removes the hold file and appends the line.
  * `t0` is when the call began (ms): a wait counts from then.
  */
 export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now() }) {
@@ -65,6 +70,8 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
   const own = by === 'runner' ? null : attempt(() => worktreeOwner(cwd));
   const who = { ticket: Number(ticket) || own?.ticket || null, by, role: own?.role ?? null };
   const waitFile = dir && path.join(dir, 'lock-wait', `${process.pid}.json`);
+  holds += 1;
+  const heldFile = dir && path.join(dir, 'lock-held', `${process.pid}-${holds}.json`);
   let waiting = false;
   let waitedMs = 0;
   let takenAt = 0;
@@ -93,11 +100,19 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
       // A lock that was free at once counts as no wait.
       waitedMs = waiting ? takenAt - t0 : 0;
       endWait();
+      if (heldFile) {
+        attempt(() => {
+          mkdirSync(path.dirname(heldFile), { recursive: true });
+          const since = new Date(takenAt).toISOString();
+          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, slot, since }));
+        });
+      }
     },
     released() {
       if (!dir) {
         return;
       }
+      attempt(() => rmSync(heldFile, { force: true }));
       attempt(() => {
         mkdirSync(dir, { recursive: true });
         const heldMs = Date.now() - takenAt;
@@ -144,4 +159,24 @@ export function lockWaits(root, pidAlive = processAlive) {
     }
   }
   return waits;
+}
+
+/** The records in `lock-<kind>/` of the repo at `root` for lock `name` whose process runs, oldest first. */
+function liveRecords(root, kind, name, pidAlive) {
+  const dir = path.join(swarmDir(root), `lock-${kind}`);
+  return listFiles(dir)
+    .map((file) => ({ record: readJson(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
+    .filter(({ record, pid }) => record?.name === name && typeof record.since === 'string' && pidAlive(pid))
+    .map(({ record }) => record)
+    .toSorted((a, b) => a.since.localeCompare(b.since));
+}
+
+/**
+ * Who is ahead of a wait for lock `name` of the repo at `root` that began at `since`: the holders of the lock,
+ * then the waits that began before it, of live processes. Their tickets (null for one with none), in that order.
+ */
+export function waitsAhead(root, { name, since }, pidAlive = processAlive) {
+  const held = liveRecords(root, 'held', name, pidAlive);
+  const waits = liveRecords(root, 'wait', name, pidAlive).filter((wait) => wait.since < since);
+  return [...held, ...waits].map((record) => record.ticket ?? null);
 }

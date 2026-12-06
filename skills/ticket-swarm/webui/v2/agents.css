@@ -293,3 +293,24 @@
 .role-card dt {
   color: var(--muted);
 }
+
+.roles-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ask input {
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.ask [aria-invalid='true'],
+.ask .agent-error {
+  border-color: var(--red);
+  color: var(--red);
+}

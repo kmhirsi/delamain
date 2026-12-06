@@ -126,7 +126,8 @@ function alertCommand(kind, text, { key, ticket, rerun }) {
   if (text.startsWith('NEED planned model')) {
     return `${BOARD} planned ${ticket} <Haiku|Sonnet|Opus>`;
   }
-  return kind === 'blocked' || kind === 'exhausted' ? `${SWARM} retry ${key} ${ticket}` : rerun;
+  const retries = kind === 'blocked' || kind === 'exhausted' || text.startsWith('NEED blocked ');
+  return retries ? `${SWARM} retry ${key} ${ticket}` : rerun;
 }
 
 /** The open NEED or STOP line of each ticket. */

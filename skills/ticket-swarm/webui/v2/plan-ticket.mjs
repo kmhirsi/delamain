@@ -5,6 +5,88 @@ import { fenced, markdown } from './ticket-markdown.mjs';
 import { tierBadge } from './marks.mjs';
 import { numberOf, suggestion } from './plan-draft.mjs';
 
+/** How old the read units may be before they are read again. */
+const UNITS_MS = 10_000;
+const unitCache = { list: [], at: 0 };
+
+async function readUnits(redraw) {
+  let list;
+  try {
+    const response = await fetch('/pipeline/units');
+    list = response.ok ? await response.json() : null;
+  } catch {
+    list = null;
+  }
+  if (list && JSON.stringify(list) !== JSON.stringify(unitCache.list)) {
+    unitCache.list = list;
+    redraw();
+  }
+}
+
+/** The units of the pipeline as last read; `redraw` runs when a new read changes them. */
+export function pipelineUnits(redraw) {
+  if (Date.now() - unitCache.at >= UNITS_MS) {
+    unitCache.at = Date.now();
+    void readUnits(redraw);
+  }
+  return unitCache.list;
+}
+
+/** The unit that the `Unit:` line of `body` names; empty for none. */
+export const unitInBody = (body) => /^unit:[ \t]*(?<name>\S+)/imu.exec(body ?? '')?.groups.name ?? '';
+
+/**
+ * The select of a unit: Default (the value ''), then `units`, each with its `about` as the hint. A `current` unit
+ * that `units` does not have keeps its own option.
+ * @param {{ name: string, about?: string }[]} units
+ * @param {string | null | undefined} current
+ * @returns {HTMLElement}
+ */
+export function unitSelect(units, current) {
+  const chosen = current ?? '';
+  const known = chosen === '' || units.some((u) => u.name === chosen);
+  const list = known ? units : [...units, { name: chosen }];
+  const select = h(
+    'select',
+    { 'aria-label': 'Unit' },
+    h('option', { value: '' }, 'Default'),
+    ...list.map((u) => h('option', { value: u.name, title: u.about ?? null }, u.name)),
+  );
+  select.value = chosen;
+  const hint = () => {
+    select.title = list.find((u) => u.name === select.value)?.about ?? '';
+  };
+  hint();
+  select.addEventListener('change', hint);
+  return select;
+}
+
+/** The unit select with its label, and the `about` of the chosen unit as a line under it. */
+export function unitPicker(list, current, mark, change) {
+  const select = unitSelect(list, current);
+  Object.assign(select.dataset, mark);
+  const about = h('small', { class: 'unit-about' }, select.title);
+  select.addEventListener('change', () => {
+    about.textContent = select.title;
+    change(select.value);
+  });
+  return h('div', { class: 'unit-picker' }, h('label', {}, h('span', {}, 'Unit'), select), about);
+}
+
+/** The unit select of a draft ticket: a choice saves at once. */
+function draftUnit(ui, ticket) {
+  const current = ticket.unit ?? unitInBody(ticket.body);
+  const save = (unit) => {
+    // A `Unit:` line of the text would stay after the choice of Default.
+    const body =
+      !unit && unitInBody(ticket.body) ? { body: ticket.body.replaceAll(/^unit:[ \t]*\S.*\n?/gimu, '') } : {};
+    void ui.change({ ticket: ticket.id, edit: { unit, ...body } });
+  };
+  const picker = unitPicker(pipelineUnits(ui.redraw), current, { item: 'unit' }, save);
+  picker.querySelector('select').disabled = ui.state.saving;
+  return picker;
+}
+
 /** `#12` for a ticket on the board, else its place in the draft: `Ticket 2`. */
 function nameOf({ draft, published }, ticket) {
   const number = numberOf(published, ticket.id);
@@ -159,6 +241,7 @@ export function ticketView(ui, session, ticketId) {
       h('header', {}, h('h2', {}, title), tierBadge(null, ticket.model)),
       ticket.marks?.includes('edited') ? h('p', { class: 'plan-note' }, 'edited by you') : null,
       session.published ? null : actions(ui, ticket),
+      session.published ? null : draftUnit(ui, ticket),
       specNote(ticket),
       links('Blocked by', blockers),
       links('Blocks', blocked),

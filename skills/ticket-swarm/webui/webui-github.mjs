@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { unitOf } from '../runner/pipeline-profiles.mjs';
 
 /** @typedef {import('./webui-features.mjs').FeatureBoard} FeatureBoard */
 /**
@@ -17,7 +18,7 @@ export const ITEMS_Q = `query($id:ID!,$after:String){node(id:$id){... on Project
     fieldValues(first:30){nodes{
       ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}
       ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id}}}}}
-    content{... on Issue{number title state closedAt repository{nameWithOwner}
+    content{... on Issue{number title body state closedAt repository{nameWithOwner}
       parent{number title state closedAt}
       subIssues{totalCount}
       blockedBy(first:50){nodes{number}}}}}}}}}`;
@@ -40,6 +41,7 @@ async function boardItems(root, cfg, { output }) {
 function cardOf({ content, fieldValues }, cfg) {
   const value = (field) => fieldValues.nodes.find((v) => field && v.field?.id === field.id);
   const { status, planned, rounds, cost } = cfg.fields;
+  const unit = unitOf(content);
   return {
     n: content.number,
     title: content.title,
@@ -49,6 +51,7 @@ function cardOf({ content, fieldValues }, cfg) {
     rounds: value(rounds)?.number ?? null,
     cost: value(cost)?.number ?? null,
     blockedBy: content.blockedBy.nodes.map((b) => b.number),
+    ...(unit && { unit }),
   };
 }
 

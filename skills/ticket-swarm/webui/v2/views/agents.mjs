@@ -1,6 +1,7 @@
 // The Agents view of Web UI v2: the models, the legend of the tier badge, how a ticket runs, and the roles. SPEC
 // section 5.6; the styles are in `agents.css`.
 import { EFFORTS, MODELS } from '../../../runner/ladder.mjs';
+import { newAgentButton } from '../agent-new.mjs';
 import { h, icon } from '../dom.mjs';
 import { modelName, orb, tierBadge } from '../marks.mjs';
 import { pipelineEditor } from '../pipeline-editor.mjs';
@@ -198,7 +199,7 @@ function cards({ models: stats, roles }, models, editor) {
     h('div', { class: 'model-cards' }, ...stats.map((model) => modelCard(model, models))),
     legend(models),
     flow(editor),
-    h('h2', { class: 'agents-label' }, 'Roles'),
+    h('div', { class: 'roles-head' }, h('h2', { class: 'agents-label' }, 'Roles'), newAgentButton()),
     h('div', { class: 'role-cards' }, ...roles.map((role) => roleCard(role, models))),
   ];
 }

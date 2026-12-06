@@ -8,7 +8,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { check, format, resolveConfig } from 'prettier';
-import { openDecisions, writeAnswer } from './decisions.mjs';
+import { openDecisions, unitOptions, writeAnswer } from './decisions.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
@@ -294,4 +294,31 @@ void test('a one-line list that would pass the width becomes one rule per line',
   assert.equal(await check(after, await options(config)), true, after);
   const ruleLines = after.split('\n').filter((line) => /^\s*"Bash\(.*\)",?$/u.test(line));
   assert.equal(ruleLines.length, 2, after);
+});
+
+void test('unitOptions offers each unit name and default, each running a command for the ticket', () => {
+  const offered = unitOptions({ ticket: 209, units: ['ui', 'light'] });
+  assert.deepEqual(offered.map((o) => o.label).toSorted(), ['default', 'light', 'ui']);
+  for (const o of offered) {
+    assert.ok(o.action.run?.length > 0, `${o.label} runs nothing`);
+    assert.match(actionText(o), /209/u);
+  }
+  for (const name of ['ui', 'light']) {
+    assert.match(actionText(offered.find((o) => o.label === name)), new RegExp(String.raw`\b${name}\b`, 'u'));
+  }
+});
+
+void test('NEED unit is one open decision with the units of the run pipeline copy and default', (t) => {
+  const { dir } = repo(t);
+  // A run keeps its copy of the pipeline file in its state: the units come from there.
+  const pipeline = { profiles: { ui: { remove: ['tester'] }, light: { remove: ['tester'] } } };
+  writeFileSync(path.join(dir, 'p200.json'), JSON.stringify({ key: 'p200', tickets: {}, pipeline }));
+  const lines = [LOG[0], '10:00 #206 NEED unit nope'];
+  const open = openDecisions(dir, lines, new Date());
+  assert.equal(open.length, 1);
+  assert.equal(open[0].ticket, 206);
+  assert.equal(open[0].source, 'runner');
+  assert.match(open[0].text, /nope/u);
+  assert.deepEqual(labels(open[0]).toSorted(), ['default', 'light', 'ui']);
+  assert.match(actionText(option(open[0], /^ui$/u)), /206/u);
 });

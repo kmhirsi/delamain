@@ -5,13 +5,14 @@ import { getIssue, sync } from '../../update-gh-board/board.mjs';
 import { readJson } from './files.mjs';
 import { gc } from './gc.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
+import { resolveFromCopy } from './pipeline-copy.mjs';
 import { SwarmTicket } from './ticket.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 export class Swarm extends SwarmTicket {
   async loop({ parent, only }) {
     const running = new Map();
-    const warned = new Set();
+    const warned = { model: new Set(), unit: new Set() };
     this.resumeStopped();
     for await (const _ of loopWhile()) {
       this.takeRetries(running);
@@ -130,8 +131,25 @@ export class Swarm extends SwarmTicket {
     if (T?.split) {
       return this.splitDone(n);
     }
+    if (!this.hasUnit(n, issue, warned.unit)) {
+      return false;
+    }
     // A kept optimizer answer may have set the planned model to Parent already.
-    return Boolean(T?.answer) || this.hasModel(n, issue.item?.planned, warned);
+    return Boolean(T?.answer) || this.hasModel(n, issue.item?.planned, warned.model);
+  }
+
+  /** False, with one `NEED unit` line, when the `Unit:` line of `issue` names no unit of the run's pipeline. */
+  hasUnit(n, issue, warned) {
+    const { unknownUnit } = resolveFromCopy(this.state, this.sw, issue);
+    if (unknownUnit === undefined) {
+      warned.delete(n);
+      return true;
+    }
+    if (!warned.has(n)) {
+      warned.add(n);
+      this.emit(`#${n} NEED unit ${unknownUnit}`);
+    }
+    return false;
   }
 
   hasModel(n, planned, warned) {
@@ -151,8 +169,13 @@ export class Swarm extends SwarmTicket {
       ([n, T]) => `#${n} ${T.phase}${T.phase === 'done' ? ` ${T.commit?.slice(0, 8)} r${T.rounds}` : ''}`,
     );
     this.emit(`FINISHED: ${ts.join(', ') || 'nothing to run'}`);
-    if (warned.size > 0) {
-      this.emit(`waiting on planned model: ${[...warned].map((n) => `#${n}`).join(' ')}`);
+    for (const [what, tickets] of [
+      ['planned model', warned.model],
+      ['unit', warned.unit],
+    ]) {
+      if (tickets.size > 0) {
+        this.emit(`waiting on ${what}: ${[...tickets].map((n) => `#${n}`).join(' ')}`);
+      }
     }
     for (const line of gc(this.cfg)) {
       this.emit(`gc: ${line}`);
