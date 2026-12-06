@@ -1,11 +1,14 @@
 // The routes of the Web UI server that only its own address reads: the chats, the detail of a ticket, its edit
-// and its fix, the file of a health check, the context docs and the definition file of an agent.
+// and its fix, the file of a health check, the context docs, the definition file of an agent and the assistant
+// of the Agents view.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipelineSteps } from '../health/pipeline.mjs';
 import { probeRunner } from '../health/probe.mjs';
 import { reviewDoc } from '../health/review.mjs';
+import { agentFileRoute } from './webui-agent-file.mjs';
 import { agentNewRoute } from './webui-agent-new.mjs';
+import { assistRoute } from './webui-assist.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
 import { contextDoc, contextDocs } from './webui-docs.mjs';
 import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
@@ -247,8 +250,9 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
- * `POST /agents/new`, `GET /health-file`, `POST /health-probe`, `POST /health-review`, `POST /health-run`, `GET /context-docs` and
- * `GET /agent-file`. The handler returns true when it took the request. `spawn` runs the retro and the fix; `home`
+ * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
+ * `POST /health-run`, `GET /context-docs`, and `GET /agent-file` with `POST /agent-file`. The handler returns true
+ * when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents view; `home`
  * holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
  * tracker, or a review.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
@@ -266,6 +270,8 @@ export function pageRoutes(options) {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/fix': ticketFix({ root, exec, spawn, home }),
     '/agents/new': agentNewRoute({ root, changed }),
+    '/agents/assist': assistRoute({ root, spawn }),
+    '/agent-file': agentFileRoute({ root, changed }),
   };
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),

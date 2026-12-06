@@ -181,13 +181,15 @@ function nameErrors(stages) {
   return out;
 }
 
+const agentFile = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
+
 function agentErrors(stages, root) {
   const named = stages.flatMap((s, i) => [
     ...list(s?.agents).map((a, k) => [a?.agent, `stages[${i}].agents[${k}].agent`]),
     ...(s?.kind === 'merge' ? [[s.resolver, `stages[${i}].resolver`]] : []),
   ]);
   return named
-    .filter(([name]) => typeof name === 'string' && !existsSync(path.join(root, '.claude', 'agents', `${name}.md`)))
+    .filter(([name]) => typeof name === 'string' && !existsSync(agentFile(root, name)))
     .map(([name, field]) => ({ field, message: `no agent definition .claude/agents/${name}.md` }));
 }
 
@@ -256,6 +258,80 @@ function backErrors(back, stages) {
     : [];
 }
 
+/** The name of the orchestrator in the run settings. It is a skill: it has no file in `.claude/agents/`. */
+export const ORCHESTRATOR_AGENT = 'orchestrator';
+
+/** The definitions whose capped run cannot go to the optimizer: the optimizer, the merger and the orchestrator. */
+const SELF_CAPPED = ['swarm-optimizer', 'swarm-merger', ORCHESTRATOR_AGENT];
+
+const entries = (v) => Object.entries(isObject(v) ? v : {});
+
+/** The stages, whole or in part, that a unit writes: those it adds, the settings it replaces, the agents it appends. */
+const unitStages = (profile) => [
+  ...list(profile?.add).map((entry) => entry?.stage),
+  ...entries(profile?.stages).map(([, set]) => set),
+  ...entries(profile?.agents).map(([, agents]) => ({ agents })),
+];
+
+/** The definition names that the stages and the units of `pipeline` use, and the resolvers among them. */
+function usedAgents(pipeline) {
+  const stages = [...pipeline.stages, ...entries(pipeline.profiles).flatMap(([, profile]) => unitStages(profile))];
+  const resolvers = stages.map((s) => s?.resolver).filter((name) => typeof name === 'string');
+  const agents = stages.flatMap((s) => list(s?.agents).map((a) => a?.agent));
+  return { used: new Set([ORCHESTRATOR_AGENT, ...resolvers, ...agents]), resolvers };
+}
+
+/** The values of the run settings `set` that the schema checker does not read. */
+function capValueErrors(set, at) {
+  const out = [];
+  const { autocompact, budgetUsd } = set;
+  if (
+    autocompact !== undefined &&
+    autocompact !== 'auto' &&
+    !(Number.isInteger(autocompact) && autocompact >= 100_000)
+  ) {
+    out.push({ field: `${at}.autocompact`, message: 'must be "auto" or an integer of 100000 or more' });
+  }
+  if (budgetUsd !== undefined && !(Number.isFinite(budgetUsd) && budgetUsd > 0)) {
+    out.push({ field: `${at}.budgetUsd`, message: 'must be a number above 0' });
+  }
+  return out;
+}
+
+/** The errors of the run settings `set` of the agent `name`, at the field `at`. */
+function oneRunSettingErrors([name, set], at, { used, selfCapped, root }) {
+  const out = [];
+  // A name of another form is no file name: it is not looked up.
+  const known = used.has(name) || (/^[A-Za-z][\w-]*$/u.test(name) && existsSync(agentFile(root, name)));
+  if (!known) {
+    out.push({ field: at, message: `no agent of the pipeline is "${name}", and no file .claude/agents/${name}.md` });
+  }
+  if (!isObject(set)) {
+    return out;
+  }
+  if (set.atCap === 'optimizer' && selfCapped.has(name)) {
+    out.push({ field: `${at}.atCap`, message: `"${name}" cannot go to the optimizer: use "climb", "stop" or "ask"` });
+  }
+  out.push(...capValueErrors(set, at));
+  return out;
+}
+
+/**
+ * The errors of the run settings (`agents`, and `settings` of each unit): each key names an agent that the pipeline
+ * uses or that has a file in `.claude/agents/`, and an agent that cannot go to the optimizer does not ask for it.
+ */
+function runSettingErrors(pipeline, root) {
+  const { used, resolvers } = usedAgents(pipeline);
+  const known = { used, selfCapped: new Set([...SELF_CAPPED, ...resolvers]), root };
+  const maps = [
+    ['agents', pipeline.agents],
+    ...entries(pipeline.profiles).map(([unit, profile]) => [`profiles.${unit}.settings`, profile?.settings]),
+  ];
+  return maps.flatMap(([field, map]) =>
+    entries(map).flatMap((entry) => oneRunSettingErrors(entry, `${field}.${entry[0]}`, known)),
+  );
+}
+
 /** All that is wrong with `pipeline` in the repo at `root`. An empty list: it is valid. */
 export function validatePipeline(pipeline, root) {
   const shape = schemaErrors(pipeline);
@@ -269,6 +345,7 @@ export function validatePipeline(pipeline, root) {
     ...staffErrors(stages, root),
     ...backErrors(pipeline.back, stages),
     ...profileErrors(pipeline.profiles, stages, (changed) => staffErrors(changed, root)),
+    ...runSettingErrors(pipeline, root),
   ];
 }
 

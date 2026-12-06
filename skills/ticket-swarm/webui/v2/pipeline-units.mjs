@@ -269,14 +269,14 @@ const OPS = {
 
 /** Leaves out each part of the unit that changes nothing. */
 function tidy(profile) {
-  for (const key of ['stages', 'agents']) {
+  for (const key of ['stages', 'agents', 'settings']) {
     for (const [id, part] of Object.entries(profile[key] ?? {})) {
       if (isEmpty(part) || (Array.isArray(part) && part.length === 0 && key === 'agents')) {
         delete profile[key][id];
       }
     }
   }
-  for (const key of ['remove', 'drop', 'add', 'stages', 'agents', 'ladder']) {
+  for (const key of ['remove', 'drop', 'add', 'stages', 'agents', 'settings', 'ladder']) {
     if (isEmpty(profile[key]) || (Array.isArray(profile[key]) && profile[key].length === 0)) {
       delete profile[key];
     }

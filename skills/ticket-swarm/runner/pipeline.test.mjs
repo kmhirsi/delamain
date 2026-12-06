@@ -251,6 +251,136 @@ void test('each agent definition must exist', (t) => {
   }
 });
 
+void test('run settings of known agents are valid, in the file and in a unit', (t) => {
+  const root = tempRepo(t);
+  const p = copy();
+  p.agents = {
+    'swarm-coder': {
+      provider: 'antigravity',
+      autocompact: 200_000,
+      budgetUsd: 3,
+      tokenCap: 800_000,
+      timeoutMin: 45,
+      attempts: 2,
+      atCap: 'optimizer',
+      afterKeep: 'raise',
+      permissionMode: 'auto',
+      tools: ['Bash', 'Read'],
+      allow: ['Bash(npm run test:unit:*)'],
+      deny: ['Bash(npm install:*)'],
+      mcp: ['cocoindex-code'],
+      staticPrompt: true,
+    },
+    'swarm-reviewer': { autocompact: 'auto', budgetUsd: 0.5 },
+    // Not in a stage: it has a file in `.claude/agents/`.
+    'swarm-optimizer': { atCap: 'stop' },
+    'swarm-merger': { atCap: 'ask', mcp: [] },
+    // A skill: it has no file.
+    orchestrator: { atCap: 'climb' },
+  };
+  p.profiles = {
+    light: {
+      remove: ['tester'],
+      settings: { 'swarm-coder': { budgetUsd: 1, atCap: 'climb' }, 'swarm-merger': {} },
+    },
+  };
+  assert.deepEqual(validatePipeline(p, root), []);
+});
+
+void test('a unit can set the run settings of an agent that only it uses', (t) => {
+  const root = tempRepo(t);
+  const p = copy();
+  const reviewer = { role: 'second', agent: 'swarm-optimizer' };
+  p.profiles = {
+    two: { agents: { review: [reviewer] }, settings: { 'swarm-optimizer': { timeoutMin: 10 } } },
+  };
+  assert.deepEqual(validatePipeline(p, root), []);
+});
+
+void test('run settings name an agent of the pipeline or a definition file', (t) => {
+  const root = tempRepo(t);
+  const top = { ...copy(), agents: { 'swarm-nobody': { attempts: 1 } } };
+  const errors = validatePipeline(top, root);
+  assert.deepEqual(
+    errors.map((e) => e.field),
+    ['agents.swarm-nobody'],
+  );
+  assert.match(errors[0].message, /\.claude\/agents\/swarm-nobody\.md/u);
+  const unit = copy();
+  unit.profiles = { light: { remove: ['tester'], settings: { 'swarm-nobody': {} } } };
+  assert.deepEqual(
+    validatePipeline(unit, root).map((e) => e.field),
+    ['profiles.light.settings.swarm-nobody'],
+  );
+});
+
+void test('the optimizer, the merger and the orchestrator cannot go to the optimizer at a cap', (t) => {
+  const root = tempRepo(t);
+  for (const name of ['swarm-optimizer', 'swarm-merger', 'orchestrator']) {
+    const top = { ...copy(), agents: { [name]: { atCap: 'optimizer' } } };
+    assert.deepEqual(
+      validatePipeline(top, root).map((e) => e.field),
+      [`agents.${name}.atCap`],
+    );
+    const unit = copy();
+    unit.profiles = { light: { remove: ['tester'], settings: { [name]: { atCap: 'optimizer' } } } };
+    assert.deepEqual(
+      validatePipeline(unit, root).map((e) => e.field),
+      [`profiles.light.settings.${name}.atCap`],
+    );
+  }
+});
+
+void test('the resolver of the merge stage cannot go to the optimizer at a cap', (t) => {
+  const root = tempRepo(t);
+  const p = copy();
+  stage(p, 'merge').resolver = 'swarm-tester';
+  p.agents = { 'swarm-tester': { atCap: 'optimizer' } };
+  assertWrong(p, root, /^agents\.swarm-tester\.atCap$/u);
+});
+
+void test('each wrong value of a run setting is named', (t) => {
+  const root = tempRepo(t);
+  const wrong = {
+    provider: 'gemini',
+    autocompact: 50_000,
+    budgetUsd: 0,
+    tokenCap: 0,
+    timeoutMin: 1.5,
+    attempts: 6,
+    atCap: 'retry',
+    afterKeep: 'ask',
+    permissionMode: 'bypassPermissions',
+    tools: 'Bash',
+    allow: [1],
+    deny: [''],
+    mcp: {},
+    staticPrompt: 'yes',
+    model: 'opus',
+  };
+  for (const [key, value] of Object.entries(wrong)) {
+    const p = { ...copy(), agents: { 'swarm-coder': { [key]: value } } };
+    const fields = validatePipeline(p, root).map((e) => e.field);
+    assert.equal(fields.length, 1, `${key}: ${JSON.stringify(fields)}`);
+    assert.ok(fields[0].startsWith(`agents.swarm-coder.${key}`), `${key}: ${fields[0]}`);
+  }
+  for (const [key, value] of [
+    ['autocompact', 'off'],
+    ['autocompact', 150_000.5],
+    ['budgetUsd', '3'],
+    ['budgetUsd', -1],
+  ]) {
+    const p = copy();
+    p.profiles = { light: { remove: ['tester'], settings: { 'swarm-coder': { [key]: value } } } };
+    assert.deepEqual(
+      validatePipeline(p, root).map((e) => e.field),
+      [`profiles.light.settings.swarm-coder.${key}`],
+    );
+  }
+  assertWrong({ ...copy(), agents: [] }, root, /^agents$/u);
+  assertWrong({ ...copy(), agents: { 'swarm-coder': 'fast' } }, root, /^agents\.swarm-coder$/u);
+});
+
 void test('a wrong version is named', (t) => {
   assertWrong({ ...copy(), version: 99 }, tempRepo(t), /version/u);
 });

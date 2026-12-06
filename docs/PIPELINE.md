@@ -1,6 +1,6 @@
 # Editable swarm pipeline: scope
 
-Status: tickets 1 to 6 of section 7 are built: the model, `pipeline show` and `check`; the `work` stage; the `merge`, `gates` and `review` stages in the order of the file; the way back and the ladder; the pipeline copy in the state (`pipeline`: of the run, and resolved in each ticket); the profiles. Of ticket 7, the Web UI draws the round flow, the phase track and the agents of a step from that copy. The editor (ticket 8) is in the Agents view: `GET /pipeline` reads the file, and `POST /pipeline` `{ pipeline, dryRun }` returns `{ errors, diff }` and writes the file only with no error and no dry run. Parent ticket 8 of the build order in [`SPEC.md`](SPEC.md).
+Status: tickets 1 to 6 of section 7 are built: the model, `pipeline show` and `check`; the `work` stage; the `merge`, `gates` and `review` stages in the order of the file; the way back and the ladder; the pipeline copy in the state (`pipeline`: of the run, and resolved in each ticket); the profiles. Of ticket 7, the Web UI draws the round flow, the phase track and the agents of a step from that copy. The editor (ticket 8) is in the Agents view: `GET /pipeline` reads the file, and `POST /pipeline` `{ pipeline, dryRun }` returns `{ errors, diff }` and writes the file only with no error and no dry run. The run settings of each agent (3.6: the `agents` map and the unit key `settings`) are in the schema and the check, and the Agents view edits them; the runner does not read them yet (tickets 10 to 12). Parent ticket 8 of the build order in [`SPEC.md`](SPEC.md).
 
 ## 1. Problem
 
@@ -51,7 +51,7 @@ A pipeline is a **line of stages with one loop back**. It is not a free graph.
   - A profile has `when`, and `remove` (roles), `stages` (by stage id, the settings that replace those of the stage; not `id` or `kind`), or both: `"docs": { "when": "docs", "remove": ["tester"], "stages": { "review": { "agents": [{ "role": "reviewer", "agent": "swarm-docs-reviewer" }] } } }`.
   - Only the first profile that matches applies, in the order of the file. The built-in `no-tests` comes last when the file does not name it. The resolved pipeline names it in `profile`, and so do the events.
 
-Rules of the check: stage ids are unique; roles are unique over all stages and are not `base` or `merge`; each agent has a file in `.claude/agents/`; the merge order names `base` and each worker; `back.to` is the `work` stage; the roles in a stage `back.who` list are workers; a profile removes known roles and leaves an agent in each stage. A worker can have `skipWhen`. A profile or `skipWhen` matches a ticket label or the start of a line of its text.
+Rules of the check: stage ids are unique; roles are unique over all stages and are not `base` or `merge`; each agent has a file in `.claude/agents/`; the merge order names `base` and each worker; `back.to` is the `work` stage; the roles in a stage `back.who` list are workers; a profile removes known roles and leaves an agent in each stage; each key of `agents` and of a unit's `settings` names an agent (3.6). A worker can have `skipWhen`. A profile or `skipWhen` matches a ticket label or the start of a line of its text.
 
 Example:
 
@@ -95,6 +95,10 @@ Example:
   - Save shows the diff of the file first, then writes it. The status bar and a Health row say that the pipeline changed and is not committed.
   - A unit picker (Default, each unit, New unit) is above the flow. With a unit picked, the flow shows its stages, marks what it adds and strikes through what it drops (both can be restored), and each change is saved as that unit's diff (`add`, `drop`, `agents`, `remove`, `stages`, `ladder`). The base stages do not change.
   - The inspector sets `model` and `effort` of an agent (blank: the ladder), `back` of a check stage, and the `ladder` keys of a unit.
+- The Agents view also edits the agents themselves (SPEC 5.6 has the shapes):
+  - `POST /agent-file` `{ name, text, dryRun }` returns `{ errors, diff }` and writes the definition file `.claude/agents/<name>.md` only with no error and no dry run. It does not commit.
+  - `POST /agents/assist` `{ id?, kind, target?, message, draft? }` is one turn of the assistant canvas. It returns `{ id, reply, proposal, errors, cost }`: a proposed agent (`{ kind: 'agent', name, text, settings }`, with `settings` of 3.6) or unit (`{ kind: 'unit', name, unit }`), and what the check says about it. It writes nothing: Keep saves a unit and the run settings with `POST /pipeline`.
+  - The roster gives the view `definition` of each agent (the key of its run settings in `agents`), its `compactions` and `spawnTokens`, the numbers of each rung (`models[].rungs`, `starts`, `stopped`), the tickets and the mean cost of each unit (`units`), and the base deny list and tools of the runner (`baseDeny`, `baseTools`), which the Permissions tab shows locked.
 - A unit select (Default and the units, with `about` as the hint) is on a draft ticket, the quick ticket form and the Brief tab of a Todo ticket; a pick on a ticket saves at once as its `Unit:` line. A ticket card names a unit that is not the default.
 - Health check: the pipeline file is valid, and each agent definition it names exists.
 - Insights: the "Why rounds fail" chart can group by stage.
@@ -105,14 +109,15 @@ A unit is a named variant of the pipeline: an entry of `profiles` (see 3.2). A t
 
 **Keys of a unit.** `about` is the hint of the Web UI unit picker. `when` picks the unit from a label or the start of a line of the text, when the ticket has no `Unit:` line; it is optional. The other keys change the pipeline:
 
-| Key      | What it does                                                                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remove` | Roles that the unit removes (for example `tester`).                                                                                            |
-| `drop`   | Ids of `gates` or `review` stages that the unit removes. `work`, `merge` and `land` cannot be dropped.                                         |
-| `add`    | `{ "after": <stage id>, "stage": { ... } }`: a `gates` or `review` stage, inserted after a stage between `merge` and `land`.                   |
-| `agents` | `{ <stage id>: [ ... ] }`: agents appended to a `work` or `review` stage. A worker appended this way is merged after the others.               |
-| `stages` | `{ <stage id>: { ... } }`: settings that replace those of a stage. Not `id` or `kind`.                                                         |
-| `ladder` | Keys of the pipeline `ladder` that the unit replaces (`models`, `efforts`, `softFailsPerTier`, `pin`). Each key replaces the file's key whole. |
+| Key        | What it does                                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remove`   | Roles that the unit removes (for example `tester`).                                                                                            |
+| `drop`     | Ids of `gates` or `review` stages that the unit removes. `work`, `merge` and `land` cannot be dropped.                                         |
+| `add`      | `{ "after": <stage id>, "stage": { ... } }`: a `gates` or `review` stage, inserted after a stage between `merge` and `land`.                   |
+| `agents`   | `{ <stage id>: [ ... ] }`: agents appended to a `work` or `review` stage. A worker appended this way is merged after the others.               |
+| `stages`   | `{ <stage id>: { ... } }`: settings that replace those of a stage. Not `id` or `kind`.                                                         |
+| `ladder`   | Keys of the pipeline `ladder` that the unit replaces (`models`, `efforts`, `softFailsPerTier`, `pin`). Each key replaces the file's key whole. |
+| `settings` | `{ <definition name>: { ... } }`: run settings of an agent for the tickets of this unit (3.6). Each key replaces the same key of `agents`.     |
 
 **The `Unit:` line and the match order.** A ticket names its unit with a line `Unit: <name>`. The first such line counts. The unit of a ticket is the first of these that applies:
 
@@ -164,14 +169,71 @@ A worker with `skipWhen` is then removed from a ticket whose text or labels matc
 
 These examples go in `profiles` of a pipeline file that has the default stages (`build`, `merge`, `gates`, `review`, `land`; workers `coder` and `tester`).
 
+### 3.6 Run settings of an agent
+
+**The runner does not read these settings yet.** The schema and `pipeline check` know them, and the Agents view of the Web UI edits and saves them. A saved setting changes no run until the runner supports it: tickets 10 to 12 of section 7 are that work. The view says so where the settings are edited: `Saved in pipeline.json. The runner applies it when it supports the setting.`
+
+The top-level map `agents` holds the run settings of each agent. Its keys are agent definition names (for example `swarm-coder`). The orchestrator is a skill and has no definition file: its key is `orchestrator`. A unit overrides the map under `settings`, with the same keys: `profiles.<unit>.settings.<definition name>`. The unit key `agents` is another thing: it appends agents to a stage (3.5).
+
+Every key is optional. A missing key means the default of the runner.
+
+| Key              | Type                                | Meaning                                                                                  |
+| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `provider`       | `claude` or `antigravity`           | The Provider of this agent. Missing: the Provider of the run.                            |
+| `autocompact`    | `"auto"` or an integer >= 100000    | The autocompact window in tokens (Claude `--autocompact`).                               |
+| `budgetUsd`      | number > 0                          | The cost cap of one run (Claude `--max-budget-usd`; the runner cuts an Antigravity run). |
+| `tokenCap`       | integer > 0                         | The token cap of one run. The runner cuts the run.                                       |
+| `timeoutMin`     | integer > 0                         | The timeout of one run, in minutes.                                                      |
+| `attempts`       | integer 1 to 5                      | The attempts of one run.                                                                 |
+| `atCap`          | `optimizer`, `climb`, `stop`, `ask` | What the runner does when a run reaches a cap (see "At a cap").                          |
+| `afterKeep`      | `raise`, `stop`                     | What follows when the optimizer says keep (see "At a cap").                              |
+| `permissionMode` | `default`, `acceptEdits`, `auto`    | The permission mode (Claude `--permission-mode`). `bypassPermissions` is never valid.    |
+| `tools`          | array of strings                    | The tools the agent gets (Claude `--tools`).                                             |
+| `allow`          | array of strings                    | Extra allow rules.                                                                       |
+| `deny`           | array of strings                    | Extra deny rules.                                                                        |
+| `mcp`            | array of strings                    | The MCP servers the agent gets, by name.                                                 |
+| `staticPrompt`   | boolean                             | Claude `--exclude-dynamic-system-prompt-sections`.                                       |
+
+- **Model and effort have no key here.** Their home stays the entry of the agent in a stage (`model`, `effort`; see 3.5).
+- **The base deny list stays.** `deny` only adds rules. No setting, `allow` and `permissionMode` included, takes a rule out of the deny list of the runner.
+- **Rules of the check.** Each key of `agents` and of a unit's `settings` is the definition name of an agent that the pipeline or one of its units uses, or that has a file in `.claude/agents/`, or is `orchestrator`. `atCap: "optimizer"` is not valid for `swarm-optimizer`, `swarm-merger`, the `resolver` of the merge stage, and `orchestrator`.
+
+**At a cap.** A run reaches a cap when it passes `budgetUsd`, `tokenCap` or `timeoutMin`. The runner cuts the run and commits its work. `atCap` says what follows:
+
+| `atCap`     | What the runner does                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| `optimizer` | The optimizer looks at the ticket: it splits it, changes its planned model, or keeps it. The default. |
+| `climb`     | The ticket takes one step up the ladder and runs again.                                               |
+| `stop`      | The ticket stops and goes to the Inbox, with the reason and the spend.                                |
+| `ask`       | The runner asks the owner in the Inbox what to do.                                                    |
+
+- When the optimizer says keep, `afterKeep` decides: `raise` (the default) raises the cap that was reached once, to double, and the run goes on; `stop` stops the ticket.
+- A second hit of a cap by the same ticket always stops the ticket and goes to the Inbox. The cap is raised once at most.
+- For the optimizer, the merger and the orchestrator the default of `atCap` is `stop`, and `optimizer` is not valid: these agents cannot hand their own run to the optimizer.
+- Claude Code ends a run that passes `--max-budget-usd` with no result. The runner must read that end as "cap reached", not as a failed attempt: it takes no attempt, and `atCap` applies.
+- Antigravity has no budget flag. The runner sums the cost of the run from its stream and cuts the run at `budgetUsd`.
+
+Example:
+
+```json
+"agents": {
+  "swarm-coder": { "budgetUsd": 3, "autocompact": 200000 },
+  "swarm-reviewer": { "provider": "antigravity", "tools": ["Bash", "Read", "Grep", "Glob"] },
+  "swarm-merger": { "mcp": [], "atCap": "stop" }
+},
+"profiles": {
+  "light": { "remove": ["tester"], "settings": { "swarm-coder": { "budgetUsd": 1, "atCap": "climb" } } }
+}
+```
+
 ## 4. Out of scope
 
 - A free graph: branches, more than one loop, stages that run in parallel with other stages.
 - Conditions other than the choice of a profile.
 - Stages that run custom code. A stage is one of the 5 kinds.
-- Changes to what an agent may do: the deny list, the worktree isolation, the lock and the board writes stay in the runner.
+- Changes to what the runner forbids: its base deny list, the worktree isolation, the lock and the board writes stay in the runner. The run settings of an agent (3.6) add rules; they take none away.
 - The `land` stage, the optimizer triggers, the pause and the slots: they stay parameters.
-- Agents that are not Claude Code agents.
+- Agents that are not agents of a Provider of the swarm (Claude Code, Antigravity).
 - A change to a run that is live.
 - A pipeline shared by many repos. Each repo has its file. Copy is by hand.
 
@@ -207,8 +269,17 @@ These examples go in `profiles` of a pipeline file that has the default stages (
 | 7   | Web UI: round flow, phase track and step agents from the pipeline     | Sonnet  |
 | 8   | Web UI: the editor in the Agents view, validation and save            | Sonnet  |
 | 9   | Health check, and the stage that failed in the round history          | Haiku   |
+| 10  | Runner: the run settings of an agent reach its run (3.6)              | Sonnet  |
+| 11  | Runner: the caps of a run and "At a cap" (3.6)                        | Opus    |
+| 12  | Runner: the Provider of one agent                                     | Opus    |
 
 Tickets 2 and 3 change the shared core of the runner: they are the risk. Ticket 1 blocks all. Tickets 7 and 8 need the Feature and Agents views of the Web UI.
+
+Tickets 10 to 12 are the next runner work: until them the runner does not read `agents` or a unit's `settings`.
+
+- Ticket 10: the resolved pipeline of a ticket holds the settings of each agent (the unit's `settings` over `agents`). The runner passes `autocompact`, `permissionMode`, `tools`, `allow`, `deny`, `mcp` and `staticPrompt` to the run, and uses `timeoutMin` and `attempts`. The base deny list stays.
+- Ticket 11: `budgetUsd` and `tokenCap`, the cut of a run, the Claude end with no result read as "cap reached", the cost of an Antigravity stream, `atCap`, `afterKeep`, the one raise to double, and the stop with an Inbox item at the second hit.
+- Ticket 12: `provider` of one agent, beside the Provider of the run and its backup.
 
 ## 8. Open questions
 

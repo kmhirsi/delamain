@@ -9,7 +9,9 @@
       Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #health.
       To see the thinking orbs, serve the repo root over http (python -m http.server 8765) and open
       http://127.0.0.1:8765/docs/mock.html.
-      Query: ?theme=light|dark, ?still (no demo loop), ?sel=<ticket> (open the inspector).
+      Query: ?theme=light|dark, ?still (no demo loop), ?sel=<ticket> (open the inspector). Agents view:
+      ?agent=coder&tab=prompt|limits|permissions|context (the agent inspector), ?assist=agent|unit (the assistant
+      canvas), ?unit=light|ui (the unit that the flow and the ladder show), ?provider=claude|antigravity (the ladder).
     -->
     <style>
       :root {
@@ -1597,35 +1599,182 @@
       }
 
       /* ---------- agents ---------- */
-      .model-card .top {
-        display: flex;
-        gap: 0.75rem;
-        align-items: center;
+      /* The mark of the Agents view: a honeycomb, one cell per agent. A cell is lit in the colour of the model while its agent thinks. */
+      .hive-mark {
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        margin: -0.25rem 0;
+        overflow: visible;
       }
 
-      .model-card h3,
-      .role h3 {
-        margin: 0;
-        font-size: 1rem;
+      .hive-mark .cell {
+        fill: color-mix(in srgb, var(--m, var(--grey)) 6%, transparent);
+        stroke: color-mix(in srgb, var(--muted) 55%, transparent);
+        stroke-width: 1;
+        stroke-linejoin: round;
       }
 
-      .stat {
+      .hive-mark .cell.lit {
+        fill: color-mix(in srgb, var(--m) 30%, transparent);
+        stroke: var(--m);
+        stroke-width: 1.25;
+        filter: drop-shadow(0 0 3px color-mix(in srgb, var(--m) 70%, transparent));
+        animation: hive-lit 2.4s ease-in-out infinite;
+        animation-delay: var(--d);
+      }
+
+      .hive-mark .core {
+        fill: var(--panel);
+        stroke: var(--blue);
+        stroke-width: 1.25;
+      }
+
+      .hive-mark .free {
+        fill: none;
+        stroke-dasharray: 2 2;
+      }
+
+      .hive-mark .pip {
+        fill: var(--m);
+        stroke: none;
+      }
+
+      .hive-mark text {
+        fill: var(--text);
+        font: 700 9px var(--ui);
+        text-anchor: middle;
+      }
+
+      @keyframes hive-lit {
+        50% {
+          fill: color-mix(in srgb, var(--m) 55%, transparent);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hive-mark .cell.lit {
+          animation: none;
+        }
+      }
+
+      /* A Provider logo: the file its owner publishes, never recoloured. */
+      .plogo {
+        width: 0.875rem;
+        height: 0.875rem;
+        flex: none;
+        object-fit: contain;
+        vertical-align: -0.125rem;
+      }
+
+      .seg .plogo {
+        margin-right: 0.3rem;
+      }
+
+      /* The ladder as stairs: one step per rung, a FAIL climbs one step to the right. */
+      .stairs {
         display: grid;
-        gap: 0.0625rem;
+        grid-template-columns: repeat(9, minmax(0, 1fr)) 6.5rem;
+        align-items: end;
+        gap: 0 3px;
+        padding: 0.75rem 0.875rem 0;
       }
 
-      .stat b {
-        font-size: 1.125rem;
+      .step {
+        display: grid;
+        gap: 0.25rem;
+        min-width: 0;
+        font-size: 0.6875rem;
+      }
+
+      .step .flag {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 1.125rem;
+        color: var(--m);
         font-weight: 600;
+        white-space: nowrap;
       }
 
-      .stat small {
+      .step .flag .i {
+        width: 0.75rem;
+        height: 0.75rem;
+      }
+
+      .step .tread {
+        display: grid;
+        align-content: start;
+        gap: 0.125rem;
+        height: var(--h);
+        padding: 0.375rem 0.5rem;
+        border-top: 2px solid var(--m);
+        border-radius: 0.25rem 0.25rem 0 0;
+        background: linear-gradient(
+          color-mix(in srgb, var(--m) 20%, transparent),
+          color-mix(in srgb, var(--m) 5%, transparent)
+        );
+        overflow: hidden;
+      }
+
+      .step .tread b {
+        font-size: 0.8125rem;
+      }
+
+      .step .tread small {
+        color: var(--muted);
+        font-size: 0.6875rem;
+        white-space: nowrap;
+      }
+
+      .step.off .tread {
+        border-top-style: dashed;
+        background: none;
+        opacity: 0.45;
+      }
+
+      .step.stop .tread {
+        --m: var(--red);
+        height: 100%;
+        min-height: 5rem;
+        border: 1px dashed color-mix(in srgb, var(--red) 60%, transparent);
+        border-radius: 0.25rem;
+        background: color-mix(in srgb, var(--red) 8%, transparent);
+        color: var(--red);
+      }
+
+      .stairs-x {
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr)) 6.5rem;
+        gap: 0 3px;
+        padding: 0.25rem 0.875rem 0.5rem;
+        border-bottom: 1px solid var(--line-soft);
         color: var(--muted);
         font-size: 0.6875rem;
       }
 
+      .stairs-x span {
+        padding-left: 0.5rem;
+      }
+
+      .ag-ladder {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 6.5rem;
+        gap: 0 3px;
+        padding: 0 0.875rem;
+      }
+
+      .ag-ladder > div {
+        display: grid;
+        gap: 0.375rem;
+        align-content: start;
+        padding: 0.625rem 0.5rem;
+        font-size: 0.75rem;
+      }
+
       .rate {
-        height: 0.375rem;
+        flex: 1;
+        height: 0.25rem;
         border-radius: 1rem;
         background: var(--line-soft);
         overflow: hidden;
@@ -1638,39 +1787,594 @@
         background: var(--blue);
       }
 
-      .roles {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.75rem;
-      }
-
-      .role {
-        display: grid;
-        gap: 0.5rem;
+      /* The pipeline flow: stage cards on the canvas, left to right, with the ways back under them. */
+      .pflow-box {
+        overflow: hidden;
         padding: 0.75rem 0.875rem;
-        border: 1px solid var(--line);
-        border-radius: 0.625rem;
-        background: var(--panel);
+        border-radius: 0 0 0.625rem 0.625rem;
+        background-color: var(--canvas);
+        background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
+        background-size: 16px 16px;
       }
 
-      .role .ico {
-        display: grid;
-        place-items: center;
-        width: 1.75rem;
-        height: 1.75rem;
-        border-radius: 0.375rem;
-        background: var(--raised);
+      .pflow-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-bottom: 0.5rem;
         color: var(--muted);
-      }
-
-      .kv {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 0.125rem 0.75rem;
         font-size: 0.75rem;
       }
 
-      .kv span:nth-child(odd) {
+      .pflow {
+        position: relative;
+        margin: 0 auto;
+      }
+
+      .pflow > svg {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+        fill: none;
+        stroke-width: 1.5;
+      }
+
+      .pflow .wire {
+        stroke: var(--grey);
+      }
+
+      .pflow .soft {
+        stroke: var(--amber);
+        stroke-dasharray: 4 4;
+      }
+
+      .pflow .hard {
+        stroke: var(--red);
+        stroke-dasharray: 4 4;
+      }
+
+      .stage {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--panel);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+
+      .stage:hover,
+      .stage.sel {
+        border-color: var(--blue);
+      }
+
+      .stage.sel {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);
+      }
+
+      .stage.add,
+      .stage.chg {
+        border-color: color-mix(in srgb, var(--green) 60%, var(--line));
+        box-shadow: inset 3px 0 0 var(--green);
+      }
+
+      .stage.drop {
+        border-style: dashed;
+        background: none;
+        box-shadow: none;
+        opacity: 0.55;
+      }
+
+      .stage.drop header b,
+      .fa.drop b {
+        text-decoration: line-through;
+      }
+
+      .stage > header b {
+        white-space: nowrap;
+      }
+
+      .stage > header {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 1.75rem;
+        padding: 0 0.5rem;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .stage > header .i {
+        width: 0.875rem;
+        height: 0.875rem;
+        color: var(--muted);
+      }
+
+      .stage > header .caps {
+        font-size: 0.625rem;
+      }
+
+      .stage .sb {
+        display: grid;
+        flex: 1;
+        align-content: center;
+        gap: 0.125rem;
+        padding: 0.25rem 0.5rem;
+        min-height: 0;
+      }
+
+      .stage > footer {
+        padding: 0.1875rem 0.5rem;
+        border-top: 1px solid var(--line-soft);
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .fa {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: 0;
+        height: 1.625rem;
+      }
+
+      .fa.drop {
+        opacity: 0.5;
+      }
+
+      .fa small,
+      .stage .ln {
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .stage .ln.mono {
+        color: var(--text);
+        font-family: var(--mono);
+      }
+
+      .pflow .ins {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 1.125rem;
+        height: 1.125rem;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--canvas);
+        color: var(--muted);
+        transform: translate(-50%, -50%);
+      }
+
+      .pflow .ins .i {
+        width: 0.625rem;
+        height: 0.625rem;
+      }
+
+      .pflow .loop {
+        position: absolute;
+        padding: 0 0.5rem;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+        border-radius: 1rem;
+        background: var(--canvas);
+        color: var(--c);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transform: translate(-50%, -50%);
+      }
+
+      .pflow .pland {
+        position: absolute;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 2.25rem;
+        padding: 0 0.75rem;
+        border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+        border-radius: 2rem;
+        background: var(--panel);
+        font-size: 0.75rem;
+        transform: translateY(-50%);
+      }
+
+      .pflow .pland span {
+        display: grid;
+        line-height: 1.2;
+      }
+
+      .pflow .pland small,
+      .only {
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .only {
+        white-space: nowrap;
+      }
+
+      /* The roster: one row per agent, or per unit. */
+      .ag-rows > div {
+        display: grid;
+        grid-template-columns:
+          2rem minmax(9rem, 2fr) 7.5rem minmax(6.5rem, 1fr) 7.5rem 3.75rem 8.5rem minmax(7rem, 1.6fr)
+          1rem;
+        gap: 0 0.75rem;
+        align-items: center;
+        padding: 0.375rem 0.875rem;
+        border-top: 1px solid var(--line-soft);
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+
+      .ag-rows.units > div {
+        grid-template-columns: 7rem minmax(12rem, 2fr) 8rem minmax(10rem, 1.5fr) minmax(9rem, 1fr) 1rem;
+      }
+
+      .ag-rows > .head {
+        white-space: nowrap;
+        padding-block: 0.3125rem;
+        border: 0;
+        cursor: default;
+      }
+
+      .ag-rows > div:not(.head):hover {
+        background: var(--raised);
+      }
+
+      .ag-rows > .on {
+        background: color-mix(in srgb, var(--blue) 10%, transparent);
+        box-shadow: inset 2px 0 0 var(--blue);
+      }
+
+      .ag-rows b {
+        font-size: 0.8125rem;
+      }
+
+      .ag-rows .who {
+        display: grid;
+        min-width: 0;
+      }
+
+      .ctxbar {
+        display: flex;
+        height: 0.375rem;
+        border-radius: 1rem;
+        background: var(--line-soft);
+        overflow: hidden;
+      }
+
+      .ctxbar i {
+        background: var(--blue);
+      }
+
+      .ctxbar i:nth-child(2) {
+        opacity: 0.75;
+      }
+
+      .ctxbar i:nth-child(3) {
+        opacity: 0.55;
+      }
+
+      .ctxbar i:nth-child(4) {
+        opacity: 0.4;
+      }
+
+      .ctxbar i:nth-child(5) {
+        opacity: 0.25;
+      }
+
+      /* The agent inspector and the canvas: form fields. */
+      .isec {
+        display: grid;
+        gap: 0.625rem;
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .isec h3 {
+        margin: 0;
+      }
+
+      .af {
+        display: grid;
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        gap: 0.125rem 0.75rem;
+        align-items: center;
+        font-size: 0.75rem;
+      }
+
+      .af > span:first-child {
+        color: var(--muted);
+      }
+
+      .af small {
+        grid-column: 2;
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .inp,
+      .af select,
+      .ask-box {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 1.75rem;
+        padding: 0 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.375rem;
+        background: var(--canvas);
+        color: var(--text);
+        font: inherit;
+      }
+
+      .inp input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+      }
+
+      .inp em {
+        color: var(--muted);
+        font-style: normal;
+      }
+
+      .inp.chg,
+      .kvs .chg {
+        border-color: color-mix(in srgb, var(--green) 60%, var(--line));
+        box-shadow: inset 2px 0 0 var(--green);
+      }
+
+      .sw {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 0.5rem;
+        align-items: center;
+        font-size: 0.75rem;
+      }
+
+      .sw input {
+        display: none;
+      }
+
+      .sw > i {
+        position: relative;
+        width: 1.75rem;
+        height: 1rem;
+        border-radius: 1rem;
+        background: var(--line);
+      }
+
+      .sw > i::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        background: var(--text);
+      }
+
+      .sw input:checked + i {
+        background: var(--blue);
+      }
+
+      .sw input:checked + i::after {
+        left: calc(100% - 0.75rem - 2px);
+      }
+
+      .sw span {
+        display: grid;
+      }
+
+      .sw small {
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+
+      .tool {
+        padding: 0.0625rem 0.4375rem;
+        border: 1px solid var(--line);
+        border-radius: 0.375rem;
+        color: var(--muted);
+        font: 0.6875rem var(--mono);
+      }
+
+      .tool.on {
+        border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+        background: color-mix(in srgb, var(--blue) 12%, transparent);
+        color: var(--text);
+      }
+
+      .rules {
+        display: grid;
+        border: 1px solid var(--line-soft);
+        border-radius: 0.375rem;
+      }
+
+      .rules > div {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 1.625rem;
+        padding: 0 0.5rem;
+        border-top: 1px solid var(--line-soft);
+        font: 0.6875rem var(--mono);
+      }
+
+      .rules > div:first-child {
+        border: 0;
+      }
+
+      .rules .i {
+        width: 0.75rem;
+        height: 0.75rem;
+        color: var(--faint);
+      }
+
+      #inspector:has(.insp-f) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .insp-f {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 1rem;
+        border-top: 1px solid var(--line);
+        background: var(--panel);
+        font-size: 0.75rem;
+      }
+
+      .strip {
+        display: block;
+        width: 100%;
+        height: 34px;
+      }
+
+      .strip text {
+        font: 10px var(--ui);
+        fill: var(--muted);
+      }
+
+      /* The assistant canvas: the conversation, and the proposal that each turn changes in place. */
+      .canvas {
+        display: grid;
+        grid-template-columns: 23rem minmax(0, 1fr);
+        height: calc(100% - 3rem);
+      }
+
+      .canvas > section {
+        overflow: auto;
+        min-width: 0;
+      }
+
+      .canvas > .talk {
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .talk .chat {
+        flex: 1;
+        background: none;
+      }
+
+      .talk .say {
+        display: grid;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+      }
+
+      .talk .look {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .talk .ask {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid var(--line);
+      }
+
+      .ask-box {
+        align-items: flex-start;
+        min-height: 3.5rem;
+        padding: 0.4375rem 0.5rem;
+        color: var(--muted);
+      }
+
+      .canvas .doc {
+        display: grid;
+        gap: 1rem;
+        align-content: start;
+        max-width: 62rem;
+        padding: 1rem 1.25rem 2rem;
+      }
+
+      .lines {
+        display: grid;
+        padding: 0.5rem 0;
+        font: 0.75rem/1.55 var(--mono);
+      }
+
+      .lines > div {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        padding: 0 0.875rem 0 0;
+        border-left: 2px solid transparent;
+        white-space: pre-wrap;
+      }
+
+      .lines > div > span:first-child {
+        color: var(--faint);
+        text-align: right;
+        user-select: none;
+      }
+
+      .lines .new {
+        border-color: var(--green);
+        background: color-mix(in srgb, var(--green) 10%, transparent);
+      }
+
+      .lines .old {
+        border-color: var(--red);
+        background: color-mix(in srgb, var(--red) 9%, transparent);
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+
+      .lines button {
+        height: 1.125rem;
+        padding: 0 0.3125rem;
+        font: 0.6875rem var(--ui);
+      }
+
+      .kvs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+      }
+
+      .kvs > div {
+        display: grid;
+        gap: 0.0625rem;
+        padding: 0.375rem 0.5rem;
+        border: 1px solid var(--line-soft);
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+      }
+
+      .kvs small {
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .kvs s {
         color: var(--muted);
       }
 
@@ -1907,7 +2611,7 @@
         inbox: '<path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5"/>',
         plan: '<path d="M2 3h12v8H8l-3 2.5V11H2zM8 5.25v3.5M6.25 7h3.5"/>',
         agents:
-          '<circle cx="8" cy="8" r="6.25"/><circle cx="6" cy="6.75" r="1" fill="currentColor"/><circle cx="10.25" cy="6.25" r=".75" fill="currentColor"/><circle cx="9" cy="10.25" r="1.25" fill="currentColor"/>',
+          '<path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/><circle cx="8" cy="4.6" r=".9" fill="currentColor" stroke="none"/>',
         insights: '<path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13"/>',
         health: '<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>',
         gear: '<circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
@@ -2682,124 +3386,774 @@
       }
 
       // ---------- view: Agents ----------
-      const MODEL_CARDS = [
+      // Query: ?agent=coder (the agent inspector), &tab=prompt|limits|permissions|context, ?assist=agent|unit (the
+      // assistant canvas), ?unit=light|ui (the unit that the flow shows).
+      let agentSel = qs.get('agent');
+      let agentTab = qs.get('tab') ?? 'limits';
+      let assist = qs.get('assist');
+      let unitSel = qs.get('unit') ?? 'default';
+
+      // ctx: the tokens at spawn, in thousands. comp: the compactions per run. own: the settings that are not the default.
+      const AGENTS = [
+        {
+          id: 'coder',
+          job: 'Writes the source and the docs of one ticket.',
+          tier: 'ladder',
+          access: 'own worktree',
+          files: 'source and docs',
+          ctx: 18.2,
+          comp: 0.4,
+          runs: 212,
+          time: '5m',
+          cost: 0.24,
+          own: ['cap $3.00', 'autocompact 200k'],
+        },
+        {
+          id: 'tester',
+          job: 'Writes the tests from the acceptance list, beside the coder.',
+          tier: 'ladder',
+          access: 'own worktree',
+          files: 'test files',
+          ctx: 17.6,
+          comp: 0.2,
+          runs: 171,
+          time: '4m',
+          cost: 0.19,
+          own: [],
+        },
+        {
+          id: 'reviewer',
+          job: 'Judges the diff against the ticket. Returns PASS or FAIL.',
+          tier: 'ladder',
+          access: 'read-only',
+          files: '',
+          ctx: 21.4,
+          comp: 0.1,
+          runs: 265,
+          time: '3m',
+          cost: 0.27,
+          own: ['no Edit, Write', 'on Antigravity'],
+          prov: 'antigravity',
+        },
+        {
+          id: 'merger',
+          job: 'Settles a merge that stops on conflicts.',
+          tier: 'haiku',
+          access: 'integration worktree',
+          files: 'files in conflict',
+          ctx: 12.1,
+          comp: 0,
+          runs: 38,
+          time: '1m',
+          cost: 0.06,
+          own: ['no MCP'],
+        },
+        {
+          id: 'optimizer',
+          job: 'Splits a ticket that ran too long, or changes its model.',
+          tier: 'sonnet',
+          access: 'read-only',
+          files: '',
+          ctx: 14.3,
+          comp: 0,
+          runs: 9,
+          time: '2m',
+          cost: 0.22,
+          own: [],
+        },
+        {
+          id: 'orchestrator',
+          job: 'Runs a whole feature. Watches events and asks you.',
+          tier: 'session',
+          access: 'repo root',
+          files: 'no worktree',
+          ctx: 31,
+          comp: 1.3,
+          runs: 11,
+          time: '42m',
+          cost: 0.61,
+          own: [],
+        },
+      ];
+      const UNITS = [
         [
-          'haiku',
-          '33%',
-          '27 of 83 rounds',
-          '$0.14',
-          ['One module, logic or wiring', 'A test seam exists', 'Each acceptance item is a unit-test assertion'],
-          'Learned here: fails UI layout tickets (4 rounds on average).',
+          'default',
+          'Coder and tester, gates, one review.',
+          'the fallback',
+          'the pipeline as written',
+          '148 tickets · $1.21 each',
         ],
         [
-          'sonnet',
-          '60%',
-          '101 of 169 rounds',
-          '$0.31',
-          ['Layout judged by a screenshot', 'Work across thread or process boundaries', 'A new test seam is needed'],
-          'Learned here: the best cost per landed ticket.',
+          'light',
+          'One worker, no gates, one Haiku reviewer. For small text changes.',
+          'Unit: light',
+          '−tester · −gates · reviewer on Haiku · ladder to Sonnet',
+          '41 tickets · $0.38 each',
         ],
         [
-          'opus',
-          '54%',
-          '7 of 13 rounds',
-          '$1.17',
-          ['An interface many modules share', 'A design choice the ticket leaves open', 'Performance diagnosis'],
-          'Learned here: 5 docs tickets passed in round 1. Too strong for them.',
+          'ui',
+          'Adds a UI review of screenshots after the review, on Opus.',
+          'label ui',
+          '+ui-review after review',
+          '17 tickets · $2.04 each',
         ],
       ];
-      const ROLES = [
-        [
-          'code',
-          'Coder',
-          'Writes the source and the docs of one ticket.',
-          'own worktree · source files',
-          'ladder tier',
-          '212 runs · 5m · $0.24',
+      const UNIT_FLOW = {
+        default: { live: true },
+        light: { marks: { tester: 'drop', gates: 'drop', review: 'chg' }, tiers: { reviewer: 'haiku' } },
+        ui: {
+          extra: { id: 'ui-review', agents: [['ui-reviewer', 'screenshots', 'opus']] },
+          marks: { 'ui-review': 'add' },
+        },
+      };
+
+      // ----- Providers: the ladder names map to the models of each one -----
+      let provSel = qs.get('provider') ?? 'claude';
+      const PROVIDERS = {
+        claude: { name: 'Claude Code', models: { haiku: 'haiku', sonnet: 'sonnet', opus: 'opus' }, max: {} },
+        antigravity: {
+          name: 'Antigravity',
+          models: { haiku: 'gemini-4-hydrogen', sonnet: 'gemini-4-neon', opus: 'gemini-4-carbon' },
+          max: { opus: 'high' },
+        },
+      };
+      const plogo = (id) =>
+        `<img class="plogo" src="../skills/ticket-swarm/webui/v2/logos/${id}.png" alt="${PROVIDERS[id].name}" title="${PROVIDERS[id].name}">`;
+      /** A setting that only one Provider can honour. */
+      const only = (id, text = 'only') => `<span class="only">${plogo(id)} ${text}</span>`;
+
+      // Per Provider and model: the cost per run, the round pass rate with its counts, the tickets that start there,
+      // and per effort [landed tickets, pass rate, cost per run].
+      const LADDER_OF = {
+        claude: {
+          haiku: [
+            '$0.14',
+            '33%',
+            '27 of 83',
+            96,
+            [
+              [16, '31%', '$0.11'],
+              [7, '33%', '$0.15'],
+              [4, '40%', '$0.21'],
+            ],
+          ],
+          sonnet: [
+            '$0.31',
+            '60%',
+            '101 of 169',
+            118,
+            [
+              [61, '62%', '$0.26'],
+              [26, '58%', '$0.33'],
+              [14, '54%', '$0.44'],
+            ],
+          ],
+          opus: [
+            '$1.17',
+            '54%',
+            '7 of 13',
+            9,
+            [
+              [5, '63%', '$0.98'],
+              [1, '33%', '$1.31'],
+              [1, '50%', '$1.72'],
+            ],
+          ],
+        },
+        antigravity: {
+          haiku: [
+            '$0.05',
+            '30%',
+            '7 of 23',
+            21,
+            [
+              [4, '29%', '$0.04'],
+              [2, '33%', '$0.06'],
+              [1, '33%', '$0.08'],
+            ],
+          ],
+          sonnet: [
+            '$0.14',
+            '50%',
+            '18 of 36',
+            27,
+            [
+              [12, '55%', '$0.12'],
+              [4, '44%', '$0.16'],
+              [2, '40%', '$0.21'],
+            ],
+          ],
+          opus: [
+            '$0.58',
+            '60%',
+            '3 of 5',
+            3,
+            [
+              [2, '67%', '$0.52'],
+              [1, '50%', '$0.70'],
+              [0, 'no run', '$0.70'],
+            ],
+          ],
+        },
+      };
+      const MODEL_NOTES = {
+        haiku: [
+          'One module, logic or wiring. A test seam exists.',
+          'Fails UI layout tickets: 4 rounds on average.',
+          'merger',
         ],
-        [
-          'flask',
-          'Tester',
-          'Writes the tests from the acceptance list, beside the coder.',
-          'own worktree · test files',
-          'ladder tier',
-          '171 runs · 4m · $0.19',
+        sonnet: [
+          'Layout judged by a screenshot. A new test seam is needed.',
+          'The best cost per landed ticket.',
+          'optimizer',
         ],
-        [
-          'eye',
-          'Reviewer',
-          'Judges the diff against the ticket. Returns PASS or FAIL.',
-          'read-only',
-          'ladder tier',
-          '265 runs · 3m · $0.27',
+        opus: [
+          'An interface many modules share. An open design choice.',
+          'Too strong for docs tickets: 5 passed in round 1.',
+          null,
         ],
-        [
-          'merge',
-          'Merger',
-          'Settles a merge that stops on conflicts.',
-          'integration worktree',
-          'pinned Haiku',
-          '38 runs · 1m · $0.06',
-        ],
-        [
-          'split',
-          'Optimizer',
-          'Splits a ticket that ran too long, or changes its model.',
-          'read-only',
-          'pinned Sonnet',
-          '9 runs · 2m · $0.22',
-        ],
-        [
-          'baton',
-          'Orchestrator',
-          'Runs a whole feature. Watches events and asks you.',
-          'runs swarm commands',
-          'your session model',
-          '11 runs',
-        ],
+      };
+      /** The models of the ladder of a unit; the default has all three. */
+      const UNIT_LADDER = { light: ['haiku', 'sonnet'] };
+
+      /** The ladder card: the stairs of the 9 rungs for the picked Provider, then the facts of each model. */
+      function ladderCard() {
+        const P = PROVIDERS[provSel];
+        const of = LADDER_OF[provSel];
+        const used = UNIT_LADDER[unitSel] ?? MODELS;
+        const steps = MODELS.flatMap((m, k) =>
+          Object.keys(EFF).map((e, j) => {
+            const [landed, pass, cost] = of[m][4][j];
+            const flag = j === 0 && used.includes(m) ? `${icon('down')}${of[m][3]} tickets start` : '';
+            const tip = `${cap(m)} ${e} on ${P.name}: rung ${k * 3 + j + 1} of 9, ${P.models[m]}`;
+            return `<div class="step${used.includes(m) ? '' : ' off'}" style="--m:var(--${m})" data-tip="${tip}">
+              <span class="flag">${flag}</span>
+              <div class="tread" style="--h:${88 + (k * 3 + j) * 9}px">${tier({ planned: m, tier: [m, e] }, { text: false, climbed: false })}
+                <span><b class="num">${landed}</b> <small>landed</small></span><small class="num">${pass}${pass.includes('%') ? ' pass' : ''}</small><small class="num">${cost} per run</small></div>
+            </div>`;
+          }),
+        ).join('');
+        const last = cap(used.at(-1));
+        const labels = MODELS.flatMap((m) =>
+          Object.keys(EFF).map((e) => {
+            const capped = P.max[m] && EFF[e] > EFF[P.max[m]];
+            return `<span>${e}${capped ? ` · runs at ${P.max[m]}` : ''}</span>`;
+          }),
+        ).join('');
+        const facts = MODELS.map((m) => {
+          const [cost, rate, counts] = of[m];
+          const [when, learned, pinned] = MODEL_NOTES[m];
+          return `<div style="${used.includes(m) ? '' : 'opacity:.45'}">
+            <div class="row">${pill(m)}${plogo(provSel)}<span class="mono cut">${P.models[m]}</span><span class="grow"></span><b class="num">${cost}</b><span class="muted">per run</span></div>
+            <div class="row"><span class="muted">Round pass rate</span><div class="rate"><i style="width:${rate};background:var(--${m})"></i></div><b class="num">${rate}</b><span class="muted num">${counts}</span></div>
+            <span class="muted cut" title="${when}">Plan it when: ${when}</span>
+            <span class="row" style="align-items:flex-start">${icon('spark', 'c-blue')}<span>${learned}</span></span>
+            ${pinned ? `<span class="row muted">${agentOrb(pinned, 18)}<span>${cap(pinned)} is pinned here</span></span>` : ''}
+          </div>`;
+        }).join('');
+        const provs = Object.entries(PROVIDERS)
+          .map(
+            ([id, p]) =>
+              `<span class="${id === provSel ? 'on' : ''}" data-provider="${id}" style="cursor:pointer">${plogo(id)}${p.name}</span>`,
+          )
+          .join('');
+        const unit = UNIT_LADDER[unitSel]
+          ? `<span class="chip" style="--c:var(--green)">Unit ${unitSel}: ${used.map(cap).join(', then ')}</span>`
+          : '';
+        return `<div class="card"><header>Ladder<span class="seg" style="font-weight:400">${provs}</span>${unit}<span class="muted cut" style="font-weight:400">A review FAIL, or 2 soft FAILs, climbs one step.</span><span class="grow"></span><span class="row muted" style="font-size:.75rem;font-weight:400">${pill('human')} never swarmed</span></header>
+          <div class="stairs">${steps}<div class="step stop"><span class="flag"></span><div class="tread">${icon('stop')}<b>stop</b><small style="color:inherit">needs you</small><small>after ${last}</small><small class="num">1 ticket</small></div></div></div>
+          <div class="stairs-x">${labels}<span></span></div>
+          <div class="ag-ladder">${facts}<div></div></div></div>`;
+      }
+
+      const agentOrb = (id, size) =>
+        ORBS
+          ? orb(ROLE_ORB[id] ?? 'searching', size, 'ink', `${cap(id)}: its thinking pattern`)
+          : `<span class="row faint">${icon('agents')}</span>`;
+
+      /** The agents that think now, by role: the model and how many. Their orb has the colour of the model and moves. */
+      const LIVE = { coder: ['sonnet', 2], tester: ['sonnet', 1], reviewer: ['haiku', 1] };
+      const liveOrb = (id, size) =>
+        LIVE[id] && ORBS
+          ? orb(ROLE_ORB[id], size, LIVE[id][0], `${LIVE[id][1]} ${id} at work on ${cap(LIVE[id][0])}`)
+          : agentOrb(id, size);
+
+      /** The mark of the view: the centre cell has the count at work, a ring cell per agent (lit: it thinks), a dashed one per free slot. */
+      function hiveMark() {
+        const R = 7;
+        const D = R * Math.sqrt(3) + 1.5;
+        const hex = (cx, cy, r = R) =>
+          Array.from({ length: 6 }, (_, i) => {
+            const a = (Math.PI / 3) * i - Math.PI / 2;
+            return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
+          }).join(' ');
+        const ring = ['coder', 'tester', 'reviewer', 'merger', 'optimizer', null];
+        const cells = ring
+          .map((id, i) => {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const [x, y] = [22 + D * Math.cos(a), 22 + D * Math.sin(a)];
+            if (!id) {
+              return `<polygon class="cell free" points="${hex(x, y)}"><title>1 free slot</title></polygon>`;
+            }
+            const live = LIVE[id];
+            const pips = live
+              ? Array.from(
+                  { length: live[1] },
+                  (_, k) =>
+                    `<circle class="pip" cx="${(x + (k - (live[1] - 1) / 2) * 4).toFixed(2)}" cy="${y.toFixed(2)}" r="1.4"/>`,
+                ).join('')
+              : '';
+            return `<g style="--m:var(--${live ? live[0] : 'grey'});--d:${i * -0.4}s"><polygon class="cell ${live ? 'lit' : ''}" points="${hex(x, y)}"/>${pips}<title>${cap(id)}: ${live ? `${live[1]} at work on ${cap(live[0])}` : 'idle'}</title></g>`;
+          })
+          .join('');
+        const n = Object.values(LIVE).reduce((s, [, k]) => s + k, 0);
+        return `<svg class="hive-mark" viewBox="0 0 44 44" role="img" aria-label="${n} agents at work, 1 free slot">${cells}<polygon class="cell core" points="${hex(22, 22)}"/><text x="22" y="25.2">${n}</text></svg>`;
+      }
+
+      const STAGE_ICON = { work: 'code', merge: 'merge', gates: 'check', review: 'eye' };
+      const MID = 76;
+
+      /**
+       * The flow of a pipeline: stage cards from left to right, the land pill, and under them the way back of each
+       * check stage. `marks` gives a stage or a role `add`, `chg` or `drop`; `tiers` the fixed model of a role;
+       * `commands` those of the gates; `extra` is a review stage after the review: { id, agents: [[role, note, tier]] }.
+       */
+      function pipeFlow({
+        marks = {},
+        tiers = {},
+        commands = ['npm run check', 'npm run test:fast'],
+        extra = null,
+        sel = null,
+        live = false,
+      } = {}) {
+        const agent = (role, note, fixed = tiers[role]) =>
+          `<div class="fa ${marks[role] ?? ''}">${live ? liveOrb(role, 22) : agentOrb(role, 22)}<b>${role}</b><small class="cut grow">${note}</small>${fixed ? pill(fixed) : '<span class="chip">ladder</span>'}</div>`;
+        const stage = ({ id, kind, x, w, h, chip = '', body, foot }) =>
+          `<div class="stage ${marks[id] ?? ''}${sel === id ? ' sel' : ''}" data-stage="${id}" title="Settings of the ${id} stage" style="left:${x}px;top:${MID - h / 2}px;width:${w}px;height:${h}px">
+            <header>${icon(STAGE_ICON[kind])}<b>${id}</b><span class="caps">${kind}</span><span class="grow"></span>${marks[id] === 'add' ? '<span class="chip" style="--c:var(--green)">added</span>' : ''}${chip}</header>
+            <div class="sb">${body}</div><footer class="num cut">${foot}</footer></div>`;
+        const fail = (kind) =>
+          `<span class="chip" style="--c:var(--${kind === 'soft' ? 'amber' : 'red'})">${kind} FAIL</span>`;
+        const gatesOff = marks.gates === 'drop';
+        const landX = extra ? 1360 : 1034;
+        const H = extra ? 226 : 202;
+        const wire = (x1, x2) => `<path class="wire" marker-end="url(#parrow)" d="M${x1},${MID} H${x2 - 2}"/>`;
+        const loop = (from, y, to, cls) =>
+          `<path class="${cls}" marker-end="url(#p${cls})" d="M${from[0]},${from[1]} V${y - 10} Q${from[0]},${y} ${from[0] - 10},${y} H${to + 10} Q${to},${y} ${to},${y - 10} V${MID + 66}"/>`;
+        const label = (x, y, tone, text) =>
+          `<span class="loop" style="left:${x}px;top:${y}px;--c:var(--${tone})">${text}</span>`;
+        const ins = (x) =>
+          `<button class="ins" style="left:${x}px;top:${MID}px" title="Add a stage here" aria-label="Add a stage here">${icon('plus')}</button>`;
+        const marker = (id, tone) =>
+          `<marker id="${id}" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 6 3 0 6z" fill="var(--${tone})" stroke="none"/></marker>`;
+        return `<div class="pflow-box">
+          <div class="pflow-meta">Runs on ${plogo('claude')}<b>Claude Code</b><span>· at a usage limit it goes on with</span>${plogo('antigravity')}<b>Antigravity</b><span class="grow"></span><span>Select a stage to change it</span></div>
+          <div class="pflow" data-w="${landX + 96}" style="width:${landX + 96}px;height:${H}px">
+          <svg viewBox="0 0 ${landX + 96} ${H}" width="${landX + 96}" height="${H}">
+            <defs>${marker('parrow', 'grey')}${marker('psoft', 'amber')}${marker('phard', 'red')}</defs>
+            ${wire(230, 286)}${wire(456, 512)}${wire(712, 768)}${wire(978, extra ? 1034 : landX)}${extra ? wire(1304, landX) : ''}
+            ${gatesOff ? '' : loop([612, MID + 60], MID + 86, 170, 'soft')}
+            ${loop([873, MID + 54], MID + 110, 110, 'hard')}
+            ${extra ? loop([1169, MID + 62], MID + 134, 50, 'hard') : ''}
+          </svg>
+          ${stage({
+            id: 'build',
+            kind: 'work',
+            x: 0,
+            w: 230,
+            h: 124,
+            chip: '<span class="muted">in parallel</span>',
+            body: `${agent('coder', 'source and docs')}${agent('tester', 'tests')}`,
+            foot: '5m · $0.43 per round',
+          })}
+          ${stage({
+            id: 'merge',
+            kind: 'merge',
+            x: 286,
+            w: 170,
+            h: 112,
+            body: `<span class="ln mono">base → coder → tester</span>${agent('merger', 'conflicts', 'haiku')}`,
+            foot: 'a conflict in 9% of rounds',
+          })}
+          ${stage({
+            id: 'gates',
+            kind: 'gates',
+            x: 512,
+            w: 200,
+            h: 120,
+            chip: fail('soft'),
+            body: `${commands.map((c) => `<span class="ln mono cut">${c}</span>`).join('')}<span class="ln">again once alone: the tests</span>`,
+            foot: '71% pass · 59 s',
+          })}
+          ${stage({
+            id: 'review',
+            kind: 'review',
+            x: 768,
+            w: 210,
+            h: 108,
+            chip: fail('hard'),
+            body: `${agent('reviewer', 'read-only')}<span class="ln">splits a diff above 400 lines</span>`,
+            foot: '64% pass · 3m · $0.27',
+          })}
+          ${
+            extra
+              ? stage({
+                  id: extra.id,
+                  kind: 'review',
+                  x: 1034,
+                  w: 270,
+                  h: 124,
+                  chip: fail('hard'),
+                  body: extra.agents.map(([role, note, fixed]) => agent(role, note, fixed)).join(''),
+                  foot: 'runs only after review passes',
+                })
+              : ''
+          }
+          <span class="pland" style="left:${landX}px;top:${MID}px">${icon('branch', 'c-green')}<span><b>land</b><small>squash · close</small></span></span>
+          ${ins(484)}${ins(740)}${ins(extra ? 1006 : 1006)}${extra ? ins(1332) : ''}
+          ${gatesOff ? '' : label(391, MID + 86, 'amber', '≈ soft FAIL · the output goes back · a step after 2')}
+          ${label(491, MID + 110, 'red', '✕ FAIL · back to the roles in the findings · one step up')}
+          ${extra ? label(610, MID + 134, 'red', `✕ ${extra.id} FAIL · back to the coder · checks again from ${extra.id}`) : ''}
+        </div></div>`;
+      }
+
+      const tierCell = (t, prov = 'claude') =>
+        t === 'ladder'
+          ? `<span class="row" style="gap:.375rem">${plogo(prov)}<span class="muted">ladder tier</span></span>`
+          : t === 'session'
+            ? `<span class="row" style="gap:.375rem">${plogo(prov)}<span class="muted">session model</span></span>`
+            : `<span class="row" style="gap:.375rem">${plogo(prov)}${pill(t)}<span class="muted">pinned</span></span>`;
+
+      // ----- form parts of the inspector and of the canvas -----
+      const fld = (label, control, hint = '') =>
+        `<label class="af"><span>${label}</span>${control}${hint ? `<small>${hint}</small>` : ''}</label>`;
+      const inp = (value, { unit = '', ph = '', chg = false } = {}) =>
+        `<span class="inp${chg ? ' chg' : ''}"><input value="${value}" placeholder="${ph}">${unit ? `<em>${unit}</em>` : ''}</span>`;
+      const pick = (value, options) =>
+        `<select>${options.map((o) => `<option${o === value ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+      const sw = (on, label, hint, right = '') =>
+        `<label class="sw"><input type="checkbox"${on ? ' checked' : ''}><i></i><span><b>${label}</b><small>${hint}</small></span><span class="muted num">${right}</span></label>`;
+      const rules = (list, locked = false) =>
+        `<div class="rules">${list.map((r) => `<div>${locked ? icon('lock') : ''}<span class="grow cut">${r}</span>${locked ? '' : `<button class="sm ghost" aria-label="Remove">${icon('x')}</button>`}</div>`).join('')}</div>`;
+      const tools = (on, off) =>
+        `<div class="tools">${on.map((t) => `<span class="tool on">${t}</span>`).join('')}${off.map((t) => `<span class="tool">${t}</span>`).join('')}</div>`;
+
+      /** The tokens of the runs of 30 days as dots, with the cap as a line. `max` in thousands. */
+      function tokenStrip(runs, capAt, max) {
+        const x = (k) => 4 + (k / max) * 340;
+        const dots = runs.map((k) => `<circle cx="${x(k)}" cy="12" r="3" fill="var(--blue)" opacity=".55"/>`).join('');
+        return `<svg class="strip" viewBox="0 0 352 34"><path d="M4 12H344" stroke="var(--line-soft)"/>${dots}
+          <path d="M${x(capAt)} 2V22" stroke="var(--amber)" stroke-width="1.5"/><text x="${x(capAt) - 4}" y="32" text-anchor="end">cap ${capAt}k</text>
+          <text x="4" y="32">0</text><text x="344" y="32" text-anchor="end">${max}k</text></svg>`;
+      }
+
+      const CTX_PARTS = [
+        ['System prompt and tools', 9.1],
+        ['Agent prompt', 2.4],
+        ['CLAUDE.md and rules', 3.9],
+        ['MCP servers', 1.6],
+        ['Ticket and facts', 1.2],
       ];
 
+      /** The agents that cannot hand a capped run to the optimizer. */
+      const SELF_CAPPED = new Set(['optimizer', 'merger', 'orchestrator']);
+
+      const AGENT_TABS = {
+        prompt: (a) => `<section class="isec">
+            <h3 class="caps">Definition</h3>
+            ${fld('File', `<span class="mono cut">.claude/agents/swarm-${a.id}.md</span>`)}
+            ${fld('Kind', pick(a.access === 'read-only' ? 'reviewer' : 'worker', ['worker', 'reviewer']))}
+            ${fld('Description', inp(a.job))}
+          </section>
+          <section class="isec">
+            <div class="row"><h3 class="caps">Prompt</h3><span class="grow"></span><span class="seg"><span class="on">Write</span><span>Preview</span></span></div>
+            <div class="rules lines" style="padding:.375rem 0">
+              ${[
+                '# Ticket-swarm ' + a.id,
+                '',
+                'You implement the source side of one tracker',
+                'ticket. The prompt gives the ticket, your',
+                'worktree, your branch and the round.',
+                '',
+                'Rules:',
+                '- Work only inside your worktree.',
+                '- Keep the context small. Read at most 300',
+                '  lines per call, never the same range twice.',
+                '- The "Test seam" is a contract with the tester.',
+                '- Commit once per round.',
+              ]
+                .map((l, i) => `<div><span>${i + 1}</span><span>${l}</span></div>`)
+                .join('')}
+            </div>
+            <small class="muted">62 lines · 2.4k tokens at spawn</small>
+          </section>
+          <section class="isec">
+            <h3 class="caps">Added by the runner</h3>
+            ${rules(['No question tool works: stop with the question as the reason', 'Write no text between tool calls'], true)}
+          </section>`,
+        limits: (a) => `<section class="isec">
+            <h3 class="caps">Model</h3>
+            ${fld('Model', pick(a.tier === 'ladder' ? 'ladder' : a.tier, ['ladder', 'haiku', 'sonnet', 'opus']), 'ladder: the tier of the ticket. A fixed model does not climb.')}
+            ${fld('Effort', pick('ladder', ['ladder', 'medium', 'high', 'xhigh']))}
+            ${fld('Provider', pick('run default', ['run default', 'Claude Code', 'Antigravity']), 'run default: the Provider of the run, and the next one at a usage limit.')}
+            ${fld('Runs as', `<span style="display:grid;gap:.125rem"><span class="row">${plogo('claude')}<span class="mono">haiku · sonnet · opus</span></span><span class="row">${plogo('antigravity')}<span class="mono cut">gemini-4-hydrogen · neon · carbon</span></span></span>`, 'Carbon runs xhigh at high.')}
+          </section>
+          <section class="isec">
+            <h3 class="caps">Caps per run</h3>
+            ${fld('Budget cap', inp('3.00', { unit: 'USD', chg: true }), `The run stops at this cost. 95% of runs cost under $1.12. ${only('claude', 'stops itself')} · ${only('antigravity', 'cut by the runner')}`)}
+            ${fld('Token cap', inp('', { ph: 'none', unit: 'tokens' }), 'The runner cuts the run. At a cap says what follows.')}
+            ${tokenStrip([120, 150, 180, 190, 210, 230, 240, 260, 300, 310, 340, 420, 480, 640, 910], 800, 1200)}
+            ${fld('Timeout', inp('', { ph: '60', unit: 'min' }), 'Blank: 60 min, from the board config.')}
+            ${fld('Attempts', inp('', { ph: '2' }), 'A timeout that made a commit costs no attempt.')}
+          </section>
+          <section class="isec">
+            <h3 class="caps">At a cap</h3>
+            ${fld('The runner', pick(SELF_CAPPED.has(a.id) ? 'Stop the ticket' : 'Ask the optimizer', ['Ask the optimizer', 'Climb one step', 'Stop the ticket', 'Ask me']), SELF_CAPPED.has(a.id) ? 'The ticket stops and comes to your Inbox with the reason and the spend. This agent cannot go to the optimizer.' : 'The run is cut and its work is committed. The optimizer splits the ticket, changes its model, or keeps it.')}
+            ${SELF_CAPPED.has(a.id) ? '' : fld('If it keeps it', pick('Raise the cap once, to double', ['Raise the cap once, to double', 'Stop the ticket']), 'A second hit of the cap stops the ticket and comes to your Inbox.')}
+            <small class="muted">30 days: 4 runs reached a cap. 3 were split, 1 went on.</small>
+          </section>
+          <section class="isec">
+            <h3 class="caps">Compaction</h3>
+            ${fld('Autocompact at', inp('200k', { unit: 'tokens', chg: true }), `${only('claude')} · auto, or at least 100k. Last 30 days: ` + a.comp + ' compactions per run, peak context 142k.')}
+            ${sw(true, 'Tell the optimizer', 'After 3 compactions the optimizer looks at the ticket.')}
+          </section>`,
+        permissions: () => `<section class="isec">
+            <h3 class="caps">Mode and tools</h3>
+            ${fld('Permission mode', pick('auto', ['auto', 'acceptEdits', 'default']), `No one answers a prompt in a run: a call that would ask is refused. ${only('antigravity', 'has no modes: only the rules count')}`)}
+            ${tools(['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Monitor', 'TaskStop'], ['WebFetch', 'WebSearch', 'NotebookEdit'])}
+            <small class="muted">Each tool that is on adds its schema to the context at spawn.</small>
+          </section>
+          <section class="isec">
+            <div class="row"><h3 class="caps">Allowed, this agent only</h3><span class="grow"></span><button class="sm">${icon('plus')}Add rule</button></div>
+            ${rules(['Bash(npm run test:unit:*)', 'Bash(npx prettier --write:*)'])}
+            <div class="check" style="padding:.375rem 0 0;border:0">${icon('alert', 'c-amber')}<b>Refused 3 times in 30 days</b><small class="mono cut">Bash(npx eslint --fix:*)</small><button class="sm">Allow</button></div>
+          </section>
+          <section class="isec">
+            <div class="row"><h3 class="caps">Denied, this agent only</h3><span class="grow"></span><button class="sm">${icon('plus')}Add rule</button></div>
+            ${rules(['Bash(npm install:*)'])}
+          </section>
+          <section class="isec">
+            <h3 class="caps">Allowed for every agent</h3>
+            ${rules(['git status, diff, log, show, add, commit, restore', 'swarm.allow of board.json: 6 rules'], true)}
+            <h3 class="caps">Always denied by the runner</h3>
+            ${rules(['Bash(git push:*)', 'Bash(git rebase:*)', 'Bash(git worktree:*)', 'Bash(gh pr:*)', 'Bash(gh issue close:*)'], true)}
+          </section>`,
+        context: (a) => `<section class="isec">
+            <div class="row"><h3 class="caps">Context at spawn</h3><span class="grow"></span><b class="num">${a.ctx}k tokens</b></div>
+            <div class="ctxbar">${CTX_PARTS.map(([, k]) => `<i style="width:${(k / 18.2) * 100}%"></i>`).join('')}</div>
+            <div class="kv" style="display:grid;grid-template-columns:1fr auto;gap:.125rem .75rem;font-size:.75rem">${CTX_PARTS.map(([name, k]) => `<span class="muted">${name}</span><span class="num">${k}k</span>`).join('')}</div>
+            <small class="muted">Mean of the first turn over ${a.runs} runs. Each turn of the run pays for it again, at the cache price.</small>
+          </section>
+          <section class="isec">
+            <h3 class="caps">What it loads</h3>
+            ${sw(true, 'cocoindex-code', 'MCP server: code search', '1.6k')}
+            ${sw(false, 'Skills and slash commands', 'Off for every swarm agent', '0')}
+            ${sw(true, 'CLAUDE.md', 'Loaded by the CLI. Its size is a Health check.', '3.9k')}
+          </section>
+          <section class="isec">
+            <h3 class="caps">Cache</h3>
+            ${sw(true, 'Stable prompt prefix', `Moves the worktree path and git status out of the system prompt, so agents in other worktrees reuse the cache. ${only('claude')}`)}
+            ${fld('Cache read share', '<b class="num">71%</b>', 'Of the input tokens of 30 days.')}
+          </section>`,
+      };
+
+      function agentInspector(a) {
+        const tab = Object.hasOwn(AGENT_TABS, agentTab) ? agentTab : 'limits';
+        const tabs = Object.keys(AGENT_TABS)
+          .map((t) => `<span class="${t === tab ? 'on' : ''}" data-tab="${t}" style="cursor:pointer">${cap(t)}</span>`)
+          .join('');
+        return `<div class="insp-h">
+            <div class="row">${agentOrb(a.id, 32)}<h2>${cap(a.id)}</h2><span class="mono muted">swarm-${a.id}</span><span class="grow"></span><button class="sm ghost" data-close aria-label="Close">${icon('x')}</button></div>
+            <span class="muted">${a.job}</span>
+            <div class="row" style="flex-wrap:wrap">${tierCell(a.tier)}<span class="chip">${a.access}${a.files ? ` · ${a.files}` : ''}</span></div>
+            <div class="row muted num" style="font-size:.75rem">${a.runs} runs · ${a.time} · $${a.cost.toFixed(2)} · ${a.ctx}k at spawn · ${a.comp} compactions</div>
+            <div class="row"><button class="sm" data-assist="agent">${icon('spark')}Ask an agent…</button><button class="sm">${icon('file')}Open file</button><button class="sm">Duplicate</button></div>
+          </div>
+          <div class="tabs">${tabs}</div>
+          ${AGENT_TABS[tab](a)}
+          <footer class="insp-f"><span class="c-amber">${icon('alert')}</span><span>2 changes not saved</span><span class="grow"></span><button class="sm">Discard</button><button class="sm accent">Save…</button></footer>`;
+      }
+
+      // ----- the assistant canvas -----
+      const say = (text) => `<div class="msg">${text}</div>`;
+      const look = (pattern, text) =>
+        `<div class="look">${ORBS ? orb(pattern, 20, 'sonnet', 'lookup') : icon('search')}<span>${text}</span></div>`;
+      const reply = (head, items, turn) =>
+        `<div class="say"><span>${head}</span><ul class="plain">${items.map((i) => `<li>${i}</li>`).join('')}</ul><span class="row"><span class="chip" style="--c:var(--green)">${turn}</span><button class="sm ghost">Show only these changes</button></span></div>`;
+      const docLines = (list) =>
+        `<div class="lines">${list
+          .map(
+            ([n, text, mark]) =>
+              `<div class="${mark ?? ''}"><span>${n}</span><span>${text}</span>${mark === 'new' ? '<button class="ghost" title="Undo this change">Undo</button>' : '<span></span>'}</div>`,
+          )
+          .join('')}</div>`;
+      const kv = (name, value, was = null) =>
+        `<div class="${was === null ? '' : 'chg'}"><small>${name}</small><span>${value}${was === null ? '' : ` <s>${was}</s>`}</span></div>`;
+      const cardHead = (title, path, extra = '') =>
+        `<header>${title}<span class="mono muted" style="font-weight:400">${path}</span><span class="grow"></span>${extra}<button class="sm ghost" title="Ask for a change of this part only">${icon('plan')}Ask about this</button></header>`;
+
+      const CANVAS = {
+        agent: {
+          title: 'New agent',
+          name: 'swarm-a11y-reviewer',
+          keep: 'Keep: write 2 files',
+          target: 'Whole agent',
+          talk: () => `${say('A reviewer that checks UI changes for accessibility: keyboard, contrast, labels. Only for tickets of the ui unit. Keep it cheap.')}
+            ${look('searching', 'Read swarm-ui-reviewer.md, pipeline.json and 17 ui-review runs')}
+            ${reply('I wrote a read-only reviewer on Sonnet and put it in a new stage after ui-review.', ['It returns PASS or FAIL with findings for the coder.', 'It reads the diff and the screenshots that ui-review made.', 'Fixed to Sonnet: Haiku missed 4 of 6 label findings in past runs.'], 'Draft 1')}
+            ${say('Run it at the same time as the UI review, and cap it at $0.50.')}
+            ${look('solving', 'Checked the pipeline with the change')}
+            ${reply('Changed 3 things.', ['It is now a second agent of the ui-review stage: both run in parallel.', 'Budget cap $0.50 per run. Past ui-review runs cost $0.31 on average.', 'No MCP server: it does not search the code. 1.6k tokens less at spawn.'], 'Draft 2')}`,
+          doc: () => `<div class="card">${cardHead('Definition', '.claude/agents/swarm-a11y-reviewer.md', '<span class="chip" style="--c:var(--green)">new file</span>')}
+              <div class="body" style="display:grid;gap:.5rem">
+                ${fld('Name', inp('swarm-a11y-reviewer'))}
+                ${fld('Kind', pick('reviewer', ['worker', 'reviewer']))}
+                ${fld('Description', inp('Checks the UI changes of one ticket for accessibility. Read-only.'))}
+              </div>
+              ${docLines([
+                [1, '# Ticket-swarm accessibility reviewer'],
+                [2, ''],
+                [3, 'You judge the UI changes of one ticket for accessibility. You are'],
+                [4, 'read-only: you edit, stage and commit nothing.'],
+                [5, ''],
+                [6, 'Check, on each screen the diff changes:'],
+                [7, '- Every control is reached and used with the keyboard alone.'],
+                [8, '- Text and icons meet WCAG AA contrast in both themes.'],
+                [9, '- Every control has a visible label or an accessible name.'],
+                ['', 'Take your own screenshots with the command the prompt gives.', 'old'],
+                [10, 'Use the screenshots of the ui-reviewer in .claude/swarm/shots/.', 'new'],
+                [11, 'Do not take your own: the two of you run at the same time.', 'new'],
+                [12, ''],
+                [13, 'Return FAIL with one finding per defect, each for the coder.'],
+                [14, 'When no screenshot exists, return FAIL with kind "blocked".'],
+              ])}
+            </div>
+            <div class="card">${cardHead('Run settings', 'pipeline.json · agents.swarm-a11y-reviewer')}
+              <div class="body kvs">
+                ${kv('Provider', `${plogo('claude')} run default`)}${kv('Model', 'Sonnet, fixed')}${kv('Effort', 'medium')}${kv('Autocompact at', 'auto')}
+                ${kv('Budget cap', '$0.50', 'none')}${kv('Token cap', '400k')}${kv('Timeout', '20 min')}${kv('At a cap', 'ask the optimizer')}
+                ${kv('Tools', 'Bash, Read, Grep, Glob')}${kv('Allowed, this agent only', 'none')}${kv('MCP servers', 'none', 'cocoindex-code')}
+              </div>
+            </div>
+            <div class="card">${cardHead('Where it runs', 'pipeline.json · unit ui')}
+              ${pipeFlow({
+                extra: {
+                  id: 'ui-review',
+                  agents: [
+                    ['ui-reviewer', 'screenshots', 'opus'],
+                    ['a11y-reviewer', 'accessibility', 'sonnet'],
+                  ],
+                },
+                marks: { 'ui-review': 'chg', 'a11y-reviewer': 'add' },
+              })}
+            </div>
+            <div class="card"><header>Checks<span class="grow"></span><span class="muted num" style="font-weight:400">2 of 3</span></header>
+              <div class="check">${icon('done', 'c-green')}<b>The name is free</b><small>No file and no role of this name exists.</small></div>
+              <div class="check">${icon('done', 'c-green')}<b>The pipeline is valid with it</b><small>Unit ui: ui-review has 2 agents. About $0.29 more per ui ticket.</small></div>
+              <div class="check">${icon('alert', 'c-amber')}<b>Contrast needs pixel values</b><small>No tool of the agent reads a colour from a screenshot.</small><button class="sm">Fix</button></div>
+            </div>`,
+        },
+        unit: {
+          title: 'New unit',
+          name: 'docs',
+          keep: 'Keep: save the pipeline',
+          target: 'Whole unit',
+          talk: () => `${say('A unit for docs-only tickets. No tests, only the format check, and the cheapest review that still catches wrong facts.')}
+            ${look('searching', 'Read pipeline.json and 23 past tickets that changed only docs')}
+            ${reply('I wrote the unit docs from the default pipeline.', ['No tester: these tickets have no test seam.', 'Gates run only the format check.', 'The reviewer is fixed to Haiku.'], 'Draft 1')}
+            ${say('Keep the reviewer on the ladder, but start it at Haiku. And pick the unit from the docs label.')}
+            ${look('solving', 'Checked the pipeline with the change')}
+            ${reply('Changed 2 things.', ['The ladder of the unit is Haiku, then Sonnet: a FAIL still climbs. 3 of the 23 tickets failed the review for a wrong fact.', 'A ticket with the label docs gets the unit. A Unit: line still wins.'], 'Draft 2')}`,
+          doc: () => `<div class="card">${cardHead('Unit', 'pipeline.json · profiles.docs', '<span class="chip" style="--c:var(--green)">new unit</span>')}
+              <div class="body" style="display:grid;gap:.5rem">
+                ${fld('Name', inp('docs'))}
+                ${fld('About', inp('One worker, the format check, a review that starts on Haiku. For docs-only tickets.'))}
+                ${fld('When', inp('docs', { chg: true }), 'A label, or the start of a line of the ticket text.')}
+              </div>
+            </div>
+            <div class="card">${cardHead('Flow', 'against the default pipeline')}
+              ${pipeFlow({ marks: { tester: 'drop', gates: 'chg', review: 'chg' }, commands: ['npm run format:check'] })}
+              <div class="check">${icon('skip', 'c-grey')}<b>tester is removed</b><small>The coder alone works.</small><button class="sm">Restore</button></div>
+              <div class="check">${icon('done', 'c-green')}<b>gates run 1 command</b><small class="mono">npm run format:check</small><button class="sm">Restore</button></div>
+              <div class="check">${icon('done', 'c-green')}<b>The ladder is Haiku, then Sonnet</b><small>Was in draft 1: reviewer fixed to Haiku.</small><button class="sm">Undo</button></div>
+            </div>
+            <div class="card"><header>Estimate<span class="muted" style="font-weight:400">from 23 past docs tickets</span></header>
+              <div class="body kvs">
+                ${kv('Cost per ticket', '<b>$0.34</b>', '$1.21')}${kv('Time per ticket', '<b>6 min</b>', '19 min')}${kv('First-pass rate', '<b>81%</b>', '74%')}
+              </div>
+            </div>
+            <div class="card">${cardHead('File', 'docs/agents/pipeline.json')}
+              ${docLines([
+                [41, '  "profiles": {'],
+                [42, '    "docs": {', 'new'],
+                [43, '      "about": "One worker, the format check, a review that starts on Haiku.",', 'new'],
+                [44, '      "when": "docs",', 'new'],
+                [45, '      "remove": ["tester"],', 'new'],
+                [46, '      "stages": { "gates": { "commands": ["npm run format:check"] } },', 'new'],
+                [47, '      "ladder": { "models": ["haiku", "sonnet"] }', 'new'],
+                [48, '    },', 'new'],
+                [49, '    "light": {'],
+              ])}
+            </div>`,
+        },
+      };
+
+      function assistCanvas(kind) {
+        const c = CANVAS[kind];
+        return `<div class="vhead"><a class="crumb" href="#agents" data-back>Agents</a>${icon('chev', 'faint')}<h1>${c.title}</h1><span class="mono muted">${c.name}</span>
+            <span class="chip" style="--c:var(--amber)">Draft 2 · nothing is written</span><span class="grow"></span>
+            <span class="seg"><span>Draft 1</span><span class="on">Draft 2</span></span>
+            <button class="sm" data-back>Discard</button><button class="sm accent">${c.keep}</button></div>
+          <div class="canvas">
+            <section class="talk">
+              <div class="chat">${c.talk()}</div>
+              <div class="ask">
+                <div class="row" style="font-size:.75rem"><span class="muted">Change</span><span class="chip" style="--c:var(--blue)">${c.target}${icon('down')}</span></div>
+                <div class="ask-box">${ORBS ? orb('listening', 24, 'sonnet', 'The assistant listens') : ''}<span>Ask for a change, or edit the draft on the right…</span></div>
+                <div class="row"><span class="muted" style="font-size:.75rem">2 turns · $0.11</span><span class="grow"></span><button class="sm accent">Send <kbd style="color:inherit;border-color:currentcolor">Ctrl ↵</kbd></button></div>
+              </div>
+            </section>
+            <section><div class="doc">${c.doc()}</div></section>
+          </div>`;
+      }
+
       function viewAgents() {
-        const models = MODEL_CARDS.map(
-          ([
-            m,
-            rate,
-            of,
-            cost,
-            when,
-            learned,
-          ]) => `<div class="card model-card"><div class="body" style="display:grid;gap:.625rem">
-            <div class="top c-${m}" style="color:inherit"><span class="mtile">${cap(m)[0]}</span><div class="grow"><h3>${cap(m)}</h3><span class="muted" style="font-size:.75rem">${m === 'haiku' ? 'rungs 1 to 3' : m === 'sonnet' ? 'rungs 4 to 6' : 'rungs 7 to 9'}</span></div>
-              <div class="stat" style="text-align:right"><b>${cost}</b><small>per agent run</small></div></div>
-            <div><div class="row" style="justify-content:space-between;font-size:.75rem"><span>Round pass rate</span><span class="num"><b>${rate}</b> <span class="muted">${of}</span></span></div><div class="rate"><i style="width:${rate};background:var(--${m})"></i></div></div>
-            <div class="caps">Plan it when</div><ul class="plain">${when.map((w) => `<li>${w}</li>`).join('')}</ul>
-            <div class="row" style="font-size:.75rem;align-items:flex-start">${icon('spark', 'c-blue')}<span>${learned}</span></div>
-          </div></div>`,
+        if (assist in CANVAS) {
+          return assistCanvas(assist);
+        }
+        const units = UNITS.map(
+          ([id]) =>
+            `<span class="${id === unitSel ? 'on' : ''}" data-unit="${id}" style="cursor:pointer">${id === 'default' ? 'Default' : id}</span>`,
         ).join('');
-        const rungs = MODELS.flatMap((m) =>
-          Object.keys(EFF).map(
-            (e) =>
-              `<span class="row" style="gap:.3rem;flex-direction:column">${tier({ planned: m, tier: [m, e] }, { text: false, size: 22, climbed: false })}<small class="muted">${e}</small></span>`,
-          ),
-        );
-        const roles = ROLES.map(
-          ([ic, name, job, access, runs, stats]) => `<div class="role">
-            <div class="row">${ORBS ? orb(ROLE_ORB[name.toLowerCase()], 44, 'ink', `${name}: its thinking pattern`) : `<span class="ico">${icon(ic)}</span>`}<h3>${name}</h3><span class="grow"></span><button class="sm ghost" title="Open the agent definition">${icon('file')}</button></div>
-            <span class="muted">${job}</span>
-            <div class="kv"><span>Access</span><span>${access}</span><span>Runs at</span><span>${runs}</span><span>Last 30 d</span><span class="num">${stats}</span></div>
+        const rows = AGENTS.map(
+          (a) => `<div class="${a.id === agentSel ? 'on' : ''}" data-agent="${a.id}">
+            ${liveOrb(a.id, 28)}
+            <span class="who"><b>${cap(a.id)}${LIVE[a.id] ? ` <span class="c-blue" style="font-weight:400;font-size:.6875rem">● ${LIVE[a.id][1]} at work</span>` : ''}</b><span class="muted cut">${a.job}</span></span>
+            ${tierCell(a.tier, a.prov)}
+            <span class="who"><span>${a.access}</span><span class="muted cut">${a.files}</span></span>
+            <span class="row"><span class="num" style="width:2.75rem">${a.ctx}k</span><span class="ctxbar grow"><i style="width:${(a.ctx / 32) * 100}%"></i></span></span>
+            <span class="num ${a.comp >= 1 ? 'c-amber' : ''}">${a.comp}</span>
+            <span class="num">${a.runs} · ${a.time} · $${a.cost.toFixed(2)}</span>
+            <span class="row" style="gap:.25rem;overflow:hidden">${a.own.map((o) => `<span class="chip">${o}</span>`).join('') || '<span class="faint">defaults</span>'}</span>
+            ${icon('chev', 'faint')}
           </div>`,
         ).join('');
-        return `<div class="vhead"><h1>Agents</h1><span class="muted">Who can work, and what each is good at.</span><span class="grow"></span><span class="chip" style="--c:var(--blue)"><span class="dot live"></span>4 at work · 1 free slot</span></div>
+        const unitRows = UNITS.map(
+          ([id, about, when, changes, stats]) => `<div class="${id === unitSel ? 'on' : ''}" data-unit="${id}">
+            <b class="mono">${id}</b><span class="muted cut">${about}</span><span class="mono cut">${when}</span><span class="cut">${changes}</span><span class="num">${stats}</span>${icon('chev', 'faint')}
+          </div>`,
+        ).join('');
+        return `<div class="vhead">${hiveMark()}<h1>Agents</h1><span class="muted">Who works, how each one runs, and what it costs.</span><span class="grow"></span>
+            <span class="chip" style="--c:var(--blue)"><span class="dot live"></span>4 at work · 1 free slot</span>
+            <button class="sm" data-assist="unit">${icon('plus')}New unit</button><button class="sm accent" data-assist="agent">${icon('plus')}New agent</button></div>
           <div class="page">
-            <div class="caps">Models: the 9 rungs of the ladder</div>
-            <div class="grid g3">${models}</div>
-            <div class="card"><div class="body row" style="gap:1.5rem;flex-wrap:wrap">
-              <div style="max-width:17rem"><b>How to read a tier</b><div class="muted" style="font-size:.75rem">The label is the model, in its colour. The bars are the effort. A FAIL climbs one rung to the right. A FAIL on the last rung stops the ticket.</div></div>
-              <div class="row" style="gap:1rem">${rungs.slice(0, 3).join('')}</div>${icon('chev', 'faint')}<div class="row" style="gap:1rem">${rungs.slice(3, 6).join('')}</div>${icon('chev', 'faint')}<div class="row" style="gap:1rem">${rungs.slice(6).join('')}</div>${icon('chev', 'faint')}<span class="chip" style="--c:var(--red)">${icon('stop')}stop</span>
-              <span class="grow"></span><span class="row muted" style="font-size:.75rem">${pill('human')} never swarmed</span>
-            </div></div>
-            <div class="caps">Roles</div>
-            <div class="roles">${roles}</div>
+            ${ladderCard()}
+            <div class="card"><header>Pipeline<span class="seg" style="font-weight:400">${units}</span><span class="grow"></span><span class="mono muted" style="font-weight:400">docs/agents/pipeline.json</span><button class="sm">Add stage${icon('down')}</button><button class="sm" data-assist="unit">${icon('spark')}Ask an agent…</button></header>
+              ${pipeFlow(UNIT_FLOW[unitSel] ?? {})}</div>
+            <div class="card"><header>Agents<span class="muted num" style="font-weight:400">${AGENTS.length}</span><span class="grow"></span><span class="muted" style="font-size:.75rem;font-weight:400">Numbers of the last 30 days</span></header>
+              <div class="ag-rows"><div class="head caps"><span></span><span>Agent</span><span>Runs at</span><span>Access</span><span>Context at spawn</span><span title="Compactions per run">Compact.</span><span>Runs · time · cost</span><span>Own settings</span><span></span></div>${rows}</div></div>
+            <div class="card"><header>Units<span class="muted num" style="font-weight:400">${UNITS.length}</span><span class="grow"></span><span class="muted" style="font-size:.75rem;font-weight:400">A ticket runs with one unit</span></header>
+              <div class="ag-rows units"><div class="head caps"><span>Unit</span><span>About</span><span>Picked by</span><span>Changes</span><span>Last 30 d</span><span></span></div>${unitRows}</div></div>
           </div>`;
       }
 
@@ -3115,14 +4469,18 @@
         if (g) {
           g.style.zoom = Math.min(1, ($('#view').clientWidth - 48) / g.firstElementChild.offsetWidth);
         }
+        for (const flow of document.querySelectorAll('.pflow')) {
+          flow.style.zoom = Math.min(1, (flow.parentElement.clientWidth - 28) / flow.dataset.w);
+        }
       }
 
       function render() {
         const view = current();
         shell();
         const sel = view === 'feature' && tickets.find((t) => t.n === selected);
-        $('#inspector').hidden = !sel;
-        $('#inspector').innerHTML = sel ? inspector(sel) : '';
+        const agent = view === 'agents' && !assist && AGENTS.find((a) => a.id === agentSel);
+        $('#inspector').hidden = !sel && !agent;
+        $('#inspector').innerHTML = sel ? inspector(sel) : agent ? agentInspector(agent) : '';
         $('#view').innerHTML = VIEWS[view]();
         fit();
         if (ORBS && still) {
@@ -3221,10 +4579,38 @@
           render();
         }
       });
+      /** The clicks of the Agents view and of its inspector; true when one was taken. */
+      function agentClick(e) {
+        const at = (name) => e.target.closest(`[data-${name}]`)?.dataset[name];
+        if (current() !== 'agents') {
+          return false;
+        }
+        if (at('assist')) {
+          assist = at('assist');
+        } else if (e.target.closest('[data-back]')) {
+          assist = null;
+        } else if (at('tab')) {
+          agentTab = at('tab');
+        } else if (at('agent')) {
+          agentSel = agentSel === at('agent') ? null : at('agent');
+        } else if (at('provider')) {
+          provSel = at('provider');
+        } else if (at('unit')) {
+          unitSel = at('unit');
+        } else {
+          return false;
+        }
+        render();
+        return true;
+      }
+      $('#view').addEventListener('click', agentClick);
       $('#inspector').addEventListener('click', (e) => {
         if (e.target.closest('[data-close]')) {
           selected = null;
+          agentSel = null;
           render();
+        } else {
+          agentClick(e);
         }
       });
       addEventListener('mousemove', (e) => {

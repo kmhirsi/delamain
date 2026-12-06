@@ -34,6 +34,7 @@ One shape has one meaning in every view.
 | ----------------- | ------------------------------------------- |
 | Rounded rectangle | Work: a ticket, a feature, a decision       |
 | Orb               | An AI agent that thinks now (4.9)           |
+| Hexagon cell      | An agent of the swarm, in the hive mark     |
 | Coloured label    | A model: Haiku, Sonnet or Opus              |
 | Person icon       | A person                                    |
 | Pill              | A git ref or a PR                           |
@@ -58,7 +59,7 @@ One colour has one meaning. Text never uses a state colour alone: an icon or a w
 | `--amber`  | `#9a6700` / `#d29922` | Needs you. v1 also used it for Ready |
 | `--red`    | `#cf222e` / `#f85149` | FAIL, stopped, died                  |
 
-Each model has one colour. The colours sit in the gaps between the state colours. A model colour shows on three things only: the label of the model, the orb of an agent on that model, and the series of that model in a chart.
+Each model has one colour. The colours sit in the gaps between the state colours. A model colour shows on four things only: the label of the model, the orb of an agent on that model, the cell of that agent in the hive mark (5.6) while it thinks, and the series of that model in a chart.
 
 | Token      | Light / dark          | Model  |
 | ---------- | --------------------- | ------ |
@@ -74,7 +75,7 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 - UI text: `Segoe UI Variable Text`, then the system font, 13 px. Ids, branches, commands and file names: `Cascadia Code`, 12 px. Section labels: 11 px capitals.
 - Space on a 4 px grid. Radius 6 px for controls, 8 px for nodes, 12 px for lanes and cards.
-- Motion shows a change of state and nothing else. No motion loops on idle items. With `prefers-reduced-motion`, a change shows as a 1 s highlight.
+- Motion shows a change of state and nothing else. No motion loops on idle items: the hive mark (5.6) moves only for the agents that think now. With `prefers-reduced-motion`, a change shows as a 1 s highlight.
 - Sound stays as in v1 and plays only for a new Inbox item.
 
 ## 3. Shell
@@ -171,7 +172,7 @@ Places and sizes:
 - Inspector: 32 px on the running round, beside the role and the last tool.
 - Plan: 32 px on a fact lookup; 28 px `listening` in the answer box while Claude waits; 96 px in the session while Claude writes the next round.
 - Insights: 96 px in the Retro card while the retro runs.
-- Agents: 44 px in white on each role card, as the mark of the role.
+- Agents: 28 px on each agent row, 22 px on each agent of a stage card, 32 px in the head of the agent inspector. With no agent of the role at work it is white and still, as the mark of the role. In the assistant canvas: 20 px on a lookup, 24 px `listening` in the ask box.
 - A free slot has no orb. A dashed ring with no motion says "idle".
 
 ### 4.10 Round flow
@@ -282,12 +283,102 @@ A **Plan session** in the page: a grill session that ends in tickets on the boar
 
 ![Agents](mocks/06-agents.png)
 
-- **Models**: one card per model, in its colour. Letter tile, rungs, mean cost per agent run, round pass rate with its counts, "Plan it when" (the rubric of `update-gh-board`), and "Learned here" (lessons from Insights).
-- **How to read a tier**: the 9 badges in order, then stop, and the person label. It is the legend of the Web UI.
-- **How a ticket runs**: the round flow (4.10) at full width with one line per step: who runs, what a FAIL does, when the tier climbs. It is the picture of the swarm for a new user.
-- **Roles**: Coder, Tester, Reviewer, Merger, Optimizer, Orchestrator. The orb pattern of the role, one line on the job, the access (own worktree and which files, or read-only), the tier it runs at (ladder, or pinned by `swarm.roleModels`), and 30-day numbers: runs, mean time, mean cost. A button opens the agent definition file.
-- **New agent**: a form (name `swarm-*`, kind worker or reviewer, description, model, prompt) writes `.claude/agents/<name>.md` from a template. It never overwrites a file and does not commit.
-- Later: a table of ticket kind against model with the first-pass rate, when tickets have a kind label.
+Shots: [light](mocks/06-agents-light.png), a unit picked ([dark](mocks/06h-agents-unit-ui.png), [light](mocks/06i-agents-unit-light.png)), the ladder of [Antigravity](mocks/06j-agents-antigravity.png).
+
+The view answers: who works, how each one runs, and what it costs. Its icon in the activity bar is a small honeycomb. The numbers are of the last 30 days. A number the server does not have is left out.
+
+**Head.** The hive mark, the title, a chip with the agents at work and the free slots, **New unit** and **New agent**.
+
+- **Hive mark**: a honeycomb of 44 px. The centre cell has the count of agents at work. Around it is one ring cell per agent. A cell is lit in the colour of the model while its agent thinks, with one dot per run of that agent; an idle cell is grey. A dashed cell stands for each free slot. Only a lit cell moves (a slow pulse); with reduced motion it is still. The tooltip of a cell says the agent, how many are at work and on which model.
+
+**Ladder.** One card: the 9 rungs as stairs of rising height, then the stop step. It is also the legend of the tier badge (4.1).
+
+- A **Provider switch** (Claude Code, Antigravity) picks whose numbers and model names show. The logos are the files of their owners (§2).
+- A step: the tier badge, the tickets that landed there, the round pass rate, the mean cost per run. The first step of each model has a flag with the tickets that start there. The last step is **stop**: `needs you`, after the last model, with its count.
+- Under the stairs, the effort of each step. An effort the Provider cannot run names the one it runs at (`runs at high`).
+- Under them, one block per model: its label, the model name of the Provider, the mean cost per run, the round pass rate with its counts, "Plan it when" (the rubric of `update-gh-board`), "Learned here" (lessons from Insights), and the role that is pinned to this model.
+- The head says when a ticket climbs (`A review FAIL, or 2 soft FAILs, climbs one step.`) and shows the person label: `never swarmed`.
+- With a unit picked that has its own ladder, the models outside it are dim and a chip names its models in order.
+
+**Pipeline.** The flow of a ticket as stage cards from left to right, ending in the land pill. It is the editor of [`PIPELINE.md`](PIPELINE.md) 3.4.
+
+- Head: a unit picker (Default, each unit), the path of the file, **Add stage**, **Ask an agent…** (the assistant canvas, for a unit).
+- One line says the Provider the swarm runs on, and the one it goes on with at a usage limit.
+- A stage card: icon, id and kind; a `soft FAIL` (amber) or `hard FAIL` (red) chip on a check stage; the body (each agent with its orb, role, a note and its model label or `ladder`; the merge order; the gate commands and the ones that run again once alone; the size above which a diff is split); a foot line with its numbers (time and cost per round, pass rate).
+- The **FAIL loops** are under the cards: a dashed arrow from each check stage back to the `work` stage, amber for a soft FAIL and red for a hard one, with one line each: what goes back, to whom, and what it does to the tier (`✕ FAIL · back to the roles in the findings · one step up`). A stage with `recheck: from-failed` says so (`checks again from ui-review`).
+- A click on a stage opens its settings in the inspector. A `+` between two stages adds a stage there.
+- With a unit picked, the flow shows the stages of the unit: an added stage or agent is green with `added`, a changed one is marked, a dropped one is struck through.
+- The orb of an agent in a card is in the colour of its model and moves only while an agent of that role thinks. Else it is the white mark of the role, still.
+
+**Agents.** One row per agent: Coder, Tester, Reviewer, Merger, Optimizer, Orchestrator, then the agents a repo adds.
+
+| Column             | Content                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| Agent              | The orb of the role (28 px), the name, `● 2 at work` in blue while it has runs, one line on the job       |
+| Runs at            | The Provider logo, and `ladder tier`, the pinned model label, or `session model` (the orchestrator)       |
+| Access             | Own worktree and which files, read-only, or the repo root                                                 |
+| Context at spawn   | The mean tokens of the first turn, with a bar                                                             |
+| Compact.           | The mean compactions per run; amber from 1                                                                |
+| Runs · time · cost | The runs, the mean time and the mean cost                                                                 |
+| Own settings       | One chip per run setting that is not the default (`cap $3.00`, `no MCP`, `on Antigravity`), or `defaults` |
+
+A click on a row opens the agent inspector.
+
+**Units.** One row per unit: its name, `about`, what picks it (`Unit: light`, a label, or `the fallback`), its changes against the default pipeline (`−tester · −gates · reviewer on Haiku`), and its tickets with their mean cost. A click picks the unit in the flow and the ladder.
+
+**Agent inspector.** It opens in the inspector for one agent.
+
+- Head: the orb (32 px), the name and the definition name, the job, where it runs, the access, one line of numbers, and **Ask an agent…** (the assistant canvas, for this agent), **Open file**, **Duplicate**.
+- Four tabs. Shots: [Prompt](mocks/06e-agent-prompt.png), [Limits](mocks/06b-agent-limits.png), [Limits, At a cap](mocks/06k-agent-limits-cap.png), [Permissions](mocks/06c-agent-permissions.png), [Context](mocks/06d-agent-context.png).
+  - **Prompt**: the definition (file, kind, description) and the prompt with Write and Preview, its lines and its tokens at spawn. "Added by the runner" lists, locked, what the runner adds to every prompt. A save goes to `POST /agent-file` `{ name, text, dryRun }`, which returns `{ errors, diff }` and writes `.claude/agents/<name>.md` only with no error and no dry run. It does not commit.
+  - **Limits**: four sections.
+    - Model: the model and the effort (`ladder`, or a fixed one that does not climb; they are saved in the stage entry of the agent), the Provider (`run default`, or one Provider), and the model names it runs as on each Provider.
+    - Caps per run: budget cap, token cap (with the tokens of the past runs as dots and the cap as a line), timeout, attempts. A blank field is the default, shown as the placeholder.
+    - **At a cap**: what the runner does when a run reaches a cap: Ask the optimizer (the default), Climb one step, Stop the ticket, Ask me. With the optimizer, "If it keeps it": Raise the cap once, to double (the default), or Stop the ticket. A second hit of the cap stops the ticket and comes to the Inbox. The optimizer, the merger and the orchestrator cannot go to the optimizer: their default is Stop the ticket, and the section says so. One line counts the runs that reached a cap and what followed.
+    - Compaction: the autocompact window (`auto`, or at least 100k tokens), with the compactions per run.
+  - **Permissions**: the permission mode and the tools (one toggle per tool; a tool that is on adds its schema to the context); "Allowed, this agent only" and "Denied, this agent only" with **Add rule**; a rule that was refused in past runs is offered with **Allow**. Then, locked: "Allowed for every agent" and "Always denied by the runner". The base deny list of the runner always stays.
+  - **Context**: the tokens at spawn with their parts as a bar and a list; what the agent loads (each MCP server as a switch, the skills, `CLAUDE.md`); the cache (the stable prompt prefix switch, the cache read share).
+- A setting that only one Provider honours shows the logo of that Provider and a word (`only`, `stops itself`, `cut by the runner`).
+- The Limits, Permissions and Context tabs edit `agents.<definition name>` of the pipeline draft ([`PIPELINE.md`](PIPELINE.md) 3.6). The foot counts the changes that are not saved, with **Discard** and **Save…**. Save shows the diff of the file first, then writes it, as for a stage. One line says: `Saved in pipeline.json. The runner applies it when it supports the setting.`
+
+**Assistant canvas.** **New agent**, **New unit** and **Ask an agent…** replace the page with a canvas: the owner describes what is wanted, then iterates on a draft. Shots: [an agent](mocks/06f-agent-canvas.png), [a unit](mocks/06g-unit-canvas.png).
+
+- Head: `Agents > New agent` (or the name of what changes), a chip `Draft 2 · nothing is written`, a switch between the drafts, **Discard** and **Keep** (`Keep: write 2 files`, `Keep: save the pipeline`).
+- Left, the talk: the messages of the owner; each lookup of the assistant as one line with its orb; each reply with the list of what it changed and the chip of its draft. The ask box has a target pill (the whole draft, or one part), the `listening` orb, the turns and their cost, and **Send** (`Ctrl Enter`).
+- Right, the draft. It stays open and editable between turns, and an edit of the owner is the start of the next turn.
+  - An agent: the definition (name, kind, description, the prompt with each changed line marked and **Undo**), the run settings (a changed value shows the old one struck through), where it runs (the flow with the agent in it), and the checks.
+  - A unit: its name, `about` and `when`; the flow against the default pipeline with one row per change and **Restore** or **Undo**; an estimate from similar past tickets; the lines of the file.
+  - Each card has **Ask about this**: a change of that part only.
+- One turn is `POST /agents/assist` `{ id?, kind, target?, message, draft? }`. It returns `{ id, reply, proposal, errors, cost }`: the draft and what the checks of the server say about it. This route writes nothing.
+- **Nothing is written before Keep.** Keep writes with the routes that exist: `POST /agents/new` (a new agent), `POST /agent-file` (a changed agent), `POST /pipeline` (the run settings and the units). Discard drops the draft.
+- A new agent has a name `swarm-*`, a kind (worker or reviewer), a description, a model and a prompt. Keep writes `.claude/agents/<name>.md` from a template. It never overwrites a file and does not commit.
+
+**Routes.** Only the page of the Web UI's own address may call them, by the rule of `POST /action`. A refusal is `{ error }` with its status.
+
+- `GET /agent-file?role=<role>` returns `{ file, text }`: the definition file of a role.
+- `POST /agent-file` `{ name, text, dryRun }` returns `{ errors: string[], diff: string }`. `name` is the definition name (`swarm-*`) and `text` the whole file. The checks: the frontmatter parses and has the same name, a description and a model, and a prompt follows it. The write is atomic and keeps the line ends of the file. A body of the wrong shape or a wrong name is a 400, an agent with no definition file a 404, a file that is a link out of the repo a 403.
+- `POST /agents/assist` `{ id?, kind: 'agent' | 'unit', target?, message, draft? }` returns `{ id, reply, proposal, errors: string[], cost }`.
+  - `id` is the session: missing on the first turn, then the `id` of the last answer. `target` is the name of an agent definition or a unit that exists, to change it; missing to make a new one. `draft` is the proposal as the owner edited it.
+  - `proposal` is `{ kind: 'agent', name, text, settings }` (`text` is the whole definition file, `settings` the run settings of [`PIPELINE.md`](PIPELINE.md) 3.6 or `{}`), or `{ kind: 'unit', name, unit }` (`unit` is the object of `profiles.<name>`), or null when the turn only asks or answers.
+  - `errors` is what the checks say about the proposal: those of `POST /agent-file` and of the run settings for an agent, the pipeline check with the unit in a copy of the pipeline for a unit. `cost` is the cost of the turn in dollars.
+  - A wrong field is a 400, a target that does not exist a 404, a second turn of a session whose turn still runs a 409, a turn that failed or took over 10 minutes a 502.
+
+**Roster.** `roster` of the view model has the numbers of the view, of the active Provider and the last 30 days.
+
+| Field                   | Content                                                                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles[]`               | `role`, `definition` (the definition name, the key of the run settings; `orchestrator` for the orchestrator), `description`, `access`, `pinned`, `file`, `runs`, `meanMs`, `meanCost`, `compactions` (the mean per run), `spawnTokens` (the mean tokens of the first turn; null when no record has them) |
+| `models[]`              | `model`, `tier`, `meanCost`, `passed`, `rounds`, `planWhen`, `starts` (the tickets whose first round ran on the model: the planned model they started at), `rungs`                                                                                                                                       |
+| `models[].rungs[]`      | One per effort: `{ effort, landed, passed, rounds, meanCost }`. `landed` counts the tickets that are done and passed their last round at the rung; `passed` and `rounds` the rounds with a verdict; `meanCost` is the mean cost of an agent run at the rung, null with no run                            |
+| `stopped`               | The tickets that failed every rung (`exhausted`) and wait for a person                                                                                                                                                                                                                                   |
+| `units`                 | `{ <unit>: { tickets, meanCost } }` for each unit a ticket ran with: its tickets and their mean cost. `default` is the pipeline as written                                                                                                                                                               |
+| `baseDeny`, `baseTools` | The deny rules and the tools that the runner gives every swarm agent. The Permissions tab shows the deny rules, locked                                                                                                                                                                                   |
+
+- A ticket counts by the time of its rounds. A ticket with no round history (a state of an older run) is in no count.
+- The unit of a ticket is the one the log of its run names. A ticket whose run has no log line of it is in no unit.
+- Each model of a Provider (`providers[].models[]`) has `maxEffort` when the Provider runs it under the highest effort of the ladder (`high` for one Antigravity model). The stairs then say `runs at high`.
+
+Later: a table of ticket kind against model with the first-pass rate, when tickets have a kind label.
 
 ### 5.7 Insights: cost, results, lessons
 
@@ -448,7 +539,7 @@ v1 has the run files, the worktrees, the live runs, one board and the usage reco
 | The history of rounds of a ticket        | Log lines and the swarm log; the state keeps the last findings only |
 | The PR of a parent and "behind main"     | Not in the snapshot                                                 |
 | Tokens, compactions and timeouts per run | `usage.jsonl` and the optimizer counts, not grouped                 |
-| The agent roster                         | `.claude/agents/*.md`, `swarm.roleModels`                           |
+| The agent roster, with numbers per rung  | `.claude/agents/*.md`, `swarm.roleModels`                           |
 | Health checks                            | None                                                                |
 | Plan sessions and a question tool        | The orchestrator chat can start and resume a session                |
 | Lessons                                  | None                                                                |
@@ -461,7 +552,7 @@ Each line is one parent ticket. Each one ships alone.
 2. **Feature and inspector**: full nodes, edges, tier badge, ladder rail, round history, Branches, live choreography.
 3. **Inbox**: all kinds in one list, keys, clean-up item. Remove the banners and the old panels.
 4. **Health**: check registry, the checks of section 5.8, the gate on Start.
-5. **Agents**: roster and numbers.
+5. **Agents**: roster and numbers; the hive mark, the ladder stairs, the agent inspector and the assistant canvas (5.6).
 6. **Insights**: charts, retro prompt, lessons store.
 7. **Plan**: grill session, design tree, draft, ticket creation. Lessons warn on drafts.
 8. **Editable pipeline**: the loop as a data file, the runner reads it, the Web UI edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.

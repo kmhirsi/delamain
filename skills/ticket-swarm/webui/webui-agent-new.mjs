@@ -5,7 +5,7 @@ import path from 'node:path';
 import { guard, readBody, reply } from './webui-control.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 
-const NAME = /^swarm-[a-z][a-z0-9-]*$/u;
+export const NAME = /^swarm-[a-z][a-z0-9-]*$/u;
 const KINDS = new Set(['worker', 'reviewer']);
 
 const refusal = (status, field, error) => ({ error, field, status });
@@ -33,7 +33,7 @@ function badField({ name, kind, description, model, prompt }) {
 }
 
 /** Whether `.claude` or `.claude/agents` of `root` is a link that leaves the repo, or one with no target. */
-function leavesRepo(root) {
+export function leavesRepo(root) {
   const repo = realpathSync(root);
   return ['.claude', path.join('.claude', 'agents')].some((dir) => {
     const full = path.join(root, dir);

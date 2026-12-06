@@ -3,9 +3,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configPath } from '../../update-gh-board/api.mjs';
 import { installCommand, missingSkills } from '../health/runtime.mjs';
+import { ANTIGRAVITY_ID, capEffort } from '../providers/antigravity.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';
 import { cachedModels, tierModels } from '../providers/model-list.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
+import { EFFORTS } from '../runner/ladder.mjs';
 import { pinSessions } from './webui-plan.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
@@ -31,7 +33,19 @@ function cachedBin(provider, cfg) {
   return hit.bin;
 }
 
-/** The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. */
+/** The highest effort of the ladder. */
+const TOP_EFFORT = EFFORTS.at(-1);
+
+/** The highest effort that `provider` runs its model `model` at, when that is under the top of the ladder. */
+function maxEffortOf(provider, model) {
+  const max = provider.id === ANTIGRAVITY_ID ? capEffort(TOP_EFFORT, model) : TOP_EFFORT;
+  return max === TOP_EFFORT ? {} : { maxEffort: max };
+}
+
+/**
+ * The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. A model that the Provider
+ * runs under the highest effort of the ladder has that cap as its `maxEffort`.
+ */
 export function providerInfo(provider, cfg, models = cachedModels(provider, cfg).models) {
   const { models: tiers, modelsSource } = tierModels(provider, cfg, models);
   const hasList = typeof provider.listModels === 'function';
@@ -44,7 +58,7 @@ export function providerInfo(provider, cfg, models = cachedModels(provider, cfg)
       // The picker of the chat starts on the model of `swarm.orchestrator.model`.
       const preset = [entry.tier, entry.model].includes(cfg?.swarm?.orchestrator?.model);
       const own = hasList ? entry : { tier: entry.tier, model: entry.model, label: entry.label };
-      return preset ? Object.assign(own, { preset }) : own;
+      return Object.assign(own, maxEffortOf(provider, entry.model), preset ? { preset } : {});
     }),
     capabilities: {
       proactiveUsage: Boolean(provider.capabilities?.proactiveUsage),
