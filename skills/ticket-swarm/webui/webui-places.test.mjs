@@ -1,0 +1,112 @@
+// `ticket.places` (#239): the files a ticket in progress changed, mapped to areas of the map snapshot.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { placesOf } from './webui-places.mjs';
+
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_')) {
+    delete process.env[name];
+  }
+}
+
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+const put = (dir, file, text) => {
+  mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  writeFileSync(path.join(dir, file), text);
+};
+const exec = (file, args, opts) => execFileSync(file, args, { encoding: 'utf8', ...opts });
+
+const snapshot = {
+  sha: 'x',
+  parts: [
+    { name: 'Saves', interfaceFiles: ['saves/index.mjs'], areas: ['Store'] },
+    { name: 'Web UI', interfaceFiles: [], areas: ['Hud'] },
+  ],
+  areas: [
+    { name: 'Store', part: 'Saves', files: ['saves/index.mjs', 'saves/store.mjs'] },
+    { name: 'Hud', part: 'Web UI', files: ['webui/hud.mjs'] },
+  ],
+  files: [
+    { path: 'saves/index.mjs', part: 'Saves', area: 'Store', lines: 1 },
+    { path: 'saves/store.mjs', part: 'Saves', area: 'Store', lines: 1 },
+    { path: 'webui/hud.mjs', part: 'Web UI', area: 'Hud', lines: 1 },
+  ],
+};
+
+function repo(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'places-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  git(root, 'init', '-q', '-b', 'main');
+  git(root, 'config', 'user.email', 't@t');
+  git(root, 'config', 'user.name', 't');
+  git(root, 'config', 'commit.gpgsign', 'false');
+  put(root, 'saves/index.mjs', 'a\n');
+  put(root, 'saves/store.mjs', 'a\n');
+  put(root, 'webui/hud.mjs', 'a\n');
+  put(root, 'misc/odd.mjs', 'a\n');
+  git(root, 'add', '.');
+  git(root, 'commit', '-qm', 'base');
+  const tree = path.join(root, '.claude', 'worktrees', 't239-coder');
+  git(root, 'worktree', 'add', '-q', '-b', 'ticket/239-coder', tree, 'main');
+  git(tree, 'config', 'user.email', 't@t');
+  git(tree, 'config', 'user.name', 't');
+  git(tree, 'config', 'commit.gpgsign', 'false');
+  return { root, tree };
+}
+
+const ticket = { n: 239, phase: 'coding', base: 'main' };
+const byArea = (places) => Object.fromEntries(places.map((p) => [p.area, p]));
+
+test('a committed change and an uncommitted one in two areas are two places', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  git(tree, 'add', '.');
+  git(tree, 'commit', '-qm', 'store');
+  put(tree, 'webui/hud.mjs', 'b\n');
+  const places = await placesOf({ root, ticket, snapshot, exec });
+  assert.equal(places.length, 2);
+  const area = byArea(places);
+  assert.equal(area.Store.part, 'Saves');
+  assert.deepEqual(area.Store.files, ['saves/store.mjs']);
+  assert.equal(area.Store.interface, false);
+  assert.equal(area.Hud.part, 'Web UI');
+  assert.deepEqual(area.Hud.files, ['webui/hud.mjs']);
+});
+
+test('a changed interface file sets interface on its place', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/index.mjs', 'b\n');
+  const places = await placesOf({ root, ticket, snapshot, exec });
+  assert.equal(places.length, 1);
+  assert.equal(places[0].interface, true);
+});
+
+test('a file not on the map goes to Not on the map', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'misc/odd.mjs', 'b\n');
+  const places = await placesOf({ root, ticket, snapshot, exec });
+  assert.equal(places.length, 1);
+  assert.equal(places[0].part, 'Not on the map');
+  assert.deepEqual(places[0].files, ['misc/odd.mjs']);
+});
+
+test('a done ticket has no places', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  const places = await placesOf({ root, ticket: { ...ticket, phase: 'done' }, snapshot, exec });
+  assert.deepEqual(places, []);
+});
+
+test('with no map doc the places are the top folders', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  put(tree, 'webui/hud.mjs', 'b\n');
+  const places = await placesOf({ root, ticket, snapshot: null, exec });
+  assert.deepEqual(places.map((p) => p.part).toSorted(), ['saves', 'webui']);
+  const saves = places.find((p) => p.part === 'saves');
+  assert.deepEqual(saves.files, ['saves/store.mjs']);
+});
