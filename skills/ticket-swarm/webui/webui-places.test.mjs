@@ -180,3 +180,22 @@ test('a ticket not in progress runs no git', async (t) => {
   await placesOf({ root, ticket: { ...ticket, phase: 'new' }, snapshot, exec: c.fn });
   assert.equal(c.calls.length, 0);
 });
+
+// #245: a build after the status TTL with nothing changed runs only `git status`, and keeps the same places array.
+test('a build a minute later with nothing changed runs only git status and keeps the same places', async (t) => {
+  const { root, tree } = repo(t);
+  put(tree, 'saves/store.mjs', 'b\n');
+  const c = counting();
+  const now = Date.now();
+  const first = await placesOf({ root, ticket, snapshot, exec: c.fn, now });
+  const used = c.calls.length;
+  assert.ok(used > 0);
+  const later = await placesOf({ root, ticket, snapshot, exec: c.fn, now: now + 60e3 });
+  const extra = c.calls.slice(used);
+  assert.equal(later, first, 'the same places array, so nothing downstream sees a change');
+  assert.ok(extra.length <= 1, `the build ran ${extra.length} git calls: ${extra.join(', ')}`);
+  assert.ok(
+    extra.every((call) => String(call).includes('status')),
+    `only git status ran: ${extra.join(', ')}`,
+  );
+});
