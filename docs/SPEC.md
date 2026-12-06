@@ -116,7 +116,7 @@ One mark per round, in order: `✕` red is a FAIL, `≈` amber is a soft FAIL, `
 
 ### 4.4 Phase track
 
-Five segments: build (coder and tester), merge, gates, review, land. Done segments are dim, the active one shimmers. The line below names the active phase and its time (`review · 3m`), or says why nothing runs (`blocked by #316`, `ready: waits for a free slot`, `waits for you`).
+One segment per stage of the pipeline the ticket runs (five by default: build (coder and tester), merge, gates, review, land; a unit can drop or add stages). A ticket that nobody has taken up (blocked, held, or ready with no round and no step) has no track, only the line: its unit and so its stages are not known yet. Done segments are dim, the active one shimmers. The line below names the active phase and its time (`review · 3m`), or says why nothing runs (`blocked by #316`, `ready: waits for a free slot`, `waits for you`).
 
 ### 4.5 Ticket node
 
@@ -131,6 +131,8 @@ Five segments: build (coder and tester), merge, gates, review, land. Done segmen
 | Done         | Green bar, content at 72% opacity            |
 | Needs you    | Amber border and a slow amber halo           |
 | Stopped      | Red border, stop icon                        |
+
+A ticket planned for a person (`Human`) wears a **coin** at the top right corner of its node and of its mini node (4.6): a person icon and the number of open tickets that wait behind it, through any chain of blockers. The coin is light and neutral while the ticket waits on others, and amber and pulsing once it is ready and nobody has taken it: from then on the swarm cannot move past it. It has no colour of its own, because pink, purple and teal already mean agents and review. The tooltip says the same in words. A done ticket has no coin.
 
 ### 4.6 Mini node
 
