@@ -16,7 +16,7 @@ import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './we
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
-import { hiddenSpawn } from '../runner/hidden.mjs';
+import { hiddenSpawn, hostedSpawn } from '../runner/hidden.mjs';
 import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-providers.mjs';
@@ -55,6 +55,13 @@ export function resumeArgv(sessionId, text, cfg, providerId) {
   return getProvider(cfg, providerId).resumeArgs({ sessionId, text, model: undefined, cfg });
 }
 
+/** The CLI arguments of the one live process of Provider `providerId` (else the repo default) for a session. */
+export function liveArgv({ sessionId, model, provider: providerId, permissionMode }, cfg) {
+  const provider = getProvider(cfg, providerId);
+  const chosen = sessionId ? undefined : (model ?? defaultModel(cfg));
+  return provider.liveArgs({ sessionId, model: chosen, cfg: withMode(cfg, permissionMode) });
+}
+
 function parentArg(value) {
   if (!Number.isSafeInteger(value) || value < 1) {
     throw new OrchError(400, 'The parent must be an issue number.');
@@ -62,10 +69,37 @@ function parentArg(value) {
   return value;
 }
 
-function textArg(value) {
+const IMAGES_MAX = 5;
+const IMAGE_BYTES_MAX = 5 * 1024 * 1024;
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+/** The decoded size of base64 `data`, or null when it is no base64. */
+function base64Bytes(data) {
+  if (typeof data !== 'string' || data.length === 0 || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(data)) {
+    return null;
+  }
+  return (data.length / 4) * 3 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0);
+}
+
+/** The images of a message: at most 5, each of at most 5 MB, as `{ mediaType, data }` with base64 data. */
+export function imagesArg(value = []) {
+  if (!Array.isArray(value) || value.length > IMAGES_MAX) {
+    throw new OrchError(400, `Send at most ${IMAGES_MAX} images.`);
+  }
+  return value.map((image) => {
+    const size = base64Bytes(image?.data);
+    if (!IMAGE_TYPES.includes(image?.mediaType) || size === null || size > IMAGE_BYTES_MAX) {
+      throw new OrchError(400, `An image must be ${IMAGE_TYPES.join(', ')} base64 of at most 5 MB.`);
+    }
+    return { mediaType: image.mediaType, data: image.data };
+  });
+}
+
+/** The text of a message; it may be empty when `allowEmpty` (the message has an image). */
+function textArg(value, allowEmpty = false) {
   const text = typeof value === 'string' ? value.trim() : '';
   // A text that starts with "-" would be read as an option of claude.
-  if (!text || text.length > TEXT_MAX || text.includes('\0') || text.startsWith('-')) {
+  if ((!text && !allowEmpty) || text.length > TEXT_MAX || text.includes('\0') || text.startsWith('-')) {
     throw new OrchError(400, `Write a message of at most ${TEXT_MAX} characters that does not start with "-".`);
   }
   return text;
@@ -183,15 +217,18 @@ function actions({ root, store, procs, readCfg }) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
       const record = procs.start({ parent, model: resolved, choice: model, provider: id, note: text });
-      // A runner that died before the start is no death that this orchestrator has to answer for.
-      store.put({ ...record, runner: { death: deadRunOf(root, parent)?.id ?? null, restarts: 0 } });
       // The runner that the orchestrator starts takes the switches of the page from this request.
       if (typeof backup === 'boolean' || typeof optimizer === 'boolean') {
         requestProvider(root, `p${parent}`, { backup, optimizer });
       }
       return { record };
     },
-    send: (parent, { text }) => procs.send(parent, textArg(text)),
+    send: (parent, { text, images }) => {
+      const given = imagesArg(images);
+      return procs.send(parent, textArg(text, given.length > 0), given);
+    },
+    interrupt: (parent) => procs.interrupt(parent),
+    mode: (parent, { mode }) => procs.setMode(parent, mode),
     stop: (parent, { pause }) => {
       const result = procs.stop(parent);
       if (pause !== true) {
@@ -229,10 +266,19 @@ const killOne = (pid) => process.kill(pid, 'SIGKILL');
 /**
  * The orchestrators and chats of the repo `root`. `changed` runs when a process ends.
  * `exec` runs the board script for the Cost of a parent; without it the board is not written.
- * @param {{ root: string, home?: string, spawn?: Function, kill?: (pid: number) => void, changed: () => void,
+ * `hosted` starts the process of a Provider with live input (through the hidden host, unless `spawn` is faked).
+ * @param {{ root: string, home?: string, spawn?: Function, hosted?: Function, kill?: (pid: number) => void, changed: () => void,
  *   exec?: import('./webui-control.mjs').Exec }} options
  */
-export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kill = killOne, changed, exec }) {
+export function orchestrators({
+  root,
+  home = homedir(),
+  spawn = hiddenSpawn,
+  hosted = spawn === hiddenSpawn ? hostedSpawn : spawn,
+  kill = killOne,
+  changed,
+  exec,
+}) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   const settings = path.join(dir, 'settings.json');
   const store = records(dir);
@@ -247,17 +293,22 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
   };
   const turnCfg = () => withMode(readCfg(), saved().permissionMode);
   const argv = {
+    live: (request) => liveArgv(request, turnCfg()),
     start: (parent, model, id, run, note) => orchArgv(parent, model, turnCfg(), id, run, note),
     resume: (sessionId, text, id) => resumeArgv(sessionId, text, turnCfg(), id),
   };
-  const procs = processes({ root, dir, store, spawn, kill, alive: processAlive, changed, argv });
+  const procs = processes({ root, dir, store, spawn, hosted, kill, alive: processAlive, changed, argv });
   const follow = follower({ root, store, procs, readCfg });
   const written = exec && parentCost({ root, exec });
   const settle = spendLedger({ root, dir, store, readCfg, written });
   const act = actions({ root, store, procs, readCfg });
+  const modeOf = (r) =>
+    adapter(r.provider).capabilities?.liveInput ? permissionModeOf(withMode(turnCfg(), r.permissionMode)) : null;
   const summary = (r) => ({
     parent: r.parent,
     live: procs.live(r),
+    busy: procs.busy(r),
+    mode: modeOf(r),
     queued: procs.queued(r.parent),
     startedAt: r.startedAt,
     provider: r.provider ?? providerId(),
@@ -327,8 +378,12 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
      */
     feed: (parent) => {
       const chats = saved().chats === true;
+      const record = store.get(parent);
       return {
         chats,
+        live: record ? procs.live(record) : false,
+        busy: record ? procs.busy(record) : false,
+        mode: record ? modeOf(record) : null,
         records: feedRecords({ root, dir, record: store.get(parent), adapter, chats }, parent),
         questions: feedQuestions(root, parent),
         optimizer: optimizerSwitch(root, parent),

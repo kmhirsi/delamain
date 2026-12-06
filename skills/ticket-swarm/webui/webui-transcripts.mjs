@@ -109,7 +109,16 @@ export function chatOf({ root, folderFor, adapter, store, procs }, id) {
   const live = procs.live(record);
   const note = !live && busy ? failureNote(stream) : '';
   const queued = procs.queued(record.parent);
-  return { id, readOnly: false, live, busy: live, queued, note, messages, ...terminalMark(own, record.sessionId) };
+  return {
+    id,
+    readOnly: false,
+    live,
+    busy: live && procs.busy(record),
+    queued,
+    note,
+    messages,
+    ...terminalMark(own, record.sessionId),
+  };
 }
 
 /**
