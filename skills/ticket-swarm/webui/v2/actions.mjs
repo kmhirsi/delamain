@@ -33,7 +33,7 @@ function close({ route, app }) {
   if (!inspector.hidden || route.query.sel) {
     dismissChat(inspector);
     inspector.hidden = true;
-    if (route.query.sel) {
+    if (route.query.sel || route.query.tab) {
       app.go(`#${[route.view, route.arg].filter(Boolean).join('/')}`);
     }
   } else if (byId('panel').hidden) {

@@ -14,6 +14,7 @@ import {
   tooBig,
   splitRanToTheEnd,
 } from '../fixtures/optimizer-loop-harness.mjs';
+import { readEvents } from './optimizer-events.mjs';
 
 void test('after a split a ticket run takes the sub-tickets and closes the source', OPTIONS, async (t) => {
   const run = await runSwarm(t, { script: tooBig });
@@ -66,4 +67,22 @@ void test('SKILL.md documents the optimizer role and config, with no repo specif
     assert.match(text, new RegExp(`\\b${key}\\b`, 'u'));
   }
   assert.doesNotMatch(text, /pipeline[- ]city|kodawari/iu);
+});
+
+void test('the answer event of a split names the new children', OPTIONS, async (t) => {
+  const run = await runSwarm(t, { script: tooBig });
+  const answer = readEvents(run.swarm.dir, `t${SOURCE}`).find((e) => e.event === 'answer');
+  assert.equal(answer?.answer, 'split', run.log);
+  assert.deepEqual(
+    answer.children.toSorted((a, b) => a - b),
+    run.subs.map((i) => i.n).toSorted((a, b) => a - b),
+  );
+});
+
+void test('SKILL.md says the optimizer is on by default and false turns it off', () => {
+  const text = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
+  const line = text.split('\n').find((l) => /swarm\.optimizer|"optimizer"/u.test(l) && /config/iu.test(l));
+  assert.ok(line, 'no config line for the optimizer');
+  assert.match(line, /on by default/iu);
+  assert.match(line, /optimizer"?\s*:\s*false|optimizer: false|`false`/u);
 });

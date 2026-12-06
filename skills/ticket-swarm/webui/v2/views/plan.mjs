@@ -1,5 +1,6 @@
 // The Plan view of Web UI v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
 // tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
+import { openDelegate } from '../delegate.mjs';
 import { h } from '../dom.mjs';
 import { seedIdea } from '../health-quality.mjs';
 import { preview } from '../plan-draft.mjs';
@@ -15,6 +16,8 @@ const POLL_MS = 1500;
 
 const state = {
   nav: null,
+  /** The view model of the last draw. */
+  model: null,
   /** The route that the data belongs to: a session id, or '' for the list. */
   key: null,
   data: null,
@@ -46,7 +49,7 @@ const state = {
   saving: false,
   /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
-  /** True while a tracker write or the start of a swarm runs. */
+  /** True while a tracker write runs. */
   publishing: false,
   /** The parents whose swarm this page started. */
   started: new Set(),
@@ -224,17 +227,27 @@ async function write(run) {
   }
 }
 
-/** Creates the tickets of session `id`; the swarm does not start. */
-const publish = async (id) =>
-  write(async () => {
-    await state.nav.post('/plan/publish', { id, confirm: true });
-  });
-
-/** Starts the swarm of the published `parent`. */
-const startSwarm = async (parent) =>
-  write(async () => {
-    if (await state.nav.post('/action', { action: 'start', parent })) {
+/** Opens the Delegate dialog of the published `parent`; `then` runs after its start. */
+function delegate(parent, then = () => {}) {
+  openDelegate(parent, {
+    model: () => state.model,
+    done: () => {
       state.started.add(parent);
+      redraw();
+      then();
+    },
+  });
+}
+
+/**
+ * Creates the tickets of session `id`; the swarm does not start. With `andDelegate`, the Delegate dialog of the new
+ * parent then opens, and its start moves to the Map.
+ */
+const publish = async (id, andDelegate = false) =>
+  write(async () => {
+    if ((await state.nav.post('/plan/publish', { id, confirm: true })) && andDelegate) {
+      const { published } = await read(id);
+      delegate(published.parent, () => state.nav.go('#map'));
     }
   });
 
@@ -349,7 +362,7 @@ const ui = {
   fix,
   start,
   publish,
-  startSwarm,
+  delegate,
   quick,
   warnQuick,
   show,
@@ -402,8 +415,9 @@ function seed(query) {
   state.seeded = idea;
 }
 
-export function render(el, _model, nav) {
+export function render(el, model, nav) {
   state.nav = nav;
+  state.model = model;
   seed(nav.query);
   const key = nav.arg ?? '';
   if (key !== state.key) {

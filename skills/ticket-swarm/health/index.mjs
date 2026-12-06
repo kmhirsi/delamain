@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { run } from '../../update-gh-board/board.mjs';
 import { cheatingChecks } from './cheating.mjs';
+import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
@@ -122,7 +123,10 @@ export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   });
   // A cached review verdict of a doc counts in place of its fast check.
   const health = summarize(withReviews(root, outcomes, { provider }));
-  return { ...health, warnings: hygieneWarnings(root, { exec, statfs, wanted }) };
+  return {
+    ...health,
+    warnings: [...hygieneWarnings(root, { exec, statfs, wanted }), ...configNotes(root, { wanted })],
+  };
 }
 
 function isMain() {

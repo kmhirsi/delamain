@@ -17,6 +17,9 @@ export const providerModels = (model) =>
   [model?.run?.provider?.models, model?.provider?.models].find((m) => Array.isArray(m) && m.length > 0) ??
   DEFAULT_MODELS;
 
+/** The tier that an orchestrator start picks by itself: the configured one, else Opus. */
+export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'opus';
+
 function button(text, { disabled = false, title = null, click } = {}) {
   const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);
   if (click) {
@@ -47,14 +50,19 @@ function retryControl(ticket, act, models) {
 
 /**
  * A modal form; `submit` runs when the owner presses its main button, which `disabled` turns off. With no
- * `label` it has no main button.
+ * `label` it has no main button. `also` ({ label, submit }) is a second choice beside the main one.
  */
-export function ask(title, body, { label = null, submit, disabled = false }) {
+export function ask(title, body, { label = null, submit, disabled = false, also = null }) {
   const cancel = h('button', { type: 'button' }, label ? 'Cancel' : 'Close');
   const main = label ? h('button', { type: 'submit', class: 'primary', disabled }, label) : null;
-  const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, main));
+  const other = also ? h('button', { type: 'button' }, also.label) : null;
+  const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, other, main));
   const dialog = h('dialog', { class: 'ask' }, form);
   cancel.addEventListener('click', () => dialog.close());
+  other?.addEventListener('click', () => {
+    dialog.close();
+    also.submit();
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     dialog.close();
