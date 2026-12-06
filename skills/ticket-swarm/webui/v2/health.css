@@ -7,12 +7,6 @@
   background: var(--green);
 }
 
-#status-health {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
 .health-head {
   display: flex;
   align-items: baseline;

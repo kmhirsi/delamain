@@ -477,7 +477,7 @@ function lane(t, state) {
   return all(view).find((e) => e.tagName === 'SECTION' && e.getAttribute('data-n') === '300');
 }
 
-void test('the lane head shows the orb during a turn', async (t) => {
+void test('the lane shows the cell of its orchestrator, and its orb moves during a turn', async (t) => {
   const [orb] = orchOrbs(lane(t, 'turn'));
   assert.ok(orb, 'no orchestrator orb in the lane');
   await animate();
@@ -485,12 +485,25 @@ void test('the lane head shows the orb during a turn', async (t) => {
 });
 
 for (const state of ['idle', 'stopped', 'dead']) {
-  void test(`the lane head shows the model letter and no orb: ${state}`, (t) => {
+  void test(`the lane shows the cell of its orchestrator with a still orb: ${state}`, async (t) => {
     const el = lane(t, state);
-    assert.equal(orchOrbs(el).length, 0);
+    const [orb] = orchOrbs(el);
+    assert.ok(orb, 'no orchestrator orb in the lane');
     assert.ok(hasLetter(el, 'O'), el.textContent);
+    assert.equal(el.getAttribute('data-orch'), state);
+    await animate();
+    assert.ok(orb.paints <= 2, `painted ${orb.paints} times`);
   });
 }
+
+void test('the lane of a dead orchestrator says so and has Bring back', (t) => {
+  const el = lane(t, 'dead');
+  assert.match(el.textContent, /ended with no result/u);
+  assert.ok(
+    buttons(el).some((b) => b.textContent.trim() === 'Bring back'),
+    el.textContent,
+  );
+});
 
 void test('the Feature head has an Orchestrator button in place of Chat', (t) => {
   const view = page();
@@ -518,7 +531,7 @@ void test('the Feature head has an Orchestrator button in place of Chat', (t) =>
 const PARENTS = [300, 400, 500, 600];
 const SPEND = ['$1.11', '$2.22', '$3.33', '$4.44'];
 
-function mapHive(t, { question = null, parents = PARENTS } = {}) {
+function mapLanes(t, { question = null, parents = PARENTS } = {}) {
   const root = tempRoot(t);
   for (const [i, n] of parents.entries()) {
     writeOrch(root, n, { usd: Number(SPEND[i].slice(1)) });
@@ -531,36 +544,78 @@ function mapHive(t, { question = null, parents = PARENTS } = {}) {
   }
   const view = page();
   mapView.render(view, modelOf(root, parents), nav());
-  return hiveOf(view);
+  const lanes = all(view).filter((e) => e.tagName === 'SECTION' && e.getAttribute('data-n'));
+  return { view, lanes: new Map(lanes.map((e) => [Number(e.getAttribute('data-n')), e])) };
 }
 
-void test('the Map shows three compact orchestrator cells and +1 for the fourth', (t) => {
-  const hive = mapHive(t);
-  const shown = SPEND.filter((usd) => hive.textContent.includes(usd));
-  assert.equal(shown.length, 3, hive.textContent);
-  assert.match(hive.textContent, /\+1(?!\d)/u);
-  assert.equal(orchOrbs(hive).length, 3);
-  for (const [i, usd] of SPEND.entries()) {
-    if (shown.includes(usd)) {
-      assert.ok(hive.textContent.includes(`#${PARENTS[i]}`), hive.textContent);
-      assert.ok(
-        all(hive).some((e) => e.title.includes(String(PARENTS[i]))),
-        `no tooltip for #${PARENTS[i]}`,
-      );
+void test('each lane of the Map shows its own orchestrator, with its spend and one orb', (t) => {
+  const { lanes } = mapLanes(t);
+  for (const [i, n] of PARENTS.entries()) {
+    const el = lanes.get(n);
+    assert.ok(el, `no lane for #${n}`);
+    assert.equal(orchOrbs(el).length, 1, el.textContent);
+    assert.ok(el.textContent.includes(SPEND[i]), el.textContent);
+    for (const other of SPEND.filter((usd) => usd !== SPEND[i])) {
+      assert.ok(!el.textContent.includes(other), `#${n} shows the spend ${other} of another lane`);
     }
   }
 });
 
-void test('the Map shows no +N for three orchestrators', (t) => {
-  const hive = mapHive(t, { parents: PARENTS.slice(0, 3) });
-  assert.equal(orchOrbs(hive).length, 3);
-  assert.doesNotMatch(hive.textContent, /\+\d/u);
+void test('the Map has no hive bar under it when each orchestrator has its lane', (t) => {
+  const { view } = mapLanes(t);
+  assert.equal(
+    view.children.filter((e) => e.getAttribute('aria-label') === 'Hive').length,
+    0,
+    'a hive bar is under the Map',
+  );
 });
 
-// The dot says in words what its colour says, or is named for its colour.
-const dots = (hive) => all(hive).filter((e) => /question/iu.test(labelOf(e)) || /amber/u.test(e.className)).length;
+void test('the lane of an orchestrator with an open question says that it needs the owner', (t) => {
+  const quiet = mapLanes(t).lanes.get(300);
+  const asking = mapLanes(t, { question: 300 }).lanes.get(300);
+  assert.doesNotMatch(quiet.textContent, /needs you/u);
+  assert.match(asking.textContent, /needs you/u);
+});
 
-void test('a compact cell with an open question has the amber dot', (t) => {
-  assert.equal(dots(mapHive(t)), 0);
-  assert.ok(dots(mapHive(t, { question: 300 })) > 0, 'no amber dot');
+// The orbs of the agents at their tickets on the Map.
+
+const { featureGraph } = await import('./v2/mini-graph.mjs');
+
+/** A feature with one ticket in progress, and a model whose hive has `agents` at work on it. */
+function working(agents) {
+  const ticket = { n: 301, title: 'A ticket', state: 'In progress', run: 'p300', blockedBy: [] };
+  const feature = { n: 300, total: 1, tickets: [ticket] };
+  const hive = { agents: agents.map((a) => ({ key: 'p300', ticket: 301, ...a })) };
+  return { feature, model: { runs: [{ key: 'p300' }], hive, webui: { selected: null } } };
+}
+
+const nodeOf = (graph, n) => all(graph).find((e) => e.getAttribute('data-n') === String(n));
+const orbsOf = (el) => all(el).filter((e) => e.tagName === 'CANVAS');
+
+void test('the node of a ticket on the Map has one orb per agent at work on it', () => {
+  const { feature, model } = working([
+    { role: 'coder', model: 'sonnet' },
+    { role: 'tester', model: 'haiku' },
+  ]);
+  const node = nodeOf(featureGraph(feature, undefined, model), 301);
+  assert.deepEqual(
+    orbsOf(node).map((orb) => labelOf(orb).trim().split(' ')[1]),
+    ['coder', 'tester'],
+  );
+});
+
+void test('the node of a ticket with no agent has no orb, and a dead runner has none at work', () => {
+  const idle = working([]);
+  assert.equal(orbsOf(nodeOf(featureGraph(idle.feature, undefined, idle.model), 301)).length, 0);
+  const dead = working([{ role: 'coder', model: 'sonnet' }]);
+  dead.model.runs[0].died = true;
+  assert.equal(orbsOf(nodeOf(featureGraph(dead.feature, undefined, dead.model), 301)).length, 0);
+});
+
+void test('the node of a ticket on the Map has its phase track, with the phase at work active', () => {
+  const { feature, model } = working([{ role: 'coder', model: 'sonnet' }]);
+  const node = nodeOf(featureGraph(feature, undefined, model), 301);
+  const cells = all(node).filter((e) => e.tagName === 'I');
+  assert.ok(cells.length >= 3, `${cells.length} cells`);
+  assert.equal(cells.filter((e) => e.className === 'active').length, 1);
 });

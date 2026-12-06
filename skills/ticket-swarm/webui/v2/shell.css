@@ -140,11 +140,45 @@ pre {
   font-weight: 600;
 }
 
+.titlebar .repo {
+  color: var(--muted);
+}
+
 .mark {
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
   background: var(--blue);
+}
+
+/* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */
+.titlebar .tool {
+  position: relative;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+}
+
+.titlebar .tool:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--text);
+}
+
+#refresh[data-failed='true'] {
+  color: var(--red);
+}
+
+.titlebar .badge {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.25rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--amber);
+  color: var(--on-solid);
+  font: 700 0.625rem/1rem var(--ui);
+  text-align: center;
 }
 
 .cmd {
@@ -233,8 +267,7 @@ pre {
   background: var(--chrome);
 }
 
-.activity a,
-.activity .settings {
+.activity a {
   position: relative;
   display: grid;
   flex: none;
@@ -282,8 +315,9 @@ pre {
   text-align: center;
 }
 
-.activity .settings {
-  margin-top: auto;
+/* The Inbox and New feature are in the title bar: their two tabs show on a phone only. */
+.activity a.phone {
+  display: none;
 }
 
 main {
@@ -633,6 +667,22 @@ main:has(> .hive) > .map {
 
 .hive .orch-status {
   font-weight: 600;
+}
+
+/* An orchestrator at work is green; a dead one is red. */
+.orch[data-state='turn'] .orch-status {
+  color: var(--green);
+}
+
+.orch[data-state='dead'] .orch-status {
+  color: var(--red);
+}
+
+/* The slot of an agent whose orb is at its ticket on the Map. */
+.hive .ring.away {
+  border-style: solid;
+  border-color: currentcolor;
+  opacity: 0.6;
 }
 
 .orch-ring {
