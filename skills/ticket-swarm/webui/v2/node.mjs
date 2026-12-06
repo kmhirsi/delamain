@@ -168,7 +168,7 @@ function stateIcon(ticket, { look, agents, model, models }) {
     model: first.model,
     models,
     role: state === 'lock' ? 'lock' : first.role,
-    still: paused || state === 'lock' || state === 'paused',
+    idle: paused || state === 'lock' || state === 'paused',
   });
 }
 

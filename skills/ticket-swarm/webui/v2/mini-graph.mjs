@@ -120,7 +120,7 @@ function bees(t, { model, modelsFor, halt }) {
   const agents = agentsOf(t, model).map(({ role, model: tier }) => {
     const state = stateOf(role);
     const still = Boolean(run?.pause) || state === 'lock' || state === 'paused';
-    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, still });
+    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, idle: still });
     return h('span', { class: still ? 'bee still' : 'bee', 'data-role': role }, mark);
   });
   return agents.length > 0 ? h('span', { class: 'bees' }, ...agents) : null;

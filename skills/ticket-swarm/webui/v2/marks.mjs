@@ -182,6 +182,9 @@ const STILL_AT = 0.6;
 
 /** The orbs of the page, by canvas. */
 const orbs = new Map();
+/** The speed and time of the orbs a redraw just removed, by `pattern size tone`. */
+const departed = new Map();
+const HANDOVER_MS = 1500;
 const loop = { frame: 0, engine: null, reduced: null };
 
 function paint({ canvas, size, pattern }, seconds) {
@@ -220,22 +223,49 @@ function paint({ canvas, size, pattern }, seconds) {
   }
 }
 
+/** How fast an idle orb moves, against one at work. */
+const IDLE_RATE = 0.12;
+/** The share of the gap to its target speed an orb closes in one second. */
+const EASE = 2.5;
+
 /** Paint one orb. True when it needs the next frame: it moves, or it is not in the page yet. */
 function step(entry, ms) {
   if (!entry.canvas.isConnected) {
     // An orb that left the page is gone. A new one waits for its place.
     if (entry.seen) {
       orbs.delete(entry.canvas);
+      // A redraw swaps an orb for a new one: the new one takes up its speed and time, so the motion goes on.
+      departed.set(entry.key, { rate: entry.rate, time: entry.time, at: ms });
     }
     return !entry.seen;
   }
+  if (!entry.seen) {
+    const before = departed.get(entry.key);
+    if (before && ms >= before.at && ms - before.at < HANDOVER_MS) {
+      Object.assign(entry, { rate: before.rate, time: before.time });
+    }
+    entry.time ??= entry.still ? STILL_AT : ms / 1000;
+  }
   entry.seen = true;
-  const moves = !entry.still && !loop.reduced.matches;
-  if (moves || !entry.painted) {
-    paint(entry, moves ? ms / 1000 : STILL_AT);
+  if (loop.reduced.matches) {
+    if (!entry.painted) {
+      paint(entry, STILL_AT);
+      entry.painted = true;
+    }
+    return false;
+  }
+  // An orb never stops or starts at once: its speed eases to that of its state, and its time is the sum of its steps.
+  const dt = entry.last === undefined ? 0 : Math.min(0.1, (ms - entry.last) / 1000);
+  entry.last = ms;
+  const target = entry.still ? 0 : entry.idle ? IDLE_RATE : 1;
+  entry.rate += (target - entry.rate) * Math.min(1, EASE * dt);
+  entry.time += dt * entry.rate;
+  const rests = target === 0 && entry.rate < 0.01;
+  if (!rests || !entry.painted) {
+    paint(entry, entry.time);
     entry.painted = true;
   }
-  return moves;
+  return !rests;
 }
 
 function tick(ms) {
@@ -291,11 +321,11 @@ function start() {
 
 /**
  * The orb of an agent that thinks: its colour is the model (blue with no model), its pattern is the role.
- * @param {{ model?: string | null, role: string, size?: number, still?: boolean, plain?: boolean,
+ * @param {{ model?: string | null, role: string, size?: number, still?: boolean, idle?: boolean, plain?: boolean,
  *   pattern?: string }} agent `size` in CSS px; `plain` is the white mark of a role (the text colour), in place of
  * blue; `pattern` draws a work that is no role (the `listening` of the Plan view)
  */
-export function orb({ model, models, role, size = 20, still = false, plain = false, pattern: work }) {
+export function orb({ model, models, role, size = 20, still = false, idle = false, plain = false, pattern: work }) {
   start();
   const name = (model ?? '').toLowerCase();
   const unknown = plain ? 'text' : 'blue';
@@ -304,7 +334,9 @@ export function orb({ model, models, role, size = 20, still = false, plain = fal
   canvas.style.width = `${size / 16}rem`;
   canvas.style.height = canvas.style.width;
   const pattern = work ?? (Object.hasOwn(PATTERNS, role) ? PATTERNS[role] : 'breathing');
-  orbs.set(canvas, { canvas, size, pattern, still, seen: false, painted: false });
+  const rate = still ? 0 : idle ? IDLE_RATE : 1;
+  const key = `${pattern} ${size} ${tone}`;
+  orbs.set(canvas, { canvas, key, size, pattern, still, idle, rate, seen: false, painted: false });
   schedule();
   return describe(canvas, tone === unknown ? role : `${modelName(tone, models)} ${role}`);
 }
