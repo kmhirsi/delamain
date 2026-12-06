@@ -3,6 +3,7 @@
 import { codeLink } from './branches.mjs';
 import { h } from './dom.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
+import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { TICKET_MODELS } from './rubric.mjs';
 import { timeline } from './timeline.mjs';
 
@@ -11,6 +12,8 @@ const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
 const cache = new Map();
 /** The open edit of each ticket: `{ was, fields, updatedAt, saving, error }`. */
 const edits = new Map();
+/** The save of the unit of each ticket: `{ unit, saving, error }`. */
+const unitSaves = new Map();
 let chosen = 'Timeline';
 
 /** The tab the inspector shows. */
@@ -178,6 +181,31 @@ function editButton(b, at) {
   return h('div', { class: 'edit-buttons' }, actionButton('Edit', 'edit', start));
 }
 
+/** Saves the unit at once; the choice shows until the ticket is read again. */
+async function saveUnit(at, unit, updatedAt) {
+  const open = { unit, saving: true, error: null };
+  unitSaves.set(at.id, open);
+  at.again();
+  open.error = await sendEdit(at, { unit }, updatedAt);
+  if (!open.error) {
+    await refresh(cache.get(at.id), at);
+  }
+  open.saving = false;
+  at.again();
+}
+
+/** The unit select of a ticket that may be edited, with why a save was refused. */
+function unitControl(b, at) {
+  const open = unitSaves.get(at.id);
+  const current = open?.saving ? open.unit : unitInBody(b.body);
+  const picker = unitPicker(pipelineUnits(at.again), current, { act: 'ticket:unit' }, (unit) => {
+    void saveUnit(at, unit, b.updatedAt);
+  });
+  picker.querySelector('select').disabled = Boolean(open?.saving);
+  const error = open?.error ? h('p', { class: 'edit-error', role: 'alert' }, open.error) : null;
+  return [picker, error];
+}
+
 function brief({ brief: b }, at) {
   if (!b.editable && !b.error) {
     edits.delete(at.id);
@@ -202,6 +230,7 @@ function brief({ brief: b }, at) {
     fixable ? fixButton(b, here) : null,
     ...proposalOf(b, here),
     b.editable ? editButton(b, at) : null,
+    ...(b.editable ? unitControl(b, at) : []),
     b.error ? note(b.error) : null,
     part('Ticket', prose(b.body, 'No text.')),
     part('Acceptance', items.length > 0 ? h('ul', { class: 'accept' }, ...items) : note('None')),

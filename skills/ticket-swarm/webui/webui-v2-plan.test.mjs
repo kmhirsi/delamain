@@ -2,7 +2,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -147,13 +148,29 @@ function tempDir(t, prefix) {
   return dir;
 }
 
+const UNITS = [
+  { name: 'ui', about: 'about-ui-marker', when: 'when-ui-marker' },
+  { name: 'zeta-unit', about: 'about-zeta-marker', when: 'when-zeta-marker' },
+];
+
+/** Gives the repo at `root` a pipeline with the units of `UNITS`. */
+function addUnits(root) {
+  const dir = path.join(root, 'docs', 'agents');
+  mkdirSync(dir, { recursive: true });
+  const profiles = Object.fromEntries(UNITS.map(({ name, about, when }) => [name, { about, when }]));
+  writeFileSync(path.join(dir, 'pipeline.json'), JSON.stringify({ ...DEFAULT_PIPELINE, profiles }));
+}
+
 /** A server with one plan session that has a draft of four tickets. */
-async function webui(t, extra = [], { tracker } = {}) {
+async function webui(t, extra = [], { tracker, units } = {}) {
   const root = tempDir(t, 'webui-v2-plan-');
   cpSync(FIXTURE, root, { recursive: true });
   if (tracker) {
     mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
     cpSync(BOARD, path.join(root, 'docs', 'agents', 'board.json'));
+  }
+  if (units) {
+    addUnits(root);
   }
   const home = tempDir(t, 'webui-v2-plan-home-');
   const server = await startServer({
@@ -218,8 +235,8 @@ after(async () => {
 });
 
 /** The page of the session. `middle` is the second of the three columns. */
-async function open(t, { extra = [], before, tracker } = {}) {
-  const { url, id, session } = await webui(t, extra, { tracker });
+async function open(t, { extra = [], before, tracker, units } = {}) {
+  const { url, id, session } = await webui(t, extra, { tracker, units });
   await before?.({ url, id });
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -947,5 +964,229 @@ void test('a create that stops part way keeps Start swarm off until the retry', 
   const { published } = await readPlan(view);
   assert.equal(published.created.length, TITLES.length);
   assert.deepEqual(starts(), []);
+  assert.deepEqual(errors, []);
+});
+
+// --- the unit picker ---
+
+/** The unit select of `scope`: the one with a "Default" option. */
+const unitPicker = (scope) =>
+  scope.locator('select').filter({ has: scope.page().locator('option', { hasText: /^\s*Default/u }) });
+
+const optionsOf = (select) =>
+  select.evaluate((el) => Array.from(el.options, (o) => ({ value: o.value, text: o.textContent.trim() })));
+
+/** The value of the option of unit `name`; `Default` for none. Waits until the units are there. */
+async function valueOf(select, name) {
+  let found;
+  await eventually(async () => {
+    const options = await optionsOf(select);
+    found = options.find((o) => o.value === name || o.text === name || o.text.split(/[\s(:,—–-]+/u)[0] === name);
+    return Boolean(found);
+  }, `an option for ${name}`);
+  return found.value;
+}
+
+/** Picks unit `name` in `scope`, behind Edit and before Save where the view has them. */
+async function pickUnit(scope, name) {
+  const select = unitPicker(scope).first();
+  const shown = await select.waitFor({ timeout: 3000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!shown) {
+    await scope
+      .getByRole('button', { name: /^\W*edit\b/iu })
+      .first()
+      .click();
+  }
+  await select.selectOption(await valueOf(select, name));
+  const save = scope.getByRole('button', { name: /^\W*save\b/iu });
+  if ((await save.count()) > 0 && (await save.first().isVisible())) {
+    await save.first().click();
+  }
+}
+
+/** What `unitSelect(units, current)` builds in the page. */
+const built = (page, current) =>
+  page.evaluate(
+    async ({ units, current: unit }) => {
+      const { unitSelect } = await import('/v2/plan-ticket.mjs');
+      const el = unitSelect(units, unit);
+      const select = el.matches('select') ? el : el.querySelector('select');
+      return {
+        element: el instanceof HTMLElement,
+        options: Array.from(select.options, (o) => o.textContent.trim()),
+        chosen: select.options[select.selectedIndex]?.textContent.trim(),
+        all: el.outerHTML,
+      };
+    },
+    { units: UNITS, current },
+  );
+
+void test('unitSelect offers Default and each unit, with the current one chosen and its about', OPTIONS, async (t) => {
+  const { page, errors } = await open(t);
+  const got = await built(page, 'zeta-unit');
+  assert.equal(got.element, true);
+  assert.equal(got.options.length, 3, JSON.stringify(got.options));
+  assert.match(got.options[0], /^Default/u);
+  assert.ok(got.options[1].startsWith('ui'), got.options[1]);
+  assert.ok(got.options[2].startsWith('zeta-unit'), got.options[2]);
+  assert.ok(got.chosen.startsWith('zeta-unit'), got.chosen);
+  assert.ok(got.all.includes('about-zeta-marker'), `the hint: ${got.all}`);
+  assert.deepEqual(errors, []);
+});
+
+void test('unitSelect with no current unit has Default chosen', OPTIONS, async (t) => {
+  const { page, errors } = await open(t);
+  const all = await Promise.all([null, ''].map((none) => built(page, none)));
+  for (const got of all) {
+    assert.match(got.chosen, /^Default/u);
+  }
+  assert.deepEqual(errors, []);
+});
+
+void test('the unit picked on a draft ticket is saved, and Default takes it away', OPTIONS, async (t) => {
+  const view = await open(t, { units: true });
+  const { middle, select, errors } = view;
+  const unitOfTicket = async () => (await readPlan(view)).draft.tickets[1].unit || '';
+  await select(2);
+  await pickUnit(middle, 'zeta-unit');
+  await eventually(async () => (await unitOfTicket()) === 'zeta-unit', 'the draft has the unit');
+  await eventually(async () => {
+    const chosen = await unitPicker(middle)
+      .first()
+      .evaluate((el) => el.options[el.selectedIndex].textContent)
+      .catch(() => '');
+    return chosen.trim().startsWith('zeta-unit');
+  }, 'the select shows the saved unit');
+  await pickUnit(middle, 'Default');
+  await eventually(async () => (await unitOfTicket()) === '', 'the draft has no unit');
+  assert.deepEqual(errors, []);
+});
+
+void test('the card of a draft ticket names its unit only when it is not the default', OPTIONS, async (t) => {
+  const { middle, row, select, errors } = await open(t, { units: true });
+  // The text of the row and of the ticket, without what a select lists.
+  const shown = async () => {
+    const ticketText = await middle.evaluate((el) => {
+      const copy = el.cloneNode(true);
+      for (const control of copy.querySelectorAll('select')) {
+        control.remove();
+      }
+      return copy.textContent;
+    });
+    return `${await row(2).innerText()} ${ticketText}`;
+  };
+  await select(2);
+  assert.ok(!(await shown()).includes('zeta-unit'), 'no unit name for the default');
+  await pickUnit(middle, 'zeta-unit');
+  await eventually(async () => (await shown()).includes('zeta-unit'), 'the card names the unit');
+  assert.ok(!(await row(4).innerText()).includes('zeta-unit'), 'another ticket');
+  assert.deepEqual(errors, []);
+});
+
+/** A page at `hash` on `url`, with its page errors. */
+async function visit(t, url, hash) {
+  const browser = await chrome;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${url}/${hash}`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  return { page, errors };
+}
+
+for (const [name, unit] of [
+  ['ui', 'ui'],
+  ['Default', ''],
+]) {
+  void test(`the quick ticket form sends ${name} as the unit`, OPTIONS, async (t) => {
+    const { url } = await webui(t, [], { units: true });
+    const { page, errors } = await visit(t, url, '#plan');
+    const posted = [];
+    await page.route('**/ticket/quick', (route) => {
+      posted.push(route.request().postDataJSON());
+      return route.fulfill({ json: {} });
+    });
+    const form = page.locator('form').filter({ has: page.locator('#quick-title') });
+    await form.locator('#quick-title').fill('A quick one');
+    await pickUnit(form, 'ui');
+    await pickUnit(form, name);
+    await form.getByRole('button', { name: 'Create ticket', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Create ticket', exact: true }).click();
+    await eventually(() => posted.length > 0, 'the quick ticket is posted');
+    assert.equal(posted[0].unit || '', unit);
+    assert.deepEqual(errors, []);
+  });
+}
+
+const EDITED_AT = '2026-11-29T10:00:00Z';
+const TODO_TEXT = '## What to build\n\nbrief-marker\n\n## Test seam\n\nseam-marker';
+
+/** What a read of `issue` prints. */
+const issueOutput = (issue) =>
+  JSON.stringify({ ...issue, blockedBy: [], blocks: [], updatedAt: EDITED_AT, parent: 312 });
+
+/**
+ * The Brief tab of the Todo ticket 316, over a tracker in memory that keeps the text of the issue.
+ * `issue.body` is that text.
+ */
+async function todoBrief(t, body) {
+  const root = tempDir(t, 'webui-v2-plan-brief-');
+  cpSync(FIXTURE, root, { recursive: true });
+  addUnits(root);
+  const issue = { n: 316, number: 316, title: 'Todo ticket', body, state: 'OPEN', status: 'Ready', planned: 'Haiku' };
+  const child = { ...issue, blockedBy: [], openBlockers: [], rounds: null, cost: null };
+  const feature = { parent: { n: 312, number: 312, title: 'Parent' }, children: [child] };
+  const dataFile = path.join(root, 'webui-data.json');
+  const data = JSON.parse(readFileSync(dataFile, 'utf8'));
+  writeFileSync(dataFile, JSON.stringify({ ...data, boards: { ...data.boards, 312: feature } }));
+  const run = { base: 'parent/312', tickets: { 316: { phase: 'new' } } };
+  writeFileSync(path.join(root, '.claude', 'swarm', 'p312.json'), JSON.stringify(run));
+  const run316 = async (argv) => {
+    await sleep(0);
+    const args = argv.map(String);
+    if ((args[0] === 'board.mjs' && args[1] === 'issue') || args.slice(0, 3).join(' ') === 'gh issue view') {
+      return { code: 0, out: issueOutput(issue) };
+    }
+    if (args[0] === 'board.mjs' && args[1] === 'json') {
+      return { code: 0, out: JSON.stringify(feature) };
+    }
+    if (args.slice(0, 3).join(' ') === 'gh issue edit' && flag(args, '--body') !== undefined) {
+      issue.body = flag(args, '--body');
+    }
+    return { code: 0, out: '' };
+  };
+  const home = tempDir(t, 'webui-v2-plan-brief-home-');
+  const server = await startServer({ root, port: 0, exec: run316, spawn: fakeClaude([]), home });
+  t.after(() => server.close());
+  await server.loaded?.();
+  const { page, errors } = await visit(t, server.url.replace(/\/$/u, ''), '#feature/312?sel=316');
+  const inspector = page.locator('#inspector');
+  await inspector.getByRole('tab', { name: 'Brief' }).click();
+  await inspector.getByText('brief-marker').first().waitFor();
+  return { inspector, issue, errors };
+}
+
+const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l));
+
+void test('picking ui in the Brief tab saves "Unit: ui" in the issue text', OPTIONS, async (t) => {
+  const { inspector, issue, errors } = await todoBrief(t, TODO_TEXT);
+  await pickUnit(inspector, 'ui');
+  await eventually(() => unitLines(issue.body).length > 0, 'the issue has a Unit: line');
+  assert.deepEqual(unitLines(issue.body), ['Unit: ui']);
+  assert.ok(issue.body.includes('brief-marker') && issue.body.includes('seam-marker'), issue.body);
+  assert.deepEqual(errors, []);
+});
+
+void test('picking Default in the Brief tab removes the "Unit:" line', OPTIONS, async (t) => {
+  const { inspector, issue, errors } = await todoBrief(t, `${TODO_TEXT}\n\nUnit: ui`);
+  await pickUnit(inspector, 'Default');
+  await eventually(() => unitLines(issue.body).length === 0, 'the Unit: line is gone');
+  assert.ok(issue.body.includes('brief-marker') && issue.body.includes('seam-marker'), issue.body);
   assert.deepEqual(errors, []);
 });
