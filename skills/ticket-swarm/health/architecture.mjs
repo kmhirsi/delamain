@@ -4,6 +4,7 @@
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
 import { readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from './quality.mjs';
@@ -16,7 +17,7 @@ export const GLOSSARY_DOC = 'GLOSSARY.md';
 export const NOT_ON_THE_MAP = 'Not on the map';
 /** The part of the files at the root of a repo with no map doc. */
 export const TOP_LEVEL = 'Top level';
-const BUFFER = { maxBuffer: 64 << 20 };
+const BUFFER = { maxBuffer: 256 << 20 };
 /** The state of a file whose language is not read for uses. */
 export const OTHER_LANGUAGE = 'Uses not read: not JS or TS';
 
@@ -49,33 +50,68 @@ export async function mainSha(root, exec) {
   return (await shaOf(`refs/heads/${mainBranch(root, exec)}`)) || (await shaOf('HEAD')) || null;
 }
 
-/** The tracked files at `sha` and the number of lines of each text file. */
-async function treeOf(root, sha, exec) {
-  const tracked = (await git(exec, root, ['ls-tree', '-r', '--name-only', sha]))
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const lines = new Map();
+const NUL = String.fromCharCode(0);
+
+/** The number of lines of each text file at `sha`, from `git grep -c`; empty when no text file has a line. */
+async function lineCounts(root, sha, exec) {
   let counted = '';
   try {
     counted = await git(exec, root, ['grep', '-c', '-I', '-e', '', sha]);
   } catch {
     // No text file has a line.
   }
+  const counts = new Map();
   for (const line of counted.split(/\r?\n/u)) {
     const rest = line.startsWith(`${sha}:`) ? line.slice(sha.length + 1) : line;
     const at = rest.lastIndexOf(':');
     if (at > 0) {
-      lines.set(rest.slice(0, at), Number(rest.slice(at + 1)));
+      counts.set(rest.slice(0, at), Number(rest.slice(at + 1)));
     }
   }
-  return { tracked, lines };
+  return counts;
+}
+
+/** The tracked files at `sha`, the number of lines of each text file, and the text of each, from one git call; the counts alone when the text passes the buffer. */
+async function treeOf(root, sha, exec) {
+  const tracked = (await git(exec, root, ['ls-tree', '-r', '--name-only', sha]))
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const lines = new Map();
+  const bodies = new Map();
+  let all = '';
+  try {
+    // Every line of every text file: `sha:path`, NUL, the line number, NUL, the line.
+    all = await git(exec, root, ['grep', '-I', '-n', '--null', '-e', '', sha]);
+  } catch {
+    // No text file has a line, or the text passes the buffer: count the lines alone, and read each text on its own.
+    for (const [file, count] of await lineCounts(root, sha, exec)) {
+      lines.set(file, count);
+    }
+  }
+  for (const line of all.split('\n')) {
+    const first = line.indexOf(NUL);
+    const second = first < 0 ? -1 : line.indexOf(NUL, first + 1);
+    if (second > 0) {
+      const name = line.slice(0, first);
+      const file = name.startsWith(`${sha}:`) ? name.slice(sha.length + 1) : name;
+      const body = bodies.get(file) ?? [];
+      body.push(line.slice(second + 1));
+      bodies.set(file, body);
+      lines.set(file, Number(line.slice(first + 1, second)));
+    }
+  }
+  const texts = new Map([...bodies].map(([file, body]) => [file, `${body.join('\n')}\n`]));
+  return { tracked, lines, texts };
 }
 
 /** The text of `file` at `sha`; null when it is not tracked. */
-async function textAt(root, sha, file, tracked, exec) {
+async function textAt(root, sha, file, { tracked, texts }, exec) {
   if (!tracked.includes(file)) {
     return null;
+  }
+  if (texts.has(file)) {
+    return texts.get(file);
   }
   try {
     return await git(exec, root, ['show', `${sha}:${file}`]);
@@ -239,9 +275,10 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     const empty = { parts: [], areas: [], files: [], interfaces: [], uses: [], stories: [], terms: [], findings: [] };
     return { sha: null, ...empty, note: 'No commit to read: the repo has no main branch.' };
   }
-  const { tracked, lines } = await treeOf(root, sha, exec);
+  const tree = await treeOf(root, sha, exec);
+  const { tracked, lines } = tree;
   const [mapText, storiesText, glossaryText] = await Promise.all(
-    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) => textAt(root, sha, file, tracked, exec)),
+    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) => textAt(root, sha, file, tree, exec)),
   );
   const terms = readGlossary(glossaryText);
   const map = mapOf(mapText, tracked);
@@ -254,24 +291,29 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     notes.push(`No terms: there is no ${GLOSSARY_DOC}`);
   }
   const places = placesOf(map.parts, lines, terms);
-  const read = await usesAt({ root, sha, tracked, exec, places, parser, notes });
-  return {
+  const read = await usesAt({ root, sha, tree, exec, places, parser, notes });
+  const snapshot = {
     sha,
     ...places,
     files: read.files,
     interfaces: read.interfaces,
     uses: read.uses,
+    links: read.links,
     stories: storiesOf(storiesText),
     terms,
     findings: map.findings,
     note: notes.join('; '),
   };
+  const found = structureFindings(snapshot, rulesOf(root), terms);
+  snapshot.findings = [...map.findings.filter((one) => one.kind !== 'not-on-the-map'), ...found];
+  snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found, snapshot) }));
+  return snapshot;
 }
 
 /** The uses of the JS and TS files of the places; the files of other languages carry a state and no uses. */
-async function usesAt({ root, sha, tracked, exec, places, parser, notes }) {
+async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const readable = places.files.filter((file) => isReadable(file.path));
-  const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tracked, exec)));
+  const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tree, exec)));
   const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
   const result = usesOf({
     files: places.files.map((file) => ({ ...file, text: withText.get(file.path) })),
@@ -287,7 +329,10 @@ async function usesAt({ root, sha, tracked, exec, places, parser, notes }) {
   const files = places.files.map((file) =>
     isReadable(file.path) ? file : { ...file, state: OTHER_LANGUAGE, uses: [] },
   );
-  return { files, interfaces: result.interfaces, uses: result.uses };
+  const links = result.imports
+    .filter((one) => one.target)
+    .map((one) => ({ file: one.file, target: one.target, names: one.names }));
+  return { files, interfaces: result.interfaces, uses: result.uses, links };
 }
 
 /** The last snapshot written for `root`; null with none. */
