@@ -4,8 +4,9 @@
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
+import { pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
-import { rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
 import { readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from './quality.mjs';
@@ -320,17 +321,33 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     files: read.files,
     interfaces: read.interfaces,
     uses: read.uses,
+    exports: read.exports,
     imports,
     links: read.links,
+    pairs: await hiddenPairs({ root, sha, exec, uses: read.links }),
     stories: merged,
     terms,
     findings: [...map.findings, ...checked.findings],
     note: notes.join('; '),
   };
   const found = structureFindings(snapshot, rulesOf(root), terms);
-  snapshot.findings = [...map.findings.filter((one) => one.kind !== 'not-on-the-map'), ...checked.findings, ...found];
+  snapshot.findings = [
+    ...map.findings.filter((one) => one.kind !== 'not-on-the-map'),
+    ...checked.findings,
+    ...found,
+    ...pairFindings(snapshot),
+  ];
   snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found, snapshot) }));
   return snapshot;
+}
+
+/** The hidden pairs of the HEAD; none when git cannot list them. */
+async function hiddenPairs(opts) {
+  try {
+    return await pairsOf(opts);
+  } catch {
+    return [];
+  }
 }
 
 /** The uses of the JS and TS files of the places; the files of other languages carry a state and no uses. */
@@ -355,7 +372,14 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const links = result.imports
     .filter((one) => one.target)
     .map((one) => ({ file: one.file, target: one.target, names: one.names }));
-  return { files, imports: result.imports, interfaces: result.interfaces, uses: result.uses, links };
+  return {
+    files,
+    imports: result.imports,
+    interfaces: result.interfaces,
+    uses: result.uses,
+    exports: result.exports,
+    links,
+  };
 }
 
 /** The last snapshot written for `root`; null with none. */

@@ -26,7 +26,15 @@ function parse(text) {
     }
   }
   const records = [...bySha.values()];
-  const points = records.map(({ sha, at, grade, ratio, coverageGrade }) => ({ sha, at, grade, ratio, coverageGrade }));
+  // `architecture` holds the counts of a HEAD; an older line has none and gets no key.
+  const points = records.map(({ sha, at, grade, ratio, coverageGrade, architecture }) => ({
+    sha,
+    at,
+    grade,
+    ratio,
+    coverageGrade,
+    ...(architecture ? { architecture } : {}),
+  }));
   const last = records.at(-1);
   if (last) {
     Object.assign(points.at(-1), { note: last.note, files: worstFiles(last.files) });

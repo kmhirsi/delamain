@@ -1,6 +1,8 @@
 // `GET /codebase`: the architecture snapshot of the last HEAD of main (SPEC 5.10). It is made once for each HEAD:
 // a later call on the same HEAD takes it from memory, or from `.claude/swarm/architecture.json` after a restart.
 import { mainSha, recordArchitecture } from '../health/architecture.mjs';
+import { lensesOf } from '../health/architecture-findings.mjs';
+import { lastQualityRecord } from '../health/quality-history.mjs';
 import { execFile } from '../health/index.mjs';
 import { reply } from './webui-control.mjs';
 
@@ -32,14 +34,19 @@ export async function codebaseOf(root, { exec = execFile } = {}) {
 }
 
 /**
- * The handler of `GET /codebase` for the repo `root`.
+ * The handler of `GET /codebase` for the repo `root`: the snapshot, and `lenses` with the findings of the Structure
+ * and the Code quality lens. The quality findings read the quality record of the same HEAD only.
  * @param {{ root: string, exec?: import('../health/index.mjs').Exec }} opts
  * @returns {(request: { res: import('node:http').ServerResponse }) => Promise<void>}
  */
 export function codebaseRoute({ root, exec = execFile }) {
   return async ({ res }) => {
     try {
-      reply(res, 200, await codebaseOf(root, { exec }));
+      const snapshot = await codebaseOf(root, { exec });
+      const record = lastQualityRecord(root);
+      const records = record?.sha === snapshot.sha ? [record] : [];
+      const lenses = lensesOf(snapshot, { records });
+      reply(res, 200, { ...snapshot, lenses });
     } catch (error) {
       reply(res, 500, { error: error.message });
     }
