@@ -8,7 +8,6 @@ import { age, blockingFailOf, FILTERS, laneInfo, runsOf, STATES, ticketState } f
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { showOrchestrator } from '../inspector.mjs';
-import { questionCard } from '../question-card.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
@@ -162,7 +161,7 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-function laneHead(feature, info, { model, nav }) {
+function laneHead(feature, info, { model }) {
   const { n, title, done, total, costUsd, base, behind } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), behind > 0 ? `${behind} behind` : null];
   return h(
@@ -185,22 +184,7 @@ function laneHead(feature, info, { model, nav }) {
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
-    ...lanePrompts(n, model, nav),
   );
-}
-
-/** The open questions of the orchestrator of parent `n`, each answered in its lane. */
-function lanePrompts(n, model, nav) {
-  const open = (model.inbox ?? []).filter((i) => i.popup && i.key === `p${n}`);
-  // The same question asked again (a runner that dies twice) is one card, not a stack that grows the lane.
-  const groups = Map.groupBy(open, (i) => i.detail);
-  return Array.from(groups.values(), (same) => {
-    const card = questionCard({ ...same.at(-1), text: same.at(-1).detail }, nav.post);
-    if (same.length > 1) {
-      card.append(h('small', { class: 'muted q-repeat' }, `Asked ${same.length} times`));
-    }
-    return card;
-  });
 }
 
 function lane(feature, info, { model, nav }) {
@@ -216,7 +200,7 @@ function lane(feature, info, { model, nav }) {
   const el = h(
     'section',
     props,
-    laneHead(feature, info, { model, nav }),
+    laneHead(feature, info, { model }),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`), model),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
     laneHive(model, keysOf(feature, model), feature.n),

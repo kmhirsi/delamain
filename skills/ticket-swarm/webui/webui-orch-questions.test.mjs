@@ -1,5 +1,5 @@
-// The Orchestrator's questions and switches: a card in its tab, an Inbox item and a lane prompt, one answer for
-// all three, and the Auto merge and optimizer switches in the Settings popover of the tab head.
+// The Orchestrator's questions and switches: a card in its tab, and an Inbox item, one answer for
+// both, and the Auto merge and optimizer switches in the Settings popover of the tab head.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -257,7 +257,7 @@ async function toInbox(page) {
   await page.locator('.inbox').first().waitFor({ state: 'visible' });
 }
 
-/** The three places that ask; each goes there and returns where its answer buttons are. */
+/** The two places that ask; each goes there and returns where its answer buttons are. */
 const PLACES = {
   tab: async (page) => {
     await toTab(page);
@@ -269,31 +269,31 @@ const PLACES = {
     await asked(page).first().click();
     return page.locator('.inbox-detail');
   },
-  lane: async (page) => {
-    const lane = await toLane(page);
-    await asked(lane).first().waitFor({ state: 'visible' });
-    return lane;
-  },
 };
 
-void test('an open question is a card with a countdown, an Inbox item and a lane prompt', OPTIONS, async (t) => {
-  const s = await serve(t);
-  const { page, errors } = await openPage(t, s);
+void test(
+  'an open question is a card with a countdown and an Inbox item; its lane only shows a notification',
+  OPTIONS,
+  async (t) => {
+    const s = await serve(t);
+    const { page, errors } = await openPage(t, s);
 
-  const card = await PLACES.tab(page);
-  const text = await card.innerText();
-  assert.ok(text.includes(QUESTION), text);
-  assert.match(text, COUNTDOWN, 'the card has no countdown');
-  assert.ok(await pick(card).isEnabled(), 'the card has no answer button');
-  assert.ok((await card.getByRole('button', { name: new RegExp(SAFE, 'u') }).count()) > 0, 'the second option');
+    const card = await PLACES.tab(page);
+    const text = await card.innerText();
+    assert.ok(text.includes(QUESTION), text);
+    assert.match(text, COUNTDOWN, 'the card has no countdown');
+    assert.ok(await pick(card).isEnabled(), 'the card has no answer button');
+    assert.ok((await card.getByRole('button', { name: new RegExp(SAFE, 'u') }).count()) > 0, 'the second option');
 
-  const detail = await PLACES.Inbox(page);
-  assert.ok(await pick(detail).isEnabled(), 'the Inbox item has no answer button');
+    const detail = await PLACES.Inbox(page);
+    assert.ok(await pick(detail).isEnabled(), 'the Inbox item has no answer button');
 
-  const lane = await PLACES.lane(page);
-  assert.ok(await pick(lane).isEnabled(), 'the lane prompt has no answer button');
-  assert.deepEqual(errors, []);
-});
+    const lane = await toLane(page);
+    assert.equal(await asked(lane).count(), 0, 'the lane repeats the question');
+    assert.equal(await lane.locator('.orch .ask-dot').count(), 1, 'the lane has no notification');
+    assert.deepEqual(errors, []);
+  },
+);
 
 for (const place of Object.keys(PLACES)) {
   void test(`an answer in the ${place} closes the question everywhere and is sent once`, OPTIONS, async (t) => {
