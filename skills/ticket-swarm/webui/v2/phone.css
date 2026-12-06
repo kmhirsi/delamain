@@ -173,4 +173,24 @@
     flex-basis: 100%;
     min-width: 0;
   }
+
+  /* The tabs of the inspector are at the top of the sheet. */
+  #inspector > :is(.ticket, .orch) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #inspector > :is(.ticket, .orch) > * {
+    flex-shrink: 0;
+  }
+
+  #inspector > :is(.ticket, .orch) > .tabs {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    order: -1;
+    overflow-x: auto;
+    white-space: nowrap;
+    background: var(--panel);
+  }
 }

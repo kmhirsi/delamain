@@ -1,11 +1,14 @@
 // The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
 // SPEC section 5.1.
 import { issueUrl } from '../commands.mjs';
+import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, STATES, ticketState } from '../lanes.mjs';
+import { orchLetter, orchOrb } from '../orch-cell.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
+import { questionCard } from '../question-card.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
@@ -13,29 +16,16 @@ import { targetWarning } from '../status.mjs';
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
 /**
- * What stays between two draws: the filter, the last draw, the start request, the picked Provider and backup switch of each parent,
+ * What stays between two draws: the filter, the last draw and model, the restart request of each parent,
  * the failing blocking check, and the Providers of the model.
  */
 const view = {
   filter: 'all',
   draw: null,
-  sent: new Map(),
-  picked: new Map(),
-  backups: new Map(),
+  model: null,
   blocker: null,
   providers: {},
 };
-
-/** The Provider picker of `feature`; null with a model that names no Providers. */
-function pickOf(feature) {
-  const { providers, defaultProvider, defaultBackup } = view.providers;
-  const { n, lockedProvider } = feature;
-  const backup = view.backups.get(n) ?? feature.backup;
-  const selected = view.picked.get(n);
-  return providers
-    ? pickerState({ providers, defaultProvider, lockedProvider, selected, backup, defaultBackup })
-    : null;
-}
 
 /**
  * The picker of the live run of `feature`: each choice goes to `swarm.mjs provider` and applies from the next ticket
@@ -61,11 +51,7 @@ function livePicker(feature, { model, nav }) {
     feature.n,
     state,
     (priority) => change({ priority }),
-    (backup) => {
-      // The run's choice is now the newer one: it must win over a switch moved before the start.
-      view.backups.delete(feature.n);
-      change({ backup });
-    },
+    (backup) => change({ backup }),
   );
 }
 
@@ -73,97 +59,24 @@ const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-/**
- * Starts the orchestrator of `parent`. Start swarm goes through `/action`, which checks the blocking checks; a
- * failing one is overridden here by the click. Restart runner goes to `/orch`: it restarts a dead runner.
- */
-async function start(parent, action, provider) {
-  // Only a switch that the operator moved is sent: else the saved one or the repo default applies.
-  const backup = view.backups.get(parent);
-  // A refused start is one of the checks of the Provider, too: the next click overrides it.
-  const override = action === 'start' && (view.blocker || view.sent.get(parent)?.refused) ? { override: true } : {};
-  view.sent.set(parent, { busy: true });
-  view.draw();
-  const request =
-    action === 'start'
-      ? [
-          '/action',
-          {
-            action: 'start',
-            parent,
-            model: 'opus',
-            ...(provider && { provider }),
-            ...(backup !== undefined && { backup }),
-            ...override,
-          },
-        ]
-      : ['/orch', { action: 'start', parent, model: 'opus' }];
-  try {
-    const response = await fetch(request[0], {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(request[1]),
-    });
-    if (response.ok) {
-      view.sent.delete(parent);
-      // The run holds the switch now: a later change there must not be reverted by the next start.
-      view.backups.delete(parent);
-    } else {
-      const { error } = await response.json();
-      view.sent.set(parent, { error, refused: response.status === 409 });
-    }
-  } catch (error) {
-    view.sent.set(parent, { error: error.message });
-  }
-  view.draw();
-}
-
-/** The text of the lane button: Start swarm, Start anyway after or before a refusal, or Restart runner. */
-function startLabel(action, anyway) {
-  if (anyway) {
-    return 'Start anyway';
-  }
-  return action === 'start' ? 'Start swarm' : 'Restart runner';
-}
-
 function actionOf(feature, action) {
   if (action === 'review') {
     const { url } = feature.pr;
     const href = /^https?:/u.test(url) ? url : null;
     return h('a', { class: 'button accent', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
-  const sent = view.sent.get(feature.n);
-  // A failing blocking check turns Start off: the button says which one, and one click starts anyway.
-  const why = action === 'start' && view.blocker ? `Start off: "${view.blocker.title}" fails` : null;
-  const pick = action === 'start' ? pickOf(feature) : null;
-  const button = h(
-    'button',
-    {
-      type: 'button',
-      class: action === 'start' ? 'primary' : null,
-      disabled: sent?.busy || pick?.canStart === false,
-      title: why,
-      'aria-label': why,
-    },
-    startLabel(action, why || sent?.refused),
-  );
-  button.addEventListener('click', () => void start(feature.n, action, pick?.selected));
+  // A failing blocking check is named here; the dialog asks to delegate anyway.
+  const why = view.blocker ? `"${view.blocker.title}" fails` : null;
+  const button = h('button', { type: 'button', class: 'primary', title: why }, 'Delegate');
+  button.addEventListener('click', () => openDelegate(feature.n, { model: () => view.model }));
   const reason = why ? h('span', { class: 'chip', 'data-tone': 'amber' }, `Off: ${view.blocker.id}`) : null;
-  const choose = (map, value) => {
-    map.set(feature.n, value);
-    view.sent.delete(feature.n);
-    view.draw();
-  };
-  const picker = pick
-    ? providerPicker(
-        feature.n,
-        pick,
-        (id) => choose(view.picked, id),
-        (on) => choose(view.backups, on),
-      )
-    : null;
-  const error = sent?.error ? h('span', { class: 'lane-error', role: 'alert' }, sent.error) : null;
-  return [reason, picker, button, error];
+  return [reason, button];
+}
+
+/** Delegate of a parent that a terminal orchestrates: it is off. */
+function lockedDelegate() {
+  const title = 'This feature is orchestrated from a terminal';
+  return h('button', { type: 'button', class: 'primary', disabled: true, title }, 'Delegate');
 }
 
 function stateBar(tickets) {
@@ -187,7 +100,18 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-function laneHead(feature, info, model) {
+/** The mark of a lane: the orb during a turn of its orchestrator, else the state icon and the model letter. */
+function laneMark({ n, orchestrator }, info, model) {
+  if (!orchestrator) {
+    return [icon(info.kind)];
+  }
+  const models = modelsOf(model, `p${n}`);
+  return orchestrator.state === 'turn'
+    ? [orchOrb(orchestrator, { models, size: 20 })]
+    : [icon(info.kind), orchLetter(orchestrator, models)];
+}
+
+function laneHead(feature, info, { model, nav }) {
   const { n, title, done, total, costUsd, base } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), info.agents ? plural(info.agents, 'agent') : null];
   return h(
@@ -196,7 +120,7 @@ function laneHead(feature, info, model) {
     h(
       'a',
       { class: 'lane-title', href: `#feature/${n}` },
-      icon(info.kind),
+      ...laneMark(feature, info, model),
       h('b', {}, `#${n}`),
       h('span', {}, title ?? ''),
     ),
@@ -210,20 +134,29 @@ function laneHead(feature, info, model) {
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
+    ...lanePrompts(n, model, nav),
   );
 }
 
+/** The open questions of the orchestrator of parent `n`, each answered in its lane. */
+function lanePrompts(n, model, nav) {
+  return (model.inbox ?? [])
+    .filter((i) => i.popup && i.key === `p${n}`)
+    .map((i) => questionCard({ ...i, text: i.detail }, nav.post));
+}
+
 function lane(feature, info, { model, nav }) {
-  const action = info.action ? [actionOf(feature, info.action)].flat() : [];
+  const due = info.action ? [actionOf(feature, info.action)].flat() : [];
+  const action = info.terminal ? [lockedDelegate(), ...due] : due;
   const el = h(
     'section',
     { class: 'lane', 'data-n': feature.n, 'data-kind': info.kind, 'data-needs': info.needs > 0 },
-    laneHead(feature, info, model),
+    laneHead(feature, info, { model, nav }),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`)),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
   );
   el.addEventListener('click', (event) => {
-    if (!event.target.closest('a, button, .provider-pick')) {
+    if (!event.target.closest('a, button, .provider-pick, .q')) {
       nav.go(`#feature/${feature.n}`);
     }
   });
@@ -255,7 +188,7 @@ function shippedLine(line, model) {
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged && `merged ${merged}`];
   // With no repo known there is no issue to open: the line is not a link.
   const url = issueUrl(model.webui?.repo, n);
-  return h(
+  const commit = h(
     url ? 'a' : 'div',
     {
       class: 'commit',
@@ -271,6 +204,12 @@ function shippedLine(line, model) {
     ...providerTags(featureRuns(line, model)),
     url ? icon('external') : null,
   );
+  // The line is a link itself, so the way to the feed of the orchestrator is beside it.
+  const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
+  const feed = orchestrated
+    ? h('a', { class: 'commit-orch', href: `#feature/${n}?tab=orch` }, `Orchestrator #${n}`)
+    : null;
+  return [commit, feed].filter(Boolean);
 }
 
 function header(counts) {
@@ -323,7 +262,7 @@ function trunk(model, lanes, nav) {
     ...kept.map(([feature, info]) => lane(feature, info, { model, nav })),
     filter === 'all' && loose.length > 0 ? looseLane(loose, model) : null,
     lines.length > 0 ? h('h2', { class: 'caps' }, 'Shipped') : null,
-    ...lines.map((line) => shippedLine(line, model)),
+    ...lines.flatMap((line) => shippedLine(line, model)),
   );
 }
 
@@ -337,6 +276,7 @@ function countsOf(lanes, shipped) {
 }
 
 function draw(el, model, nav) {
+  view.model = model;
   view.blocker = blockingFailOf(model);
   const { providers, defaultProvider, defaultBackup } = model ?? {};
   view.providers = { providers, defaultProvider, defaultBackup };
@@ -354,7 +294,7 @@ function draw(el, model, nav) {
   } else {
     el.replaceChildren(map);
   }
-  hiveBar(el, model);
+  hiveBar(el, model, { compact: true });
 }
 
 export function render(el, model, nav) {

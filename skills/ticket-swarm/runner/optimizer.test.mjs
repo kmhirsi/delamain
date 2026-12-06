@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { triggerFor, checkSplit } from './optimizer.mjs';
+import { triggerFor, checkSplit, optimizerConfig } from './optimizer.mjs';
 
 // cfg is the board config. The cases come from the comment on #298.
 const CFG = { swarm: { optimizer: { compactions: 3, failRounds: 4, cost: 12 } } };
@@ -25,9 +25,9 @@ void test('compactions over the limit trigger and the reason names the numbers',
   assert.match(reason, /\b3\b/u);
 });
 
-void test('compactions at the limit do not trigger', () => {
+void test('compactions at the limit trigger', () => {
   const attempts = [attempt({ compactions: 3 })];
-  assert.equal(triggerFor(state({ attempts }), CFG), null);
+  assert.match(reasonOf(state({ attempts })), /\b3\b/u);
 });
 
 void test('compactions count per agent run, not as a sum over the ticket', () => {
@@ -83,11 +83,72 @@ void test('cost under the limit does not trigger', () => {
   assert.equal(triggerFor(state({ attempts }), CFG), null);
 });
 
-void test('no swarm.optimizer config turns the feature off', () => {
-  const bad = state({ attempts: [attempt({ compactions: 99, timedOut: true, cost: 99 })], failRounds: 99 });
-  assert.equal(triggerFor(bad, { swarm: { slots: 2 } }), null);
-  assert.equal(triggerFor(bad, { swarm: {} }), null);
-  assert.equal(triggerFor(bad, {}), null);
+const DEFAULT_CFG = { swarm: {} };
+
+void test('optimizerConfig: a missing key gets the defaults', () => {
+  for (const cfg of [{}, { swarm: {} }]) {
+    const c = optimizerConfig(cfg);
+    assert.equal(c.compactions, 3);
+    assert.equal(c.failRounds, 3);
+    assert.equal(c.cost, 15);
+  }
+});
+
+void test('optimizerConfig: an object overrides only the keys it names', () => {
+  const c = optimizerConfig({ swarm: { optimizer: { cost: 40 } } });
+  assert.equal(c.cost, 40);
+  assert.equal(c.compactions, 3);
+  assert.equal(c.failRounds, 3);
+});
+
+void test('optimizerConfig: false turns the optimizer off', () => {
+  assert.equal(optimizerConfig({ swarm: { optimizer: false } }), null);
+});
+
+void test('with no swarm.optimizer, 3 compactions trigger', () => {
+  assert.match(reasonOf(state({ attempts: [attempt({ compactions: 3 })] }), DEFAULT_CFG), /\b3\b/u);
+});
+
+void test('with no swarm.optimizer, 3 FAIL rounds trigger', () => {
+  assert.match(reasonOf(state({ failRounds: 3 }), DEFAULT_CFG), /fail/iu);
+});
+
+void test('with no swarm.optimizer, a cost of 15 USD triggers', () => {
+  assert.match(reasonOf(state({ attempts: [attempt({ cost: 15 })] }), DEFAULT_CFG), /\b15\b/u);
+});
+
+void test('with no swarm.optimizer, a timeout triggers', () => {
+  assert.match(reasonOf(state({ attempts: [attempt({ timedOut: true })] }), DEFAULT_CFG), /time/iu);
+});
+
+void test('with no swarm.optimizer, an oversized diff (size FAIL) triggers', () => {
+  assert.match(reasonOf(state({ unfinished: true }), DEFAULT_CFG), /size/iu);
+});
+
+void test('with no swarm.optimizer, values under the defaults do not trigger', () => {
+  const s = state({ attempts: [attempt({ compactions: 2, cost: 14 })], failRounds: 2 });
+  assert.equal(triggerFor(s, DEFAULT_CFG), null);
+});
+
+void test('with swarm.optimizer false, no trigger fires', () => {
+  const bad = state({
+    attempts: [attempt({ compactions: 99, timedOut: true, cost: 99 })],
+    failRounds: 99,
+    unfinished: true,
+  });
+  assert.equal(triggerFor(bad, { swarm: { optimizer: false } }), null);
+});
+
+void test('with swarm.optimizer { cost: 40 }, cost fires at 40 and not at 15', () => {
+  const cfg = { swarm: { optimizer: { cost: 40 } } };
+  assert.equal(triggerFor(state({ attempts: [attempt({ cost: 15 })] }), cfg), null);
+  assert.match(reasonOf(state({ attempts: [attempt({ cost: 40 })] }), cfg), /\b40\b/u);
+});
+
+void test('with swarm.optimizer { cost: 40 }, compactions and FAIL rounds still fire at 3', () => {
+  const cfg = { swarm: { optimizer: { cost: 40 } } };
+  assert.ok(triggerFor(state({ attempts: [attempt({ compactions: 3 })] }), cfg));
+  assert.ok(triggerFor(state({ failRounds: 3 }), cfg));
 });
 
 const ONCE = {

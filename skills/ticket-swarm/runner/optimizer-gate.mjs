@@ -12,6 +12,10 @@ export class SwarmTriggers extends SwarmPause {
 
   /** The trigger that starts the optimizer for ticket `n` now, or null. Its own runs do not count. */
   dueTrigger(n) {
+    // The owner turned the optimizer off for this run (the Delegate dialog).
+    if (this.state.optimizer === false) {
+      return null;
+    }
     const T = this.t(n);
     const attempts = (T.attempts ?? []).filter((a) => a.role !== 'optimizer');
     return triggerFor({ ...T, attempts }, this.cfg);

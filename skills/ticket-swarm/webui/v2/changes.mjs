@@ -1,5 +1,7 @@
 // What changed between two view models of Web UI v2: the events of SPEC section 6 that concern lanes and nodes. Pure,
-// with no DOM, so Node can test it.
+// with no DOM, so Node can test it. Also the actions of the orchestrator and the optimizer, and the plan of their
+// flights and stamps.
+import { answerText } from './optimizer-row.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { phaseOf } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
@@ -100,4 +102,120 @@ export function diffModel(prev, next) {
     return [];
   }
   return [...ticketChanges(prev, next), ...runChanges(prev, next), ...landings(prev, next)];
+}
+
+/** One flight lasts at most this long. */
+const FLIGHT = 600;
+const STAMP = 4000;
+const HIGHLIGHT = 1000;
+/** More than `BATCH` actions within `WINDOW` share one flight. */
+const BATCH = 3;
+const WINDOW = 5000;
+/** Below this width a stamp goes on the row, with no flight. */
+const NARROW = 900;
+
+/**
+ * An action on a ticket by the orchestrator of `parent` or by the optimizer, at the time `t` (milliseconds or an ISO
+ * date). A `read` changed nothing.
+ * @typedef {{ id?: string, t?: number | string, ticket: number, from?: 'orchestrator' | 'optimizer', parent?: number,
+ *   text?: string, read?: boolean }} Action
+ */
+
+function orchestratorActions(model) {
+  return (model.hive?.orchestrators ?? []).flatMap(({ parent, actions = [] }) =>
+    actions.map((a) => ({ ...a, id: `o${parent}:${a.id}`, from: 'orchestrator', parent })),
+  );
+}
+
+function optimizerActions(model) {
+  return (model.features ?? []).flatMap((f) =>
+    f.tickets.flatMap((ticket) =>
+      (ticket.optimizer ?? []).map((row) => ({
+        id: `opt:${row.id}`,
+        from: 'optimizer',
+        parent: f.n,
+        ticket: ticket.n,
+        text: answerText(row),
+        read: row.answer === 'keep' || !row.applied,
+      })),
+    ),
+  );
+}
+
+/**
+ * The actions that `next` has and `prev` did not. An orchestrator or a ticket that `prev` did not know brings none:
+ * its actions can be old.
+ * @returns {Action[]}
+ */
+export function newActions(prev, next) {
+  if (!prev || !next || prev.webui?.ready === false) {
+    return [];
+  }
+  const seen = new Set([...orchestratorActions(prev), ...optimizerActions(prev)].map((a) => a.id));
+  const parents = new Set((prev.hive?.orchestrators ?? []).map((o) => o.parent));
+  const tickets = ticketsOf(prev);
+  return [
+    ...orchestratorActions(next).filter((a) => parents.has(a.parent)),
+    ...optimizerActions(next).filter((a) => tickets.has(a.ticket)),
+  ].filter((a) => !seen.has(a.id));
+}
+
+const timeOf = (t, now) => {
+  const ms = typeof t === 'number' ? t : Date.parse(t);
+  return Number.isFinite(ms) ? ms : now;
+};
+
+/** The changes that share a flight: each alone, or all of a window that holds more than `BATCH`. */
+function batches(changes) {
+  const found = [];
+  let i = 0;
+  while (i < changes.length) {
+    const end = changes[i].t + WINDOW;
+    const within = changes.slice(i).filter((a) => a.t <= end);
+    const group = within.length > BATCH ? within : [changes[i]];
+    found.push(group);
+    i += group.length;
+  }
+  return found;
+}
+
+const stampOf = ({ ticket, from, text = '' }, start, row) => ({ ticket, from, text, start, duration: STAMP, row });
+
+/** One stamp per ticket of `group`, with its latest action, not before `landing`. */
+function stampsOf(group, landing, row) {
+  const latest = new Map(group.map((a) => [a.ticket, a]));
+  return Array.from(latest.values(), (a) => stampOf(a, Math.max(a.t, landing), row));
+}
+
+/**
+ * The flights, stamps, highlights and eye tags of `actions`; those that are over at `now` are left out. One flight
+ * is in the air at a time. A read gets a tag alone. With reduced motion a highlight takes the place of a flight;
+ * below 900 px the stamp is on the row, with no flight.
+ * @param {Action[]} actions
+ * @param {{ now?: number, reducedMotion?: boolean, width?: number }} [options]
+ */
+export function flightPlan(actions, { now = Date.now(), reducedMotion = false, width = Infinity } = {}) {
+  const row = width < NARROW;
+  const timed = (actions ?? []).map((a) => Object.assign({}, a, { t: timeOf(a.t, now) })).toSorted((a, b) => a.t - b.t);
+  const plan = { flights: [], stamps: [], highlights: [], tags: [] };
+  plan.tags = timed.filter((a) => a.read).map((a) => stampOf(a, a.t, row));
+  let free = -Infinity;
+  for (const group of batches(timed.filter((a) => !a.read))) {
+    let landing = -Infinity;
+    if (!reducedMotion && !row) {
+      const [{ ticket, from, parent, t }] = group;
+      const start = Math.max(t, free);
+      landing = start + FLIGHT;
+      free = landing;
+      const tickets = [...new Set(group.map((a) => a.ticket))];
+      plan.flights.push({ ticket, tickets, from, parent, start, duration: FLIGHT });
+    }
+    const stamps = stampsOf(group, landing, row);
+    plan.stamps.push(...stamps);
+    if (reducedMotion) {
+      plan.highlights.push(...stamps.map(({ ticket, start }) => ({ ticket, start, duration: HIGHLIGHT })));
+    }
+  }
+  const running = ({ start, duration }) => start + duration > now;
+  return Object.fromEntries(Object.entries(plan).map(([name, list]) => [name, list.filter(running)]));
 }

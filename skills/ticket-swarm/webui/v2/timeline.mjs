@@ -3,6 +3,7 @@ import { h } from './dom.mjs';
 import { roundFlow } from './flow.mjs';
 import { orb, tierBadge } from './marks.mjs';
 import { elapsed } from './node.mjs';
+import { optimizerRow } from './optimizer-row.mjs';
 
 const STAGES = ['build', 'merge', 'gates', 'review'];
 
@@ -189,11 +190,13 @@ function waitedNote(waited) {
  * agents that work on the ticket now
  * @param {import('./stages.mjs').WebuiPipeline | null} [pipeline] that of the ticket
  * @param {{ tier: string, label: string }[]} [models] those of the Provider of its run
+ * @param {(path: string, body: object) => unknown} [post] sends the Undo of an optimizer answer
  */
-export function timeline(ticket, live, pipeline, models) {
+export function timeline(ticket, live, pipeline, models, post) {
   const history = ticket.history ?? [];
   const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline, models }));
   const none = h('p', { class: 'muted' }, 'No round is recorded.');
   const rows = cards.length > 0 ? cards.toReversed() : [none];
-  return h('div', { class: 'timeline' }, ...[waitedNote(ticket.waited), ...rows].filter(Boolean));
+  const answers = (ticket.optimizer ?? []).toReversed().map((answer) => optimizerRow(answer, post));
+  return h('div', { class: 'timeline' }, ...[waitedNote(ticket.waited), ...answers, ...rows].filter(Boolean));
 }

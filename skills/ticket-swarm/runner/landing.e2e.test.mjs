@@ -195,7 +195,7 @@ void test('a failed catch-up merge records catchup failed with the reason', OPTI
   assert.match(end.reason, /no-such-ref|merge/u);
 });
 
-void test('beat moves while a gate runs (waits over 30 s)', OPTIONS, async (t) => {
+void test('beat moves while a gate runs (waits over one beat of 10 s)', OPTIONS, async (t) => {
   const root = makeRepo(t);
   const out = path.join(root, '.claude', 'beats.json');
   const gate = script(
@@ -204,7 +204,7 @@ void test('beat moves while a gate runs (waits over 30 s)', OPTIONS, async (t) =
     `import { readFileSync, writeFileSync } from 'node:fs';
 const read = () => JSON.parse(readFileSync(${JSON.stringify(landingFile(root))}, 'utf8'));
 const first = read();
-await new Promise((done) => setTimeout(done, 32_000));
+await new Promise((done) => setTimeout(done, 15_000));
 writeFileSync(${JSON.stringify(out)}, JSON.stringify([first, read()]));
 `,
   );

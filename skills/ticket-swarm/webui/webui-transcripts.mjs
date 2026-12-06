@@ -30,7 +30,7 @@ export function readPart(file, max, head = false) {
 const cache = new Map();
 
 /** `readTranscript` of Provider `adapter` of the end of `file`, read again only when the file changed. */
-function transcriptOf(file, adapter = claudeProvider) {
+export function transcriptOf(file, adapter = claudeProvider) {
   let stamp = '';
   try {
     const { mtimeMs, size } = statSync(file);

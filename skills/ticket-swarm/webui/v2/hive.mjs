@@ -1,6 +1,7 @@
-// The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work
-// and one per free slot.
+// The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
+// one per optimizer run and one per free slot.
 import { orb, tierBadge } from './marks.mjs';
+import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
 
@@ -120,6 +121,15 @@ function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provi
   return el;
 }
 
+/** The optimizer takes no slot: its cell is small and stays only until its answer. */
+function optimizerCell({ key, ticket, reason }) {
+  const mark = orb({ model: 'sonnet', role: 'optimizer', size: 28 });
+  const el = cell('optimizer', { mark, head: element('b', '', `optimizer · #${ticket}`), line: reason ?? '' });
+  el.title = `${key}: ${reason ?? ''}`;
+  el.dataset.optimizer = ticket;
+  return el;
+}
+
 function freeCell({ key, next }) {
   const ring = element('span', 'ring');
   ring.setAttribute('aria-hidden', 'true');
@@ -159,11 +169,21 @@ function draw(el) {
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
     old.remove();
   }
-  el.append(...hive.agents.map((a) => agentCell(a, model)), ...hive.free.map((f) => freeCell(f)), ...planUsage(model));
+  el.append(
+    ...hive.agents.map((a) => agentCell(a, model)),
+    ...(hive.optimizers ?? []).map((o) => optimizerCell(o)),
+    ...hive.free.map((f) => freeCell(f)),
+    ...planUsage(model),
+  );
+  // The orchestrators stand left of the slots, which do not count them.
+  el.prepend(...orchCells(model, { ...el.cells, redraw: () => draw(el) }));
 }
 
-/** Puts the hive bar at the end of the view `el`, or brings it up to date. */
-export function hiveBar(el, model) {
+/**
+ * Puts the hive bar at the end of the view `el`, or brings it up to date. `options` are those of `orchCells`:
+ * `compact`, and the one `parent` to show.
+ */
+export function hiveBar(el, model, options = {}) {
   if (!model?.hive) {
     return;
   }
@@ -186,8 +206,10 @@ export function hiveBar(el, model) {
     model.runs?.map((r) => r.provider?.id),
     model.status?.usage,
     model.status?.usageProvider,
+    options,
   ]);
   bar.model = model;
+  bar.cells = options;
   if (bar.dataset.seen !== seen) {
     bar.dataset.seen = seen;
     draw(bar);

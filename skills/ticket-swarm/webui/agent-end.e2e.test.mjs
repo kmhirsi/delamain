@@ -23,17 +23,19 @@ for (const name of Object.keys(process.env)) {
 
 const N = 47;
 const OPTIONS = { timeout: 300_000 };
+/** How long the runner waits for an agent to exit after its result: shorter than the default, the same rule. */
+const GRACE_SEC = 10;
 /** The longest wait for the runner to end an agent that returned its result. */
 const DEADLINE_MS = 90_000;
 const WINDOWS = process.platform === 'win32';
 
 /** How long the runner took to end the silent agent; the busy agent works longer than that. */
-let endedAfterMs = 15_000;
+let endedAfterMs = GRACE_SEC * 1000;
 
 /** The fake `claude`. It reads its plan file, then plays it once it has its prompt. */
 const FAKE_AGENT = `
 import { spawn } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const send = (line) => process.stdout.write(JSON.stringify(line) + '\\n');
 const result = (summary) => send({
@@ -71,7 +73,9 @@ process.stdin.on('end', async () => {
     // The line grep passes on shows that tail and grep run; a loaded machine starts them late.
     await new Promise((resolve) => shell.stdout.once('data', resolve).once('end', resolve));
   }
-  await pause(2500);
+  // With a shell, the result waits until the test has seen it: the runner ends the tree soon after.
+  if (plan.bash) while (!existsSync(plan.go)) await pause(100);
+  else await pause(2500);
   writeFileSync(plan.returned, String(Date.now()));
   result('done');
   setInterval(() => {}, 1000);
@@ -151,6 +155,7 @@ function setup(t, plan) {
     pids: file('pids.txt'),
     returned: file('returned.txt'),
     finished: file('finished.txt'),
+    go: file('go.txt'),
     watched: file(`${marker}.out`).replaceAll('\\', '/'),
     marker,
   };
@@ -180,7 +185,11 @@ function setup(t, plan) {
   });
   t.mock.method(console, 'log', () => null);
   const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: {} };
-  const swarm = new Swarm({ ...cfg, swarm: { claudeBin: bin, autoPause: false, agentTimeoutMin: 4 } }, `t${N}`, 'main');
+  const swarm = new Swarm(
+    { ...cfg, swarm: { claudeBin: bin, autoPause: false, agentTimeoutMin: 4, resultGraceSec: GRACE_SEC } },
+    `t${N}`,
+    'main',
+  );
   const log = () => (existsSync(swarm.logPath) ? readFileSync(swarm.logPath, 'utf8') : '');
   /** Run the coder. A run still open after the deadline is killed, so the test fails and does not hang. */
   const run = async (deadline = DEADLINE_MS) => {
@@ -220,7 +229,7 @@ void test(
     assert.doesNotMatch(ctx.log(), /attempt \d failed/u);
     const pids = ctx.pids();
     assert.equal(pids.length, 3, 'the agent, its child and its grandchild');
-    await until(() => !pids.some(alive), 5000);
+    await until(() => !pids.some(alive), 20_000);
     assert.deepEqual(pids.filter(alive), [], 'processes of the agent still alive');
     assert.match(ctx.log(), ENDED_LINE, 'the log says that processes were ended');
   },
@@ -230,16 +239,17 @@ const bash = findBash();
 
 void test('no tail, grep or shell process of the agent survives it', { ...OPTIONS, skip: !bash }, async (t) => {
   const ctx = setup(t, { mode: 'hang', bash });
-  const running = ctx.run();
+  const running = ctx.run(DEADLINE_MS * 2);
   running.catch(() => null);
-  assert.ok(await until(() => existsSync(ctx.files.returned), 30_000), 'the fake agent gave no result');
-  const before = shellsWith(ctx.files.marker);
-  assert.ok(
-    before.some((line) => line.includes('tail')),
-    `the fake agent runs no tail: ${before.join('; ')}`,
-  );
+  let before = [];
+  const hasTail = () => {
+    before = shellsWith(ctx.files.marker);
+    return before.some((line) => line.includes('tail'));
+  };
+  assert.ok(await until(hasTail, 60_000), `the fake agent runs no tail: ${before.join('; ')}`);
+  writeFileSync(ctx.files.go, 'yes');
   await running;
-  await until(() => shellsWith(ctx.files.marker).length === 0, 5000);
+  await until(() => shellsWith(ctx.files.marker).length === 0, 20_000);
   assert.deepEqual(shellsWith(ctx.files.marker), []);
 });
 
@@ -271,9 +281,9 @@ void test('the Web UI shows an agent while the runner still waits for it to exit
   running.catch(() => null);
   const stream = path.join(ctx.root, '.claude', 'swarm', `t${N}`, `${N}-coder.jsonl`);
   const hasResult = () => existsSync(stream) && readFileSync(stream, 'utf8').includes('"type":"result"');
-  assert.ok(await until(() => existsSync(stream), 30_000), 'the agent did not start');
+  assert.ok(await until(() => existsSync(stream), 60_000), 'the agent did not start');
   assert.equal(coders().length, 1, 'the Web UI shows the agent before its result');
-  assert.ok(await until(hasResult, 30_000), 'the stream has no result');
+  assert.ok(await until(hasResult, 60_000), 'the stream has no result');
   await sleep(300);
   const shown = coders();
   assert.ok(alive(ctx.pids()[0]), 'the agent process is still alive at the time of the reading');

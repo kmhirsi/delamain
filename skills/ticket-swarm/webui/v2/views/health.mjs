@@ -20,7 +20,12 @@ const STATUS = {
   warn: { word: 'Warning', icon: 'need', tone: 'amber' },
   fail: { word: 'Fail', icon: 'died', tone: 'red' },
   skip: { word: 'Skipped', icon: 'skip', tone: 'grey' },
+  pending: { word: 'Pending', icon: 'skip', tone: 'grey' },
+  unknown: { word: 'Unknown', icon: 'need', tone: 'grey' },
 };
+
+/** The statuses that count in the score and in the totals of a group. */
+const COUNTED = new Set(['pass', 'warn', 'fail']);
 
 /** The rows of a Provider card, in order: the check id and the row title. */
 const CARD_ROWS = [
@@ -141,6 +146,11 @@ function usageBar({ used, resets }, tone) {
   return h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
 }
 
+/** The link to the CI run of a check, as the parts to add after its facts. */
+function runLink({ url }) {
+  return url?.startsWith('https://') ? [' · ', h('a', { href: url, target: '_blank', rel: 'noopener' }, 'CI run')] : [];
+}
+
 /** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
 function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
@@ -150,7 +160,7 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
   const detail = usage ? `${usage.used}% used · resets ${usage.resets}` : check.detail;
   const after = blocks ? 'blocks Start' : note;
   const cost = check.review?.costUsd === undefined ? null : `review $${check.review.costUsd.toFixed(4)}`;
-  const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '));
+  const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '), ...runLink(check));
   return h(
     'li',
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
@@ -202,7 +212,7 @@ function cards(checks, model) {
 }
 
 function group(id, checks, model) {
-  const counted = checks.filter((c) => c.status !== 'skip');
+  const counted = checks.filter((c) => COUNTED.has(c.status));
   const passed = counted.filter((c) => c.status === 'pass').length;
   const plain = checks.filter((c) => !onCard(c));
   return h(
@@ -259,7 +269,7 @@ function leftovers(warnings) {
 
 /** The score in a ring: one arc per status, as long as its share of the counted checks. */
 function ring({ checks, score }) {
-  const total = checks.filter((c) => c.status !== 'skip').length;
+  const total = checks.filter((c) => COUNTED.has(c.status)).length;
   let start = 0;
   const arcs = ['pass', 'warn', 'fail'].map((status) => {
     const share = (100 * checks.filter((c) => c.status === status).length) / (total || 1);
