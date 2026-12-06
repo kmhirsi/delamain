@@ -389,8 +389,25 @@ browserTest('the inspector sets the model and effort of an agent; blank leaves t
   const set = stageOf(await save(page, root), 'build').agents[0];
   assert.equal(set.model, 'opus');
   assert.equal(set.effort, 'high');
+  // Wait for the page to settle on the saved file before the next change.
+  assert.equal(await until(() => saveButton(page).isDisabled(), Boolean), true);
+  assert.equal(
+    await until(
+      () => model.inputValue(),
+      (v) => v === 'opus',
+    ),
+    'opus',
+  );
+  assert.equal(
+    await until(
+      () => effort.inputValue(),
+      (v) => v === 'high',
+    ),
+    'high',
+  );
   await model.selectOption('');
   await effort.selectOption('');
+  assert.equal(await until(() => saveButton(page).isEnabled(), Boolean), true);
   const blank = stageOf(await save(page, root), 'build').agents[0];
   assert.ok(!('model' in blank) && !('effort' in blank));
 });
