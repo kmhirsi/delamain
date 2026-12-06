@@ -1,10 +1,28 @@
 // The reviewer's verdict on a merged round: its log row, the findings and the ladder step.
 import { setStatus } from '../../update-gh-board/board.mjs';
+import { StopError } from './errors.mjs';
 import { markRepeat } from './findings.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
 import { SwarmOptimize } from './optimizer-run.mjs';
 import { git } from './proc.mjs';
 import { clip } from './text.mjs';
+
+/**
+ * The verdict of a reviewer from its JSON text. Only a FAIL can be `kind: "blocked"` (the review could not be
+ * done); such a verdict always has a `reason`.
+ */
+export function parseVerdict(text) {
+  const { kind, reason, ...rv } = JSON.parse(text);
+  if (rv.verdict !== 'PASS' && rv.verdict !== 'FAIL') {
+    throw new Error(`Bad reviewer verdict "${rv.verdict}"`);
+  }
+  const out = { ...rv, findings: rv.findings ?? [], commands: rv.commands ?? [] };
+  if (rv.verdict !== 'FAIL' || kind !== 'blocked') {
+    return out;
+  }
+  const why = reason || out.findings.map((f) => f.problem).join('; ') || 'no reason given';
+  return { ...out, kind, reason: why };
+}
 
 export class SwarmVerdict extends SwarmOptimize {
   /**
@@ -17,7 +35,7 @@ export class SwarmVerdict extends SwarmOptimize {
     T.reviewHead = head;
     this.setStep(n, 'review'); // saves the state
     setStatus(this.cfg, n, 'In review');
-    const rv = await this.review({ n, issue, cwd: merge, tier, stage, ran });
+    const rv = parseVerdict(JSON.stringify(await this.review({ n, issue, cwd: merge, tier, stage, ran })));
     delete T.reviewHead;
     if (git(merge, 'rev-parse', 'HEAD') !== head || git(merge, 'status', '--porcelain', '--untracked-files=no')) {
       this.emit(`#${n} reviewer changed the worktree; reset`);
@@ -31,26 +49,35 @@ export class SwarmVerdict extends SwarmOptimize {
     for (const check of rv.skipped ?? []) {
       this.emit(`#${n} check not run: ${clip(check.replaceAll(/\r?\n/gu, ' '), 200)}`);
     }
-    this.emit(`#${n} reviewer ${rv.verdict}${rv.verdict === 'FAIL' ? `: ${rv.findings.length} finding(s)` : ''}`);
+    const count = rv.kind === 'blocked' ? 'blocked' : `${rv.findings.length} finding(s)`;
+    this.emit(`#${n} reviewer ${rv.verdict}${rv.verdict === 'FAIL' ? `: ${count}` : ''}`);
     return rv;
   }
 
   /** The log row of a reviewed round. */
   logRow(n, tier, rv) {
-    const note =
-      rv.verdict === 'PASS'
-        ? clip(rv.commands.join('; '), 200)
-        : clip(rv.findings.map((f) => `${f.file}: ${f.problem}`).join('; '), 300);
+    const failNote =
+      rv.kind === 'blocked' ? `blocked: ${rv.reason}` : rv.findings.map((f) => `${f.file}: ${f.problem}`).join('; ');
+    const note = rv.verdict === 'PASS' ? clip(rv.commands.join('; '), 200) : clip(failNote, 300);
     this.t(n).rows.push(
       `| #${n} | ${this.t(n).rounds} | ${tierName(tier)} | ${rv.verdict} | ${note.replaceAll('|', '/').replaceAll(/\r?\n/gu, ' ')} |`,
     );
   }
 
-  /** One `review` stage: its reviewers at the same time. The review on a PASS, else false. */
+  /**
+   * One `review` stage: its reviewers at the same time. The review on a PASS, else false. A blocked FAIL stops
+   * the ticket: no rework and no ladder step; a retry reruns the checks from this stage.
+   */
   async reviewStage(round, { stage, merge, ran }) {
     const rv = await this.reviewMerge(round, merge, { stage, ran });
     if (rv.verdict === 'PASS') {
       return rv;
+    }
+    if (rv.kind === 'blocked') {
+      this.t(round.n).reviewBlocked = stage.id;
+      const error = new StopError(rv.reason.replaceAll(/\r?\n/gu, ' '), 'blocked');
+      error.review = true;
+      throw error;
     }
     this.reviewFail(round.n, rv, stage);
     return false;

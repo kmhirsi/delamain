@@ -28,6 +28,13 @@ export const REVIEW_SCHEMA = {
   type: 'object',
   properties: {
     verdict: { type: 'string', enum: ['PASS', 'FAIL'] },
+    kind: {
+      type: 'string',
+      enum: ['', 'blocked'],
+      description:
+        'blocked: FAIL only, when your instructions say to block: you cannot review at all (no screenshot command, or it fails); else empty',
+    },
+    reason: { type: 'string', description: 'kind blocked: why you cannot review; else empty' },
     commands: { type: 'array', items: { type: 'string' }, description: 'per check: the command and pass or fail' },
     skipped: {
       type: 'array',

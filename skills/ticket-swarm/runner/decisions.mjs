@@ -88,10 +88,16 @@ function blockedOptions({ key, ticket, repo }) {
   return [...edit, option('Retry', ['retry', key, String(ticket)]), option('Hold')];
 }
 
+/** A blocked review: run it again, or leave the ticket stopped. */
+function reviewBlockedOptions({ key, ticket }) {
+  return [option('retry review', ['retry', key, String(ticket)]), option('stop')];
+}
+
 const RUNNER = [
   ['planned', /^NEED planned model/u, plannedOptions],
   ['permission', /^NEED permission/u, permissionOptions],
   ['unit', /^NEED unit /u, unitOptions],
+  ['review', /^NEED blocked /u, reviewBlockedOptions],
   ['exhausted', /^STOP exhausted/u, exhaustedOptions],
   ['blocked', /^STOP blocked/u, blockedOptions],
 ];

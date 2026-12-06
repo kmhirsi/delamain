@@ -161,7 +161,8 @@ export class SwarmTicket extends SwarmVerdict {
     }
     // A pause cut the workers of this round before a restart: the round goes on, it is not a new one.
     let held = T.cut && T.rounds > 0 && T.heldRound === T.rounds ? 'pause' : null;
-    let pending = this.reopen(n, workers) && !held;
+    // A retried blocked review runs no work stage: the round goes on at its merge.
+    let pending = (this.reopen(n, workers) || Boolean(T.reviewBlocked)) && !held;
     for await (const _ of loopWhile()) {
       const tier = ladderTier(T, planned, ladder);
       if (!tier) {
@@ -397,7 +398,10 @@ export class SwarmTicket extends SwarmVerdict {
     const T = this.t(n);
     const merge = this.wt(n, this.intRole(n));
     const all = (round.pipeline ?? this.pipelineOf(n)).stages;
-    const stages = checksFrom(all, T.failedStage ?? null, this.backOf(n).recheck);
+    // A retry of a blocked review starts at the blocked stage.
+    const stages = T.reviewBlocked
+      ? checksFrom(all, T.reviewBlocked, 'from-failed')
+      : checksFrom(all, T.failedStage ?? null, this.backOf(n).recheck);
     const skipped = checksFrom(all, null, 'all').filter((s) => !stages.includes(s));
     this.history.resetGates(T);
     this.history.recordSkipped(
@@ -413,6 +417,7 @@ export class SwarmTicket extends SwarmVerdict {
           ? await this.gateStage(round, stage, merge)
           : await this.reviewStage(round, { stage, merge, ran });
       if (!passed) {
+        delete T.reviewBlocked;
         T.failedStage = stage.id;
         this.save();
         return false;
@@ -428,6 +433,7 @@ export class SwarmTicket extends SwarmVerdict {
     T.commands = [...ran.map((c) => `${c}: ok (runner)`), ...commands];
     this.history.recordFindings(T, findings);
     delete T.failedStage;
+    delete T.reviewBlocked;
     this.history.closeRound(T, 'pass');
     this.save();
     return true;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The swarm Web UI: a local server and a live page of the swarm runs.
 // Usage: node webui.mjs [--port 4471] [--no-open] [--root <dir>]
-//   [--shot <out.png> [--view <name>] [--width N] [--theme light|dark]]
+//   [--shot <out.png|dir/> [--view <name>] [--width N] [--theme light|dark]]
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -21,7 +21,7 @@ const HELP = `webui.mjs: local server and live page for ticket swarm runs
   --port <n>            port to listen on (default: swarm.webuiPort or ${DEFAULT_PORT})
   --root <dir>          repository root (default: current git repo)
   --no-open             do not open the Web UI URL in a browser
-  --shot <out.png>      render a screenshot and exit
+  --shot <out.png|dir>  render a screenshot and exit; a folder gets <view>-<width>-<theme>.png
   --view <name>         view hash to capture with --shot (e.g. plan)
   --width <n>           viewport width for --shot (default: 1280)
   --theme light|dark    color theme for --shot (default: light)
@@ -43,6 +43,14 @@ function hashOf(view, { root, home }) {
   }
   const [newest] = listSessions({ home, root });
   return newest ? `plan/${newest.id}` : view;
+}
+
+/** The image file of `--shot`: `out` itself when it names an image, else a file in the folder `out`. */
+function shotFile(out, { view, width, theme }) {
+  if (/\.(?:png|jpe?g)$/iu.test(out)) {
+    return out;
+  }
+  return path.join(out, `${(view ?? 'map').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`);
 }
 
 function openBrowser(url) {
@@ -85,7 +93,7 @@ export async function main(argv) {
       await server.loaded();
       // With no view, `/` shows the Map.
       const page = values.view ? `${server.url}v2#${hashOf(values.view, { root, home })}` : server.url;
-      await shoot(page, values.shot, { width: Number(values.width), theme: values.theme });
+      await shoot(page, shotFile(values.shot, values), { width: Number(values.width), theme: values.theme });
     } finally {
       server.close();
     }
