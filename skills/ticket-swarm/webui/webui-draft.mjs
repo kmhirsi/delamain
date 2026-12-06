@@ -2,8 +2,9 @@
 // or make one quick ticket. Each step that ran goes to `done`, so that a retry makes only what is missing.
 import { loadConfig } from '../../update-gh-board/board.mjs';
 import { swarmExec } from './webui-control.mjs';
-import { bodyField, modelField, titleField } from './webui-plan-fields.mjs';
+import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
 import { PlanError } from './webui-plan.mjs';
+import { setUnitLine } from '../runner/text.mjs';
 
 export { estimate, warnings } from './webui-draft-hints.mjs';
 
@@ -25,6 +26,12 @@ const fieldsOf = (raw, name) => ({
   title: titleField(raw?.title, name),
   body: bodyField(raw?.body, name),
 });
+
+/** `fields` with the `Unit:` line of `unit` in the body; unchanged with no unit. */
+function withUnit(fields, unit, name) {
+  const found = unitField(unit, name);
+  return found ? { ...fields, body: bodyField(setUnitLine(fields.body, found), name) } : fields;
+}
 
 /** The tickets with each blocker before the tickets it blocks. */
 function inBlockerOrder(tickets) {
@@ -57,7 +64,7 @@ function checkDraft(draft) {
       throw new PlanError(400, 'Each ticket of the draft needs an id.');
     }
     const blockedBy = Array.isArray(raw.blockedBy) ? raw.blockedBy.map(String) : [];
-    const { title, body } = fieldsOf(raw, id);
+    const { title, body } = withUnit(fieldsOf(raw, id), raw.unit, id);
     return { id, title, body, model: modelField(raw.model, id), blockedBy };
   });
   const ids = new Set(tickets.map((t) => t.id));
@@ -170,7 +177,7 @@ async function publishTicket(run, done, ticket) {
  * with `parent`, `created` and `done`.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   draft: { title: string, body: string, tickets: { id: string, title: string, body: string, model: string,
- *   blockedBy: string[] }[] },
+ *   blockedBy: string[], unit?: string }[] },
  *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] } }} input
  * @returns {Promise<{ parent: number, created: { draftId: string, number: number }[] }>}
  */
@@ -195,13 +202,13 @@ export async function publishDraft({ root, draft, exec = swarmExec(root), done =
 /** The checked fields of a quick ticket. */
 export function checkQuick(raw) {
   const fields = fieldsOf({ title: raw?.title, body: raw?.body ?? raw?.text }, 'the ticket');
-  return { ...fields, model: modelField(raw?.model, 'the ticket') };
+  return { ...withUnit(fields, raw?.unit, 'the ticket'), model: modelField(raw?.model, 'the ticket') };
 }
 
 /**
  * Make one ticket with its planned model and its board status. `done` works as in `publishDraft`.
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec, ticket: { title: string, body: string,
- *   model: string }, done?: { created?: { draftId: null, number: number }[], steps?: string[] } }} input
+ *   model: string, unit?: string }, done?: { created?: { draftId: null, number: number }[], steps?: string[] } }} input
  * @returns {Promise<{ number: number }>}
  */
 export async function quickTicket({ root, exec = swarmExec(root), ticket, done = {} }) {

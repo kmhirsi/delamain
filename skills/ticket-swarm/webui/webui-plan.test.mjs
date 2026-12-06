@@ -2,12 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdtempSync, promises } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ASK_SCHEMA, PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { ASK_SCHEMA, checkAsk, PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 import { planArgv, readStream, runTurn } from './webui-plan-turn.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -672,4 +673,63 @@ void test('the first message tells Claude to give each ticket a Test seam or "Te
   const { stdin } = server.calls[0];
   assert.match(stdin, /test seam/iu, 'the Test seam section');
   assert.ok(stdin.includes('Tests: none'), `the line for docs-only work: ${stdin}`);
+});
+
+// --- the unit of a draft ticket ---
+
+const UI_UNIT = { name: 'ui-unit-marker', about: 'about-marker: screens of the app', when: 'when-marker' };
+
+/** The places of a repo whose pipeline has one unit of its own. */
+function placesWithUnit(t) {
+  const where = places(t);
+  const dir = path.join(where.root, 'docs', 'agents');
+  mkdirSync(dir, { recursive: true });
+  const { name, about, when } = UI_UNIT;
+  const pipeline = { ...DEFAULT_PIPELINE, profiles: { [name]: { about, when } } };
+  writeFileSync(path.join(dir, 'pipeline.json'), JSON.stringify(pipeline));
+  return where;
+}
+
+void test('the plan tool takes an optional "unit" string on a draft ticket', () => {
+  const ticket = ASK_SCHEMA.properties.draft.properties.tickets.items;
+  assert.equal(ticket.properties.unit?.type, 'string');
+  assert.ok(!ticket.required.includes('unit'), '"unit" is optional');
+  const args = { questions: [], draft: { title: 'T', body: 'B', tickets: [draftTicket('one', { unit: 'ui' })] } };
+  assert.equal(checkAsk(args).isError, false);
+});
+
+void test('the first message lists the units of the pipeline with name, about and when', async (t) => {
+  const server = await webui(t, placesWithUnit(t));
+  const created = await server.post('/plan', { idea: IDEA });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const { stdin } = server.calls[0];
+  for (const text of Object.values(UI_UNIT)) {
+    assert.ok(stdin.includes(text), `the prompt has "${text}": ${stdin}`);
+  }
+});
+
+void test('GET /pipeline/units gives the name, about and when of each unit', async (t) => {
+  const server = await webui(t, placesWithUnit(t));
+  const got = await server.get('/pipeline/units');
+  assert.equal(got.status, 200, JSON.stringify(got.body));
+  assert.ok(Array.isArray(got.body), JSON.stringify(got.body));
+  assert.deepEqual(
+    got.body.find((u) => u.name === UI_UNIT.name),
+    UI_UNIT,
+  );
+});
+
+const unitWarnings = (ticket) => ticket.warnings.map((w) => w.text).filter((text) => text.startsWith('unit '));
+
+void test('GET /plan?id= keeps the unit of a draft ticket and warns of an unknown one', async (t) => {
+  const tickets = [draftTicket('known', { unit: UI_UNIT.name }), draftTicket('unknown', { unit: 'x' })];
+  const server = await webui(t, placesWithUnit(t), [drafted(tickets)]);
+  const created = await server.post('/plan', { idea: IDEA });
+  const read = await server.get(`/plan?id=${created.body.id}`);
+  assert.equal(read.status, 200);
+  const [known, unknown] = read.body.draft.tickets;
+  assert.equal(known.unit, UI_UNIT.name);
+  assert.equal(unknown.unit, 'x');
+  assert.deepEqual(unitWarnings(known), []);
+  assert.deepEqual(unitWarnings(unknown), ['unit "x" is not in docs/agents/pipeline.json']);
 });

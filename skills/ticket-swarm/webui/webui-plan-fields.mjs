@@ -26,6 +26,15 @@ export const titleField = (value, name) => textOf(value, `title of ${name}`, { m
 
 export const bodyField = (value, name) => textOf(value, `text of ${name}`, { max: BODY_MAX, empty: true });
 
+/** The unit name of `value`; empty for none. */
+export function unitField(value, name) {
+  const unit = String(value ?? '').trim();
+  if (unit && !/^[^\s\0]{1,100}$/u.test(unit)) {
+    throw new PlanError(400, `The unit of ${name} must be one word of at most 100 characters.`);
+  }
+  return unit;
+}
+
 /** The planned model of the board for `value`, in any letter case. */
 export function modelField(value, name) {
   const model = TICKET_MODELS.find((m) => m.toLowerCase() === String(value).toLowerCase());

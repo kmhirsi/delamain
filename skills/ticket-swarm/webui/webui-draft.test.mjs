@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { publishDraft } from './webui-draft.mjs';
+import { publishDraft, quickTicket } from './webui-draft.mjs';
+import { warnings } from './webui-draft-hints.mjs';
 import { saveLessons, setStatus } from './webui-lessons.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
@@ -715,3 +716,71 @@ for (const route of ['/plan/publish', '/ticket/quick']) {
     await untilScore(url, 77, 4000);
   });
 }
+
+// --- the unit of a ticket ---
+
+const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l));
+
+/** Publishes a draft of one ticket with these fields; gives the body of its issue. */
+async function publishedBody(t, fields) {
+  const tracker = fakeTracker();
+  const ticket = { id: 'a', title: 'One ticket', body: 'body-a', model: 'Sonnet', blockedBy: [], ...fields };
+  await publishDraft({ root: rootDir(t), draft: { ...draft(), tickets: [ticket] }, exec: tracker.exec });
+  return tracker.byTitle('One ticket')[0].body;
+}
+
+/** Makes a quick ticket with these fields; gives the body of its issue. */
+async function quickBody(t, fields) {
+  const tracker = fakeTracker();
+  const ticket = { title: 'One ticket', body: 'body-a', model: 'Sonnet', ...fields };
+  await quickTicket({ root: rootDir(t), ticket, exec: tracker.exec });
+  return tracker.byTitle('One ticket')[0].body;
+}
+
+for (const [name, make] of [
+  ['publishDraft', publishedBody],
+  ['quickTicket', quickBody],
+]) {
+  void test(`${name} writes the "Unit:" line of the unit and keeps the text`, async (t) => {
+    const body = await make(t, { unit: 'ui' });
+    assert.deepEqual(unitLines(body), ['Unit: ui']);
+    assert.ok(body.includes('body-a'), body);
+  });
+
+  void test(`${name} replaces the "Unit:" line that the body has`, async (t) => {
+    const body = await make(t, { body: 'body-a\n\nUnit: old\n\nbody-end', unit: 'ui' });
+    assert.deepEqual(unitLines(body), ['Unit: ui']);
+    assert.ok(body.includes('body-a') && body.includes('body-end'), body);
+  });
+
+  void test(`${name} with no unit leaves the body unchanged`, async (t) => {
+    assert.equal(await make(t, {}), 'body-a');
+    assert.equal(await make(t, { unit: '' }), 'body-a');
+    assert.equal(await make(t, { body: 'body-a\n\nUnit: old' }), 'body-a\n\nUnit: old');
+  });
+}
+
+void test('POST /plan/publish writes the "Unit:" line of a draft ticket with a unit', async (t) => {
+  const { tracker, post, session } = await webui(t);
+  const [, a, b] = draft().tickets;
+  const id = session({ draft: { ...draft(), tickets: [{ ...a, unit: 'ui' }, b] } });
+  ok(await post('/plan/publish', publishBody(id)));
+  assert.deepEqual(unitLines(tracker.byTitle(a.title)[0].body), ['Unit: ui']);
+  assert.equal(tracker.byTitle(b.title)[0].body, b.body);
+});
+
+const UNITS = [{ name: 'ui', about: 'Screens of the app', when: 'ui' }];
+const unitTexts = (ticket) =>
+  warnings({ ...WARN, ...ticket }, [], UNITS)
+    .map((w) => w.text)
+    .filter((text) => /\bunit\b/iu.test(text));
+
+void test('a unit that is not in the pipeline is a warning', () => {
+  assert.deepEqual(unitTexts({ unit: 'x' }), ['unit "x" is not in docs/agents/pipeline.json']);
+});
+
+void test('a unit of the pipeline, or no unit, gives no unit warning', () => {
+  assert.deepEqual(unitTexts({ unit: 'ui' }), []);
+  assert.deepEqual(unitTexts({}), []);
+  assert.deepEqual(unitTexts({ unit: '' }), []);
+});

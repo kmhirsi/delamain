@@ -3,6 +3,7 @@
 // writes of `webui-draft-routes.mjs`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
+import { knownUnits } from '../runner/pipeline.mjs';
 import { ownHost } from './webui-chat.mjs';
 import { guard, readBody, reply } from './webui-control.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
@@ -27,7 +28,8 @@ function hintsOf(session, { root, home }) {
     return session;
   }
   const lessons = listLessons({ root, home });
-  const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons) }));
+  const units = knownUnits(root);
+  const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons, units) }));
   return { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
 }
 
@@ -70,8 +72,8 @@ function read({ root, home }, { req, res, url }) {
  * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true, keep?: true, discard?: true }`; it runs no
  * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
  * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
- * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, confirm }`.
- * `POST /ticket/warnings` takes `{ title, body, model }` and replies `{ warnings }`; it writes nothing.
+ * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
+ * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
  * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
  * @param {{ root: string, home?: string, exec: import('./webui-control.mjs').Exec, spawn?: Function,
  *   changed?: () => void, saved?: () => unknown }} options
@@ -103,7 +105,11 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   // The reads that write nothing: no `changed` after them.
   const reads = {
     '/ticket/warnings': async (body) => ({
-      warnings: warnings({ title: body?.title, body: body?.body, model: body?.model }, listLessons({ root, home })),
+      warnings: warnings(
+        { title: body?.title, body: body?.body, model: body?.model, unit: body?.unit },
+        listLessons({ root, home }),
+        knownUnits(root),
+      ),
     }),
   };
   return (req, res, url) => {
