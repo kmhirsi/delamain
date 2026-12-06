@@ -79,9 +79,14 @@ function bareMachine(t) {
   });
 }
 
+/** The runs of the fake CLI that have not ended: a test's cleanup waits for them, else Windows cannot remove its dir. */
+const live = new Set();
+
 /** Run the fake CLI; the answer reads as the output text and as a `{ code, out, err }` of a process. */
 function runCli(command, args, options) {
   const { promise, resolve, reject } = Promise.withResolvers();
+  live.add(promise);
+  void promise.catch(() => {}).finally(() => live.delete(promise));
   const child = spawn(command, args, { cwd: options.cwd, windowsHide: true });
   let out = '';
   child.stdout.on('data', (data) => {
@@ -99,7 +104,10 @@ function runCli(command, args, options) {
 function setup(t, scenario, mcp = COCOINDEX) {
   bareMachine(t);
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'search-reach-')));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(async () => {
+    await Promise.allSettled(live);
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
   const cli = path.join(root, 'fake-cli.cjs');
   const scenarioFile = path.join(root, 'scenario.txt');
   const runsFile = path.join(root, 'runs.txt');

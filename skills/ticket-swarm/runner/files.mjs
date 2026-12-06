@@ -1,5 +1,14 @@
 // Reads the swarm files for the runner and the Web UI. A missing or half-written file gives an empty value, never a throw.
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { REQUEST_FILE } from './options.mjs';
 import { streamEvents } from './stream.mjs';
@@ -16,6 +25,22 @@ export function readText(file) {
     return readFileSync(file, 'utf8');
   } catch {
     return '';
+  }
+}
+
+/**
+ * Write `text` to `file` with a rename, so a reader never sees half of it (a gc of another run once read a state
+ * file half-written and took a live ticket's worktrees). Windows refuses the rename while a reader holds the file
+ * open: then it writes in place.
+ */
+export function writeAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  try {
+    renameSync(tmp, file);
+  } catch {
+    rmSync(tmp, { force: true });
+    writeFileSync(file, text);
   }
 }
 
@@ -65,6 +90,39 @@ const STALE_MS = 30e3;
 /** True when the heartbeat `alive` of a runner is fresh and its process exists. */
 export function runnerLive(alive, now = new Date(), pidAlive = processAlive) {
   return Boolean(alive && now.getTime() - Date.parse(alive.t) < STALE_MS && pidAlive(alive.pid));
+}
+
+/**
+ * The beat in heartbeat file `file`; null when it is missing. A file cut off by a write in progress is read again a
+ * few times; one that stays unreadable gives `{ unreadable: true }`.
+ */
+export function readAlive(file, { tries = 5, pauseMs = 50 } = {}) {
+  for (let i = 0; ; i++) {
+    if (!existsSync(file)) {
+      return null;
+    }
+    const beat = readJson(file);
+    if (beat) {
+      return beat;
+    }
+    if (i >= tries - 1) {
+      return { unreadable: true };
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs);
+  }
+}
+
+/**
+ * Whether a live runner holds the run of heartbeat file `file`. A file that stays unreadable but changed within
+ * the stale time counts as held: on #187 a `restart` read a beat that was being written as no runner, and started a
+ * second runner beside the live one.
+ */
+export function aliveHeld(file, now = new Date(), pidAlive = processAlive, read = readAlive) {
+  const beat = read(file);
+  if (beat?.unreadable) {
+    return now.getTime() - changedMs(file) < STALE_MS;
+  }
+  return runnerLive(beat, now, pidAlive);
 }
 
 /** True while a ticket of the run `state` is neither done nor closed: its Provider cannot change then. */
