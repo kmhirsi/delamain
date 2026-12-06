@@ -16,6 +16,15 @@ export function namedFiles(text, dir) {
   return (text.match(/[\w.-]+(?:[/\\][\w.-]+)+\.\w+/gu) ?? []).filter((f) => existsSync(path.join(dir, f)));
 }
 
+// `node --test` names the file of each failed test: `test at <file>:<line>:<col>`.
+const FAILED_AT = /^\s*test at (.+?):\d+:\d+\s*$/gmu;
+
+/** The test files, with `/` separators, that `node --test` output `out` names as failed and that exist under `dir`. */
+export function failedTestFiles(out, dir) {
+  const files = [...out.matchAll(FAILED_AT)].map((m) => m[1].replaceAll('\\', '/'));
+  return [...new Set(files)].filter((f) => !path.isAbsolute(f) && existsSync(path.join(dir, f)));
+}
+
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
 // The section where `node --test` prints each failed test with its error, after the summary.
 const FAILING_SECTION = /^\s*✖ failing tests:\s*$/u;
@@ -206,9 +215,10 @@ export class SwarmGates extends SwarmWorktrees {
   }
 
   /**
-   * Run one gate command; one in `rerun` runs again once after a failure. Returns its failure `{ cmd, tail,
-   * failedTests }`, or null when it passes. `run`: the command line, `cmd` when none; `note` follows `cmd` in the log
-   * lines.
+   * Run one gate command; one in `rerun` runs again once after a failure. With `swarm.retest` set and failed test
+   * files named in the output (`failedTestFiles`), only those files run again, with `swarm.retest`. Returns its
+   * failure `{ cmd, tail, failedTests }` (the output of the first run when only the files ran again), or null when it
+   * passes. `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
    */
   async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '' }) {
     const shared = this.sw.locked.some((l) => cmd.startsWith(l));
@@ -226,10 +236,25 @@ export class SwarmGates extends SwarmWorktrees {
     const t0 = Date.now();
     const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
     let r = await sh(line, [], opts);
+    let flaky = '';
     if (r.code !== 0 && heavy) {
-      // Agents still load the machine: rerun once before a round is spent.
-      this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
-      r = await sh(line, [], opts);
+      const files = this.sw.retest ? failedTestFiles(`${r.out}${r.err}`, p) : [];
+      if (files.length) {
+        // Only the failed files run again: a test that fails alone is a real failure, one that passes alone is
+        // flaky (often a test the ticket never touched). Either way no round waits on the full suite twice.
+        const again = await sh(`${this.sw.retest} ${files.map((f) => `"${f}"`).join(' ')}`, [], {
+          ...opts,
+          timeoutMs: limit * 60e3,
+        });
+        if (again.code === 0) {
+          flaky = files.join(' ');
+          r = again;
+        }
+      } else {
+        // Agents still load the machine: rerun once before a round is spent.
+        this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
+        r = await sh(line, [], opts);
+      }
     }
     const ms = Date.now() - t0;
     const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
@@ -241,6 +266,10 @@ export class SwarmGates extends SwarmWorktrees {
       const killed = r.timedOut ? `\nKilled: it ran over ${opts.timeoutMs / 60e3} min.` : '';
       const out = `${r.out}${r.err}${killed}`;
       return { cmd, tail: gateTail(out), failedTests: failedTestNames(out) };
+    }
+    if (flaky) {
+      this.emit(`#${n} check flaky (${times}): ${cmd}${note}: failed, then passed alone: ${flaky}`);
+      return null;
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
