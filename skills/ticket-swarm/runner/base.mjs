@@ -313,6 +313,7 @@ export class SwarmBase {
     if (slots > 0 && slots !== this.sw.slots) {
       this.sw.slots = slots;
       this.emit(`slots now ${slots}`);
+      this.gate?.wake();
     }
   }
   /**
