@@ -7,6 +7,7 @@ import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, runsOf, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
+import { showOrchestrator } from '../inspector.mjs';
 import { questionCard } from '../question-card.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
@@ -420,4 +421,9 @@ export function render(el, model, nav) {
   }
   view.draw = () => draw(el, model, nav);
   view.draw();
+  // `#map?chat=<parent>`: the chat window of that orchestrator, over the lanes.
+  const chat = Number(nav.query?.chat) || null;
+  if (chat && model) {
+    showOrchestrator(chat, { model, nav });
+  }
 }

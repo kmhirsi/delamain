@@ -439,20 +439,28 @@ void test('on a phone the composer is at the bottom of the sheet', OPTIONS, asyn
   assert.equal(page, true, 'no sideways scroll');
 });
 
-void test('on a desktop the chat floats over the graph, and the bubble opens and closes it', OPTIONS, async (t) => {
+void test('on a desktop the chat floats over the graph, and the orb opens and closes it', OPTIONS, async (t) => {
   const s = await open(t);
   const aside = await s.inspector.boundingBox();
   const view = s.page.viewportSize();
   assert.equal(await s.inspector.evaluate((el) => getComputedStyle(el).position), 'fixed', 'the chat floats');
   assert.ok(aside.x + aside.width <= view.width - 8 && aside.y + aside.height <= view.height, 'inside the window');
   assert.ok(aside.x > view.width / 2, 'it sits at the right');
-  assert.equal(await s.page.locator('.orch-launcher').count(), 0, 'no bubble while the chat is open');
   await s.inspector.getByRole('button', { name: 'Close' }).click();
-  const bubble = s.page.getByRole('button', { name: 'Chat with the orchestrator' });
-  await bubble.waitFor({ state: 'visible' });
+  await s.box.waitFor({ state: 'detached' });
   assert.equal(await s.inspector.isVisible(), false, 'the chat is closed');
-  await bubble.click();
+  const orb = s.page.getByRole('button', { name: /Orchestrator #312: open the chat/u });
+  await orb.click();
   await s.box.waitFor({ state: 'visible' });
-  assert.equal(await s.page.locator('.orch-launcher').count(), 0, 'the bubble gives way to the chat');
+  await orb.click();
+  await s.box.waitFor({ state: 'detached' });
+  await s.page.evaluate(() => {
+    location.hash = '#map';
+  });
+  await s.page.locator('.lane[data-n="312"] .orch[role="button"]').click();
+  await s.box.waitFor({ state: 'visible' });
+  assert.match(s.page.url(), /#map\?chat=312/u, 'the chat opens over the Map');
+  await s.inspector.getByRole('button', { name: 'Close' }).click();
+  assert.match(s.page.url(), /#map$/u, 'it closes back to the Map');
   assert.deepEqual(s.errors, []);
 });

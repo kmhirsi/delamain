@@ -91,10 +91,15 @@ function show(item, post) {
  * Show the oldest new question of `model.inbox` as a pop-up; `post` sends the answer. A pop-up whose question
  * left the Inbox (answered elsewhere, or its default taken) closes. Another open dialog goes first.
  */
-export function popQuestions(model, post) {
+export function popQuestions(model, post, route = {}) {
   const items = model?.inbox ?? [];
-  if (open.dialog && !items.some((i) => i.id === open.id)) {
+  // On the Map the lane of the orchestrator holds the question, and in its chat the card does.
+  const there = route.view === 'map' || (route.view === 'feature' && route.query?.tab === 'orch');
+  if (open.dialog && (there || !items.some((i) => i.id === open.id))) {
     open.dialog.close();
+  }
+  if (there) {
+    return;
   }
   if (open.dialog || document.querySelector('dialog[open]')) {
     return;
