@@ -109,6 +109,25 @@ export function loadPipeline(root, sw = readJson(path.join(root, 'docs', 'agents
   return completed(value, sw);
 }
 
+/** The units (profiles) of the pipeline in use at `root`, in the order of the file. */
+export function listUnits(root) {
+  const { profiles } = loadPipeline(root) ?? {};
+  return Object.entries(isObject(profiles) ? profiles : {}).map(([name, p]) => ({
+    name,
+    about: p?.about,
+    when: p?.when,
+  }));
+}
+
+/** `listUnits`, or undefined when the pipeline file cannot be read: then no unit is checked. */
+export function knownUnits(root) {
+  try {
+    return listUnits(root);
+  } catch {
+    return undefined;
+  }
+}
+
 const list = (v) => (Array.isArray(v) ? v : []);
 
 /** `work` first, `merge` second, `land` last, one of each, and at least one `review`. */
