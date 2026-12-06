@@ -68,8 +68,15 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
-/** Opens the "Orchestrator #n" tab of parent `n` in the inspector. */
+/** Opens the orchestrator chat of parent `n`; a second press closes it, as the bubble of a messenger does. */
 function openOrchestrator(nav, n) {
+  if (nav.query?.tab === 'orch' && !nav.query?.sel) {
+    nav.inspector.replaceChildren();
+    nav.inspector.hidden = true;
+    nav.go(`#feature/${n}`);
+    nav.redraw();
+    return;
+  }
   dismissChat(nav.inspector);
   nav.inspector.replaceChildren();
   chooseTab('Orchestrator');
@@ -87,6 +94,38 @@ function orchButton({ n, orchestrator }, model, nav) {
     el.append(orchLetter(orchestrator, models), h('span', { class: 'mono' }, money(orchestrator.costUsd)));
   }
   return el;
+}
+
+/** The round bubble at the corner that opens the chat; it is gone while the chat is open. */
+function showBubble(el, feature, model, nav) {
+  const old = el.querySelector(':scope > .orch-launcher');
+  const open = nav.query?.tab === 'orch' && !nav.query?.sel;
+  if (open) {
+    old?.remove();
+    return;
+  }
+  const { orchestrator, n } = feature;
+  const busy = orchestrator?.state === 'turn';
+  const seen = JSON.stringify([n, orchestrator?.state, orchestrator?.model]);
+  if (old?.dataset.seen === seen) {
+    return;
+  }
+  const models = modelsOf(model, `p${n}`);
+  const orb = orchOrb(orchestrator ?? { state: 'idle', model: null }, { models, size: 22 });
+  const bubble = button('', {
+    kind: 'orch-launcher',
+    title: 'Talk to the orchestrator',
+    click: () => openOrchestrator(nav, n),
+  });
+  bubble.setAttribute('aria-label', 'Chat with the orchestrator');
+  bubble.dataset.seen = seen;
+  bubble.dataset.busy = String(busy);
+  bubble.append(orb, 'Orchestrator');
+  if (old) {
+    old.replaceWith(bubble);
+  } else {
+    el.append(bubble);
+  }
 }
 
 function headOf(feature, model, nav) {
@@ -235,6 +274,7 @@ export function render(el, model, nav) {
     showTicket(ticket, { feature, model, nav });
   }
   hiveBar(el, model, { parent: n });
+  showBubble(el, feature, model, nav);
   // A selected ticket or the feed has the inspector; the chat comes back after it.
   if (!selected && nav.query?.tab === 'orch') {
     showOrchestrator(n, { model, nav });

@@ -642,6 +642,60 @@
   border-radius: 0.5rem;
 }
 
+/* The orchestrator of a feature (no ticket selected) is a chat window over the graph, not a docked column. */
+@media (width >= 900px) {
+  #inspector:has(> .orch) {
+    position: fixed;
+    z-index: 15;
+    right: 1rem;
+    bottom: 2.5rem;
+    grid-area: auto;
+    width: min(26rem, calc(100vw - 5rem));
+    height: min(44rem, calc(100vh - 7rem));
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.28);
+    animation: orch-pop 0.14s ease-out;
+  }
+
+  .orch-launcher {
+    position: fixed;
+    z-index: 14;
+    right: 1.25rem;
+    bottom: 2.75rem;
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.25);
+    font-weight: 600;
+  }
+
+  .orch-launcher[data-busy='true']::after {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--blue);
+    content: '';
+  }
+}
+
+@keyframes orch-pop {
+  from {
+    transform: translateY(0.5rem) scale(0.98);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #inspector:has(> .orch) {
+    animation: none;
+  }
+}
+
 /* The feed is a column: head, the log that takes the room, and the composer at the bottom of the inspector. */
 #inspector:has(.orch-feed) > :is(.ticket, .orch) {
   display: flex;

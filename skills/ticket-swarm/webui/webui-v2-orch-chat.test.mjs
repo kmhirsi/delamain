@@ -438,3 +438,21 @@ void test('on a phone the composer is at the bottom of the sheet', OPTIONS, asyn
   const page = await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   assert.equal(page, true, 'no sideways scroll');
 });
+
+void test('on a desktop the chat floats over the graph, and the bubble opens and closes it', OPTIONS, async (t) => {
+  const s = await open(t);
+  const aside = await s.inspector.boundingBox();
+  const view = s.page.viewportSize();
+  assert.equal(await s.inspector.evaluate((el) => getComputedStyle(el).position), 'fixed', 'the chat floats');
+  assert.ok(aside.x + aside.width <= view.width - 8 && aside.y + aside.height <= view.height, 'inside the window');
+  assert.ok(aside.x > view.width / 2, 'it sits at the right');
+  assert.equal(await s.page.locator('.orch-launcher').count(), 0, 'no bubble while the chat is open');
+  await s.inspector.getByRole('button', { name: 'Close' }).click();
+  const bubble = s.page.getByRole('button', { name: 'Chat with the orchestrator' });
+  await bubble.waitFor({ state: 'visible' });
+  assert.equal(await s.inspector.isVisible(), false, 'the chat is closed');
+  await bubble.click();
+  await s.box.waitFor({ state: 'visible' });
+  assert.equal(await s.page.locator('.orch-launcher').count(), 0, 'the bubble gives way to the chat');
+  assert.deepEqual(s.errors, []);
+});
