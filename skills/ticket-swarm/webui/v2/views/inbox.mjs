@@ -6,7 +6,7 @@ import { elapsed, ticketNode } from '../node.mjs';
 import { eventTime } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
-const KINDS = {
+export const KINDS = {
   permission: { word: 'Permission', icon: 'lock', tone: 'amber' },
   question: { word: 'Question', icon: 'question', tone: 'blue' },
   stop: { word: 'Stopped', icon: 'died', tone: 'red' },
@@ -23,10 +23,10 @@ const PENDING_MS = 10e3;
 const state = { id: null, index: 0, pending: new Set(), items: [], el: null, nav: null, timer: 0 };
 
 /** The age of an item; empty for one that no source dates. */
-const ageOf = (item) => (Date.parse(item.at) > 0 ? elapsed(item.at) : '');
+export const ageOf = (item) => (Date.parse(item.at) > 0 ? elapsed(item.at) : '');
 
 /** `auto-deny in 24m`; null for an item with no default answer. */
-function timerText({ deadline, fallback }) {
+export function timerText({ deadline, fallback }) {
   if (!deadline) {
     return null;
   }
@@ -35,7 +35,7 @@ function timerText({ deadline, fallback }) {
   return `${what} in ${minutes}m`;
 }
 
-const place = (item) => [item.key, item.ticket ? `#${item.ticket}` : null].filter(Boolean).join(' · ');
+export const place = (item) => [item.key, item.ticket ? `#${item.ticket}` : null].filter(Boolean).join(' · ');
 
 function open(id) {
   state.id = id;

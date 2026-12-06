@@ -130,7 +130,7 @@ function dispatched(item, view, node) {
   const flight = h('div', { class: 'flight' }, orb({ model: agent?.model, role: agent?.role ?? 'coder' }));
   document.body.append(flight);
   const start = centre(origin);
-  const end = centre((node.querySelector('.node-title > :first-child') ?? node).getBoundingClientRect());
+  const end = centre((node.querySelector('.node-title > :first-child, .bees') ?? node).getBoundingClientRect());
   const frames = [flightAt(start), flightAt(end)];
   animate(item, flight, { part: 'flight', frames, to: 0.75, easing: 'ease-in-out' });
   setTimeout(

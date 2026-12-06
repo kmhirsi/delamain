@@ -191,6 +191,14 @@ function footLine(ticket, { look, agents, halt }) {
   return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, doing)) : null;
 }
 
+/** The phase track as a bar: one cell per segment, as wide as the share of its stage kind. */
+export function phaseBar(pipeline, segments) {
+  const cells = segments.map((segment) => h('i', { class: segment }));
+  const shares = phasesOf(pipeline).map(({ kind }) => `${SHARES[kind] ?? 1}fr`);
+  const columns = `grid-template-columns:${shares.join(' ')}`;
+  return h('span', { class: 'phases', 'aria-hidden': 'true', style: columns }, ...cells);
+}
+
 /** The node of ticket `ticket` of `feature`, a link that selects it. */
 export function ticketNode(ticket, { feature, model, selected }) {
   const look = lookOf(ticket, feature.tickets);
@@ -201,10 +209,7 @@ export function ticketNode(ticket, { feature, model, selected }) {
   const models = modelsOf(model, ticket.run ?? `p${feature.n}`);
   const { segments, line } = phaseOf({ ...ticket, pipeline }, Date.now(), halt);
   const title = ticket.title ?? '';
-  const cells = segments.map((segment) => h('i', { class: segment }));
-  const shares = phasesOf(pipeline).map(({ kind }) => `${SHARES[kind] ?? 1}fr`);
-  const columns = `grid-template-columns:${shares.join(' ')}`;
-  const bar = h('span', { class: 'phases', 'aria-hidden': 'true', style: columns }, ...cells);
+  const bar = phaseBar(pipeline, segments);
   const name = h('span', { class: 'node-name' }, h('b', {}, `#${ticket.n}`), ' ', title);
   const cost = ticket.costUsd ? h('span', {}, `$${ticket.costUsd.toFixed(2)}`) : null;
   const rounds = ticket.round ? [h('span', {}, `R${ticket.round}`), pips(ticket.history)] : [];

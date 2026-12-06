@@ -1,5 +1,6 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
 // one per optimizer run and one per free slot.
+import { MODELS } from '../../runner/ladder.mjs';
 import { orb, tierBadge } from './marks.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
@@ -100,18 +101,28 @@ function cell(className, { mark, head, line }) {
   return element('div', className, mark, element('span', 'who', head, small));
 }
 
+/** The ring of a slot whose agent is at its ticket, in the colour of its model. */
+function awayRing(model) {
+  const ring = element('span', `ring away c-${MODELS.includes(model) ? model : 'blue'}`);
+  ring.setAttribute('aria-hidden', 'true');
+  return ring;
+}
+
 /** A lock wait and a pause hold the orb still. The model of the selected run alone says which agents those are. */
-function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }) {
+function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }, away) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
   const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
   const models = modelsOf({ runs, provider }, key);
-  const mark = orb({
-    model,
-    models,
-    role: state === 'lock' ? 'lock' : role,
-    size: 40,
-    still: paused || state === 'lock' || state === 'paused',
-  });
+  // On the Map the orb is at the ticket: the cell keeps the ring of its slot.
+  const mark = away
+    ? awayRing(model)
+    : orb({
+        model,
+        models,
+        role: state === 'lock' ? 'lock' : role,
+        size: 40,
+        still: paused || state === 'lock' || state === 'paused',
+      });
   const head = element('b', '', `${role} · #${ticket}`);
   if (model) {
     head.append(tierBadge({ model }, null, { mini: true, models }));
@@ -170,7 +181,7 @@ function draw(el) {
     old.remove();
   }
   el.append(
-    ...hive.agents.map((a) => agentCell(a, model)),
+    ...hive.agents.map((a) => agentCell(a, model, el.cells?.away)),
     ...(hive.optimizers ?? []).map((o) => optimizerCell(o)),
     ...hive.free.map((f) => freeCell(f)),
     ...planUsage(model),
@@ -181,7 +192,7 @@ function draw(el) {
 
 /**
  * Puts the hive bar at the end of the view `el`, or brings it up to date. `options` are those of `orchCells`:
- * `compact`, and the one `parent` to show.
+ * `compact`, and the one `parent` to show; with `away`, an agent cell has a ring in place of its orb.
  */
 export function hiveBar(el, model, options = {}) {
   if (!model?.hive) {
