@@ -4,14 +4,10 @@ import path from 'node:path';
 import { configPath } from '../../update-gh-board/api.mjs';
 import { installCommand, missingSkills } from '../health/runtime.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';
+import { MODEL_LABELS } from '../providers/model-list.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { pinSessions } from './webui-plan.mjs';
-
-const MODEL_LABELS = {
-  claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
-  antigravity: { haiku: 'Hydrogen', sonnet: 'Neon', opus: 'Carbon' },
-};
 
 /** A search of a CLI starts a program: its answer stays this long. */
 const FOUND_MS = 30e3;
