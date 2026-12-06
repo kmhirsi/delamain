@@ -118,7 +118,11 @@ function sendForm(chat, post) {
 
 /** Asks before it ends the orchestrator of the picked chat. */
 function confirmStop(chat, post) {
-  const parent = Number(memory(chat.parent).pick.slice(1));
+  confirmEnd(Number(memory(chat.parent).pick.slice(1)), post);
+}
+
+/** Asks before it ends the orchestrator of `parent`, and whether to pause its runner too. */
+export function confirmEnd(parent, post) {
   const pause = h('input', { type: 'checkbox' });
   const dialog = h(
     'dialog',
