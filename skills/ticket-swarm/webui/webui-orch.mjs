@@ -17,7 +17,7 @@ import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
-import { bringBackMessage, deadRunOf, endLanded, terminalParents, watchRunners } from './webui-orch-life.mjs';
+import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-providers.mjs';
 import { chatOf, sessionList, terminalOf } from './webui-transcripts.mjs';
@@ -276,14 +276,13 @@ export function orchestrators({ root, home = homedir(), spawn = hiddenSpawn, kil
     config: readCfg,
     /**
      * End each orchestrator whose feature landed or has its PR open (`boards`: those of GitHub), follow each
-     * Provider switch, tell of each runner that died, send the queued messages, then each answer to a question that
+     * Provider switch, send the queued messages, then each answer to a question that
      * its tool call no longer waits for.
      */
     drain: (boards = []) => {
       settle();
       endLanded({ root, store, procs, boards });
       follow();
-      watchRunners({ root, store, procs });
       procs.drain();
       deliverAnswers(root, {
         live: (parent) => procs.live(store.get(parent)) || procs.queued(parent) > 0,

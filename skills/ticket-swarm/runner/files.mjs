@@ -85,7 +85,8 @@ export function processAlive(pid) {
   }
 }
 
-const STALE_MS = 30e3;
+// A runner busy with a long synchronous step or a loaded machine can miss several 10 s beats; its pid tells a death.
+const STALE_MS = 120e3;
 
 /** True when the heartbeat `alive` of a runner is fresh and its process exists. */
 export function runnerLive(alive, now = new Date(), pidAlive = processAlive) {
