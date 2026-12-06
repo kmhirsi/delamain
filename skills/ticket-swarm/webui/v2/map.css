@@ -1,6 +1,6 @@
 /* The Map view; sizes and colours of docs/mock.html. */
 .map {
-  min-width: max-content;
+  min-width: 0;
 }
 
 .map-head {
@@ -8,8 +8,9 @@
   top: 0;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);

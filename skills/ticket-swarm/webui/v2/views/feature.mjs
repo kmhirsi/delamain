@@ -68,8 +68,15 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
-/** Opens the "Orchestrator #n" tab of parent `n` in the inspector. */
+/** Opens the orchestrator chat of parent `n`; a second press closes it, as the bubble of a messenger does. */
 function openOrchestrator(nav, n) {
+  if (nav.query?.tab === 'orch' && !nav.query?.sel) {
+    nav.inspector.replaceChildren();
+    nav.inspector.hidden = true;
+    nav.go(`#feature/${n}`);
+    nav.redraw();
+    return;
+  }
   dismissChat(nav.inspector);
   nav.inspector.replaceChildren();
   chooseTab('Orchestrator');
@@ -111,7 +118,8 @@ function headOf(feature, model, nav) {
     ),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
-    orchButton(feature, model, nav),
+    // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.
+    feature.orchestrator ? null : orchButton(feature, model, nav),
   ].filter(Boolean);
 }
 

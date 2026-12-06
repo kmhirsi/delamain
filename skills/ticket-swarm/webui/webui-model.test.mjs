@@ -234,7 +234,8 @@ void test('agents holds one entry per running role, and the free slot with the n
   assert.equal(tester.lastTool.name, 'Bash');
   assert.match(tester.lastTool.target, /lock -- npm run shot/u);
   const free = agents.filter((a) => a.state === 'free');
-  assert.equal(free.length, 2);
+  // Slots are an agent budget: 3 slots minus the coder and the tester.
+  assert.equal(free.length, 1);
   assert.equal(free[0].next, 205);
 });
 
@@ -299,10 +300,10 @@ void test('slots.max is swarm.slotsMax of the board config, else 8', (t) => {
 void test('the free slots follow slots.now, not the pending count', (t) => {
   const fx = fixture(t);
   fx.write('p200.slots.json', JSON.stringify({ slots: 5 }));
-  assert.equal(freeCount(view(fx.root)), 2);
+  assert.equal(freeCount(view(fx.root)), 1);
   rmSync(fx.file('p200.slots.json'));
   appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
-  assert.equal(freeCount(view(fx.root)), 4);
+  assert.equal(freeCount(view(fx.root)), 3);
 });
 
 void test('a role whose stream has its result is no longer an agent', (t) => {

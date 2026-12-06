@@ -218,7 +218,7 @@ void test('the lead is red when a ticket stopped, even when another needs you', 
 void test('the lead is red when a runner died', (t) => {
   const fx = fixture(t);
   phases(fx, { 201: 'running' });
-  fx.write('p200.alive', beat(31_000));
+  fx.write('p200.alive', beat(180_000));
   assert.equal(view(fx.root).status.lead, 'red');
 });
 

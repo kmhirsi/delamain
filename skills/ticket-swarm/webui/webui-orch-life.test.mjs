@@ -2,7 +2,16 @@
 // Stop with pause, its end, and the terminal lock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -90,8 +99,11 @@ async function serve(t, prepare) {
   const exits = [];
   const killed = [];
   const calls = [];
-  const spawn = (command, argv) => {
+  /** The inbox file of each fake process that has one. */
+  const inboxes = [];
+  const spawn = (command, argv, options) => {
     spawned.push(Array.isArray(argv) ? argv.map(String) : []);
+    inboxes.push(options?.env?.SWARM_INBOX);
     return {
       pid: process.pid,
       on: (event, handler) => event === 'exit' && exits.push(handler),
@@ -127,7 +139,9 @@ async function serve(t, prepare) {
     });
     return { status: response.status, text: await response.text() };
   };
-  return { root, url, post, spawned, exits, killed, calls };
+  /** The text that process `n` got in its inbox. */
+  const inbox = (n) => (inboxes[n] && existsSync(inboxes[n]) ? readFileSync(inboxes[n], 'utf8') : '');
+  return { root, url, post, spawned, inbox, exits, killed, calls };
 }
 
 /** The model of the page: the first message of a new event stream that has the features. */
@@ -289,10 +303,7 @@ void test('Bring back with no session starts a new one, marked as new', { timeou
   });
   const argv = await bringBack(s);
   assert.ok(!argv.includes('--resume'), argv.join(' '));
-  assert.ok(
-    argv.some((a) => a.includes(`/orchestrate-parent ${PARENT}`)),
-    argv.join(' '),
-  );
+  assert.ok(s.inbox(0).includes(`/orchestrate-parent ${PARENT}`), s.inbox(0));
   const record = recordOf(s.root);
   assert.notEqual(record.stream, old.stream);
   // As after a Provider switch: the old session stays, so the feed can draw a divider before the new one.

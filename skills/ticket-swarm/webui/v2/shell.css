@@ -1018,3 +1018,20 @@ main:has(> .hive) > .map {
 .draft-list .unit-name {
   justify-self: start;
 }
+
+/* The cell of an orchestrator, its orb first, opens its chat. */
+.orch[role='button'] {
+  position: relative;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.orch[role='button']:is(:hover, :focus-visible) {
+  background: var(--raised, rgb(128 128 128 / 0.12));
+  outline: 1px solid var(--line);
+}
+
+.orch[role='button'] .ask-dot {
+  top: 0.25rem;
+  right: 0.25rem;
+}

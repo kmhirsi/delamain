@@ -192,7 +192,7 @@ void test(
         number: 1,
         projectId: 'P',
         fields,
-        swarm: { claudeBin: bin, autoPause: false, slots: 1, checks: [] },
+        swarm: { claudeBin: bin, autoPause: false, slots: 2, checks: [] },
       },
       KEY,
       'base',
@@ -204,12 +204,13 @@ void test(
     try {
       assert.ok(await until(60_000, () => works(100)), `the first ticket did not start\n${log()}`);
       await REAL.sleep(500);
-      assert.equal(works(101), false, 'one slot runs one ticket');
+      // Slots are an agent budget: the coder and the tester of one ticket use both.
+      assert.equal(works(101), false, 'two agent slots run one ticket');
 
-      requestSlots(root, KEY, 2);
+      requestSlots(root, KEY, 4);
 
       assert.ok(await until(FEW_SECONDS, () => works(101)), `the second ticket did not start in time\n${log()}`);
-      assert.match(log(), /slots now 2$/mu);
+      assert.match(log(), /slots now 4$/mu);
       assert.equal(existsSync(path.join(root, '.claude', 'swarm', `${KEY}.slots.json`)), false, 'request not taken');
     } finally {
       gate.resolve();

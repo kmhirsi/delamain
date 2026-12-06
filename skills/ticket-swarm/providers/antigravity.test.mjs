@@ -127,7 +127,8 @@ void test('the antigravity Provider is registered with the members of the Claude
     interactivePermissions: false,
     nativeJsonSchema: true,
   });
-  for (const [key, value] of Object.entries(claudeProvider)) {
+  // `liveArgs` belongs to the Providers with `capabilities.liveInput`: only Claude Code.
+  for (const [key, value] of Object.entries(claudeProvider).filter(([name]) => name !== 'liveArgs')) {
     assert.equal(typeof antigravityProvider[key], typeof value, `member ${key}`);
   }
   assert.equal(typeof antigravityProvider.prepareRun, 'function');

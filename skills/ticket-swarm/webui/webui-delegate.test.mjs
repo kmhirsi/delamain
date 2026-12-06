@@ -94,8 +94,8 @@ async function serve(t, { orchestrator, gate = 'pass' } = {}) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ ...data, health: healthOf(gate) }));
   const spawned = [];
-  const spawn = (command, argv) => {
-    spawned.push({ command, argv: Array.isArray(argv) ? argv : [] });
+  const spawn = (command, argv, options) => {
+    spawned.push({ command, argv: Array.isArray(argv) ? argv : [], inbox: options?.env?.SWARM_INBOX });
     return { pid: process.pid, on: () => {}, unref: () => {}, kill: () => true };
   };
   const home = tempDir(t, 'delegate-home-');
@@ -112,10 +112,22 @@ async function serve(t, { orchestrator, gate = 'pass' } = {}) {
     });
     return { status: response.status, text: await response.text() };
   };
-  /** The prompt of each orchestrator that started. */
-  const orchs = () => spawned.filter((s) => s.argv.some((a) => String(a).includes('/orchestrate-parent')));
+  /** The prompt of each orchestrator that started: in its arguments, or as the first line of its inbox. */
+  const orchs = () =>
+    spawned
+      .map(({ command, argv, inbox }) => ({ command, argv: [...argv, ...inboxTexts(inbox)] }))
+      .filter((s) => s.argv.some((a) => String(a).includes('/orchestrate-parent')));
   return { root, url, post, orchs };
 }
+
+/** The messages that a live process got in its inbox, as arguments: the prompt is the first. */
+const inboxTexts = (inbox) =>
+  inbox && existsSync(inbox)
+    ? readFileSync(inbox, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l).message?.content?.[0]?.text)
+    : [];
 
 const startBody = (more = {}) => ({ action: 'start', parent: PARENT, ...more });
 const promptOf = (run) => run.argv.find((a) => String(a).includes(`/orchestrate-parent ${PARENT}`));
