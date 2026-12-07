@@ -4,6 +4,7 @@
 // interface, the parts with no interface, the tops, the base, the packages of each part and the names no part uses.
 import { builtinModules } from 'node:module';
 import path from 'node:path';
+import { TEST_NAME } from './map-reader.mjs';
 
 /** The name of `import *` and of a dynamic import: one use of all names. */
 export const ALL_NAMES = 'all names';
@@ -11,7 +12,6 @@ export const NO_PART_USES = 'No part uses it';
 export const DECLARED = 'declared';
 const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
 const EXTENSIONS = ['', '.mjs', '.js', '.cjs', '.ts', '.mts', '.cts', '.tsx', '.jsx', '.json'];
-const TEST_NAME = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 const BUILTINS = new Set(builtinModules);
 
 /** True for a file whose uses are read. */
@@ -216,7 +216,9 @@ function importsOf(parsed, tracked, partOf) {
 function fineUses(imports) {
   const found = new Map();
   for (const one of imports) {
-    if (!one.target || !one.part || !one.targetPart || one.part === one.targetPart) {
+    // A test is the test surface of what it imports, not a use of it by its part.
+    const test = TEST_NAME.test(path.posix.basename(one.file));
+    if (test || !one.target || !one.part || !one.targetPart || one.part === one.targetPart) {
       continue;
     }
     const key = `${one.file}\n${one.target}`;

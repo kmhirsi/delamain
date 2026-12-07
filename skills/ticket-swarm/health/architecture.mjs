@@ -198,14 +198,15 @@ function mapOf(mapText, tracked) {
     return { parts, findings: [{ kind: 'no-map', severity: 'warning', text, places: [MAP_DOC] }] };
   }
   const unmapped = map.unmapped.filter(isSource);
-  const findings = unmapped.map((file) => ({
-    kind: 'not-on-the-map',
-    severity: 'warning',
-    text: `${file} is in no area of ${MAP_DOC}, so it is not on the map.`,
-    places: [file],
-  }));
+  const findings = [];
   const parts = [...map.parts];
   if (unmapped.length > 0) {
+    findings.push({
+      kind: 'not-on-the-map',
+      severity: 'warning',
+      text: `Files not on the map (in no area of ${MAP_DOC}): ${unmapped.join(', ')}. Update the map.`,
+      places: unmapped,
+    });
     parts.push(
       folderPart(NOT_ON_THE_MAP, `Source files that no area of ${MAP_DOC} holds.`, groupBy(unmapped, folderOf)),
     );

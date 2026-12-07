@@ -1,10 +1,16 @@
 // The reader of the map doc (`docs/MAP.md`, SPEC 5.10): its `##` parts and their areas, the surface, interface
 // files and contracts of each, and the tracked files that no area holds.
 
+import path from 'node:path';
+
 const BACKTICK = /`(?<span>[^`]+)`(?:\s*[([](?<purpose>[^)\]]+)[)\]])?/gu;
 const KEYWORD = /^(?<key>Surface|Interface|Contract):\s*(?<value>.*)$/u;
 const AREA = /^[-*+]\s+\*\*(?<name>[^*]+?)\*\*[\s:.—–-]*(?<rest>.*)$/u;
 const BULLET = /^[-*+]\s+/u;
+const KEYS = ['Surface', 'Interface', 'Contract'];
+const NEXT_KEY = /(?<=\s)(?:Surface|Interface|Contract):\s/u;
+/** A test file: `<stem>.test.<ext>`, `.spec.` or `.e2e.test.`. */
+export const TEST_NAME = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 
 /** A regular expression of a glob over repo paths: `**` crosses folders, `*` and `?` do not. */
 export function globRegex(glob) {
@@ -62,38 +68,53 @@ function contractOf(value) {
   return { kind: kind.trim(), where: where.replaceAll('`', '').trim(), for: part.trim() };
 }
 
+/** `text` with the content of its backtick spans blanked, so no keyword or sentence end is found in a path. */
+const mask = (text) => text.replace(/`[^`]*`/gu, (span) => `\`${'x'.repeat(span.length - 2)}\``);
+
+function keep(into, key, value) {
+  if (key === 'Surface') {
+    into.surface = value.trim();
+  } else if (key === 'Interface') {
+    into.interface.push(value);
+  } else {
+    into.contracts.push(contractOf(value));
+  }
+}
+
+/** The text with the inline `<key>: …` sentences of `keys` cut off and read into `into`. */
+function inline(text, keys, into) {
+  const start = new RegExp(`(?:^|\\s)(?<key>${keys.join('|')}):\\s+`, 'u');
+  let rest = text;
+  for (let found = start.exec(mask(rest)); found; found = start.exec(mask(rest))) {
+    const from = found.index + found[0].length;
+    const masked = mask(rest).slice(from);
+    const stop = /[.;](?=\s|$)/u.exec(masked);
+    const next = NEXT_KEY.exec(masked);
+    const cut = Math.min(stop?.index ?? masked.length, next?.index ?? masked.length);
+    keep(into, found.groups.key, rest.slice(from, from + cut).trim());
+    const after = from + cut + (stop?.index === cut ? 1 : 0);
+    rest = `${rest.slice(0, found.index)} ${rest.slice(after)}`.trim();
+  }
+  return rest;
+}
+
 /** The text with its `Surface:`, `Interface:` and `Contract:` lines read into `into`; returns the other lines. */
 function keywords(lines, into) {
   const rest = [];
   for (const line of lines) {
     const match = KEYWORD.exec(line.trim());
-    if (!match) {
+    // A line with a second keyword, or a list that goes on, is read inline with its paragraph.
+    if (!match || NEXT_KEY.test(mask(match.groups.value)) || match.groups.value.endsWith(',')) {
       rest.push(line);
       continue;
     }
-    const { key, value } = match.groups;
-    if (key === 'Surface') {
-      into.surface = value.trim();
-    } else if (key === 'Interface') {
-      into.interface.push(value);
-    } else {
-      into.contracts.push(contractOf(value));
-    }
+    keep(into, match.groups.key, match.groups.value);
   }
   return rest;
 }
 
 /** The text of a bullet with an inline `Surface: …` cut off into `into.surface`. */
-function inlineSurface(text, into) {
-  const at = text.search(/(?:^|\s)Surface:\s/u);
-  if (at < 0) {
-    return text;
-  }
-  const after = text.slice(at).replace(/^\s*Surface:\s*/u, '');
-  const end = /[.;](?=\s|$)/u.exec(after);
-  into.surface = (end ? after.slice(0, end.index) : after).trim();
-  return `${text.slice(0, at)} ${end ? after.slice(end.index + 1) : ''}`.trim();
-}
+const inlineSurface = (text, into) => inline(text, ['Surface'], into);
 
 /** An area of a bullet: its name, purpose, surface, entry and files, and the purpose of each named file. */
 function areaOf(name, lines, tracked, set) {
@@ -163,16 +184,16 @@ function blocks(lines) {
 function partOf({ name, lines }, tracked, set, taken) {
   const { paragraphs, bullets } = blocks(lines);
   const into = { surface: null, interface: [], contracts: [] };
-  const rest = keywords(paragraphs, into);
-  const first = [];
-  for (const line of rest) {
-    if (line.trim() === '' && first.length > 0) {
-      break;
-    }
-    if (line.trim() !== '' && !line.startsWith('#')) {
-      first.push(line.trim());
+  const blocked = [[]];
+  for (const line of keywords(paragraphs, into)) {
+    if (line.trim() === '') {
+      blocked.push([]);
+    } else if (!line.startsWith('#')) {
+      blocked.at(-1).push(line.trim());
     }
   }
+  // Every block is read for its keywords; the first with text left is the purpose.
+  const first = blocked.map((block) => inline(block.join(' '), KEYS, into)).find(Boolean) ?? '';
   const interfaceFiles = [];
   for (const value of into.interface) {
     const spans = [...value.matchAll(/`([^`]+)`/gu)].map((m) => m[1]);
@@ -201,8 +222,58 @@ function partOf({ name, lines }, tracked, set, taken) {
     }
     areas.push(area);
   }
-  const purpose = first.join(' ').replace(/`/gu, '');
+  const purpose = first.replace(/`/gu, '');
   return { name, purpose, surface: into.surface, interfaceFiles, contracts: into.contracts, areas };
+}
+
+const dashes = (name) => name.split('-');
+const stemOf = (file) => path.posix.basename(file, path.posix.extname(file));
+const isTest = (file) => TEST_NAME.test(path.posix.basename(file));
+
+/** The number of leading dash segments that two stems share. */
+function shared(a, b) {
+  const [x, y] = [dashes(a), dashes(b)];
+  const at = x.findIndex((segment, i) => segment !== y[i]);
+  return at < 0 ? x.length : at;
+}
+
+/**
+ * The file that the test `file` tests, among the files beside it: the one of its name, else of the start or the end
+ * of its name, else the mapped one with the closest name. Null with no file beside it.
+ */
+function testedBy(file, siblings, areaOfFile) {
+  const { stem, ext } = TEST_NAME.exec(path.posix.basename(file)).groups;
+  const words = dashes(stem);
+  const names = [
+    ...words.map((_, i) => words.slice(0, words.length - i).join('-')),
+    ...words.slice(1).map((_, i) => words.slice(i + 1).join('-')),
+  ];
+  for (const name of names) {
+    const named = siblings.filter((other) => stemOf(other) === name);
+    const found = named.find((other) => path.posix.extname(other) === ext) ?? named[0];
+    if (found) {
+      return found;
+    }
+  }
+  const mapped = siblings.filter((other) => areaOfFile.has(other));
+  return mapped.toSorted((a, b) => shared(stem, stemOf(b)) - shared(stem, stemOf(a)))[0] ?? null;
+}
+
+/** Puts each test file that no area names into the area of the file it tests. */
+function placeTests(parts, tracked, taken) {
+  const areaOfFile = new Map(parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((f) => [f, area]))));
+  const beside = new Map();
+  for (const file of tracked.filter((one) => !isTest(one))) {
+    const dir = path.posix.dirname(file);
+    beside.set(dir, [...(beside.get(dir) ?? []), file]);
+  }
+  for (const file of tracked.filter((one) => isTest(one) && !taken.has(one))) {
+    const area = areaOfFile.get(testedBy(file, beside.get(path.posix.dirname(file)) ?? [], areaOfFile));
+    if (area) {
+      area.files.push(file);
+      taken.add(file);
+    }
+  }
 }
 
 /**
@@ -220,5 +291,6 @@ export function readMap(text, trackedFiles) {
   const set = new Set(tracked);
   const taken = new Set();
   const parts = sections(String(text ?? '')).map((section) => partOf(section, tracked, set, taken));
+  placeTests(parts, tracked, taken);
   return { parts, unmapped: tracked.filter((file) => !taken.has(file)) };
 }
