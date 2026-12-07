@@ -7,8 +7,10 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
+import { pathCamera } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
+import { storyPanel } from '../codebase-stories.mjs';
 import { h } from '../dom.mjs';
 import { parseHash } from '../router.mjs';
 
@@ -103,17 +105,41 @@ function crumbs(model, arg) {
   return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
 }
 
+/** Whether the route is in the Stories lens: a traced story is one too. */
+const inStories = (query) => query.lens === 'stories' || Boolean(query.story);
+
+/** Traces the story `id`: the lens is Stories, and no place is in focus. */
+function trace(id) {
+  const { query } = parseHash(location.hash);
+  location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
+}
+
+/** The switch of the lens, in the head. */
+function lensSwitch() {
+  const on = inStories(parseHash(location.hash).query);
+  const lens = (label, value) => {
+    const el = h('button', { type: 'button', 'aria-pressed': String(on === Boolean(value)) }, label);
+    el.addEventListener('click', () => {
+      const route = parseHash(location.hash);
+      location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
+    });
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
+    lens('Structure', null),
+    lens('Stories', 'stories'),
+  );
+}
+
 function header(model, nav) {
   return h(
     'header',
     { class: 'cb-head' },
     h('h1', {}, 'Codebase'),
     crumbs(model, nav.arg),
-    h(
-      'div',
-      { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
-      h('button', { type: 'button', 'aria-pressed': 'true' }, 'Structure'),
-    ),
+    lensSwitch(),
     h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : ''),
   );
 }
@@ -248,6 +274,10 @@ function stage(snapshot, world) {
   let place = null;
   let drawnFor = null;
   let frame = 0;
+  let stories = false;
+  let story = null;
+  let hover = null;
+  let layer = false;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
   const hideFromAssistive = () => {
@@ -275,10 +305,41 @@ function stage(snapshot, world) {
     Object.assign(view, { camera, fitted });
     apply();
   };
-  /** The camera of the place for the window as it is now. */
+  const redraw = () => {
+    items = drawWorld(world, snapshot, { place, layer, stories, story, hover });
+  };
+  const pointTo = (id) => {
+    if (id !== hover) {
+      hover = id;
+      redraw();
+      if (view.camera) {
+        apply();
+      }
+    }
+  };
+  const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
+  /** The tag of the story under the screen point `at`, or null. */
+  const storyAt = (at) => {
+    const { x, y, scale } = view.camera;
+    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
+    const tag = world.stories.find(
+      ({ rect: r }) => px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height,
+    );
+    return tag?.id ?? null;
+  };
+  /** The camera of the place, or of the traced path, for the window as it is now. */
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
-    return focusCamera(world, place, size());
+    if (place || !story) {
+      return focusCamera(world, place, size());
+    }
+    // The path is fitted beside the list and under the bar, which lie over the canvas.
+    const top = panel.bar.offsetHeight;
+    const camera = pathCamera(world, story, {
+      width: Math.max(1, canvas.clientWidth - panel.list.offsetWidth),
+      height: Math.max(1, canvas.clientHeight - top),
+    });
+    return { ...camera, y: camera.y + top };
   };
   const glide = (to) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -303,13 +364,18 @@ function stage(snapshot, world) {
     frame = requestAnimationFrame(step);
   };
   // Fit shows the repo; with a place in focus a new window size then leaves the camera where it is.
-  const fitAll = () => move(fitCamera(world, size()), place === null);
+  const fitAll = () => move(fitCamera(world, size()), place === null && story === null);
   const zoom = (factor, point) => {
     const { width, height } = size();
     move(zoomAt(view.camera, point ?? { x: width / 2, y: height / 2 }, factor));
   };
   const click = (point) => {
     if (!view.camera) {
+      return;
+    }
+    const tagged = storyAt(point);
+    if (tagged) {
+      trace(tagged);
       return;
     }
     const { x, y, scale } = view.camera;
@@ -338,13 +404,21 @@ function stage(snapshot, world) {
       return;
     }
     place = knownPlace(world, placeOf(route.arg));
-    const layer = route.query.layer === 'interfaces';
-    const key = place ? `${place.part}\n${place.area ?? ''}` : '';
+    layer = route.query.layer === 'interfaces';
+    stories = inStories(route.query);
+    story = world.storyPaths[route.query.story] ? route.query.story : null;
+    let key = place ? `${place.part}\n${place.area ?? ''}` : '';
+    if (!place && story) {
+      key = `story\n${story}`;
+    }
     const moved = key !== view.place;
     view.place = key;
-    if (drawnFor !== `${key}\n${layer}`) {
-      drawnFor = `${key}\n${layer}`;
-      items = drawWorld(world, snapshot, { place, layer });
+    panel.show(stories, story);
+    const shows = `${key}\n${layer}\n${stories}\n${story}`;
+    if (drawnFor !== shows) {
+      drawnFor = shows;
+      hover = null;
+      redraw();
       bar.hidden = place === null;
       bar.replaceChildren(...(place ? barItems(snapshot, place) : []));
       layers.show(layer);
@@ -361,8 +435,13 @@ function stage(snapshot, world) {
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();
-    canvas.title = view.camera ? tipAt(items, view.camera, { x: e.clientX - left, y: e.clientY - top }) : '';
+    const at = { x: e.clientX - left, y: e.clientY - top };
+    if (view.camera && !('drag' in canvas.dataset)) {
+      pointTo(storyAt(at));
+    }
+    canvas.title = view.camera ? tipAt(items, view.camera, at) : '';
   });
+  canvas.addEventListener('pointerleave', () => pointTo(null));
   repaint = () => {
     if (canvas.isConnected && view.camera) {
       apply();
@@ -379,7 +458,7 @@ function stage(snapshot, world) {
     button('Fit', 'Fit', fitAll),
     layers.el,
   );
-  return { bar, el: h('div', { class: 'cb-stage' }, canvas, controls), sync };
+  return { bar, el: h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls), sync };
 }
 
 /** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
