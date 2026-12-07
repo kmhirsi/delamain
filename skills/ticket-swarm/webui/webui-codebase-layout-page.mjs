@@ -2,6 +2,7 @@
 // A static page of the world of the Codebase view (SPEC 5.10), so the owner can look at the layout of a repo before
 // any canvas exists: `node skills/ticket-swarm/webui/webui-codebase-layout-page.mjs --out <file> [--root <repo>]`.
 // It writes one HTML file with the world as SVG, in the dark and the light theme (`#light` or `#dark` picks one).
+// The world is fitted to the width and height of the window; the head is folded in a corner over it.
 // The snapshot is that of HEAD of the repo (this repo by default).
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureOf } from '../health/architecture.mjs';
 import { execFile } from '../health/index.mjs';
-import { layoutWorld } from './v2/codebase-layout.mjs';
+import { CHAR_W, HEAD, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld } from './v2/codebase-layout.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
@@ -22,7 +23,7 @@ const esc = (text) =>
     .replaceAll('"', '&quot;');
 const n = (value) => Math.round(value * 10) / 10;
 const fit = (text, width, size) => {
-  const room = Math.floor(width / (size * 0.58));
+  const room = Math.floor(width / (size * CHAR_W));
   const value = String(text ?? '');
   return value.length <= room ? value : room > 2 ? `${value.slice(0, room - 1)}…` : '';
 };
@@ -49,26 +50,77 @@ function interfaceLine(part, snapshot) {
   return `No interface · ${(face.reached ?? []).length} of ${files} files are used from outside`;
 }
 
+/** The words of `value` in at most `count` lines of `width` at `size`, the last cut with an ellipsis. */
+function wrap(value, width, size, count) {
+  const room = Math.max(1, Math.floor(width / (size * CHAR_W)));
+  const lines = [];
+  let row = '';
+  for (const word of String(value ?? '')
+    .split(/\s+/)
+    .filter(Boolean)) {
+    if (!row || row.length + 1 + word.length <= room) {
+      row = row ? `${row} ${word}` : word;
+      continue;
+    }
+    lines.push(row);
+    row = word;
+    if (lines.length === count) {
+      break;
+    }
+  }
+  if (row && lines.length < count) {
+    lines.push(row);
+  } else if (row && lines.length === count) {
+    lines[count - 1] = `${lines[count - 1].slice(0, room - 1)}…`;
+  }
+  return lines.map((one) => fit(one, width, size));
+}
+
 function partSvg(part, snapshot) {
   const out = [];
   const r = part.rect;
-  const cls = `part${part.front ? ' front' : ''}${part.base ? ' base' : ''}`;
+  const cls = `part${part.front ? ' front' : ''}${part.base ? ' base' : ''}${part.stray ? ' stray' : ''}`;
   out.push(box(r, cls, ' rx="10"'));
-  if (!part.hasInterface && !part.front) {
+  if (!part.hasInterface && !part.front && !part.stray) {
     const edge = part.base
-      ? [r, { x: r.x + r.width, y: r.y }]
+      ? [
+          { x: r.x + 10, y: r.y },
+          { x: r.x + r.width - 10, y: r.y },
+        ]
       : [
-          { x: r.x, y: r.y + 64 },
+          { x: r.x, y: r.y + HEAD },
           { x: r.x, y: r.y + r.height - 10 },
         ];
-    out.push(line(part.base ? [{ x: r.x + 10, y: r.y }, edge[1]] : edge, 'no-face'));
+    out.push(line(edge, 'no-face'));
   }
-  out.push(text(r.x + 12, r.y + 20, fit(part.name, r.width - 120, 15), 'part-name'));
-  if (part.state) {
-    out.push(text(r.x + r.width - 12, r.y + 20, fit(part.state, 110, 10), 'part-state'));
+  const size = part.title.size;
+  const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
+  // The layout makes each part wide enough for its name and its state in full.
+  out.push(text(r.x + 10, r.y + size + 4, part.name, 'part-name'));
+  if (part.stray) {
+    const rest = `${files} files that no area of the map holds`;
+    out.push(
+      text(
+        r.x + 22 + part.name.length * size * CHAR_W,
+        r.y + size + 4,
+        fit(rest, r.width - 40 - part.name.length * size * CHAR_W, 12),
+        'part-face',
+      ),
+    );
+  } else {
+    if (part.state) {
+      out.push(text(r.x + r.width - 10, r.y + size + 2, part.state, 'part-state'));
+    }
+    // The lines under the name keep clear of a column of tags that starts beside them.
+    const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + HEAD);
+    const column = beside ? TAG_W / 2 + 4 : 0;
+    const x = r.x + 10 + (part.side === 'left' ? column : 0);
+    const width = r.width - 20 - column;
+    wrap(part.purpose, width, PURPOSE_SIZE, 2).forEach((one, at) => {
+      out.push(text(x, r.y + 48 + at * 16, one, 'part-purpose'));
+    });
+    out.push(text(x, r.y + HEAD - 8, fit(interfaceLine(part, snapshot), width, 12), 'part-face'));
   }
-  out.push(text(r.x + 12, r.y + 38, fit(part.purpose, r.width - 24, 11), 'part-purpose'));
-  out.push(text(r.x + 12, r.y + 56, fit(interfaceLine(part, snapshot), r.width - 24, 10), 'part-face'));
   for (const area of part.areas) {
     for (const file of area.files) {
       const fileCls = `file${file.interface ? ' face-file' : ''}${file.around ? ' around-file' : ''}`;
@@ -89,7 +141,9 @@ function partSvg(part, snapshot) {
   }
   for (const tag of part.tags) {
     out.push(box(tag.rect, `tag${tag.used ? '' : ' unused'}`, ' rx="4"'));
-    out.push(text(tag.rect.x + 6, tag.rect.y + 13, fit(tag.name, tag.rect.width - 10, 10), 'tag-name'));
+    out.push(
+      text(tag.rect.x + 4, tag.rect.y + tag.rect.height / 2 + 2.4, fit(tag.name, tag.rect.width - 6, 7), 'tag-name'),
+    );
   }
   return out.join('');
 }
@@ -133,9 +187,8 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
   for (const part of world.parts) {
     svg.push(partSvg(part, snapshot));
   }
-  const columns = new Map(world.parts.map((part) => [part.name, part.column]));
   for (const wire of world.wires) {
-    const near = columns.get(wire.to) === columns.get(wire.from) + 1 ? '' : ' far';
+    const near = wire.near ? '' : ' far';
     const what = wire.name ? `${wire.name} from ${wire.file}` : wire.file;
     svg.push(
       `<g class="wire ${wire.kind}${near}"><title>${esc(`${wire.from} takes ${what} in ${wire.uses} places (${wire.kind})`)}</title>${line(wire.path, 'wire-line')}</g>`,
@@ -156,7 +209,7 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
   for (const pin of world.pins) {
     const severity = pin.finding.severity ?? 'warning';
     svg.push(
-      `<g class="pin ${esc(severity)}"><title>${esc(pin.finding.text)}</title><circle cx="${n(pin.point.x)}" cy="${n(pin.point.y)}" r="8"/>${text(pin.point.x, pin.point.y + 3.5, pin.n, 'pin-n')}</g>`,
+      `<g class="pin ${esc(severity)}"><title>${esc((pin.findings ?? [pin.finding]).map((one) => one.text).join('\n'))}</title><circle cx="${n(pin.point.x)}" cy="${n(pin.point.y)}" r="${PIN_R}"/>${text(pin.point.x, pin.point.y + 3, pin.n, 'pin-n')}</g>`,
     );
   }
   return `<!doctype html>
@@ -172,13 +225,17 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
   --part-edge:#c9ced8; --file:#e7eaf0; --file-edge:#ffffff; --area-edge:#8d95a4; --tag:#e5f0ff; --tag-edge:#2f6fdb;
   --blue:#2f6fdb; --amber:#c27c00; --red:#d42f2f; --grey:#7c8594; --user:#eef2f8; }
 body { margin:0; background:var(--bg); color:var(--fg); font:13px system-ui, sans-serif; }
-header { display:flex; gap:16px; align-items:center; padding:10px 16px; position:sticky; top:0; background:var(--bg); }
-header b { font-size:15px; } header span { color:var(--muted); } header a { color:var(--blue); }
-svg { display:block; width:100%; height:auto; } .actual svg { width:auto; }
+header { position:fixed; left:8px; bottom:8px; max-width:220px; padding:6px 10px; background:var(--part);
+  border:1px solid var(--part-edge); border-radius:8px; }
+header summary { cursor:pointer; } header details > :not(summary) { display:block; margin-top:6px; }
+header b { font-size:15px; } header span { color:var(--muted); } header a { color:var(--blue); margin-right:8px; }
+svg { display:block; width:100vw; height:100vh; }
+.actual svg { width:${n(world.width)}px; height:${n(world.height)}px; }
 text { fill:var(--fg); } .end { text-anchor:end; }
 .part { fill:var(--part); stroke:var(--part-edge); stroke-width:1.5; } .part.base { stroke-dasharray:none; }
-.part-name { font-size:15px; font-weight:600; } .part-state { font-size:10px; fill:var(--muted); text-anchor:end; }
-.part-purpose { font-size:11px; fill:var(--muted); } .part-face { font-size:10px; fill:var(--muted); }
+.part-name { font-size:${NAME_SIZE}px; font-weight:600; } .part-state { font-size:${STATE_SIZE}px; fill:var(--muted); text-anchor:end; }
+.part-purpose { font-size:13px; fill:var(--muted); } .part-face { font-size:12px; fill:var(--muted); }
+.part.stray { stroke-dasharray:6 4; }
 .no-face { fill:none; stroke:var(--amber); stroke-width:3; stroke-dasharray:6 4; }
 .file { fill:var(--file); stroke:var(--file-edge); stroke-width:0.8; }
 .face-file { stroke:var(--blue); stroke-width:1.5; } .around-file { stroke:var(--amber); stroke-width:1.5; }
@@ -186,7 +243,7 @@ text { fill:var(--fg); } .end { text-anchor:end; }
 .area { fill:none; stroke:var(--area-edge); stroke-width:1.5; }
 .area-tag { fill:var(--part); opacity:0.85; } .area-name { font-size:10px; font-weight:600; }
 .tag { fill:var(--tag); stroke:var(--tag-edge); } .tag.unused { stroke:var(--amber); stroke-dasharray:4 3; }
-.tag-name { font-size:10px; }
+.tag-name { font-size:7px; }
 .user { fill:var(--user); stroke:var(--blue); stroke-width:1.5; }
 .group { font-size:11px; fill:var(--muted); font-weight:600; }
 .story { fill:var(--tag); stroke:var(--tag-edge); } .story.no-path { fill:none; stroke:var(--amber); stroke-dasharray:4 3; }
@@ -199,16 +256,16 @@ text { fill:var(--fg); } .end { text-anchor:end; }
 .forbidden .wire-line { stroke:var(--red); stroke-width:2; }
 .story-line { fill:none; stroke:var(--blue); stroke-width:2; opacity:0.85; }
 .mark { fill:var(--blue); } .mark.unclear { fill:var(--amber); }
-.mark-n, .pin-n { font-size:9px; text-anchor:middle; fill:#fff; font-weight:700; }
+.mark-n, .pin-n { font-size:8px; text-anchor:middle; fill:#fff; font-weight:700; }
 .pin circle { stroke:var(--bg); stroke-width:1.5; } .pin.error circle { fill:var(--red); }
 .pin.warning circle { fill:var(--amber); } .pin.info circle { fill:var(--blue); }
 </style>
 </head>
 <body>
-<header><b>${esc(title)}</b><span>${esc(head)}</span>
-<a href="#dark">Dark</a><a href="#light">Light</a><a href="#actual" id="size">Actual size</a>
+<header><details><summary>Codebase</summary><b>${esc(title)}</b><span>${esc(head)}</span>
+<nav><a href="#dark">Dark</a><a href="#light">Light</a><a href="#actual" id="size">Actual size</a></nav>
 <label><input type="checkbox" data-show="all-wires"> All wires (only those between neighbours by default)</label>
-<label><input type="checkbox" data-show="stories"> Story paths</label></header>
+<label><input type="checkbox" data-show="stories"> Story paths</label></details></header>
 <svg viewBox="0 0 ${n(world.width)} ${n(world.height)}" width="${n(world.width)}" height="${n(world.height)}" xmlns="http://www.w3.org/2000/svg">
 ${svg.join('\n')}
 </svg>
