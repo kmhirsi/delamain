@@ -80,3 +80,33 @@
   min-width: 3rem;
   text-align: center;
 }
+
+/* The outline without the canvas (`codebase-outline.mjs`): shown under 900 px, beside a canvas that is hidden from
+   assistive technology there; at 900 px and over the canvas alone. */
+.cb-outline {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .cb-stage {
+    flex: 0 0 45%;
+  }
+
+  .cb-outline {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+  }
+}
+
+.cb-outline h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.cb-outline ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}

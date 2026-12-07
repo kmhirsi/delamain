@@ -420,3 +420,20 @@ void test('the canvas is drawn in the colours of the dark and of the light theme
   }
   assert.notEqual(colours[0], colours[1]);
 });
+
+void test(
+  'under 900 px the outline shows and the canvas is aria-hidden; at 1200 px the reverse',
+  OPTIONS,
+  async (t) => {
+    const { page } = await codebase(t);
+    const outline = page.getByRole('link', { name: 'Saves', exact: true });
+    await page.setViewportSize({ width: 800, height: 900 });
+    await settle(page);
+    assert.equal(await canvasOf(page).getAttribute('aria-hidden'), 'true');
+    assert.equal(await outline.first().isVisible(), true);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await settle(page);
+    assert.notEqual(await canvasOf(page).getAttribute('aria-hidden'), 'true');
+    assert.equal(await outline.first().isVisible(), false);
+  },
+);
