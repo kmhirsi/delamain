@@ -1,8 +1,10 @@
 // The lenses of the Codebase view as data (#234 and #237, SPEC 5.10): the sentence on how modular the repo is, the
-// findings list, the tip of a wire, and the stories of the list and the counts of the bar. A place is
+// findings list, the tip of a wire, the stories of the list and the counts of the bar, and the head and the file
+// tints of Code quality (#238). A place is
 // `{ part, area? }`, or null for the repo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as lensModule from './codebase-lens.mjs';
 import { findingsOf, modularSentence, storyBar, storyListOf, wireTip } from './codebase-lens.mjs';
 
 const part = (name, state) => ({ name, state });
@@ -359,6 +361,59 @@ void test('a step of the list has what happens, its file, the name it goes throu
   }
   assert.doesNotMatch(first, /no frame/iu, 'a front step has its frame');
   assert.match(second, /no frame/iu, 'a plumbing step says it has no frame');
+});
+
+// The Code quality lens (#238). The shape of the head is not fixed, so the tests read the values it holds.
+
+const leaves = (value) =>
+  value !== null && typeof value === 'object' ? Object.values(value).flatMap(leaves) : [String(value)];
+const headText = (records) => leaves(lensModule.qualityHead(records)).join(' | ');
+
+const issuesOf = (count) =>
+  Array.from({ length: count }, (_, n) => ({ check: 'return-statements', line: n + 1, value: 6, threshold: 4 }));
+const qualityRecord = (at, grade, count) => ({
+  sha: at.replaceAll(/\D/gu, '').padEnd(40, '0'),
+  at,
+  grade,
+  ratio: 0.31,
+  architecture: { issues: count },
+  files: [{ file: 'a/a.mjs', grade, lines: 100, issues: issuesOf(count), churn: 1 }],
+});
+/** One week before the last record there were `before` issues; the other records give other differences. */
+const weekOf = (before, now) => [
+  qualityRecord('2026-05-01T10:00:00.000Z', 'A', 29),
+  qualityRecord('2026-05-08T09:00:00.000Z', 'B', before),
+  qualityRecord('2026-05-12T10:00:00.000Z', 'C', 41),
+  qualityRecord('2026-05-15T10:00:00.000Z', 'D', now),
+];
+
+void test('qualityHead holds the grade, the issues and their change over a week', () => {
+  const head = headText(weekOf(13, 17));
+  assert.match(head, /\bD\b/u, `the grade of the last record in: ${head}`);
+  assert.match(head, /(?<![\d-])17(?!\d)/u, `the issues in: ${head}`);
+  assert.match(head, /(?<!\d)4(?!\d)/u, `4 more than a week before in: ${head}`);
+});
+
+void test('qualityHead tells more issues from fewer', () => {
+  assert.notEqual(headText(weekOf(13, 17)), headText(weekOf(21, 17)));
+});
+
+void test('qualityHead with no record does not throw', () => {
+  assert.doesNotThrow(() => lensModule.qualityHead([]));
+});
+
+const tintOf = (grade, coverage = 0.9) =>
+  JSON.stringify(lensModule.fileTint({ path: 'a/a.mjs', grade, coverage, issues: [], churn: 0, lines: 100 }));
+
+void test('fileTint gives one tint for each state of a file', () => {
+  assert.equal(tintOf('A'), tintOf('B'), 'Healthy');
+  assert.equal(tintOf('D'), tintOf('F'), 'Needs work');
+  assert.equal(new Set([tintOf('A'), tintOf('C'), tintOf('D')]).size, 3);
+});
+
+void test('fileTint does not change with the tests of a file', () => {
+  assert.equal(tintOf('C', 0.9), tintOf('C', 0.1));
+  assert.equal(tintOf('C', 0.9), tintOf('C', null));
 });
 
 // Agents at work (#240).

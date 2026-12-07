@@ -63,7 +63,8 @@ function partNode(snapshot, name, files) {
 
 /** A finding is focused on its first file, or else on its first part. */
 function findingNode(finding) {
-  const file = finding.files?.[0];
+  // A Code quality finding names its file as its place.
+  const file = finding.files?.[0] ?? (finding.lens === 'quality' ? finding.places?.[0] : undefined);
   const part = finding.parts?.[0];
   let href = null;
   if (file) {

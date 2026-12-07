@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
+import { lensesOf } from '../health/architecture-findings.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
 import { layoutWorld } from './v2/codebase-layout.mjs';
@@ -192,9 +193,10 @@ function recordCanvas() {
 }
 
 async function open(t, options = {}) {
-  const { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText, work = null } = options;
+  const { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText, history, work = null } = options;
   const root = tempDir(t, 'webui-codebase-');
   cpSync(FIXTURE, root, { recursive: true });
+  if (history) writeHistory(root, history);
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-codebase-home-') });
   t.after(() => server.close());
   await server.loaded();
@@ -1186,6 +1188,230 @@ void test('the bar of Stories with no story counts paths and unclear contracts',
   assert.match(text, /\b(2|two)\b[^\n]*path/iu);
   assert.match(text, /\b(2|two)\b[^\n]*(not clear|unclear)|(not clear|unclear)[^\n]*\b(2|two)\b/iu);
   assert.ok(text.includes('Share a save'), 'the list has the story with no path');
+});
+
+// The Code quality lens (#238).
+
+const QUALITY = '#codebase?lens=quality';
+const historyFile = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
+
+function writeHistory(root, records) {
+  mkdirSync(path.dirname(historyFile(root)), { recursive: true });
+  writeFileSync(historyFile(root), records.map((record) => `${JSON.stringify(record)}\n`).join(''));
+}
+
+const issuesOf = (count) =>
+  Array.from({ length: count }, (_, n) => ({ check: 'method-complexity', line: 80 + n, value: 29, threshold: 17 }));
+
+/** The snapshot with a quality state for each file: healthy and tested, but for `states`. `lines` resizes files. */
+function qualitySnapshot(states = {}, lines = {}) {
+  const snapshot = JSON.parse(snapshotText);
+  for (const file of snapshot.files) file.lines = lines[file.path] ?? file.lines;
+  const rows = snapshot.files.map((file) => ({
+    file: file.path,
+    lines: file.lines,
+    grade: 'A',
+    coverage: 0.93,
+    issues: [],
+    churn: 0,
+    ...states[file.path],
+  }));
+  snapshot.fileStates = Object.fromEntries(rows.map(({ file, ...state }) => [file, state]));
+  snapshot.lenses = { ...snapshot.lenses, quality: lensesOf(snapshot, { records: [{ files: rows }] }).quality };
+  return snapshot;
+}
+
+const DEBT = {
+  'saves/format.mjs': { grade: 'D', issues: issuesOf(2), churn: 20 },
+  'saves/store.mjs': { grade: 'F', issues: issuesOf(1) },
+  'webui/play.mjs': { grade: 'C', coverage: 0.31, churn: 20 },
+};
+
+/** Each text that the view shows or names. */
+const toldBy = (page) =>
+  page.evaluate(() => {
+    const view = document.querySelector('#view');
+    const named = [...view.querySelectorAll('[aria-label], [title]')].flatMap((el) =>
+      el.checkVisibility() ? [el.getAttribute('aria-label'), el.getAttribute('title')] : [],
+    );
+    return [view.innerText, ...named.filter(Boolean)].join('\n');
+  });
+
+const lensQuery = (page) => page.waitForFunction(() => /^#codebase\b[^?]*\?(.*&)?lens=quality\b/u.test(location.hash));
+
+void test('#health/quality lands on the Code quality lens of Codebase', OPTIONS, async (t) => {
+  const { page } = await open(t, { hash: '#health/quality' });
+  await lensQuery(page);
+  await canvasOf(page).waitFor();
+  assert.equal(await page.locator('#view').getAttribute('data-view'), 'codebase');
+});
+
+void test('a change of the hash to #health/quality redirects too', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  await page.evaluate(() => {
+    location.hash = '#health/quality';
+  });
+  await lensQuery(page);
+});
+
+void test('the lens switch has Code quality, which sets ?lens=quality', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  await page
+    .locator('#view')
+    .getByRole('button', { name: /code quality/iu })
+    .or(page.locator('#view').getByRole('link', { name: /code quality/iu }))
+    .click();
+  await lensQuery(page);
+});
+
+for (const theme of ['dark', 'light']) {
+  void test(`in Code quality each file has the tint of its state (${theme})`, OPTIONS, async (t) => {
+    const snapshot = qualitySnapshot({
+      'saves/format.mjs': { grade: 'D', issues: issuesOf(1) },
+      'saves/store.mjs': { grade: 'F', issues: issuesOf(1) },
+      'webui/play.mjs': { grade: 'C' },
+      'rendering/draw.mjs': { grade: 'B' },
+    });
+    const { shapes } = await shapesOf(t, { hash: QUALITY, theme, body: JSON.stringify(snapshot) });
+    const files = worldOf(snapshot).parts.flatMap((part) => part.areas.flatMap((area) => area.files));
+    const fillOf = (file) => {
+      const { rect } = files.find((one) => one.path === file);
+      const fill = shapes.rects[[rect.x, rect.y, rect.width, rect.height].map(Math.round).join(',')];
+      assert.ok(fill, `${file} is filled where Structure has it`);
+      return fill;
+    };
+    assert.equal(fillOf('saves/format.mjs'), fillOf('saves/store.mjs'), 'Needs work');
+    assert.equal(fillOf('webui/hud.mjs'), fillOf('rendering/draw.mjs'), 'Healthy');
+    assert.equal(
+      new Set(['saves/format.mjs', 'webui/play.mjs', 'webui/hud.mjs'].map(fillOf)).size,
+      3,
+      'three states, three tints',
+    );
+  });
+}
+
+/** Saves with `debt` of 4,000 lines in a file that needs work. */
+function savesWith(debt) {
+  return qualitySnapshot(
+    { 'saves/format.mjs': { grade: 'D', issues: issuesOf(1) } },
+    { 'saves/format.mjs': debt, 'saves/store.mjs': 1500, 'saves/index.mjs': 1500 },
+  );
+}
+
+for (const [debt, builds] of [
+  [1000, false],
+  [1100, true],
+]) {
+  void test(
+    `a part with ${debt} lines of debt beside 3000 healthy ones: debt builds up ${builds}`,
+    OPTIONS,
+    async (t) => {
+      const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(savesWith(debt)) });
+      const { text } = await frame(page);
+      assert.match(text, /Healthy/u);
+      assert.equal(/Debt builds up/u.test(text), builds);
+      assert.doesNotMatch(text, /Clear contracts|In a cycle|Breaks a rule/u, 'no Structure state');
+    },
+  );
+}
+
+void test('a part in focus has a health bar with the share of its lines in each state', OPTIONS, async (t) => {
+  const snapshot = qualitySnapshot(
+    { 'saves/format.mjs': { grade: 'D', issues: issuesOf(1) }, 'saves/store.mjs': { grade: 'C' } },
+    { 'saves/format.mjs': 1700, 'saves/store.mjs': 2900, 'saves/index.mjs': 5400 },
+  );
+  const { page } = await codebase(t, { hash: '#codebase/Saves?lens=quality', body: JSON.stringify(snapshot) });
+  await settle(page);
+  const told = await toldBy(page);
+  for (const share of [17, 29, 54]) {
+    assert.match(told, new RegExp(`(?<!\\d)${share}\\s?%`, 'u'), `${share}% in: ${told}`);
+  }
+});
+
+void test('with no focus the bar has the issues, the files that need work and the health bar', OPTIONS, async (t) => {
+  const { modularSentence } = await lens();
+  const snapshot = qualitySnapshot(DEBT);
+  const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  await settle(page);
+  const told = await toldBy(page);
+  assert.match(told, /\b3 issues\b/iu);
+  assert.match(told, /\b2\b[^.\n]{0,20}\bneeds? work\b|\bneeds? work\b\D{0,10}\b2\b/iu, 'two files need work');
+  assert.match(told, /\d\s?%/u, 'the shares of the health bar');
+  assert.equal(await shown(page, modularSentence(snapshot)).count(), 0, 'no Structure sentence');
+});
+
+void test('the quality findings are a numbered list at the right, in the order of the spec', OPTIONS, async (t) => {
+  const snapshot = qualitySnapshot(DEBT);
+  const found = snapshot.lenses.quality;
+  const kinds = ['fix-first', 'needs-work', 'thinly-tested', 'thin-module', 'unused-exports'];
+  const firsts = kinds.map((kind) => found.find((one) => one.kind === kind)).filter(Boolean);
+  assert.ok(firsts.length >= 3, `the fixture has findings: ${found.map((one) => one.kind)}`);
+  const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  const canvas = await canvasOf(page).boundingBox();
+  const tops = [];
+  for await (const { kind, text } of firsts) {
+    const row = shown(page, text).first();
+    await row.waitFor();
+    const box = await row.boundingBox();
+    assert.ok(box.x > canvas.x + canvas.width / 2, `${kind} is at the right`);
+    tops.push(box.y);
+    assert.ok((await rowNumber(page, text)) > 0, `${kind} has a number`);
+  }
+  assert.deepEqual(
+    tops,
+    tops.toSorted((a, b) => a - b),
+    'fix first, needs work, thinly tested, thin modules, unused exports',
+  );
+  const structure = findingText(snapshot, 'cycle:');
+  assert.equal(await shown(page, structure).count(), 0, 'no Structure finding');
+});
+
+void test('the quality findings have pins with the numbers of the list', OPTIONS, async (t) => {
+  const snapshot = qualitySnapshot(DEBT);
+  const first = snapshot.lenses.quality.find((one) => one.kind === 'fix-first').text;
+  const { page, shapes } = await shapesOf(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  await shown(page, first).first().waitFor();
+  const number = await rowNumber(page, first);
+  const pins = Object.keys(shapes.circles).map((at) => Number(shapes.texts[at]));
+  assert.ok(pins.includes(number), `a pin ${number} among ${pins}`);
+});
+
+const historyRecord = (at, grade, count, id) => ({
+  sha: id,
+  at,
+  grade,
+  ratio: 0.31,
+  coverageGrade: 'C',
+  note: '',
+  architecture: { issues: count },
+  files: [{ file: 'saves/format.mjs', grade: 'D', lines: 3111, issues: issuesOf(count), churn: 4, hotspot: 100 }],
+});
+
+/** A HEAD of 2026-05-15 with grade D and 5 issues; a week before there were 3. */
+function weekHistory(sha) {
+  return [
+    historyRecord('2026-05-01T10:00:00.000Z', 'A', 9, '1'.repeat(40)),
+    historyRecord('2026-05-08T09:00:00.000Z', 'B', 3, '2'.repeat(40)),
+    historyRecord('2026-05-12T10:00:00.000Z', 'C', 4, '3'.repeat(40)),
+    historyRecord('2026-05-15T10:00:00.000Z', 'D', 5, sha),
+  ];
+}
+
+void test('the head of Code quality has the grade, the issues and their change over a week', OPTIONS, async (t) => {
+  const kept = readFileSync(historyFile(repo.root), 'utf8');
+  t.after(() => writeFileSync(historyFile(repo.root), kept));
+  const history = weekHistory(JSON.parse(kept.split('\n')[0]).sha);
+  writeHistory(repo.root, history);
+  const body = await (await fetch(`http://127.0.0.1:${api.address().port}/codebase`)).text();
+  const { page } = await codebase(t, { hash: QUALITY, body, history });
+  await shown(page, /\b5 issues\b/iu)
+    .first()
+    .waitFor();
+  const told = await toldBy(page);
+  assert.match(told, /grade\W{0,3}D\b|^\s*D\s*$/imu, `the grade in: ${told}`);
+  assert.match(told, /(\+\s?|▲\s?|↑\s?|up (by )?)2\b|\b2 (more|new)\b/iu, `2 more in: ${told}`);
+  assert.match(told, /week/iu);
+  assert.doesNotMatch(told, /\d\s?(min|h|hours?|minutes?)\b|time to fix/iu, 'no time to fix');
 });
 
 // Agents at work on the map (#240).

@@ -107,6 +107,37 @@
   margin: 0;
 }
 
+/* The head and the health bar of the Code quality lens. */
+.cb-quality {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.cb-health {
+  display: flex;
+  flex: 0 0 10rem;
+  height: 0.5rem;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--raised);
+}
+
+.cb-health [data-state='green'] {
+  background: var(--green);
+}
+
+.cb-health [data-state='amber'] {
+  background: var(--amber);
+}
+
+.cb-health [data-state='red'] {
+  background: var(--red);
+}
+
 /* The row of the agents at work, under the map. */
 .cb-work {
   display: flex;
@@ -153,6 +184,9 @@
 
 /* The canvas paints the world in the colours of the theme (`codebase-paint.mjs`). */
 .cb-canvas {
+  --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
+  --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
+  --cb-tint-red: color-mix(in srgb, var(--red) 34%, var(--panel));
   position: absolute;
   inset: 0;
   display: block;

@@ -2,7 +2,7 @@
 // grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { AREA_LABEL, litSet, onPlace } from './codebase-focus.mjs';
-import { dimOfStory, wireTip } from './codebase-lens.mjs';
+import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
 import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 
 const PURPOSE_SIZE = 12;
@@ -67,7 +67,7 @@ function interfaceLine(part, face) {
 }
 
 function stateMark(state) {
-  if (state === 'Clear contracts') {
+  if (state === 'Clear contracts' || state === 'Healthy') {
     return { icon: '✓', tone: 'good' };
   }
   return state === 'Breaks a rule' ? { icon: '✕', tone: 'bad' } : { icon: '⚠', tone: 'warn' };
@@ -97,7 +97,8 @@ function testWord(coverage) {
 function fileItems(file, facts) {
   const { height } = file.rect;
   const quality = facts.quality[file.path];
-  const cls = `cb-file${file.interface ? ' face' : ''}${file.around ? ' around' : ''}`;
+  const tint = facts.tinted ? fileTint(quality) : null;
+  const cls = `cb-file${file.interface ? ' face' : ''}${file.around ? ' around' : ''}${tint ? ` tint-${tint}` : ''}`;
   const top = Math.max(6, height - 17);
   const dim =
     facts.dim.has(file.path) || (facts.layer && !file.interface && !file.around && !facts.reached.has(file.path));
@@ -182,9 +183,16 @@ function headItems(part, facts) {
     out.push(text(x, r.y + NAME_SIZE + 4, fit(rest, r.x + r.width - x - 8, PURPOSE_SIZE), 'cb-part-face'));
     return out;
   }
-  if (part.state) {
-    const { icon, tone } = stateMark(part.state);
-    out.push(text(r.x + r.width - 10, r.y + NAME_SIZE + 2, `${icon} ${part.state}`, `cb-state ${tone}`));
+  const state = facts.tinted
+    ? debtState(
+        part.areas.flatMap((area) =>
+          area.files.map((file) => ({ lines: file.lines, grade: facts.quality[file.path]?.grade })),
+        ),
+      )
+    : part.state;
+  if (state) {
+    const { icon, tone } = stateMark(state);
+    out.push(text(r.x + r.width - 10, r.y + NAME_SIZE + 2, `${icon} ${state}`, `cb-state ${tone}`));
   }
   // The lines under the name keep clear of a column of tags that starts beside them.
   const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + HEAD);
@@ -408,14 +416,15 @@ function workItems(world, work) {
  * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
  * @param {object} snapshot the answer of `GET /codebase`
  * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean, stories?: boolean,
- *   story?: string | null, hover?: string | null, work?: object[] }} [focus] the place in focus, whether only the interfaces show,
- *   whether the lens is Stories, the story that is traced and the one that is pointed at, and the tickets in progress with their places
+ *   story?: string | null, hover?: string | null, quality?: boolean, work?: object[] }} [focus] the place in focus,
+ *   whether only the interfaces show, whether the lens is Stories, the story that is traced, the one that is pointed at,
+ *   whether the lens is Code quality, and the tickets in progress with their places
  * @returns {Array<object>}
  */
 export function drawWorld(
   world,
   snapshot,
-  { place = null, layer = false, stories = false, story = null, hover = null, work = [] } = {},
+  { place = null, layer = false, stories = false, story = null, hover = null, quality = false, work = [] } = {},
 ) {
   // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
   const traced = place ? null : story;
@@ -425,6 +434,7 @@ export function drawWorld(
     place,
     layer,
     dim,
+    tinted: quality,
     reached: new Set((snapshot.uses ?? []).filter((use) => use.noInterface).map((use) => use.file)),
     parts: new Map((snapshot.parts ?? []).map((one) => [one.name, one])),
     areas: new Map((snapshot.areas ?? []).map((one) => [`${one.part}\n${one.name}`, one])),
@@ -445,7 +455,7 @@ export function drawWorld(
       ),
     );
   const around = [...(world.front ? divider(world) : []), userItems(world, snapshot, traced)];
-  // The pins are the contract findings of Structure.
+  // The pins are those of the findings of the lens that `world` was given.
   const pins = stories ? [] : world.pins;
   return [
     // The user stays lit under a traced story: it dims the other tags itself.

@@ -7,7 +7,16 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
-import { findingsOf, modularSentence, pathCamera, withWork } from '../codebase-lens.mjs';
+import {
+  filesIn,
+  findingsOf,
+  healthShares,
+  modularSentence,
+  pathCamera,
+  qualityBar,
+  qualityHead,
+  withWork,
+} from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { drawPanel, panelOf } from '../codebase-panel.mjs';
 import { reviewSection } from '../codebase-review.mjs';
@@ -52,6 +61,13 @@ globalThis.addEventListener?.('hashchange', () => {
   }
 });
 
+/** The layout of the snapshot. It is the same in each lens; only its pins are those of the lens. */
+function worldFor(snapshot) {
+  const world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
+  world.qualityPins = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'quality') }).pins;
+  return world;
+}
+
 async function load(head, redraw) {
   Object.assign(read, { asked: head, pending: true, error: null });
   try {
@@ -60,8 +76,7 @@ async function load(head, redraw) {
     if (!response.ok) {
       throw new Error(body.error);
     }
-    const findings = findingsOf(body, 'structure');
-    Object.assign(read, { snapshot: body, world: layoutWorld({ ...body, findings }) });
+    Object.assign(read, { snapshot: body, world: worldFor(body) });
   } catch (error) {
     read.error = error.message;
   }
@@ -98,12 +113,13 @@ function sizeLine(world) {
 function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
   const place = placeOf(arg);
-  const links = [h('a', { href: '#codebase' }, repo)];
+  const { lens } = parseHash(location.hash).query;
+  const links = [h('a', { href: hashOf(null, { lens }) }, repo)];
   if (place) {
-    links.push(' › ', h('a', { href: hashOf({ part: place.part }) }, place.part));
+    links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));
   }
   if (place?.area) {
-    links.push(' › ', h('a', { href: hashOf(place) }, place.area));
+    links.push(' › ', h('a', { href: hashOf(place, { lens }) }, place.area));
   }
   return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
 }
@@ -117,11 +133,19 @@ function trace(id) {
   location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
 }
 
+/** The lens of a route: `stories`, `quality`, or null for Structure. */
+function lensOf(query) {
+  if (inStories(query)) {
+    return 'stories';
+  }
+  return query.lens === 'quality' ? 'quality' : null;
+}
+
 /** The switch of the lens, in the head. */
 function lensSwitch() {
-  const on = inStories(parseHash(location.hash).query);
+  const on = lensOf(parseHash(location.hash).query);
   const lens = (label, value) => {
-    const el = h('button', { type: 'button', 'aria-pressed': String(on === Boolean(value)) }, label);
+    const el = h('button', { type: 'button', 'aria-pressed': String(on === value) }, label);
     el.addEventListener('click', () => {
       const route = parseHash(location.hash);
       location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
@@ -133,8 +157,43 @@ function lensSwitch() {
     { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
     lens('Structure', null),
     lens('Stories', 'stories'),
+    lens('Code quality', 'quality'),
   );
 }
+
+/** `7 fewer than a week ago`, or null when no record is a week old. */
+function changeText(change) {
+  if (change === null) {
+    return null;
+  }
+  if (change === 0) {
+    return 'no change in a week';
+  }
+  return `${Math.abs(change)} ${change < 0 ? 'fewer' : 'more'} than a week ago`;
+}
+
+/** The grade, the issues and their change over a week, at the head of the Code quality lens. */
+function qualityLine(records) {
+  if (!records?.length) {
+    return h('span', { class: 'cb-quality' }, 'No code quality record yet.');
+  }
+  const { grade, issues, change } = qualityHead(records);
+  const words = [
+    issues === null ? null : plural(issues, 'issue'),
+    changeText(change),
+    `main at ${String(records.at(-1).sha).slice(0, 8)}`,
+  ];
+  const label = grade ? `Grade ${grade}` : 'No grade';
+  return h(
+    'span',
+    { class: 'cb-quality' },
+    h('span', { class: 'grade', 'data-grade': grade ?? 'none', role: 'img', 'aria-label': label }, grade ?? '–'),
+    h('span', {}, words.filter(Boolean).join(' · ')),
+  );
+}
+
+/** The size of the repo, at the head of the other lenses. */
+const sizeNote = () => h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : '');
 
 function header(model, nav) {
   return h(
@@ -143,7 +202,7 @@ function header(model, nav) {
     h('h1', {}, 'Codebase'),
     crumbs(model, nav.arg),
     lensSwitch(),
-    h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : ''),
+    lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality) : sizeNote(),
   );
 }
 
@@ -259,10 +318,31 @@ function panelTarget(query, place) {
   return query.panel && place ? { part: place.part, area: place.area } : null;
 }
 
-/** What the bar says: how modular the repo is, or else the place in focus with the way out. */
-function barItems(snapshot, place) {
+/** The share of the lines of the place in each file state, as a bar with the shares as its label. */
+function healthBar(snapshot, place) {
+  const shares = healthShares(filesIn(snapshot, place));
+  const states = [
+    ['green', 'Healthy'],
+    ['amber', 'Some debt'],
+    ['red', 'Needs work'],
+  ];
+  const label = states
+    .map(([tint, word]) => `${word} ${Math.round((100 * shares[tint]) / (shares.lines || 1))}%`)
+    .join(', ');
+  return h(
+    'div',
+    { class: 'cb-health', role: 'img', 'aria-label': label, title: label },
+    ...states.map(([tint]) => h('i', { 'data-state': tint, style: `flex:${shares[tint]} 0 0` })),
+  );
+}
+
+/** What the bar says: of the repo with no focus, or else the place in focus with the way out. */
+function barItems(snapshot, place, quality) {
+  const debt = quality ? qualityBar(snapshot, place) : null;
   if (!place) {
-    return [h('p', { class: 'cb-modular' }, modularSentence(snapshot))];
+    return debt
+      ? [h('p', { class: 'cb-modular' }, h('strong', {}, debt.issues), ` ${debt.work}`), healthBar(snapshot, place)]
+      : [h('p', { class: 'cb-modular' }, modularSentence(snapshot))];
   }
   const facts = place.area
     ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
@@ -282,10 +362,11 @@ function barItems(snapshot, place) {
         ` `,
         h('span', { class: 'cb-purpose' }, facts?.purpose ?? ''),
         ` `,
-        h('span', {}, interfaceSentence(snapshot, place.part)),
+        h('span', {}, debt ? `${debt.issues} ${debt.work}` : interfaceSentence(snapshot, place.part)),
       ),
       termsLine(snapshot, facts?.terms),
     ),
+    ...(debt ? [healthBar(snapshot, place)] : []),
     numbersButton(),
     out,
   ];
@@ -306,8 +387,8 @@ function findingRow(finding) {
 }
 
 /** What the list at the right says of the place in focus, the worst first. */
-function listItems(snapshot, place) {
-  const found = findingsOf(snapshot, 'structure', place);
+function listItems(snapshot, place, quality) {
+  const found = findingsOf(snapshot, quality ? 'quality' : 'structure', place);
   return [
     h('h2', {}, 'To look at'),
     found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
@@ -349,6 +430,7 @@ function stage(base, laid, changed) {
   let drawnFor = null;
   let frame = 0;
   let stories = false;
+  let quality = false;
   let story = null;
   let hover = null;
   let layer = false;
@@ -381,8 +463,10 @@ function stage(base, laid, changed) {
     Object.assign(view, { camera, fitted });
     apply();
   };
+  /** The world with the pins of the lens. */
+  const lensWorld = () => (quality ? { ...world, pins: world.qualityPins } : world);
   const redraw = () => {
-    items = drawWorld(world, snapshot, { place, layer, stories, story, hover, work });
+    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work });
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -455,7 +539,7 @@ function stage(base, laid, changed) {
       return;
     }
     const { x, y, scale } = view.camera;
-    const hit = hitAt(world, { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const hit = hitAt(lensWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
     const route = parseHash(location.hash);
     if (hit?.file) {
       location.hash = hashOf(place, { ...route.query, file: hit.file, panel: null });
@@ -482,6 +566,7 @@ function stage(base, laid, changed) {
     place = knownPlace(world, placeOf(route.arg));
     layer = route.query.layer === 'interfaces';
     stories = inStories(route.query);
+    quality = lensOf(route.query) === 'quality';
     story = world.storyPaths[route.query.story] ? route.query.story : null;
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
     if (!place && story) {
@@ -490,19 +575,20 @@ function stage(base, laid, changed) {
     const moved = key !== view.place;
     view.place = key;
     panel.show(stories, story);
-    // The Stories lens has its own bar and list; a place in focus keeps its bar in both lenses.
+    // The Stories lens has its own bar and list; a place in focus keeps its bar in each lens.
     bar.hidden = stories && place === null;
     findings.hidden = stories;
     const shows = `${key}
 ${layer}
 ${stories}
+${quality}
 ${story}`;
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
       redraw();
-      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place)));
-      findings.replaceChildren(...listItems(snapshot, place));
+      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, quality)));
+      findings.replaceChildren(...listItems(snapshot, place, quality));
       layers.show(layer);
     }
     side.show(panelTarget(route.query, place));
@@ -523,7 +609,7 @@ ${story}`;
     }
     work = next;
     snapshot = withWork(base, work);
-    world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
+    world = worldFor(snapshot);
     drawnFor = null;
     row.show(work);
     changed(snapshot);
@@ -579,7 +665,8 @@ function outlineList(nodes) {
 
 /** The outline of the snapshot, shown under 900 px (`codebase.css`). */
 function outline(snapshot) {
-  const tree = outlineOf(snapshot, snapshot.lenses);
+  const quality = lensOf(parseHash(location.hash).query) === 'quality';
+  const tree = outlineOf(snapshot, quality ? snapshot.lenses?.quality : snapshot.lenses);
   return h(
     'nav',
     { class: 'cb-outline', 'aria-label': 'Codebase outline' },
