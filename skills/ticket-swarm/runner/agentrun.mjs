@@ -24,6 +24,9 @@ import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 
+/** The roles that may run a test file: each runs one file at a time, never a suite. */
+const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
+
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
 function keepOld(file, old, name) {
   const found = statSync(file, { throwIfNoEntry: false });
@@ -462,7 +465,10 @@ export class SwarmAgents extends SwarmTriggers {
     const checksLine = gates
       ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
       : '';
-    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${this.laterGatesLine()}`;
+    const testLine = TEST_ROLES.has(role)
+      ? `Tests: run one test file at a time with the repo's single-file command: ${this.sw.retest ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
+      : '';
+    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

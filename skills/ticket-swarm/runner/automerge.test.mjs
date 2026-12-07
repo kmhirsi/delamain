@@ -606,6 +606,30 @@ void test('swarm worker agents cannot run automerge', () => {
   }
 });
 
+void test('swarm agents cannot run a test suite, only one test file or the lock command', () => {
+  const suites = [
+    'npm test',
+    'npm test -- x.test.mjs',
+    'npm run test',
+    'npm run test:unit',
+    'npm run test:unit -- x.test.mjs',
+  ];
+  for (const command of suites) {
+    assert.ok(
+      AGENT_DENY.some((rule) => covers(rule, command)),
+      `no deny rule covers: ${command}`,
+    );
+  }
+  // one test file is not denied, and neither is the lock command that runs a suite for the runner's shared resource
+  for (const command of ['node --test skills/a/lib.test.mjs', `node "${SELF}" lock -- npm test`]) {
+    assert.ok(!AGENT_DENY.some((rule) => covers(rule, command)), command);
+  }
+  assert.ok(
+    AGENT_ALLOW.some((rule) => covers(rule, `node "${SELF}" lock -- npm test`)),
+    'AGENT_ALLOW covers the lock command',
+  );
+});
+
 // --- documentation of `--on` and `--auto` --------------------------------------------------------------
 
 const skill = (name) => readFileSync(path.join(import.meta.dirname, '..', '..', name, 'SKILL.md'), 'utf8');

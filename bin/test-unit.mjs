@@ -20,9 +20,20 @@ export function unitFiles(tracked, extra = []) {
   return [...new Set([...unit, ...extra.filter(Boolean).map(slashed)])];
 }
 
+/** The note that a run with test files prints: it also runs every unit test. '' when no files are given. */
+export function filesNote(extra) {
+  return extra.some(Boolean)
+    ? 'note: this also runs every unit test; to run only these files, use: node --test <file>'
+    : '';
+}
+
 function main(extra) {
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
+  const note = filesNote(extra);
+  if (note) {
+    console.log(note);
+  }
   const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0')
     // A tracked file deleted in the worktree does not run.
