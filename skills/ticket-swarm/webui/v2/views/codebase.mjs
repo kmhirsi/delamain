@@ -9,6 +9,7 @@ import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
 import { findingsOf, modularSentence, pathCamera } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
+import { drawPanel, panelOf } from '../codebase-panel.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
 import { h } from '../dom.mjs';
@@ -213,6 +214,48 @@ function termsLine(snapshot, names) {
   );
 }
 
+/** Opens the panel of the part in focus. */
+function numbersButton() {
+  const el = h('button', { type: 'button' }, 'Numbers and review');
+  el.addEventListener('click', () => {
+    const route = parseHash(location.hash);
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: 'numbers' });
+  });
+  return el;
+}
+
+/** Closes the panel: its query goes, the place and so the camera stay. */
+function closePanel() {
+  const route = parseHash(location.hash);
+  location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: null });
+}
+
+/**
+ * The panel of the route over the right of the canvas, so the canvas keeps its size. `show` draws it when its target
+ * changes.
+ */
+function panelSlot(snapshot) {
+  const el = h('div', {});
+  let shownFor = '';
+  const show = (target) => {
+    const key = JSON.stringify(target);
+    if (key !== shownFor) {
+      shownFor = key;
+      const panel = target && panelOf(snapshot, target);
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel)] : []));
+    }
+  };
+  return { el, show };
+}
+
+/** The target of the panel of a route: its file, or the part in focus; null for none. */
+function panelTarget(query, place) {
+  if (query.file) {
+    return { file: query.file };
+  }
+  return query.panel && place ? { part: place.part } : null;
+}
+
 /** What the bar says: how modular the repo is, or else the place in focus with the way out. */
 function barItems(snapshot, place) {
   if (!place) {
@@ -240,8 +283,7 @@ function barItems(snapshot, place) {
       ),
       termsLine(snapshot, facts?.terms),
     ),
-    // The panel of a part and its review are not built yet.
-    h('button', { type: 'button', disabled: true, title: 'Not built yet' }, 'Numbers and review'),
+    numbersButton(),
     out,
   ];
 }
@@ -255,7 +297,7 @@ function findingRow(finding) {
     h('span', {}, finding.text),
   );
   row.addEventListener('click', () => {
-    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null });
+    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null, panel: null });
   });
   return h('li', {}, row);
 }
@@ -319,6 +361,7 @@ function stage(snapshot, world) {
   const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
   const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
   const layers = layerSwitch();
+  const side = panelSlot(snapshot);
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
@@ -409,9 +452,9 @@ function stage(snapshot, world) {
     const hit = hitAt(world, { x: (point.x - x) / scale, y: (point.y - y) / scale });
     const route = parseHash(location.hash);
     if (hit?.file) {
-      location.hash = hashOf(place, { ...route.query, file: hit.file });
+      location.hash = hashOf(place, { ...route.query, file: hit.file, panel: null });
     } else if (hit) {
-      location.hash = hashOf(hit.place, { ...route.query, file: null });
+      location.hash = hashOf(hit.place, { ...route.query, file: null, panel: null });
     }
   };
   const shown = () => {
@@ -456,6 +499,7 @@ ${story}`;
       findings.replaceChildren(...listItems(snapshot, place));
       layers.show(layer);
     }
+    side.show(panelTarget(route.query, place));
     if (!sized()) {
       return;
     }
@@ -491,9 +535,12 @@ ${story}`;
     button('Fit', 'Fit', fitAll),
     layers.el,
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls);
+  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls, side.el);
   return { bar, el: h('div', { class: 'cb-body' }, map, findings), sync };
 }
+
+/** A link of the outline to a file is a query alone: it opens the panel on this view, with no new page. */
+const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
 
 /** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
 function outlineList(nodes) {
@@ -504,7 +551,7 @@ function outlineList(nodes) {
       h(
         'li',
         {},
-        node.href ? h('a', { href: node.href }, node.label) : h('span', {}, node.label),
+        node.href ? h('a', { href: routeOf(node.href) }, node.label) : h('span', {}, node.label),
         node.children.length > 0 ? outlineList(node.children) : null,
       ),
     ),
