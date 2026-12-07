@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { StopError } from './errors.mjs';
+import { hostFreeEnv } from './hidden.mjs';
 import { RUN_ENV, killLeftovers } from './leftovers.mjs';
 import { OptimizeSignalError } from './signal.mjs';
 import { PROBE_ARGS, parseUsageText, usageText } from './usage.mjs';
@@ -138,8 +139,9 @@ export function sh(
 ) {
   const { promise, resolve } = Promise.withResolvers();
   const runId = cuttable ? randomUUID() : null;
-  const childEnv = runId ? { ...(env ?? process.env), [RUN_ENV]: runId } : env;
-  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, ...(childEnv ? { env: childEnv } : {}) });
+  const base = env ?? hostFreeEnv(process.env); // the runner's own hidden host is not its children's
+  const childEnv = runId ? { ...base, [RUN_ENV]: runId } : base;
+  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, env: childEnv });
   live.add(p);
   const mark = { cut: false };
   if (cuttable) {
