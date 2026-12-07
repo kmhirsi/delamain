@@ -52,9 +52,9 @@ export function hashOf(place, query = {}) {
  */
 export function stepOut(route) {
   const place = placeOf(route.arg);
-  const { file, ...query } = route.query;
+  const { file, panel, ...query } = route.query;
   if (!place) {
-    if (file) {
+    if (file || panel) {
       return hashOf(null, query);
     }
     const { story, ...rest } = query;

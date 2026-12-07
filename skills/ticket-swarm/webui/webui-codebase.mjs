@@ -57,8 +57,8 @@ export async function headOf(root) {
 
 /**
  * The handler of `GET /codebase` for the repo `root`: the snapshot, and `lenses` with the findings of the Structure
- * and the Code quality lens, and `fileStates`, the grade and the coverage of each file. The last two read the
- * quality record of the same HEAD only.
+ * and the Code quality lens, and `fileStates`, the grade, coverage, issues and commits in 90 days of each file. The
+ * last two read the quality record of the same HEAD only.
  * @param {{ root: string, exec?: import('../health/index.mjs').Exec }} opts
  * @returns {(request: { res: import('node:http').ServerResponse }) => Promise<void>}
  */
@@ -70,7 +70,9 @@ export function codebaseRoute({ root, exec = execFile }) {
       const records = record?.sha === snapshot.sha ? [record] : [];
       const lenses = lensesOf(snapshot, { records });
       const rows = records[0]?.files ?? [];
-      const fileStates = Object.fromEntries(rows.map(({ file, grade, coverage }) => [file, { grade, coverage }]));
+      const fileStates = Object.fromEntries(
+        rows.map(({ file, grade, coverage, issues, churn }) => [file, { grade, coverage, issues, churn }]),
+      );
       reply(res, 200, { ...snapshot, lenses, fileStates });
     } catch (error) {
       reply(res, 500, { error: error.message });

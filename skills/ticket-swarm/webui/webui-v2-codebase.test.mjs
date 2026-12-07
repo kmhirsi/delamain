@@ -683,6 +683,117 @@ void test(
   },
 );
 
+// The panel of a file and of a part (#235).
+const PANEL_FILE = 'saves/format.mjs';
+const PANEL_HASH = `#codebase?file=${PANEL_FILE}`;
+const PART_NAMES = ['exportSave', 'loadSave', 'writeSave', 'writeRecord'];
+const panelText = (page) => page.locator('#view').innerText();
+const planFix = (page) => {
+  const view = page.locator('#view');
+  const name = /plan a fix/iu;
+  return view.getByRole('link', { name }).or(view.getByRole('button', { name }));
+};
+const issue = (page) =>
+  page
+    .locator('#view')
+    .getByText(/return[- ]statements/iu)
+    .first();
+
+/** The text from `name` to the next name of the list. */
+function textAfter(text, name) {
+  const from = text.indexOf(name);
+  assert.ok(from >= 0, `${name} is listed in: ${text}`);
+  const rest = text.slice(from + name.length);
+  const ends = PART_NAMES.map((other) => rest.indexOf(other)).filter((at) => at >= 0);
+  return rest.slice(0, Math.min(rest.length, ...ends));
+}
+
+void test('?file= opens the panel of that file with its numbers, issues and Plan a fix', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: PANEL_HASH });
+  await issue(page).waitFor();
+  await planFix(page).waitFor();
+  const text = await panelText(page);
+  assert.ok(text.includes('format.mjs'), 'the file');
+  for (const label of [
+    /lines/iu,
+    /issues/iu,
+    /coverage/iu,
+    /commits/iu,
+    /fan[- ]?in/iu,
+    /fan[- ]?out/iu,
+    /interface/iu,
+    /depth/iu,
+    /unused exports/iu,
+  ]) {
+    assert.match(text, label);
+  }
+  assert.match(text, /3,?111/u);
+  assert.match(text, /43\s?%/u);
+  assert.match(text, /\b12\b/u, 'the line of the issue');
+  assert.doesNotMatch(text, /\d\s?(min|h|hours?|minutes?)\b|to fix\b|time to/iu, 'no time to fix');
+});
+
+void test('a click on a file opens its panel, and closing keeps the camera and drops the query', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store' });
+  await settle(page);
+  const scale = await scaleOf(page);
+  await clickText(page, 'format.mjs');
+  await page.waitForFunction((file) => decodeURIComponent(location.hash).includes(`file=${file}`), PANEL_FILE);
+  await issue(page).waitFor();
+  assert.equal(await scaleOf(page), scale, 'the click does not move the camera');
+  const opened = await savesAt(page);
+
+  await page.locator('#view').getByRole('button', { name: /close/iu }).click();
+  await page.waitForFunction(() => !location.hash.includes('file='));
+  await settle(page);
+  assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'the focus stays');
+  assert.equal(await planFix(page).count(), 0, 'the panel is gone');
+  assert.equal(await scaleOf(page), scale);
+  const closed = await savesAt(page);
+  assert.ok(Math.hypot(closed.x - opened.x, closed.y - opened.y) < 3, 'the camera does not move');
+});
+
+void test('Numbers and review opens the panel of a part with its names, users and numbers', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase/Saves' });
+  await page
+    .locator('#view')
+    .getByRole('button', { name: /numbers and review/iu })
+    .click();
+  await page.locator('#view').getByText('loadSave').first().waitFor();
+  const text = await panelText(page);
+  assert.match(textAfter(text, 'loadSave'), /Command line/u);
+  assert.doesNotMatch(textAfter(text, 'loadSave'), /\baround\b/iu);
+  assert.match(textAfter(text, 'writeRecord'), /around/iu);
+  assert.match(text, /Web UI/u);
+  for (const label of [/offered/iu, /used/iu, /rel(y|ies)/iu, /through/iu, /commits/iu]) {
+    assert.match(text, label);
+  }
+  assert.match(text, /offered\D{0,12}\b3\b|\b3\b[^\d\n]{0,12}offered/iu, 'three names offered');
+});
+
+void test('Plan a fix opens Plan with the place, the findings and the skill, and no ticket', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: PANEL_HASH });
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(new URL(request.url()).pathname);
+  });
+  await planFix(page).click();
+  await page.waitForFunction(() => /^#\/?plan/u.test(location.hash));
+  await page.locator('#view[data-view="plan"] textarea').first().waitFor();
+  // The Plan view draws again when it has read its sessions; the seed must stay.
+  await sleep(2000);
+  const seed = await page.evaluate(() =>
+    [...document.querySelectorAll('#view input, #view textarea')].map((el) => el.value).join('\n'),
+  );
+  assert.ok(seed.includes('Saves › Save store'), `the part and area in: ${seed}`);
+  assert.ok(seed.includes('improve-codebase-architecture'), `the skill in: ${seed}`);
+  assert.match(seed, /return[- ]statements/iu);
+  assert.deepEqual(
+    posts.filter((p) => ['/plan/publish', '/ticket/quick', '/action'].includes(p)),
+    [],
+  );
+});
+
 // The Structure lens (#234).
 
 const lens = () => import('./v2/codebase-lens.mjs');

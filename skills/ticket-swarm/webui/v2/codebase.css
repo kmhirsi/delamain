@@ -284,3 +284,105 @@
   margin: 0;
   padding-left: 1.25rem;
 }
+
+/* The panel of a file or a part, over the right of the canvas (`codebase-panel.mjs`). */
+.cb-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(24rem, 100%);
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.cb-panel header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.cb-panel header div {
+  flex: 1;
+  min-width: 0;
+}
+
+.cb-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cb-panel header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cb-panel h3 {
+  margin: 1rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.cb-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.cb-fix {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cb-panel dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.cb-panel dl div {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.375rem;
+}
+
+.cb-panel dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.cb-panel dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.cb-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-around {
+  float: right;
+  color: var(--amber);
+}
+
+@media (max-width: 899px) {
+  .cb-panel {
+    position: fixed;
+    top: 3rem;
+    bottom: 2rem;
+    width: 100%;
+  }
+}
