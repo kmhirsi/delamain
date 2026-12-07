@@ -4,12 +4,15 @@
 import { fitCamera, levelOf, zoomAt } from '../codebase-camera.mjs';
 import { drawWorld } from '../codebase-draw.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
+import { outlineOf } from '../codebase-outline.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { h } from '../dom.mjs';
 import { parseHash } from '../router.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
+/** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
+const NARROW = '(max-width: 899px)';
 
 /** The snapshot with its world; `asked` is the HEAD of the last read. */
 const read = { snapshot: null, world: null, asked: null, pending: false, error: null };
@@ -145,7 +148,17 @@ function button(label, name, act) {
 /** The canvas with its controls, and the moves of the camera. `shown` draws it once it has a size. */
 function stage(snapshot, world) {
   const items = drawWorld(world, snapshot);
-  const canvas = h('canvas', { class: 'cb-canvas', 'aria-hidden': 'true' });
+  const canvas = h('canvas', { class: 'cb-canvas' });
+  const narrow = matchMedia(NARROW);
+  const hideFromAssistive = () => {
+    if (narrow.matches) {
+      canvas.setAttribute('aria-hidden', 'true');
+    } else {
+      canvas.removeAttribute('aria-hidden');
+    }
+  };
+  hideFromAssistive();
+  narrow.addEventListener('change', hideFromAssistive);
   const label = h('output', { class: 'cb-scale', 'aria-label': 'Scale' });
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
   const apply = () => {
@@ -196,6 +209,32 @@ function stage(snapshot, world) {
   return { el: h('div', { class: 'cb-stage' }, canvas, controls), shown };
 }
 
+/** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
+function outlineList(nodes) {
+  return h(
+    'ul',
+    {},
+    ...nodes.map((node) =>
+      h(
+        'li',
+        {},
+        node.href ? h('a', { href: node.href }, node.label) : h('span', {}, node.label),
+        node.children.length > 0 ? outlineList(node.children) : null,
+      ),
+    ),
+  );
+}
+
+/** The outline of the snapshot, shown under 900 px (`codebase.css`). */
+function outline(snapshot) {
+  const tree = outlineOf(snapshot, snapshot.lenses);
+  return h(
+    'nav',
+    { class: 'cb-outline', 'aria-label': 'Codebase outline' },
+    ...tree.children.map((group) => h('section', {}, h('h2', {}, group.label), outlineList(group.children))),
+  );
+}
+
 /**
  * Draws the view. A new draw with the same snapshot keeps the canvas and changes the head only.
  * @param {HTMLElement} el
@@ -217,7 +256,7 @@ export function render(el, model, nav) {
   let canvas = null;
   if (read.world) {
     canvas = stage(read.snapshot, read.world);
-    next.append(canvas.el);
+    next.append(canvas.el, outline(read.snapshot));
   }
   if (read.error || !read.world) {
     const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
