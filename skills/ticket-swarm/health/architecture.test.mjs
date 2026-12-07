@@ -443,3 +443,77 @@ test('an ADR records the local architecture record', () => {
   assert.ok(existsSync(adr), 'docs/adr/0007-local-architecture-record.md');
   assert.match(readFileSync(adr, 'utf8'), /local/iu);
 });
+
+// --- tests beside their file, one finding for unmapped files, inline interfaces (#253) ---
+
+const lostPart = (snapshot) => snapshot.parts.find((part) => part.name === 'Not on the map');
+
+test('a test file beside a mapped file is in the part and area of that file, and is no use around', async (t) => {
+  const files = {
+    ...SMALL,
+    'swarm/run.test.mjs': "import { v0 } from './run.mjs';\nexport const t = v0;\n",
+    'swarm/run.e2e.test.mjs': code(1),
+  };
+  delete files['stray/lost.mjs'];
+  const snapshot = await architectureOf(repoOf(t, files), { exec });
+  for (const file of ['swarm/run.test.mjs', 'swarm/run.e2e.test.mjs']) {
+    const row = fileRow(snapshot, file);
+    assert.deepEqual([row?.part, row?.area], ['Swarm', 'Run tickets'], file);
+    assert.ok(snapshot.areas.find((area) => area.name === 'Run tickets').files.includes(file), file);
+  }
+  assert.ok(!lostPart(snapshot), 'nothing is left off the map');
+  assert.ok(!snapshot.findings.map(sentence).some((text) => text.includes('.test.mjs')), 'no finding names a test');
+  assert.deepEqual(
+    snapshot.uses.filter((use) => use.around),
+    [],
+  );
+});
+
+test('the files not on the map give one finding with all of them as places', async (t) => {
+  const stray = ['other/more.mjs', 'stray/also.mjs', 'stray/lost.mjs'];
+  const root = repoOf(t, { ...SMALL, 'other/more.mjs': code(1), 'stray/also.mjs': code(1) });
+  const snapshot = await architectureOf(root, { exec });
+  const found = snapshot.findings.filter((one) => stray.some((file) => sentence(one).includes(file)));
+  assert.equal(found.length, 1, `one finding: ${found.map(sentence)}`);
+  assert.deepEqual((found[0].files ?? found[0].places).toSorted(), stray);
+});
+
+const REPO = path.join(import.meta.dirname, '..', '..', '..');
+let ownSnapshot;
+const thisRepo = () => (ownSnapshot ??= architectureOf(REPO, { exec, sha: git(REPO, 'rev-parse', 'HEAD') }));
+
+test('this repo: the parts with an Interface: line have interface files and names, Runner and Providers none', async () => {
+  const snapshot = await thisRepo();
+  const face = (name) => snapshot.interfaces.find((one) => one.part === name);
+  for (const name of ['Web UI pages', 'Board', 'Health checks']) {
+    assert.ok(face(name).files.length > 0, `the interface files of ${name}`);
+    assert.ok(face(name).names.length > 0, `the interface names of ${name}`);
+  }
+  for (const name of ['Runner', 'Providers']) {
+    assert.deepEqual(face(name).files, [], name);
+  }
+});
+
+test('this repo: uses go both through and around an interface', async () => {
+  const { uses } = await thisRepo();
+  assert.ok(
+    uses.some((use) => use.around),
+    'a use around',
+  );
+  assert.ok(
+    uses.some((use) => !use.around && !use.noInterface),
+    'a use through',
+  );
+});
+
+test('this repo: no test is off the map unless its file is, and the unmapped files give one finding', async () => {
+  const snapshot = await thisRepo();
+  const off = snapshot.files.filter((row) => row.part === 'Not on the map').map(pathOf);
+  const tests = off.filter((file) => {
+    const tested = file.replace(/(?:\.e2e)?\.test(?=\.[^./]+$)/u, '');
+    return tested !== file && !off.includes(tested);
+  });
+  assert.deepEqual(tests, []);
+  const found = snapshot.findings.filter((one) => one.parts?.includes('Not on the map') && one.id?.startsWith('map:'));
+  assert.equal(found.length, off.length > 0 ? 1 : 0);
+});

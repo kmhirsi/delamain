@@ -4,6 +4,7 @@
 import { healthConfig } from './context.mjs';
 import { THRESHOLDS } from './quality.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
+import { TEST_NAME } from './map-reader.mjs';
 
 const NOT_ON_THE_MAP = 'Not on the map';
 
@@ -193,7 +194,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   const cycles = [];
   const graph = (key) => {
     const edges = new Map();
-    for (const one of links) {
+    for (const one of links.filter((link) => !TEST_NAME.test(link.file.split('/').at(-1)))) {
       const [from, to] = [key(byPath.get(one.file)), key(byPath.get(one.target))];
       if (from === null || to === null || from === to) {
         continue;
