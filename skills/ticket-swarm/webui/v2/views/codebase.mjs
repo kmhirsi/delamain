@@ -7,7 +7,7 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
-import { pathCamera } from '../codebase-lens.mjs';
+import { findingsOf, modularSentence, pathCamera } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
@@ -57,7 +57,7 @@ async function load(head, redraw) {
     if (!response.ok) {
       throw new Error(body.error);
     }
-    const findings = body.lenses?.structure ?? body.findings;
+    const findings = findingsOf(body, 'structure');
     Object.assign(read, { snapshot: body, world: layoutWorld({ ...body, findings }) });
   } catch (error) {
     read.error = error.message;
@@ -213,8 +213,11 @@ function termsLine(snapshot, names) {
   );
 }
 
-/** What the bar says of the place in focus, with the way out. */
+/** What the bar says: how modular the repo is, or else the place in focus with the way out. */
 function barItems(snapshot, place) {
+  if (!place) {
+    return [h('p', { class: 'cb-modular' }, modularSentence(snapshot))];
+  }
   const facts = place.area
     ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
     : (snapshot.parts ?? []).find((one) => one.name === place.part);
@@ -243,6 +246,29 @@ function barItems(snapshot, place) {
   ];
 }
 
+/** A row of the findings list: the number of its pin and its sentence. A click focuses the place of the pin. */
+function findingRow(finding) {
+  const row = h(
+    'button',
+    { type: 'button', disabled: !finding.at },
+    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h('span', {}, finding.text),
+  );
+  row.addEventListener('click', () => {
+    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null });
+  });
+  return h('li', {}, row);
+}
+
+/** What the list at the right says of the place in focus, the worst first. */
+function listItems(snapshot, place) {
+  const found = findingsOf(snapshot, 'structure', place);
+  return [
+    h('h2', {}, 'To look at'),
+    found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
+  ];
+}
+
 /** A button of the layer switch: it sets `layer` in the route. */
 function layerButton(label, layer) {
   const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
@@ -266,7 +292,7 @@ function layerSwitch() {
 }
 
 /**
- * The bar, the canvas with its controls, and the moves of the camera. `sync` follows the route, `shown` draws once
+ * The bar, the canvas with its controls, the findings list, and the moves of the camera. `sync` follows the route, `shown` draws once
  * the canvas has a size.
  */
 function stage(snapshot, world) {
@@ -290,7 +316,8 @@ function stage(snapshot, world) {
   hideFromAssistive();
   narrow.addEventListener('change', hideFromAssistive);
   const label = h('output', { class: 'cb-scale', 'aria-label': 'Scale' });
-  const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus', hidden: true });
+  const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
+  const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
   const layers = layerSwitch();
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
@@ -414,13 +441,19 @@ function stage(snapshot, world) {
     const moved = key !== view.place;
     view.place = key;
     panel.show(stories, story);
-    const shows = `${key}\n${layer}\n${stories}\n${story}`;
+    // The Stories lens has its own bar and list; a place in focus keeps its bar in both lenses.
+    bar.hidden = stories && place === null;
+    findings.hidden = stories;
+    const shows = `${key}
+${layer}
+${stories}
+${story}`;
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
       redraw();
-      bar.hidden = place === null;
-      bar.replaceChildren(...(place ? barItems(snapshot, place) : []));
+      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place)));
+      findings.replaceChildren(...listItems(snapshot, place));
       layers.show(layer);
     }
     if (!sized()) {
@@ -458,7 +491,8 @@ function stage(snapshot, world) {
     button('Fit', 'Fit', fitAll),
     layers.el,
   );
-  return { bar, el: h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls), sync };
+  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls);
+  return { bar, el: h('div', { class: 'cb-body' }, map, findings), sync };
 }
 
 /** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */

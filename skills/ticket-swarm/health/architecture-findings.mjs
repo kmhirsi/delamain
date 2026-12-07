@@ -226,7 +226,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       `${one.names} use each other in a ring: ${list(one.closing)}.`,
       one.files,
       one.ring.map((node) => node.split('/')[0]),
-      one.ring[0],
+      one.kind === 'areas' ? one.ring[0].slice(one.ring[0].indexOf('/') + 1) : one.ring[0],
     );
   }
 
@@ -283,7 +283,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         `The folder ${folder} holds files of ${rows.size} areas (${list([...rows.keys()])}).`,
         held.map((file) => file.path),
         held.map((file) => file.part),
-        folder,
+        held[0].path,
       );
     }
   }
@@ -436,7 +436,7 @@ export function pairFindings(snapshot) {
     text: `${pair.a} and ${pair.b} changed in the same ${pair.shared} commits (${percent(pair.shareOfLess)} of the commits of the one that changed less) and do not import each other.`,
     files: [pair.a, pair.b],
     parts: [],
-    place: 'Hidden pairs',
+    place: pair.a,
   }));
 }
 

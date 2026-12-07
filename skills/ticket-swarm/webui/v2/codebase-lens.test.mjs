@@ -1,7 +1,275 @@
-// The Stories lens as data (#237, SPEC 5.10): the stories of the list and the counts of the bar with no focus.
-import { test } from 'node:test';
+// The lenses of the Codebase view as data (#234 and #237, SPEC 5.10): the sentence on how modular the repo is, the
+// findings list, the tip of a wire, and the stories of the list and the counts of the bar. A place is
+// `{ part, area? }`, or null for the repo.
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyBar, storyListOf } from './codebase-lens.mjs';
+import { findingsOf, modularSentence, storyBar, storyListOf, wireTip } from './codebase-lens.mjs';
+
+const part = (name, state) => ({ name, state });
+const face = (name, hasInterface) => ({
+  part: name,
+  files: [],
+  hasInterface,
+  names: [],
+  reliedOnBy: ['A'],
+  reached: hasInterface ? [] : [{ file: `${name}/x.mjs`, names: ['x'] }],
+});
+const finding = (id, severity, text, extra = {}) => ({ id, lens: 'structure', severity, text, ...extra });
+
+/** Eight parts: 4 with clear contracts, 2 with no interface; 7 uses around, 3 cycles, 5 rule breaks. */
+function counted() {
+  const parts = [
+    ...['A', 'B', 'C', 'D'].map((name) => part(name, 'Clear contracts')),
+    part('E', 'No interface'),
+    part('F', 'No interface'),
+    part('G', 'In a cycle'),
+    part('H', 'Breaks a rule'),
+  ];
+  const findings = [
+    ...[1, 2, 3, 4, 5].map((n) => finding(`rule:H->${n}`, 'error', `Rule ${n}.`, { parts: ['H'], place: 'H' })),
+    ...[1, 2, 3].map((n) => finding(`cycle:${n}`, 'warning', `Cycle ${n}.`, { parts: ['G'], place: 'G' })),
+  ];
+  const uses = Array.from({ length: 7 }, (_, n) => ({
+    user: 'A',
+    part: 'B',
+    file: `b/${n}.mjs`,
+    names: ['x'],
+    uses: 1,
+    userFiles: ['a/a.mjs'],
+    around: true,
+    noInterface: false,
+  }));
+  return {
+    parts,
+    uses,
+    interfaces: parts.map((one) => face(one.name, !['E', 'F'].includes(one.name))),
+    findings,
+    lenses: { structure: findings, quality: [] },
+    areas: [],
+    files: [],
+    stories: [],
+    pairs: [],
+  };
+}
+
+void test('modularSentence is one sentence with each count of the snapshot', () => {
+  const sentence = modularSentence(counted());
+  assert.equal(typeof sentence, 'string');
+  assert.doesNotMatch(sentence.trim().replace(/\.$/u, ''), /[.!?]\s/u, `one sentence: ${sentence}`);
+  const clauses = sentence.split(/[,;]|\band\b|\bbut\b/u);
+  for (const [word, count] of [
+    [/clear/iu, 4],
+    [/around/iu, 7],
+    [/no interface/iu, 2],
+    [/cycle/iu, 3],
+    [/rule/iu, 5],
+  ]) {
+    const clause = clauses.find((one) => word.test(one));
+    assert.ok(clause, `${word} in: ${sentence}`);
+    assert.match(clause, new RegExp(`\\b${count}\\b`, 'u'), `${count} for ${word} in: ${sentence}`);
+  }
+});
+
+const TEXT = {
+  rule: 'Command line must not use Web UI: cli/export.mjs imports webui/hud.mjs.',
+  around: 'Web UI takes writeRecord from saves/store.mjs in 1 place, around the interface of Saves.',
+  noPath: 'Story "Share a save" has no path in the code: it has no steps.',
+  step: 'Story "Play a level", step 2 (rendering/draw.mjs) cannot reach step 3 (webui/hud.mjs).',
+  noFace: 'Web UI, Physics use 1 file of Rendering (rendering/draw.mjs, 1 name), and Rendering names no interface.',
+  pair: 'saves/format.mjs and rendering/palette.mjs changed in the same 5 commits and do not import each other.',
+  unused: 'The interface of Saves offers exportSave and no part uses it; it is smaller without.',
+  surface: '"game export" is a surface of Command line, and no story starts on it.',
+  cycle: 'Physics → Rendering → Physics use each other in a ring: physics/index.mjs imports rendering/draw.mjs.',
+  scattered: 'The area Settings of Web UI has its files in 4 folders (webui, saves, rendering, helpers).',
+  map: 'Files not on the map (in no area of docs/MAP.md): tools/stray.mjs. Update the map.',
+};
+
+/** The order of the findings in SPEC 5.10. */
+const SPEC_ORDER = [
+  'rule',
+  'around',
+  'noPath',
+  'step',
+  'noFace',
+  'pair',
+  'unused',
+  'surface',
+  'cycle',
+  'scattered',
+  'map',
+];
+
+const FILES = [
+  ['cli/export.mjs', 'Command line', 'Export command'],
+  ['webui/play.mjs', 'Web UI', 'Play screen'],
+  ['webui/hud.mjs', 'Web UI', 'Play screen'],
+  ['webui/settings.mjs', 'Web UI', 'Settings'],
+  ['saves/index.mjs', 'Saves', 'Save store'],
+  ['saves/store.mjs', 'Saves', 'Save store'],
+  ['saves/format.mjs', 'Saves', 'Save store'],
+  ['rendering/draw.mjs', 'Rendering', 'Draw'],
+  ['rendering/palette.mjs', 'Rendering', 'Draw'],
+  ['physics/index.mjs', 'Physics', 'Motion'],
+  ['tools/stray.mjs', 'Not on the map', 'tools'],
+];
+
+const storyFinding = (kind, text, places) => ({ kind, lens: 'structure', severity: 'warning', text, places });
+const made = (id, text, parts, place, files, severity = 'warning') =>
+  finding(id, severity, text, { parts, place, files });
+
+/** The findings as the server gives them: not in the order of the spec. */
+function listed() {
+  const structure = [
+    storyFinding('story-step-broken', TEXT.step, ['rendering/draw.mjs', 'webui/hud.mjs']),
+    storyFinding('story-no-path', TEXT.noPath, ['docs/STORIES.md']),
+    storyFinding('surface-no-story', TEXT.surface, ['cli/export.mjs']),
+    made('map:tools/stray.mjs', TEXT.map, ['Not on the map'], 'Not on the map', ['tools/stray.mjs']),
+    made('scattered:Web UI/Settings', TEXT.scattered, ['Web UI'], 'Settings', ['webui/settings.mjs']),
+    made('cycle:Physics → Rendering → Physics', TEXT.cycle, ['Physics', 'Rendering'], 'Physics', [
+      'physics/index.mjs',
+      'rendering/draw.mjs',
+    ]),
+    made('unused:Saves', TEXT.unused, ['Saves'], 'Saves', ['saves/index.mjs']),
+    made('no-interface:Rendering', TEXT.noFace, ['Rendering', 'Web UI', 'Physics'], 'Rendering', [
+      'rendering/draw.mjs',
+    ]),
+    made('around:Web UI->Saves', TEXT.around, ['Web UI', 'Saves'], 'Saves', ['webui/play.mjs', 'saves/store.mjs']),
+    made(
+      'rule:Command line->Web UI',
+      TEXT.rule,
+      ['Command line'],
+      'Command line',
+      ['cli/export.mjs', 'webui/hud.mjs'],
+      'error',
+    ),
+    made('pair:saves/format.mjs|rendering/palette.mjs', TEXT.pair, [], 'saves/format.mjs', [
+      'saves/format.mjs',
+      'rendering/palette.mjs',
+    ]),
+  ];
+  const areas = [...new Set(FILES.map(([, name, area]) => `${name}\n${area}`))].map((key) => {
+    const [name, area] = key.split('\n');
+    return { part: name, name: area, files: FILES.filter((one) => one[2] === area).map((one) => one[0]) };
+  });
+  return {
+    parts: [...new Set(FILES.map((one) => one[1]))].map((name) => ({ name, state: 'Clear contracts' })),
+    areas,
+    files: FILES.map(([path, name, area]) => ({ path, part: name, area, lines: 900 })),
+    interfaces: [],
+    uses: [],
+    stories: [],
+    pairs: [{ a: 'saves/format.mjs', b: 'rendering/palette.mjs', shared: 5, shareOfLess: 1 }],
+    findings: structure.filter((one) => !one.id?.startsWith('pair:')),
+    lenses: { structure, quality: [] },
+  };
+}
+
+const textOf = (row) => row.text;
+const numberOf = (row) => row.n;
+const keyOf = (text) => Object.keys(TEXT).find((key) => TEXT[key] === text) ?? text;
+
+void test('findingsOf lists the Structure findings of the repo in the order of the spec', () => {
+  const rows = findingsOf(listed(), 'structure', null);
+  assert.deepEqual(
+    rows.map((row) => keyOf(textOf(row))),
+    SPEC_ORDER,
+  );
+});
+
+void test('findingsOf gives each finding a pin number, not shared between places', () => {
+  const rows = findingsOf(listed(), 'structure', null);
+  for (const row of rows) {
+    if (textOf(row) === TEXT.noPath) {
+      assert.equal(numberOf(row), null, 'its place, docs/STORIES.md, is not on the map: it has no pin');
+    } else {
+      assert.ok(Number.isInteger(numberOf(row)) && numberOf(row) > 0, `a number for ${textOf(row)}`);
+    }
+  }
+  assert.equal(numberOf(rows[0]), 1, 'the worst is pin 1');
+  const of = (key) => numberOf(rows.find((row) => textOf(row) === TEXT[key]));
+  assert.equal(new Set(['rule', 'around', 'noFace', 'cycle'].map(of)).size, 4);
+});
+
+for (const [place, has, hasNot] of [
+  [{ part: 'Saves' }, ['around', 'unused'], ['cycle', 'scattered', 'map', 'rule']],
+  [{ part: 'Web UI', area: 'Settings' }, ['scattered'], ['around', 'unused', 'cycle', 'rule']],
+]) {
+  void test(`findingsOf of ${place.area ?? place.part} has its findings, with the numbers of the repo`, () => {
+    const all = findingsOf(listed(), 'structure', null);
+    const rows = findingsOf(listed(), 'structure', place);
+    const keys = rows.map((row) => keyOf(textOf(row)));
+    for (const key of has) assert.ok(keys.includes(key), `${key} is listed: ${keys}`);
+    for (const key of hasNot) assert.ok(!keys.includes(key), `${key} is not listed: ${keys}`);
+    assert.deepEqual(
+      keys,
+      SPEC_ORDER.filter((key) => keys.includes(key)),
+      'in the order of the spec',
+    );
+    for (const row of rows) {
+      const same = all.find((one) => textOf(one) === textOf(row));
+      assert.equal(numberOf(row), numberOf(same), `the number of ${textOf(row)}`);
+    }
+  });
+}
+
+const wire = (kind, extra = {}) => ({
+  from: 'Screen',
+  to: 'Rendering',
+  kind,
+  name: null,
+  file: 'rendering/camera.mjs',
+  names: ['viewMatrix', 'project'],
+  uses: 6,
+  userFiles: ['screen/view.mjs'],
+  near: true,
+  path: [],
+  ...extra,
+});
+
+const SNAPSHOT = {
+  parts: [{ name: 'Screen' }, { name: 'Rendering' }],
+  files: [],
+  uses: [],
+  interfaces: [],
+  findings: [
+    finding('rule:Screen->Rendering', 'error', 'Screen must not use Rendering.', {
+      files: ['screen/view.mjs', 'rendering/camera.mjs'],
+      parts: ['Screen'],
+      place: 'Screen',
+    }),
+  ],
+};
+
+const START = 'Screen takes viewMatrix and project from camera.mjs in 6 places';
+const plain = (text) => text.replace(/\.$/u, '');
+
+void test('wireTip of a use around an interface', () => {
+  assert.equal(plain(wireTip(wire('around'), SNAPSHOT)), `${START}, around the interface of Rendering`);
+});
+
+void test('wireTip of a use through the interface', () => {
+  const tip = wireTip(wire('through'), SNAPSHOT);
+  assert.ok(tip.startsWith(START), tip);
+  assert.doesNotMatch(tip, /around|no interface|forbid|rule|must not/iu);
+});
+
+void test('wireTip of a use of a part with no interface', () => {
+  const tip = wireTip(wire('no-interface'), SNAPSHOT);
+  assert.ok(tip.startsWith(START), tip);
+  assert.match(tip, /Rendering (has|names) no interface/u);
+});
+
+void test('wireTip of a forbidden use', () => {
+  const tip = wireTip(wire('forbidden'), SNAPSHOT);
+  assert.ok(tip.startsWith(START), tip);
+  assert.match(tip, /forbid|rule|must not/iu);
+});
+
+void test('wireTip counts one place as one place', () => {
+  const tip = wireTip(wire('through', { names: ['project'], uses: 1 }), SNAPSHOT);
+  assert.ok(tip.startsWith('Screen takes project from camera.mjs in 1 place'), tip);
+  assert.doesNotMatch(tip, /1 places/u);
+});
 
 const step = (n, reach, extra = {}) => ({
   n,

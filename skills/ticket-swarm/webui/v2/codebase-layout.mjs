@@ -6,6 +6,8 @@
 // around an interface; wires that go the same way share their gutters. A story is a path over the map. No DOM and no
 // clock: the same snapshot gives the same world.
 
+import { pinGroupsOf } from './codebase-lens.mjs';
+
 /** @typedef {{ x: number, y: number, width: number, height: number }} Rect */
 /** @typedef {{ x: number, y: number }} Point */
 
@@ -834,34 +836,7 @@ function pinsOf(snapshot, placed) {
       }
     }
   }
-  const find = (finding) => {
-    const wanted = [finding.place, ...(finding.places ?? [])].filter(Boolean);
-    for (const place of wanted) {
-      const key = [
-        `part\n${place}`,
-        ...(finding.parts ?? []).map((part) => `area\n${part}\n${place}`),
-        `area\n\n${place}`,
-        `file\n${place}`,
-      ].find((one) => places.has(one));
-      if (key) {
-        return key;
-      }
-    }
-    return null;
-  };
-  const groups = new Map();
-  let n = 0;
-  for (const finding of snapshot.findings ?? []) {
-    const key = find(finding);
-    if (!key) {
-      continue;
-    }
-    n += 1;
-    if (!groups.has(key)) {
-      groups.set(key, { key, n, findings: [] });
-    }
-    groups.get(key).findings.push(finding);
-  }
+  const groups = pinGroupsOf(snapshot.findings ?? [], placed);
   const taken = placed.flatMap((part) => [part.title.rect, ...part.tags.map((tag) => tag.rect)]);
   const pins = [];
   for (const group of groups.values()) {
