@@ -36,7 +36,9 @@ const SLIP = 4;
 const NARROW = '(max-width: 899px)';
 
 /** The snapshot with its world; `asked` is the HEAD of the last read. */
-const read = { snapshot: null, world: null, asked: null, pending: false, error: null };
+const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
+/** The coverage run that this page asked for. */
+const coverage = { pending: false, error: null };
 /**
  * The camera (null until the first draw of the canvas), whether it is still that of the place for the window of
  * `size`, and the key of that place.
@@ -90,7 +92,11 @@ function readFor(model, redraw) {
   const head = model.webui?.head ?? null;
   const moved = head !== null && head !== read.asked && head !== read.snapshot?.sha;
   const none = read.snapshot === null && read.error === null;
-  if (!read.pending && (none || moved)) {
+  // A coverage run changes the file states of the same HEAD.
+  const at = model.quality?.at(-1)?.coverageAt ?? null;
+  const measured = at !== null && at !== read.measured;
+  if (!read.pending && (none || moved || measured)) {
+    read.measured = at;
     void load(head, redraw);
   }
 }
@@ -173,10 +179,54 @@ function changeText(change) {
   return `${Math.abs(change)} ${change < 0 ? 'fewer' : 'more'} than a week ago`;
 }
 
-/** The grade, the issues and their change over a week, at the head of the Code quality lens. */
-function qualityLine(records) {
+/** Asks for one coverage run, and draws again when it starts and when it ends. */
+async function measure(redraw) {
+  Object.assign(coverage, { pending: true, error: null });
+  redraw();
+  try {
+    const response = await fetch('/codebase/coverage', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.error);
+    }
+  } catch (error) {
+    coverage.error = error.message;
+  }
+  coverage.pending = false;
+  redraw();
+}
+
+/** `Coverage B, measured at 1a2b3c4d on 2026-01-31`, with a mark when the grades are of a newer HEAD. */
+function coverageText({ sha, coverageGrade, coverageSha, coverageAt, coverageNote }) {
+  const measured = coverageSha
+    ? [
+        `Coverage ${coverageGrade ?? '–'}, measured at ${coverageSha.slice(0, 8)} on ${coverageAt.slice(0, 10)}`,
+        coverageSha === sha ? null : 'older than the grades',
+      ]
+    : [];
+  return [...measured, coverageNote].filter(Boolean).join(' · ');
+}
+
+/** The last coverage and the Measure coverage action. */
+function coverageItems(record, redraw) {
+  const act = h(
+    'button',
+    { type: 'button', disabled: coverage.pending },
+    coverage.pending ? 'Measuring coverage…' : 'Measure coverage',
+  );
+  act.addEventListener('click', () => void measure(redraw));
+  const text = [record ? coverageText(record) : '', coverage.error].filter(Boolean).join(' · ');
+  return [h('span', { class: 'cb-coverage' }, text), act];
+}
+
+/** The grade, the issues and their change over a week, and the coverage, at the head of the Code quality lens. */
+function qualityLine(records, redraw) {
   if (!records?.length) {
-    return h('span', { class: 'cb-quality' }, 'No code quality record yet.');
+    return h('span', { class: 'cb-quality' }, 'No code quality record yet.', ...coverageItems(null, redraw));
   }
   const { grade, issues, change } = qualityHead(records);
   const words = [
@@ -190,6 +240,7 @@ function qualityLine(records) {
     { class: 'cb-quality' },
     h('span', { class: 'grade', 'data-grade': grade ?? 'none', role: 'img', 'aria-label': label }, grade ?? '–'),
     h('span', {}, words.filter(Boolean).join(' · ')),
+    ...coverageItems(records.at(-1), redraw),
   );
 }
 
@@ -203,7 +254,7 @@ function header(model, nav) {
     h('h1', {}, 'Codebase'),
     crumbs(model, nav.arg),
     lensSwitch(),
-    lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality) : sizeNote(),
+    lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality, nav.redraw) : sizeNote(),
   );
 }
 
