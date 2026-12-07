@@ -14,6 +14,8 @@ export const REVIEW_SKILLS = {
   glossary: 'domain-modeling',
   adr: 'domain-modeling',
   standards: 'setup-coding-standards',
+  // The review of a part or an area in the Codebase view, not of a doc.
+  architecture: 'improve-codebase-architecture',
 };
 
 /** The kind of doc of each row with a review, by check id. */
