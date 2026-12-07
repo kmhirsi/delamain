@@ -631,7 +631,7 @@ void test('this repo runs unit tests and the touched end-to-end files in a ticke
   const e2e = new RegExp(swarm.e2e, 'u');
   assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
   assert.doesNotMatch('skills/ticket-swarm/runner/gates.test.mjs', e2e);
-  assert.equal(swarm.affected, undefined);
+  assert.deepEqual(swarm.affected, { [unit]: 'node --test {files} {e2e}' });
 });
 
 /** A repo with one commit and a fake check that appends to `runs.log` each time it runs. */
