@@ -1,7 +1,7 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
 // one per optimizer run and one per free slot.
 import { MODELS } from '../../runner/ladder.mjs';
-import { orb, tierBadge } from './marks.mjs';
+import { orb } from './marks.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
@@ -108,7 +108,7 @@ function awayRing(model) {
   return ring;
 }
 
-/** A lock wait and a pause hold the orb still. The model of the selected run alone says which agents those are. */
+/** A lock wait and a pause slow the orb. The model of the selected run alone says which agents those are. */
 function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }, away) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
   const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
@@ -121,12 +121,9 @@ function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provi
         models,
         role: state === 'lock' ? 'lock' : role,
         size: 40,
-        still: paused || state === 'lock' || state === 'paused',
+        idle: paused || state === 'lock' || state === 'paused',
       });
   const head = element('b', '', `${role} · #${ticket}`);
-  if (model) {
-    head.append(tierBadge({ model }, null, { mini: true, models }));
-  }
   const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
   el.title = key;
   return el;

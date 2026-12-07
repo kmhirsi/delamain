@@ -4,7 +4,7 @@ import { h, icon, s } from './dom.mjs';
 import { layout, nodeLabel } from './graph.mjs';
 import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from './marks.mjs';
-import { agentsOf, haltOf, phaseBar, phaseOf } from './node.mjs';
+import { agentsOf, coinOf, haltOf, lookOf, phaseBar, phaseOf, started } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
 
 // The sizes of the mock, in px of a 16 px rem.
@@ -120,18 +120,20 @@ function bees(t, { model, modelsFor, halt }) {
   const agents = agentsOf(t, model).map(({ role, model: tier }) => {
     const state = stateOf(role);
     const still = Boolean(run?.pause) || state === 'lock' || state === 'paused';
-    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, still });
+    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, idle: still });
     return h('span', { class: still ? 'bee still' : 'bee', 'data-role': role }, mark);
   });
   return agents.length > 0 ? h('span', { class: 'bees' }, ...agents) : null;
 }
 
 /** The phase track of `t` and the words under it: the active phase and its time, else the state word. */
-function progress(t, state, { model, halt }) {
+function progress(t, state, { model, halt, look }) {
   const pipeline = pipelineOf(t, model);
   const { segments, line } = phaseOf({ ...t, pipeline }, Date.now(), halt);
   const works = segments.includes('active');
-  return { bar: phaseBar(pipeline, segments), words: works ? line : STATES[state].word };
+  // A ticket that nobody took up has no track: its pipeline is not known yet.
+  const bar = started(t, look) ? phaseBar(pipeline, segments) : null;
+  return { bar, words: works ? line : STATES[state].word };
 }
 
 function miniNode(t, siblings, { feature, modelsFor, model }) {
@@ -142,7 +144,9 @@ function miniNode(t, siblings, { feature, modelsFor, model }) {
   }
   const state = ticketState(t, siblings);
   const halt = model ? haltOf(t, model) : null;
-  const { bar, words } = progress(t, state, { model, halt });
+  const look = lookOf(t, siblings);
+  const { bar, words } = progress(t, state, { model, halt, look });
+  const coin = coinOf(t, look, siblings);
   const round = t.round ? `R${t.round}` : '';
   const title = t.title ?? '';
   const props = {
@@ -160,9 +164,10 @@ function miniNode(t, siblings, { feature, modelsFor, model }) {
     feature === null ? 'div' : 'a',
     props,
     h('span', { class: 'mini-title' }, h('b', {}, `#${t.n}`), h('span', {}, title)),
-    bar,
+    ...(bar ? [bar] : []),
     h('span', { class: 'mini-meta' }, [words, round].filter(Boolean).join(' · ')),
     bees(t, { model, modelsFor, halt }),
+    coin,
   );
 }
 

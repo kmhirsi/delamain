@@ -382,12 +382,16 @@ const buttons = (el) => all(el).filter((e) => e.tagName === 'BUTTON');
 const hasLetter = (el, letter) => all(el).some((e) => e.textContent.trim() === letter);
 const nav = (arg = '') => ({ arg, query: {}, go: () => {}, post: async () => {} });
 
+/** The clock of the frames: each run starts long after the last, so no orb takes its speed from an earlier test. */
+let clock = 0;
+
 /** Run the animation loop of the orbs for some frames. */
 async function animate(count = 6) {
   await sleep(20);
+  clock += 10_000;
   for (let i = 1; i <= count; i++) {
     for (const frame of frames.splice(0)) {
-      frame(i * 100);
+      frame(clock + i * 100);
     }
   }
 }
@@ -420,21 +424,25 @@ void test('the orb of the cell animates during a turn', async (t) => {
   assert.ok(orb.paints > 2, `painted ${orb.paints} times`);
 });
 
-void test('the orb of an idle orchestrator holds a still frame', async (t) => {
+void test('the orb of an idle orchestrator drifts on, slowly', async (t) => {
   const [orb] = orchOrbs(bar(t, 'idle'));
   assert.ok(orb, 'no orchestrator orb');
   await animate();
-  assert.equal(orb.paints, 1);
+  assert.ok(orb.paints > 2, `painted ${orb.paints} times`);
 });
 
 for (const state of ['stopped', 'dead']) {
   void test(`no orb animates for a ${state} orchestrator`, async (t) => {
     const hive = bar(t, state);
     assert.match(hive.textContent, /\$2\.50/u);
+    // An orb that moved before slows to a halt, and then holds its frame.
+    await animate(40);
+    const painted = orchOrbs(hive).map((orb) => orb.paints);
     await animate();
-    for (const orb of orchOrbs(hive)) {
-      assert.ok(orb.paints <= 1, `painted ${orb.paints} times`);
-    }
+    assert.deepEqual(
+      orchOrbs(hive).map((orb) => orb.paints),
+      painted,
+    );
   });
 }
 
@@ -484,15 +492,17 @@ void test('the lane shows the cell of its orchestrator, and its orb moves during
   assert.ok(orb.paints > 2, `painted ${orb.paints} times`);
 });
 
-for (const state of ['idle', 'stopped', 'dead']) {
+for (const state of ['stopped', 'dead']) {
   void test(`the lane shows the cell of its orchestrator with a still orb: ${state}`, async (t) => {
     const el = lane(t, state);
     const [orb] = orchOrbs(el);
     assert.ok(orb, 'no orchestrator orb in the lane');
-    assert.ok(hasLetter(el, 'O'), el.textContent);
+    assert.ok(!hasLetter(el, 'O'), 'the orb colour says the model, not a letter');
     assert.equal(el.getAttribute('data-orch'), state);
+    await animate(40);
+    const painted = orb.paints;
     await animate();
-    assert.ok(orb.paints <= 2, `painted ${orb.paints} times`);
+    assert.equal(orb.paints, painted);
   });
 }
 
@@ -505,27 +515,22 @@ void test('the lane of a dead orchestrator says so and has Bring back', (t) => {
   );
 });
 
-void test('the Feature head has an Orchestrator button in place of Chat', (t) => {
+void test('the Feature head has no Orchestrator button once there is one: its orb in the hive bar opens the chat', (t) => {
   const view = page();
   featureView.render(view, stateModel(t, 'turn'), nav('300'));
   const head = all(view).find((e) => e.tagName === 'HEADER');
   assert.deepEqual(
-    buttons(head)
-      .map((b) => b.textContent.trim())
-      .filter((text) => text === 'Chat'),
+    buttons(head).filter((b) => /orchestrator/iu.test(`${labelOf(b)} ${b.textContent}`)),
     [],
+    'the head still has the button',
   );
-  const button = buttons(head).find((b) => b.textContent.includes('$2.50'));
-  assert.ok(button, head.textContent);
+  const cell = all(view).find((e) => e.className === 'orch' && e.getAttribute('role') === 'button');
+  assert.ok(cell, 'the orb has no button');
+  assert.match(cell.getAttribute('aria-label'), /Orchestrator #300/u);
   assert.ok(
-    all(button).some((e) => /orchestrator/iu.test(`${labelOf(e)} ${e.textContent}`)),
-    'the button does not say Orchestrator',
-  );
-  assert.ok(
-    all(button).some((e) => e.tagName === 'CANVAS'),
+    all(cell).some((e) => e.tagName === 'CANVAS'),
     'no orb',
   );
-  assert.ok(hasLetter(button, 'O'), button.textContent);
 });
 
 const PARENTS = [300, 400, 500, 600];

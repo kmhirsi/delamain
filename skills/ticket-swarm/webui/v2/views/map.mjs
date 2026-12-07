@@ -7,7 +7,7 @@ import { hiveBar } from '../hive.mjs';
 import { age, blockingFailOf, FILTERS, laneInfo, runsOf, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
-import { questionCard } from '../question-card.mjs';
+import { showOrchestrator } from '../inspector.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
@@ -161,7 +161,7 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-function laneHead(feature, info, { model, nav }) {
+function laneHead(feature, info, { model }) {
   const { n, title, done, total, costUsd, base, behind } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), behind > 0 ? `${behind} behind` : null];
   return h(
@@ -184,15 +184,7 @@ function laneHead(feature, info, { model, nav }) {
     ),
     stateBar(feature.tickets),
     h('div', { class: 'lane-numbers' }, `${numbers.filter(Boolean).join(' · ')} · `, h('code', {}, base)),
-    ...lanePrompts(n, model, nav),
   );
-}
-
-/** The open questions of the orchestrator of parent `n`, each answered in its lane. */
-function lanePrompts(n, model, nav) {
-  return (model.inbox ?? [])
-    .filter((i) => i.popup && i.key === `p${n}`)
-    .map((i) => questionCard({ ...i, text: i.detail }, nav.post));
 }
 
 function lane(feature, info, { model, nav }) {
@@ -208,7 +200,7 @@ function lane(feature, info, { model, nav }) {
   const el = h(
     'section',
     props,
-    laneHead(feature, info, { model, nav }),
+    laneHead(feature, info, { model }),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`), model),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
     laneHive(model, keysOf(feature, model), feature.n),
@@ -420,4 +412,9 @@ export function render(el, model, nav) {
   }
   view.draw = () => draw(el, model, nav);
   view.draw();
+  // `#map?chat=<parent>`: the chat window of that orchestrator, over the lanes.
+  const chat = Number(nav.query?.chat) || null;
+  if (chat && model) {
+    showOrchestrator(chat, { model, nav });
+  }
 }

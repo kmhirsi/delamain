@@ -110,10 +110,18 @@ async function gateServer(t, { run } = {}) {
     ran.push(argv.join(' '));
     return { code: 0, out: '' };
   };
-  const spawn = (command, args) => {
-    ran.push([command, ...(Array.isArray(args) ? args : [])].join(' '));
+  const spawn = (command, args, options) => {
+    // A live Orchestrator gets its prompt in its inbox file once it started.
+    const inbox = options?.env?.SWARM_INBOX;
+    ran.push([command, ...(Array.isArray(args) ? args : []), ...(inbox ? [`inbox:${inbox}`] : [])].join(' '));
     return fakeChild();
   };
+  /** The text of each line that the runs got, with the inbox files read now. */
+  const lines = () =>
+    ran.map((line) => {
+      const inbox = /inbox:(?<file>\S+\.in\.jsonl)/u.exec(line)?.groups.file;
+      return inbox && existsSync(inbox) ? `${line} ${readFileSync(inbox, 'utf8')}` : line;
+    });
   const server = await startServer({ root, port: 0, exec, spawn, kill: noKill, home: root });
   t.after(() => server.close());
   const url = server.url.replace(/\/$/u, '');
@@ -127,7 +135,7 @@ async function gateServer(t, { run } = {}) {
     });
     return { status: response.status, text: await response.text() };
   };
-  return { root, post, ran };
+  return { root, post, ran, lines };
 }
 
 /** The start of a new run of parent 315: the body that the Web UI posts to /action. */
@@ -160,14 +168,14 @@ void test(
   'a start with override true starts the run and the log records the override',
   { timeout: 30e3 },
   async (t) => {
-    const { root, post, ran } = await gateServer(t);
+    const { root, post, lines } = await gateServer(t);
     const { status, text } = await post(start({ override: true }));
     assert.ok(accepted(status), `status ${status}: ${text}`);
     const log = await actionLog(root);
     assert.match(log, /override/u);
     assert.ok(
-      ran.some((line) => line.includes('315')),
-      `no run of parent 315 started: ${ran.join(' | ')}`,
+      lines().some((line) => line.includes('315')),
+      `no run of parent 315 started: ${lines().join(' | ')}`,
     );
   },
 );

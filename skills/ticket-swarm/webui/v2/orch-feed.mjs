@@ -83,13 +83,26 @@ export function actionText(message) {
   return message.tool?.input ? name : message.text || name;
 }
 
+/** The most of a tool call's input that a row shows when it opens. */
+const INPUT_MAX = 1200;
+
+/** The input of a tool call as text for the open row; null for none. */
+function inputText(input) {
+  if (!input || typeof input !== 'object' || Object.keys(input).length === 0) {
+    return null;
+  }
+  const text = JSON.stringify(input, null, 2);
+  return text.length > INPUT_MAX ? `${text.slice(0, INPUT_MAX)}…` : text;
+}
+
 function rowOf(message, { parent, chats }) {
   const t = message.t ?? null;
   if (message.kind === 'tool') {
     const ticket = ticketOfAction(message, parent);
     const detail = chats && message.tool?.input ? `${message.tool.name} ${message.text ?? ''}`.trim() : null;
     const href = ticket ? `#feature/${parent ?? ''}?sel=${ticket}` : null;
-    return { type: 'action', t, text: detail ?? actionText(message), tool: message.tool?.name, ticket, href };
+    const input = chats ? inputText(message.tool?.input) : null;
+    return { type: 'action', t, text: detail ?? actionText(message), tool: message.tool?.name, ticket, href, input };
   }
   // A `result` is the output of a tool or the end of a turn: neither is a row.
   if (chats && (message.kind === 'user' || message.kind === 'assistant')) {
@@ -164,7 +177,7 @@ function placeQuestions(sessions, questions) {
 
 /**
  * The feed of the session records of one orchestrator, the oldest first. With `chats` false there are only actions
- * and spend. All but the latest session are `collapsed`. `questions` become cards, also with `chats` false: the
+ * and spend. All but the latest session are `collapsed`; the latest has the `partial` text of its streaming message. `questions` become cards, also with `chats` false: the
  * Inbox shows them too. `optimizer` holds the rows of the optimizer's answers.
  * @param {Record[]} records
  * @param {{ chats?: boolean, filter?: 'all' | 'actions' | 'messages', parent?: number,
@@ -180,6 +193,8 @@ export function feedModel(records, { chats = true, filter = 'all', parent, quest
     usd: record.usd ?? 0,
     estimate: Boolean(record.estimate),
     collapsed: i < records.length - 1,
+    // The text of the message that streams now, for the latest session only.
+    partial: chats && typeof record.partial === 'string' ? record.partial : '',
     rows: (record.messages ?? [])
       .map((message) => rowOf(message, { parent: parent ?? record.parent, chats }))
       .filter(Boolean),

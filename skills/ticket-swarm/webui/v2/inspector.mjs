@@ -41,7 +41,8 @@ function attemptList(ticket, model) {
 function closeButton(feature, nav) {
   const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
   close.setAttribute('aria-label', 'Close');
-  close.addEventListener('click', () => nav.go(`#feature/${feature}`));
+  // A chat opened from the Map closes to the Map.
+  close.addEventListener('click', () => nav.go(nav.view === 'map' ? '#map' : `#feature/${feature}`));
   return close;
 }
 
@@ -127,7 +128,7 @@ export function showTicket(ticket, { feature, model, nav }) {
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
   // The feed updates in place: it is no part of what makes the ticket draw again.
-  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model, nav.post) : null;
+  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model, nav.post, nav) : null;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
     return;
   }
@@ -148,7 +149,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     feature: feature.n,
     redraw: nav.redraw,
     post: nav.post,
-    orch: () => orch ?? orchPanel(feature.n, model, nav.post),
+    orch: () => orch ?? orchPanel(feature.n, model, nav.post, nav),
     models: modelsOf(model, key),
   };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
@@ -178,7 +179,7 @@ export function showOrchestrator(parent, { model, nav }) {
     return;
   }
   aside.hidden = false;
-  const panel = orchPanel(parent, model, nav.post);
+  const panel = orchPanel(parent, model, nav.post, nav);
   if (aside.querySelector(':scope > .orch')?.dataset.n === String(parent)) {
     return;
   }
@@ -196,5 +197,7 @@ export function showOrchestrator(parent, { model, nav }) {
   );
   const tab = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, `Orchestrator #${parent}`);
   const bar = h('div', { class: 'tabs', role: 'tablist' }, tab);
-  aside.replaceChildren(h('div', { class: 'orch', 'data-n': parent }, head, bar, panel));
+  aside.replaceChildren(
+    h('div', { class: 'orch', 'data-n': parent }, h('div', { class: 'orch-top' }, head, bar), panel),
+  );
 }

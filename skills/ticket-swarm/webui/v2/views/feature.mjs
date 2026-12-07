@@ -8,7 +8,7 @@ import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { showOrchestrator, showTicket } from '../inspector.mjs';
 import { landingOf, laneInfo } from '../lanes.mjs';
-import { money, orchLetter, orchOrb } from '../orch-cell.mjs';
+import { money, orchOrb } from '../orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
@@ -68,8 +68,15 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
-/** Opens the "Orchestrator #n" tab of parent `n` in the inspector. */
+/** Opens the orchestrator chat of parent `n`; a second press closes it, as the bubble of a messenger does. */
 function openOrchestrator(nav, n) {
+  if (nav.query?.tab === 'orch' && !nav.query?.sel) {
+    nav.inspector.replaceChildren();
+    nav.inspector.hidden = true;
+    nav.go(`#feature/${n}`);
+    nav.redraw();
+    return;
+  }
   dismissChat(nav.inspector);
   nav.inspector.replaceChildren();
   chooseTab('Orchestrator');
@@ -77,14 +84,14 @@ function openOrchestrator(nav, n) {
   nav.redraw();
 }
 
-/** The button that opens the orchestrator tab, with its orb, model letter and spend once it is delegated. */
+/** The button that opens the orchestrator tab, with its orb and spend once it is delegated. */
 function orchButton({ n, orchestrator }, model, nav) {
   const models = modelsOf(model, `p${n}`);
   const orch = orchestrator ?? { state: 'idle', model: null };
   const el = button('', { kind: 'orch-button', click: () => openOrchestrator(nav, n) });
   el.append(orchOrb(orch, { models, size: 20 }), 'Orchestrator');
   if (orchestrator) {
-    el.append(orchLetter(orchestrator, models), h('span', { class: 'mono' }, money(orchestrator.costUsd)));
+    el.append(h('span', { class: 'mono' }, money(orchestrator.costUsd)));
   }
   return el;
 }
@@ -111,7 +118,8 @@ function headOf(feature, model, nav) {
     ),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
     pauseControl(key, run, nav.post),
-    orchButton(feature, model, nav),
+    // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.
+    feature.orchestrator ? null : orchButton(feature, model, nav),
   ].filter(Boolean);
 }
 

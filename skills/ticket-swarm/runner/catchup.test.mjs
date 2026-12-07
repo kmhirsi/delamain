@@ -168,3 +168,11 @@ void test('with no swarm.ticketChecks, a catch-up falls back to swarm.checks', O
   );
   assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
 });
+
+void test('a second catch-up of a tree that already passed runs no gate again', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  const before = gateRuns(root).length;
+  await runCatchUp(root);
+  assert.equal(gateRuns(root).length, before, 'the same tree passed the same gates: they come from the cache');
+});

@@ -1,7 +1,7 @@
 // The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { phaseOf } from './v2/node.mjs';
+import { coinState, gatesOf, phaseOf, started } from './v2/node.mjs';
 
 /** A ticket of the view model that is Ready, with the fields in `over`. */
 const ticket = (over = {}) => ({
@@ -115,6 +115,38 @@ for (const phase of ['blocked', 'exhausted', 'critical']) {
     assert.doesNotMatch(result.line, /slot/u);
   });
 }
+
+void test('a ticket that nobody took up has no phase track; a running or finished one has', () => {
+  for (const look of ['blocked', 'held', 'ready']) {
+    assert.equal(started(ticket(), look), false, look);
+  }
+  for (const look of ['progress', 'review', 'needs', 'stopped', 'done']) {
+    assert.equal(started(ticket(), look), true, look);
+  }
+  assert.equal(started(running('gates', { phase: 'resume' }), 'ready'), true, 'a ticket that resumes was taken up');
+});
+
+void test('a ticket gates the open tickets behind it, through any chain, and not the done ones', () => {
+  const tickets = [
+    ticket({ n: 1 }),
+    ticket({ n: 2, blockedBy: [1] }),
+    ticket({ n: 3, blockedBy: [2, 1] }),
+    ticket({ n: 4, blockedBy: [3], state: 'Done', status: 'Done' }),
+    ticket({ n: 5 }),
+  ];
+  assert.equal(gatesOf(tickets[0], tickets), 2);
+  assert.equal(gatesOf(tickets[2], tickets), 0);
+  assert.equal(gatesOf(tickets[4], tickets), 0);
+});
+
+void test('a person ticket has a coin, amber once it is ready; an agent ticket and a done one have none', () => {
+  const human = ticket({ n: 1, planned: 'human' });
+  const after = ticket({ n: 2, blockedBy: [1] });
+  assert.deepEqual(coinState(human, 'blocked', [human, after]), { due: false, gates: 1 });
+  assert.deepEqual(coinState(human, 'held', [human]), { due: true, gates: 0 });
+  assert.equal(coinState(human, 'done', [human]), null);
+  assert.equal(coinState(ticket({ n: 3 }), 'ready', []), null);
+});
 
 void test('the function does not change its input', () => {
   const input = running('review');

@@ -1,11 +1,9 @@
 // The life of an orchestrator of the Web UI: its watch over the runner, its end with its feature, and what the
 // lane and the Inbox say of it.
 import path from 'node:path';
-import { createRequest } from '../runner/ask.mjs';
-import { changedMs, processAlive, readJson, readText, runnerLive } from '../runner/files.mjs';
+import { changedMs, processAlive, readJson } from '../runner/files.mjs';
 import { landingFile, readLanding } from '../runner/landing.mjs';
 import { liveKeys } from '../runner/peers.mjs';
-import { logLines, unfinished } from '../runner/runlog.mjs';
 import { NOTICE, records, storedState } from './webui-procs.mjs';
 
 /**
@@ -14,76 +12,12 @@ import { NOTICE, records, storedState } from './webui-procs.mjs';
  *   asked?: boolean, question?: string | null }} OrchInfo
  */
 
-/** How often an orchestrator restarts a dead runner before the owner is asked. */
-const RESTARTS = 2;
-
 const ownRun = (parent) => new RegExp(`^p${parent}(?:-catchup)?$`, 'u');
-const restartCommand = (key) => `node .claude/skills/ticket-swarm/swarm.mjs restart ${key}`;
 
 /** The message that a resumed orchestrator gets. */
 export const bringBackMessage = (parent) =>
   `${NOTICE} you stopped before #${parent} was finished. Read \`swarm.mjs status p${parent}\`, restart a dead ` +
   'runner, and watch it again.';
-
-/** The dead runner of `parent`, with an id that is new for each death; null while one lives or none died. */
-export function deadRunOf(root, parent) {
-  const dir = path.join(root, '.claude', 'swarm');
-  let dead = null;
-  for (const key of [`p${parent}`, `p${parent}-catchup`]) {
-    const alive = readJson(path.join(dir, `${key}.alive`));
-    if (runnerLive(alive)) {
-      return null;
-    }
-    const lines = logLines(readText(path.join(dir, `${key}.log`)));
-    if ((alive || lines.length > 0) && unfinished(lines)) {
-      dead ??= { key, id: alive ? `${key}:${alive.pid}:${alive.t}` : `${key}:log:${lines.length}` };
-    }
-  }
-  return dead;
-}
-
-/** Tell the orchestrator of `record` to restart its dead runner; after `RESTARTS` times, ask the owner. */
-function answerDeath({ root, store, procs }, record, run) {
-  const { parent } = record;
-  const restarts = record.runner?.restarts ?? 0;
-  const save = (runner) => store.put({ ...store.get(parent), runner: { death: run.id, ...runner } });
-  if (restarts < RESTARTS) {
-    save({ restarts: restarts + 1 });
-    procs.send(
-      parent,
-      `${NOTICE} the runner of #${parent} died (restart ${restarts + 1} of ${RESTARTS}). Unless it runs again ` +
-        `already, restart it with \`${restartCommand(run.key)}\` and watch it.`,
-    );
-    return;
-  }
-  const question = createRequest(path.join(root, '.claude', 'swarm'), {
-    source: 'question',
-    key: `p${parent}`,
-    text: `The runner of #${parent} died again after ${RESTARTS} restarts. Restart it with \`${restartCommand(run.key)}\`?`,
-    options: ['Restart it', 'Leave it'],
-    timeoutMin: null,
-  });
-  save({ restarts, asked: true, question });
-}
-
-/** Answer each new death of a runner whose orchestrator is in charge. */
-export function watchRunners({ root, store, procs }) {
-  for (const record of store.all()) {
-    if (!['live', 'idle'].includes(procs.state(record))) {
-      continue;
-    }
-    const run = deadRunOf(root, record.parent);
-    if (!run || run.id === record.runner?.death) {
-      continue;
-    }
-    try {
-      answerDeath({ root, store, procs }, record, run);
-    } catch (error) {
-      // An orchestrator with no session cannot take it; the same death is not tried again.
-      console.error(`runner of #${record.parent} died: ${error.message}`);
-    }
-  }
-}
 
 /** True when the feature of `record` has its PR open, or landed since the orchestrator started. */
 function landed(root, record, boards) {

@@ -423,7 +423,7 @@ test('the fixture repo: the snapshot of its HEAD, with a file not on the map and
 test('recordQuality writes architecture.json with the last HEAD only', async (t) => {
   const { root, sha } = await fixture(t);
   const file = path.join(root, '.claude', 'swarm', 'architecture.json');
-  const record = (at) => recordQuality({ root, dir: root, sha: at, exec, run: async () => '', now: Date.now });
+  const record = (at) => recordQuality({ root, dir: root, sha: at, exec, now: Date.now });
   await record(sha);
   assert.ok(existsSync(file), 'architecture.json is written');
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).sha, sha);

@@ -2,7 +2,16 @@
 // Stop with pause, its end, and the terminal lock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -90,8 +99,11 @@ async function serve(t, prepare) {
   const exits = [];
   const killed = [];
   const calls = [];
-  const spawn = (command, argv) => {
+  /** The inbox file of each fake process that has one. */
+  const inboxes = [];
+  const spawn = (command, argv, options) => {
     spawned.push(Array.isArray(argv) ? argv.map(String) : []);
+    inboxes.push(options?.env?.SWARM_INBOX);
     return {
       pid: process.pid,
       on: (event, handler) => event === 'exit' && exits.push(handler),
@@ -127,7 +139,9 @@ async function serve(t, prepare) {
     });
     return { status: response.status, text: await response.text() };
   };
-  return { root, url, post, spawned, exits, killed, calls };
+  /** The text that process `n` got in its inbox. */
+  const inbox = (n) => (inboxes[n] && existsSync(inboxes[n]) ? readFileSync(inboxes[n], 'utf8') : '');
+  return { root, url, post, spawned, inbox, exits, killed, calls };
 }
 
 /** The model of the page: the first message of a new event stream that has the features. */
@@ -212,39 +226,26 @@ void test(
   },
 );
 
-void test('the third death of a runner asks the operator and restarts nothing', (t) => {
+void test('a runner death sends the orchestrator no message and raises no question', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'orch-life-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   mkdirSync(swarmDir(root), { recursive: true });
   writeRun(root, false);
-  // An idle orchestrator: its process is gone and its turn ended well, so a message resumes it at once.
   const { stream } = writeOrchestrator(root, { live: false });
-  const endTurn = () => appendFileSync(stream, '{"type":"result","subtype":"success","is_error":false}\n');
-  endTurn();
+  appendFileSync(stream, '{"type":"result","subtype":"success","is_error":false}\n');
   const sent = [];
   const spawn = (_command, argv) => {
     sent.push(argv.join(' '));
     return { pid: DEAD_PID, on: () => {}, unref: () => {} };
   };
   const orch = orchestrators({ root, home: root, spawn, kill: () => {}, changed: () => {} });
-  const die = (minute) => {
+  for (const minute of [1, 2, 3]) {
     const beat = { pid: DEAD_PID, t: `2026-11-20T10:0${minute}:00.000Z` };
     writeFileSync(path.join(swarmDir(root), `${KEY}.alive`), JSON.stringify(beat));
     orch.drain();
-    // The same death is answered once.
-    orch.drain();
-  };
-  for (const death of [1, 2]) {
-    die(death);
-    assert.equal(sent.length, death);
-    assert.match(sent.at(-1), new RegExp(`restart ${death} of 2`, 'u'));
-    endTurn();
   }
-  die(3);
-  assert.equal(sent.length, 2, 'a third restart was asked for');
-  const { question } = recordOf(root).runner;
-  assert.ok(question, 'the operator was not asked');
-  assert.equal(orch.list()[0].question, question);
+  assert.equal(sent.length, 0, 'the Web UI woke the orchestrator: its own watch does that');
+  assert.equal(orch.list()[0].question, null);
 });
 
 void test('a failed Antigravity turn leaves a dead orchestrator', (t) => {
@@ -302,10 +303,7 @@ void test('Bring back with no session starts a new one, marked as new', { timeou
   });
   const argv = await bringBack(s);
   assert.ok(!argv.includes('--resume'), argv.join(' '));
-  assert.ok(
-    argv.some((a) => a.includes(`/orchestrate-parent ${PARENT}`)),
-    argv.join(' '),
-  );
+  assert.ok(s.inbox(0).includes(`/orchestrate-parent ${PARENT}`), s.inbox(0));
   const record = recordOf(s.root);
   assert.notEqual(record.stream, old.stream);
   // As after a Provider switch: the old session stays, so the feed can draw a divider before the new one.
@@ -375,39 +373,6 @@ void test('a parent orchestrated from a terminal has the chip and refuses Delega
     assert.equal(status, 409, `${route}: ${text}`);
   }
   assert.equal(s.spawned.length, 0, 'an orchestrator started');
-});
-
-/** An inbox item that asks the operator about a restart. */
-const isQuestion = (i) => i.answers?.length > 1 && /restart/iu.test(JSON.stringify(i));
-
-void test('after two restarts, a third runner death asks the operator', { timeout: 60e3 }, async (t) => {
-  const done = { type: 'result', subtype: 'success', is_error: false, result: 'ok' };
-  const s = await serve(t, (root) => {
-    writeRun(root, true);
-    writeOrchestrator(root, { live: false, result: done });
-  });
-  /** A new death of the runner: another heartbeat that grew stale. */
-  const die = (n) =>
-    writeFileSync(
-      path.join(swarmDir(s.root), `${KEY}.alive`),
-      JSON.stringify({ pid: DEAD_PID, t: `2026-11-20T10:0${n}:00.000Z` }),
-    );
-  for await (const n of [1, 2]) {
-    die(n);
-    await until(() => s.spawned.length === n, `death ${n}: the orchestrator got no turn`);
-    assert.match(s.spawned[n - 1].join(' '), /restart/iu);
-    appendFileSync(recordOf(s.root).stream, `\n${JSON.stringify(done)}\n`);
-    s.exits.at(-1)();
-  }
-  die(3);
-  let items = [];
-  for await (const _ of loopWhile((k) => k < 100 && !items.some(isQuestion))) {
-    await sleep(100);
-    items = itemsOfParent(await modelOf(s));
-  }
-  assert.ok(items.some(isQuestion), `no question to the operator: ${JSON.stringify(items)}`);
-  await sleep(500);
-  assert.equal(s.spawned.length, 2, 'a third restart started');
 });
 
 for (const [status, dead] of [

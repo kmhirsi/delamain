@@ -88,12 +88,12 @@ export const swarmExec = (root) => async (argv, onOut) =>
     child.on('close', (code) => resolve({ code: code ?? 1, out }));
   });
 
-export async function readBody(req) {
+export async function readBody(req, max = BODY_MAX) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > BODY_MAX) {
+    if (size > max) {
       throw new RefusalError(413, 'The request is too long.');
     }
     chunks.push(chunk);

@@ -12,6 +12,7 @@ import {
 import path from 'node:path';
 import { comment } from '../../update-gh-board/board.mjs';
 import { providerEnv } from '../providers/index.mjs';
+import { AgentGate } from './agent-gate.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
@@ -22,6 +23,9 @@ import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
 import { usageRecord } from './stream.mjs';
 import { loopWhile } from './loop-while.mjs';
+
+/** The roles that may run a test file: each runs one file at a time, never a suite. */
+const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
 
 /** Move the stream of an earlier run to `old`, so the Web UI can still list it. */
 function keepOld(file, old, name) {
@@ -119,7 +123,21 @@ export class SwarmAgents extends SwarmTriggers {
    * Run agent `role` for ticket `n` until it returns a result; two failed attempts stop the ticket.
    * `part` keeps the stream files of agents apart that run the same role at the same time.
    */
-  async agent({ role, n, cwd, tier, prompt, schema, part, as }) {
+  async agent(options) {
+    // The slots are an agent budget: an agent waits here for one. The optimizer takes none.
+    if (options.role === 'swarm-optimizer') {
+      return this.runAgent(options);
+    }
+    this.gate ??= new AgentGate(() => this.sw.slots);
+    const release = await this.gate.take();
+    try {
+      return await this.runAgent(options);
+    } finally {
+      release();
+    }
+  }
+
+  async runAgent({ role, n, cwd, tier, prompt, schema, part, as }) {
     const { model, effort } = this.agentTier(role, tier, { n, as });
     const provider = this.providerFor(n);
     const bin = this.binOf(provider);
@@ -447,7 +465,10 @@ export class SwarmAgents extends SwarmTriggers {
     const checksLine = gates
       ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
       : '';
-    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${this.laterGatesLine()}`;
+    const testLine = TEST_ROLES.has(role)
+      ? `Tests: run one test file at a time with the repo's single-file command: ${this.sw.retest ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
+      : '';
+    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

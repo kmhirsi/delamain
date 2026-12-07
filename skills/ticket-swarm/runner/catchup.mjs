@@ -33,6 +33,8 @@ export class SwarmCatchUp extends SwarmMerge {
       const reason = String(error.message).split(/\r?\n/u)[0].slice(0, 300);
       this.mark({ phase: 'failed', step: null, reason });
       this.landing(parent, { state: 'failed', reason });
+      // The end line: without it the Web UI takes the catch-up for a runner that died, and restarts it.
+      this.emit(`#${parent} catch-up FAILED: ${reason}`);
       throw error;
     } finally {
       stop();

@@ -1,33 +1,18 @@
 // The code quality history of main: one record per HEAD in `.claude/swarm/quality.jsonl`, with the grades of
-// `qualityOf`, the churn and hotspot score of each file and its line coverage from `node --test`.
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+// `qualityOf`, the churn and hotspot score of each file and the architecture counts of that HEAD. It reads the files
+// in git and the git log only: it runs no test, takes no lock and has no coverage, which is measured on demand.
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import { architectureCounts } from './architecture-findings.mjs';
 import { recordArchitecture } from './architecture.mjs';
 import { qualityOf } from './quality.mjs';
 
 const CHURN_DAYS = 90;
-const COVERAGE_BANDS = [
-  ['A', 0.9],
-  ['B', 0.8],
-  ['C', 0.7],
-  ['D', 0.6],
-];
-/** A `node ... --test` call in a test script; `--test-only` and the like are other flags. */
-const NODE_TEST = /(\bnode(?:\.exe)?\b[^&|;]*?\s--test)(?![\w-])/gu;
-/** The end of a failed coverage run that the note holds. */
-const TAIL = 400;
+/** Why a record has no coverage: the health monitor runs no test. */
+const NO_COVERAGE = 'No coverage: it is measured on demand, not per HEAD';
 
 const historyOf = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
-
-/** The letter of a line coverage ratio; null with no coverage. */
-function coverageGradeOf(coverage) {
-  if (coverage === null) {
-    return null;
-  }
-  return COVERAGE_BANDS.find(([, from]) => coverage >= from)?.[0] ?? 'F';
-}
 
 function readText(file) {
   try {
@@ -46,14 +31,9 @@ export function lastQualityRecord(root) {
   }
 }
 
-/** Whether the last record of the history is of `sha`, so a restart does not run that HEAD again. */
+/** Whether the last record of the history is of `sha`, so a restart does not record that HEAD again. */
 function recorded(root, sha) {
-  const last = readText(historyOf(root)).trimEnd().split('\n').pop();
-  try {
-    return JSON.parse(last).sha === sha;
-  } catch {
-    return false;
-  }
+  return lastQualityRecord(root)?.sha === sha;
 }
 
 /** The number of commits of each file in the last 90 days up to `sha`. */
@@ -71,104 +51,38 @@ function churnOf(dir, sha, exec) {
 }
 
 /**
- * The line coverage (0 to 1) of each file in the coverage report of `node --test`, in the tap or the spec
- * reporter. Newer Node prints a tree: a directory row has no numbers, and each level is one space deeper.
+ * The files in git at `sha`, written to a new temporary folder that is no worktree: the index and the checkout of
+ * `root` do not change, and no hook runs. The caller removes the folder.
  */
-function parseCoverage(output, dir) {
-  const found = new Map();
-  const parents = [];
-  let inside = false;
-  for (const line of stripVTControlCharacters(output).split(/\r?\n/u)) {
-    const text = /^(?:#|ℹ) (?<text>.*)$/u.exec(line)?.groups.text;
-    if (text === undefined) {
-      continue;
-    }
-    if (/^(?:start|end) of coverage report/u.test(text)) {
-      inside = text.startsWith('start');
-      parents.length = 0;
-      continue;
-    }
-    const cells = text.split('|');
-    const name = cells[0].trim();
-    if (!inside || cells.length < 4 || name === 'file' || name === 'all files') {
-      continue;
-    }
-    const depth = cells[0].length - cells[0].trimStart().length;
-    parents.length = Math.min(parents.length, depth);
-    const percent = cells[1].trim();
-    if (percent === '') {
-      parents[depth] = name;
-      continue;
-    }
-    const full = [...parents, name].filter(Boolean).join('/').replaceAll('\\', '/');
-    const file = path.isAbsolute(full) ? path.relative(dir, full).replaceAll('\\', '/') : full;
-    found.set(file, Number(percent) / 100);
-  }
-  return found;
-}
-
-/** The test script of the repo with the coverage flag; null when it does not use `node --test`. */
-function coverageCommand(dir) {
-  let script;
+async function filesAt(root, sha, exec) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'delamain-quality-'));
   try {
-    script = JSON.parse(readText(path.join(dir, 'package.json'))).scripts?.test;
-  } catch {
-    return null;
-  }
-  const command = String(script ?? '').replace(NODE_TEST, '$1 --experimental-test-coverage');
-  return command.includes('--experimental-test-coverage') ? command : null;
-}
-
-const noCoverage = (note) => ({ files: new Map(), note: `No coverage: ${note}` });
-
-/** The coverage of each file, and a note when there is none. */
-async function coverageOf(dir, run) {
-  const command = coverageCommand(dir);
-  if (!command) {
-    return noCoverage('the test script does not use node --test');
-  }
-  try {
-    const files = parseCoverage(String(await run(command)), dir);
-    return files.size > 0 ? { files, note: '' } : noCoverage('the run printed no coverage report');
+    await exec('git', ['-C', root, `--work-tree=${dir}`, 'restore', `--source=${sha}`, '--worktree', '--', ':/'], {
+      async: true,
+    });
   } catch (error) {
-    return noCoverage(`the coverage run failed: ${String(error.message ?? error).slice(-TAIL)}`);
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
   }
+  return dir;
 }
 
-/** The number of lines Node counts for the coverage of a file. */
-const lineCount = (file) =>
-  readText(file)
-    .replace(/\r?\n$/u, '')
-    .split('\n').length;
-
-/** The graded files with churn, hotspot and coverage, and the coverage of the repo: covered over relevant lines. */
-function joined(dir, graded, churn, coverage) {
-  let covered = 0;
-  let relevant = 0;
-  const files = graded.map((entry) => {
+/** The graded files with churn and hotspot; coverage is null. */
+function joined(graded, churn) {
+  return graded.map((entry) => {
     const commits = churn.get(entry.file) ?? 0;
-    const ratio = coverage.get(entry.file) ?? null;
-    if (ratio !== null) {
-      const lines = lineCount(path.join(dir, entry.file));
-      covered += ratio * lines;
-      relevant += lines;
-    }
-    const hotspot = commits * entry.minutes;
-    return { ...entry, churn: commits, hotspot, coverage: ratio, coverageGrade: coverageGradeOf(ratio) };
+    return { ...entry, churn: commits, hotspot: commits * entry.minutes, coverage: null, coverageGrade: null };
   });
-  // The rounding keeps a ratio on a band edge from falling below it by a float error.
-  const total = relevant > 0 ? Number((covered / relevant).toFixed(10)) : null;
-  return { files, coverageGrade: coverageGradeOf(total) };
 }
 
 /**
  * Appends the quality record of main at `sha` to the history of `root`, once per HEAD, and writes the architecture
- * record of that HEAD. `dir` is a checkout of `sha`, and `run` runs a shell line in it. A part that fails is left
- * out and named in the note of the record; a failed architecture record changes nothing in the quality record.
- * @param {{ root: string, dir: string, sha: string, exec: import('./index.mjs').Exec,
- *   run: (line: string) => Promise<string>, now: () => number }} opts
+ * record of that HEAD. `dir` is a checkout of `sha`; with none, the files in git at `sha` are written to a temporary
+ * folder for the grades. A part that fails is left out and named in the note of the record; a failed architecture
+ * record changes nothing in the quality record.
+ * @param {{ root: string, sha: string, exec: import('./index.mjs').Exec, now: () => number, dir?: string }} opts
  */
-export async function recordQuality({ root, dir, sha, exec, run, now }) {
+export async function recordQuality({ root, sha, exec, now, dir: given }) {
   let snapshot = null;
   try {
     snapshot = await recordArchitecture({ root, sha, exec });
@@ -181,28 +95,33 @@ export async function recordQuality({ root, dir, sha, exec, run, now }) {
   }
   const notes = [];
   let quality = { grade: null, ratio: null, files: [], note: '' };
+  let dir = given;
   try {
+    dir ??= await filesAt(root, sha, exec);
     quality = await qualityOf(dir, { exec });
   } catch (error) {
     notes.push(`No grades: ${error.message}`);
+  } finally {
+    if (dir && dir !== given) {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
   }
   let churn = new Map();
   try {
-    churn = churnOf(dir, sha, exec);
+    churn = churnOf(root, sha, exec);
   } catch (error) {
     notes.push(`No churn: ${error.message}`);
   }
-  const coverage = await coverageOf(dir, run);
-  const { files, coverageGrade } = joined(dir, quality.files, churn, coverage.files);
+  const files = joined(quality.files, churn);
   const record = {
     sha,
     at: new Date(now()).toISOString(),
     grade: quality.grade,
     ratio: quality.ratio,
-    coverageGrade,
+    coverageGrade: null,
     files,
     architecture: architectureCounts(snapshot ?? {}, { files }),
-    note: [quality.note, ...notes, coverage.note].filter(Boolean).join('; '),
+    note: [quality.note, ...notes, NO_COVERAGE].filter(Boolean).join('; '),
   };
   const file = historyOf(root);
   mkdirSync(path.dirname(file), { recursive: true });
