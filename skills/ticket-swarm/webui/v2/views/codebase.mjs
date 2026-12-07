@@ -7,6 +7,7 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
+import { mapButton, mapPanel } from '../codebase-map.mjs';
 import {
   filesIn,
   findingsOf,
@@ -383,7 +384,7 @@ function findingRow(finding) {
   row.addEventListener('click', () => {
     location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null, panel: null });
   });
-  return h('li', {}, row);
+  return h('li', {}, row, mapButton(finding));
 }
 
 /** What the list at the right says of the place in focus, the worst first. */
@@ -706,7 +707,7 @@ export function render(el, model, nav) {
     };
     canvas = { sync };
     syncs.set(next, sync);
-    next.append(made.bar, made.el, made.row, outline(read.snapshot));
+    next.append(mapPanel(read.snapshot), made.bar, made.el, made.row, outline(read.snapshot));
   }
   if (read.error || !read.world) {
     const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';

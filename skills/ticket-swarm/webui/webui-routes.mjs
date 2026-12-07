@@ -11,6 +11,7 @@ import { agentNewRoute } from './webui-agent-new.mjs';
 import { assistRoute } from './webui-assist.mjs';
 import { chatRoutes, ownHost } from './webui-chat.mjs';
 import { codebaseRoute } from './webui-codebase.mjs';
+import { codebaseMapRoute } from './webui-codebase-map.mjs';
 import { codebaseReviewRoute } from './webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from './webui-docs.mjs';
 import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
@@ -253,7 +254,8 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
  * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
- * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `POST /codebase/review`, and `GET /agent-file` with `POST /agent-file`. The
+ * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `POST /codebase/map`, `POST /codebase/review`, and
+ * `GET /agent-file` with `POST /agent-file`. The
  * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
  * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
  * tracker, or a review.
@@ -274,6 +276,7 @@ export function pageRoutes(options) {
     '/agents/new': agentNewRoute({ root, changed }),
     '/agents/assist': assistRoute({ root, spawn }),
     '/agent-file': agentFileRoute({ root, changed }),
+    '/codebase/map': codebaseMapRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
   };
   const reads = {
