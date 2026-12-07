@@ -8,6 +8,8 @@ import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 const PURPOSE_SIZE = 12;
 const PACKAGE_H = 11;
 const PACKAGE_SIZE = 7;
+const WORK_H = 10;
+const WORK_SIZE = 7;
 
 const box = (r, cls, props = {}) => ({ kind: 'rect', cls, rect: r, radius: props.rx ?? 0 });
 const text = (x, y, value, cls) => ({ kind: 'text', cls, x, y, value: String(value) });
@@ -356,19 +358,64 @@ function pathItems({ path, marks }) {
   return [...lines, ...dots];
 }
 
+/** The blue tag of ticket `n`, the `at`th from the right edge of `r`, at the height `y`. */
+function workTag(r, { at, y, n, says }) {
+  const label = `#${n}`;
+  const width = label.length * WORK_SIZE * CHAR_W + 6;
+  const x = r.x + r.width - (at + 1) * (width + 2);
+  return group(
+    tip(says),
+    box({ x, y, width, height: WORK_H }, 'cb-work', { rx: 3 }),
+    text(x + width / 2, y + WORK_H - 2.5, label, 'cb-work-n'),
+  );
+}
+
+/** The files of `area` that the ticket `one` changes. */
+function workedIn(one, part, area) {
+  const own = new Set(area.files.map((file) => file.path));
+  return one.places.flatMap((place) =>
+    place.part === part.name && place.area === area.name ? place.files : place.files.filter((file) => own.has(file)),
+  );
+}
+
+/** What the tip of a tag says: the ticket, the roles of its agents and the files. */
+const workSays = (one, files) =>
+  `#${one.n}${one.roles?.length ? ` · ${one.roles.join(', ')}` : ''}: ${files.join(', ')}`;
+
+/** The agents at work: a mark on each area with a changed file, and a tag on each such file. */
+function workItems(world, work) {
+  return world.parts.flatMap((part) =>
+    part.areas.flatMap((area) => {
+      const here = work.map((one) => ({ one, files: workedIn(one, part, area) })).filter((on) => on.files.length > 0);
+      return [
+        ...here.map(({ one, files }, at) =>
+          workTag(area.rect, { at, y: area.rect.y - WORK_H + 1, n: one.n, says: workSays(one, files) }),
+        ),
+        ...area.files.flatMap((file) =>
+          here
+            .filter(({ files }) => files.includes(file.path))
+            .map(({ one }, at) =>
+              workTag(file.rect, { at, y: file.rect.y + 1, n: one.n, says: workSays(one, [file.path]) }),
+            ),
+        ),
+      ];
+    }),
+  );
+}
+
 /**
  * The display list of `world`, the layout of `snapshot`.
  * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
  * @param {object} snapshot the answer of `GET /codebase`
  * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean, stories?: boolean,
- *   story?: string | null, hover?: string | null }} [focus] the place in focus, whether only the interfaces show,
- *   whether the lens is Stories, the story that is traced and the one that is pointed at
+ *   story?: string | null, hover?: string | null, work?: object[] }} [focus] the place in focus, whether only the interfaces show,
+ *   whether the lens is Stories, the story that is traced and the one that is pointed at, and the tickets in progress with their places
  * @returns {Array<object>}
  */
 export function drawWorld(
   world,
   snapshot,
-  { place = null, layer = false, stories = false, story = null, hover = null } = {},
+  { place = null, layer = false, stories = false, story = null, hover = null, work = [] } = {},
 ) {
   // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
   const traced = place ? null : story;
@@ -407,5 +454,7 @@ export function drawWorld(
     ...wires,
     ...pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
     ...(path ? pathItems(path) : []),
+    // The work in progress is the same in every lens and never dims.
+    ...workItems(world, work),
   ];
 }

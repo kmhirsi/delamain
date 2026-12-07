@@ -142,7 +142,7 @@ const spawn = () => {
 
 /** Runs in the page: keeps each text and stroke of every 2D canvas, in screen pixels. */
 function recordCanvas() {
-  const log = { texts: [], strokes: [], lines: [], inks: [] };
+  const log = { texts: [], strokes: [], lines: [], inks: [], fills: [] };
   globalThis.drawn = log;
   const proto = CanvasRenderingContext2D.prototype;
   for (const name of ['fillText', 'strokeText']) {
@@ -172,6 +172,13 @@ function recordCanvas() {
       return real.apply(this, args);
     };
   }
+  for (const name of ['fill', 'fillRect']) {
+    const real = proto[name];
+    proto[name] = function (...args) {
+      log.fills.push(String(this.fillStyle));
+      return real.apply(this, args);
+    };
+  }
   const stroke = proto.stroke;
   proto.stroke = function (...args) {
     const m = this.getTransform();
@@ -184,7 +191,8 @@ function recordCanvas() {
   };
 }
 
-async function open(t, { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText } = {}) {
+async function open(t, options = {}) {
+  const { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText, work = null } = options;
   const root = tempDir(t, 'webui-codebase-');
   cpSync(FIXTURE, root, { recursive: true });
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-codebase-home-') });
@@ -194,6 +202,7 @@ async function open(t, { hash = '#codebase', theme = 'dark', motion = 'reduce', 
   const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: theme, reducedMotion: motion });
   t.after(() => context.close());
   await context.addInitScript(recordCanvas);
+  if (work) await context.addInitScript(streamWork, work);
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
   const reads = [];
@@ -242,6 +251,7 @@ async function frame(page) {
     globalThis.drawn.strokes.length = 0;
     globalThis.drawn.lines.length = 0;
     globalThis.drawn.inks.length = 0;
+    globalThis.drawn.fills.length = 0;
   });
   await page.mouse.move(x, y);
   await settle(page);
@@ -1176,4 +1186,146 @@ void test('the bar of Stories with no story counts paths and unclear contracts',
   assert.match(text, /\b(2|two)\b[^\n]*path/iu);
   assert.match(text, /\b(2|two)\b[^\n]*(not clear|unclear)|(not clear|unclear)[^\n]*\b(2|two)\b/iu);
   assert.ok(text.includes('Share a save'), 'the list has the story with no path');
+});
+
+// Agents at work on the map (#240).
+
+const BLUE = '#4493f8';
+const SAVE_STORE = { part: 'Saves', area: 'Save store' };
+
+/** A ticket in progress that changed `files` of the Save store. */
+const working = (n, files) => ({
+  n,
+  places: [{ ...SAVE_STORE, files, interface: files.includes('saves/index.mjs') }],
+});
+const INNER = working(317, ['saves/format.mjs', 'saves/store.mjs']);
+
+/**
+ * Runs in the page: each view model of the stream has the tickets of `work` in progress, each with a coder at work.
+ */
+function streamWork(work) {
+  const tickets = work.map((one) => ({ title: `Ticket ${one.n}`, phase: 'code', run: 'p200', ...one }));
+  const agents = work.map((one) => ({
+    key: 'p200',
+    ticket: one.n,
+    role: 'coder',
+    step: 'code',
+    round: 1,
+    state: 'working',
+    lastTool: null,
+  }));
+  const changed = (model) => {
+    const [feature, ...rest] = model.features ?? [];
+    return {
+      ...model,
+      tickets,
+      features: [{ ...feature, tickets }, ...rest.map((one) => Object.assign({}, one, { tickets: [] }))],
+      run: model.run && { ...model.run, live: true, died: false, tickets, agents },
+      hive: { ...model.hive, agents },
+    };
+  };
+  const listen = EventSource.prototype.addEventListener;
+  EventSource.prototype.addEventListener = function (type, listener, ...rest) {
+    const own =
+      type === 'message' && this.url.includes('/events')
+        ? (event) => listener({ data: JSON.stringify(changed(JSON.parse(event.data))) })
+        : listener;
+    return listen.call(this, type, own, ...rest);
+  };
+}
+
+const tagsOf = (drawn, n) => drawn.texts.filter((one) => one.text.includes(`#${n}`));
+const spotsOf = (texts) => new Set(texts.map((one) => `${Math.round(one.x)},${Math.round(one.y)}`)).size;
+const bluesOf = (drawn) =>
+  [...drawn.fills, ...drawn.inks.map((one) => one.colour), ...drawn.texts.map((one) => one.colour)].filter(
+    (one) => one.toLowerCase() === BLUE,
+  ).length;
+
+/** The visible matches of `wanted` in the list at the right of the map. */
+async function atRight(page, wanted) {
+  const canvas = await canvasOf(page).boundingBox();
+  await shown(page, wanted).first().waitFor();
+  const found = [];
+  for await (const one of await shown(page, wanted).all()) {
+    const box = await one.boundingBox();
+    if (box.x > canvas.x + canvas.width / 2) found.push(await one.innerText());
+  }
+  return found;
+}
+
+void test('a ticket in progress has a blue tag on each changed file', OPTIONS, async (t) => {
+  const hash = '#codebase/Saves/Save%20store';
+  const plain = await codebase(t, { hash });
+  await settle(plain.page);
+  const untagged = await frame(plain.page);
+  assert.equal(tagsOf(untagged, 317).length, 0);
+  const { page } = await codebase(t, { hash, work: [INNER] });
+  await settle(page);
+  const drawn = await frame(page);
+  assert.ok(spotsOf(tagsOf(drawn, 317)) >= 2, `a tag for each of the 2 files: ${drawn.text}`);
+  assert.ok(bluesOf(drawn) > bluesOf(untagged), 'the tags are blue');
+});
+
+void test('the area has a mark with the ticket number, and its tip names the role and files', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { work: [INNER] });
+  const [mark] = tagsOf(await frame(page), 317);
+  assert.ok(mark, 'the mark is drawn at the level of the repo');
+  const box = await canvasOf(page).boundingBox();
+  await page.mouse.move(box.x + mark.x + 3, box.y + mark.y - 3);
+  await settle(page);
+  const tip = await canvasOf(page).getAttribute('title');
+  assert.match(tip, /coder/iu);
+  assert.match(tip, /format\.mjs/u);
+  assert.match(tip, /store\.mjs/u);
+});
+
+void test('the row Agents at work under the map lists the tickets with their places', OPTIONS, async (t) => {
+  const other = {
+    n: 318,
+    places: [{ part: 'Rendering', area: 'Draw', files: ['rendering/draw.mjs'], interface: false }],
+  };
+  const { page } = await codebase(t, { work: [INNER, other] });
+  const label = shown(page, /Agents at work/u).first();
+  await label.waitFor();
+  const canvas = await canvasOf(page).boundingBox();
+  assert.ok((await label.boundingBox()).y > canvas.y + canvas.height / 2, 'under the map');
+  const row = await label.evaluate((element) => {
+    let at = element;
+    while (at.parentElement && at.id !== 'view' && !/#317[\s\S]*#318|#318[\s\S]*#317/u.test(at.innerText)) {
+      at = at.parentElement;
+    }
+    return at.innerText;
+  });
+  for (const wanted of ['#317', '#318', 'Save store', 'Draw']) {
+    assert.ok(row.includes(wanted), `${wanted} in: ${row}`);
+  }
+});
+
+void test('a ticket that changes an interface file is a finding with the relying parts', OPTIONS, async (t) => {
+  // The parts that rely on the changed file, not those that only go around the interface to other files.
+  const face = JSON.parse(snapshotText).interfaces.find((one) => one.part === 'Saves');
+  const offered = face.names.filter((one) => one.file === 'saves/index.mjs');
+  const relying = [...new Set(offered.flatMap((one) => one.reliedOnBy))];
+  assert.ok(relying.length > 0);
+  const { page } = await codebase(t, { work: [working(317, ['saves/index.mjs'])] });
+  const [text] = await atRight(page, /#317 is changing the interface of Saves/u);
+  assert.ok(text, 'in the findings list');
+  assert.ok(text.includes('index.mjs'), text);
+  for (const part of relying) assert.ok(text.includes(part), `${part} in: ${text}`);
+});
+
+void test('two tickets in one area are one finding that names both', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { work: [INNER, working(318, ['saves/store.mjs'])] });
+  const wanted = /^(?=[\s\S]*#317)(?=[\s\S]*#318)(?=[\s\S]*Save store)/u;
+  assert.equal((await atRight(page, wanted)).length, 1);
+});
+
+void test('the tags of the agents at work show in all three lenses', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { work: [INNER] });
+  for await (const hash of ['#codebase', '#codebase?lens=stories', '#codebase?lens=quality']) {
+    await go(page, hash);
+    await page.keyboard.press('0');
+    await settle(page);
+    assert.ok(tagsOf(await frame(page), 317).length > 0, hash);
+  }
 });

@@ -360,3 +360,62 @@ void test('a step of the list has what happens, its file, the name it goes throu
   assert.doesNotMatch(first, /no frame/iu, 'a front step has its frame');
   assert.match(second, /no frame/iu, 'a plumbing step says it has no frame');
 });
+
+// Agents at work (#240).
+
+/** The place of ticket `n`, as the view model has it, with the number of its ticket. */
+const placed = (n, of, area, files, isFace = false) => ({ ticket: n, n, part: of, area, files, interface: isFace });
+const SAVES = {
+  parts: [{ name: 'Saves', interfaceFiles: ['saves/index.mjs'] }, { name: 'Web UI' }, { name: 'Command line' }],
+  interfaces: [
+    {
+      part: 'Saves',
+      files: ['saves/index.mjs'],
+      hasInterface: true,
+      names: [{ name: 'loadSave', file: 'saves/index.mjs', reliedOnBy: ['Web UI', 'Command line'] }],
+      reliedOnBy: ['Web UI', 'Command line'],
+    },
+  ],
+  uses: ['Web UI', 'Command line'].map((user) => ({
+    user,
+    part: 'Saves',
+    file: 'saves/index.mjs',
+    names: ['loadSave'],
+    uses: 1,
+    around: false,
+  })),
+};
+const workOf = async (places) => (await import('./codebase-lens.mjs')).workFindings(places, SAVES);
+
+void test('workFindings: an interface file in work names the ticket, the file and the relying parts', async () => {
+  const found = await workOf([placed(317, 'Saves', 'Save store', ['saves/index.mjs'], true)]);
+  assert.equal(found.length, 1);
+  const [one] = found;
+  assert.match(one.text, /#317 is changing the interface of Saves/u);
+  for (const wanted of ['index.mjs', 'Web UI', 'Command line']) {
+    assert.ok(one.text.includes(wanted), `${wanted} in: ${one.text}`);
+  }
+  assert.ok(!['error', 'warning'].includes(one.severity), 'a notice');
+});
+
+void test('workFindings: two tickets in one area are one finding that names both', async () => {
+  const found = await workOf([
+    placed(317, 'Saves', 'Save store', ['saves/store.mjs']),
+    placed(318, 'Saves', 'Save store', ['saves/format.mjs']),
+  ]);
+  assert.equal(found.length, 1);
+  for (const wanted of ['#317', '#318', 'Save store']) {
+    assert.ok(found[0].text.includes(wanted), `${wanted} in: ${found[0].text}`);
+  }
+});
+
+void test('workFindings: one ticket per area and no interface file is no finding', async () => {
+  assert.deepEqual(await workOf([]), []);
+  assert.deepEqual(
+    await workOf([
+      placed(317, 'Saves', 'Save store', ['saves/store.mjs']),
+      placed(318, 'Web UI', 'Play screen', ['webui/play.mjs']),
+    ]),
+    [],
+  );
+});

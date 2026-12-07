@@ -51,6 +51,8 @@ const STYLE = {
   'cb-pin.error': { fill: 'red' },
   'cb-pin.info': { fill: 'blue' },
   'cb-pin-n': { fill: 'on-solid', size: 8, weight: 700, align: 'center' },
+  'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
+  'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
 };
 /** How much of its colour an item that dims keeps. */
 const FAINT = 0.2;
