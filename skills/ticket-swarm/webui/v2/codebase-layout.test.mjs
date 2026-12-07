@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
+import { layoutPage } from '../webui-codebase-layout-page.mjs';
 import { AREA_TOLERANCE, LINE_AREA, layoutWorld } from './codebase-layout.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -79,6 +80,203 @@ function segmentAt(points, point) {
     }
   }
   return { at: best, distance: bestDistance };
+}
+
+/** The radius of a pin on the page, in world units. */
+const PIN_R = 8;
+/** The height of the band at the top of a part that holds its name, when the world gives no title rect. */
+const TITLE_H = 28;
+
+/** The findings of a pin: one pin may stand for all the findings at its place. */
+function findingsOf(pin, snapshot) {
+  const raw = pin.findings ?? [pin.finding];
+  return raw.map((one) => (typeof one === 'string' ? snapshot.findings.find((finding) => finding.id === one) : one));
+}
+
+/** The area of the rect of a part. */
+const sizeOf = (part) => box(part.rect).w * box(part.rect).h;
+
+/** The places a finding names: its main place first. */
+const placesOf = (finding) => [finding.place, ...(finding.places ?? [])].filter(Boolean);
+
+/** The rects of the part, area or file named `place`. */
+function placeRects(world, place) {
+  return [
+    ...world.parts.filter((part) => part.name === place).map((part) => part.rect),
+    ...world.parts.flatMap((part) => part.areas.filter((area) => area.name === place).map((a) => a.rect)),
+    ...filesOf(world)
+      .filter((file) => file.path === place)
+      .map((file) => file.rect),
+  ];
+}
+
+/** Whether the segment a-b passes through the inside of the rectangle shrunk by `EDGE` (Liang-Barsky). */
+function segmentCrosses(a, b, rect) {
+  const p = pt(a);
+  const q = pt(b);
+  const r = box(rect);
+  const [x0, x1, y0, y1] = [r.x + EDGE, r.x + r.w - EDGE, r.y + EDGE, r.y + r.h - EDGE];
+  if (x0 >= x1 || y0 >= y1) {
+    return false;
+  }
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  let lo = 0;
+  let hi = 1;
+  for (const [d, v] of [
+    [-dx, p.x - x0],
+    [dx, x1 - p.x],
+    [-dy, p.y - y0],
+    [dy, y1 - p.y],
+  ]) {
+    if (d === 0) {
+      if (v <= 0) {
+        return false;
+      }
+    } else {
+      const t = v / d;
+      if (d < 0) {
+        lo = Math.max(lo, t);
+      } else {
+        hi = Math.min(hi, t);
+      }
+    }
+  }
+  return lo < hi;
+}
+
+/** The band of a part that holds its name: its `title` rect, or the top of the part below any tag on its top edge. */
+function titleOf(part) {
+  if (part.title) {
+    return part.title.rect;
+  }
+  const r = box(part.rect);
+  const onTop = (part.tags ?? []).filter((tag) => {
+    const t = box(tag.rect);
+    return t.y <= r.y + EDGE && t.y + t.h >= r.y - EDGE;
+  });
+  const y = Math.max(r.y, ...onTop.map((tag) => box(tag.rect).y + box(tag.rect).h));
+  return { x: r.x, y, width: r.w, height: TITLE_H };
+}
+
+/** The least share of a pill on each side of the edge it sits on (SPEC 5.10 draws it half outside). */
+const HALF_SLACK = 0.25;
+
+/** Which edge of its part a tag straddles, or null: the edge line cuts the tag rect within the span of the edge. */
+function edgeOf(tag, part) {
+  const t = box(tag.rect);
+  const r = box(part.rect);
+  const acrossX = (x) => t.x + t.w * HALF_SLACK <= x && t.x + t.w * (1 - HALF_SLACK) >= x;
+  const acrossY = (y) => t.y + t.h * HALF_SLACK <= y && t.y + t.h * (1 - HALF_SLACK) >= y;
+  const inY = t.y + t.h / 2 >= r.y - EDGE && t.y + t.h / 2 <= r.y + r.h + EDGE;
+  const inX = t.x + t.w / 2 >= r.x - EDGE && t.x + t.w / 2 <= r.x + r.w + EDGE;
+  if (inY && acrossX(r.x)) return 'left';
+  if (inY && acrossX(r.x + r.w)) return 'right';
+  if (inX && acrossY(r.y)) return 'top';
+  if (inX && acrossY(r.y + r.h)) return 'bottom';
+  return null;
+}
+
+/** Every tag straddles an edge of its part, so none is stacked outward on another, and no two tags cover each other. */
+function assertTagsStraddle(part) {
+  const tags = part.tags ?? [];
+  const off = tags.filter((tag) => !edgeOf(tag, part)).map(tagName);
+  assert.deepEqual(off, [], `${off.length} of ${tags.length} tags of ${part.name} are off its edges`);
+  for (let i = 0; i < tags.length; i++) {
+    for (let j = i + 1; j < tags.length; j++) {
+      assert.ok(
+        !overlap(tags[i].rect, tags[j].rect),
+        `the tags ${tagName(tags[i])} and ${tagName(tags[j])} of ${part.name} overlap`,
+      );
+    }
+  }
+}
+
+/** The wire ends on a tag of its target and runs through no other tag of that part on the way. */
+function assertEndsOnTag(wire, to) {
+  const label = `the through wire ${wire.from} -> ${wire.to}`;
+  const tags = to.tags ?? [];
+  const end = lastOf(wire.path);
+  assert.ok(
+    tags.some((tag) => inside(end, tag.rect)),
+    `${label} ends on a tag of ${wire.to}`,
+  );
+  for (const tag of tags.filter((one) => !inside(end, one.rect))) {
+    for (let i = 1; i < wire.path.length; i++) {
+      assert.ok(
+        !segmentCrosses(wire.path[i - 1], wire.path[i], tag.rect),
+        `${label} runs through the other tag ${tagName(tag)} at segment ${i}`,
+      );
+    }
+  }
+}
+
+function assertTagsOnEdge(world) {
+  for (const part of world.parts) {
+    assertTagsStraddle(part);
+  }
+  for (const wire of world.wires.filter((one) => one.kind === 'through')) {
+    const to = world.parts.find((part) => part.name === wire.to);
+    assert.ok(to, `the through wire ${wire.from} -> ${wire.to} goes to a part`);
+    assertEndsOnTag(wire, to);
+  }
+}
+
+function assertWiresInGaps(world) {
+  for (const wire of world.wires) {
+    for (const part of world.parts) {
+      if (part.name === wire.from || part.name === wire.to) {
+        continue;
+      }
+      for (let i = 1; i < wire.path.length; i++) {
+        assert.ok(
+          !segmentCrosses(wire.path[i - 1], wire.path[i], part.rect),
+          `the wire ${wire.from} -> ${wire.to} crosses ${part.name} at segment ${i}`,
+        );
+      }
+    }
+  }
+}
+
+function assertPins(world, snapshot) {
+  const withPlace = snapshot.findings.filter((finding) => placesOf(finding).length > 0).length;
+  assert.ok(world.pins.length <= withPlace, `${world.pins.length} pins for ${withPlace} findings with a place`);
+  for (let i = 0; i < world.pins.length; i++) {
+    for (let j = i + 1; j < world.pins.length; j++) {
+      const [a, b] = [pt(world.pins[i].point), pt(world.pins[j].point)];
+      assert.ok(
+        Math.hypot(a.x - b.x, a.y - b.y) >= 2 * PIN_R - EDGE,
+        `pins ${world.pins[i].n} and ${world.pins[j].n} overlap`,
+      );
+    }
+  }
+  for (const pin of world.pins) {
+    const p = pt(pin.point);
+    const disc = { x: p.x - PIN_R, y: p.y - PIN_R, width: 2 * PIN_R, height: 2 * PIN_R };
+    for (const part of world.parts) {
+      assert.ok(!overlap(disc, titleOf(part)), `pin ${pin.n} covers the name of ${part.name}`);
+    }
+  }
+  const at = new Map();
+  for (const pin of world.pins) {
+    const key = `${Math.round(pt(pin.point).x)},${Math.round(pt(pin.point).y)}`;
+    assert.ok(!at.has(key), `pins ${at.get(key)} and ${pin.n} share a place`);
+    at.set(key, pin.n);
+  }
+}
+
+/** The map of this repo is read: the world has a part other than Not on the map. */
+const MAP_READ = (world) => world.parts.some((part) => part.name !== 'Not on the map');
+const NO_MAP = 'this repo has no part but Not on the map: its docs/MAP.md is not read';
+
+/** This repo at the checked-out commit, so its docs/MAP.md (after #253) is read and not the one of main. */
+let repoSnapshot;
+async function thisRepo() {
+  if (!repoSnapshot) {
+    const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim();
+    repoSnapshot = await architectureOf(REPO, { exec: execFile, sha });
+  }
+  return structuredClone(repoSnapshot);
 }
 
 let fixture;
@@ -305,28 +503,21 @@ test('a story path visits its steps in order and passes the interface tag of a s
   }
 });
 
-test('each finding with a place gets a pin inside its part, area or file', async () => {
+test('each pin lies inside a place of each of its findings', async () => {
   const snapshot = await fixtureSnapshot();
   const world = layoutWorld(snapshot);
   const placed = snapshot.findings.filter((finding) => finding.place);
   assert.ok(placed.length > 0);
-  for (const finding of placed) {
-    const pin = world.pins.find(
-      (one) => one.finding === finding.id || one.finding?.id === finding.id || one.finding === finding,
-    );
-    assert.ok(pin, `finding ${finding.id} has a pin`);
-    const rects = [
-      ...world.parts.filter((part) => part.name === finding.place).map((part) => part.rect),
-      ...world.parts.flatMap((part) => part.areas.filter((area) => area.name === finding.place).map((a) => a.rect)),
-      ...filesOf(world)
-        .filter((file) => file.path === finding.place)
-        .map((file) => file.rect),
-    ];
-    assert.ok(rects.length > 0, `the place ${finding.place} is in the world`);
-    assert.ok(
-      rects.some((rect) => inside(pin.point, rect)),
-      `the pin of ${finding.id} is inside ${finding.place}`,
-    );
+  assert.ok(world.pins.length > 0, 'the findings with a place get pins');
+  for (const pin of world.pins) {
+    for (const finding of findingsOf(pin, snapshot)) {
+      const rects = placesOf(finding).flatMap((place) => placeRects(world, place));
+      assert.ok(rects.length > 0, `a place of ${finding.id} is in the world`);
+      assert.ok(
+        rects.some((rect) => inside(pin.point, rect)),
+        `the pin of ${finding.id} is inside one of ${placesOf(finding).join(', ')}`,
+      );
+    }
   }
 });
 
@@ -339,7 +530,7 @@ test('the same snapshot gives the same world twice', async () => {
 });
 
 test('smoke: the snapshot of this repo lays out with no overlap, the same twice', async () => {
-  const snapshot = await architectureOf(REPO, { exec: execFile });
+  const snapshot = await thisRepo();
   const world = layoutWorld(structuredClone(snapshot));
   assert.ok(world.parts.length > 0);
   assert.ok(filesOf(world).length > 10, 'the files of this repo are laid out');
@@ -363,4 +554,139 @@ test('the page command writes a page of this repo with an SVG in both themes', (
   assert.match(html, /dark/i, 'the page has the dark theme');
   assert.match(html, /light/i, 'the page has the light theme');
   assert.ok(html.includes('skills/ticket-swarm/'), 'the page shows the files of this repo');
+});
+
+test('this repo fitted to 1440x900 shows each part name at 12 px or more, the world between 4:3 and 2:1', async () => {
+  const snapshot = await thisRepo();
+  const world = layoutWorld(snapshot);
+  assert.ok(MAP_READ(world), NO_MAP);
+  const css = layoutPage(world, snapshot).match(/\.part-name\s*\{[^}]*font-size:\s*([\d.]+)px/);
+  const namePx = css ? Number(css[1]) : 15;
+  const scale = Math.min(1440 / world.width, 900 / world.height);
+  assert.ok(
+    namePx * scale >= 12,
+    `a part name is ${(namePx * scale).toFixed(1)} px on screen (world ${world.width}x${world.height})`,
+  );
+  const aspect = world.width / world.height;
+  assert.ok(aspect >= 4 / 3 - 1e-9 && aspect <= 2 + 1e-9, `the world is ${aspect.toFixed(2)}:1`);
+});
+
+/** The window of the ticket. */
+const WINDOW = { width: 1440, height: 900 };
+
+/** A headless browser: the one at CHROME_PATH, or the installed Chrome. */
+async function launch() {
+  const { chromium } = await import('playwright-core');
+  const executablePath = process.env.CHROME_PATH;
+  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
+}
+
+/**
+ * Run in the page: for each name its largest size on screen among the texts that read it and are wholly in the window
+ * with nothing over them, and how many shapes of the map reach out of the window.
+ */
+function seenOnScreen(names) {
+  const { innerWidth, innerHeight } = window;
+  const within = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+  const sizeSeen = (el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (r.height === 0 || !within(r) || !hit?.closest('svg')) {
+      return 0;
+    }
+    return (parseFloat(getComputedStyle(el).fontSize) * r.height) / el.getBBox().height;
+  };
+  const texts = [...document.querySelectorAll('svg text')];
+  const shapes = [...document.querySelectorAll('svg rect')];
+  return {
+    sizes: names.map((name) => [name, Math.max(0, ...texts.filter((el) => el.textContent === name).map(sizeSeen))]),
+    shapes: shapes.length,
+    cut: shapes.filter((el) => !within(el.getBoundingClientRect())).length,
+  };
+}
+
+test('the page of this repo in a 1440x900 window shows the whole map, each part name at 12 px or more', async (t) => {
+  const snapshot = await thisRepo();
+  const world = layoutWorld(snapshot);
+  assert.ok(MAP_READ(world), NO_MAP);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: WINDOW });
+  await page.setContent(layoutPage(world, snapshot));
+  const seen = await page.evaluate(
+    seenOnScreen,
+    world.parts.map((part) => part.name),
+  );
+  assert.ok(seen.shapes >= world.parts.length, 'the map is drawn');
+  assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
+  const small = seen.sizes.filter(([, px]) => px < 12 - 0.05).map(([name, px]) => `${name}: ${px.toFixed(1)} px`);
+  assert.deepEqual(small, [], 'each part name is in the window, uncovered, at 12 px or more (0 px: not seen)');
+});
+
+test('interface tags sit on the part edge and each through wire ends on one (fixture and this repo)', async () => {
+  const fixtureWorld = layoutWorld(await fixtureSnapshot());
+  assert.ok(
+    fixtureWorld.parts.some((part) => (part.tags ?? []).length > 0),
+    'a part of the fixture has interface tags',
+  );
+  assert.ok(
+    fixtureWorld.wires.some((wire) => wire.kind === 'through'),
+    'the fixture has a wire through an interface',
+  );
+  assertTagsOnEdge(fixtureWorld);
+  assertTagsOnEdge(layoutWorld(await thisRepo()));
+});
+
+test('no wire crosses a part that is not its end (fixture and this repo)', async () => {
+  const fixtureWorld = layoutWorld(await fixtureSnapshot());
+  assert.ok(fixtureWorld.wires.length > 0, 'the fixture has wires');
+  assertWiresInGaps(fixtureWorld);
+  assertWiresInGaps(layoutWorld(await thisRepo()));
+});
+
+test('findings at one place share one pin with the lowest number', async () => {
+  const snapshot = await fixtureSnapshot();
+  const first = snapshot.findings.find((finding) => finding.place);
+  const extra = [1, 2, 3].map((k) => ({
+    id: `extra-${k}`,
+    lens: 'structure',
+    severity: 'warning',
+    text: `Extra finding ${k}.`,
+    place: first.place,
+    parts: first.parts ?? [],
+    files: first.files ?? [],
+  }));
+  snapshot.findings.push(...extra);
+  const world = layoutWorld(snapshot);
+  const numbers = snapshot.findings.map((finding, at) => [finding, at + 1]);
+  const atPlace = numbers.filter(([finding]) => finding.place === first.place);
+  const pins = world.pins.filter((pin) => findingsOf(pin, snapshot).some((finding) => finding.place === first.place));
+  assert.equal(pins.length, 1, `the ${atPlace.length} findings at ${first.place} share one pin`);
+  const ids = new Set(findingsOf(pins[0], snapshot).map((finding) => finding.id));
+  const lowest = findingsOf(pins[0], snapshot)[0];
+  assert.equal(lowest.id, first.id, 'the pin shows the first finding at the place');
+  assert.ok(ids.has(first.id));
+  assertPins(world, snapshot);
+});
+
+test('pins never overlap, never cover a part name and are no more than the findings with a place (fixture and this repo)', async () => {
+  const shared = await fixtureSnapshot();
+  assertPins(layoutWorld(shared), shared);
+  const repo = await thisRepo();
+  assertPins(layoutWorld(repo), repo);
+});
+
+test('Not on the map is never the largest part of this repo', async () => {
+  const world = layoutWorld(await thisRepo());
+  assert.ok(MAP_READ(world), NO_MAP);
+  const stray = world.parts.find((part) => part.name === 'Not on the map');
+  if (!stray) {
+    return;
+  }
+  const others = world.parts.filter((part) => part !== stray);
+  assert.ok(others.length > 0);
+  assert.ok(
+    others.some((part) => sizeOf(part) > sizeOf(stray)),
+    `Not on the map (${sizeOf(stray).toFixed(0)}) is the largest box on the map`,
+  );
 });
