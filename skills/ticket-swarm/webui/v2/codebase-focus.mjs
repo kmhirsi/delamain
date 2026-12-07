@@ -46,12 +46,19 @@ export function hashOf(place, query = {}) {
   return `#${['codebase', ...path].join('/')}${search ? `?${search}` : ''}`;
 }
 
-/** The hash one step out of a route: area to part, part to repo; null at the repo with no file open. */
+/**
+ * The hash one step out of a route: area to part, part to repo, a traced story to none; null at the repo with no file
+ * open and no story.
+ */
 export function stepOut(route) {
   const place = placeOf(route.arg);
   const { file, ...query } = route.query;
   if (!place) {
-    return file ? hashOf(null, query) : null;
+    if (file) {
+      return hashOf(null, query);
+    }
+    const { story, ...rest } = query;
+    return story ? hashOf(null, rest) : null;
   }
   return hashOf(place.area ? { part: place.part } : null, query);
 }

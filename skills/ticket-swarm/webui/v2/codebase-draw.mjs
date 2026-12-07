@@ -2,6 +2,7 @@
 // grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { AREA_LABEL, litSet, onPlace } from './codebase-focus.mjs';
+import { dimOfStory } from './codebase-lens.mjs';
 import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 
 const PURPOSE_SIZE = 12;
@@ -268,7 +269,7 @@ function wireSentence(wire) {
 }
 
 /** The user with its stories, and a short wire from each story to the part it starts in. */
-function userItems(world, snapshot) {
+function userItems(world, snapshot, traced) {
   const { user } = world;
   const partOf = new Map((snapshot.files ?? []).map((file) => [file.path, file.part]));
   const first = new Map((snapshot.stories ?? []).map((story) => [story.id, story.steps?.[0]?.file]));
@@ -287,11 +288,13 @@ function userItems(world, snapshot) {
         { x: r.x + r.width, y },
         { x: part.rect.x, y: to },
       ];
-      out.push(line(ends, 'cb-story-wire'));
+      out.push(faint(line(ends, 'cb-story-wire'), traced && story.id !== traced));
     }
     out.push(
-      box(r, `cb-story${story.hasPath ? '' : ' no-path'}`, { rx: 5 }),
-      frame(r, tip(story.name), text(8, 14, story.name, 'cb-story-name')),
+      ...[
+        box(r, `cb-story${story.hasPath ? '' : ' no-path'}${story.id === traced ? ' traced' : ''}`, { rx: 5 }),
+        frame(r, tip(story.name), text(8, 14, story.name, 'cb-story-name')),
+      ].map((item) => faint(item, traced && story.id !== traced)),
     );
   }
   return group(...out);
@@ -339,15 +342,51 @@ function pinItems(pin) {
 }
 
 /**
+ * The path of a story over the map: a line into each step, through the interface tag of the name it takes, and a
+ * numbered mark on the file of the step. Amber and dashed where the contract is not clear.
+ */
+function pathItems({ path, marks }) {
+  let from = path[0];
+  const lines = [];
+  const dots = [];
+  const taken = new Map();
+  for (const mark of marks) {
+    const tone = mark.clear ? '' : ' unclear';
+    const points = [from, mark.through, mark.point].filter(Boolean);
+    if (points.length > 1) {
+      lines.push(line(points, `cb-path${tone}`));
+    }
+    from = mark.point;
+    // Steps in one file have their marks side by side.
+    const at = taken.get(mark.file) ?? 0;
+    taken.set(mark.file, at + 1);
+    const spot = { x: mark.point.x + at * (2 * PIN_R + 2), y: mark.point.y };
+    dots.push(
+      { kind: 'circle', cls: `cb-mark${tone}`, ...spot, r: PIN_R },
+      text(spot.x, spot.y + 3, mark.n, 'cb-pin-n'),
+    );
+  }
+  return [...lines, ...dots];
+}
+
+/**
  * The display list of `world`, the layout of `snapshot`.
  * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
  * @param {object} snapshot the answer of `GET /codebase`
- * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean }} [focus] the place in focus, and
- *   whether only the interfaces show
+ * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean, stories?: boolean,
+ *   story?: string | null, hover?: string | null }} [focus] the place in focus, whether only the interfaces show,
+ *   whether the lens is Stories, the story that is traced and the one that is pointed at
  * @returns {Array<object>}
  */
-export function drawWorld(world, snapshot, { place = null, layer = false } = {}) {
-  const { dim } = litSet(snapshot, place);
+export function drawWorld(
+  world,
+  snapshot,
+  { place = null, layer = false, stories = false, story = null, hover = null } = {},
+) {
+  // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
+  const traced = place ? null : story;
+  const dim = traced ? dimOfStory(snapshot, traced) : litSet(snapshot, place).dim;
+  const path = world.storyPaths[hover ?? story];
   const facts = {
     place,
     layer,
@@ -366,13 +405,20 @@ export function drawWorld(world, snapshot, { place = null, layer = false } = {})
     .map((wire) => ({ wire, own: Boolean(place) && onPlace(wire, place, files) }))
     .filter(({ wire, own }) => wire.near || own)
     .map(({ wire, own }) =>
-      faint(group(tip(wireSentence(wire)), line(wire.path, `cb-wire-line ${wire.kind}`)), Boolean(place) && !own),
+      faint(
+        group(tip(wireSentence(wire)), line(wire.path, `cb-wire-line ${wire.kind}`)),
+        Boolean(traced) || (Boolean(place) && !own),
+      ),
     );
-  const around = [...(world.front ? divider(world) : []), userItems(world, snapshot)];
+  const around = [...(world.front ? divider(world) : []), userItems(world, snapshot, traced)];
+  // The pins are the contract findings of Structure.
+  const pins = stories ? [] : world.pins;
   return [
-    ...around.map((item) => faint(item, Boolean(place))),
+    // The user stays lit under a traced story: it dims the other tags itself.
+    ...around.map((item, at) => faint(item, Boolean(place) || (Boolean(traced) && at < around.length - 1))),
     ...world.parts.map((part) => partItems(part, facts)),
     ...wires,
-    ...world.pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
+    ...pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
+    ...(path ? pathItems(path) : []),
   ];
 }

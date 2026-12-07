@@ -115,6 +115,85 @@
   gap: 0.25rem 1rem;
 }
 
+/* The Stories lens: its bar and its list lie over the canvas, so a switch of the lens moves nothing. */
+.cb-story-bar,
+.cb-side {
+  position: absolute;
+  top: 0;
+  background: var(--panel);
+}
+
+.cb-story-bar {
+  right: 20rem;
+  left: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.cb-side {
+  right: 0;
+  bottom: 0;
+  width: 20rem;
+  max-width: 60%;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  border-left: 1px solid var(--line);
+}
+
+.cb-story-bar[hidden],
+.cb-side[hidden] {
+  display: none;
+}
+
+.cb-side h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cb-stories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-stories > li {
+  margin-bottom: 0.5rem;
+}
+
+.cb-stories [aria-pressed='true'] {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.cb-steps {
+  padding-left: 1.5rem;
+}
+
+.cb-step p {
+  margin: 0.125rem 0;
+  overflow-wrap: anywhere;
+}
+
+.cb-where,
+.cb-no-frame {
+  color: var(--muted);
+}
+
+.cb-unclear {
+  color: var(--amber);
+}
+
+.cb-frame {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.cb-frame-art {
+  height: 5rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.375rem;
+  background: var(--raised);
+}
+
 /* The outline without the canvas (`codebase-outline.mjs`): shown under 900 px, beside a canvas that is hidden from
    assistive technology there; at 900 px and over the canvas alone. */
 .cb-outline {

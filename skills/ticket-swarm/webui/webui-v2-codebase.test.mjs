@@ -142,7 +142,7 @@ const spawn = () => {
 
 /** Runs in the page: keeps each text and stroke of every 2D canvas, in screen pixels. */
 function recordCanvas() {
-  const log = { texts: [], strokes: [], lines: [] };
+  const log = { texts: [], strokes: [], lines: [], inks: [] };
   globalThis.drawn = log;
   const proto = CanvasRenderingContext2D.prototype;
   for (const name of ['fillText', 'strokeText']) {
@@ -179,6 +179,7 @@ function recordCanvas() {
     const ratio = box?.width ? this.canvas.width / box.width : 1;
     log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 10) / 10);
     log.lines.push((paths.get(this) ?? []).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
+    log.inks.push({ colour: String(this.strokeStyle), dashed: this.getLineDash().length > 0 });
     return stroke.apply(this, args);
   };
 }
@@ -240,6 +241,7 @@ async function frame(page) {
     globalThis.drawn.texts.length = 0;
     globalThis.drawn.strokes.length = 0;
     globalThis.drawn.lines.length = 0;
+    globalThis.drawn.inks.length = 0;
   });
   await page.mouse.move(x, y);
   await settle(page);
@@ -680,3 +682,176 @@ void test(
     assert.equal(await outline.first().isVisible(), false);
   },
 );
+
+// The Stories lens (#237).
+
+/** The amber of the dark theme. */
+const AMBER = '#d29922';
+
+const queryOf = (page) =>
+  page.evaluate(() => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] ?? '')));
+
+/** The snapshot with one more story, whose steps are `steps`. */
+function withStory(id, name, steps) {
+  const snapshot = JSON.parse(snapshotText);
+  snapshot.stories.push({
+    id,
+    name,
+    text: `About ${name}.`,
+    surface: 'In the Web UI',
+    part: 'Web UI',
+    hasPath: true,
+    steps: steps.map((step, at) => ({ n: at + 1, name: null, frame: null, broken: false, reach: 'first', ...step })),
+  });
+  return JSON.stringify(snapshot);
+}
+
+const IN_SAVES = [
+  { text: 'The record is read.', file: 'saves/index.mjs', part: 'Saves' },
+  { text: 'The record is stored.', file: 'saves/store.mjs', part: 'Saves', reach: 'interface' },
+];
+
+/** Where each of `labels` is drawn from Saves, in units of the world. */
+async function placesOf(page, labels) {
+  await page.keyboard.press('0');
+  await settle(page);
+  const scale = (await scaleOf(page)) / 100;
+  const { texts } = await frame(page);
+  const at = (label) => texts.findLast((one) => one.text === label);
+  const saves = at('Saves');
+  return labels.map((label) => {
+    const one = at(label);
+    assert.ok(one, `${label} is drawn`);
+    return { x: (one.x - saves.x) / scale, y: (one.y - saves.y) / scale };
+  });
+}
+
+const go = async (page, hash) => {
+  await page.evaluate((next) => {
+    location.hash = next;
+  }, hash);
+  await settle(page);
+};
+
+/** The visible text of the view, once it has `wanted`. */
+async function viewText(page, wanted) {
+  const view = page.locator('#view');
+  await view.getByText(wanted).filter({ visible: true }).first().waitFor();
+  return view.innerText();
+}
+
+void test('pointing at a story draws its path and moves no camera', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const plain = await frame(page);
+  const at = plain.texts.findLast((one) => one.text === 'Play a level');
+  assert.ok(at, 'the tag of the story is drawn');
+  const scale = await scaleOf(page);
+  const saves = plain.texts.findLast((one) => one.text === 'Saves');
+  const hash = await page.evaluate(() => location.hash);
+  const box = await canvasOf(page).boundingBox();
+  await page.evaluate(() => {
+    globalThis.drawn.texts.length = 0;
+    globalThis.drawn.strokes.length = 0;
+  });
+  await page.mouse.move(box.x + at.x + 6, box.y + at.y - 3);
+  await settle(page);
+  const hovered = await page.evaluate(() => globalThis.drawn);
+  const now = hovered.texts.findLast((one) => one.text === 'Saves');
+  assert.ok(now, 'the map is drawn again');
+  assert.ok(Math.hypot(now.x - saves.x, now.y - saves.y) < 1, 'the world stays');
+  assert.equal(await scaleOf(page), scale);
+  assert.equal(await page.evaluate(() => location.hash), hash);
+  const plainRedraws = plain.texts.filter((one) => one.text === 'Saves').length;
+  const redraws = hovered.texts.filter((one) => one.text === 'Saves').length;
+  assert.ok(hovered.strokes.length / redraws > plain.strokes.length / plainRedraws, 'the path is drawn over the map');
+});
+
+void test('a click on a story sets the lens and the story, and fits its path', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { body: withStory('read-a-record', 'Read a record', IN_SAVES) });
+  const fitted = await scaleOf(page);
+  await clickText(page, 'Read a record');
+  await page.waitForFunction(() => location.hash.includes('story='));
+  const query = await queryOf(page);
+  assert.equal(query.lens, 'stories');
+  assert.equal(query.story, 'read-a-record');
+  await settle(page);
+  assert.ok((await scaleOf(page)) > fitted, 'the camera fits the part of the path');
+});
+
+void test('a direct visit to a traced story dims what is no part of its path', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const lit = ['Web UI', 'Saves'];
+  const dim = ['Helpers', 'Command line'];
+  const plain = await looks(page, [...lit, ...dim]);
+  await go(page, '#codebase?lens=stories&story=save-a-game');
+  await page.keyboard.press('0');
+  await settle(page);
+  await assertLooks(page, plain, { lit, dim });
+});
+
+void test('nothing moves between Structure and Stories', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const labels = ['Web UI', 'Rendering', 'Physics', 'Helpers', 'Command line', 'Play a level'];
+  const structure = await placesOf(page, labels);
+  await go(page, '#codebase?lens=stories&story=play-a-level');
+  const stories = await placesOf(page, labels);
+  stories.forEach((place, i) => {
+    const away = Math.hypot(place.x - structure[i].x, place.y - structure[i].y);
+    assert.ok(away < 8, `${labels[i]} moved by ${away}`);
+  });
+});
+
+void test('a step with no clear contract is amber and dashed, a clear one is not', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { body: withStory('read-a-record', 'Read a record', IN_SAVES) });
+  const amber = async (hash) => {
+    await go(page, hash);
+    await page.keyboard.press('0');
+    await settle(page);
+    const { inks } = await frame(page);
+    return inks.filter((one) => one.dashed && one.colour === AMBER).length;
+  };
+  const none = await amber('#codebase?lens=stories');
+  assert.equal(await amber('#codebase?lens=stories&story=read-a-record'), none, 'a clear path adds none');
+  assert.ok((await amber('#codebase?lens=stories&story=play-a-level')) > none, 'a part with no interface');
+  assert.ok((await amber('#codebase?lens=stories&story=save-a-game')) > none, 'around an interface');
+});
+
+void test('the list has the steps in order, with their part, file, frame and what is unclear', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase?lens=stories&story=play-a-level' });
+  const text = await viewText(page, 'The score shows.');
+  const order = ['The player presses Play.', 'The level is drawn.', 'The score shows.'].map((one) => text.indexOf(one));
+  assert.ok(order[0] >= 0 && order[0] < order[1] && order[1] < order[2], `in the order of the doc: ${order}`);
+  for (const wanted of ['play.mjs', 'draw.mjs', 'Rendering', 'The play screen with the Play button']) {
+    assert.ok(text.includes(wanted), wanted);
+  }
+  assert.match(text, /no interface/iu);
+});
+
+void test('a plumbing step says it has no frame, and a step around an interface says so', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase?lens=stories&story=save-a-game' });
+  const text = await viewText(page, 'The save is written.');
+  assert.ok(text.includes('The Save button'), 'the frame of the front step');
+  const plumbing = text.slice(text.indexOf('The save is written.'));
+  assert.match(plumbing, /plumbing|no frame/iu);
+  assert.match(plumbing, /around/iu);
+});
+
+void test('the list says the name a step goes through and a cycle', OPTIONS, async (t) => {
+  const body = withStory('turn-a-world', 'Turn a world', [
+    { text: 'The world is drawn.', file: 'rendering/draw.mjs', part: 'Rendering' },
+    { text: 'The world is bounded.', file: 'physics/index.mjs', part: 'Physics', name: 'bounds', reach: 'cycle' },
+  ]);
+  const { page } = await codebase(t, { body, hash: '#codebase?lens=stories&story=turn-a-world' });
+  const text = await viewText(page, 'The world is bounded.');
+  const last = text.slice(text.indexOf('The world is bounded.'));
+  assert.match(last, /\bbounds\b/u);
+  assert.match(last, /cycle/iu);
+});
+
+void test('the bar of Stories with no story counts paths and unclear contracts', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase?lens=stories' });
+  const text = await viewText(page, /not clear|unclear/iu);
+  assert.match(text, /\b(2|two)\b[^\n]*path/iu);
+  assert.match(text, /\b(2|two)\b[^\n]*(not clear|unclear)|(not clear|unclear)[^\n]*\b(2|two)\b/iu);
+  assert.ok(text.includes('Share a save'), 'the list has the story with no path');
+});
