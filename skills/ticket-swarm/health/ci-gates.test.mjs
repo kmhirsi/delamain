@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { scheduleChecks } from './schedule.mjs';
+import { gatesMode } from './ci-state.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = 'a1b2c3d4'.repeat(5);
@@ -228,20 +229,54 @@ void test('a failing gh is unknown, with the reason, and no local run', async (t
   noLocalRun(world);
 });
 
-for (const [name, setup] of [
-  ['swarm.health.gates "local" with a CI workflow', { swarm: { health: { gates: 'local' } } }],
-  ['a repo with no CI workflow', { workflow: false }],
-]) {
-  void test(`${name} runs the checks under the gates lock`, async (t) => {
-    const { world, schedule } = start(t, { local: true, run: null }, setup);
-    const check = await gates(schedule);
-    assert.equal(check.status, 'pass', check.detail);
-    assert.ok(world.locks.includes('gates'), 'no gates lock');
-    for (const gate of GATES) {
-      assert.ok(
-        world.calls.some((line) => line.startsWith(gate)),
-        `${gate} did not run`,
-      );
-    }
-  });
-}
+void test('a repo with no CI workflow shows skipped "no CI to read" and runs nothing', async (t) => {
+  const { world, schedule } = start(t, { run: null }, { workflow: false });
+  const check = await gates(schedule);
+  assert.equal(check.status, 'skip', check.detail);
+  assert.ok(check.detail.includes('no CI to read'), check.detail);
+  noLocalRun(world);
+  assert.equal(world.locks.length, 0);
+});
+
+void test('swarm.health.gates "local" is ignored: the CI state is shown, with one warning per process', async (t) => {
+  const written = [];
+  for (const stream of ['stderr', 'stdout']) {
+    const original = process[stream].write;
+    process[stream].write = (chunk, ...rest) => {
+      written.push(String(chunk));
+      return typeof rest.at(-1) === 'function' ? rest.at(-1)() : true;
+    };
+    t.after(() => {
+      process[stream].write = original;
+    });
+  }
+  const setup = { swarm: { health: { gates: 'local' } } };
+  const { world, schedule } = start(t, {}, setup);
+  const check = await gates(schedule);
+  assert.equal(check.status, 'pass', check.detail);
+  assert.ok(check.detail.includes(`CI green at ${SHA_1.slice(0, 8)}`), check.detail);
+  noLocalRun(world);
+  const second = start(t, {}, setup);
+  await gates(second.schedule);
+  noLocalRun(second.world);
+  const warnings = written.filter((line) => line.startsWith('swarm.health.gates: local'));
+  assert.equal(warnings.length, 1, JSON.stringify(written));
+});
+
+void test('gatesMode returns only ci or none, and flags an ignored local setting', (t) => {
+  const mode = (setup) => gatesMode(repo(t, setup));
+  assert.deepEqual(mode({}), { mode: 'ci', ignoredLocal: false });
+  assert.deepEqual(mode({ workflow: false }), { mode: 'none', ignoredLocal: false });
+  assert.deepEqual(mode({ swarm: { health: { gates: 'local' } } }), { mode: 'ci', ignoredLocal: true });
+});
+
+void test('the tests check is skipped "not counted: CI runs the tests", with no local run', async (t) => {
+  const { world, schedule } = start(t, {}, { swarm: { health: { gates: 'local' } } });
+  schedule.tick();
+  await sleep(300);
+  const check = schedule.result().checks.find((c) => c.id === 'tests-ran');
+  assert.ok(check, 'no tests check');
+  assert.equal(check.status, 'skip', check.detail);
+  assert.ok(check.detail.includes('not counted: CI runs the tests'), check.detail);
+  noLocalRun(world);
+});
