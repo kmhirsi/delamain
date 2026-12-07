@@ -260,6 +260,17 @@ function runModel(root, run, { now, board, worktrees, stale }) {
   };
 }
 
+/** `features`, each ticket in progress of a run with its `places` (SPEC 5.10). */
+function withPlaces(root, features, runs) {
+  const map = cachedArchitecture(root);
+  const placed = (t) => {
+    const run = t.phase && runs.find((r) => r.key === t.run);
+    const places = run ? placesOf({ root, ticket: { ...t, base: run.base }, snapshot: map }) : [];
+    return places.length > 0 ? { ...t, places } : t;
+  };
+  return features.map((f) => ({ ...f, tickets: f.tickets.map(placed) }));
+}
+
 /** The board config of the repo `root`, as written when it does not load. */
 function boardConfig(root) {
   try {
@@ -329,6 +340,7 @@ export function snapshot(root, now, opts = {}) {
   return {
     ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
     ...tracked,
+    features: withPlaces(root, tracked.features, found),
     parents,
     ...providers.fields,
     warnings: [
