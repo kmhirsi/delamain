@@ -1,10 +1,13 @@
 // `GET /codebase`: the architecture snapshot of the last HEAD of main (SPEC 5.10). It is made once for each HEAD:
 // a later call on the same HEAD takes it from memory, or from `.claude/swarm/architecture.json` after a restart.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { mainSha, recordArchitecture } from '../health/architecture.mjs';
 import { lensesOf } from '../health/architecture-findings.mjs';
 import { lastQualityRecord } from '../health/quality-history.mjs';
 import { execFile } from '../health/index.mjs';
 import { reply } from './webui-control.mjs';
+import { git } from './webui-git.mjs';
 
 /** The last snapshot of each repo root. */
 const kept = new Map();
@@ -34,8 +37,28 @@ export async function codebaseOf(root, { exec = execFile } = {}) {
 }
 
 /**
+ * The sha of main in `root` (that of HEAD with no main branch), as `mainSha` finds it, with no wait on the server;
+ * null with no commit. The page reads the snapshot again when it changes. A root with no `.git` runs no git: a git
+ * process in the folder keeps Windows from removing it.
+ * @param {string} root
+ */
+export async function headOf(root) {
+  if (!existsSync(path.join(root, '.git'))) {
+    return null;
+  }
+  const origin = await git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD');
+  const branch = origin.trim().replace(/^origin\//u, '') || 'main';
+  const shaOf = async (ref) => {
+    const sha = await git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
+    return sha.trim();
+  };
+  return (await shaOf(`refs/heads/${branch}`)) || (await shaOf('HEAD')) || null;
+}
+
+/**
  * The handler of `GET /codebase` for the repo `root`: the snapshot, and `lenses` with the findings of the Structure
- * and the Code quality lens. The quality findings read the quality record of the same HEAD only.
+ * and the Code quality lens, and `fileStates`, the grade and the coverage of each file. The last two read the
+ * quality record of the same HEAD only.
  * @param {{ root: string, exec?: import('../health/index.mjs').Exec }} opts
  * @returns {(request: { res: import('node:http').ServerResponse }) => Promise<void>}
  */
@@ -46,7 +69,9 @@ export function codebaseRoute({ root, exec = execFile }) {
       const record = lastQualityRecord(root);
       const records = record?.sha === snapshot.sha ? [record] : [];
       const lenses = lensesOf(snapshot, { records });
-      reply(res, 200, { ...snapshot, lenses });
+      const rows = records[0]?.files ?? [];
+      const fileStates = Object.fromEntries(rows.map(({ file, grade, coverage }) => [file, { grade, coverage }]));
+      reply(res, 200, { ...snapshot, lenses, fileStates });
     } catch (error) {
       reply(res, 500, { error: error.message });
     }

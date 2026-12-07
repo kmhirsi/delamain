@@ -1,6 +1,6 @@
 // The hash routes of Web UI v2: `#[/]<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
 
-export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
+export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health'];
 
 /** @typedef {{ view: string, arg: string | null, query: Record<string, string> }} Route */
 
