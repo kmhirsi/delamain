@@ -61,14 +61,21 @@ function bashCommand(rule) {
   return m ? m.groups.cmd.replace(/:\*$/u, '') : null;
 }
 
-/** A deny rule that matches the command anywhere in the line: `*` is any text. */
+/** A swarm `lock` line with no chaining: `node "<swarm.mjs>" lock -- <command>`. */
+const LOCK_LINE = String.raw`node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$`;
+
+/**
+ * A deny rule that matches the command anywhere in the line: `*` is any text. A suite entry (`npm ...`) leaves
+ * a swarm `lock` line alone: `lock` runs its command for an agent, as it does on Claude.
+ */
 function denyRule(rule) {
   const cmd = bashCommand(rule);
   if (cmd === null) {
     return rule;
   }
   const re = cmd.split('*').map(escapeRe).join('.*');
-  return `command(regex:.*${re}.*)`;
+  const exempt = cmd.startsWith('npm ') ? `(?!${LOCK_LINE})` : '';
+  return `command(regex:${exempt}.*${re}.*)`;
 }
 
 /** The shell forms a deny rule also refuses: a shell running the command as its `-c` script. */

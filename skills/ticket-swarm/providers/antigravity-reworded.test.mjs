@@ -17,6 +17,9 @@ const SAMPLE = {
   'Bash(gh issue comment:*)': 'gh issue comment 7 --body hi',
   'Bash(gh project:*)': 'gh project item-edit --id I1',
   'Bash(gh pr:*)': 'gh pr merge 3',
+  'Bash(npm test:*)': 'npm test -- x.test.mjs',
+  'Bash(npm run test:*)': 'npm run test',
+  'Bash(npm run test:unit:*)': 'npm run test:unit -- x.test.mjs',
   [`Bash(node "${SELF}" automerge:*)`]: `node "${SELF}" automerge 7`,
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
   'Bash(git reset --hard:*)': 'git reset --hard HEAD',
@@ -78,7 +81,9 @@ function legacyRule(entry) {
     .split('*')
     .map((p) => p.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
     .join('.*');
-  return `command(regex:.*${re}.*)`;
+  // A suite entry also leaves a swarm `lock` line alone (`lock -- npm test` is the agent's way to run one).
+  const exempt = commandOf(entry).startsWith('npm ') ? String.raw`(?!node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$)` : '';
+  return `command(regex:${exempt}.*${re}.*)`;
 }
 
 for (const [label, deny] of [
