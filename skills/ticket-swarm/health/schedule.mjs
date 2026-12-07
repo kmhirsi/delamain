@@ -123,7 +123,7 @@ ${err}`;
  * The real `exec`. With `async` the program runs beside the others, and the result is a promise.
  * @returns {string | Promise<string>}
  */
-function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
+export function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
   return beside
     ? besides(cmd, args, { ...options, timeoutMs: timeout ?? GATE_MS })
     : execFile(cmd, args, { ...(timeout && { timeout }), ...options });

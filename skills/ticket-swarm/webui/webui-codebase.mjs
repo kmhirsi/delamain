@@ -4,9 +4,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { mainSha, recordArchitecture } from '../health/architecture.mjs';
 import { lensesOf } from '../health/architecture-findings.mjs';
+import { runCoverage } from '../health/coverage-run.mjs';
 import { lastQualityRecord } from '../health/quality-history.mjs';
 import { execFile } from '../health/index.mjs';
-import { reply } from './webui-control.mjs';
+import { guard, reply } from './webui-control.mjs';
 import { git } from './webui-git.mjs';
 
 /** The last snapshot of each repo root. */
@@ -76,6 +77,24 @@ export function codebaseRoute({ root, exec = execFile }) {
       reply(res, 200, { ...snapshot, lenses, fileStates });
     } catch (error) {
       reply(res, 500, { error: error.message });
+    }
+  };
+}
+
+/**
+ * The handler of `POST /codebase/coverage` for the repo `root`: one coverage run, answered when it ends. A request
+ * while one runs gets 409.
+ * @param {{ root: string, changed?: () => void }} opts
+ */
+export function coverageRoute({ root, changed }) {
+  return async (req, res) => {
+    try {
+      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      const { coverageNote } = await runCoverage(root);
+      changed?.();
+      reply(res, 200, { note: coverageNote });
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
     }
   };
 }

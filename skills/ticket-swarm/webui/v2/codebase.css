@@ -108,8 +108,14 @@
 }
 
 /* The head and the health bar of the Code quality lens. */
+.cb-coverage {
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
 .cb-quality {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;

@@ -433,7 +433,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 - Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min.
 - The repo gates show the latest `ci.yml` run for the HEAD of `origin/main`, with a link to the run: green passes, a failed run fails and names the job, a running one is `pending`, and no run or no `gh` is `unknown`. No lock and no local run; the tests count is not made.
-- The quality record (`health/quality-history.mjs`) is made once for each new HEAD of main, in each gates mode, from the files in git at that HEAD and the git log only: the grades, issues, churn and hotspot of each file and the architecture counts, with `.claude/swarm/architecture.json`. It runs no test and takes no lock, so it has no coverage: `coverage` and `coverageGrade` are null and its note says that coverage is measured on demand.
+- The quality record (`health/quality-history.mjs`) is made once for each new HEAD of main, in each gates mode, from the files in git at that HEAD and the git log only: the grades, issues, churn and hotspot of each file and the architecture counts, with `.claude/swarm/architecture.json`. It runs no test and takes no lock: coverage is measured on demand only (5.10), and each record keeps the last measured one with its `coverageSha` and `coverageAt`; before the first run `coverage` and `coverageGrade` are null and the note says that coverage is measured on demand.
 - A `swarm.health.gates: "local"` setting is ignored, with a one-time warning: the CI state is shown. A repo with no `.github/workflows` shows the gates check as skipped, "no CI to read", and runs nothing. `swarm.health` may be an object, with custom checks in its `checks`.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 
@@ -475,6 +475,8 @@ The rest of this section is the design of parent #161. Its later tickets build i
 - A stamp is a tag on the top border of the node: right edge 10 px from the node's, 10 px above its top, at most the node width less 24 px (then an ellipsis), 20 px high, with a 3 px ring of the page background. Tags that share a place stack down. A row stamp, or one on a lane or fold that stands for the node, starts with `#<ticket>`.
 - The timing and queueing rules are a pure `flightPlan()` beside the change diff.
 
+**Coverage** (built): the orchestrator, a ticket round and a catch-up start no coverage run; coverage is measured on demand only (5.10).
+
 ### 5.10 Codebase: the product, its parts and their code
 
 ![Codebase](mocks/10-codebase.png)
@@ -489,6 +491,8 @@ Six rules:
 4. **Structure by default, and three lenses on one layout.** The view opens on **Structure**: the parts, their size and their contracts, with no grade and no colour of debt. **Stories** traces what the user does over the same map. **Code quality** paints the same map with the state of each file. A lens changes what is lit and what is listed; it moves nothing.
 5. **Contracts are what to look at.** In Structure the findings are about how parts talk: a contract that is not kept, one that is not clear, and talk that is too tangled. Debt inside a file is for the Code quality lens.
 6. **Words before numbers.** A state is a word with an icon (`Clear contracts`, `In a cycle`). A problem is a sentence that names the files. The numbers are in the panel.
+
+**Coverage is on demand** (built). No health tick, ticket round or catch-up measures it. The owner asks with **Measure coverage** at the head of the Code quality lens, or with `swarm.mjs coverage`. One run at a time (a second request is refused with "a coverage run is in progress"): under the `gates` lock, it runs the test script of the HEAD of main with `--experimental-test-coverage` in an own worktree, and writes the line coverage and grade of each file and of the repo (A at 90%, B 80%, C 70%, D 60%, else F) with that HEAD and the time. The head shows them with the HEAD and date, and says when they are older than the grades. A failed run keeps the previous coverage and shows the end of its output; a test script with no `node --test` runs nothing.
 
 **Words.** `Feature` keeps its meaning of the glossary (a parent issue), so this view has its own:
 

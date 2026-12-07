@@ -27,7 +27,7 @@ function parse(text) {
   }
   // `architecture` holds the counts of a HEAD; an older line has none and gets no key.
   return [...bySha.values()].map((record) => {
-    const { sha, at, grade, ratio, coverageGrade, architecture } = record;
+    const { sha, at, grade, ratio, coverageGrade, coverageSha, coverageAt, coverageNote, architecture } = record;
     const point = {
       sha,
       at,
@@ -36,7 +36,13 @@ function parse(text) {
       coverageGrade,
       issues: issuesOf(record),
     };
-    return architecture ? Object.assign(point, { architecture }) : point;
+    // Only a measured or noted coverage gets a key.
+    return Object.assign(
+      point,
+      coverageSha && { coverageSha, coverageAt },
+      coverageNote && { coverageNote },
+      architecture && { architecture },
+    );
   });
 }
 
