@@ -78,13 +78,22 @@ function sizeLine(world) {
   ].join(' · ');
 }
 
+/** A part of the route as its name; as it is when it is no valid encoding. */
+function decoded(part) {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 /** `repo › part › area` of the route. */
 function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
   const places = typeof arg === 'string' ? arg.split('/').filter(Boolean) : [];
   const links = [h('a', { href: '#codebase' }, repo)];
   places.forEach((place, at) => {
-    links.push(' › ', h('a', { href: `#codebase/${places.slice(0, at + 1).join('/')}` }, place));
+    links.push(' › ', h('a', { href: `#codebase/${places.slice(0, at + 1).join('/')}` }, decoded(place)));
   });
   return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
 }

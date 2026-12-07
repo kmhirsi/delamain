@@ -2,6 +2,7 @@
 // The rungs of the ladder rail are in webui-v2-ladder-rail.test.mjs.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -71,13 +72,50 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** A server on a copy of the fixture with the run p312. It starts no process. */
-async function webui(t) {
+// The files that the branch of ticket 316 changes, and their places on the map.
+const CHANGED = [
+  { path: 'src/camera.mjs', part: 'Rendering', area: 'Camera' },
+  { path: 'src/slots.mjs', part: 'Saves', area: 'Slots' },
+];
+
+/** Makes `root` a git repo where `ticket/316` changed the files of `CHANGED`, with a map snapshot of them. */
+function changeFiles(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  git('init', '-q', '-b', 'parent/312');
+  git('config', 'user.email', 't@t');
+  git('config', 'user.name', 't');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'core.hooksPath', '.no-hooks');
+  git('commit', '-q', '--allow-empty', '-m', 'base');
+  git('checkout', '-q', '-b', 'ticket/316');
+  mkdirSync(path.join(root, 'src'), { recursive: true });
+  for (const file of CHANGED) {
+    writeFileSync(path.join(root, file.path), 'export const one = 1;\n');
+    git('add', file.path);
+  }
+  git('commit', '-q', '-m', 'work');
+  git('checkout', '-q', 'parent/312');
+  const head = git('rev-parse', 'HEAD').trim();
+  // With its work tree elsewhere, `root` is no checkout for the server: it keeps the recorded data of the fixture.
+  mkdirSync(path.join(root, 'tree'));
+  git('config', 'core.worktree', path.join(root, 'tree'));
+  const parts = CHANGED.map(({ part }) => ({ name: part, interfaceFiles: [] }));
+  const areas = CHANGED.map(({ part, area }) => ({ name: area, part }));
+  const snapshot = { sha: head, parts, areas, files: CHANGED };
+  writeFileSync(path.join(root, '.claude', 'swarm', 'architecture.json'), JSON.stringify(snapshot));
+}
+
+/**
+ * A server on a copy of the fixture with the run p312. It starts no process. `phase` is that of ticket 316;
+ * with `changed`, its branch changed the files of `CHANGED`.
+ */
+async function webui(t, { phase = 'blocked', changed = false } = {}) {
   const root = tempDir(t, 'webui-inspector-');
   cpSync(FIXTURE, root, { recursive: true });
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(swarm, { recursive: true });
-  writeFileSync(path.join(swarm, 'p312.json'), JSON.stringify(RUN));
+  const tickets = { 316: { ...RUN.tickets[316], phase } };
+  writeFileSync(path.join(swarm, 'p312.json'), JSON.stringify({ ...RUN, tickets }));
   writeFileSync(
     path.join(swarm, 'p312.log'),
     [
@@ -85,11 +123,13 @@ async function webui(t) {
       '10:00 #316 round 1 haiku medium: code+test',
       '10:20 #316 round 2 haiku high: code',
       '10:40 #316 round 3 haiku high: code',
-      '10:50 #316 STOP blocked: no land node',
-      '10:51 FINISHED',
+      ...(phase === 'blocked' ? ['10:50 #316 STOP blocked: no land node', '10:51 FINISHED'] : []),
       '',
     ].join('\n'),
   );
+  if (changed) {
+    changeFiles(root);
+  }
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-inspector-home-') });
   t.after(() => server.close());
   await server.loaded();
@@ -128,8 +168,8 @@ after(async () => {
 });
 
 /** The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. */
-async function open(t) {
-  const url = await webui(t);
+async function open(t, run) {
+  const url = await webui(t, run);
   chrome ??= launch();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -458,5 +498,47 @@ void test('a failed Fix says why and leaves the brief as it was', OPTIONS, async
   assert.equal(await proposalHead(inspector).count(), 0);
   assert.equal(await keepButton(inspector).count(), 0);
   assert.equal(posted.length, 0);
+  assert.deepEqual(errors, []);
+});
+
+// --- the places of a ticket (SPEC 5.10) ---
+
+const linkTo = (inspector, { part, area }) => inspector.locator(`a[href="#codebase/${part}/${area}"]`);
+const codebaseLinks = (inspector) => inspector.locator('a[href^="#codebase"]');
+
+void test('the node and the inspector show the places of a ticket in progress', OPTIONS, async (t) => {
+  const { page, inspector, errors } = await open(t, { phase: 'running', changed: true });
+  await Promise.all(
+    CHANGED.map(async (place) => {
+      const link = linkTo(inspector, place);
+      await link.waitFor({ state: 'visible' });
+      assert.match(await textOf(link), new RegExp(place.area, 'u'));
+    }),
+  );
+  assert.equal(await codebaseLinks(inspector).count(), CHANGED.length);
+  const node = await textOf(page.locator('a[href="#feature/312?sel=316"]').first());
+  const listed = await textOf(inspector);
+  for (const { part, area } of CHANGED) {
+    assert.match(node, new RegExp(`${part} › ${area}`, 'u'));
+    assert.match(listed, new RegExp(`${part} › ${area}`, 'u'));
+  }
+  assert.deepEqual(errors, []);
+});
+
+void test('a link of a place in the inspector opens the focus of its area', OPTIONS, async (t) => {
+  const { page, inspector } = await open(t, { phase: 'running', changed: true });
+  await linkTo(inspector, CHANGED[1]).click();
+  await page.waitForFunction(() => location.hash === '#codebase/Saves/Slots');
+});
+
+void test('a ticket with no places has none in the inspector', OPTIONS, async (t) => {
+  const { inspector, errors } = await open(t, { phase: 'running' });
+  assert.equal(await codebaseLinks(inspector).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('a done ticket has no places in the inspector', OPTIONS, async (t) => {
+  const { inspector, errors } = await open(t, { phase: 'done', changed: true });
+  assert.equal(await codebaseLinks(inspector).count(), 0);
   assert.deepEqual(errors, []);
 });
