@@ -107,6 +107,50 @@
   margin: 0;
 }
 
+/* The row of the agents at work, under the map. */
+.cb-work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-height: 6rem;
+  overflow: auto;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.cb-work[hidden] {
+  display: none;
+}
+
+.cb-work h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cb-work ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-work li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.cb-ticket {
+  border-radius: 1rem;
+  padding: 0 0.5rem;
+  background: var(--blue);
+  color: var(--on-solid);
+  font-weight: 700;
+}
+
 /* The canvas paints the world in the colours of the theme (`codebase-paint.mjs`). */
 .cb-canvas {
   position: absolute;

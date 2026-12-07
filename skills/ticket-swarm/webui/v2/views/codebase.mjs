@@ -7,11 +7,12 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
-import { findingsOf, modularSentence, pathCamera } from '../codebase-lens.mjs';
+import { findingsOf, modularSentence, pathCamera, withWork } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { drawPanel, panelOf } from '../codebase-panel.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
+import { workOf, workRow } from '../codebase-work.mjs';
 import { h } from '../dom.mjs';
 import { parseHash } from '../router.mjs';
 
@@ -335,9 +336,12 @@ function layerSwitch() {
 
 /**
  * The bar, the canvas with its controls, the findings list, and the moves of the camera. `sync` follows the route, `shown` draws once
- * the canvas has a size.
+ * the canvas has a size. `working` takes the tickets in progress; `changed` is told the snapshot with their findings.
  */
-function stage(snapshot, world) {
+function stage(base, laid, changed) {
+  let snapshot = base;
+  let world = laid;
+  let work = [];
   let items = [];
   let place = null;
   let drawnFor = null;
@@ -376,7 +380,7 @@ function stage(snapshot, world) {
     apply();
   };
   const redraw = () => {
-    items = drawWorld(world, snapshot, { place, layer, stories, story, hover });
+    items = drawWorld(world, snapshot, { place, layer, stories, story, hover, work });
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -509,6 +513,19 @@ ${story}`;
       shown();
     }
   };
+  const row = workRow();
+  /** New work moves nothing: the pins, the tags, the lists and the row follow it. */
+  const working = (next) => {
+    if (JSON.stringify(next) === JSON.stringify(work)) {
+      return;
+    }
+    work = next;
+    snapshot = withWork(base, work);
+    world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
+    drawnFor = null;
+    row.show(work);
+    changed(snapshot);
+  };
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();
@@ -536,7 +553,7 @@ ${story}`;
     layers.el,
   );
   const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls, side.el);
-  return { bar, el: h('div', { class: 'cb-body' }, map, findings), sync };
+  return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
 }
 
 /** A link of the outline to a file is a query alone: it opens the panel on this view, with no new page. */
@@ -582,21 +599,30 @@ export function render(el, model, nav) {
   const root = el.querySelector(':scope > .codebase');
   if (root && drawn.get(root) === shows) {
     root.querySelector('.cb-head').replaceWith(header(model, nav));
-    syncs.get(root)?.();
+    syncs.get(root)?.(model);
     return;
   }
   const next = h('div', { class: 'codebase' }, header(model, nav));
   drawn.set(next, shows);
   let canvas = null;
   if (read.world) {
-    canvas = stage(read.snapshot, read.world);
-    syncs.set(next, canvas.sync);
-    next.append(canvas.bar, canvas.el, outline(read.snapshot));
+    const made = stage(read.snapshot, read.world, (snapshot) => {
+      next.querySelector(':scope > .cb-outline').replaceWith(outline(snapshot));
+    });
+    const sync = (latest) => {
+      if (latest) {
+        made.working(workOf(latest));
+      }
+      made.sync();
+    };
+    canvas = { sync };
+    syncs.set(next, sync);
+    next.append(made.bar, made.el, made.row, outline(read.snapshot));
   }
   if (read.error || !read.world) {
     const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
     next.append(h('p', { class: 'cb-note' }, message));
   }
   el.replaceChildren(next);
-  canvas?.sync();
+  canvas?.sync(model);
 }

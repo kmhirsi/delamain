@@ -1,6 +1,6 @@
 // The lenses of the Codebase view (SPEC 5.10): the sentence on how modular the repo is, the findings of a lens in
 // their order with the number of their pin, the tip of a wire, and what the Stories lens lists, counts, lights and
-// fits. Pure: no DOM.
+// fits, and the findings on the work of the agents. Pure: no DOM.
 import { fitCamera } from './codebase-camera.mjs';
 import { litSet, placeOf } from './codebase-focus.mjs';
 
@@ -201,6 +201,84 @@ export function wireTip(wire, snapshot = {}) {
   };
   const file = wire.file.split('/').at(-1);
   return `${wire.from} takes ${what} from ${file} in ${plural(wire.uses, 'place')}${why[wire.kind]?.() ?? ''}`;
+}
+
+/** Each place of work with its ticket number, from places that name their ticket or from tickets with their places. */
+const workPlaces = (places) =>
+  places.flatMap((one) => (one.places ?? [one]).map((place) => Object.assign({ n: one.n ?? one.ticket }, place)));
+
+const grouped = (items, keyOfItem) => [...Map.groupBy(items, keyOfItem).values()];
+
+/** `#317 is changing the interface of Saves`, with the files, their names and the parts that rely on them. */
+function interfaceInWork(held, snapshot) {
+  const [{ n, part }] = held;
+  const face = (snapshot.interfaces ?? []).find((one) => one.part === part);
+  const faces = new Set(face?.files ?? (snapshot.parts ?? []).find((one) => one.name === part)?.interfaceFiles);
+  const changed = held.flatMap((place) => place.files ?? []);
+  const own = changed.filter((file) => faces.has(file));
+  const files = own.length > 0 ? own : changed;
+  const offered = (face?.names ?? []).filter((one) => files.includes(one.file));
+  const taken = [...new Set(offered.flatMap((one) => one.reliedOnBy ?? []))];
+  const relied = offered.length > 0 ? taken : (face?.reliedOnBy ?? []);
+  const names = offered.length > 0 ? ` offers ${listOf(offered.map((one) => one.name))}` : '';
+  const rely = relied.length > 0 ? ` ${listOf(relied)} ${relied.length === 1 ? 'relies' : 'rely'} on it.` : '';
+  return {
+    id: `work:interface:${n}:${part}`,
+    kind: 'work',
+    lens: 'structure',
+    severity: 'info',
+    text: `#${n} is changing the interface of ${part}: ${listOf(files)}${names}.${rely}`,
+    place: part,
+    parts: [part, ...relied],
+    files,
+  };
+}
+
+/** The finding of an area that two tickets or more change, or null. */
+function sharedArea(held) {
+  const tickets = [...new Set(held.map((place) => place.n))].toSorted((a, b) => a - b);
+  if (tickets.length < 2) {
+    return null;
+  }
+  const [{ part, area }] = held;
+  const files = [...new Set(held.flatMap((place) => place.files ?? []))];
+  return {
+    id: `work:area:${part}:${area}`,
+    kind: 'work',
+    lens: 'structure',
+    severity: 'info',
+    text: `${listOf(tickets.map((n) => `#${n}`))} are changing files of ${part} › ${area}: ${listOf(files)}.`,
+    place: area,
+    parts: [part],
+    files,
+  };
+}
+
+/**
+ * The findings on the work in progress: each interface that a ticket changes, and each area that several change.
+ * @param {Array<object>} places the places of the tickets in progress: `{ n, places }` for each ticket, or each place
+ *   as `{ n, part, area, files, interface }`
+ * @param {object} [snapshot] the answer of `GET /codebase`, for the names of an interface and who relies on them
+ */
+export function workFindings(places, snapshot = {}) {
+  const all = workPlaces(places ?? []);
+  const faces = all.filter((place) => place.interface);
+  return [
+    ...grouped(faces, (place) => `${place.n}\n${place.part}`).map((held) => interfaceInWork(held, snapshot)),
+    ...grouped(all, (place) => `${place.part}\n${place.area}`)
+      .map(sharedArea)
+      .filter(Boolean),
+  ];
+}
+
+/** `snapshot` with the findings on the work in progress in its Structure lens. */
+export function withWork(snapshot, work) {
+  const found = workFindings(work, snapshot);
+  if (found.length === 0) {
+    return snapshot;
+  }
+  const structure = [...lensFindings(snapshot, 'structure'), ...found];
+  return { ...snapshot, lenses: { ...snapshot.lenses, structure } };
 }
 
 /** The ways to reach a step that have a clear contract. */
