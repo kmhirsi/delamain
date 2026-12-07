@@ -73,7 +73,7 @@ function toggleChat(parent) {
 }
 
 function fullCell(orch, { models, redraw }) {
-  const head = element('b', '', `orchestrator · #${orch.parent}`, orchLetter(orch, models));
+  const head = element('b', '', `orchestrator · #${orch.parent}`);
   const spend = `${tokensText(orch.tokens)} · ${money(orch.costUsd)}`;
   const last = element('small', 'mono', orch.lastAction ?? 'no action yet');
   last.title = last.textContent;

@@ -1,7 +1,7 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
 // one per optimizer run and one per free slot.
 import { MODELS } from '../../runner/ladder.mjs';
-import { orb, tierBadge } from './marks.mjs';
+import { orb } from './marks.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
@@ -124,9 +124,6 @@ function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provi
         idle: paused || state === 'lock' || state === 'paused',
       });
   const head = element('b', '', `${role} · #${ticket}`);
-  if (model) {
-    head.append(tierBadge({ model }, null, { mini: true, models }));
-  }
   const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
   el.title = key;
   return el;
