@@ -7,11 +7,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PROVIDER_CHECKS, runChecks } from './index.mjs';
 import { SKILLS, installCommand, missingSkills } from './runtime.mjs';
 import { scheduleChecks } from './schedule.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = '1'.repeat(40);
-const SHA_2 = '2'.repeat(40);
 const SHA_ORIGIN = '9'.repeat(40);
 const GATES = ['gate-one --all', 'gate-two'];
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
@@ -310,89 +308,15 @@ void test('the checks list their fixes and run none of them', async (t) => {
   }
 });
 
-void test('green gates run at start, under the lock, as a passing blocking check', async (t) => {
+void test('no gate runs and no lock is taken: the gates check shows CI', async (t) => {
   const { world, result } = await start(t);
   for (const gate of GATES) {
-    const runs = gateRuns(world, gate);
-    assert.equal(runs.length, 1, `${gate} ran ${runs.length} times`);
-    assert.ok(runs[0].held > 0, `${gate} ran without the lock`);
+    assert.equal(gateRuns(world, gate).length, 0, `${gate} ran`);
   }
-  assert.equal(world.held, 0, 'the lock is still held');
-  const standards = groupOf(result, ANCHORS.standards);
-  const gates = standards.filter((c) => c.blocking);
-  assert.ok(gates.length > 0, listed(standards));
-  for (const c of gates) {
-    assert.equal(c.status, 'pass', `${c.id}: ${c.detail}`);
-  }
-});
-
-void test('a red gate is a blocking fail that names it, and the lock is free again', async (t) => {
-  const { world, result } = await start(t, { red: 'gate-two' });
-  const failed = groupOf(result, ANCHORS.standards).filter((c) => c.blocking && c.status === 'fail');
-  assert.ok(
-    failed.some((c) => `${text(c)} ${c.detail}`.includes('gate-two')),
-    listed(result.checks),
-  );
-  assert.equal(result.blocking, result.checks.filter((c) => c.blocking && c.status === 'fail').length);
-  assert.equal(world.held, 0, 'the lock is still held');
-});
-
-void test('the gates run once per HEAD of main', async (t) => {
-  const { world, schedule } = await start(t, { red: 'gate-two' });
-  for await (const _ of loopWhile((i) => i < 3)) {
-    world.time += 6 * MINUTE;
-    await tick(schedule);
-  }
-  assert.equal(gateRuns(world, 'gate-one').length, 1);
-  assert.equal(gateRuns(world, 'gate-two').length, 1);
-  const kept = schedule.result();
-  assert.ok(
-    groupOf(kept, ANCHORS.standards).some((c) => c.blocking && c.status === 'fail'),
-    'the gate result of the HEAD is lost',
-  );
-
-  world.head = SHA_2;
-  world.red = null;
-  world.time += 6 * MINUTE;
-  await tick(schedule);
-  assert.equal(gateRuns(world, 'gate-one').length, 2);
-  assert.equal(gateRuns(world, 'gate-two').length, 2);
-  const fresh = schedule.result();
-  assert.deepEqual(
-    groupOf(fresh, ANCHORS.standards).filter((c) => c.blocking && c.status === 'fail'),
-    [],
-  );
-});
-
-void test('with no shareDeps each new HEAD installs the dependencies before its gates', async (t) => {
-  const install = 'fetch-deps --frozen';
-  const { world, schedule } = await start(t, {}, { swarm: { install } });
-  assert.equal(gateRuns(world, install).length, 1);
-  world.time += 6 * MINUTE;
-  await tick(schedule);
-  assert.equal(gateRuns(world, install).length, 1, 'the same HEAD installs again');
-
-  world.head = SHA_2;
-  world.time += 6 * MINUTE;
-  await tick(schedule);
-  const installs = gateRuns(world, install);
-  assert.equal(installs.length, 2, 'a new HEAD has no install');
-  assert.ok(installs[1].held > 0, 'the install ran without the lock');
-  const [, gate] = gateRuns(world, 'gate-one');
-  assert.ok(world.calls.indexOf(installs[1]) < world.calls.indexOf(gate), 'the gates ran before the install');
-});
-
-void test('a slow gate does not hold the other checks, and does not start twice', async (t) => {
-  const { world, schedule, result } = await start(t, { hang: true });
-  assert.ok(result, 'no result while the gate runs');
-  groupOf(result, ANCHORS.runtime);
-  const before = logins(world);
-  world.time += 6 * MINUTE;
-  await tick(schedule);
-  assert.ok(logins(world) > before, 'the fast checks stop while the gate runs');
-  assert.equal(gateRuns(world, 'gate-one').length, 1);
-  const during = schedule.result();
-  assert.ok(during.checks.length > 0);
+  assert.equal(world.held, 0, 'the lock is held');
+  const gates = result.checks.find((c) => c.id === 'repo-gates');
+  assert.ok(gates, 'no repo-gates check');
+  assert.equal(gates.blocking, true);
 });
 
 void test('the fast checks run at start and again after 5 minutes, not before', async (t) => {

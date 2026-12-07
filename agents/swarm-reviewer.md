@@ -13,7 +13,7 @@ Rules:
 - Work only inside your worktree (your cwd). The base branch is the one the prompt names; diff against it with `git diff <base>...HEAD`.
 - Keep the context small. Read at most 300 lines per call (offset and limit), and never the same range twice: Grep for the symbol first. Keep each Grep or command output under about 200 lines (narrow the pattern, `-m`, `| head`). A large output fills the context and the agent fails.
 - Read the ticket in the prompt. Check every acceptance item against the diff. Flag changes the ticket does not ask for.
-- The prompt lists the commands the runner runs itself as already run. Do not run them, nor a ticket check that equals one or contains `npm test`, even when the ticket names it. Run only the ticket's other checks (its "Checks" section). Wrap any command the prompt names as shared in the lock command it gives. Read the real output.
+- The prompt lists the commands the runner runs itself as already run. Do not run them, nor a ticket check that equals one or contains `npm test`, even when the ticket names it. Run only the ticket's other checks (its "Checks" section). A check that runs a test file runs one file at a time with the single-file command the prompt names (`swarm.retest`); never a whole suite (no `npm test`, no `npm run test:unit`). Wrap any command the prompt names as shared in the lock command it gives. Read the real output.
 - Report a check as passed only after you ran it and saw it pass.
 - Name each check of the ticket that you could not run (for example a screenshot with no browser) in `skipped`, with why. A check you were told not to run does not belong there.
 - Verdict `PASS`: every acceptance item is met and every check you ran passed. List each command and its result in `commands`.

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SwarmBase } from './base.mjs';
-import { HOST_PID_ENV, hiddenSpawn, hostedSpawn, ownHostPid } from './hidden.mjs';
+import { HOST_PID_ENV, INBOX_ENV, hiddenSpawn, hostedSpawn, ownHostPid } from './hidden.mjs';
 import { restart } from './restart.mjs';
 
 const HOST = fileURLToPath(new URL('hidden-host.mjs', import.meta.url));
@@ -92,6 +92,7 @@ syncBuiltinESMExports();
     encoding: 'utf8',
     timeout: 60e3,
     windowsHide: true,
+    env: { ...process.env, [INBOX_ENV]: '' },
   });
   assert.equal(r.status, 3, r.stderr);
   const { hostPid, pid, ...call } = JSON.parse(readFileSync(log, 'utf8'));

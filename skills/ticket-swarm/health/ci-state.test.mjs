@@ -221,16 +221,10 @@ void test('gh failing gives the reason, and runs nothing', async (t) => {
   nothingRan(world);
 });
 
-void test('gates "local" runs swarm.checks under the gates lock, also with a CI workflow', async (t) => {
+void test('gates "local" is ignored: the CI state is shown, with no run and no lock', async (t) => {
   const { world, check } = await start(t, red, { setup: { health: { gates: 'local' } } });
-  assert.equal(check.status, 'pass', check.detail);
-  assert.ok(world.locks.includes('gates'), 'the gates lock was not taken');
-  for (const gate of GATES) {
-    assert.ok(
-      world.calls.some((line) => line.includes(gate)),
-      `${gate} did not run`,
-    );
-  }
+  assert.equal(check.status, 'fail', check.detail);
+  nothingRan(world);
 });
 
 /** Just enough of an element for the view. */

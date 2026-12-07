@@ -65,6 +65,9 @@ const SAMPLES = {
   'Bash(gh issue comment:*)': 'gh issue comment 7 --body hi',
   'Bash(gh project:*)': 'gh project item-edit --id I1',
   'Bash(gh pr:*)': 'gh pr merge 3',
+  'Bash(npm test:*)': 'npm test -- x.test.mjs',
+  'Bash(npm run test:*)': 'npm run test',
+  'Bash(npm run test:unit:*)': 'npm run test:unit -- x.test.mjs',
   [`Bash(node "${SELF}" automerge:*)`]: `node "${SELF}" automerge 7`,
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
 };
@@ -204,7 +207,7 @@ void test('agyPermissions gives allow and deny lists, deny shell rules matching 
       assert.equal(typeof rule, 'string', role);
     }
     for (const rule of deny.filter((r) => r.startsWith('command('))) {
-      assert.match(rule, /^command\(regex:\.\*[\s\S]*\.\*\)$/u, `${role}: ${rule}`);
+      assert.match(rule, /^command\(regex:(?:\(\?!.*\))?\.\*[\s\S]*\.\*\)$/u, `${role}: ${rule}`);
     }
   }
 });
