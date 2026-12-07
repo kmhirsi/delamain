@@ -63,7 +63,7 @@ const HANDLERS = {
   },
   // A graph with a zoom fits itself; the Map shows its start.
   fit: () => {
-    byId('view').querySelector('.canvas')?.dispatchEvent(new CustomEvent('fit'));
+    byId('view').querySelector('.canvas, .cb-canvas')?.dispatchEvent(new CustomEvent('fit'));
     byId('view').scrollTo(0, 0);
     return true;
   },

@@ -5,6 +5,7 @@ const HEALTH_MS = 10e3;
 /** Each read asks GitHub for the state of every ticket. */
 const STALE_MS = 60e3;
 const FETCH_MS = 60e3;
+const HEAD_MS = 4e3;
 
 /**
  * A list (or a value, with `empty` null), read again when it is older than `ms` or `force`d. A forced read waits for the one that runs.
@@ -49,7 +50,7 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
 }
 
 /** The parts of `source` that are read again when old. `done` runs after each good read of GitHub. */
-function timedCaches(source, changed, done) {
+function timedCaches(source, changed, done, readHead) {
   const cache = (options) => timedCache(options, changed);
   const health = cache({ read: source.health, ms: HEALTH_MS, label: 'health checks', empty: null });
   /** Runs the health checks again and reads their result. */
@@ -63,6 +64,7 @@ function timedCaches(source, changed, done) {
     await health.refresh(true);
   };
   return {
+    head: cache({ read: readHead, ms: HEAD_MS, label: 'main HEAD', empty: null }),
     stale: cache({ read: source.stale, ms: STALE_MS, label: 'stale worktrees' }),
     closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues', done }),
     branches: cache({ read: source.branches, ms: STALE_MS, label: 'merged branches', done }),
@@ -219,12 +221,12 @@ function boardCache(source, changed, done) {
 }
 
 /** The git and board data of `source`. `changed` runs after each read. */
-export function dataCache(source, changed) {
+export function dataCache(source, changed, readHead = () => null) {
   let tracker = null;
   const done = () => tracker.partRead();
   const trees = worktreeCache(source, changed);
   const boards = boardCache(source, changed, done);
-  const timed = timedCaches(source, changed, done);
+  const timed = timedCaches(source, changed, done, readHead);
   const { closed, branches, features } = timed;
   const origin = originCache(source, timed, changed, done);
   tracker = readTracker({
@@ -232,7 +234,7 @@ export function dataCache(source, changed) {
     all: async () => {
       await origin.refresh(true);
       const parts = [closed, branches, features].map((c) => c.refresh(true));
-      await Promise.all([...parts, boards.refreshAll(), trees.reread()]);
+      await Promise.all([...parts, timed.head.refresh(true), boards.refreshAll(), trees.reread()]);
     },
     changed,
   });

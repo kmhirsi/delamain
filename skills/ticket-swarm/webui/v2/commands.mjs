@@ -144,6 +144,7 @@ const BY_VIEW = {
   feature: GRAPH,
   inbox: { j: 'next', k: 'previous' },
   plan: { y: 'accept' },
+  codebase: { 0: 'fit' },
 };
 const ALIASES = { esc: 'escape', space: ' ' };
 
