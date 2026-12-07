@@ -67,7 +67,7 @@ export class SwarmBase {
     /** @type {string} */
     this.root = cfg.root;
     /** @type {SwarmConfig} */
-    this.sw = { ...DEFAULTS, locked: [], coAuthor: {}, ...cfg.swarm };
+    this.sw = { ...DEFAULTS, locked: [], nocache: [], coAuthor: {}, ...cfg.swarm };
     // Auto mode never skips the permission checks.
     if (this.sw.autoMode && this.sw.permissionMode === 'bypassPermissions') {
       this.sw.permissionMode = 'auto';
