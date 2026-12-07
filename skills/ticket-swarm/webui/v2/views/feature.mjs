@@ -8,7 +8,7 @@ import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
 import { showOrchestrator, showTicket } from '../inspector.mjs';
 import { landingOf, laneInfo } from '../lanes.mjs';
-import { money, orchLetter, orchOrb } from '../orch-cell.mjs';
+import { money, orchOrb } from '../orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
@@ -84,14 +84,14 @@ function openOrchestrator(nav, n) {
   nav.redraw();
 }
 
-/** The button that opens the orchestrator tab, with its orb, model letter and spend once it is delegated. */
+/** The button that opens the orchestrator tab, with its orb and spend once it is delegated. */
 function orchButton({ n, orchestrator }, model, nav) {
   const models = modelsOf(model, `p${n}`);
   const orch = orchestrator ?? { state: 'idle', model: null };
   const el = button('', { kind: 'orch-button', click: () => openOrchestrator(nav, n) });
   el.append(orchOrb(orch, { models, size: 20 }), 'Orchestrator');
   if (orchestrator) {
-    el.append(orchLetter(orchestrator, models), h('span', { class: 'mono' }, money(orchestrator.costUsd)));
+    el.append(h('span', { class: 'mono' }, money(orchestrator.costUsd)));
   }
   return el;
 }
