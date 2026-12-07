@@ -497,7 +497,7 @@ for (const state of ['stopped', 'dead']) {
     const el = lane(t, state);
     const [orb] = orchOrbs(el);
     assert.ok(orb, 'no orchestrator orb in the lane');
-    assert.ok(hasLetter(el, 'O'), el.textContent);
+    assert.ok(!hasLetter(el, 'O'), 'the orb colour says the model, not a letter');
     assert.equal(el.getAttribute('data-orch'), state);
     await animate(40);
     const painted = orb.paints;
