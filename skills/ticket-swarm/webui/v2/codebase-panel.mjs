@@ -207,8 +207,8 @@ const offerRow = ({ name, parts, around }) =>
     around ? h('span', { class: 'cb-around' }, 'around') : null,
   );
 
-/** The panel as an element; `close` closes it. */
-export function drawPanel(panel, close) {
+/** The panel as an element; `close` closes it. `review` is the agent review of a part or an area. */
+export function drawPanel(panel, close, review = null) {
   const shut = h('button', { type: 'button', class: 'cb-shut', 'aria-label': 'Close the panel' }, '×');
   shut.addEventListener('click', close);
   return h(
@@ -234,6 +234,7 @@ export function drawPanel(panel, close) {
     ),
     h('p', { class: 'cb-flags' }, ...panel.flags.map((flag) => h('span', {}, flag))),
     h('p', {}, h('a', { class: 'cb-fix', href: panel.plan }, 'Plan a fix')),
+    review,
     h('dl', {}, ...panel.numbers.map(({ label, value }) => h('div', {}, h('dt', {}, label), h('dd', {}, `${value}`)))),
     section(
       'Offers to other parts',

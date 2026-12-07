@@ -203,8 +203,15 @@ export function writeCache(root, key, entry) {
   renameSync(`${file}.tmp`, file);
 }
 
-/** The verdict entry of a run: only the fields the cache keeps. */
-const entryOf = ({ status, detail, findings, costUsd, at }) => ({ status, detail, findings, costUsd, at });
+/** The verdict entry of a run: only the fields the cache keeps. `read` is there when a `judge` names the files read. */
+const entryOf = ({ status, detail, findings, costUsd, at, read }) => ({
+  status,
+  detail,
+  findings,
+  costUsd,
+  at,
+  ...(read && { read }),
+});
 
 /**
  * The cached verdict of `<kind>:<id>:<hash>`, else a `cheapRun` whose verdict is cached. `cached` says which.

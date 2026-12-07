@@ -10,6 +10,7 @@ import { layoutWorld } from '../codebase-layout.mjs';
 import { findingsOf, modularSentence, pathCamera, withWork } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { drawPanel, panelOf } from '../codebase-panel.mjs';
+import { reviewSection } from '../codebase-review.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
 import { workOf, workRow } from '../codebase-work.mjs';
@@ -243,7 +244,8 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel)] : []));
+      const review = panel?.kind === 'part' ? reviewSection(target) : null;
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, review)] : []));
     }
   };
   return { el, show };
@@ -254,7 +256,7 @@ function panelTarget(query, place) {
   if (query.file) {
     return { file: query.file };
   }
-  return query.panel && place ? { part: place.part } : null;
+  return query.panel && place ? { part: place.part, area: place.area } : null;
 }
 
 /** What the bar says: how modular the repo is, or else the place in focus with the way out. */
