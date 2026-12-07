@@ -538,7 +538,8 @@ export async function finishedTicketRun(t, { fail = false, ticketChecks = false 
   const levels = ticketChecks
     ? { ticketChecks: [`node "${gate}" unit`] }
     : { affected: { [cmd]: `node "${gate}" affected {files}` } };
-  const cfg = configOf(root, { ...FLAT, checks: [cmd], ...levels });
+  // The gate's result depends on the branch it runs on, not only on the tree, so it is never cached.
+  const cfg = configOf(root, { ...FLAT, checks: [cmd], nocache: [cmd], ...levels });
   let error = null;
   try {
     await STARTS.ticket({ cfg, current: '' }, [String(N), '--base', 'base', '--provider', 'standin']);
