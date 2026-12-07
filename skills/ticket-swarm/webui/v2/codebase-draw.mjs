@@ -1,6 +1,7 @@
 // The world of the Codebase view (SPEC 5.10) as a display list for its canvas: plain rects, lines, circles and texts,
 // grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
+import { AREA_LABEL, litSet, onPlace } from './codebase-focus.mjs';
 import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 
 const PURPOSE_SIZE = 12;
@@ -15,6 +16,9 @@ const tip = (value) => ({ kind: 'tip', value });
 const group = (...items) => ({ kind: 'group', items: items.filter(Boolean) });
 /** A group that cuts what it holds at the edge of `r`; its places count from the corner of `r`. */
 const frame = (r, ...items) => ({ ...group(...items), clip: r });
+
+/** `item`, painted faint when `yes`. */
+const faint = (item, yes) => (item && yes ? Object.assign(item, { dim: true }) : item);
 
 /** `value` cut to the characters of `size` that fit in `width`. */
 function fit(value, width, size) {
@@ -92,7 +96,9 @@ function fileItems(file, facts) {
   const quality = facts.quality[file.path];
   const cls = `cb-file${file.interface ? ' face' : ''}${file.around ? ' around' : ''}`;
   const top = Math.max(6, height - 17);
-  return group(
+  const dim =
+    facts.dim.has(file.path) || (facts.layer && !file.interface && !file.around && !facts.reached.has(file.path));
+  const out = group(
     box(file.rect, cls),
     frame(
       file.rect,
@@ -103,27 +109,32 @@ function fileItems(file, facts) {
       text(2, Math.min(top + 15, height - 1), testWord(quality?.coverage), 'cb-file-text l3'),
     ),
   );
+  return faint(out, dim);
 }
 
 /** The name of an area on a plate of its own; none in an area too flat to hold it. */
 function areaPlate(area, label) {
   const { x, y, height } = area.rect;
-  return height < 11 ? null : box({ x: x + 1, y: y + 1, width: label.length * 4.8 + 6, height: 11 }, 'cb-area-tag');
+  const size = { width: label.length * AREA_LABEL.char + AREA_LABEL.pad, height: AREA_LABEL.height };
+  return height < size.height ? null : box({ x: x + 1, y: y + 1, ...size }, 'cb-area-tag');
 }
 
 function areaItems(part, area, facts) {
   const purpose = facts.areas.get(`${part.name}\n${area.name}`)?.purpose ?? '';
   const label = fit(area.name, area.rect.width - 6, 8);
+  const dim = facts.layer || facts.dim.has(`${part.name}/${area.name}`);
   return [
     ...area.files.map((file) => fileItems(file, facts)),
-    box(area.rect, 'cb-area'),
-    areaPlate(area, label),
-    frame(
-      area.rect,
-      tip(purpose ? `${area.name}: ${purpose}` : area.name),
-      text(4, 9.5, label, 'cb-area-name'),
-      text(4, 17, purpose, 'cb-area-purpose l2'),
-    ),
+    ...[
+      box(area.rect, 'cb-area'),
+      areaPlate(area, label),
+      frame(
+        area.rect,
+        tip(purpose ? `${area.name}: ${purpose}` : area.name),
+        text(4, 9.5, label, 'cb-area-name'),
+        text(4, 17, purpose, 'cb-area-purpose l2'),
+      ),
+    ].map((item) => faint(item, dim)),
   ];
 }
 
@@ -209,8 +220,8 @@ function noFaceEdge(part) {
   );
 }
 
-function tagItems(tag) {
-  return group(
+function tagItems(tag, dim) {
+  const out = group(
     box(tag.rect, `cb-tag${tag.used ? '' : ' unused'}`, { rx: 4 }),
     frame(
       tag.rect,
@@ -218,17 +229,28 @@ function tagItems(tag) {
       text(4, tag.rect.height / 2 + 2.4, tag.name, 'cb-tag-name l2'),
     ),
   );
+  return faint(out, dim);
 }
 
 function partItems(part, facts) {
   const faceless = !part.hasInterface && !part.front && !part.stray;
+  const dim = facts.dim.has(part.name);
+  const shell = box(
+    part.rect,
+    `cb-part${part.stray ? ' stray' : ''}${facts.place?.part === part.name ? ' focus' : ''}`,
+    {
+      rx: 10,
+    },
+  );
+  const [name, ...head] = headItems(part, facts);
   return group(
-    box(part.rect, `cb-part${part.stray ? ' stray' : ''}`, { rx: 10 }),
-    faceless ? noFaceEdge(part) : null,
-    ...headItems(part, facts),
+    faint(shell, dim),
+    faceless ? faint(noFaceEdge(part), dim) : null,
+    faint(name, facts.dim.has(`from:${part.name}`)),
+    ...head.map((item) => faint(item, dim)),
     ...part.areas.flatMap((area) => areaItems(part, area, facts)),
-    ...part.tags.map((tag) => tagItems(tag)),
-    ...packageTags(part, facts.faces.get(part.name)),
+    ...part.tags.map((tag) => tagItems(tag, facts.dim.has(`${part.name}:${tag.name}`))),
+    ...packageTags(part, facts.faces.get(part.name)).map((item) => faint(item, dim)),
   );
 }
 
@@ -289,6 +311,25 @@ function divider({ front, height }) {
   ];
 }
 
+/** Whether the place that a pin marks dims. */
+function pinDim(pin, world, dim) {
+  const holds = (one) =>
+    pin.point.x >= one.rect.x &&
+    pin.point.x <= one.rect.x + one.rect.width &&
+    pin.point.y >= one.rect.y &&
+    pin.point.y <= one.rect.y + one.rect.height;
+  const part = world.parts.find(holds);
+  if (!part) {
+    return false;
+  }
+  const area = pin.on === 'part' ? null : part.areas.find(holds);
+  const file = pin.on === 'file' ? area?.files.find(holds) : null;
+  if (file) {
+    return dim.has(file.path);
+  }
+  return dim.has(area ? `${part.name}/${area.name}` : part.name);
+}
+
 function pinItems(pin) {
   return group(
     tip((pin.findings ?? [pin.finding]).map((one) => one.text).join('\n')),
@@ -301,25 +342,37 @@ function pinItems(pin) {
  * The display list of `world`, the layout of `snapshot`.
  * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
  * @param {object} snapshot the answer of `GET /codebase`
+ * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean }} [focus] the place in focus, and
+ *   whether only the interfaces show
  * @returns {Array<object>}
  */
-export function drawWorld(world, snapshot) {
+export function drawWorld(world, snapshot, { place = null, layer = false } = {}) {
+  const { dim } = litSet(snapshot, place);
   const facts = {
+    place,
+    layer,
+    dim,
+    reached: new Set((snapshot.uses ?? []).filter((use) => use.noInterface).map((use) => use.file)),
     parts: new Map((snapshot.parts ?? []).map((one) => [one.name, one])),
     areas: new Map((snapshot.areas ?? []).map((one) => [`${one.part}\n${one.name}`, one])),
     files: new Map((snapshot.files ?? []).map((one) => [one.path, one])),
     faces: new Map((snapshot.interfaces ?? []).map((one) => [one.part, one])),
     quality: snapshot.fileStates ?? {},
   };
-  // With no focus only the wires between neighbours show.
+  // With no focus only the wires between neighbours show; a place in focus shows all of its own.
+  const area = world.parts.find((one) => one.name === place?.part)?.areas.find((one) => one.name === place?.area);
+  const files = new Set(area?.files.map((file) => file.path));
   const wires = world.wires
-    .filter((one) => one.near)
-    .map((wire) => group(tip(wireSentence(wire)), line(wire.path, `cb-wire-line ${wire.kind}`)));
+    .map((wire) => ({ wire, own: Boolean(place) && onPlace(wire, place, files) }))
+    .filter(({ wire, own }) => wire.near || own)
+    .map(({ wire, own }) =>
+      faint(group(tip(wireSentence(wire)), line(wire.path, `cb-wire-line ${wire.kind}`)), Boolean(place) && !own),
+    );
+  const around = [...(world.front ? divider(world) : []), userItems(world, snapshot)];
   return [
-    ...(world.front ? divider(world) : []),
-    userItems(world, snapshot),
+    ...around.map((item) => faint(item, Boolean(place))),
     ...world.parts.map((part) => partItems(part, facts)),
     ...wires,
-    ...world.pins.map((pin) => pinItems(pin)),
+    ...world.pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
   ];
 }

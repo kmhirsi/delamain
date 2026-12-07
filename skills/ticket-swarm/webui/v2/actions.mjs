@@ -1,5 +1,6 @@
 // What a key action of `commands.mjs` does in the shell.
 import { dismissChat } from './chat.mjs';
+import { stepOut } from './codebase-focus.mjs';
 import { matchCommands } from './commands.mjs';
 import { moveFocus } from './keys.mjs';
 import { move, press } from './views/inbox.mjs';
@@ -27,7 +28,7 @@ function runCommand(id, query, { model, app }) {
   return Boolean(command);
 }
 
-/** Closes the inspector and its selection, else the panel, else it drops the focus. */
+/** Closes the inspector and its selection, else the panel, else it goes a step out or drops the focus. */
 function close({ route, app }) {
   const inspector = byId('inspector');
   if (!inspector.hidden || route.query.sel) {
@@ -36,10 +37,12 @@ function close({ route, app }) {
     if (route.query.sel || route.query.tab) {
       app.go(`#${[route.view, route.arg].filter(Boolean).join('/')}`);
     }
-  } else if (byId('panel').hidden) {
-    document.activeElement?.blur();
-  } else {
+  } else if (!byId('panel').hidden) {
     app.panel();
+  } else if (route.view === 'codebase' && stepOut(route)) {
+    app.go(stepOut(route));
+  } else {
+    document.activeElement?.blur();
   }
   return true;
 }

@@ -13,6 +13,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
+import { layoutWorld } from './v2/codebase-layout.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -141,7 +142,7 @@ const spawn = () => {
 
 /** Runs in the page: keeps each text and stroke of every 2D canvas, in screen pixels. */
 function recordCanvas() {
-  const log = { texts: [], strokes: [] };
+  const log = { texts: [], strokes: [], lines: [] };
   globalThis.drawn = log;
   const proto = CanvasRenderingContext2D.prototype;
   for (const name of ['fillText', 'strokeText']) {
@@ -155,8 +156,20 @@ function recordCanvas() {
         x: (m.a * x + m.c * y + m.e) / ratio,
         y: (m.b * x + m.d * y + m.f) / ratio,
         colour: String(this.fillStyle),
+        alpha: this.globalAlpha,
+        filter: this.filter,
       });
       return real.call(this, text, x, y, ...rest);
+    };
+  }
+  // The points of the path being built, in the units they are given in: those of the world.
+  const paths = new WeakMap();
+  for (const name of ['beginPath', 'moveTo', 'lineTo']) {
+    const real = proto[name];
+    proto[name] = function (...args) {
+      if (name === 'beginPath') paths.set(this, []);
+      else paths.get(this)?.push(args);
+      return real.apply(this, args);
     };
   }
   const stroke = proto.stroke;
@@ -165,18 +178,19 @@ function recordCanvas() {
     const box = this.canvas.getBoundingClientRect?.();
     const ratio = box?.width ? this.canvas.width / box.width : 1;
     log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 10) / 10);
+    log.lines.push((paths.get(this) ?? []).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
     return stroke.apply(this, args);
   };
 }
 
-async function open(t, { hash = '#codebase', theme = 'dark' } = {}) {
+async function open(t, { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText } = {}) {
   const root = tempDir(t, 'webui-codebase-');
   cpSync(FIXTURE, root, { recursive: true });
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-codebase-home-') });
   t.after(() => server.close());
   await server.loaded();
   const browser = await chrome;
-  const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: theme, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: theme, reducedMotion: motion });
   t.after(() => context.close());
   await context.addInitScript(recordCanvas);
   const page = await context.newPage();
@@ -187,7 +201,7 @@ async function open(t, { hash = '#codebase', theme = 'dark' } = {}) {
   });
   await page.route(
     (url) => url.pathname === '/codebase',
-    (route) => route.fulfill({ status: 200, contentType: 'application/json', body: snapshotText }),
+    (route) => route.fulfill({ status: 200, contentType: 'application/json', body }),
   );
   const base = server.url.replace(/\/$/u, '');
   await page.goto(`${base}/${hash}`);
@@ -219,10 +233,13 @@ async function frame(page) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 30, y);
+  await page.mouse.up();
   await settle(page);
+  await page.mouse.down();
   await page.evaluate(() => {
     globalThis.drawn.texts.length = 0;
     globalThis.drawn.strokes.length = 0;
+    globalThis.drawn.lines.length = 0;
   });
   await page.mouse.move(x, y);
   await settle(page);
@@ -419,6 +436,232 @@ void test('the canvas is drawn in the colours of the dark and of the light theme
     colours.push((await savesAt(page)).colour);
   }
   assert.notEqual(colours[0], colours[1]);
+});
+
+// Focus, dimming and Interfaces only (#233).
+
+const placeOf = (page) => page.evaluate(() => decodeURIComponent(location.hash.split('?')[0]));
+const atPlace = (page, want) =>
+  page.waitForFunction((hash) => decodeURIComponent(location.hash.split('?')[0]) === hash, want);
+
+/** Clicks the canvas on the text `label` as it is drawn now. */
+async function clickText(page, label) {
+  const { texts } = await frame(page);
+  const found = texts.findLast((one) => one.text === label);
+  assert.ok(found, `${label} is drawn`);
+  const box = await canvasOf(page).boundingBox();
+  await page.mouse.click(box.x + found.x + 6, box.y + found.y - 3);
+  await settle(page);
+}
+
+/** Zooms with the wheel until the names of the interfaces and of the files show. */
+async function zoomToNames(page) {
+  const box = await canvasOf(page).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const now = await scaleOf(page);
+  await page.mouse.wheel(0, -Math.log(200 / now) / 0.0015);
+  await settle(page);
+  const scale = await scaleOf(page);
+  assert.ok(scale > 145 && scale < 290, `at the level of the names: ${scale}%`);
+}
+
+/** How each of `labels` is drawn: colour and opacity. */
+async function looks(page, labels) {
+  const { texts } = await frame(page);
+  return Object.fromEntries(
+    labels.map((label) => {
+      const one = texts.findLast((text) => text.text === label);
+      assert.ok(one, `${label} is drawn`);
+      return [label, `${one.colour} ${one.alpha} ${one.filter}`];
+    }),
+  );
+}
+
+/** Asserts that the `lit` texts look as on the plain map, and the `dim` ones do not. */
+async function assertLooks(page, plain, { lit, dim }) {
+  const now = await looks(page, [...lit, ...dim]);
+  for (const label of lit) assert.equal(now[label], plain[label], `${label} stays lit`);
+  for (const label of dim) assert.notEqual(now[label], plain[label], `${label} is dimmed`);
+}
+
+/** The looks of `labels` on the map with no focus. */
+async function plainLooks(page, labels) {
+  await zoomToNames(page);
+  const plain = await looks(page, labels);
+  await page.keyboard.press('0');
+  await settle(page);
+  return plain;
+}
+
+const AROUND_CLI = {
+  lit: ['Command line', 'loadSave', 'hud.mjs'],
+  dim: ['writeSave', 'store.mjs', 'palette.mjs', 'step', 'Helpers'],
+};
+
+void test(
+  'a click on a part changes the route and the camera, and dims what it is not wired to',
+  OPTIONS,
+  async (t) => {
+    const { page } = await codebase(t);
+    const plain = await plainLooks(page, [...AROUND_CLI.lit, ...AROUND_CLI.dim]);
+    const fitted = await scaleOf(page);
+    await clickText(page, 'Command line');
+    await atPlace(page, '#codebase/Command line');
+    assert.ok((await scaleOf(page)) > fitted, 'the camera is closer');
+    await zoomToNames(page);
+    await assertLooks(page, plain, AROUND_CLI);
+  },
+);
+
+/** A wire as the points of its stroke. */
+const keyOf = (wire) => wire.path.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
+
+void test('all wires of the part in focus show, also those that cross other parts', OPTIONS, async (t) => {
+  // The fixture has only wires between neighbours: one use of a file outside the columns crosses the map.
+  const snapshot = JSON.parse(snapshotText);
+  snapshot.uses.push({
+    user: 'Command line',
+    part: 'Not on the map',
+    file: 'tools/stray.mjs',
+    names: ['stray'],
+    uses: 1,
+    userFiles: ['cli/export.mjs'],
+    around: false,
+    noInterface: true,
+  });
+  const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
+  const far = world.wires.filter((wire) => !wire.near);
+  assert.ok(far.length > 0, 'the fixture has a wire that is not between neighbours');
+  const name = far[0].from;
+  const own = world.wires.filter((wire) => wire.from === name || wire.to === name);
+
+  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+  assert.ok(!(await frame(page)).lines.includes(keyOf(far[0])), 'with no focus only neighbour wires show');
+  await page.evaluate(
+    (next) => {
+      location.hash = next;
+    },
+    `#codebase/${encodeURIComponent(name)}`,
+  );
+  await settle(page);
+  const { lines } = await frame(page);
+  for (const wire of own) {
+    assert.ok(lines.includes(keyOf(wire)), `the wire from ${wire.from} to ${wire.to} (${wire.file}) shows`);
+  }
+});
+
+void test('Esc goes from an area to its part and then to the repo', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const fitted = await scaleOf(page);
+  await clickText(page, 'Save store');
+  await atPlace(page, '#codebase/Saves/Save store');
+  const area = await scaleOf(page);
+  await page.keyboard.press('Escape');
+  await atPlace(page, '#codebase/Saves');
+  await settle(page);
+  const part = await scaleOf(page);
+  assert.ok(part > fitted && part <= area, `repo ${fitted}% < part ${part}% <= area ${area}%`);
+  await page.keyboard.press('Escape');
+  await atPlace(page, '#codebase');
+  await settle(page);
+  assert.equal(await scaleOf(page), fitted, 'the repo fits again');
+});
+
+void test('a click on a file in focus does not move the camera', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase/Saves' });
+  await zoomToNames(page);
+  const scale = await scaleOf(page);
+  const start = await savesAt(page);
+  await clickText(page, 'format.mjs');
+  assert.equal(await placeOf(page), '#codebase/Saves');
+  assert.equal(await scaleOf(page), scale);
+  const end = await savesAt(page);
+  assert.ok(Math.hypot(end.x - start.x, end.y - start.y) < 3, 'the world stays');
+});
+
+for (const [motion, moves] of [
+  ['reduce', 'at once'],
+  ['no-preference', 'in a glide'],
+]) {
+  void test(`with motion ${motion} the camera moves to the focus ${moves}`, OPTIONS, async (t) => {
+    const { page } = await codebase(t, { motion });
+    const fitted = await scaleOf(page);
+    await page.evaluate(() => {
+      globalThis.scales = [];
+      const view = document.querySelector('#view');
+      new MutationObserver(() => {
+        const label = view.querySelector('output')?.textContent;
+        if (label && label !== globalThis.scales.at(-1)) globalThis.scales.push(label);
+      }).observe(view, { subtree: true, childList: true, characterData: true });
+      location.hash = '#codebase/Saves';
+    });
+    await sleep(1200);
+    const seen = (await page.evaluate(() => globalThis.scales)).filter((one) => Number.parseInt(one, 10) !== fitted);
+    assert.ok((await scaleOf(page)) > fitted, 'the camera is closer');
+    if (motion === 'reduce') assert.equal(seen.length, 1, `one step: ${seen}`);
+    else assert.ok(seen.length > 3, `many steps: ${seen}`);
+  });
+}
+
+void test('the bar of a part has its sentence, terms and Zoom out', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase/Saves' });
+  const view = page.locator('#view');
+  await view.getByText(/Offers 3 names to 2 parts\.\s*1 of their 2 uses go(es)? around the interface/u).waitFor();
+  await view.getByText('Keeps each save of a player on disk.').first().waitFor();
+  await view
+    .getByText(/Numbers and review/u)
+    .first()
+    .waitFor();
+  const term = view.locator('a[href^="#health/docs/glossary/"]', { hasText: 'Save' });
+  assert.equal(await term.first().getAttribute('href'), '#health/docs/glossary/save');
+  await view.locator('button, a', { hasText: /^\s*Zoom out\s*$/u }).click();
+  await atPlace(page, '#codebase');
+});
+
+void test('the bar of a part with no interface says so', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase/Rendering' });
+  const view = page.locator('#view');
+  await view.getByText('Draws the level on the canvas.').first().waitFor();
+  await view
+    .getByText(/no interface/iu)
+    .first()
+    .waitFor();
+  assert.equal(await view.getByText(/Offers \d+ name/u).count(), 0);
+});
+
+void test('a direct visit to a part or an area opens in that focus', OPTIONS, async (t) => {
+  const { page: repoPage } = await codebase(t);
+  const fitted = await scaleOf(repoPage);
+  await clickText(repoPage, 'Save store');
+  await atPlace(repoPage, '#codebase/Saves/Save store');
+  const clicked = await scaleOf(repoPage);
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store' });
+  await settle(page);
+  assert.ok((await scaleOf(page)) > fitted, 'closer than the repo');
+  assert.ok(Math.abs((await scaleOf(page)) - clicked) <= clicked * 0.1, 'as after a click');
+  assert.equal(await placeOf(page), '#codebase/Saves/Save store');
+});
+
+const CONTRACTS = {
+  lit: ['loadSave', 'step', 'clamp', 'store.mjs'],
+  dim: ['Save store', 'palette.mjs', 'clamp.mjs', 'settings.mjs'],
+};
+
+void test('?layer=interfaces dims the files of no contract and the area labels', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const plain = await plainLooks(page, [...CONTRACTS.lit, ...CONTRACTS.dim]);
+  await page.evaluate(() => {
+    location.hash = '#codebase?layer=interfaces';
+  });
+  await settle(page);
+  await zoomToNames(page);
+  await assertLooks(page, plain, CONTRACTS);
+});
+
+void test('the switch Interfaces only sets the layer in the route', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  await page.locator('#view').getByText('Interfaces only').click();
+  await page.waitForFunction(() => location.hash.includes('layer=interfaces'));
 });
 
 void test(

@@ -1,8 +1,11 @@
 // The Codebase view of Web UI v2 (SPEC 5.10): the head, and the world of the repo on one canvas that pans on a
 // drag and zooms on the wheel. The snapshot of `GET /codebase` is read once for each HEAD of main
-// (`model.webui.head`). The camera is no part of the route: it is kept while the view stays open.
-import { fitCamera, levelOf, zoomAt } from '../codebase-camera.mjs';
+// (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
+// kept while the view stays open.
+import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from '../codebase-camera.mjs';
 import { drawWorld } from '../codebase-draw.mjs';
+import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
+import { slug } from '../docs.mjs';
 import { layoutWorld } from '../codebase-layout.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
@@ -11,13 +14,21 @@ import { parseHash } from '../router.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
+const GLIDE_MS = 500;
+/** How far a pointer moves before a press is a drag and no click. */
+const SLIP = 4;
 /** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
 const NARROW = '(max-width: 899px)';
 
 /** The snapshot with its world; `asked` is the HEAD of the last read. */
 const read = { snapshot: null, world: null, asked: null, pending: false, error: null };
-/** The camera, and whether it is still the fit of the window; null until the first draw of the canvas. */
-const view = { camera: null, fitted: true };
+/**
+ * The camera (null until the first draw of the canvas), whether it is still that of the place for the window of
+ * `size`, and the key of that place.
+ */
+const view = { camera: null, fitted: true, size: '', place: '' };
+/** The sync with the route of each drawn view. */
+const syncs = new WeakMap();
 /** What each drawn element shows: a snapshot or an error. */
 const drawn = new WeakMap();
 /** Paints the canvas on screen again, for a new theme. */
@@ -78,23 +89,17 @@ function sizeLine(world) {
   ].join(' · ');
 }
 
-/** A part of the route as its name; as it is when it is no valid encoding. */
-function decoded(part) {
-  try {
-    return decodeURIComponent(part);
-  } catch {
-    return part;
-  }
-}
-
 /** `repo › part › area` of the route. */
 function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
-  const places = typeof arg === 'string' ? arg.split('/').filter(Boolean) : [];
+  const place = placeOf(arg);
   const links = [h('a', { href: '#codebase' }, repo)];
-  places.forEach((place, at) => {
-    links.push(' › ', h('a', { href: `#codebase/${places.slice(0, at + 1).join('/')}` }, decoded(place)));
-  });
+  if (place) {
+    links.push(' › ', h('a', { href: hashOf({ part: place.part }) }, place.part));
+  }
+  if (place?.area) {
+    links.push(' › ', h('a', { href: hashOf(place) }, place.area));
+  }
   return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
 }
 
@@ -113,8 +118,8 @@ function header(model, nav) {
   );
 }
 
-/** The wheel zooms at the pointer; a drag moves the world. */
-function listen(canvas, { move, zoom }) {
+/** The wheel zooms at the pointer; a drag moves the world; a press with no drag is a click. */
+function listen(canvas, { move, zoom, click }) {
   canvas.addEventListener(
     'wheel',
     (e) => {
@@ -126,23 +131,35 @@ function listen(canvas, { move, zoom }) {
     { passive: false },
   );
   let from = null;
+  let press = null;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 0) {
       from = { x: e.clientX, y: e.clientY };
+      press = from;
       canvas.setPointerCapture(e.pointerId);
       canvas.dataset.drag = '';
     }
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLIP) {
+      press = null;
+    }
     if (from && view.camera) {
       const { x, y, scale } = view.camera;
       move({ x: x + e.clientX - from.x, y: y + e.clientY - from.y, scale });
       from = { x: e.clientX, y: e.clientY };
     }
   });
+  canvas.addEventListener('pointerup', (e) => {
+    if (press && e.button === 0) {
+      const { left, top } = canvas.getBoundingClientRect();
+      click({ x: e.clientX - left, y: e.clientY - top });
+    }
+  });
   for (const end of ['pointerup', 'pointercancel']) {
     canvas.addEventListener(end, () => {
       from = null;
+      press = null;
       delete canvas.dataset.drag;
     });
   }
@@ -154,9 +171,83 @@ function button(label, name, act) {
   return el;
 }
 
-/** The canvas with its controls, and the moves of the camera. `shown` draws it once it has a size. */
+/** The terms of the glossary for a place, each with a link to it and its meaning. */
+function termsLine(snapshot, names) {
+  if (!names?.length) {
+    return null;
+  }
+  const meaning = new Map((snapshot.terms ?? []).map((one) => [one.term, one.meaning]));
+  return h(
+    'p',
+    { class: 'cb-terms' },
+    h('span', {}, 'Glossary'),
+    ...names.map((term) =>
+      h('span', {}, h('a', { href: `#health/docs/glossary/${slug(term)}` }, term), ` ${meaning.get(term) ?? ''}`),
+    ),
+  );
+}
+
+/** What the bar says of the place in focus, with the way out. */
+function barItems(snapshot, place) {
+  const facts = place.area
+    ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
+    : (snapshot.parts ?? []).find((one) => one.name === place.part);
+  const out = h('button', { type: 'button' }, 'Zoom out');
+  out.addEventListener('click', () => {
+    location.hash = stepOut(parseHash(location.hash)) ?? '#codebase';
+  });
+  return [
+    h(
+      'div',
+      { class: 'cb-about' },
+      h(
+        'p',
+        {},
+        h('strong', {}, place.area ?? place.part),
+        ` `,
+        h('span', { class: 'cb-purpose' }, facts?.purpose ?? ''),
+        ` `,
+        h('span', {}, interfaceSentence(snapshot, place.part)),
+      ),
+      termsLine(snapshot, facts?.terms),
+    ),
+    // The panel of a part and its review are not built yet.
+    h('button', { type: 'button', disabled: true, title: 'Not built yet' }, 'Numbers and review'),
+    out,
+  ];
+}
+
+/** A button of the layer switch: it sets `layer` in the route. */
+function layerButton(label, layer) {
+  const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
+  el.addEventListener('click', () => {
+    const route = parseHash(location.hash);
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, layer });
+  });
+  return el;
+}
+
+/** The switch between the whole map and its contracts only. */
+function layerSwitch() {
+  const all = layerButton('Everything', null);
+  const only = layerButton('Interfaces only', 'interfaces');
+  const el = h('div', { class: 'cb-lens', role: 'group', 'aria-label': 'Layer' }, all, only);
+  const show = (layer) => {
+    all.setAttribute('aria-pressed', String(!layer));
+    only.setAttribute('aria-pressed', String(layer));
+  };
+  return { el, show };
+}
+
+/**
+ * The bar, the canvas with its controls, and the moves of the camera. `sync` follows the route, `shown` draws once
+ * the canvas has a size.
+ */
 function stage(snapshot, world) {
-  const items = drawWorld(world, snapshot);
+  let items = [];
+  let place = null;
+  let drawnFor = null;
+  let frame = 0;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
   const hideFromAssistive = () => {
@@ -169,7 +260,10 @@ function stage(snapshot, world) {
   hideFromAssistive();
   narrow.addEventListener('change', hideFromAssistive);
   const label = h('output', { class: 'cb-scale', 'aria-label': 'Scale' });
+  const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus', hidden: true });
+  const layers = layerSwitch();
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
+  const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
     const { scale } = view.camera;
     canvas.dataset.level = levelOf(scale);
@@ -177,22 +271,91 @@ function stage(snapshot, world) {
     paintWorld(canvas, items, view.camera);
   };
   const move = (camera, fitted = false) => {
+    cancelAnimationFrame(frame);
     Object.assign(view, { camera, fitted });
     apply();
   };
-  const fitAll = () => move(fitCamera(world, size()), true);
+  /** The camera of the place for the window as it is now. */
+  const target = () => {
+    view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    return focusCamera(world, place, size());
+  };
+  const glide = (to) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      move(to, true);
+      return;
+    }
+    cancelAnimationFrame(frame);
+    const from = view.camera;
+    const began = performance.now();
+    view.fitted = true;
+    const step = (now) => {
+      if (!canvas.isConnected) {
+        return;
+      }
+      const t = Math.max(0, (now - began) / GLIDE_MS);
+      view.camera = glideCamera(from, to, size(), t);
+      apply();
+      if (t < 1) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    frame = requestAnimationFrame(step);
+  };
+  // Fit shows the repo; with a place in focus a new window size then leaves the camera where it is.
+  const fitAll = () => move(fitCamera(world, size()), place === null);
   const zoom = (factor, point) => {
     const { width, height } = size();
     move(zoomAt(view.camera, point ?? { x: width / 2, y: height / 2 }, factor));
   };
-  const shown = () => {
-    if (canvas.clientWidth === 0 || canvas.clientHeight === 0) {
+  const click = (point) => {
+    if (!view.camera) {
       return;
     }
-    if (view.camera === null || view.fitted) {
-      fitAll();
+    const { x, y, scale } = view.camera;
+    const hit = hitAt(world, { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const route = parseHash(location.hash);
+    if (hit?.file) {
+      location.hash = hashOf(place, { ...route.query, file: hit.file });
+    } else if (hit) {
+      location.hash = hashOf(hit.place, { ...route.query, file: null });
+    }
+  };
+  const shown = () => {
+    if (!sized()) {
+      return;
+    }
+    const resized = view.size !== `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (view.camera === null || (view.fitted && resized)) {
+      move(target(), true);
     } else {
       apply();
+    }
+  };
+  const sync = () => {
+    const route = parseHash(location.hash);
+    if (route.view !== 'codebase') {
+      return;
+    }
+    place = knownPlace(world, placeOf(route.arg));
+    const layer = route.query.layer === 'interfaces';
+    const key = place ? `${place.part}\n${place.area ?? ''}` : '';
+    const moved = key !== view.place;
+    view.place = key;
+    if (drawnFor !== `${key}\n${layer}`) {
+      drawnFor = `${key}\n${layer}`;
+      items = drawWorld(world, snapshot, { place, layer });
+      bar.hidden = place === null;
+      bar.replaceChildren(...(place ? barItems(snapshot, place) : []));
+      layers.show(layer);
+    }
+    if (!sized()) {
+      return;
+    }
+    if (view.camera !== null && moved) {
+      glide(target());
+    } else {
+      shown();
     }
   };
   canvas.addEventListener('fit', fitAll);
@@ -205,7 +368,7 @@ function stage(snapshot, world) {
       apply();
     }
   };
-  listen(canvas, { move, zoom });
+  listen(canvas, { move, zoom, click });
   new ResizeObserver(shown).observe(canvas);
   const controls = h(
     'div',
@@ -214,8 +377,9 @@ function stage(snapshot, world) {
     label,
     button('+', 'Zoom in', () => zoom(STEP)),
     button('Fit', 'Fit', fitAll),
+    layers.el,
   );
-  return { el: h('div', { class: 'cb-stage' }, canvas, controls), shown };
+  return { bar, el: h('div', { class: 'cb-stage' }, canvas, controls), sync };
 }
 
 /** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
@@ -258,6 +422,7 @@ export function render(el, model, nav) {
   const root = el.querySelector(':scope > .codebase');
   if (root && drawn.get(root) === shows) {
     root.querySelector('.cb-head').replaceWith(header(model, nav));
+    syncs.get(root)?.();
     return;
   }
   const next = h('div', { class: 'codebase' }, header(model, nav));
@@ -265,12 +430,13 @@ export function render(el, model, nav) {
   let canvas = null;
   if (read.world) {
     canvas = stage(read.snapshot, read.world);
-    next.append(canvas.el, outline(read.snapshot));
+    syncs.set(next, canvas.sync);
+    next.append(canvas.bar, canvas.el, outline(read.snapshot));
   }
   if (read.error || !read.world) {
     const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
     next.append(h('p', { class: 'cb-note' }, message));
   }
   el.replaceChildren(next);
-  canvas?.shown();
+  canvas?.sync();
 }

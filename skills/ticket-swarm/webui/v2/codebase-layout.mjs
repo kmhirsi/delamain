@@ -728,6 +728,7 @@ function wiresOf(world, placed) {
       file: route.use.file,
       names: route.use.names ?? [],
       uses: route.use.uses ?? 0,
+      userFiles: route.use.userFiles ?? [],
       near: route.via === 'near',
       path: dedupe(path),
     };
