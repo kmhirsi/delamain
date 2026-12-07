@@ -208,8 +208,11 @@ async function open(t, options = {}) {
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
   const reads = [];
+  const mapCalls = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/codebase') reads.push(request.method());
+    const { pathname } = new URL(request.url());
+    if (pathname === '/codebase') reads.push(request.method());
+    if (pathname === '/codebase/map') mapCalls.push(request.postDataJSON());
   });
   await page.route(
     (url) => url.pathname === '/codebase',
@@ -218,7 +221,7 @@ async function open(t, options = {}) {
   const base = server.url.replace(/\/$/u, '');
   await page.goto(`${base}/${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  return { page, reads };
+  return { page, reads, mapCalls };
 }
 
 const canvasOf = (page) => page.locator('#view canvas');
@@ -1188,6 +1191,108 @@ void test('the bar of Stories with no story counts paths and unclear contracts',
   assert.match(text, /\b(2|two)\b[^\n]*path/iu);
   assert.match(text, /\b(2|two)\b[^\n]*(not clear|unclear)|(not clear|unclear)[^\n]*\b(2|two)\b/iu);
   assert.ok(text.includes('Share a save'), 'the list has the story with no path');
+});
+
+// Write the map and Update the map (#242). `POST /codebase/map` is answered by the test; the snapshots are real.
+
+/** The snapshot of the real `GET /codebase` of the fixture repo after `change` of its map doc is committed. */
+async function snapshotWith(t, change) {
+  const made = makeArchitectureRepo();
+  t.after(() => made.cleanup());
+  change(path.join(made.root, 'docs', 'MAP.md'));
+  git(made.root, 'commit', '-q', '--no-verify', '-a', '-m', 'The map of the test');
+  const routes = pageRoutes({ root: made.root, orch: {}, changed() {}, saved: async () => {} });
+  const server = createServer((req, res) => {
+    if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const answer = await fetch(`http://127.0.0.1:${server.address().port}/codebase`);
+  const text = await answer.text();
+  server.closeAllConnections();
+  server.close();
+  return text;
+}
+
+const noMap = (t) => snapshotWith(t, (file) => rmSync(file));
+
+/** Answers each `POST /codebase/map` of the page with one proposal. */
+const proposes = (page) =>
+  page.route(
+    (url) => url.pathname === '/codebase/map',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ diff: '+## Proposed part', cost: 0.42 }),
+      }),
+  );
+
+const action = (page, name) => page.locator('#view').getByRole('button', { name });
+const WRITE = /^\s*Write the map\s*$/u;
+const UPDATE = /^\s*Update the map\s*$/u;
+
+/** The view with no map doc, its action shown and the map route answered. */
+async function emptyState(t) {
+  const opened = await open(t, { body: await noMap(t) });
+  await proposes(opened.page);
+  await action(opened.page, WRITE).waitFor();
+  return opened;
+}
+
+void test('with no map doc the view shows the top folders and Write the map', OPTIONS, async (t) => {
+  const { page, mapCalls } = await emptyState(t);
+  await page.waitForFunction(() =>
+    ['webui', 'saves', 'rendering'].every((name) => globalThis.drawn.texts.some((one) => one.text === name)),
+  );
+  assert.equal(await action(page, WRITE).count(), 1);
+  assert.equal(await action(page, UPDATE).count(), 0);
+  await settle(page);
+  assert.deepEqual(mapCalls, [], 'no map call without a click');
+});
+
+void test('Write the map shows the cost and the diff; discard writes nothing', OPTIONS, async (t) => {
+  const { page, mapCalls } = await emptyState(t);
+  await action(page, WRITE).click();
+  await page.getByText('Proposed part').first().waitFor();
+  await page.getByText(/0\.42/u).first().waitFor();
+  assert.deepEqual(mapCalls, [{ mode: 'first', dryRun: true }]);
+  await page.getByRole('button', { name: /discard/iu }).click();
+  await settle(page);
+  assert.equal(mapCalls.length, 1);
+  assert.equal(await page.getByText('Proposed part').filter({ visible: true }).count(), 0);
+});
+
+void test('accepting the proposed map asks the server to write it', OPTIONS, async (t) => {
+  const { page, mapCalls } = await emptyState(t);
+  await action(page, WRITE).click();
+  await page.getByText('Proposed part').first().waitFor();
+  const written = page.waitForRequest((request) => request.postDataJSON()?.dryRun === false);
+  await page.getByRole('button', { name: /accept/iu }).click();
+  await written;
+  assert.deepEqual(mapCalls.at(-1), { mode: 'first', dryRun: false });
+});
+
+void test('files not on the map give the finding Update the map, which asks only on a click', OPTIONS, async (t) => {
+  const { page, mapCalls } = await codebase(t);
+  await proposes(page);
+  await action(page, UPDATE).first().waitFor();
+  assert.equal(await action(page, WRITE).count(), 0);
+  await settle(page);
+  assert.deepEqual(mapCalls, []);
+  await action(page, UPDATE).first().click();
+  await page.getByText('Proposed part').first().waitFor();
+  assert.deepEqual(mapCalls, [{ mode: 'update', dryRun: true }]);
+});
+
+void test('a map that names a gone file has Update the map', OPTIONS, async (t) => {
+  const body = await snapshotWith(t, (file) => {
+    const map = readFileSync(file, 'utf8');
+    writeFileSync(file, map.replace('`cli/export.mjs`', '`cli/export.mjs`, `cli/gone.mjs`, `tools/stray.mjs`'));
+  });
+  const { page } = await codebase(t, { body });
+  await action(page, UPDATE).first().waitFor();
 });
 
 // The Code quality lens (#238).

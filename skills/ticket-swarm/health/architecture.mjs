@@ -8,7 +8,7 @@ import { pairFindings, rulesOf, stateOf, structureFindings } from './architectur
 import { pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
-import { readMap } from './map-reader.mjs';
+import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from './quality.mjs';
 import { mainBranch } from './shared.mjs';
 import { readStories } from './stories-reader.mjs';
@@ -38,7 +38,7 @@ export const architectureFile = (root) => path.join(root, '.claude', 'swarm', 'a
 const git = async (exec, root, args) =>
   String((await exec('git', ['-C', root, '-c', 'core.quotepath=off', ...args], BUFFER)) ?? '');
 
-const isSource = (file) => SOURCE.test(file) && !VENDORED.test(file);
+export const isSource = (file) => SOURCE.test(file) && !VENDORED.test(file);
 
 /** The sha of main in `root`, or of HEAD when the repo has no main branch. */
 export async function mainSha(root, exec) {
@@ -198,7 +198,16 @@ function mapOf(mapText, tracked) {
     return { parts, findings: [{ kind: 'no-map', severity: 'warning', text, places: [MAP_DOC] }] };
   }
   const unmapped = map.unmapped.filter(isSource);
+  const gone = goneOf(mapText, tracked);
   const findings = [];
+  if (gone.length > 0) {
+    findings.push({
+      kind: 'gone-from-map',
+      severity: 'warning',
+      text: `${MAP_DOC} names files that are gone: ${gone.join(', ')}. Update the map.`,
+      places: gone,
+    });
+  }
   const parts = [...map.parts];
   if (unmapped.length > 0) {
     findings.push({

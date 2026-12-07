@@ -62,14 +62,17 @@ const KIND_OF_DOC = {
   ...Object.fromEntries(STANDARDS.map((name) => [name, 'standards'])),
 };
 
-/** The skill of each kind of doc in the repo `root`. */
-export function reviewSkills(root) {
+/** The skills that `health.reviewSkills` of the repo `root` names, by kind of doc. */
+export function ownSkills(root) {
   const own = healthConfig(root).reviewSkills ?? {};
   const valid = Object.entries(own)
     .filter(([, skill]) => typeof skill === 'string' && /^[\w-]+$/u.test(skill))
     .map(([name, skill]) => [Object.hasOwn(KIND_OF_DOC, name) ? KIND_OF_DOC[name] : name, skill]);
-  return { ...REVIEW_SKILLS, ...Object.fromEntries(valid) };
+  return Object.fromEntries(valid);
 }
+
+/** The skill of each kind of doc in the repo `root`. */
+export const reviewSkills = (root) => ({ ...REVIEW_SKILLS, ...ownSkills(root) });
 
 /** The docs of `kind` that exist, as paths from the repo root with `/`. */
 function filesOf(root, kind, provider) {

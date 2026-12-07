@@ -20,7 +20,7 @@ const ORDER = [
   ['relies'],
   ['scattered', 'mixed'],
   ['work'],
-  ['map', 'not-on-the-map', 'avoid'],
+  ['map', 'not-on-the-map', 'gone-from-map', 'avoid'],
 ];
 
 const kindOf = (finding) => finding.kind ?? String(finding.id ?? '').split(':')[0];

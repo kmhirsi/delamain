@@ -464,3 +464,30 @@
     width: 100%;
   }
 }
+
+.cb-map {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.cb-map[hidden] {
+  display: none;
+}
+
+.cb-map p {
+  margin: 0;
+}
+
+.cb-map .diff {
+  align-self: stretch;
+  max-height: 40vh;
+}
+
+.cb-map-actions {
+  display: flex;
+  gap: 0.5rem;
+}

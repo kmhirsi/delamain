@@ -276,6 +276,29 @@ function placeTests(parts, tracked, taken) {
   }
 }
 
+/** The end of a source, doc or config file name: a dotted code name such as `process.env` has none of these. */
+const FILE_END =
+  /\.(?:[cm]?[jt]sx?|json[5c]?|md|mdx|txt|ya?ml|toml|ini|cfg|conf|lock|xml|html?|s?css|less|svg|vue|svelte|astro|py|rb|go|rs|java|kts?|swift|cs|cpp|hpp|c|h|php|sh|bash|ps1|cmd|bat|sql|graphql|proto|tf)$/u;
+
+/** A backtick span that is a path and no command, route or code name. */
+const isPath = (span) => !/\s|:\/\/|^[#/<-]/u.test(span) && (span.includes('/') || FILE_END.test(span));
+
+/**
+ * The paths that a part of the map doc `text` names and no tracked file has: no file, folder or glob, and no file
+ * whose path ends with it.
+ * @param {string} text
+ * @param {string[]} tracked
+ */
+export function goneOf(text, tracked) {
+  const set = new Set(tracked);
+  const spans = sections(String(text ?? '')).flatMap(({ lines }) =>
+    [...lines.join('\n').matchAll(/`([^`\n]+)`/gu)].map((m) => m[1].trim().replace(/^\.\//u, '')),
+  );
+  const there = (span) =>
+    filesOf(span, tracked, set).length > 0 || tracked.some((file) => `/${file}`.includes(`/${span}`));
+  return [...new Set(spans)].filter((span) => isPath(span) && !there(span));
+}
+
 /**
  * The parts and areas of the map doc `text` over the repo's `trackedFiles`, and the tracked files that no area
  * holds. A doc with no `##` part gives no parts.
