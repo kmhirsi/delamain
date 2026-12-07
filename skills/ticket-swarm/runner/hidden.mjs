@@ -11,6 +11,15 @@ export const HOST_PID_ENV = 'SWARM_HOST_PID';
 export const INBOX_ENV = 'SWARM_INBOX';
 
 /**
+ * `env` without the variables of the hidden host. They belong only to the host's own child: a command that the
+ * child starts (a check, an agent, a test) must not read the host's inbox or take the host for its own.
+ */
+export function hostFreeEnv(env = process.env) {
+  const { [HOST_PID_ENV]: _pid, [INBOX_ENV]: _inbox, ...rest } = env;
+  return rest;
+}
+
+/**
  * The pid of the hidden host that runs this process, or null. The processes further below inherit the variable,
  * so it counts only in the host's own child.
  */
