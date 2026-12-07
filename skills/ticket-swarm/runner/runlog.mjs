@@ -18,7 +18,7 @@ export function logLines(text) {
 }
 
 // A catch-up run logs no START: it starts with `catch-up: merge <ref> into <base>` and ends with
-// `catch-up DONE`.
+// `catch-up DONE` or `catch-up FAILED`.
 const lastStart = (lines) => lines.findLastIndex((l) => /^(?:START |catch-up: merge .* into )/u.test(l.text));
 
 /** The stamp of the last start line, null with none. */
@@ -27,12 +27,12 @@ export const startedAt = (lines) => lines[lastStart(lines)]?.t ?? null;
 /** True when no end line follows the last start line. */
 export function unfinished(lines) {
   const start = lastStart(lines);
-  return !lines.slice(start + 1).some((l) => /^(?:FINISHED|catch-up DONE)/u.test(l.text));
+  return !lines.slice(start + 1).some((l) => /^(?:FINISHED|catch-up (?:DONE|FAILED))/u.test(l.text));
 }
 
 const KINDS = [
   ['need', /^NEED /u],
-  ['fail', /^(?:STOP |reviewer FAIL|check failed)|^\S+ attempt \d+ failed/u],
+  ['fail', /^(?:STOP |reviewer FAIL|check failed|catch-up FAILED)|^\S+ attempt \d+ failed/u],
   ['pass', /^(?:reviewer PASS|check ok|DONE |squashed |catch-up DONE)/u],
 ];
 
