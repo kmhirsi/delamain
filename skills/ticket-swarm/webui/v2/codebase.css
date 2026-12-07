@@ -41,10 +41,70 @@
   color: var(--muted);
 }
 
+.cb-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .cb-stage {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+}
+
+/* The findings of the lens for the place in focus, each with the number of its pin. */
+.cb-findings {
+  width: 18.5rem;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  border-left: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.cb-findings h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cb-findings ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-findings button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cb-n {
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+  border-radius: 1rem;
+  background: var(--amber);
+  color: var(--on-solid);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cb-n.error {
+  background: var(--red);
+}
+
+.cb-n.info {
+  background: var(--blue);
+}
+
+.cb-modular {
+  margin: 0;
 }
 
 /* The canvas paints the world in the colours of the theme (`codebase-paint.mjs`). */
@@ -89,10 +149,6 @@
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
-}
-
-.cb-bar[hidden] {
-  display: none;
 }
 
 .cb-about {
@@ -201,8 +257,13 @@
 }
 
 @media (max-width: 899px) {
-  .cb-stage {
+  .cb-body {
     flex: 0 0 45%;
+  }
+
+  /* The outline lists the findings there. */
+  .cb-findings {
+    display: none;
   }
 
   .cb-outline {

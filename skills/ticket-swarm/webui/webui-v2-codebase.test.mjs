@@ -683,6 +683,217 @@ void test(
   },
 );
 
+// The Structure lens (#234).
+
+const lens = () => import('./v2/codebase-lens.mjs');
+const structureOf = (snapshot) => snapshot.lenses?.structure ?? snapshot.findings;
+const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id?.startsWith(id)).text;
+/** A text of the view that shows now: the outline holds the findings too, hidden at this width. */
+const shown = (page, text) => page.locator('#view').getByText(text).locator('visible=true');
+
+/** The number at the row of the finding `text`: what the row says beside its sentence. */
+const rowNumber = (page, text) =>
+  shown(page, text)
+    .first()
+    .evaluate((element, sentence) => {
+      for (let row = element; row && row.id !== 'view'; row = row.parentElement) {
+        const found = row.textContent.replace(sentence, ' ').match(/\d+/u);
+        if (found) return Number(found[0]);
+      }
+      return null;
+    }, text);
+
+void test('with no focus the bar has the sentence on how modular the repo is', OPTIONS, async (t) => {
+  const { modularSentence } = await lens();
+  const sentence = modularSentence(JSON.parse(snapshotText));
+  const { page } = await codebase(t);
+  await shown(page, sentence).first().waitFor();
+  await page.evaluate(() => {
+    location.hash = '#codebase/Saves';
+  });
+  await settle(page);
+  assert.equal(await shown(page, sentence).count(), 0, 'a part in focus has its own bar');
+});
+
+void test('the findings are a list at the right, in the order of the spec, with numbers', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const { page } = await codebase(t);
+  const canvas = await canvasOf(page).boundingBox();
+  const tops = [];
+  for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
+    const text = findingText(snapshot, id);
+    const row = shown(page, text).first();
+    await row.waitFor();
+    const box = await row.boundingBox();
+    assert.ok(box.x > canvas.x + canvas.width / 2, `${id} is at the right`);
+    tops.push(box.y);
+    assert.ok((await rowNumber(page, text)) > 0, `${id} has a number`);
+  }
+  assert.deepEqual(
+    tops,
+    tops.toSorted((a, b) => a - b),
+    'the worst first',
+  );
+});
+
+void test('the list of a part in focus has only its findings, with the same numbers', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const around = findingText(snapshot, 'around:');
+  const { page } = await codebase(t);
+  await shown(page, around).first().waitFor();
+  const number = await rowNumber(page, around);
+  await page.evaluate(() => {
+    location.hash = '#codebase/Saves';
+  });
+  await settle(page);
+  await shown(page, around).first().waitFor();
+  assert.equal(await rowNumber(page, around), number);
+  assert.equal(await shown(page, findingText(snapshot, 'cycle:')).count(), 0);
+  assert.equal(await shown(page, findingText(snapshot, 'scattered:')).count(), 0);
+});
+
+for (const [id, place] of [
+  ['around:', '#codebase/Saves'],
+  ['scattered:', '#codebase/Web UI/Settings'],
+]) {
+  void test(`a click on the row of ${id} focuses ${place}`, OPTIONS, async (t) => {
+    const { page } = await codebase(t);
+    const fitted = await scaleOf(page);
+    await shown(page, findingText(JSON.parse(snapshotText), id))
+      .first()
+      .click();
+    await atPlace(page, place);
+    await settle(page);
+    assert.ok((await scaleOf(page)) > fitted, 'the camera is closer');
+  });
+}
+
+/** Runs in the page: keeps the fill of each rounded rect and circle, in world units, and the place of each stroke. */
+function recordShapes() {
+  const shapes = { rects: {}, circles: {}, texts: {}, strokes: {} };
+  globalThis.shapes = shapes;
+  const proto = CanvasRenderingContext2D.prototype;
+  const last = new WeakMap();
+  const points = new WeakMap();
+  const wrap = (name, note) => {
+    const real = proto[name];
+    proto[name] = function (...args) {
+      note(this, args);
+      return real.apply(this, args);
+    };
+  };
+  wrap('beginPath', (ctx) => {
+    last.delete(ctx);
+    points.set(ctx, []);
+  });
+  wrap('roundRect', (ctx, [x, y, w, h]) => last.set(ctx, ['rects', [x, y, w, h].map(Math.round).join(',')]));
+  wrap('arc', (ctx, [x, y]) => last.set(ctx, ['circles', `${Math.round(x)},${Math.round(y)}`]));
+  for (const name of ['moveTo', 'lineTo']) {
+    wrap(name, (ctx, [x, y]) => points.get(ctx)?.push(`${Math.round(x)},${Math.round(y)}`));
+  }
+  wrap('fill', (ctx) => {
+    const found = last.get(ctx);
+    if (found) shapes[found[0]][found[1]] = String(ctx.fillStyle);
+  });
+  wrap('fillText', (ctx, [value, x, y]) => {
+    shapes.texts[`${Math.round(x)},${Math.round(y - 3)}`] = String(value);
+  });
+  wrap('stroke', (ctx) => {
+    const m = ctx.getTransform();
+    const box = ctx.canvas.getBoundingClientRect();
+    const ratio = ctx.canvas.width / box.width;
+    shapes.strokes[(points.get(ctx) ?? []).join(' ')] = { a: m.a / ratio, e: m.e / ratio, f: m.f / ratio };
+  });
+}
+
+/** The Codebase view with its shapes recorded: it is drawn again after the recorder is in. */
+async function shapesOf(t, options) {
+  const { page } = await codebase(t, options);
+  await page.evaluate(recordShapes);
+  await frame(page);
+  return { page, shapes: await page.evaluate(() => globalThis.shapes) };
+}
+
+const worldOf = (snapshot) => layoutWorld({ ...snapshot, findings: structureOf(snapshot) });
+
+void test('the pins have the numbers of the list and the colour of their severity', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  for (const list of [snapshot.findings, structureOf(snapshot)]) {
+    list.find((one) => one.id?.startsWith('around:')).severity = 'error';
+  }
+  const { page, shapes } = await shapesOf(t, { body: JSON.stringify(snapshot) });
+  const pins = Object.entries(shapes.circles).map(([at, fill]) => ({ n: Number(shapes.texts[at]), fill }));
+  assert.ok(pins.length > 1, 'pins are drawn');
+  const numbers = new Set();
+  const byId = {};
+  for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
+    const text = findingText(snapshot, id);
+    await shown(page, text).first().waitFor();
+    byId[id] = await rowNumber(page, text);
+    numbers.add(byId[id]);
+  }
+  for (const id of ['around:', 'no-interface:']) {
+    assert.ok(
+      pins.some((pin) => pin.n === byId[id]),
+      `a pin ${byId[id]} for ${id}`,
+    );
+  }
+  const fillOf = (id) => pins.find((pin) => pin.n === byId[id]).fill;
+  assert.notEqual(fillOf('around:'), fillOf('no-interface:'), 'an error and a warning differ');
+});
+
+void test('no file has a state tint in the Structure lens', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const { shapes } = await shapesOf(t);
+  const files = worldOf(snapshot).parts.flatMap((part) => part.areas.flatMap((area) => area.files));
+  const fills = files.map(
+    ({ rect }) => shapes.rects[[rect.x, rect.y, rect.width, rect.height].map(Math.round).join(',')],
+  );
+  assert.ok(fills.every(Boolean), 'each file block is filled');
+  assert.equal(new Set(fills).size, 1, `one plain tint: ${[...new Set(fills)]}`);
+});
+
+for (const state of ['Breaks a rule', 'In a cycle', 'Used around its interface', 'No interface', 'Clear contracts']) {
+  void test(`a part card shows the state ${state} with an icon`, OPTIONS, async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    for (const part of snapshot.parts) part.state = state;
+    const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+    const { text } = await frame(page);
+    assert.match(text, new RegExp(`[✓✔✕✖✗⚠●○◆▲!↻⟳] ?${state}`, 'u'));
+  });
+}
+
+void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) => {
+  const { wireTip } = await lens();
+  const snapshot = JSON.parse(snapshotText);
+  const { page, shapes } = await shapesOf(t);
+  const box = await canvasOf(page).boundingBox();
+  const near = worldOf(snapshot).wires.filter((wire) => wire.near);
+  for await (const kind of new Set(near.map((wire) => wire.kind))) {
+    const wanted = near.filter((wire) => wire.kind === kind).map((wire) => wireTip(wire, snapshot));
+    const spots = near
+      .filter((wire) => wire.kind === kind)
+      .flatMap((wire) => {
+        const m = shapes.strokes[keyOf(wire)];
+        if (!m) return [];
+        return wire.path.slice(1).flatMap((b, at) => {
+          const a = wire.path[at];
+          return [0.5, 0.25, 0.75].map((s) => ({
+            x: box.x + m.e + m.a * (a.x + (b.x - a.x) * s),
+            y: box.y + m.f + m.a * (a.y + (b.y - a.y) * s),
+          }));
+        });
+      });
+    const seen = [];
+    for await (const spot of spots) {
+      await page.mouse.move(spot.x, spot.y);
+      seen.push(await canvasOf(page).getAttribute('title'));
+      if (wanted.includes(seen.at(-1))) break;
+    }
+    assert.ok(wanted.includes(seen.at(-1)), `a ${kind} wire says ${wanted[0]}; seen: ${[...new Set(seen)]}`);
+  }
+});
+
 // The Stories lens (#237).
 
 /** The amber of the dark theme. */

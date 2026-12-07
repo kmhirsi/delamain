@@ -2,7 +2,7 @@
 // grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { AREA_LABEL, litSet, onPlace } from './codebase-focus.mjs';
-import { dimOfStory } from './codebase-lens.mjs';
+import { dimOfStory, wireTip } from './codebase-lens.mjs';
 import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 
 const PURPOSE_SIZE = 12;
@@ -255,19 +255,6 @@ function partItems(part, facts) {
   );
 }
 
-/** What a wire says: `A takes x from f in 6 places, around the interface of B`. */
-function wireSentence(wire) {
-  const names = wire.name ? [wire.name] : wire.names;
-  const what = names.length > 0 ? names.join(' and ') : 'all names';
-  const why = {
-    around: `, around the interface of ${wire.to}`,
-    'no-interface': `, and ${wire.to} has no interface`,
-    forbidden: ', which a rule forbids',
-  };
-  const file = wire.file.split('/').at(-1);
-  return `${wire.from} takes ${what} from ${file} in ${count(wire.uses, 'place')}${why[wire.kind] ?? ''}`;
-}
-
 /** The user with its stories, and a short wire from each story to the part it starts in. */
 function userItems(world, snapshot, traced) {
   const { user } = world;
@@ -406,7 +393,7 @@ export function drawWorld(
     .filter(({ wire, own }) => wire.near || own)
     .map(({ wire, own }) =>
       faint(
-        group(tip(wireSentence(wire)), line(wire.path, `cb-wire-line ${wire.kind}`)),
+        group(tip(wireTip(wire, snapshot)), line(wire.path, `cb-wire-line ${wire.kind}`)),
         Boolean(traced) || (Boolean(place) && !own),
       ),
     );
