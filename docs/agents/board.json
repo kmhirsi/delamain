@@ -40,6 +40,9 @@
     "autoMerge": true,
     "checks": ["npm run check", "npm test", "node skills/ticket-swarm/health/suppressions.mjs"],
     "ticketChecks": ["npm run check", "npm run test:unit -- {e2e}", "node skills/ticket-swarm/health/suppressions.mjs"],
+    "affected": {
+      "npm run test:unit -- {e2e}": "node --test {files} {e2e}"
+    },
     "e2e": "\\.e2e\\.test\\.mjs$",
     "rerun": ["npm test", "npm run test:unit -- {e2e}"],
     "lockSlots": {

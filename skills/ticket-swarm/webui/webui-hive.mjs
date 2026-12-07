@@ -16,7 +16,7 @@ function hiveModel(lists) {
   return {
     // A paused ticket with no running agent has no role: it is no agent.
     agents: all
-      .filter(({ a }) => a.state !== 'free' && a.role)
+      .filter(({ a }) => a.state !== 'free' && a.role && !a.queued)
       .map(({ key, a: { ticket, role, model, effort, lastTool } }) => ({
         key,
         ticket,

@@ -83,9 +83,9 @@ The readiness checks of a repo for agents, and the code quality record of main. 
 
 - **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/shared.mjs`, `skills/ticket-swarm/health/schedule.mjs`, `skills/ticket-swarm/health/custom.mjs`, `skills/ticket-swarm/health/config-notes.mjs`.
 - **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context.mjs`, `skills/ticket-swarm/health/review.mjs`, `skills/ticket-swarm/health/probe.mjs`, `skills/ticket-swarm/health/search.mjs`, `skills/ticket-swarm/health/search-reachable.mjs`.
-- **Standards and suppressions**: CI, the git hooks, the no-cheating checks and the suppression scanner. `skills/ticket-swarm/health/standards.mjs`, `skills/ticket-swarm/health/cheating.mjs`, `skills/ticket-swarm/health/suppressions.mjs`, `skills/ticket-swarm/health/ci-state.mjs`, `skills/ticket-swarm/health/test-count.mjs`.
+- **Standards and suppressions**: CI, the git hooks, the no-cheating checks and the suppression scanner. `skills/ticket-swarm/health/standards.mjs`, `skills/ticket-swarm/health/cheating.mjs`, `skills/ticket-swarm/health/suppressions.mjs`, `skills/ticket-swarm/health/ci-state.mjs`.
 - **Runtime, tracker and pipeline**: the agent CLI, the models, the board and the pipeline file. `skills/ticket-swarm/health/runtime.mjs`, `skills/ticket-swarm/health/tracker.mjs`, `skills/ticket-swarm/health/pipeline.mjs`, `skills/ticket-swarm/health/model-check.mjs`, `skills/ticket-swarm/health/models-listed.mjs`.
-- **Code quality**: the A-F maintainability grade of each file and one record per HEAD of main. `skills/ticket-swarm/health/quality.mjs`, `skills/ticket-swarm/health/quality-history.mjs`.
+- **Code quality**: the A-F maintainability grade of each file and one record per HEAD of main, with no test run and no coverage. `skills/ticket-swarm/health/quality.mjs`, `skills/ticket-swarm/health/quality-history.mjs`.
 - **Hygiene**: leftovers, disk space and the shared-install fix. `skills/ticket-swarm/health/hygiene.mjs`, `skills/ticket-swarm/health/stale-list.mjs`, `skills/ticket-swarm/health/unlink-deps.mjs`.
 
 ## Providers

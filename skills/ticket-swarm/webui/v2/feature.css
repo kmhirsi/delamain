@@ -148,6 +148,11 @@
   text-decoration: none;
 }
 
+/* The coin of a person's ticket overhangs the corner. */
+.node:has(> .human-coin) {
+  overflow: visible;
+}
+
 .node:hover {
   border-color: var(--grey);
   border-left-color: var(--st);

@@ -218,7 +218,7 @@ export function makeRepo(t, roles) {
 export const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');
 
 /** Run the loop on ticket N with an optional `pipeline` file. */
-export async function runSwarm(t, { pipeline = null, body = BODY, extraRoles = [], delays, writes } = {}) {
+export async function runSwarm(t, { pipeline = null, body = BODY, extraRoles = [], delays, writes, slots = 2 } = {}) {
   const root = makeRepo(t, extraRoles);
   if (pipeline) {
     mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
@@ -233,7 +233,7 @@ export async function runSwarm(t, { pipeline = null, body = BODY, extraRoles = [
   const runs = fakeAgents({ tracker, bin, delays, writes });
   t.mock.method(console, 'log', () => null);
   const steps = [];
-  const swarmCfg = { claudeBin: bin, autoPause: false, agentTimeoutMin: 10, slots: 2 };
+  const swarmCfg = { claudeBin: bin, autoPause: false, agentTimeoutMin: 10, slots };
   const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: FIELDS };
   const swarm = new Swarm({ ...cfg, swarm: swarmCfg }, `t${N}`, 'base');
   const setStep = swarm.setStep.bind(swarm);

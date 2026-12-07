@@ -4,7 +4,7 @@ import { h } from './dom.mjs';
 import { nodeLabel } from './graph.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { isDone, ticketState } from './lanes.mjs';
-import { orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
+import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
 import { lockWaitText } from './status.mjs';
 
@@ -55,7 +55,44 @@ export function elapsed(at, now = Date.now()) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-const isHuman = (ticket) => String(ticket.planned).toLowerCase() === 'human';
+export const isHuman = (ticket) => String(ticket.planned).toLowerCase() === 'human';
+
+/**
+ * True once an agent or the runner has taken the ticket up. Until then it has no phase track: the pipeline it
+ * will run is not known (its unit may change it), and five empty bars on every waiting node are noise.
+ */
+export const started = (ticket, look) =>
+  !['blocked', 'held', 'ready'].includes(look) || ticket.round > 0 || Boolean(ticket.step);
+
+/** How many open tickets of `siblings` wait on `ticket`, through any chain of blockers. */
+export function gatesOf(ticket, siblings = []) {
+  const behind = new Set();
+  const queue = [ticket.n];
+  while (queue.length > 0) {
+    const at = queue.pop();
+    for (const t of siblings) {
+      if (!behind.has(t.n) && t.blockedBy?.includes(at) && !isDone(t)) {
+        behind.add(t.n);
+        queue.push(t.n);
+      }
+    }
+  }
+  return behind.size;
+}
+
+/** What the coin of a person's ticket shows, or null for none: due once the ticket is ready and nobody took it. */
+export function coinState(ticket, look, siblings) {
+  if (!isHuman(ticket) || look === 'done') {
+    return null;
+  }
+  return { due: look === 'held' || look === 'needs', gates: gatesOf(ticket, siblings) };
+}
+
+/** The coin element of a person's ticket, or null. */
+export const coinOf = (ticket, look, siblings) => {
+  const state = coinState(ticket, look, siblings);
+  return state && humanCoin(state);
+};
 
 function doneLine({ round }) {
   if (!round) {
@@ -168,7 +205,7 @@ function stateIcon(ticket, { look, agents, model, models }) {
     model: first.model,
     models,
     role: state === 'lock' ? 'lock' : first.role,
-    still: paused || state === 'lock' || state === 'paused',
+    idle: paused || state === 'lock' || state === 'paused',
   });
 }
 
@@ -209,7 +246,8 @@ export function ticketNode(ticket, { feature, model, selected }) {
   const models = modelsOf(model, ticket.run ?? `p${feature.n}`);
   const { segments, line } = phaseOf({ ...ticket, pipeline }, Date.now(), halt);
   const title = ticket.title ?? '';
-  const bar = phaseBar(pipeline, segments);
+  const bar = started(ticket, look) ? phaseBar(pipeline, segments) : null;
+  const coin = [coinOf(ticket, look, feature.tickets)].filter(Boolean);
   const name = h('span', { class: 'node-name' }, h('b', {}, `#${ticket.n}`), ' ', title);
   const cost = ticket.costUsd ? h('span', {}, `$${ticket.costUsd.toFixed(2)}`) : null;
   const rounds = ticket.round ? [h('span', {}, `R${ticket.round}`), pips(ticket.history)] : [];
@@ -225,7 +263,8 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'aria-current': selected === ticket.n ? 'true' : null,
     },
     h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models }), name),
-    h('span', { class: 'node-phase' }, bar, line),
+    h('span', { class: 'node-phase' }, ...(bar ? [bar] : []), line),
+    ...coin,
     h(
       'span',
       { class: 'node-meta' },

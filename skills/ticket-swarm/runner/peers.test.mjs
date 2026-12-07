@@ -171,6 +171,27 @@ void test('watch prints the PEER lines', async (t) => {
   assert.deepEqual(printed.slice(0, lines.length), lines);
 });
 
+void test('watch says RUNNER DIED when the pid of the heartbeat is gone and the log has no end', async (t) => {
+  const { root, dir } = repo(t);
+  writeFileSync(path.join(dir, 'p10.log'), '12:00 START parent #10 base main slots 2\n');
+  const dead = spawnSync(process.execPath, ['-e', '']).pid;
+  writeFileSync(path.join(dir, 'p10.alive'), JSON.stringify({ pid: dead, t: new Date().toISOString() }));
+  const printed = [];
+  t.mock.method(console, 'log', (line) => printed.push(String(line)));
+  await watch({ root }, 'p10', { match: WATCH_MATCH, min: 0.2 });
+  assert.match(printed.join('\n'), /RUNNER DIED p10/u);
+});
+
+void test('watch keeps watching a runner whose process lives, however old its last beat', async (t) => {
+  const { root, dir } = repo(t);
+  writeFileSync(path.join(dir, 'p10.log'), '12:00 START parent #10 base main slots 2\n');
+  writeFileSync(path.join(dir, 'p10.alive'), JSON.stringify({ pid: process.pid, t: '2026-01-01T00:00:00.000Z' }));
+  const printed = [];
+  t.mock.method(console, 'log', (line) => printed.push(String(line)));
+  await watch({ root }, 'p10', { match: WATCH_MATCH, min: 0.03 });
+  assert.ok(!printed.some((l) => /RUNNER DIED/u.test(l)), printed.join('\n'));
+});
+
 void test('swarm.mjs peers --json lists the live runs only', (t) => {
   const { root, dir } = repo(t);
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });

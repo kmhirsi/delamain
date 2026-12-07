@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { affectedTests } from './affected.mjs';
 import { SELF } from './agents.mjs';
+import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
 import { runnerWaitedMs } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
@@ -233,6 +234,23 @@ export class SwarmGates extends SwarmWorktrees {
     const ticket = Number(n) || null;
     const who = ticket ? `--ticket ${ticket} --by runner` : '--by runner';
     const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who} -- ${run}` : run;
+    // A command that passed on this tree already is not run again; failures and flaky passes are never kept.
+    let key = null;
+    let tree = '';
+    if (!(this.sw.nocache ?? []).some((c) => cmd.startsWith(c))) {
+      try {
+        tree = treeOf(p);
+        key = tree.endsWith('+dirty') ? null : cacheKey(tree, run);
+        if (key && cached(this.root, key)) {
+          this.emit(`#${n} check ok (same tree, cached): ${cmd}${note}`);
+          this.history.recordGate(this.state.tickets[n], { cmd, ok: true, ms: 0, cached: true });
+          this.save();
+          return null;
+        }
+      } catch {
+        key = null;
+      }
+    }
     const t0 = Date.now();
     const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
     let r = await sh(line, [], opts);
@@ -270,6 +288,9 @@ export class SwarmGates extends SwarmWorktrees {
     if (flaky) {
       this.emit(`#${n} check flaky (${times}): ${cmd}${note}: failed, then passed alone: ${flaky}`);
       return null;
+    }
+    if (key) {
+      rememberPass(this.root, { key, cmd, tree, ticket, now: Date.now() });
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;

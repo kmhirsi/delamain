@@ -235,7 +235,8 @@ void test('agents holds one entry per running role, and the free slot with the n
   assert.equal(tester.lastTool.name, 'Bash');
   assert.match(tester.lastTool.target, /lock -- npm run shot/u);
   const free = agents.filter((a) => a.state === 'free');
-  assert.equal(free.length, 2);
+  // Slots are an agent budget: 3 slots minus the coder and the tester.
+  assert.equal(free.length, 1);
   assert.equal(free[0].next, 205);
 });
 
@@ -300,10 +301,10 @@ void test('slots.max is swarm.slotsMax of the board config, else 8', (t) => {
 void test('the free slots follow slots.now, not the pending count', (t) => {
   const fx = fixture(t);
   fx.write('p200.slots.json', JSON.stringify({ slots: 5 }));
-  assert.equal(freeCount(view(fx.root)), 2);
+  assert.equal(freeCount(view(fx.root)), 1);
   rmSync(fx.file('p200.slots.json'));
   appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
-  assert.equal(freeCount(view(fx.root)), 4);
+  assert.equal(freeCount(view(fx.root)), 3);
 });
 
 void test('a role whose stream has its result is no longer an agent', (t) => {
@@ -445,7 +446,7 @@ void test('a heartbeat under 30 s old with a live pid is live', (t) => {
 });
 
 for (const [name, content] of [
-  ['a stale heartbeat', beat(31_000)],
+  ['a stale heartbeat', beat(180_000)],
   ['a dead pid', beat(1000, 999)],
 ]) {
   void test(`${name} with no FINISHED line means the run died`, (t) => {
@@ -639,7 +640,7 @@ void test('a later NEED line of the same ticket gets a new alert id', (t) => {
 
 void test('the died alert has a stable id of its own', (t) => {
   const fx = fixture(t);
-  fx.write('p200.alive', beat(31_000));
+  fx.write('p200.alive', beat(180_000));
   const [died] = alertsOf(view(fx.root), 'died');
   const later = new Date(NOW.getTime() + 600_000);
   const [again] = alertsOf(snapshot(fx.root, later, { pidAlive }), 'died');
