@@ -81,6 +81,40 @@
   text-align: center;
 }
 
+/* The bar of the place in focus. */
+.cb-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.cb-bar[hidden] {
+  display: none;
+}
+
+.cb-about {
+  flex: 1;
+  min-width: 0;
+}
+
+.cb-about p {
+  margin: 0;
+}
+
+.cb-purpose,
+.cb-terms {
+  color: var(--muted);
+}
+
+.cb-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
 /* The outline without the canvas (`codebase-outline.mjs`): shown under 900 px, beside a canvas that is hidden from
    assistive technology there; at 900 px and over the canvas alone. */
 .cb-outline {

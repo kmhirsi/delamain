@@ -5,6 +5,7 @@
 const STYLE = {
   'cb-part': { fill: 'panel', stroke: 'line', width: 1.5 },
   'cb-part.stray': { dash: [6, 4] },
+  'cb-part.focus': { stroke: 'blue' },
   'cb-part-name': { fill: 'text', size: 22, weight: 600 },
   'cb-state': { fill: 'text', size: 12, align: 'right' },
   'cb-state.good': { fill: 'green' },
@@ -46,6 +47,8 @@ const STYLE = {
   'cb-pin.info': { fill: 'blue' },
   'cb-pin-n': { fill: 'on-solid', size: 8, weight: 700, align: 'center' },
 };
+/** How much of its colour an item that dims keeps. */
+const FAINT = 0.2;
 const LEVEL_OF_CLASS = { l2: 2, l3: 3 };
 /** How near a line the pointer is on it, in screen pixels. */
 const NEAR = 4;
@@ -115,6 +118,8 @@ function paint(pen, item) {
   if (item.kind === 'group') {
     const { ctx } = pen;
     ctx.save();
+    const { fade } = pen;
+    pen.fade = item.dim ? FAINT : fade;
     if (item.clip) {
       const { x, y, width, height } = item.clip;
       ctx.beginPath();
@@ -123,11 +128,12 @@ function paint(pen, item) {
       ctx.translate(x, y);
     }
     item.items.forEach((one) => paint(pen, one));
+    pen.fade = fade;
     ctx.restore();
   } else if (item.kind !== 'tip') {
     const { style, level } = look(item.cls);
     if (level <= pen.level) {
-      pen.ctx.globalAlpha = style.alpha ?? 1;
+      pen.ctx.globalAlpha = (style.alpha ?? 1) * (item.dim ? FAINT : pen.fade);
       SHAPES[item.kind](pen, item, style);
     }
   }
@@ -151,7 +157,7 @@ export function paintWorld(canvas, items, camera) {
   ctx.clearRect(0, 0, width, height);
   const { x, y, scale } = camera;
   ctx.setTransform(scale * ratio, 0, 0, scale * ratio, x * ratio, y * ratio);
-  const pen = { ctx, scale, level: Number(canvas.dataset.level), ...theme(canvas) };
+  const pen = { ctx, scale, level: Number(canvas.dataset.level), fade: 1, ...theme(canvas) };
   items.forEach((item) => paint(pen, item));
 }
 
