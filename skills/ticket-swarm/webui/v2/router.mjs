@@ -16,5 +16,10 @@ export function parseHash(hash) {
   if (!VIEWS.includes(view)) {
     return { view: 'map', arg: null, query: {} };
   }
-  return { view, arg: arg || null, query: Object.fromEntries(new URLSearchParams(search)) };
+  const query = Object.fromEntries(new URLSearchParams(search));
+  // The Code quality tab of Health is now a lens of Codebase.
+  if (view === 'health' && arg === 'quality') {
+    return { view: 'codebase', arg: null, query: { ...query, lens: 'quality' } };
+  }
+  return { view, arg: arg || null, query };
 }

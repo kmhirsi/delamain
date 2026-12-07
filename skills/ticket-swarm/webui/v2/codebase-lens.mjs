@@ -1,6 +1,7 @@
 // The lenses of the Codebase view (SPEC 5.10): the sentence on how modular the repo is, the findings of a lens in
-// their order with the number of their pin, the tip of a wire, and what the Stories lens lists, counts, lights and
-// fits, and the findings on the work of the agents. Pure: no DOM.
+// their order with the number of their pin, the tip of a wire, what the Stories lens lists, counts, lights and fits,
+// the tints, health bar, head and bar of the Code quality lens, and the findings on the work of the agents. Pure: no
+// DOM.
 import { fitCamera } from './codebase-camera.mjs';
 import { litSet, placeOf } from './codebase-focus.mjs';
 
@@ -404,4 +405,84 @@ export function pathCamera(world, id, viewport) {
   };
   const camera = fitCamera(box, viewport);
   return { x: camera.x - x * camera.scale, y: camera.y - y * camera.scale, scale: camera.scale };
+}
+
+const TINTS = { A: 'green', B: 'green', C: 'amber', D: 'red', F: 'red' };
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** The share of the lines of a part that need work from which its debt builds up. */
+const DEBT_SHARE = 0.25;
+const NAMED = 4;
+
+/** The tint of a file by its state: green (Healthy), amber (Some debt), red (Needs work), or null with no grade. */
+export const fileTint = (file) => TINTS[file?.grade] ?? null;
+
+/** The lines of `files` (`{ lines, grade }`) in each state; a file with no grade counts in `lines` only. */
+export function healthShares(files) {
+  const shares = { green: 0, amber: 0, red: 0, lines: 0 };
+  for (const file of files) {
+    shares.lines += file.lines ?? 0;
+    const tint = fileTint(file);
+    if (tint) {
+      shares[tint] += file.lines ?? 0;
+    }
+  }
+  return shares;
+}
+
+/** The state of a part in the Code quality lens; null when none of its files has a grade. */
+export function debtState(files) {
+  const { green, amber, red, lines } = healthShares(files);
+  if (green + amber + red === 0) {
+    return null;
+  }
+  return red > lines * DEBT_SHARE ? 'Debt builds up' : 'Healthy';
+}
+
+/** The files of the snapshot in `place` (all with none), each with its grade and issues. */
+export function filesIn(snapshot, place = null) {
+  return (snapshot.files ?? [])
+    .filter((file) => !place || (file.part === place.part && (!place.area || (file.area ?? file.part) === place.area)))
+    .map((file) => Object.assign({}, file, snapshot.fileStates?.[file.path]));
+}
+
+/** The issues of a quality record: its count, or the sum over its files; null when it says neither. */
+export function issuesOf(record) {
+  return (
+    record?.issues ??
+    record?.architecture?.issues ??
+    record?.files?.reduce((sum, file) => sum + (file.issues?.length ?? 0), 0) ??
+    null
+  );
+}
+
+/**
+ * What the head of the Code quality lens says, from the records of `quality.jsonl`, the oldest first: the grade and
+ * the issues of the last one, and the change of the issues since the last record that is a week older (null with none).
+ */
+export function qualityHead(records = []) {
+  const last = records.at(-1);
+  const issues = issuesOf(last);
+  const before = records.findLast((one) => Date.parse(one.at) <= Date.parse(last.at) - WEEK_MS);
+  const then = issuesOf(before);
+  return {
+    grade: last?.grade ?? null,
+    issues,
+    change: issues === null || then === null ? null : issues - then,
+  };
+}
+
+/** `40 issues in 36 files.` and which files need work, for the bar of the Code quality lens. */
+export function qualityBar(snapshot, place = null) {
+  const files = filesIn(snapshot, place);
+  if (!files.some((file) => file.grade)) {
+    return { issues: 'No code quality record of this HEAD yet.', work: '' };
+  }
+  const issues = files.reduce((sum, file) => sum + (file.issues?.length ?? 0), 0);
+  const needs = files.filter((file) => fileTint(file) === 'red').map((file) => file.path.split('/').at(-1));
+  const named = needs.length > NAMED ? [...needs.slice(0, NAMED), `${needs.length - NAMED} more`] : needs;
+  const work =
+    needs.length > 0
+      ? `${plural(needs.length, 'file')} ${needs.length === 1 ? 'needs' : 'need'} work: ${listOf(named)}.`
+      : 'No file needs work.';
+  return { issues: `${plural(issues, 'issue')} in ${plural(files.length, 'file')}.`, work };
 }

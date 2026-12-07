@@ -174,6 +174,9 @@ function togglePanel() {
 }
 
 function changeRoute() {
+  if (/^#\/?health\/quality(?:\?|$)/u.test(location.hash)) {
+    history.replaceState(null, '', '#codebase?lens=quality');
+  }
   state.route = parseHash(location.hash);
   state.focus = state.route.query.sel ?? null;
   stage.clear();

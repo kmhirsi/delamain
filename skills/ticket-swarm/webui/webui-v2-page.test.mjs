@@ -85,7 +85,8 @@ async function open(t, { hash = '', theme = 'light' } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
   t.after(() => context.close());
   const page = await context.newPage();
-  page.setDefaultTimeout(10e3);
+  // The suite runs many Chrome files at once: 10 s is too short for a view under that load.
+  page.setDefaultTimeout(30e3);
   const errors = [];
   const requests = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -411,7 +411,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 ![Health](mocks/08-health.png)
 
-- The code quality grades are in the Codebase view (5.10). `#health/quality` opens `#codebase`. They are no part of the score or the hero sentence.
+- The code quality grades are in the Codebase view (5.10). `#health/quality` opens `#codebase?lens=quality`. The Health view has no Code quality tab. They are no part of the score or the hero sentence.
 - Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
 - A check is `pass`, `warn`, `fail` or `skip` (the repo gates in CI also `pending` or `unknown`, outside the score), and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
 - A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file). An Agent context row has View in place of Open.
