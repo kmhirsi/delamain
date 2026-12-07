@@ -12,16 +12,25 @@ const TAIL = 200;
 const FINAL_MS = 5 * 60e3;
 const OPEN_MS = 60e3;
 
+const warned = { done: false };
+
 /**
- * `ci` reads the gates from CI, `local` runs `swarm.checks`. `swarm.health.gates` of the board config sets it; the
- * default is `ci` for a repo with workflows.
+ * `ci` reads the gates from CI; `none` is a repo with no workflows. A `local` setting of `swarm.health.gates` is
+ * ignored: `ignoredLocal` tells the caller.
+ * @returns {{ mode: 'ci' | 'none', ignoredLocal: boolean }}
  */
 export function gatesMode(root) {
-  const set = configOf(root)?.swarm?.health?.gates;
-  if (set === 'ci' || set === 'local') {
-    return set;
+  const ignoredLocal = configOf(root)?.swarm?.health?.gates === 'local';
+  const mode = existsSync(path.join(root, '.github', 'workflows')) ? 'ci' : 'none';
+  return { mode, ignoredLocal };
+}
+
+/** Writes the warning about an ignored `local` setting, once per process. */
+export function warnIgnoredLocal() {
+  if (!warned.done) {
+    warned.done = true;
+    process.stderr.write('swarm.health.gates: local is ignored: the gates check shows the CI state\n');
   }
-  return existsSync(path.join(root, '.github', 'workflows')) ? 'ci' : 'local';
 }
 
 /** The names of the failed jobs of a run; '' when they cannot be read. */

@@ -17,7 +17,7 @@ Rules:
 - The ticket's "Test seam" is a contract with the tester, who works at the same time. Make every name, path and signature it lists exactly as written. Never rename or move them. If the seam cannot work as written, stop and put the reason in `blocker`.
 - Write source and docs. The tester owns test files. One exception: when your source change makes a type or lint error in a test file with no change in behavior (a cast or a disable comment it no longer needs), make that minimal fix there yourself. Never skip a hook.
 - Round 2 and later: your branch starts at the integration tip, which holds the tester's tests. Fix the findings you are given and make those tests pass.
-- Run the tests that cover the files you touched. The runner runs the repo gates the prompt names after the merge; do not run them. Wrap any command the prompt names as shared in the lock command it gives.
+- Run one test file at a time, the one that covers the files you touched, with the repo's single-file command the prompt names (`swarm.retest`). Never run a whole suite: no `npm test`, no `npm run test:unit`. The runner runs the repo gates the prompt names after the merge; do not run them. Wrap any command the prompt names as shared in the lock command it gives.
 - To undo your own edit to a file, use `git restore -- <path>`.
 - Stage explicit paths. Commit once per round (amend your own commit if you need a second). Subject <= 72 chars, body <= 3 lines, last line the co-author line.
 - Leave the issue and the board to the runner.

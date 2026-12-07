@@ -631,5 +631,81 @@ void test('this repo runs unit tests and the touched end-to-end files in a ticke
   const e2e = new RegExp(swarm.e2e, 'u');
   assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
   assert.doesNotMatch('skills/ticket-swarm/runner/gates.test.mjs', e2e);
-  assert.equal(swarm.affected, undefined);
+  assert.deepEqual(swarm.affected, { [unit]: 'node --test {files} {e2e}' });
+});
+
+/** A repo with one commit and a fake check that appends to `runs.log` each time it runs. */
+function cacheRepo(t, { nocache = [] } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-cache-run-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  const git = (...a) => assert.equal(spawnSync('git', a, { cwd: root }).status, 0, a.join(' '));
+  git('init', '-q');
+  git('config', 'user.email', 't@example.com');
+  git('config', 'user.name', 't');
+  git('config', 'commit.gpgsign', 'false');
+  writeFileSync(path.join(root, 'a.txt'), 'a\n');
+  writeFileSync(
+    path.join(root, 'check.mjs'),
+    "import { appendFileSync } from 'node:fs';\nappendFileSync('runs.log', process.argv.slice(2).join(' ') + '\\n');\nprocess.exit(process.argv[2] === 'fail' ? 1 : 0);\n",
+  );
+  writeFileSync(path.join(root, '.gitignore'), 'runs.log\n.claude/\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'x');
+  const lines = [];
+  const recorded = [];
+  const self = Object.assign(Object.create(SwarmGates.prototype), {
+    root,
+    dir: path.join(root, '.claude', 'swarm'),
+    sw: { locked: [], rerun: [], nocache, checkTimeoutMin: 1, agentTimeoutMin: 2 },
+    state: { tickets: { 1: {} } },
+    history: { recordGate: (_s, g) => recorded.push(g) },
+    save() {},
+    emit: (line) => lines.push(line),
+  });
+  const runs = () =>
+    existsSync(path.join(root, 'runs.log')) ? readFileSync(path.join(root, 'runs.log'), 'utf8').trim().split('\n') : [];
+  const check = (args = 'ok', opts = {}) => self.runCheck(1, root, { cmd: `node check.mjs ${args}`, ...opts });
+  return { root, git, lines, recorded, runs, check };
+}
+
+void test('the same command on an identical tree runs once and is logged as cached', async (t) => {
+  const r = cacheRepo(t);
+  assert.equal(await r.check('ok'), null);
+  assert.equal(await r.check('ok'), null);
+  assert.equal(r.runs().length, 1);
+  assert.ok(r.lines.some((l) => l.includes('same tree, cached')));
+  const last = r.recorded.at(-1);
+  assert.equal(last.cached, true);
+  assert.equal(last.ms, 0);
+});
+
+void test('a changed tracked file runs the command again', async (t) => {
+  const r = cacheRepo(t);
+  await r.check('ok');
+  writeFileSync(path.join(r.root, 'a.txt'), 'b\n');
+  r.git('commit', '-q', '-am', 'change');
+  await r.check('ok');
+  assert.equal(r.runs().length, 2);
+});
+
+void test('a different final command line is a different key', async (t) => {
+  const r = cacheRepo(t);
+  await r.check('ok one');
+  await r.check('ok two');
+  assert.equal(r.runs().length, 2);
+});
+
+void test('a failed check is not recorded', async (t) => {
+  const r = cacheRepo(t);
+  assert.notEqual(await r.check('fail'), null);
+  assert.notEqual(await r.check('fail'), null);
+  assert.equal(r.runs().length, 2);
+});
+
+void test('a command starting with a nocache entry always runs', async (t) => {
+  const r = cacheRepo(t, { nocache: ['node check.mjs ok'] });
+  await r.check('ok');
+  await r.check('ok');
+  assert.equal(r.runs().length, 2);
+  assert.ok(!r.lines.some((l) => l.includes('same tree, cached')));
 });

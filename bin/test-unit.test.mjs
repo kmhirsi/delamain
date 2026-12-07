@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { unitFiles } from './test-unit.mjs';
+import { filesNote, unitFiles } from './test-unit.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 
@@ -35,6 +35,18 @@ void test('unitFiles runs a file that is given and is already a unit file once',
   assert.deepEqual(unitFiles(TRACKED, ['skills/a/lib.test.mjs']).toSorted(), UNIT);
 });
 
+void test('filesNote is empty when no files are given', () => {
+  assert.equal(filesNote([]), '');
+  assert.equal(filesNote(['']), '');
+});
+
+void test('filesNote, given files, is one line that says every unit test runs and names node --test <file>', () => {
+  const note = filesNote(['skills/a/lib.test.mjs']);
+  assert.match(note, /every unit test/u);
+  assert.match(note, /node --test <file>/u);
+  assert.equal(note.split('\n').length, 1, note);
+});
+
 const END_TO_END = [
   'runner/run-provider',
   'runner/run-provider-backup',
@@ -62,9 +74,6 @@ const END_TO_END = [
   'runner/pipeline-work',
   'runner/pipeline-work-merge',
   'runner/landing',
-  'health/quality-history',
-  'health/quality-history-coverage',
-  'health/quality-history-runs',
   'runner/single-runner',
   'runner/pipeline-profiles',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);

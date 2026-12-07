@@ -33,6 +33,8 @@ export const AGENT_ALLOW = [
   'Bash(git merge --abort)',
   `Bash(node "${SELF}" lock:*)`,
   `Bash(node "${SELF}" deps)`,
+  // One test file, run by the agent itself; a suite is denied below.
+  'Bash(node --test:*)',
 ];
 
 export const AGENT_DENY = [
@@ -45,6 +47,10 @@ export const AGENT_DENY = [
   'Bash(gh issue comment:*)',
   'Bash(gh project:*)',
   'Bash(gh pr:*)',
+  // Agents run one test file with `swarm.retest`; a suite takes minutes of the lock. `lock -- npm test` is allowed.
+  'Bash(npm test:*)',
+  'Bash(npm run test:*)',
+  'Bash(npm run test:unit:*)',
   // Merging a parent is the Orchestrator's job, however swarm.mjs is spelled.
   `Bash(node "${SELF}" automerge:*)`,
   'Bash(node *swarm.mjs* automerge*)',

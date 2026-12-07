@@ -434,7 +434,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 - Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min.
 - The repo gates show the latest `ci.yml` run for the HEAD of `origin/main`, with a link to the run: green passes, a failed run fails and names the job, a running one is `pending`, and no run or no `gh` is `unknown`. No lock and no local run; the tests count and the quality record are not made.
-- `swarm.health.gates: "local"` (the default with no `.github/workflows`) runs `swarm.checks` on each new HEAD of main instead, under the swarm lock (`swarm.lockSlots` sets how many holders a lock admits, 1 by default). `swarm.health` is then an object, with custom checks in its `checks`.
+- A `swarm.health.gates: "local"` setting is ignored, with a one-time warning: the CI state is shown. A repo with no `.github/workflows` shows the gates check as skipped, "no CI to read", and runs nothing. `swarm.health` may be an object, with custom checks in its `checks`.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 
 ### 5.9 Delegate: the orchestrator of a feature
