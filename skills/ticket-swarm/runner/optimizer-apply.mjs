@@ -1,5 +1,5 @@
 // Apply the answer of the swarm-optimizer to the issue tracker. A second apply of the same answer repeats nothing.
-import { comment, getIssue, gh, setPlanned } from '../../update-gh-board/board.mjs';
+import { comment, getIssue, gh, setPlanned, setStatus } from '../../update-gh-board/board.mjs';
 import { MODELS } from './ladder.mjs';
 import { checkSplit } from './optimizer.mjs';
 
@@ -9,14 +9,16 @@ import { checkSplit } from './optimizer.mjs';
 
 /**
  * The tracker the apply step writes to. `addSubIssue` and `addBlockedBy` do nothing when the link exists.
- * `findIssue` returns the number of the issue whose body has the text, or null.
+ * `findIssue` returns the number of the issue whose body has the text, or null. `createIssue` adds `labels` to
+ * `ready-for-agent`, and makes the ones the repo lacks.
  * @typedef {{
  *   getIssue: (n: number) => { title: string, body: string },
  *   findIssue: (text: string) => number | null,
- *   createIssue: (issue: { title: string, body: string }) => number,
+ *   createIssue: (issue: { title: string, body: string, labels?: string[] }) => number,
  *   addSubIssue: (parent: number, child: number) => void,
  *   addBlockedBy: (n: number, blocker: number) => void,
  *   setPlanned: (n: number, model: string) => void,
+ *   setStatus: (n: number, status: string) => void,
  *   comments: (n: number) => string[],
  *   comment: (n: number, body: string) => void,
  *   closeIssue: (n: number) => void,
@@ -222,14 +224,18 @@ export function ghTracker(cfg) {
       const live = JSON.parse(gh(args)).filter((issue) => issue.stateReason !== 'NOT_PLANNED');
       return live.find((issue) => issue.body.includes(text))?.number ?? null;
     },
-    createIssue({ title, body }) {
+    createIssue({ title, body, labels = [] }) {
+      for (const label of labels) {
+        gh(['label', 'create', label, '--repo', cfg.repo, '--force']);
+      }
       const args = ['issue', 'create', '--repo', cfg.repo, '--title', title, '--body', body];
-      const url = gh([...args, '--label', 'ready-for-agent']);
+      const url = gh([...args, ...['ready-for-agent', ...labels].flatMap((label) => ['--label', label])]);
       return Number(url.split('/').pop());
     },
     addSubIssue: (parent, child) => link(`${parent}/sub_issues`, { field: 'sub_issue_id', n: child }),
     addBlockedBy: (n, blocker) => link(`${n}/dependencies/blocked_by`, { field: 'issue_id', n: blocker }),
     setPlanned: (n, model) => void setPlanned(cfg, n, model),
+    setStatus: (n, status) => void setStatus(cfg, n, status),
     comments(n) {
       const out = gh(['issue', 'view', String(n), '--repo', cfg.repo, '--json', 'comments']);
       return JSON.parse(out).comments.map((c) => c.body);
