@@ -27,7 +27,7 @@ import { trackerChecks } from './tracker.mjs';
  * @typedef {{ status: 'pass' | 'warn' | 'fail' | 'skip' | 'pending' | 'unknown', detail: string, fix?: Fix,
  *   url?: string }} Outcome `pending` and `unknown` are of the repo gates in CI
  * @typedef {{ id: string, group: string, title: string, blocking: boolean, perProvider?: boolean,
- *   run: (root: string, tools: { exec: Exec, provider?: string, named?: boolean }) => Outcome }} Check
+ *   run: (root: string, tools: { exec: Exec, now?: () => number, provider?: string, named?: boolean }) => Outcome }} Check
  * @typedef {Omit<Check, 'run' | 'perProvider'> & Outcome & { provider?: string }} Checked
  *
  * A check with `perProvider` (agent-cli, plan-usage, agent-definitions, webui-skills) runs once for each Provider
@@ -106,11 +106,11 @@ export function summarize(checks) {
  * checks run for each Provider of `providerSet`, and block only for the default one. A named `provider` (a start on
  * it) runs them for that Provider alone, and makes its `PROVIDER_CHECKS` blocking. `warnings` are outside the
  * score; `statfs` reads the free disk space for them. A context doc row has the cached verdict of its review.
- * @param {{ root: string, exec?: Exec, only?: string | string[], provider?: string,
+ * @param {{ root: string, exec?: Exec, now?: () => number, only?: string | string[], provider?: string,
  *   statfs?: typeof import('node:fs').statfsSync }} opts
  * @returns {Health}
  */
-export function runChecks({ root, exec = execFile, only, provider, statfs }) {
+export function runChecks({ root, exec = execFile, now, only, provider, statfs }) {
   const wanted = only && new Set([only].flat());
   // The rows of the repo's pipeline (a row per unit) join the static checks; the file check is already in CHECKS.
   const known = new Set(CHECKS.map((c) => c.id));
@@ -123,7 +123,7 @@ export function runChecks({ root, exec = execFile, only, provider, statfs }) {
   const lead = provider || defaultProvider(root);
   const outcomes = asked.flatMap((c) => {
     if (!c.perProvider) {
-      return [checked(c, root, { exec, provider })];
+      return [checked(c, root, { exec, now, provider })];
     }
     return providers().map((id) => {
       const head = id === lead ? c : { ...c, blocking: false };

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from '../runner/loop.mjs';
+import { boardWrite } from './board-write.mjs';
 
 export const REAL = {
   spawn: childProcess.spawn,
@@ -97,14 +98,18 @@ export function fakeTracker(body) {
   const is = { n: N, title: 'Some files', body, state: 'OPEN', item, comments: [] };
   const issueCmd = issueCommands(is);
   const gh = (args) => {
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        is.item.status = write.value;
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       if (args[1] === 'graphql') {
         return graphqlOf(is);
       }
       return /issues\/\d+$/u.test(args.find((a) => a.startsWith('repos/')) ?? '') ? String(N + 10_000) : '';
-    }
-    if (args[0] === 'project' && args[1] === 'item-edit' && flag(args, '--field-id') === 'S') {
-      is.item.status = flag(args, '--single-select-option-id');
     }
     if (args[0] === 'issue' && issueCmd[args[1]]) {
       return issueCmd[args[1]](args);

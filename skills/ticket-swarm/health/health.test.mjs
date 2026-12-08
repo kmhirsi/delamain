@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, runChecks } from './index.mjs';
+import { trackerChecks } from './tracker.mjs';
 import { snapshot } from '../webui/webui-model.mjs';
 
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
@@ -132,6 +133,10 @@ function ghAnswer(line, { issues, labels }) {
       ...(i.planned ? { 'planned model': i.planned } : {}),
     }));
     return JSON.stringify({ items, totalCount: items.length });
+  }
+  if (line.includes('rate_limit')) {
+    const left = { limit: 5000, used: 10, remaining: 4990, reset: Math.floor(Date.now() / 1000) + 1800 };
+    return JSON.stringify({ resources: { core: left, graphql: left } });
   }
   if (line.includes('graphql')) {
     return graphqlAnswer(issues, labelList);
@@ -616,3 +621,85 @@ void test('a repo that sets swarm.optimizer, to anything, never gets the optimiz
     }
   }
 });
+
+// The GitHub API budget card. Each test takes a time hours after the one before, so no cached answer carries over.
+let apiTime = Date.now();
+const nextTime = () => (apiTime += 3 * 3600e3);
+
+const apiCheck = () => {
+  const check = trackerChecks.find((c) => c.title === 'GitHub API');
+  assert.ok(check, 'a tracker check titled "GitHub API"');
+  return check;
+};
+
+/** A reset at 14:37 local time, in epoch seconds. */
+const RESET = new Date(2027, 0, 5, 14, 37).getTime() / 1000;
+const RESET_TEXT = /(?:\b14|\b0?2)[:.h]37/u;
+
+const budget = (used, limit = 5000) => ({ limit, used, remaining: limit - used, reset: RESET });
+
+/** A fake `exec` that answers `rate_limit` with these budgets and counts the calls. */
+function rateLimit({ core = budget(2500), graphql = budget(2500) } = {}) {
+  const calls = [];
+  const exec = (cmd, args) => {
+    const line = [cmd, ...args].join(' ');
+    if (!line.includes('rate_limit')) {
+      return '';
+    }
+    calls.push(line);
+    return JSON.stringify({ resources: { core, graphql }, rate: core });
+  };
+  return { calls, exec };
+}
+
+const apiOutcome = (t, budgets) => apiCheck().run(repo(t), { exec: rateLimit(budgets).exec, now: () => nextTime() });
+
+void test('the GitHub API card is in the tracker group and shows both budgets', (t) => {
+  assert.equal(apiCheck().group, 'tracker');
+  const outcome = apiOutcome(t, { core: budget(1234), graphql: budget(2345, 4800) });
+  assert.equal(outcome.status, 'pass');
+  for (const value of [1234, 5000, 2345, 4800]) {
+    assert.match(JSON.stringify(outcome), new RegExp(String.raw`\b${value}\b`, 'u'));
+  }
+});
+
+for (const name of ['core', 'graphql']) {
+  void test(`the GitHub API check warns above 80% of ${name}`, (t) => {
+    const outcome = apiOutcome(t, { [name]: budget(4250) });
+    assert.equal(outcome.status, 'warn');
+    assert.match(outcome.detail, RESET_TEXT);
+  });
+
+  void test(`the GitHub API check fails when ${name} is spent`, (t) => {
+    const outcome = apiOutcome(t, { [name]: budget(5000) });
+    assert.equal(outcome.status, 'fail');
+    assert.match(outcome.detail, RESET_TEXT);
+  });
+}
+
+void test('the GitHub API check reads rate_limit at most once a minute', (t) => {
+  const root = repo(t);
+  const { calls, exec } = rateLimit();
+  const check = apiCheck();
+  const start = nextTime();
+  const at = (ms) => check.run(root, { exec, now: () => start + ms });
+  assert.equal(at(0).status, 'pass');
+  assert.equal(at(30e3).status, 'pass');
+  assert.equal(calls.length, 1);
+  at(61e3);
+  assert.equal(calls.length, 2);
+});
+
+for (const [why, message] of [
+  ['there is no gh login', 'To get started with GitHub CLI, please run: gh auth login'],
+  ['rate_limit fails', 'gh: Server Error (HTTP 500)'],
+]) {
+  const exec = () => {
+    throw failure(message);
+  };
+  void test(`the GitHub API check is skipped, and says so, when ${why}`, (t) => {
+    const outcome = apiCheck().run(repo(t), { exec, now: () => nextTime() });
+    assert.equal(outcome.status, 'skip');
+    assert.match(outcome.detail, /gh\b|rate.?limit|login/iu);
+  });
+}

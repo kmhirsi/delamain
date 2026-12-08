@@ -89,7 +89,7 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }
     const at = now();
     if (again || fastAt === null || at - fastAt >= FAST_MS) {
       fastAt = at;
-      ({ checks: fast, warnings } = runChecks({ root, exec }));
+      ({ checks: fast, warnings } = runChecks({ root, exec, now }));
     }
     gates.tick(again);
     search.tick();

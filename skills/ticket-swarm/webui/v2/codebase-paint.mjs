@@ -116,8 +116,8 @@ const SHAPES = {
     pen.ctx.arc(x, y, r, 0, Math.PI * 2);
     ink(pen, style);
   },
-  text({ ctx, colour, sans, mono }, { x, y, value }, style) {
-    ctx.font = `${style.weight ?? 400} ${style.size}px ${style.mono ? mono : sans}`;
+  text({ ctx, colour, sans, mono }, { x, y, value, size }, style) {
+    ctx.font = `${style.weight ?? 400} ${size ?? style.size}px ${style.mono ? mono : sans}`;
     ctx.textAlign = style.align ?? 'left';
     ctx.fillStyle = colour(style.fill);
     ctx.fillText(value, x, y);
