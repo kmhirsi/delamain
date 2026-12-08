@@ -20,7 +20,7 @@ node .claude/skills/ticket-swarm/swarm.mjs resume <key>|--all
 node .claude/skills/ticket-swarm/swarm.mjs restart <key>
 node .claude/skills/ticket-swarm/swarm.mjs ask --key <key> --question <text> [--option <label>]... [--default <label>] [--timeout <min>] [--ticket <n>]
 node .claude/skills/ticket-swarm/swarm.mjs allow <rule>
-node .claude/skills/ticket-swarm/swarm.mjs status | gc [--dry] [--only <name>] | deps | usage | peers [--json] | lock -- <cmd>
+node .claude/skills/ticket-swarm/swarm.mjs status | gc [--dry] [--only <name>] | demo <parent> --at pr|human:<n> | deps | usage | peers [--json] | lock -- <cmd>
 ```
 
 `run` base defaults to `parent/<parent>`, which the script makes when missing from `--from`, else from the default branch it fetches from origin (never from the checkout, which can be stale); with no origin to fetch it refuses and asks for `--from`. One runner per run key: a second `run` of the same parent refuses and names the live runner (pid, command), also when both start at the same moment (`<key>.claim` makes the check and the first beat one step). No swarm step moves the local default branch: `ticket` refuses it as base and a squash onto it stops the ticket. A git call meant for a ticket worktree (`.claude/worktrees/<name>`) fails when that worktree is missing or has no `.git`, instead of acting on the main checkout. At the end of a run it removes the worktrees and branches of closed tickets. `ticket` base defaults to the current branch: confirm it with the user before the first run.
