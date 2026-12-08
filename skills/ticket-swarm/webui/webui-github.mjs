@@ -8,8 +8,9 @@ import { unitOf } from '../runner/pipeline-profiles.mjs';
 /** @typedef {import('./webui-features.mjs').FeatureBoard} FeatureBoard */
 /**
  * `output` runs a program and rejects when it fails; `git` gives '' then. `base` is the default branch.
+ * `now` is the clock of the board item cache.
  * @typedef {{ output: (file: string, args: string[], options?: object) => Promise<string>,
- *   git: (cwd: string, ...args: string[]) => Promise<string>, base: string }} Tools
+ *   git: (cwd: string, ...args: string[]) => Promise<string>, base: string, now?: () => number }} Tools
  */
 
 export const ITEMS_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
@@ -36,6 +37,45 @@ async function boardItems(root, cfg, { output }) {
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
   }
   return items.filter((i) => i.content?.repository?.nameWithOwner === cfg.repo);
+}
+
+const ITEMS_MS = 60e3;
+/** The last read of the items of each repo: `{ at, read, pending, old }`. */
+const itemReads = new Map();
+
+/** A board write: the next look reads the items again. */
+export function clearBoardItems() {
+  for (const entry of itemReads.values()) {
+    entry.old = true;
+  }
+}
+
+/** The items of the project, kept for 60 s. One read of a repo runs at a time; a failed one is not kept. */
+async function cachedItems(root, cfg, tools) {
+  const now = tools.now ?? Date.now;
+  const last = itemReads.get(root);
+  if (last && !last.old && (last.pending || now() - last.at < ITEMS_MS)) {
+    return last.read;
+  }
+  if (last?.pending) {
+    // A write came after this read started: wait for it, then read again.
+    await Promise.allSettled([last.read]);
+    return cachedItems(root, cfg, tools);
+  }
+  const entry = { at: now(), pending: true, old: false };
+  const load = async () => {
+    try {
+      return await boardItems(root, cfg, tools);
+    } catch (error) {
+      entry.old = true;
+      throw error;
+    } finally {
+      entry.pending = false;
+    }
+  };
+  itemReads.set(root, entry);
+  entry.read = load();
+  return entry.read;
 }
 
 function cardOf({ content, fieldValues }, cfg) {
@@ -139,7 +179,7 @@ export async function readFeatures(root, tools) {
     return [];
   }
   const cfg = loadConfig(root);
-  const [items, prs] = await Promise.all([boardItems(root, cfg, tools), pulls(root, tools)]);
+  const [items, prs] = await Promise.all([cachedItems(root, cfg, tools), pulls(root, tools)]);
   const boards = grouped(items, cfg);
   await Promise.all(
     boards
