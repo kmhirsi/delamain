@@ -303,12 +303,14 @@ export class SwarmTicket extends SwarmVerdict {
   /**
    * From round 2, merge the base into the integration branch when it moved since the last round merge (a sibling
    * ticket landed, or a tooling fix reached it): the workers reset to that tip, so they start from the current base.
-   * A cut round keeps its WIP and takes the base at its round merge.
+   * This holds for a retry of a stopped ticket too. Only uncommitted work a cut left in the integration worktree waits:
+   * `prepare` keeps it, and the round merge takes the base.
    */
   async takeBase({ n, issue, tier }) {
     const T = this.t(n);
     const int = this.wt(n, this.intRole(n));
-    if (T.rounds <= 1 || T.cut || gitOk(int, 'merge-base', '--is-ancestor', this.baseOf(n), 'HEAD')) {
+    const keepsWip = T.cut && Boolean(git(int, 'status', '--porcelain'));
+    if (T.rounds <= 1 || keepsWip || gitOk(int, 'merge-base', '--is-ancestor', this.baseOf(n), 'HEAD')) {
       return;
     }
     cleanWorktree(int);
