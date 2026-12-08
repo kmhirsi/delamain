@@ -39,3 +39,12 @@ test('no folder at all is an empty map', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(agentFiles(root).size, 0);
 });
+
+test('a later root adds the agents the first lacks and replaces none', (t) => {
+  const main = repo({ '.claude/agents/swarm-coder.md': 'a' });
+  const base = repo({ 'agents/swarm-coder.md': 'b', 'agents/swarm-demo.md': 'd' });
+  t.after(() => [main, base].forEach((d) => rmSync(d, { recursive: true, force: true })));
+  assert.equal(agentFile([main, base], 'swarm-coder'), path.join(main, '.claude', 'agents', 'swarm-coder.md'));
+  assert.equal(agentFile([main, base], 'swarm-demo'), path.join(base, 'agents', 'swarm-demo.md'));
+  assert.equal(agentFile(main, 'swarm-demo'), null);
+});

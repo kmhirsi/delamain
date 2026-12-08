@@ -83,10 +83,13 @@ const NO_ASK_RULE = `Questions: no one answers during a run, and no question too
 /** The tools an agent gets. Every other tool schema, skill and MCP server only fills its context. */
 export const AGENT_TOOLS = 'Bash,Read,Edit,Write,Grep,Glob,Monitor,TaskStop';
 
-/** Agent definitions read from the main checkout, so worktrees on older bases still get current rules. */
-export function agentsJson(root) {
+/**
+ * Agent definitions read from the main checkout, so worktrees on older bases still get current rules; `roots` may
+ * list later roots (the base branch's definitions), which add agents the main checkout lacks.
+ */
+export function agentsJson(roots) {
   const defs = {};
-  for (const [name, file] of agentFiles(root)) {
+  for (const [name, file] of agentFiles(roots)) {
     if (!name.startsWith('swarm-')) {
       continue;
     }
@@ -162,9 +165,10 @@ function workerArgs(ctx = {}) {
     agents,
     mcpConfig,
     cfg,
+    agentRoots = root,
   } = ctx;
   const resolvedModel = model ? mapModel(model, cfg) : undefined;
-  const agentsArg = agents ?? (root && agentFiles(root).size > 0 ? agentsJson(root) : null);
+  const agentsArg = agents ?? (agentRoots && agentFiles(agentRoots).size > 0 ? agentsJson(agentRoots) : null);
   const settingsArg = settings ?? agentSettings ?? permissionSettings(allow);
   const mcp = mcpConfig ?? (root ? path.join(root, '.mcp.json') : null);
   return [

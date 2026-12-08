@@ -13,6 +13,7 @@ import path from 'node:path';
 import { comment } from '../../update-gh-board/board.mjs';
 import { providerEnv } from '../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
+import { agentRootsOf } from './base-defs.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
@@ -97,6 +98,7 @@ export class SwarmAgents extends SwarmTriggers {
     const provider = this.providerFor(who.n);
     return provider.workerArgs({
       root: this.root,
+      agentRoots: agentRootsOf(this.state, this),
       role,
       model,
       effort,
@@ -144,6 +146,7 @@ export class SwarmAgents extends SwarmTriggers {
     const prepared = provider.prepareRun
       ? provider.prepareRun({
           root: this.root,
+          agentRoots: agentRootsOf(this.state, this),
           cwd,
           dir: this.dir,
           key: this.key,

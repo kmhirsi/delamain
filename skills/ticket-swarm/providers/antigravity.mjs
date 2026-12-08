@@ -283,11 +283,11 @@ function workerArgs(ctx = {}) {
 }
 
 /** Write the definition of `role` into the worktree `cwd`; false when the repo has none. */
-function writeAgent(root, cwd, role) {
+function writeAgent(root, cwd, role, roots = root) {
   if (!root || !cwd || !role || !existsSync(path.join(root, '.claude', 'agents'))) {
     return false;
   }
-  const def = JSON.parse(agentsJson(root))[role];
+  const def = JSON.parse(agentsJson(roots))[role];
   if (!def) {
     return false;
   }
@@ -382,7 +382,7 @@ export function stdinLine(text) {
 
 /** Ready one agent run: its role definition in the worktree, its arguments, and its stdin. */
 function prepareRun(ctx = {}) {
-  const agent = writeAgent(ctx.root, ctx.cwd, ctx.role) ? ctx.role : null;
+  const agent = writeAgent(ctx.root, ctx.cwd, ctx.role, ctx.agentRoots) ? ctx.role : null;
   return { args: workerArgs({ ...ctx, agent }), prompt: ctx.prompt, input: stdinLine };
 }
 

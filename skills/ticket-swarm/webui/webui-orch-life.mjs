@@ -142,6 +142,10 @@ export function orchInbox(items, { orchestrators, features, closed }) {
     if (dead || asking || handles(o)) {
       out = out.filter((i) => !(own.test(i.key) && (i.kind === 'died' || (dead && i.id === o.question))));
     }
+    // A live orchestrator answers the stops and needs of its run: the owner sees only its own questions.
+    if (handles(o)) {
+      out = out.filter((i) => !(own.test(i.key) && i.source === 'runner'));
+    }
     if (dead) {
       out = [...out, bringBackItem(o, feature?.title ?? `#${o.parent}`)];
     }

@@ -289,6 +289,7 @@ export class SwarmTicket extends SwarmVerdict {
       : '';
     const workers = this.workersOf(n).map((a) => a.role);
     const noteOf = (role) => timedOut + roleNote(this.t(n), role, { relaunch, workers });
+    await this.takeBase(round);
     const tip = git(this.wt(n, this.intRole(n)), 'rev-parse', 'HEAD');
     const [blockers, handoffs] = [[], []];
     this.setStep(n, workStep(relaunch, workers));
@@ -297,6 +298,24 @@ export class SwarmTicket extends SwarmVerdict {
     );
     await settleWorkers(jobs, blockers);
     return handoffs;
+  }
+
+  /**
+   * From round 2, merge the base into the integration branch when it moved since the last round merge (a sibling
+   * ticket landed, or a tooling fix reached it): the workers reset to that tip, so they start from the current base.
+   * This holds for a retry of a stopped ticket too. Only uncommitted work a cut left in the integration worktree waits:
+   * `prepare` keeps it, and the round merge takes the base.
+   */
+  async takeBase({ n, issue, tier }) {
+    const T = this.t(n);
+    const int = this.wt(n, this.intRole(n));
+    const keepsWip = T.cut && Boolean(git(int, 'status', '--porcelain'));
+    if (T.rounds <= 1 || keepsWip || gitOk(int, 'merge-base', '--is-ancestor', this.baseOf(n), 'HEAD')) {
+      return;
+    }
+    cleanWorktree(int);
+    await this.mergeBranch({ n, tier, issue, ref: this.baseOf(n), side: 'base' });
+    this.emit(`#${n} round ${T.rounds}: took the new commits of ${this.baseOf(n)}`);
   }
 
   /**
