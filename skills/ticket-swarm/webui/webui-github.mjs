@@ -1,7 +1,7 @@
 // The features of the GitHub board for the Web UI: each parent with its children, blockers, PR and the commits
 // its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
-import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import { configPath, historyPath, loadConfig, readHistory } from '../../update-gh-board/board.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { unitOf } from '../runner/pipeline-profiles.mjs';
 
@@ -76,6 +76,72 @@ async function cachedItems(root, cfg, tools) {
   itemReads.set(root, entry);
   entry.read = load();
   return entry.read;
+}
+
+/** A board field value of a history line, in the shape of the items query. */
+function valuesOf(line, cfg) {
+  const { status, planned, rounds, cost } = cfg.fields;
+  const select = [
+    [status, line.status],
+    [planned, line.planned],
+  ];
+  const number = [
+    [rounds, line.rounds],
+    [cost, line.cost],
+  ];
+  return [
+    ...select
+      .filter(([field, name]) => field && name != null)
+      .map(([field, name]) => ({ name, field: { id: field.id } })),
+    ...number
+      .filter(([field, value]) => field && typeof value === 'number')
+      .map(([field, value]) => ({ number: value, field: { id: field.id } })),
+  ];
+}
+
+/**
+ * The board `items` with the archived items of the history `lines` that the board no longer holds, each in the
+ * shape of the items query, so their rounds and cost still count.
+ */
+export function withHistory(items, lines, cfg) {
+  const live = new Set(items.map((i) => i.content?.number));
+  const byNumber = new Map(lines.map((line) => [line.number, line]));
+  const kids = Map.groupBy(
+    lines.filter((line) => line.parent != null),
+    (line) => line.parent,
+  );
+  const archived = [...byNumber.values()]
+    .filter((line) => !live.has(line.number))
+    .map((line) => {
+      const head = line.parent == null ? null : byNumber.get(line.parent);
+      const parent =
+        line.parent == null
+          ? null
+          : { number: line.parent, title: head?.title ?? '', state: 'CLOSED', closedAt: head?.closedAt ?? null };
+      return {
+        archived: true,
+        fieldValues: { nodes: valuesOf(line, cfg) },
+        content: {
+          number: line.number,
+          title: line.title,
+          body: '',
+          state: 'CLOSED',
+          closedAt: line.closedAt ?? null,
+          repository: { nameWithOwner: cfg.repo },
+          parent,
+          subIssues: { totalCount: kids.get(line.number)?.length ?? 0 },
+          blockedBy: { nodes: [] },
+        },
+      };
+    });
+  return [...items, ...archived];
+}
+
+/** The rounds and the cost of every card of the boards. */
+export function boardTotals(boards) {
+  const cards = boards.flatMap((b) => b.children);
+  const sum = (key) => cards.reduce((total, card) => total + (typeof card[key] === 'number' ? card[key] : 0), 0);
+  return { rounds: sum('rounds'), cost: Math.round(sum('cost') * 100) / 100 };
 }
 
 function cardOf({ content, fieldValues }, cfg) {
@@ -180,7 +246,7 @@ export async function readFeatures(root, tools) {
   }
   const cfg = loadConfig(root);
   const [items, prs] = await Promise.all([cachedItems(root, cfg, tools), pulls(root, tools)]);
-  const boards = grouped(items, cfg);
+  const boards = grouped(withHistory(items, readHistory(historyPath(root)), cfg), cfg);
   await Promise.all(
     boards
       .filter((b) => b.parent)

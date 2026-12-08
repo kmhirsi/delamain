@@ -380,3 +380,131 @@ function parentStatus(p, report) {
   }
   return p.openBlockers.length > 0 ? 'Backlog' : 'Ready';
 }
+
+/** The history of the archived board items: one JSON line per item, committed so every clone has it. */
+export const historyPath = (root) => path.join(root, 'docs', 'agents', 'board-history.jsonl');
+const DAY_MS = 24 * 3600e3;
+/** The days an item stays on the board after its work finished. */
+export const ARCHIVE_DAYS = 14;
+const SQUASHED = /Squashed as (?<sha>[0-9a-f]{7,40})\b/u;
+
+const ARCHIVE_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
+  pageInfo{hasNextPage endCursor}
+  nodes{id ${VALUES}
+    content{... on Issue{number title state closedAt repository{nameWithOwner}
+      parent{number state closedAt}
+      subIssues(first:100){totalCount nodes{state}}
+      comments(last:10){nodes{body}}}}}}}}}`;
+
+/** Every item of the project, page by page. */
+export function projectItems(cfg, exec = gh) {
+  const items = [];
+  let after = null;
+  do {
+    const args = ['api', 'graphql', '-f', `query=${ARCHIVE_Q}`, '-f', `id=${cfg.projectId}`];
+    const cursor = after ? ['-f', `after=${after}`] : [];
+    const page = JSON.parse(exec([...args, ...cursor])).data.node.items;
+    items.push(...page.nodes);
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  return items;
+}
+
+/** The lines of the history file; none when it is missing. A line that is not JSON is skipped. */
+export function readHistory(file) {
+  if (!existsSync(file)) {
+    return [];
+  }
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim())
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/**
+ * The time the work of an item finished, or null while it is not: its issue is closed and its parent is closed, or
+ * it is a closed parent whose children are all closed.
+ */
+function finishedAt(content) {
+  if (content.state !== 'CLOSED' || !content.closedAt) {
+    return null;
+  }
+  const times = [Date.parse(content.closedAt)];
+  if (content.parent) {
+    if (content.parent.state !== 'CLOSED' || !content.parent.closedAt) {
+      return null;
+    }
+    times.push(Date.parse(content.parent.closedAt));
+  }
+  if ((content.subIssues?.nodes ?? []).some((c) => c.state !== 'CLOSED')) {
+    return null;
+  }
+  return Math.max(...times);
+}
+
+/** The history line of a board item. */
+function lineOf(cfg, node) {
+  const { content } = node;
+  const item = itemOf(cfg, node);
+  const bodies = (content.comments?.nodes ?? []).map((c) => c.body ?? '');
+  const sha = bodies.map((b) => SQUASHED.exec(b)?.groups.sha).findLast(Boolean) ?? null;
+  return {
+    number: content.number,
+    title: content.title,
+    parent: content.parent?.number ?? null,
+    planned: item.planned,
+    status: item.status,
+    rounds: item.rounds,
+    cost: item.cost,
+    closedAt: content.closedAt,
+    commit: sha,
+  };
+}
+
+/**
+ * Moves the board items of finished work, finished at least `before` days ago, into the history `file`: one line
+ * each (none for an item the file holds), then the item leaves the project. The issue stays closed. A failed delete
+ * keeps the line and leaves the item for the next run. `dry` reads only.
+ */
+export function archive(cfg, { dry = false, before = ARCHIVE_DAYS, exec = gh, now = Date.now, file } = {}) {
+  const target = file ?? historyPath(cfg.root);
+  const items = projectItems(cfg, exec);
+  const cutoff = now() - before * DAY_MS;
+  const finished = items.filter(({ content }) => {
+    if (content?.repository?.nameWithOwner !== cfg.repo) {
+      return false;
+    }
+    const at = finishedAt(content);
+    return at !== null && at <= cutoff;
+  });
+  const lines = finished.map((node) => lineOf(cfg, node));
+  const report = { total: items.length, finished: lines, written: [], deleted: [], failed: [] };
+  if (dry) {
+    return report;
+  }
+  const held = new Set(readHistory(target).map((line) => line.number));
+  const fresh = lines.filter((line) => !held.has(line.number));
+  if (fresh.length > 0) {
+    mkdirSync(path.dirname(target), { recursive: true });
+    const old = existsSync(target) ? readFileSync(target, 'utf8') : '';
+    const head = old && !old.endsWith('\n') ? `${old}\n` : old;
+    writeFileSync(target, head + fresh.map((line) => `${JSON.stringify(line)}\n`).join(''));
+    report.written = fresh.map((line) => line.number);
+  }
+  for (const [i, node] of finished.entries()) {
+    const n = lines[i].number;
+    try {
+      exec(['project', 'item-delete', String(cfg.number), '--owner', cfg.owner, '--id', node.id]);
+      report.deleted.push(n);
+    } catch (error) {
+      report.failed.push({ n, error: String(error.stderr || error.message || error).trim() });
+    }
+  }
+  return report;
+}

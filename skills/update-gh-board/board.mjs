@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Board CLI for a GitHub Projects board. Config: <repo>/docs/agents/board.json.
-// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|init> ...  (run with no args for help)
+// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|archive|init> ...  (run with no args for help)
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -18,6 +18,8 @@ import {
   setCost,
   done,
   sync,
+  archive,
+  ARCHIVE_DAYS,
 } from './api.mjs';
 
 export {
@@ -37,6 +39,11 @@ export {
   comment,
   done,
   sync,
+  archive,
+  ARCHIVE_DAYS,
+  historyPath,
+  readHistory,
+  projectItems,
   readWaits,
 } from './api.mjs';
 
@@ -282,6 +289,8 @@ const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.jso
   cost <n> <usd>
   done <n> [rounds] [msg]  close with msg, set Rounds and Done
   sync <parent> [--dry]    children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
+  archive [--dry] [--before <days>]  move finished items (closed, parent closed, ${ARCHIVE_DAYS}+ days) to
+                           docs/agents/board-history.jsonl and off the board
   init <owner> <number> <owner/repo>                  write board.json (configures fields & Status options)
   init --create <owner> <owner/repo> [--title <name>] create & link project, then write board.json`;
 
@@ -311,6 +320,31 @@ function showSync(cfg, n, a) {
   console.log(`held: ${r.held.join(' ') || '-'}`);
   if (r.noPlanned.length > 0) {
     console.log(`NO PLANNED MODEL (set before swarming): ${r.noPlanned.join(' ')}`);
+  }
+}
+
+function showArchive(cfg, argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: { dry: { type: 'boolean', default: false }, before: { type: 'string' } },
+  });
+  const before = values.before === undefined ? ARCHIVE_DAYS : Number(values.before);
+  if (!Number.isFinite(before) || before < 0) {
+    throw new Error('Usage: board.mjs archive [--dry] [--before <days>]');
+  }
+  const r = archive(cfg, { dry: values.dry, before });
+  for (const line of r.finished) {
+    console.log(`${values.dry ? 'would archive' : 'archive'} #${line.number} ${line.title}`);
+  }
+  for (const f of r.failed) {
+    console.log(`#${f.n} stays on the board, delete failed: ${f.error}`);
+  }
+  const tally = values.dry
+    ? `${r.finished.length} to archive`
+    : `${r.deleted.length} archived, ${r.written.length} lines written`;
+  console.log(`${tally} of ${r.total} items`);
+  if (r.failed.length > 0) {
+    process.exitCode = 1;
   }
 }
 
@@ -399,6 +433,10 @@ function main(argv) {
   const [cmd, ...a] = argv;
   if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
     console.log(HELP);
+    return;
+  }
+  if (cmd === 'archive') {
+    showArchive(loadConfig(), a);
     return;
   }
   if (cmd === 'init') {
