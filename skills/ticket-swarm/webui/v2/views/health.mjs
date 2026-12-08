@@ -177,6 +177,53 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
   );
 }
 
+/** The local time of a time in ms. */
+const localTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** One API budget: its use, its bar and its reset time. */
+function budget({ name, used, limit, remaining, reset }) {
+  const share = limit > 0 ? Math.round((100 * used) / limit) : 0;
+  let tone = share > 80 ? 'amber' : 'green';
+  if (remaining <= 0) {
+    tone = 'red';
+  }
+  const resets = localTime(reset * 1000);
+  const label = `${name}: ${used} of ${limit} used, resets ${resets}`;
+  const bar = h('i', { style: `width:${Math.min(100, share)}%` });
+  return [
+    h('p', {}, label),
+    h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar),
+  ];
+}
+
+function waitsLine({ count, last }) {
+  const text = last
+    ? `Rate-limit waits in the last hour: ${count} · last ${localTime(last.at)}, ${last.call}`
+    : 'No rate-limit wait in the last hour';
+  return h('p', {}, text);
+}
+
+/** The GitHub API card: a bar per budget and the waits. With no budget read, its row says why. */
+function apiCard(check) {
+  const status = STATUS[check.status];
+  const body = check.budgets ? [...check.budgets.flatMap(budget), waitsLine(check.waits)] : [h('p', {}, check.detail)];
+  return h(
+    'article',
+    { class: 'provider-card', 'data-card': check.id },
+    h('header', {}, h('h3', {}, check.title)),
+    h(
+      'ul',
+      {},
+      h(
+        'li',
+        { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
+        h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
+        h('div', {}, h('span', { class: 'sr-only' }, status.word), ...body),
+      ),
+    ),
+  );
+}
+
 function cardRow(check, name, isDefault) {
   const note = !isDefault && check.status === 'fail' ? 'does not block Start' : null;
   const usage = check.id === 'plan-usage' && check.status !== 'fail' ? usageOf(check.detail) : null;
@@ -220,12 +267,14 @@ function cards(checks, model) {
 function group(id, checks, model) {
   const counted = checks.filter((c) => COUNTED.has(c.status));
   const passed = counted.filter((c) => c.status === 'pass').length;
-  const plain = checks.filter((c) => !onCard(c));
+  const plain = checks.filter((c) => !onCard(c) && c.id !== 'github-api');
+  const api = checks.find((c) => c.id === 'github-api');
   return h(
     'section',
     { class: 'health-group', 'data-group': id },
     h('header', {}, h('h2', {}, GROUPS[id] ?? id), h('span', {}, `${passed} of ${counted.length}`)),
     cards(checks, model),
+    api ? h('div', { class: 'provider-cards' }, apiCard(api)) : null,
     h('ul', {}, ...plain.map((check) => row(check))),
   );
 }

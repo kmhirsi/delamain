@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from '../runner/loop.mjs';
+import { boardWrite } from './board-write.mjs';
 
 export const REAL = {
   spawn: childProcess.spawn,
@@ -59,13 +60,17 @@ export function fakeTracker() {
     return JSON.stringify({ data: { repository: { issue: data } } });
   };
   return (args) => {
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        issue.status = write.value;
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       return args[1] === 'graphql' ? graphql() : '';
     }
     if (args[0] === 'project') {
-      if (args[1] === 'item-edit' && args[args.indexOf('--field-id') + 1] === 'S') {
-        issue.status = args[args.indexOf('--single-select-option-id') + 1];
-      }
       return '';
     }
     if (args[0] === 'issue' && args[1] === 'close') {

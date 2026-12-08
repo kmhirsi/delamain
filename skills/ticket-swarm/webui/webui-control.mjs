@@ -9,12 +9,14 @@ import { SELF } from '../runner/agents.mjs';
 import { ActionError, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
+import { clearBoardItems } from './webui-github.mjs';
 import { agentBin, claudeBin } from './webui-procs.mjs';
 
 /** @typedef {(argv: string[], onOut?: (text: string) => void) => Promise<{ code: number, out: string }>} Exec */
 
 const BODY_MAX = 64 * 1024;
 const OUT_MAX = 20_000;
+const BOARD_READS = new Set(['show', 'json', 'issue']);
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
 
 /** A request that runs nothing, with its HTTP status. */
@@ -85,7 +87,13 @@ export const swarmExec = (root) => async (argv, onOut) =>
       stream.on('data', take);
     }
     child.on('error', (error) => resolve({ code: 1, out: `${out}${error.message}` }));
-    child.on('close', (code) => resolve({ code: code ?? 1, out }));
+    child.on('close', (code) => {
+      // Also after a failed command, which may have written a part.
+      if (argv[0] === 'board.mjs' && !BOARD_READS.has(argv[1])) {
+        clearBoardItems();
+      }
+      resolve({ code: code ?? 1, out });
+    });
   });
 
 export async function readBody(req, max = BODY_MAX) {

@@ -2,7 +2,15 @@
 // No `gh` call runs in the repo folder: each names its repo or owner, and a slow call must not hold the folder.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { PLANNED, STATUSES, configPath, loadConfig } from '../../update-gh-board/board.mjs';
+import {
+  ARCHIVE_DAYS,
+  PLANNED,
+  STATUSES,
+  archive,
+  configPath,
+  loadConfig,
+  readWaits,
+} from '../../update-gh-board/board.mjs';
 import { ITEMS_Q } from '../webui/webui-github.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
@@ -116,11 +124,90 @@ function plannedModel(root, { exec }) {
   return result('fail', detail, { command: `node "${BOARD}" planned ${unplanned[0]} <model>` });
 }
 
+const MINUTE_MS = 60e3;
+const WARN_SHARE = 0.8;
+const RECENT_MS = 10 * MINUTE_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+/** The last `rate_limit` read of each `exec`: the budget is of the account, and a read lasts a minute. */
+const reads = new WeakMap();
+
+/** The `core` and `graphql` budgets, or the error of the read. At most one `gh` call a minute. */
+function rateLimit(exec, at) {
+  const last = reads.get(exec);
+  if (last && at - last.at < MINUTE_MS) {
+    return last;
+  }
+  let read;
+  try {
+    const { resources } = JSON.parse(exec('gh', ['api', 'rate_limit']));
+    const budgets = ['core', 'graphql'].map((name) => {
+      const { limit, used, remaining, reset } = resources[name];
+      return { name, limit, used, remaining, reset };
+    });
+    read = { at, budgets };
+  } catch (error) {
+    read = {
+      at,
+      error: String(error.stderr || error.message || error)
+        .trim()
+        .split('\n')[0],
+    };
+  }
+  reads.set(exec, read);
+  return read;
+}
+
+/** The local time `HH:MM` of a time in ms. */
+const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
+
+/** What `gh` has left of its API budgets, and the rate-limit waits of the last hour. */
+function githubApi(root, { exec, now = Date.now }) {
+  const at = now();
+  const { budgets, error } = rateLimit(exec, at);
+  if (error !== undefined) {
+    return result('skip', `cannot read the GitHub rate limit: ${error}`);
+  }
+  const recent = readWaits(root).filter((wait) => at - wait.at < HOUR_MS);
+  const last = recent.at(-1) ?? null;
+  const used = budgets.map((b) => `${b.name} ${b.used} of ${b.limit} used, resets ${clock(b.reset * 1000)}`);
+  const waited = last
+    ? [`${recent.length} rate-limit waits in the last hour, last ${clock(last.at)} (${last.call})`]
+    : [];
+  const detail = [...used, ...waited].join(' · ');
+  let status = 'pass';
+  if (budgets.some((b) => b.remaining <= 0)) {
+    status = 'fail';
+  } else if (budgets.some((b) => b.used > b.limit * WARN_SHARE) || (last && at - last.at < RECENT_MS)) {
+    status = 'warn';
+  }
+  return { ...result(status, detail), budgets, waits: { count: recent.length, last } };
+}
+
+/** The items a project holds at most; a repo sets its own in `health.boardItemLimit` of its board config. */
+export const BOARD_ITEM_LIMIT = 1200;
+
+/** The items of the project against its limit, and the finished items `archive` would move. */
+function boardSize(root, { exec, now = Date.now }) {
+  const skip = noConfig(root);
+  if (skip) {
+    return skip;
+  }
+  const cfg = loadConfig(root);
+  const limit = cfg.health?.boardItemLimit ?? BOARD_ITEM_LIMIT;
+  const { total, finished } = archive(cfg, { dry: true, exec: (args) => exec('gh', args), now });
+  const detail = `${total} of ${limit} items, ${finished.length} finished to archive (closed ${ARCHIVE_DAYS}+ days)`;
+  const fix = finished.length > 0 ? { command: `node "${BOARD}" archive` } : undefined;
+  const status = total > limit * WARN_SHARE ? 'warn' : 'pass';
+  return { ...result(status, detail, fix), count: total, limit, archivable: finished.length };
+}
+
 const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: false, run });
 
 export const trackerChecks = [
   check('gh-login', 'gh login', ghLogin),
+  check('github-api', 'GitHub API', githubApi),
   check('board-config', 'Board config matches the project', boardConfig),
   check('triage-labels', 'Triage labels', triageLabels),
+  check('board-size', 'Board size', boardSize),
   { ...check('planned-model', 'A planned model on each open ticket', plannedModel), blocking: true },
 ];
