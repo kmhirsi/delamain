@@ -226,6 +226,25 @@ void test(
   },
 );
 
+for (const live of [true, false]) {
+  void test(
+    `a stop of the runner is ${live ? 'no inbox item with a live' : 'an inbox item with a dead'} orchestrator`,
+    { timeout: 60e3 },
+    async (t) => {
+      const s = await serve(t, (root) => {
+        writeRun(root, true);
+        appendFileSync(
+          path.join(swarmDir(root), `${KEY}.log`),
+          '09:05 #315 STOP blocked: coder blocker: the gate timed out\n',
+        );
+        writeOrchestrator(root, { live });
+      });
+      const stops = itemsOfParent(await modelOf(s)).filter((i) => i.kind === 'stop');
+      assert.equal(stops.length, live ? 0 : 1, JSON.stringify(stops));
+    },
+  );
+}
+
 void test('a runner death sends the orchestrator no message and raises no question', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'orch-life-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
