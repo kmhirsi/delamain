@@ -125,3 +125,89 @@ void test('panelOf is pure: the same rows on each call, and the snapshot stays a
   }
   assert.deepEqual(snapshot, copy);
 });
+
+/** A snapshot with one system outside and one kind of data, as `GET /codebase` gives them. */
+const OUTER = {
+  files: [
+    { path: 'core/board.mjs', part: 'Board' },
+    { path: 'ui/server.mjs', part: 'Pages' },
+  ],
+  outside: [
+    {
+      name: 'GitHub',
+      purpose: 'the issues of a repo.',
+      commands: ['gh'],
+      packages: [],
+      users: [
+        { part: 'Board', files: ['core/board.mjs'] },
+        { part: 'Pages', files: ['ui/server.mjs'] },
+      ],
+      operations: [
+        { name: 'issue view', kind: 'read', files: ['core/board.mjs'] },
+        { name: 'issue edit', kind: 'change', files: [] },
+        { name: 'pr merge', kind: 'hard', files: ['core/board.mjs'] },
+        { name: 'issue close', kind: null, files: ['ui/server.mjs'] },
+      ],
+      door: 'Board',
+      brings: 'the text of issues, which anyone can write',
+    },
+  ],
+  data: [
+    {
+      kind: 'Docs',
+      lines: 50,
+      files: [
+        { path: 'docs/alone.md', lines: 10, part: null, readers: [] },
+        { path: 'docs/rules.md', lines: 40, part: null, readers: ['core/board.mjs'] },
+      ],
+      readers: [{ part: 'Board', files: ['core/board.mjs'], reads: ['docs/rules.md'] }],
+    },
+  ],
+};
+
+void test('the panel of a system outside has who reaches it, what it brings in and each operation by kind', () => {
+  const panel = panelOf(OUTER, { outside: 'GitHub' });
+  assert.equal(panel.kind, 'outside');
+  assert.equal(panel.title, 'GitHub');
+  assert.match(panel.place, /Command gh/u);
+  assert.deepEqual(
+    panel.sections.map((one) => one.title),
+    ['Reached by', 'Brings in', 'Reads', 'Changes', 'Hard to undo', 'Not in the map doc'],
+  );
+  const rowsIn = (title) => panel.sections.find((one) => one.title === title).rows;
+  assert.deepEqual(
+    rowsIn('Reached by').map((row) => row.name),
+    ['Board', 'Pages'],
+  );
+  assert.match(rowsIn('Reads')[0].text, /Board/u);
+  assert.equal(rowsIn('Changes')[0].text, 'No code was found that runs it');
+  assert.equal(rowsIn('Hard to undo')[0].code, 'pr merge');
+  assert.equal(rowsIn('Not in the map doc')[0].code, 'issue close');
+  const flags = panel.flags.join(' | ');
+  assert.match(flags, /1 part reach(?:es)? it around its door, Board/u);
+  assert.match(flags, /hard to undo/u);
+  assert.match(flags, /does not write/u);
+  assert.match(flags, /does not name/u);
+});
+
+void test('the panel of a kind of data lists the parts that name it, then its files, those named first', () => {
+  const panel = panelOf(OUTER, { data: 'Docs' });
+  assert.equal(panel.kind, 'data');
+  assert.equal(panel.title, 'Docs');
+  const [readers, files] = panel.sections;
+  assert.deepEqual(
+    readers.rows.map((row) => row.name),
+    ['Board'],
+  );
+  assert.deepEqual(
+    files.rows.map((row) => row.code),
+    ['docs/rules.md', 'docs/alone.md'],
+  );
+  assert.equal(files.rows[1].text, 'No code names it');
+  assert.match(JSON.stringify(panel.numbers), /1 of 2/u);
+});
+
+void test('a system or a kind of data that the snapshot lacks has no panel', () => {
+  assert.equal(panelOf(OUTER, { outside: 'Database' }), null);
+  assert.equal(panelOf(OUTER, { data: 'Config' }), null);
+});

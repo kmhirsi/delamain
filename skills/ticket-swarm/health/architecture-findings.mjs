@@ -183,7 +183,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     add(
       `unused:${face.part}`,
       'warning',
-      `The interface of ${face.part} offers ${list(face.unused)} and no part uses ${face.unused.length === 1 ? 'it' : 'them'}; it is smaller without.`,
+      `The interface of ${face.part} offers ${list([...new Set(face.unused)])} and no part uses ${new Set(face.unused).size === 1 ? 'it' : 'them'}; it is smaller without.`,
       face.files,
       [face.part],
       face.part,
@@ -494,11 +494,11 @@ function unusedExports(snapshot) {
   return found;
 }
 
-/** The findings of both lenses of a HEAD: Structure (each finding once, hidden pairs among them), and Code quality. */
+/** The findings of each lens of a HEAD: Structure (each finding once, hidden pairs among them), Code quality and Security. */
 export function lensesOf(snapshot, { records = [] } = {}) {
   const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
   const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
-  return { structure, quality: qualityFindings(snapshot, records) };
+  return { structure, quality: qualityFindings(snapshot, records), security: snapshot.security ?? [] };
 }
 
 /** The counts of a snapshot for the record of its HEAD (SPEC 5.10). */

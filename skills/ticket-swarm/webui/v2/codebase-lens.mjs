@@ -123,7 +123,7 @@ function isAbout(finding, place, files) {
  * The findings of a lens for the place in focus (all with none), the worst first. Each has `n`, the number of its pin,
  * and `at`, the place a click on it focuses; both are those of the whole map, so they do not change with the focus.
  * @param {object} snapshot the answer of `GET /codebase`
- * @param {'structure' | 'quality'} lens
+ * @param {'structure' | 'quality' | 'security'} lens
  * @param {string | { part: string, area?: string | null } | null} [place]
  */
 export function findingsOf(snapshot, lens, place = null) {
@@ -172,6 +172,22 @@ export function modularSentence(snapshot) {
   ].join(' ');
 }
 
+/** What the Security lens found, in one sentence of its counts. */
+export function securitySentence(snapshot) {
+  const found = lensFindings(snapshot, 'security');
+  if (found.length === 0) {
+    return 'Nothing found where the outside gets in: no port, no shell, no operation that is hard to undo.';
+  }
+  const parts = (kind) => new Set(found.filter((one) => one.kind === kind).flatMap((one) => one.parts ?? [])).size;
+  const brings = found.filter((one) => one.kind === 'security-brings').length;
+  return [
+    `${orNo(brings, 'outside system')} ${brings === 1 ? 'brings' : 'bring'} in what the repo does not write,`,
+    `${orNo(parts('security-port'), 'part')} ${parts('security-port') === 1 ? 'opens' : 'open'} a port,`,
+    `${orNo(parts('security-hard'), 'part')} can do what is hard to undo`,
+    `and ${orNo(parts('security-shell'), 'part')} ${parts('security-shell') === 1 ? 'runs' : 'run'} command lines through a shell.`,
+  ].join(' ');
+}
+
 const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 
 /** The rule that forbids the wire, as its finding words it before the files. */
@@ -192,6 +208,11 @@ function ruleOf(wire, snapshot) {
  * @param {object} [snapshot] the answer of `GET /codebase`
  */
 export function wireTip(wire, snapshot = {}) {
+  // A wire to a system outside the repo: `Runner reaches GitHub from 2 files`.
+  if (wire.kind === 'outside') {
+    const files = (wire.userFiles ?? []).length;
+    return `${wire.from} reaches ${wire.to}${files > 0 ? ` from ${plural(files, 'file')}` : ''}`;
+  }
   const names = wire.name ? [wire.name] : (wire.names ?? []);
   const what = names.length > 0 ? listOf(names) : 'all names';
   const why = {

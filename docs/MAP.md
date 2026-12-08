@@ -1,15 +1,15 @@
 # Delamain Codebase Map
 
-The product, its parts and their areas, from the user inward. The words are those of [GLOSSARY.md](../GLOSSARY.md); the format is that of `docs/SPEC.md` section 5.10, and the `map-codebase` skill keeps it. The domain layout and dependency rules of `skills/ticket-swarm/` are in [ADR-0002](adr/0002-ticket-swarm-domain-layout.md): the Web UI server may import from the Runner, Providers, Health checks and MCP servers; the Runner never imports from the Web UI. Tests sit beside the file they test as `skills/**/*.test.mjs`.
+The product, its parts and their areas, from the user inward. The words are those of [GLOSSARY.md](../GLOSSARY.md); the format is that of `docs/SPEC.md` section 5.10, and the `map-codebase` skill keeps it. The domain layout and dependency rules of `skills/ticket-swarm/` are in [ADR-0002](adr/0002-ticket-swarm-domain-layout.md): the Web UI server may import from the Runner, Providers, Health checks and MCP servers; the Runner never imports from the Web UI. Tests sit beside the file they test as `skills/**/*.test.mjs`. Each part names its tier (front, middle, back, or support for what is no part of the running product), and the last section names what the product relies on outside the repo.
 
 ## Web UI pages
 
-The page of the Swarm Web UI in the browser: one shell with eight views over the view model that the Web UI server streams. Surface: the views of the Web UI (#map, #feature, #inbox, #plan, #agents, #insights, #codebase, #health). Interface: `skills/ticket-swarm/webui/v2/stages.mjs`, `skills/ticket-swarm/webui/v2/landing.mjs`, `skills/ticket-swarm/webui/v2/fix.mjs`, `skills/ticket-swarm/webui/v2/orch-feed.mjs`, `skills/ticket-swarm/webui/v2/rubric.mjs`, `skills/ticket-swarm/webui/v2/health-quality.mjs`.
+The page of the Swarm Web UI in the browser: one shell with eight views over the view model that the Web UI server streams. Surface: the views of the Web UI (#map, #feature, #inbox, #plan, #agents, #insights, #codebase, #health). Interface: `skills/ticket-swarm/webui/v2/stages.mjs`, `skills/ticket-swarm/webui/v2/landing.mjs`, `skills/ticket-swarm/webui/v2/fix.mjs`, `skills/ticket-swarm/webui/v2/orch-feed.mjs`, `skills/ticket-swarm/webui/v2/rubric.mjs`, `skills/ticket-swarm/webui/v2/health-quality.mjs`. Tier: front.
 
 - **Shell**: the routes, the view model stream, the title, hive and status bars, the command box and the Inbox tray. Surface: the bars of every view and the command box (Ctrl K). `skills/ticket-swarm/webui/v2/shell.mjs`, `skills/ticket-swarm/webui/v2/index.html`, `skills/ticket-swarm/webui/v2/router.mjs`, `skills/ticket-swarm/webui/v2/status.mjs`, `skills/ticket-swarm/webui/v2/commands.mjs`, `skills/ticket-swarm/webui/v2/command-box.mjs`, `skills/ticket-swarm/webui/v2/actions.mjs`, `skills/ticket-swarm/webui/v2/keys.mjs`, `skills/ticket-swarm/webui/v2/inbox-tray.mjs`, `skills/ticket-swarm/webui/v2/alarm.mjs`, `skills/ticket-swarm/webui/v2/hive.mjs`, `skills/ticket-swarm/webui/v2/orch-cell.mjs`, `skills/ticket-swarm/webui/v2/stamps.mjs`, `skills/ticket-swarm/webui/v2/provider-menu.mjs`, `skills/ticket-swarm/webui/v2/provider-mark.mjs`, `skills/ticket-swarm/webui/v2/marks.mjs`, `skills/ticket-swarm/webui/v2/dom.mjs`, `skills/ticket-swarm/webui/v2/markdown.mjs`, `skills/ticket-swarm/webui/v2/stages.mjs`, `skills/ticket-swarm/webui/v2/logos/`, `skills/ticket-swarm/webui/v2/shell.css`, `skills/ticket-swarm/webui/v2/phone.css`.
 - **Map view**: `main` as a trunk with one lane per feature, and the live choreography of its changes. Surface: the Map view (#map). `skills/ticket-swarm/webui/v2/views/map.mjs`, `skills/ticket-swarm/webui/v2/lanes.mjs`, `skills/ticket-swarm/webui/v2/mini-graph.mjs`, `skills/ticket-swarm/webui/v2/landing.mjs`, `skills/ticket-swarm/webui/v2/changes.mjs`, `skills/ticket-swarm/webui/v2/choreography.mjs`, `skills/ticket-swarm/webui/v2/effects.mjs`, `skills/ticket-swarm/webui/v2/map.css`.
 - **Feature view**: the graph of the tickets of one feature, its run controls, its catch-up row and the Delegate dialog. Surface: the Feature view (#feature/<n>). `skills/ticket-swarm/webui/v2/views/feature.mjs`, `skills/ticket-swarm/webui/v2/graph.mjs`, `skills/ticket-swarm/webui/v2/node.mjs`, `skills/ticket-swarm/webui/v2/canvas.mjs`, `skills/ticket-swarm/webui/v2/catch-up.mjs`, `skills/ticket-swarm/webui/v2/delegate.mjs`, `skills/ticket-swarm/webui/v2/provider-pick.mjs`, `skills/ticket-swarm/webui/v2/provider-picker.mjs`, `skills/ticket-swarm/webui/v2/feature.css`.
-- **Ticket inspector**: the panel of one ticket with its ladder rail, actions, branches, tabs and the orchestrator chat and feed. Surface: the inspector of a ticket in the Feature view. `skills/ticket-swarm/webui/v2/inspector.mjs`, `skills/ticket-swarm/webui/v2/ladder-rail.mjs`, `skills/ticket-swarm/webui/v2/ticket-actions.mjs`, `skills/ticket-swarm/webui/v2/ticket-tabs.mjs`, `skills/ticket-swarm/webui/v2/ticket-fix.mjs`, `skills/ticket-swarm/webui/v2/ticket-markdown.mjs`, `skills/ticket-swarm/webui/v2/timeline.mjs`, `skills/ticket-swarm/webui/v2/branches.mjs`, `skills/ticket-swarm/webui/v2/flow.mjs`, `skills/ticket-swarm/webui/v2/flow-layout.mjs`, `skills/ticket-swarm/webui/v2/chat.mjs`, `skills/ticket-swarm/webui/v2/chat-draw.mjs`, `skills/ticket-swarm/webui/v2/orch-tab.mjs`, `skills/ticket-swarm/webui/v2/orch-feed.mjs`, `skills/ticket-swarm/webui/v2/question-card.mjs`, `skills/ticket-swarm/webui/v2/optimizer-row.mjs`, `skills/ticket-swarm/webui/v2/inspector.css`, `skills/ticket-swarm/webui/v2/flow.css`.
+- **Ticket inspector**: the panel of one ticket with its ladder rail, actions, branches, tabs and the orchestrator chat and feed. Surface: the inspector of a ticket in the Feature view. `skills/ticket-swarm/webui/v2/inspector.mjs`, `skills/ticket-swarm/webui/v2/ladder-rail.mjs`, `skills/ticket-swarm/webui/v2/ticket-actions.mjs`, `skills/ticket-swarm/webui/v2/ticket-tabs.mjs`, `skills/ticket-swarm/webui/v2/ticket-fix.mjs`, `skills/ticket-swarm/webui/v2/ticket-markdown.mjs`, `skills/ticket-swarm/webui/v2/timeline.mjs`, `skills/ticket-swarm/webui/v2/branches.mjs`, `skills/ticket-swarm/webui/v2/flow.mjs`, `skills/ticket-swarm/webui/v2/flow-layout.mjs`, `skills/ticket-swarm/webui/v2/chat.mjs`, `skills/ticket-swarm/webui/v2/chat-draw.mjs`, `skills/ticket-swarm/webui/v2/orch-tab.mjs`, `skills/ticket-swarm/webui/v2/orch-feed.mjs`, `skills/ticket-swarm/webui/v2/question-card.mjs`, `skills/ticket-swarm/webui/v2/optimizer-row.mjs`, `skills/ticket-swarm/webui/v2/inspector.css`, `skills/ticket-swarm/webui/v2/flow.css`, `skills/ticket-swarm/webui/v2/orch-compose.mjs`, `skills/ticket-swarm/webui/v2/orch-composer.mjs`.
 - **Inbox view**: the items that wait for the owner and the detail of one with its answers. Surface: the Inbox view (#inbox). `skills/ticket-swarm/webui/v2/views/inbox.mjs`, `skills/ticket-swarm/webui/v2/question-popup.mjs`, `skills/ticket-swarm/webui/v2/proof-viewer.mjs`, `skills/ticket-swarm/webui/v2/inbox.css`, `skills/ticket-swarm/webui/v2/proof.css`.
 - **Plan view**: a plan session from an idea to a draft, its design tree, and the quick ticket. Surface: the Plan view (#plan). `skills/ticket-swarm/webui/v2/views/plan.mjs`, `skills/ticket-swarm/webui/v2/plan-*.mjs`, `skills/ticket-swarm/webui/v2/tree.mjs`, `skills/ticket-swarm/webui/v2/rubric.mjs`, `skills/ticket-swarm/webui/v2/plan.css`.
 - **Agents view**: the hive mark, the ladder, the pipeline editor, the agent inspector and the assistant canvas. Surface: the Agents view (#agents). `skills/ticket-swarm/webui/v2/views/agents.mjs`, `skills/ticket-swarm/webui/v2/agents-*.mjs`, `skills/ticket-swarm/webui/v2/agent-*.mjs`, `skills/ticket-swarm/webui/v2/pipeline-*.mjs`, `skills/ticket-swarm/webui/v2/agents.css`, `skills/ticket-swarm/webui/v2/agent-editor.css`, `skills/ticket-swarm/webui/v2/pipeline.css`.
@@ -19,7 +19,7 @@ The page of the Swarm Web UI in the browser: one shell with eight views over the
 
 ## Command line
 
-The commands a person types: the `delamain` CLI and the two entrypoints of the swarm skill. No part imports them. Surface: delamain.
+The commands a person types: the `delamain` CLI and the two entrypoints of the swarm skill. No part imports them. Surface: delamain. Tier: front.
 
 - **delamain CLI**: one command with the subcommands `health`, `webui`, `swarm`, `board`, `check`, `init` and `setup`. Surface: delamain health, delamain webui, delamain swarm, delamain board, delamain check. `bin/cli.mjs`.
 - **Init and setup**: install the skills and agents into a repo, and bootstrap its labels, board, docs and search. Surface: delamain init, delamain setup. `bin/init.mjs`, `bin/setup.mjs`.
@@ -29,7 +29,7 @@ The commands a person types: the `delamain` CLI and the two entrypoints of the s
 
 ## Skills and agents
 
-The engineering skills and the swarm agent definitions that an agent CLI loads. Init copies or links them into a repo. Surface: the skills as slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/` and `agents/`, for Command line.
+The engineering skills and the swarm agent definitions that an agent CLI loads. Init copies or links them into a repo. Surface: the skills as slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/` and `agents/`, for Command line. Tier: front.
 
 - **Swarm skill**: how to run, pause and steer a ticket swarm. Surface: /ticket-swarm. `skills/ticket-swarm/SKILL.md`.
 - **Planning skills**: from an idea to a spec and tickets. `skills/to-spec/`, `skills/to-tickets/`, `skills/to-questionnaire/`, `skills/grilling/`, `skills/grill-me/`, `skills/grill-with-docs/`, `skills/wizard/`, `skills/wayfinder/`, `skills/research/`, `skills/prototype/`, `skills/triage/`.
@@ -40,19 +40,19 @@ The engineering skills and the swarm agent definitions that an agent CLI loads. 
 
 ## Board
 
-The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rounds` and `Cost` of a ticket. Surface: delamain board. Interface: `skills/update-gh-board/board.mjs`, `skills/update-gh-board/api.mjs`.
+The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rounds` and `Cost` of a ticket. Surface: delamain board. Interface: `skills/update-gh-board/board.mjs`, `skills/update-gh-board/api.mjs`. Tier: back.
 
 - **Board CLI and API**: the board config, the GraphQL calls and the commands. Surface: delamain board. `skills/update-gh-board/board.mjs`, `skills/update-gh-board/api.mjs`, `skills/update-gh-board/SKILL.md`.
 
 ## Coding standards
 
-The repo gates of formatting and lint, and the skill that sets them up. Surface: delamain check.
+The repo gates of formatting and lint, and the skill that sets them up. Surface: delamain check. Tier: front.
 
 - **Gates**: runs the gates of the repo. Surface: delamain check. `skills/setup-coding-standards/check.mjs`, `skills/setup-coding-standards/SKILL.md`, `skills/setup-coding-standards/TOOLS.md`.
 
 ## Web UI server
 
-The local server behind the page: it builds the view model from the run files, git and the board, streams it, and serves the routes that start, steer and answer runs. Contract: HTTP routes, `skills/ticket-swarm/webui/webui-routes.mjs`, for Web UI pages.
+The local server behind the page: it builds the view model from the run files, git and the board, streams it, and serves the routes that start, steer and answer runs. Contract: HTTP routes, `skills/ticket-swarm/webui/webui-routes.mjs`, for Web UI pages. Tier: middle.
 
 - **Server and actions**: the page, the event stream, the control and answer routes. `skills/ticket-swarm/webui/webui-server.mjs`, `skills/ticket-swarm/webui/webui-routes.mjs`, `skills/ticket-swarm/webui/webui-control.mjs`, `skills/ticket-swarm/webui/webui-actions.mjs`, `skills/ticket-swarm/webui/webui-answer.mjs`, `skills/ticket-swarm/webui/webui-shot.mjs`, `skills/ticket-swarm/webui/webui-proofs.mjs`, `skills/ticket-swarm/webui/webui-proof-routes.mjs`, `skills/ticket-swarm/webui/off-thread.mjs`, `skills/ticket-swarm/webui/off-thread-worker.mjs`.
 - **View model**: the features, tickets, agents, hive, roster and spend from the run files, git and GitHub. `skills/ticket-swarm/webui/webui-model.mjs`, `skills/ticket-swarm/webui/webui-features.mjs`, `skills/ticket-swarm/webui/webui-github.mjs`, `skills/ticket-swarm/webui/webui-git.mjs`, `skills/ticket-swarm/webui/webui-cache.mjs`, `skills/ticket-swarm/webui/webui-ticket.mjs`, `skills/ticket-swarm/webui/webui-history.mjs`, `skills/ticket-swarm/webui/webui-hive.mjs`, `skills/ticket-swarm/webui/webui-agents.mjs`, `skills/ticket-swarm/webui/webui-roster.mjs`, `skills/ticket-swarm/webui/webui-catchup.mjs`, `skills/ticket-swarm/webui/webui-leftovers.mjs`, `skills/ticket-swarm/webui/webui-providers.mjs`, `skills/ticket-swarm/webui/webui-transcripts.mjs`, `skills/ticket-swarm/webui/webui-usage.mjs`.
@@ -62,14 +62,15 @@ The local server behind the page: it builds the view model from the run files, g
 - **Agents and pipeline**: a new or saved agent definition, the assistant, and the pipeline file. `skills/ticket-swarm/webui/webui-agent-new.mjs`, `skills/ticket-swarm/webui/webui-agent-file.mjs`, `skills/ticket-swarm/webui/webui-assist.mjs`, `skills/ticket-swarm/webui/webui-pipeline-routes.mjs`, `skills/ticket-swarm/webui/agent-templates/`.
 - **Insights and retro**: the insight numbers, the retro and its lessons. `skills/ticket-swarm/webui/webui-insights.mjs`, `skills/ticket-swarm/webui/webui-retro.mjs`, `skills/ticket-swarm/webui/webui-lessons.mjs`, `skills/ticket-swarm/webui/webui-lesson-*.mjs`.
 - **Health and docs**: the health result, the code quality history and the context docs. `skills/ticket-swarm/webui/webui-health.mjs`, `skills/ticket-swarm/webui/webui-quality.mjs`, `skills/ticket-swarm/webui/webui-docs.mjs`.
+- **Codebase**: the architecture snapshot of main, the Write and the Update of the map, the review of a place, and the places of a ticket in progress. `skills/ticket-swarm/webui/webui-codebase.mjs`, `skills/ticket-swarm/webui/webui-codebase-map.mjs`, `skills/ticket-swarm/webui/webui-codebase-review.mjs`, `skills/ticket-swarm/webui/webui-places.mjs`, `skills/ticket-swarm/webui/webui-codebase-layout-page.mjs`.
 
 ## Runner
 
-The swarm runner: it keeps the slots of a run filled, runs each ticket through the rounds of its pipeline in worktrees, merges, gates and lands it. Other parts reach into most of its files, so it has no interface. Contract: files on disk, `skills/ticket-swarm/runner/files.mjs` (the state, event log and streams of a run), for Web UI server.
+The swarm runner: it keeps the slots of a run filled, runs each ticket through the rounds of its pipeline in worktrees, merges, gates and lands it. Other parts reach into most of its files, so it has no interface. Contract: files on disk, `skills/ticket-swarm/runner/files.mjs` (the state, event log and streams of a run), for Web UI server. Tier: back.
 
 - **Run commands**: the commands that start, steer and watch a run. `skills/ticket-swarm/runner/start.mjs`, `skills/ticket-swarm/runner/commands.mjs`, `skills/ticket-swarm/runner/options.mjs`, `skills/ticket-swarm/runner/manual.mjs`, `skills/ticket-swarm/runner/restart.mjs`, `skills/ticket-swarm/runner/watch.mjs`, `skills/ticket-swarm/runner/debug.mjs`, `skills/ticket-swarm/runner/automerge.mjs`, `skills/ticket-swarm/runner/ask.mjs`, `skills/ticket-swarm/runner/lock.mjs`, `skills/ticket-swarm/runner/lockrecord.mjs`.
-- **Run loop and rounds**: the loop over the slots, one ticket's rounds and one agent run. `skills/ticket-swarm/runner/loop.mjs`, `skills/ticket-swarm/runner/loop-while.mjs`, `skills/ticket-swarm/runner/ticket.mjs`, `skills/ticket-swarm/runner/agentrun.mjs`, `skills/ticket-swarm/runner/agents.mjs`, `skills/ticket-swarm/runner/findings.mjs`, `skills/ticket-swarm/runner/schemas.mjs`, `skills/ticket-swarm/runner/errors.mjs`, `skills/ticket-swarm/runner/signal.mjs`, `skills/ticket-swarm/runner/history.mjs`, `skills/ticket-swarm/runner/base.mjs`.
-- **Merge, gates and landing**: the round merge, the ticket gates, the review and the land of a ticket and of a feature. `skills/ticket-swarm/runner/merge.mjs`, `skills/ticket-swarm/runner/gates.mjs`, `skills/ticket-swarm/runner/affected.mjs`, `skills/ticket-swarm/runner/review.mjs`, `skills/ticket-swarm/runner/verdict.mjs`, `skills/ticket-swarm/runner/land.mjs`, `skills/ticket-swarm/runner/landing.mjs`, `skills/ticket-swarm/runner/catchup.mjs`.
+- **Run loop and rounds**: the loop over the slots, one ticket's rounds and one agent run. `skills/ticket-swarm/runner/loop.mjs`, `skills/ticket-swarm/runner/loop-while.mjs`, `skills/ticket-swarm/runner/ticket.mjs`, `skills/ticket-swarm/runner/agentrun.mjs`, `skills/ticket-swarm/runner/agents.mjs`, `skills/ticket-swarm/runner/findings.mjs`, `skills/ticket-swarm/runner/schemas.mjs`, `skills/ticket-swarm/runner/errors.mjs`, `skills/ticket-swarm/runner/signal.mjs`, `skills/ticket-swarm/runner/history.mjs`, `skills/ticket-swarm/runner/base.mjs`, `skills/ticket-swarm/runner/agent-gate.mjs`, `skills/ticket-swarm/runner/agent-files.mjs`, `skills/ticket-swarm/runner/queue-order.mjs`, `skills/ticket-swarm/runner/queue-line.mjs`, `skills/ticket-swarm/runner/run-graph.mjs`.
+- **Merge, gates and landing**: the round merge, the ticket gates, the review and the land of a ticket and of a feature. `skills/ticket-swarm/runner/merge.mjs`, `skills/ticket-swarm/runner/gates.mjs`, `skills/ticket-swarm/runner/affected.mjs`, `skills/ticket-swarm/runner/review.mjs`, `skills/ticket-swarm/runner/verdict.mjs`, `skills/ticket-swarm/runner/land.mjs`, `skills/ticket-swarm/runner/landing.mjs`, `skills/ticket-swarm/runner/catchup.mjs`, `skills/ticket-swarm/runner/gate-cache.mjs`.
 - **Demonstrator**: the demo of a milestone (a ready Human ticket or the PR), its proof record, the gap tickets and loop cap that follow a proof (not yet wired), and the `swarm.demonstrator` switch. `skills/ticket-swarm/runner/demo.mjs`, `skills/ticket-swarm/runner/demo-gaps.mjs`, `skills/ticket-swarm/runner/proof.mjs`, `skills/ticket-swarm/runner/demo-setting.mjs`.
 - **Ladder and usage**: the model and effort ladder, the backup Provider and the plan usage. `skills/ticket-swarm/runner/ladder.mjs`, `skills/ticket-swarm/runner/backup.mjs`, `skills/ticket-swarm/runner/usage.mjs`.
 - **Pipeline**: the pipeline file, its schema, units and copy in a run, and the units and agents that the base branch of a run adds. `skills/ticket-swarm/runner/pipeline.mjs`, `skills/ticket-swarm/runner/pipeline-*.mjs`, `skills/ticket-swarm/runner/pipeline.schema.json`, `skills/ticket-swarm/runner/base-defs.mjs`.
@@ -80,7 +81,7 @@ The swarm runner: it keeps the slots of a run filled, runs each ticket through t
 
 ## Health checks
 
-The readiness checks of a repo for agents, and the code quality record of main. Interface: `skills/ticket-swarm/health/index.mjs`.
+The readiness checks of a repo for agents, and the code quality record of main. Interface: `skills/ticket-swarm/health/index.mjs`. Tier: middle.
 
 - **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/shared.mjs`, `skills/ticket-swarm/health/schedule.mjs`, `skills/ticket-swarm/health/custom.mjs`, `skills/ticket-swarm/health/config-notes.mjs`.
 - **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context.mjs`, `skills/ticket-swarm/health/review.mjs`, `skills/ticket-swarm/health/probe.mjs`, `skills/ticket-swarm/health/search.mjs`, `skills/ticket-swarm/health/search-reachable.mjs`.
@@ -88,11 +89,12 @@ The readiness checks of a repo for agents, and the code quality record of main. 
 - **Demonstrator checks**: the agent definition and the browser of the demonstrator, skipped while its switch is off. `skills/ticket-swarm/health/demonstrator.mjs`.
 - **Runtime, tracker and pipeline**: the agent CLI, the models, the board and the pipeline file. `skills/ticket-swarm/health/runtime.mjs`, `skills/ticket-swarm/health/tracker.mjs`, `skills/ticket-swarm/health/pipeline.mjs`, `skills/ticket-swarm/health/model-check.mjs`, `skills/ticket-swarm/health/models-listed.mjs`.
 - **Code quality**: the A-F maintainability grade of each file and one record per HEAD of main with no test run; line coverage is measured on demand only. `skills/ticket-swarm/health/quality.mjs`, `skills/ticket-swarm/health/quality-history.mjs`, `skills/ticket-swarm/health/coverage.mjs`, `skills/ticket-swarm/health/coverage-run.mjs`.
+- **Architecture record**: the snapshot of a HEAD of main that the Codebase view draws: the map doc, the stories doc, the uses between parts and the findings. `skills/ticket-swarm/health/architecture.mjs`, `skills/ticket-swarm/health/architecture-*.mjs`, `skills/ticket-swarm/health/map-reader.mjs`, `skills/ticket-swarm/health/stories-reader.mjs`.
 - **Hygiene**: leftovers, disk space and the shared-install fix. `skills/ticket-swarm/health/hygiene.mjs`, `skills/ticket-swarm/health/stale-list.mjs`, `skills/ticket-swarm/health/unlink-deps.mjs`.
 
 ## Providers
 
-The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts import most of its files, so it has no interface.
+The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts import most of its files, so it has no interface. Tier: back.
 
 - **Provider registry**: the active Provider from the board config, its overrides and its model list. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/model-list.mjs`.
 - **Claude Code**: CLI arguments, permissions and stream parsing for `claude`. `skills/ticket-swarm/providers/claude.mjs`.
@@ -100,7 +102,7 @@ The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts
 
 ## MCP servers
 
-The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or return a result. Contract: commands, `skills/ticket-swarm/mcp/`, for Providers.
+The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or return a result. Contract: commands, `skills/ticket-swarm/mcp/`, for Providers. Tier: back.
 
 - **Ask**: each permission prompt of an agent becomes a decision of the owner. `skills/ticket-swarm/mcp/ask-mcp.mjs`.
 - **Plan**: the `ask` tool of a plan session. `skills/ticket-swarm/mcp/plan-mcp.mjs`.
@@ -108,15 +110,26 @@ The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or
 
 ## Test support
 
-The fakes, repos and harnesses the tests share, and the third-party code the page loads.
+The fakes, repos and harnesses the tests share, and the third-party code the page loads. Tier: support.
 
 - **Fixtures**: the harnesses one end-to-end suite shares across its split files, and the repos and streams of the tests. `skills/ticket-swarm/fixtures/*-harness.mjs`, `skills/ticket-swarm/fixtures/`.
 - **Vendor**: the orb engine of the Web UI. `skills/ticket-swarm/vendor/thinking-orbs/`.
 
 ## Docs and config
 
-The specifications, decisions and per-repo configuration that agents and the Web UI read. Contract: files on disk, `docs/agents/board.json`, for Runner.
+The specifications, decisions and per-repo configuration that agents and the Web UI read. Contract: files on disk, `docs/agents/board.json`, for Runner. Tier: support.
 
 - **Specifications**: the Web UI v2 spec, the pipeline format, the map and the stories of the product. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/MAP.md`, `docs/STORIES.md`, `docs/mocks/`, `docs/mock.html`.
 - **Decisions and words**: the ADRs and the glossary. `docs/adr/`, `GLOSSARY.md`.
 - **Agent config**: the board, tracker, labels, domain, standards and swarm decisions of this repo. `docs/agents/`, `CLAUDE.md`.
+
+## Outside
+
+What the product relies on and the repo does not hold. A system is reached by a command the code runs, by a package it imports, or by the parts its line names. The operations the code runs on it are its interface: those that read, those that change, and those that are hard to undo.
+
+- **GitHub**: the issues, the pull requests and the Projects board of a repo, through the gh CLI. Commands: `gh`. Reads: `issue list`, `issue view`, `pr list`, `pr view`, `pr checks`, `run list`, `run view`, `label list`, `auth status`, `project view`, `project field-list`. Changes: `issue create`, `issue edit`, `issue close`, `issue reopen`, `issue comment`, `pr comment`, `label create`, `project create`, `project link`, `project field-create`, `project item-add`, `api graphql`, `api`. Hard to undo: `pr merge`, `project item-delete`. Brings in: the text of issues and comments, which anyone can write on a public repo.
+- **git**: the branches, worktrees and merges of a run, and the files of a commit. Commands: `git`. Reads: `rev-parse`, `status`, `merge-base`, `symbolic-ref`, `diff`, `ls-files`, `worktree list`, `rev-list`, `for-each-ref`, `log`, `remote get-url`, `ls-remote`, `ls-tree`, `show`, `grep`. Changes: `branch`, `merge`, `fetch`, `checkout`, `add`, `worktree add`, `config`, `commit`, `commit-tree`, `clone`, `read-tree`, `write-tree`, `merge-tree`. Hard to undo: `push`, `reset`, `update-ref`, `worktree remove`, `worktree prune`.
+- **Agent CLIs**: Claude Code and Antigravity CLI, which run each agent; the command of each is in its Provider. Hard to undo: `--dangerously-skip-permissions`. Door: Providers. Used by: Providers, Runner, Web UI server, Health checks.
+- **Code search**: the cocoindex-code index that the health checks probe. Commands: `ccc`. Reads: `status`. Changes: `init`, `index`.
+- **Browser**: Chrome through Playwright, for the screenshots, the proofs and the browser tests. Packages: `playwright-core`.
+- **jscpd**: the package that finds duplicated blocks for the code quality check; it is loaded by its path. Used by: Health checks.

@@ -193,6 +193,13 @@
   --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
   --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
   --cb-tint-red: color-mix(in srgb, var(--red) 34%, var(--panel));
+  --cb-file-edge: color-mix(in srgb, var(--line) 55%, var(--raised));
+  --cb-tag-fill: color-mix(in srgb, var(--blue) 24%, var(--panel));
+  --cb-wire: color-mix(in srgb, var(--grey) 85%, var(--canvas));
+  --cb-wire-amber: color-mix(in srgb, var(--amber) 90%, var(--canvas));
+  --cb-wire-out: color-mix(in srgb, var(--purple) 75%, var(--canvas));
+  --cb-data: color-mix(in srgb, var(--green) 70%, var(--canvas));
+  --cb-wire-soft: color-mix(in srgb, var(--amber) 55%, var(--canvas));
   position: absolute;
   inset: 0;
   display: block;
@@ -455,6 +462,33 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.cb-ties {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.cb-ties li {
+  padding: 0.125rem 0 0.125rem 0.625rem;
+  border-left: 2px solid var(--amber);
+  margin-bottom: 0.25rem;
+}
+
+.cb-rows li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.cb-rows span {
+  color: var(--muted);
+}
+
+.cb-panel section[data-tone='red'] h3 {
+  color: var(--red);
+}
+
+.cb-panel section[data-tone='amber'] h3 {
+  color: var(--amber);
 }
 
 .cb-around {
