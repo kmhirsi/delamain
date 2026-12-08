@@ -3,7 +3,7 @@
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { AREA_LABEL, litSet, onPlace } from './codebase-focus.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
-import { CHAR_W, HEAD, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
+import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
 
 const PURPOSE_SIZE = 12;
 const PACKAGE_H = 11;
@@ -13,6 +13,8 @@ const WORK_SIZE = 7;
 
 const box = (r, cls, props = {}) => ({ kind: 'rect', cls, rect: r, radius: props.rx ?? 0 });
 const text = (x, y, value, cls) => ({ kind: 'text', cls, x, y, value: String(value) });
+/** A part name, or the one of the user, at the size the layout gave it. */
+const nameText = (x, y, value, size) => ({ ...text(x, y, value, 'cb-part-name'), size });
 const line = (points, cls) => ({ kind: 'line', cls, points });
 /** What the items of its group say on a hover. */
 const tip = (value) => ({ kind: 'tip', value });
@@ -175,12 +177,13 @@ function packageTags(part, face) {
 /** The name, the state, the purpose, the surface and the interface line of a part. */
 function headItems(part, facts) {
   const r = part.rect;
-  const out = [text(r.x + 10, r.y + NAME_SIZE + 4, part.name, 'cb-part-name')];
+  const { size } = part.title;
+  const out = [nameText(r.x + 10, r.y + size + 4, part.name, size)];
   if (part.stray) {
     const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
-    const x = r.x + 22 + part.name.length * NAME_SIZE * CHAR_W;
+    const x = r.x + 22 + part.name.length * size * CHAR_W;
     const rest = `${count(files, 'file')} that no area of the map holds`;
-    out.push(text(x, r.y + NAME_SIZE + 4, fit(rest, r.x + r.width - x - 8, PURPOSE_SIZE), 'cb-part-face'));
+    out.push(text(x, r.y + size + 4, fit(rest, r.x + r.width - x - 8, PURPOSE_SIZE), 'cb-part-face'));
     return out;
   }
   const state = facts.tinted
@@ -192,20 +195,20 @@ function headItems(part, facts) {
     : part.state;
   if (state) {
     const { icon, tone } = stateMark(state);
-    out.push(text(r.x + r.width - 10, r.y + NAME_SIZE + 2, `${icon} ${state}`, `cb-state ${tone}`));
+    out.push(text(r.x + r.width - 10, r.y + size + 2, `${icon} ${state}`, `cb-state ${tone}`));
   }
   // The lines under the name keep clear of a column of tags that starts beside them.
-  const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + HEAD);
+  const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
   const column = beside ? TAG_W / 2 + 4 : 0;
   const x = r.x + 10 + (part.side === 'left' ? column : 0);
   const width = r.width - 20 - column;
   wrap(part.purpose, width, PURPOSE_SIZE).forEach((one, at) => {
-    out.push(text(x, r.y + 43 + at * 13, one, 'cb-part-purpose'));
+    out.push(text(x, r.y + 43 + size - NAME_SIZE + at * 13, one, 'cb-part-purpose'));
   });
   const surface = facts.parts.get(part.name)?.surface;
   out.push(
-    text(x, r.y + 70, fit(surface ?? '', width, PURPOSE_SIZE), 'cb-part-surface'),
-    text(x, r.y + HEAD - 6, fit(interfaceLine(part, facts.faces.get(part.name)), width, 11), 'cb-part-face'),
+    text(x, r.y + 70 + size - NAME_SIZE, fit(surface ?? '', width, PURPOSE_SIZE), 'cb-part-surface'),
+    text(x, r.y + part.head - 6, fit(interfaceLine(part, facts.faces.get(part.name)), width, 11), 'cb-part-face'),
   );
   return out;
 }
@@ -224,7 +227,7 @@ function noFaceEdge(part) {
   }
   return line(
     [
-      { x: r.x, y: r.y + HEAD },
+      { x: r.x, y: r.y + part.head },
       { x: r.x, y: r.y + r.height - 10 },
     ],
     'cb-no-face',
@@ -272,7 +275,7 @@ function userItems(world, snapshot, traced) {
   const first = new Map((snapshot.stories ?? []).map((story) => [story.id, story.steps?.[0]?.file]));
   const out = [
     box(user, 'cb-user', { rx: 12 }),
-    text(user.x + 12, user.y + 26, 'The user', 'cb-part-name'),
+    nameText(user.x + 12, user.y + 26 + world.nameSize - NAME_SIZE, 'The user', world.nameSize),
     ...(world.captions ?? []).map((one) => text(one.point.x, one.point.y + 4, one.text, 'cb-group')),
   ];
   for (const story of world.stories) {

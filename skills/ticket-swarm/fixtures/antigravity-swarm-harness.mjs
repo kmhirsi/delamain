@@ -10,6 +10,7 @@ import timers from 'node:timers/promises';
 import { ALL, clearPause, readPauseFile } from '../runner/pause.mjs';
 import { STARTS } from '../runner/start.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { boardWrite } from './board-write.mjs';
 
 // A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
@@ -115,6 +116,13 @@ export const readState = (root, key) => JSON.parse(readFileSync(path.join(root, 
 export function fakeTracker(planned) {
   const issue = { state: 'OPEN', status: 'Ready', body: '## What to build\n\nOne file.\n' };
   return (args) => {
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        issue.status = write.value;
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       if (args[1] !== 'graphql') {
         return '';
@@ -137,9 +145,6 @@ export function fakeTracker(planned) {
       return JSON.stringify({ data: { repository: { issue: data } } });
     }
     if (args[0] === 'project') {
-      if (args[1] === 'item-edit' && args[args.indexOf('--field-id') + 1] === 'S') {
-        issue.status = args[args.indexOf('--single-select-option-id') + 1];
-      }
       return '';
     }
     if (args[0] === 'issue' && args[1] === 'close') {

@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { OWN_CHOICES, registerStandInProvider } from './stand-in-provider.mjs';
 import { Swarm } from '../runner/loop.mjs';
 import { STARTS } from '../runner/start.mjs';
+import { boardWrite } from './board-write.mjs';
 
 /** The `--settings` of a stand-in agent carry this mark, to tell its permissions apart from Claude Code's. */
 export const STAND_IN_RULES = 'stand-in-rules';
@@ -134,9 +135,15 @@ export function fakeTracker() {
   };
   return (args) => {
     // `issue <verb> <n>` names the issue; a board edit names its item `I<n>`.
-    const item = args.find((a) => /^I\d+$/u.test(a));
-    const named = Number(item ? item.slice(1) : args[0] === 'issue' ? args[2] : N) || N;
+    const write = boardWrite(args);
+    const named = Number(write ? write.itemId.slice(1) : args[0] === 'issue' ? args[2] : N) || N;
     const issue = issueOf(named);
+    if (write) {
+      if (write.fieldId === 'S') {
+        issue.status = write.value;
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       if (args[1] !== 'graphql') {
         return '';
@@ -160,9 +167,6 @@ export function fakeTracker() {
       return JSON.stringify({ data: { repository: { issue: data } } });
     }
     if (args[0] === 'project') {
-      if (args[1] === 'item-edit' && args[args.indexOf('--field-id') + 1] === 'S') {
-        issue.status = args[args.indexOf('--single-select-option-id') + 1];
-      }
       return '';
     }
     if (args[0] === 'issue' && args[1] === 'close') {
