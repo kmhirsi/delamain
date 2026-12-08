@@ -1,12 +1,13 @@
-// Tests for the gh call of api.mjs: what it retries, how long it waits, and what it lets through.
+// Tests for the gh calls of api.mjs: what one retries, how long it waits, and how many a board command makes.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { trackerChecks } from '../ticket-swarm/health/tracker.mjs';
-import { RATE_WAIT, gh, recordWait } from './api.mjs';
+import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './api.mjs';
 
 const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
 
@@ -147,4 +148,357 @@ void test('the record keeps the last 100 waits, each with the first two words of
     Array.from({ length: 100 }, (_, i) => name(i + 50)),
   );
   assert.doesNotMatch(text, /third-word/u);
+});
+
+// Call counts of the board writes and of `sync`. The CLI runs in its own process, where a preload answers each
+// `gh` call from a board held in a JSON file. The fake runs whatever GraphQL query or mutation it is sent, so
+// these tests do not depend on the shape of a query.
+const FAKE_GH = `
+import cp from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+
+const file = process.env.FAKE_BOARD;
+const real = cp.execFileSync;
+const OPTIONS = {
+  status: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
+  planned: ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'],
+};
+const NAMES = { status: 'Status', planned: 'Planned', rounds: 'Rounds', cost: 'Cost' };
+let world;
+
+const conn = (nodes) => (args) => ({
+  nodes: nodes.slice(0, args.first ?? nodes.length),
+  totalCount: nodes.length,
+  pageInfo: { hasNextPage: false, endCursor: null },
+});
+const field = (key) => ({
+  is: ['ProjectV2FieldCommon', OPTIONS[key] ? 'ProjectV2SingleSelectField' : 'ProjectV2Field'],
+  id: 'F_' + key,
+  name: NAMES[key],
+});
+function valueOf(n, key) {
+  const v = world.issues[n][key];
+  if (v === null || v === undefined) return null;
+  return OPTIONS[key]
+    ? { is: ['ProjectV2ItemFieldSingleSelectValue'], name: v, optionId: 'o_' + v, field: field(key) }
+    : { is: ['ProjectV2ItemFieldNumberValue'], number: v, field: field(key) };
+}
+const item = (n) => ({
+  is: ['ProjectV2Item'],
+  id: 'IT_' + n,
+  project: { is: ['ProjectV2'], id: 'P1', number: 1 },
+  fieldValues: (args) => conn(Object.keys(NAMES).map((k) => valueOf(n, k)).filter(Boolean))(args),
+  fieldValueByName: ({ name }) => valueOf(n, Object.keys(NAMES).find((k) => NAMES[k] === name)),
+  content: () => issue(n),
+});
+function issue(n) {
+  const is = world.issues[n];
+  if (!is) return null;
+  const blocking = Object.keys(world.issues).filter((k) => world.issues[k].blockers?.includes(n)).map(Number);
+  const parent = Object.keys(world.issues).find((k) => world.issues[k].children?.includes(n));
+  const list = (ns) => (args) => conn(ns.map(issue))(args);
+  return {
+    is: ['Issue'],
+    id: 'I_' + n,
+    number: n,
+    state: is.state ?? 'OPEN',
+    title: 'Ticket ' + n,
+    body: '',
+    updatedAt: '2026-01-01T00:00:00Z',
+    url: 'https://github.com/o/r/issues/' + n,
+    repository: { nameWithOwner: 'o/r' },
+    labels: conn([]),
+    parent: () => (parent ? issue(Number(parent)) : null),
+    projectItems: conn([item(n)]),
+    blockedBy: list(is.blockers ?? []),
+    blocking: list(blocking),
+    subIssues: list(is.children ?? []),
+  };
+}
+
+function write(itemId, fieldId, value) {
+  const n = Number(itemId.slice(3));
+  const key = fieldId.slice(2);
+  if (!world.stuck) {
+    world.issues[n][key] = OPTIONS[key] ? value.singleSelectOptionId.slice(2) : Number(value.number);
+  }
+  return n;
+}
+
+const ROOTS = {
+  query: {
+    repository: () => ({ is: ['Repository'], issue: ({ number }) => issue(Number(number)) }),
+    node: ({ id }) => (id.startsWith('IT_') ? item(Number(id.slice(3))) : issue(Number(id.slice(2)))),
+  },
+  mutation: {
+    updateProjectV2ItemFieldValue: ({ input }) => {
+      const n = write(input.itemId, input.fieldId, input.value);
+      return { clientMutationId: null, projectV2Item: item(n) };
+    },
+  },
+};
+
+function parse(text) {
+  const tokens = (text.match(/#[^\\n]*|"(?:\\\\.|[^"\\\\])*"|\\.\\.\\.|-?\\d+(?:\\.\\d+)?|\\w+|[^\\s,\\w]/g) ?? []).filter(
+    (t) => !t.startsWith('#'),
+  );
+  let at = 0;
+  const next = () => tokens[at++];
+  const eat = (t) => (tokens[at] === t ? Boolean(++at) : false);
+  const value = () => {
+    const t = next();
+    if (t === '$') return { variable: next() };
+    if (t === '{') {
+      const object = {};
+      while (!eat('}')) {
+        const key = next();
+        next();
+        object[key] = value();
+      }
+      return { object };
+    }
+    if (t === '[') {
+      const list = [];
+      while (!eat(']')) list.push(value());
+      return { list };
+    }
+    if (t.startsWith('"') || /^-?\\d/.test(t) || ['true', 'false', 'null'].includes(t)) return { literal: JSON.parse(t) };
+    return { literal: t };
+  };
+  const selections = () => {
+    const out = [];
+    next();
+    while (!eat('}')) {
+      if (eat('...')) {
+        if (eat('on')) out.push({ on: next(), set: selections() });
+        else out.push({ spread: next() });
+        continue;
+      }
+      let name = next();
+      const alias = name;
+      if (eat(':')) name = next();
+      const args = {};
+      if (eat('(')) {
+        while (!eat(')')) {
+          const key = next();
+          next();
+          args[key] = value();
+        }
+      }
+      out.push({ alias, name, args, set: tokens[at] === '{' ? selections() : null });
+    }
+    return out;
+  };
+  const doc = { fragments: {} };
+  while (at < tokens.length) {
+    if (eat('fragment')) {
+      const name = next();
+      next();
+      const on = next();
+      doc.fragments[name] = { on, set: selections() };
+      continue;
+    }
+    doc.kind = tokens[at] === 'mutation' ? 'mutation' : 'query';
+    while (tokens[at] !== '{') {
+      if (next() === '(') while (next() !== ')');
+    }
+    doc.set = selections();
+  }
+  return doc;
+}
+
+function execute(doc, vars) {
+  const resolve = (v) => {
+    if ('variable' in v) return vars[v.variable];
+    if (v.object) return Object.fromEntries(Object.entries(v.object).map(([k, x]) => [k, resolve(x)]));
+    if (v.list) return v.list.map(resolve);
+    return v.literal;
+  };
+  const pick = (source, set, out) => {
+    for (const s of set) {
+      const part = s.spread ? doc.fragments[s.spread] : s;
+      if (part.on) {
+        if (source.is?.includes(part.on)) pick(source, part.set, out);
+        continue;
+      }
+      if (s.name === '__typename') {
+        out[s.alias] = source.is?.[0];
+        continue;
+      }
+      if (!(s.name in source)) {
+        if (source.is?.[0]?.startsWith('ProjectV2ItemField')) continue;
+        throw new Error('fake gh: no field ' + s.name);
+      }
+      const args = Object.fromEntries(Object.entries(s.args).map(([k, v]) => [k, resolve(v)]));
+      const got = typeof source[s.name] === 'function' ? source[s.name](args) : source[s.name];
+      const shape = (x) => (x === null || !s.set ? x : pick(x, s.set, {}));
+      out[s.alias] = Array.isArray(got) ? got.map(shape) : shape(got);
+    }
+    return out;
+  };
+  return pick(ROOTS[doc.kind], doc.set, {});
+}
+
+function graphql(args) {
+  const vars = {};
+  let query = '';
+  for (let i = 2; i < args.length; i += 2) {
+    const typed = args[i] === '-F' || args[i] === '--field';
+    if (!typed && args[i] !== '-f' && args[i] !== '--raw-field') throw new Error('fake gh: no flag ' + args[i]);
+    const eq = args[i + 1].indexOf('=');
+    const key = args[i + 1].slice(0, eq);
+    let v = args[i + 1].slice(eq + 1);
+    if (key === 'query') {
+      query = v;
+      continue;
+    }
+    if (typed && /^(-?\\d+|true|false|null)$/.test(v)) v = JSON.parse(v);
+    const path = key.split(/[[\\]]+/).filter(Boolean);
+    const last = path.pop();
+    path.reduce((o, k) => (o[k] ??= {}), vars)[last] = v;
+  }
+  const doc = parse(query);
+  return { write: doc.kind === 'mutation', out: JSON.stringify({ data: execute(doc, vars) }) };
+}
+
+function itemEdit(args) {
+  const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const value = { singleSelectOptionId: flag('--single-select-option-id'), number: flag('--number') };
+  const n = write(flag('--id'), flag('--field-id'), value);
+  return { write: true, out: JSON.stringify({ id: 'IT_' + n }) };
+}
+
+cp.execFileSync = (cmd, args, opts) => {
+  if (cmd !== 'gh') return real(cmd, args, opts);
+  world = JSON.parse(readFileSync(file, 'utf8'));
+  let answer;
+  if (args[0] === 'api' && args[1] === 'graphql') answer = graphql(args);
+  else if (args[0] === 'project' && args[1] === 'item-edit') answer = itemEdit(args);
+  else throw new Error('fake gh: no command ' + args.slice(0, 2).join(' '));
+  world.calls.push(answer.write ? 'write' : 'read');
+  writeFileSync(file, JSON.stringify(world));
+  return answer.out;
+};
+syncBuiltinESMExports();
+`;
+
+const CLI = path.join(import.meta.dirname, 'board.mjs');
+const selectField = (key, names) => ({ id: `F_${key}`, options: Object.fromEntries(names.map((n) => [n, `o_${n}`])) });
+
+/** Runs `board.mjs <argv>` on a board of `issues`. Gives the exit, the output, the gh calls and the issues after. */
+function board(argv, issues, { stuck = false } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'board-calls-'));
+  sandboxes.push(root);
+  execFileSync('git', ['init', '-q'], { cwd: root, windowsHide: true });
+  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+  const fields = {
+    status: selectField('status', STATUSES),
+    planned: selectField('planned', PLANNED),
+    rounds: { id: 'F_rounds' },
+    cost: { id: 'F_cost' },
+  };
+  const config = { owner: 'o', number: 1, repo: 'o/r', projectId: 'P1', fields };
+  writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(config));
+  const state = path.join(root, 'world.json');
+  writeFileSync(state, JSON.stringify({ issues, stuck, calls: [] }));
+  const preload = path.join(root, 'fake-gh.mjs');
+  writeFileSync(preload, FAKE_GH);
+  const run = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, CLI, ...argv], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, FAKE_BOARD: state },
+    windowsHide: true,
+  });
+  const { calls, issues: left } = JSON.parse(readFileSync(state, 'utf8'));
+  return { code: run.status, out: run.stdout, err: run.stderr, calls, issues: left };
+}
+
+const ticket = (over = {}) => ({ state: 'OPEN', status: 'Backlog', planned: 'Sonnet', ...over });
+
+const CHANGES = [
+  { command: 'status', value: 'In progress', key: 'status', want: 'In progress' },
+  { command: 'planned', value: 'Opus', key: 'planned', want: 'Opus' },
+  { command: 'rounds', value: '3', key: 'rounds', want: 3 },
+  { command: 'cost', value: '1.25', key: 'cost', want: 1.25 },
+];
+
+for (const { command, value, key, want } of CHANGES) {
+  void test(`a ${command} change reads the item once and writes it, in 2 gh calls`, () => {
+    const run = board([command, '5', value], { 5: ticket() });
+    assert.equal(run.code, 0, run.err);
+    assert.deepEqual(run.calls, ['read', 'write']);
+    assert.equal(run.issues[5][key], want);
+  });
+
+  void test(`a ${command} write that does not stick fails, with no second read`, () => {
+    const run = board([command, '5', value], { 5: ticket({ rounds: 1, cost: 0.5 }) }, { stuck: true });
+    assert.notEqual(run.code, 0);
+    assert.match(run.err, /#5/u);
+    assert.deepEqual(run.calls, ['read', 'write']);
+  });
+}
+
+/** A parent #1 in `status` with `count` children #101.., each made by `child(i)`. */
+function family(count, child, status) {
+  const children = Array.from({ length: count }, (_, i) => 101 + i);
+  const issues = { 1: ticket({ status, planned: 'Parent', children }) };
+  for (const [i, n] of children.entries()) {
+    issues[n] = child(i);
+  }
+  return issues;
+}
+
+for (const count of [3, 30, 100]) {
+  void test(`sync of ${count} children that need no move makes 1 gh call`, () => {
+    const run = board(
+      ['sync', '1'],
+      family(count, () => ticket({ status: 'Ready' }), 'Ready'),
+    );
+    assert.equal(run.code, 0, run.err);
+    assert.deepEqual(run.calls, ['read']);
+  });
+}
+
+for (const count of [3, 30]) {
+  void test(`sync that moves ${count} children and the parent reads once`, () => {
+    const run = board(
+      ['sync', '1'],
+      family(count, () => ticket(), 'Backlog'),
+    );
+    assert.equal(run.code, 0, run.err);
+    assert.equal(run.calls.filter((c) => c === 'read').length, 1);
+    assert.equal(run.calls.filter((c) => c === 'write').length, count + 1);
+    assert.deepEqual([...new Set(Object.values(run.issues).map((i) => i.status))], ['Ready']);
+  });
+}
+
+/** One child of each kind: closed, in flight, held, blocked by #101's open neighbour, and free. */
+const mixed = () => {
+  const kinds = [
+    ticket({ state: 'CLOSED', status: 'In review' }),
+    ticket({ status: 'In progress' }),
+    ticket({ status: 'Ready', planned: 'Human' }),
+    ticket({ status: 'Ready', blockers: [102] }),
+    ticket({ status: 'Backlog', blockers: [101] }),
+  ];
+  return family(kinds.length, (i) => kinds[i], 'Ready');
+};
+
+void test('sync still moves each child by its state and blockers, from one read', () => {
+  const run = board(['sync', '1'], mixed());
+  assert.equal(run.code, 0, run.err);
+  assert.equal(run.calls.filter((c) => c === 'read').length, 1);
+  const statuses = [101, 102, 103, 104, 105, 1].map((n) => run.issues[n].status);
+  assert.deepEqual(statuses, ['Done', 'In progress', 'Backlog', 'Backlog', 'Ready', 'In progress']);
+  assert.match(run.out, /^blocked: 104<-102$/mu);
+  assert.match(run.out, /^held: 103$/mu);
+  assert.match(run.out, /^ready: 105$/mu);
+});
+
+void test('a dry sync makes 1 gh call and writes nothing', () => {
+  const run = board(['sync', '1', '--dry'], mixed());
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(run.calls, ['read']);
+  assert.match(run.out, /would move #101 In review -> Done/u);
 });

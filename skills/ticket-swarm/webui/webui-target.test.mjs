@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { swarmExec } from './webui-control.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { targetWarning } from './v2/status.mjs';
@@ -173,4 +174,57 @@ test('the page text names the PR, its target and the expected branch', () => {
   assert.equal(targetWarning({ warning }), 'PR #90 targets parent/5, not main');
   assert.equal(targetWarning({ warning: null }), null);
   assert.equal(targetWarning({}), null);
+});
+
+/** The fakes, with a clock to move and a count of the board reads. */
+function counted(world) {
+  const tools = fakes(world);
+  const count = { reads: 0, at: 1_000_000 };
+  const output = async (file, args, options) => {
+    if (file === 'gh' && args[0] === 'api') {
+      count.reads++;
+    }
+    return tools.output(file, args, options);
+  };
+  return { count, tools: { ...tools, output, now: () => count.at } };
+}
+
+const oneParent = { parents: { 10: 'OPEN' }, prs: [] };
+
+test('two reads of the features within 60 s make one board read', async (t) => {
+  const root = tempRoot(t);
+  const { count, tools } = counted(oneParent);
+  const first = await readFeatures(root, tools);
+  count.at += 59_000;
+  const second = await readFeatures(root, tools);
+  assert.equal(count.reads, 1);
+  assert.deepEqual(second, first);
+});
+
+test('a read of the features after 60 s reads the board again', async (t) => {
+  const root = tempRoot(t);
+  const { count, tools } = counted(oneParent);
+  await readFeatures(root, tools);
+  count.at += 61_000;
+  await readFeatures(root, tools);
+  assert.equal(count.reads, 2);
+});
+
+test('a board write of the Web UI makes the next read within 60 s read the board again', async (t) => {
+  const root = tempRoot(t);
+  const { count, tools } = counted(oneParent);
+  await readFeatures(root, tools);
+  // No such status, so `board.mjs` stops before it calls `gh`. A failed write may have written a part.
+  const write = await swarmExec(root)(['board.mjs', 'status', '11', 'No such status']);
+  assert.notEqual(write.code, 0);
+  await readFeatures(root, tools);
+  assert.equal(count.reads, 2);
+});
+
+test('reads of the features at the same time share one board read', async (t) => {
+  const root = tempRoot(t);
+  const { count, tools } = counted(oneParent);
+  const [first, second] = await Promise.all([readFeatures(root, tools), readFeatures(root, tools)]);
+  assert.equal(count.reads, 1);
+  assert.deepEqual(second, first);
 });

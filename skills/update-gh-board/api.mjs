@@ -112,47 +112,39 @@ function pick(list, name, what) {
   return hit;
 }
 
-const ISSUE_Q = `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){
-  id number state title body updatedAt
+const VALUES = `fieldValues(first:40){nodes{
+  ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}
+  ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id}}}}}`;
+/** What `sync` needs of a parent and of each child. */
+const SYNC_FIELDS = `id number state
+  projectItems(first:20){nodes{id project{id} ${VALUES}}}
+  blockedBy(first:50){nodes{number state}}`;
+const issueQuery = (fields) =>
+  `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){${fields}}}}`;
+const ISSUE_Q = issueQuery(`${SYNC_FIELDS} title body updatedAt
   labels(first:100){nodes{name}}
-  projectItems(first:20){nodes{id project{id}
-    fieldValues(first:40){nodes{
-      ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}
-      ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id}}}}}}}
-  blockedBy(first:50){nodes{number state}}
   blocking(first:50){nodes{number}}
-  subIssues(first:100){nodes{number state}}}}}`;
+  subIssues(first:100){nodes{number state}}`);
+const SYNC_Q = issueQuery(`${SYNC_FIELDS}
+  subIssues(first:100){nodes{${SYNC_FIELDS}}}`);
 
-/** One issue with its board item, blockers and children. */
-export function getIssue(cfg, n, exec = gh) {
-  const out = exec([
-    'api',
-    'graphql',
-    '-f',
-    `query=${ISSUE_Q}`,
-    '-f',
-    `o=${cfg.o}`,
-    '-f',
-    `r=${cfg.r}`,
-    '-F',
-    `n=${n}`,
-  ]);
-  const is = JSON.parse(out).data.repository.issue;
-  if (!is) {
-    throw new Error(`Issue #${n} not found in ${cfg.repo}`);
-  }
-  const node = is.projectItems.nodes.find((x) => x.project.id === cfg.projectId);
-  let item = null;
-  if (node) {
-    const val = (fid) => node.fieldValues.nodes.find((v) => v.field && v.field.id === fid);
-    item = {
-      id: node.id,
-      status: val(cfg.fields.status.id)?.name ?? null,
-      planned: val(cfg.fields.planned.id)?.name ?? null,
-      rounds: val(cfg.fields.rounds.id)?.number ?? null,
-      cost: cfg.fields.cost ? (val(cfg.fields.cost.id)?.number ?? null) : null,
-    };
-  }
+const valueOf = (node, fid) => node.fieldValues.nodes.find((v) => v.field && v.field.id === fid);
+
+function itemOf(cfg, node) {
+  const val = (fid) => valueOf(node, fid);
+  return {
+    id: node.id,
+    status: val(cfg.fields.status.id)?.name ?? null,
+    planned: val(cfg.fields.planned.id)?.name ?? null,
+    rounds: val(cfg.fields.rounds.id)?.number ?? null,
+    cost: cfg.fields.cost ? (val(cfg.fields.cost.id)?.number ?? null) : null,
+  };
+}
+
+/** The issue of a GraphQL node; a part the query did not ask for is empty. */
+function issueOf(cfg, is) {
+  const node = is.projectItems?.nodes.find((x) => x.project.id === cfg.projectId);
+  const blockers = is.blockedBy?.nodes ?? [];
   return {
     n: is.number,
     nodeId: is.id,
@@ -161,12 +153,27 @@ export function getIssue(cfg, n, exec = gh) {
     body: is.body,
     updatedAt: is.updatedAt ?? null,
     labels: (is.labels?.nodes ?? []).map((l) => l.name),
-    item,
-    blockers: is.blockedBy.nodes,
-    openBlockers: is.blockedBy.nodes.filter((b) => b.state === 'OPEN').map((b) => b.number),
-    children: is.subIssues.nodes,
+    item: node ? itemOf(cfg, node) : null,
+    blockers,
+    openBlockers: blockers.filter((b) => b.state === 'OPEN').map((b) => b.number),
+    children: is.subIssues?.nodes ?? [],
     blocks: (is.blocking?.nodes ?? []).map((b) => b.number),
   };
+}
+
+/** The GraphQL node of issue `n`, read with `query`. */
+function readIssue(cfg, n, { query, exec }) {
+  const out = exec(['api', 'graphql', '-f', `query=${query}`, '-f', `o=${cfg.o}`, '-f', `r=${cfg.r}`, '-F', `n=${n}`]);
+  const is = JSON.parse(out).data.repository.issue;
+  if (!is) {
+    throw new Error(`Issue #${n} not found in ${cfg.repo}`);
+  }
+  return is;
+}
+
+/** One issue with its board item, blockers and children. */
+export function getIssue(cfg, n, exec = gh) {
+  return issueOf(cfg, readIssue(cfg, n, { query: ISSUE_Q, exec }));
 }
 
 const ALREADY_ON_BOARD = /Content already exists in this project/iu;
@@ -209,61 +216,68 @@ export function ensureItem(cfg, n, { exec = gh, wait = pause } = {}) {
   }
 }
 
-function editSelect(cfg, { itemId, field, option }) {
-  gh([
-    'project',
-    'item-edit',
-    '--project-id',
-    cfg.projectId,
-    '--id',
-    itemId,
-    '--field-id',
-    field.id,
-    '--single-select-option-id',
-    field.options[option],
-  ]);
+/**
+ * Writes one field of a board item and gives the value the mutation returns, so no second read is needed.
+ * `input` is the GraphQL value, `declare` its variable.
+ * The calls are synchronous: the parallel tickets of a runner write one at a time.
+ */
+function writeField(cfg, { itemId, fieldId, input, declare = '', vars = [], exec }) {
+  const query =
+    `mutation($projectId:ID!,$itemId:ID!,$fieldId:ID!${declare}){updateProjectV2ItemFieldValue(input:{` +
+    `projectId:$projectId,itemId:$itemId,fieldId:$fieldId,value:{${input}}}){projectV2Item{id ${VALUES}}}}`;
+  const ids = [`projectId=${cfg.projectId}`, `itemId=${itemId}`, `fieldId=${fieldId}`, ...vars];
+  const out = exec(['api', 'graphql', '-f', `query=${query}`, ...ids.flatMap((id) => ['-f', id])]);
+  const node = JSON.parse(out).data.updateProjectV2ItemFieldValue.projectV2Item;
+  return valueOf(node, fieldId);
 }
 
-/** Set a single-select field, then re-read to verify. Returns the issue after the write. */
-function setSelect(cfg, n, { key, list, name }) {
-  const want = pick(list, name, key);
-  const is = ensureItem(cfg, n);
-  const cur = key === 'status' ? is.item.status : is.item.planned;
-  if (cur === want) {
-    return is;
-  }
-  editSelect(cfg, { itemId: is.item.id, field: cfg.fields[key], option: want });
-  const after = getIssue(cfg, n);
-  const got = key === 'status' ? after.item.status : after.item.planned;
+/** Writes the single-select field `key` of an issue already read; returns the issue after the write. */
+function writeSelect(cfg, is, { key, want, exec }) {
+  const field = cfg.fields[key];
+  const got = writeField(cfg, {
+    itemId: is.item.id,
+    fieldId: field.id,
+    input: 'singleSelectOptionId:$optionId',
+    declare: ',$optionId:String!',
+    vars: [`optionId=${field.options[want]}`],
+    exec,
+  })?.name;
   if (got !== want) {
-    throw new Error(`#${n}: ${key} write did not stick (read back "${got}")`);
+    throw new Error(`#${is.n}: ${key} write did not stick (read back "${got}")`);
   }
-  return after;
+  return { ...is, item: { ...is.item, [key]: got } };
 }
-export const setStatus = (cfg, n, s) => setSelect(cfg, n, { key: 'status', list: STATUSES, name: s });
-export const setPlanned = (cfg, n, m) => setSelect(cfg, n, { key: 'planned', list: PLANNED, name: m });
 
-function setNumber(cfg, n, { key, value }) {
+/** Set a single-select field and check the written value. Returns the issue after the write. */
+export function setSelect(cfg, n, { key, list, name, exec = gh }) {
+  const want = pick(list, name, key);
+  const is = ensureItem(cfg, n, { exec });
+  return is.item[key] === want ? is : writeSelect(cfg, is, { key, want, exec });
+}
+export const setStatus = (cfg, n, s, { exec } = {}) =>
+  setSelect(cfg, n, { key: 'status', list: STATUSES, name: s, exec });
+export const setPlanned = (cfg, n, m, { exec } = {}) =>
+  setSelect(cfg, n, { key: 'planned', list: PLANNED, name: m, exec });
+
+function setNumber(cfg, n, { key, value, exec = gh }) {
   if (!cfg.fields[key]) {
     return;
   }
-  const is = ensureItem(cfg, n);
-  gh([
-    'project',
-    'item-edit',
-    '--project-id',
-    cfg.projectId,
-    '--id',
-    is.item.id,
-    '--field-id',
-    cfg.fields[key].id,
-    '--number',
-    String(value),
-  ]);
+  if (!Number.isFinite(value)) {
+    throw new TypeError(`#${n}: ${key} is not a number`);
+  }
+  const is = ensureItem(cfg, n, { exec });
+  // The number is in the query: `gh api` sends a decimal variable as a string.
+  const fieldId = cfg.fields[key].id;
+  const got = writeField(cfg, { itemId: is.item.id, fieldId, input: `number:${value}`, exec })?.number;
+  if (got !== value) {
+    throw new Error(`#${n}: ${key} write did not stick (read back "${got}")`);
+  }
 }
-export const setRounds = (cfg, n, k) => setNumber(cfg, n, { key: 'rounds', value: k });
+export const setRounds = (cfg, n, k, { exec } = {}) => setNumber(cfg, n, { key: 'rounds', value: k, exec });
 /** Cost in USD, rounded to cents. Accumulated API cost of every agent run on the ticket. */
-export const setCost = (cfg, n, usd) => setNumber(cfg, n, { key: 'cost', value: Math.round(usd * 100) / 100 });
+export const setCost = (cfg, n, usd, { exec } = {}) =>
+  setNumber(cfg, n, { key: 'cost', value: Math.round(usd * 100) / 100, exec });
 
 export function comment(cfg, n, body) {
   gh(['issue', 'comment', String(n), '--repo', cfg.repo, '--body', body]);
@@ -292,11 +306,13 @@ export function done(cfg, n, { rounds = null, body = '', cost = null } = {}) {
  * closed -> Done; held (Human/Parent) -> Backlog; in flight -> untouched;
  * else Ready when every blocker is closed, Backlog otherwise.
  */
-export function sync(cfg, parent, { dry = false } = {}) {
-  const p = getIssue(cfg, parent);
+export function sync(cfg, parent, { dry = false, exec = gh } = {}) {
+  const read = readIssue(cfg, parent, { query: SYNC_Q, exec });
+  const p = issueOf(cfg, read);
   const report = { ready: [], inFlight: [], held: [], blocked: [], done: [], noPlanned: [], moves: [] };
-  for (const c of p.children) {
-    const is = dry ? getIssue(cfg, c.number) : ensureItem(cfg, c.number);
+  for (const child of p.children.map((c) => issueOf(cfg, c))) {
+    // Only a child with no board item costs more calls: it is added, then read.
+    const is = child.item || dry ? child : ensureItem(cfg, child.n, { exec });
     const cur = is.item?.status ?? null;
     const planned = is.item?.planned ?? null;
     let want;
@@ -322,21 +338,25 @@ export function sync(cfg, parent, { dry = false } = {}) {
     if (cur !== want) {
       report.moves.push(`#${is.n} ${cur ?? '(none)'} -> ${want}`);
       if (!dry) {
-        setStatus(cfg, is.n, want);
+        writeSelect(cfg, is, { key: 'status', want, exec });
       }
     }
   }
-  moveParent(cfg, p, { report, dry });
+  moveParent(cfg, p, { report, dry, exec });
   return report;
 }
 
-function moveParent(cfg, p, { report, dry }) {
+function moveParent(cfg, p, { report, dry, exec }) {
   const want = parentStatus(p, report);
   const cur = p.item?.status ?? null;
   if (want && cur !== want) {
     report.moves.push(`#${p.n} ${cur ?? '(none)'} -> ${want} (parent)`);
     if (!dry) {
-      setStatus(cfg, p.n, want);
+      if (p.item) {
+        writeSelect(cfg, p, { key: 'status', want, exec });
+      } else {
+        setStatus(cfg, p.n, want, { exec });
+      }
     }
   }
 }
