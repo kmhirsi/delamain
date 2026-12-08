@@ -34,9 +34,9 @@ const MAX_BYTES = 1 << 20;
 const JSCPD_TIMEOUT_MS = 120e3;
 
 const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
-const SOURCE =
+export const SOURCE =
   /\.(?:[cm]?[jt]s|[jt]sx|py|rb|go|rs|java|kts?|scala|swift|c|h|cc|cpp|cxx|hpp|hh|cs|php|sh|bash|zsh|ps1|psm1|lua|dart|exs?|erl|clj|cljs|vue|svelte|astro|css|scss|sass|less|html?|sql|r|pl|pm|groovy|zig|hs|ml|fs|m|mm)$/iu;
-const VENDORED =
+export const VENDORED =
   /(?:^|\/)(?:node_modules|vendor|vendors|third[_-]party|bower_components|dist|build|out|coverage|\.next|generated|__generated__)\//iu;
 const GENERATED_NAME = /(?:\.min\.[a-z]+|\.(?:generated|gen|bundle)\.[a-z]+|\.d\.[cm]?ts)$/iu;
 const GENERATED_HEAD = /@generated|DO NOT EDIT|auto-?generated/iu;

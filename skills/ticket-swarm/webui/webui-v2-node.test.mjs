@@ -1,7 +1,8 @@
 // The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coinState, gatesOf, phaseOf, started } from './v2/node.mjs';
+import './v2/agent-test-dom.mjs';
+import { coinState, gatesOf, phaseOf, started, ticketNode } from './v2/node.mjs';
 
 /** A ticket of the view model that is Ready, with the fields in `over`. */
 const ticket = (over = {}) => ({
@@ -153,4 +154,38 @@ void test('the function does not change its input', () => {
   const copy = structuredClone(input);
   phaseOf(input);
   assert.deepEqual(input, copy);
+});
+
+// The places of a ticket (SPEC 5.10).
+const PLACES = [
+  { part: 'Rendering', area: 'Camera', files: ['src/camera.mjs'], interface: false },
+  { part: 'Saves', area: 'Slots', files: ['src/slots.mjs'], interface: true },
+];
+
+/** The text of the node of `one`. */
+const nodeText = (one) =>
+  ticketNode(one, { feature: { n: 312, tickets: [one] }, model: {}, selected: null }).textContent;
+
+const done = (over = {}) => ticket({ state: 'done', status: 'Done', phase: 'done', run: 'p312', round: 2, ...over });
+
+void test('a node in progress shows each of its places as Part › Area', () => {
+  const text = nodeText(running('code', { places: PLACES }));
+  assert.match(text, /Rendering › Camera/u);
+  assert.match(text, /Saves › Slots/u);
+});
+
+void test('a node in review shows its places', () => {
+  const text = nodeText(running('review', { places: PLACES }));
+  assert.match(text, /Rendering › Camera/u);
+  assert.match(text, /Saves › Slots/u);
+});
+
+void test('a node with no places shows nothing extra', () => {
+  const plain = nodeText(running('code'));
+  assert.equal(nodeText(running('code', { places: [] })), plain);
+  assert.doesNotMatch(plain, /›|undefined/u);
+});
+
+void test('a done node shows nothing extra', () => {
+  assert.equal(nodeText(done({ places: PLACES })), nodeText(done()));
 });

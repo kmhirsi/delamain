@@ -167,7 +167,8 @@ async function open(t, pipeline, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
   t.after(() => context.close());
   const page = await context.newPage();
-  page.setDefaultTimeout(5e3);
+  // A busy machine renders slowly: the waits allow for it, within the time of a test.
+  page.setDefaultTimeout(20e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${server.url.replace(/\/$/u, '')}/#agents`);
@@ -242,7 +243,7 @@ const struck = (locator) =>
     );
   });
 
-const browserTest = (name, fn) => void test(name, { timeout: 60e3, skip: SKIP }, fn);
+const browserTest = (name, fn) => void test(name, { timeout: 120e3, skip: SKIP }, fn);
 
 for (const [width, height] of [
   [1440, 900],

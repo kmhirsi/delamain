@@ -132,7 +132,7 @@ function verdictOf(r, stream, schema) {
  * also with a cached verdict. `allow` names the tools a Claude-like run may call besides the read tools, and `judge`
  * turns the verdict of a run into the one that counts.
  * @param {{ root: string, provider?: unknown, prompt: string, skill?: string, mcp?: string, schema: unknown,
- *   model?: string, kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function, allow?: string[], fresh?: boolean,
+ *   model?: string, timeoutMs?: number, kind?: string, id?: string, hash?: string, cfg?: object, exec?: Function, allow?: string[], fresh?: boolean,
  *   judge?: (ran: { run: any, stream: any, verdict: any }) => any }} options
  * @returns {Promise<{ status: string, detail: string, findings: unknown[], costUsd: number, at: string }>}
  */
@@ -159,7 +159,7 @@ async function runOnce(options) {
   const r = await exec(bin, args, {
     cwd: root,
     input: input(text),
-    timeoutMs: PROBE_TIMEOUT_MS,
+    timeoutMs: options.timeoutMs ?? PROBE_TIMEOUT_MS,
     env: providerEnv(adapter, undefined),
   });
   const stream = adapter.readStream(r.out ?? '');
@@ -203,8 +203,15 @@ export function writeCache(root, key, entry) {
   renameSync(`${file}.tmp`, file);
 }
 
-/** The verdict entry of a run: only the fields the cache keeps. */
-const entryOf = ({ status, detail, findings, costUsd, at }) => ({ status, detail, findings, costUsd, at });
+/** The verdict entry of a run: only the fields the cache keeps. `read` is there when a `judge` names the files read. */
+const entryOf = ({ status, detail, findings, costUsd, at, read }) => ({
+  status,
+  detail,
+  findings,
+  costUsd,
+  at,
+  ...(read && { read }),
+});
 
 /**
  * The cached verdict of `<kind>:<id>:<hash>`, else a `cheapRun` whose verdict is cached. `cached` says which.

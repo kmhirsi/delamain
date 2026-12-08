@@ -1,5 +1,5 @@
-// The full node of a ticket on the Feature view: its phase track, phase line, tier badge, pips, cost and foot
-// line. SPEC sections 4.4 and 4.5. The import has no DOM access, so Node can test it.
+// The full node of a ticket on the Feature view: its phase track, phase line, places, tier badge, pips, cost and
+// foot line. SPEC sections 4.4, 4.5 and 5.10. The import has no DOM access, so Node can test it.
 import { h } from './dom.mjs';
 import { nodeLabel } from './graph.mjs';
 import { modelsOf } from './provider-mark.mjs';
@@ -236,6 +236,19 @@ export function phaseBar(pipeline, segments) {
   return h('span', { class: 'phases', 'aria-hidden': 'true', style: columns }, ...cells);
 }
 
+/** The places of a ticket in progress, each with its `Part › Area` name and the link to its area; none when done. */
+export const placeLinks = (ticket, look) =>
+  (look === 'done' ? [] : (ticket.places ?? [])).map(({ part, area }) => ({
+    name: `${part} › ${area}`,
+    href: `#codebase/${encodeURIComponent(part)}/${encodeURIComponent(area)}`,
+  }));
+
+/** The places line of a node, or null. A node is a link, so the places are no links. */
+function placeLine(places) {
+  const cells = places.map(({ name }) => h('span', { class: 'cut', title: name }, name));
+  return cells.length > 0 ? h('span', { class: 'node-places' }, ...cells) : null;
+}
+
 /** The node of ticket `ticket` of `feature`, a link that selects it. */
 export function ticketNode(ticket, { feature, model, selected }) {
   const look = lookOf(ticket, feature.tickets);
@@ -251,6 +264,8 @@ export function ticketNode(ticket, { feature, model, selected }) {
   const name = h('span', { class: 'node-name' }, h('b', {}, `#${ticket.n}`), ' ', title);
   const cost = ticket.costUsd ? h('span', {}, `$${ticket.costUsd.toFixed(2)}`) : null;
   const rounds = ticket.round ? [h('span', {}, `R${ticket.round}`), pips(ticket.history)] : [];
+  const places = placeLinks(ticket, look);
+  const label = [nodeLabel(ticket, feature.tickets, models), line, ...places.map((p) => p.name)].join(', ');
   return h(
     'a',
     {
@@ -259,11 +274,12 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'data-state': look,
       href: `#feature/${feature.n}?sel=${ticket.n}`,
       title: `#${ticket.n} ${title}`,
-      'aria-label': `${nodeLabel(ticket, feature.tickets, models)}, ${line}`,
+      'aria-label': label,
       'aria-current': selected === ticket.n ? 'true' : null,
     },
     h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models }), name),
     h('span', { class: 'node-phase' }, ...(bar ? [bar] : []), line),
+    placeLine(places),
     ...coin,
     h(
       'span',

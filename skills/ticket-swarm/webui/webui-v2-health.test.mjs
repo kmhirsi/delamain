@@ -161,7 +161,7 @@ function show(t, { main = 'claude', backup, broken } = {}) {
     assert.ok(hit, `a card for ${id}`);
     return hit;
   };
-  return { group, cards, card, health };
+  return { el, group, cards, card, health };
 }
 
 const outcomesOf = (health, id) => health.checks.filter((c) => c.provider === id && PER_PROVIDER.has(c.id));
@@ -289,4 +289,9 @@ test('a model-check row has a Run button that posts the Provider and the check',
     ['/health-run', { provider: 'claude', check: 'model-check' }],
     ['/health-run', { provider: 'antigravity', check: 'model-check' }],
   ]);
+});
+
+void test('the Health view has no Code quality tab', (t) => {
+  const { el } = show(t);
+  assert.doesNotMatch(`${seen(el)} ${labels(el).join(' ')}`, /code quality/iu);
 });

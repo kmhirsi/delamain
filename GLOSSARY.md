@@ -91,3 +91,71 @@ _Avoid_: Workflow, DAG
 **Shared install**:
 A single `node_modules` install cached under `.claude/worktrees/` and symlinked into each swarm worktree when dependencies match.
 _Avoid_: Global cache, hoisted modules
+
+**Part**:
+A large piece of the product, such as `Swarm and Web UI`; a `##` section of `docs/MAP.md`.
+_Avoid_: Module, component, layer
+
+**Area**:
+One thing the product does inside a part, such as `Plan session and draft`; a bullet of a part.
+_Avoid_: Domain, section
+
+**Surface**:
+Where a user meets a part or an area: a view, a route, a command.
+_Avoid_: Entry point, UI
+
+**Entry**:
+The file of an area that the surface calls first.
+_Avoid_: Main file, index
+
+**Base**:
+A part that more than half of the other parts use; it is drawn under the map with no arrows.
+_Avoid_: Core, common, shared
+
+**Interface**:
+What a part offers to the other parts: the names that its interface files export. The map doc names the interface files.
+_Avoid_: API, public API, facade
+
+**Use**:
+One name that one file imports from a file of another part; `A uses B in 14 places` counts them.
+_Avoid_: Dependency, reference
+
+**Use around the interface**:
+A use of a file of a part that is no interface file.
+_Avoid_: Leak, bypass
+
+**Top**:
+A part with a surface and no interface; no part should use it.
+_Avoid_: Root, app layer
+
+**Outside**:
+What the repo does not hold: a package or a built-in module that a part imports.
+_Avoid_: External, third party
+
+**User**:
+The person who uses the app; a component of the map, in front of the parts with a surface.
+_Avoid_: Customer, actor
+
+**Story**:
+One thing a user can do with the app, such as `Start a run from the Plan view`; an entry of `docs/STORIES.md`. Not a ticket.
+_Avoid_: User story, journey, flow
+
+**Step**:
+One thing that happens in a story, in order, in one file. Not a stage of a pipeline.
+_Avoid_: Hop, action
+
+**Frame**:
+What the user sees at a step.
+_Avoid_: Screenshot, screen
+
+**Front**:
+The parts with a surface: what the user touches.
+_Avoid_: Frontend, UI layer
+
+**Plumbing**:
+The parts with no surface; the user never sees them.
+_Avoid_: Backend, internals
+
+**Lens**:
+What the codebase canvas lights and lists: Structure, Stories or Code quality.
+_Avoid_: Mode, filter, tab

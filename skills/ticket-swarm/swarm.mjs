@@ -5,6 +5,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
+import { coverageCommandLine } from './health/coverage-run.mjs';
 import { allow, ask } from './runner/ask.mjs';
 import { automergeCommand } from './runner/automerge.mjs';
 import { COMMANDS } from './runner/commands.mjs';
@@ -17,7 +18,14 @@ import { STARTS } from './runner/start.mjs';
 
 export { requestDrain, requestProvider, requestSlots } from './runner/manual.mjs';
 
-const ALL_COMMANDS = { ...COMMANDS, ...MANUAL_COMMANDS, ask, allow, automerge: automergeCommand };
+const ALL_COMMANDS = {
+  ...COMMANDS,
+  ...MANUAL_COMMANDS,
+  ask,
+  allow,
+  automerge: automergeCommand,
+  coverage: coverageCommandLine,
+};
 
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>] [--[no-]backup]   swarm every ready child until none is left
@@ -53,6 +61,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  --only: one worktree or branch; --json: print the stale items)
   pipeline show|check                            print the pipeline in use (docs/agents/pipeline.json, else the default),
                                                  or name each wrong field of it
+  coverage                                       measure the line coverage of main under the gates lock
   deps                                           in a swarm worktree: replace shared dependency links with a private install
   lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
                                                  and record the wait (the runner adds --ticket <n> --by runner)

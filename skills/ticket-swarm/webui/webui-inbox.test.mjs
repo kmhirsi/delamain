@@ -12,6 +12,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -35,10 +36,15 @@ const NOW = new Date('2026-11-20T12:00:00.000Z');
 const PID = 4242;
 const KINDS = new Set(['permission', 'question', 'stop', 'died', 'pr', 'cleanup']);
 
+/**
+ * Removes `root`. A git command of the server may still hold it on Windows: the async `rm` retries, `rmSync` does not.
+ */
+const remove = (root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+
 /** A private copy of the inbox fixture. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => remove(root));
   cpSync(FIXTURE, root, { recursive: true });
   return { root };
 }
@@ -46,7 +52,7 @@ function fixture(t) {
 /** A private copy of the webui fixture (one live run, one old run). `t` removes it at the end of the test. */
 function webuiFixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-webui-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => remove(root));
   cpSync(WEBUI, root, { recursive: true });
   return { root };
 }
@@ -67,7 +73,7 @@ const ms = (v) => new Date(v).getTime();
 /** An empty swarm root. `t` removes it at the end of the test. */
 function emptyRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-ask-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => remove(root));
   return { root };
 }
 

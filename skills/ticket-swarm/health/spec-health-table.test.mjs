@@ -8,9 +8,11 @@ import { CHECKS } from './index.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const spec = readFileSync(path.join(root, 'docs/SPEC.md'), 'utf8');
 
-// Section 5.8 runs from its heading to the next level-2 heading.
+// Section 5.8 runs from its heading to the next heading of level 2 or 3.
 const start = spec.indexOf('### 5.8 ');
-const end = spec.indexOf('\n## ', start);
+const next = /\n##{1,2} /gu;
+next.lastIndex = start;
+const end = next.exec(spec)?.index ?? -1;
 assert.ok(start >= 0 && end > start, 'SPEC section 5.8 exists');
 const section = spec.slice(start, end);
 
@@ -36,4 +38,10 @@ test('the SPEC 5.8 table lists no removed id and no Git hygiene group', () => {
     assert.ok(!hasId(table, id), `removed id ${id} is not in the SPEC 5.8 table`);
   }
   assert.ok(!/git hygiene/i.test(table), 'no Git hygiene group in the SPEC 5.8 table');
+});
+
+test('SPEC 5.8 has no Code quality tab and says where the grades are', () => {
+  assert.ok(!/code quality/i.test(table), 'no Code quality row in the table');
+  assert.match(section, /Health view has no Code quality tab/, 'the text says the tab is gone');
+  assert.match(section, /`#health\/quality` opens `#codebase/);
 });
