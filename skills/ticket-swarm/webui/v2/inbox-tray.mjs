@@ -15,7 +15,7 @@ const SHOWN = 2;
 
 /** The answers of `item` that need no dialog and no other page: the tray sends them as they are. */
 export const plainAnswers = (item) =>
-  item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url);
+  item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof);
 
 async function send(item, action, post) {
   state.pending.add(item.id);

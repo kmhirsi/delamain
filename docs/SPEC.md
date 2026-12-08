@@ -248,7 +248,8 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 | Question    | `ask-mcp` `ask`, `swarm.mjs ask` | The options of the question                    |
 | Stop        | exhausted, blocked, critical     | Retry, Retry on a model, Ask for a split, Hold |
 | Runner died | no heartbeat past the grace      | Restart runner                                 |
-| PR ready    | every child is done              | Review PR                                      |
+| PR ready    | every child is done              | See proof, Review PR                           |
+| Your turn   | a ready Human ticket has a proof | See proof                                      |
 | Clean up    | stale worktrees and branches     | Clean up (shows the list first)                |
 
 Questions (both Providers): the Orchestrator and chats ask through the `ask` tool of `ask-mcp` (`question`, `options`, `default`). A question opens as a pop-up (Later closes it; it stays in the Inbox) and its answer goes back to the same session. An Orchestrator question takes its safe default after 30 minutes; a chat question (a turn the owner's message started) waits. When the tool call no longer waits (it timed out or its turn ended), the Web UI sends the answer to the conversation as the next message. Claude Code's own question tool is refused by the permission prompt; `agy` skips its own in headless mode. Swarm agents cannot ask: the tool refuses them, and a question they need stops their ticket with the question as the reason.
