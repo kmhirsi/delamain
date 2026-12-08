@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, promises, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { AGENT_ALLOW, AGENT_DENY, SELF } from '../providers/claude.mjs';
-import { autoMerge, automergeCommand, setAutoMerge, withAutoMerge } from './automerge.mjs';
+import { autoMerge, automergeCommand, proofGate, setAutoMerge, withAutoMerge } from './automerge.mjs';
 import { openDecisions } from './decisions.mjs';
 
 const PARENT = 45;
@@ -17,11 +17,39 @@ const MAIN = 'refs/remotes/origin/main';
 const URL = 'https://github.com/o/r/pull/7';
 const GREEN = [{ name: 'test', state: 'SUCCESS', bucket: 'pass' }];
 
-const cfgOf = (on = true, root = 'C:/fake/root') => ({
+const cfgOf = (on = true, root = 'C:/fake/root', demonstrator = true) => ({
   root,
   repo: 'o/r',
-  swarm: { autoMerge: on },
+  swarm: { autoMerge: on, demonstrator },
 });
+
+/** A demo proof record of the PR milestone at `head`, with `verdict`. */
+const proofOf = (head, verdict = 'PASS') => ({
+  version: 1,
+  parent: PARENT,
+  milestone: 'pr',
+  attempt: 1,
+  head,
+  base: MAIN,
+  startedAt: '2026-01-01T00:00:00Z',
+  endedAt: '2026-01-01T00:05:00Z',
+  verdict,
+  reason: verdict === 'BLOCKED' ? 'no browser' : null,
+  scenarios: [],
+  gaps: [],
+});
+
+/** A temp repo root, with the loop-cap state `accepted` (a head) for the PR milestone when given. */
+function rootWith(t, accepted) {
+  const root = mkdtempSync(path.join(tmpdir(), 'automerge-proof-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  if (accepted) {
+    const dir = path.join(root, '.claude', 'swarm', 'proofs', `p${PARENT}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'gaps.json'), JSON.stringify({ parent: PARENT, milestones: { pr: { accepted } } }));
+  }
+  return root;
+}
 
 /**
  * A fake world: origin's default branch is `main`, PR #7 is open from `parent/45` against `main` with head
@@ -43,6 +71,8 @@ function world(over = {}) {
     mergeCode: 0,
     landsOnMerge: true,
     lag: 0,
+    // the demo proof of a head: a PASS of that head by default; `over.proof(head)` gives another, or null
+    proof: (head) => proofOf(head),
     ...over,
   };
   const calls = {
@@ -56,6 +86,8 @@ function world(over = {}) {
     pushes: [],
     checksAt: [],
     checkReads: [],
+    proofReads: [],
+    demos: [],
   };
   let clock = 0;
   // GitHub lags behind a push: for `w.lag` reads after the head moves, it still reports OLD.
@@ -144,6 +176,13 @@ function world(over = {}) {
     closeParent: (cfg, n, body) => {
       calls.closed.push({ n, body });
       calls.order.push('close');
+    },
+    latestProof: (root, parent, milestone, { head }) => {
+      calls.proofReads.push({ root, parent, milestone, head });
+      return w.proof(head);
+    },
+    startDemo: (...args) => {
+      calls.demos.push(args);
     },
     catchUp: (root, n, ref) => {
       calls.catchUp.push({ n, ref });
@@ -474,6 +513,142 @@ void test('setAutoMerge writes the board config and refuses a non-boolean', (t) 
 });
 
 // --- `--on`: auto merge for one call (#95) -------------------------------------------------------------
+
+// --- the demonstrator proof at the PR head ------------------------------------------------------------
+
+/** Fake deps of `proofGate`: `proof(head)` is the latest proof of a head, null for none. */
+function gateDeps(proof) {
+  const calls = { reads: [], demos: 0, raised: [] };
+  const d = {
+    latestProof: (root, parent, milestone, { head }) => {
+      calls.reads.push({ root, parent, milestone, head });
+      return proof(head);
+    },
+    startDemo: () => {
+      calls.demos += 1;
+    },
+    raise: (cfg, parent, text) => {
+      calls.raised.push(text);
+    },
+    log: () => {},
+  };
+  return { calls, d };
+}
+
+const gateCfg = (root, demonstrator = true) => ({ root, repo: 'o/r', swarm: { autoMerge: true, demonstrator } });
+
+void test('proofGate: no proof of the head starts a demo once and waits', async (t) => {
+  const cfg = gateCfg(rootWith(t));
+  const { calls, d } = gateDeps(() => null);
+  assert.equal(await proofGate({ cfg, parent: PARENT, head: NEW }, d), 'wait');
+  assert.equal(calls.demos, 1);
+  assert.ok(
+    calls.reads.some((r) => r.root === cfg.root && r.parent === PARENT && r.milestone === 'pr' && r.head === NEW),
+    JSON.stringify(calls.reads),
+  );
+});
+
+void test('proofGate: a GAPS or BLOCKED proof of the head holds the merge', async (t) => {
+  const cases = ['GAPS', 'BLOCKED'].map((verdict) => {
+    const { calls, d } = gateDeps((h) => proofOf(h, verdict));
+    return { verdict, calls, d };
+  });
+  const verdicts = await Promise.all(
+    cases.map(({ d }) => proofGate({ cfg: gateCfg(rootWith(t)), parent: PARENT, head: NEW }, d)),
+  );
+  for (const [i, { verdict, calls }] of cases.entries()) {
+    assert.equal(verdicts[i], 'held', verdict);
+    assert.equal(calls.demos, 0, 'no new demo is started over a verdict');
+  }
+});
+
+void test('proofGate: a PASS proof of the head lets the merge go on', async (t) => {
+  const { calls, d } = gateDeps((h) => proofOf(h, 'PASS'));
+  assert.equal(await proofGate({ cfg: gateCfg(rootWith(t)), parent: PARENT, head: NEW }, d), 'go');
+  assert.equal(calls.demos, 0);
+});
+
+void test('proofGate: with swarm.demonstrator off no proof is read or needed', async (t) => {
+  const { calls, d } = gateDeps(() => null);
+  assert.equal(await proofGate({ cfg: gateCfg(rootWith(t), false), parent: PARENT, head: NEW }, d), 'go');
+  assert.equal(calls.reads.length, 0);
+  assert.equal(calls.demos, 0);
+});
+
+void test('proofGate: a proof of an older head does not count for the current head', async (t) => {
+  const { calls, d } = gateDeps((h) => (h === OLD ? proofOf(OLD, 'PASS') : null));
+  assert.equal(await proofGate({ cfg: gateCfg(rootWith(t)), parent: PARENT, head: NEW }, d), 'wait');
+  assert.equal(calls.demos, 1);
+});
+
+void test('proofGate: a head accepted with its gaps at the loop cap lets the merge go on', async (t) => {
+  const { d } = gateDeps((h) => proofOf(h, 'GAPS'));
+  assert.equal(await proofGate({ cfg: gateCfg(rootWith(t, NEW)), parent: PARENT, head: NEW }, d), 'go');
+});
+
+void test('proofGate: a head accepted at the loop cap does not cover another head', async (t) => {
+  const { d } = gateDeps((h) => proofOf(h, 'GAPS'));
+  assert.equal(await proofGate({ cfg: gateCfg(rootWith(t, OLD)), parent: PARENT, head: NEW }, d), 'held');
+});
+
+void test('with the demonstrator on, a PASS of the head is read and the merge goes on', async () => {
+  const r = await run({});
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.ok(
+    r.calls.proofReads.some((p) => p.parent === PARENT && p.milestone === 'pr' && p.head === OLD),
+    JSON.stringify(r.calls.proofReads),
+  );
+});
+
+void test('a parent caught up before the merge needs the proof of the caught-up head, not the old one', async () => {
+  const r = await run({
+    blockers: [{ number: 44, state: 'CLOSED' }],
+    ancestors: new Set([`${OLD} refs/heads/${HEAD}`]),
+    proof: (head) => (head === OLD ? proofOf(OLD) : null),
+  });
+  assert.equal(r.calls.catchUp.length, 1, 'the parent is caught up');
+  assert.equal(r.out.result, 'wait', r.out.reason);
+  assert.equal(r.calls.proofReads.at(-1).head, NEW, 'the proof is asked of the head after catch-up');
+  assert.equal(r.calls.demos.length, 1);
+  assert.equal(r.calls.merges.length, 0);
+  assert.deepEqual(r.calls.closed, []);
+});
+
+void test('with no proof of the head, the PR waits, starts a demo and is neither merged nor closed', async () => {
+  const r = await run({ proof: () => null });
+  assert.equal(r.out.result, 'wait', r.out.reason);
+  assert.match(r.out.reason, /proof|demo/iu);
+  assert.equal(r.calls.demos.length, 1);
+  noMerge(r);
+  assert.deepEqual(r.calls.closed, []);
+});
+
+void test('a GAPS proof of the head holds the merge with an Inbox decision naming GAPS', async () => {
+  const r = await run({ proof: (head) => proofOf(head, 'GAPS') });
+  assertHeld(r, /not PASS: see the Inbox/u);
+  assert.match(r.calls.raised[0].text, /GAPS/u);
+  noMerge(r);
+});
+
+void test('a BLOCKED proof of the head holds the merge with an Inbox decision naming BLOCKED', async () => {
+  const r = await run({ proof: (head) => proofOf(head, 'BLOCKED') });
+  assertHeld(r, /not PASS: see the Inbox/u);
+  assert.match(r.calls.raised[0].text, /BLOCKED/u);
+  noMerge(r);
+});
+
+void test('an accepted head at the loop cap lets the merge go on', async (t) => {
+  const r = await run({ proof: (head) => proofOf(head, 'GAPS') }, cfgOf(true, rootWith(t, OLD)));
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.equal(r.calls.merges.length, 1);
+});
+
+void test('with swarm.demonstrator off, the merge needs no proof and no demo', async () => {
+  const r = await run({ proof: () => null }, cfgOf(true, 'C:/fake/root', false));
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.deepEqual(r.calls.proofReads, []);
+  assert.deepEqual(r.calls.demos, []);
+});
 
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
 const BOARD_TEXT = `${JSON.stringify({ repo: 'o/r', swarm: { autoMerge: false } }, null, 2)}\n`;

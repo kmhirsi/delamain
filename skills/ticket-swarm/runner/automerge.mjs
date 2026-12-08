@@ -7,8 +7,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath } from '../../update-gh-board/api.mjs';
 import { done, getIssue } from '../../update-gh-board/board.mjs';
 import { createRequest } from './ask.mjs';
+import { acceptedHead, readState } from './demo-gaps.mjs';
+import { demonstratorOn } from './demo-setting.mjs';
+import { demoDir, demoRunning } from './demo.mjs';
+import { readJson } from './files.mjs';
+import { hiddenSpawn } from './hidden.mjs';
 import { keepBeat, readLanding, writeLanding } from './landing.mjs';
 import { opt } from './options.mjs';
+import { latestProof } from './proof.mjs';
 import { git, gitOk } from './proc.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -79,6 +85,25 @@ function raise(cfg, parent, text) {
   });
 }
 
+/**
+ * Start `swarm.mjs demo <parent> --at pr`, detached, unless a demo of the PR milestone runs now: a second call
+ * while it runs starts none. True when this call started one.
+ */
+function startPrDemo(cfg, parent) {
+  if (demoRunning(readJson(path.join(demoDir(cfg.root, parent, 'pr'), 'demo.json')))) {
+    return false;
+  }
+  const swarm = path.join(import.meta.dirname, '..', 'swarm.mjs');
+  const child = hiddenSpawn(process.execPath, [swarm, 'demo', String(parent), '--at', 'pr'], {
+    cwd: cfg.root,
+    detached: true,
+    stdio: 'ignore',
+  });
+  child.on('error', () => {}); // a demo that does not start is seen on the next call: no proof yet
+  child.unref();
+  return true;
+}
+
 export const AUTO_MERGE_DEPS = {
   git,
   gitOk,
@@ -87,10 +112,41 @@ export const AUTO_MERGE_DEPS = {
   closeParent: (cfg, parent, body) => done(cfg, parent, { body }),
   catchUp: runCatchUp,
   raise,
+  latestProof,
+  startDemo: startPrDemo,
   sleep: (ms) => sleep(ms),
   now: () => Date.now(),
   log: (line) => console.log(line),
 };
+
+/**
+ * The proof gate of the PR at `head` (the head after catch-up), when `swarm.demonstrator` is on. `go`: the setting
+ * is off, the owner accepted this head at the loop cap, or its newest proof is PASS. `wait`: no proof of this head
+ * yet, so a demo of the PR starts (once). `held`: the newest proof reads GAPS or BLOCKED, and an Inbox decision
+ * names that verdict; the landing record is held with it.
+ */
+export async function proofGate({ cfg, parent, head }, d) {
+  if (!demonstratorOn(cfg)) {
+    return 'go';
+  }
+  const root = cfg.root;
+  if (acceptedHead(readState(root, parent), parent, 'pr') === head) {
+    return 'go';
+  }
+  const proof = d.latestProof(root, parent, 'pr', { head });
+  if (!proof) {
+    d.log(`#${parent} automerge: no proof of ${head.slice(0, 8)} yet`);
+    await d.startDemo(cfg, parent);
+    return 'wait';
+  }
+  if (proof.verdict === 'PASS') {
+    return 'go';
+  }
+  const reason = `the proof of ${head.slice(0, 8)} reads ${proof.verdict}, not PASS`;
+  writeLanding(root, parent, { step: 'proof', state: 'held', reason, checks: [] });
+  await d.raise(cfg, parent, `Auto merge of #${parent} stopped: ${reason}.`);
+  return 'held';
+}
 
 /** The default branch of origin after a fetch: what origin/HEAD names, else origin's `main` or `master`. */
 function originDefault(d, root) {
@@ -270,7 +326,7 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   }
   const stop = keepBeat(root, parent);
   try {
-    return await mergePr(d, { cfg, parent, head, main, pr, at, hold }, { ciTimeoutMin, ciGraceMin });
+    return await mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciTimeoutMin, ciGraceMin });
   } catch (error) {
     writeLanding(root, parent, { state: 'failed', reason: String(error.message).slice(0, 300) });
     throw error;
@@ -280,7 +336,7 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
 }
 
 /** Catch up when behind, wait for CI, then merge PR `pr` and close the parent. Records each step. */
-async function mergePr(d, { cfg, parent, head, main, pr, at, hold }, { ciTimeoutMin, ciGraceMin }) {
+async function mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciTimeoutMin, ciGraceMin }) {
   const root = cfg.root;
   const step = (name) => {
     at.step = name;
@@ -298,6 +354,13 @@ async function mergePr(d, { cfg, parent, head, main, pr, at, hold }, { ciTimeout
     if (!(await waitForHead(d, cfg, pr.number, sha, { timeoutMs: ciGraceMin * 60e3 }))) {
       return hold(`the PR head did not move to the pushed ${sha.slice(0, 8)}`, pr);
     }
+  }
+  const gate = await proofGate({ cfg, parent, head: sha }, d);
+  if (gate === 'wait') {
+    return wait(`no proof of ${sha.slice(0, 8)} yet: a demo of the PR runs`);
+  }
+  if (gate === 'held') {
+    return { result: 'held', reason: `the proof of ${sha.slice(0, 8)} is not PASS: see the Inbox` };
   }
   step('ci');
   d.log(`#${parent} automerge: wait for CI on ${sha.slice(0, 8)}`);

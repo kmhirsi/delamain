@@ -1,7 +1,9 @@
-// Remove what finished work left behind: the worktrees and branches that `stale.mjs` calls stale.
+// Remove what finished work left behind: the worktrees and branches that `stale.mjs` calls stale, and the
+// `.tmp-demo/` clones of demos that ended.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../update-gh-board/board.mjs';
+import { gcDemos } from './demo.mjs';
 import { gcDeps, removeWorktree } from './deps.mjs';
 import { listFiles, processAlive, readJson, realDir, runnerLive } from './files.mjs';
 import { parseWorktrees } from './gitparse.mjs';
@@ -266,6 +268,7 @@ export function gc(cfg, { dry = false, only } = {}) {
   if (!dry) {
     gitOk(root, 'worktree', 'prune');
   }
+  out.push(...gcDemos(root, { dry }));
   if (cfg.swarm?.shareDeps) {
     out.push(...gcDeps(cfg, dry));
   }

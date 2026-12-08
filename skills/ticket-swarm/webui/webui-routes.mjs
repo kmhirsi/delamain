@@ -19,6 +19,7 @@ import { insightsOf, RANGES } from './webui-insights.mjs';
 import { lessonRoutes } from './webui-lesson-routes.mjs';
 import { pipelineRoutes } from './webui-pipeline-routes.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
+import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from './webui-roster.mjs';
 import { editTicket, fixTicket, ticketDetail } from './webui-ticket.mjs';
 
@@ -255,7 +256,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
  * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
  * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `POST /codebase/map`, `POST /codebase/review`,
- * `POST /codebase/coverage`, and `GET /agent-file` with `POST /agent-file`. The
+ * `POST /codebase/coverage`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
  * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
  * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
  * tracker, or a review.
@@ -270,6 +271,7 @@ export function pageRoutes(options) {
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
+  const proofs = proofRoutes({ root, spawn, changed });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/fix': ticketFix({ root, exec, spawn, home }),
@@ -309,6 +311,7 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    return pipelines(req, res, url) || plans(req, res, url) || lessons(req, res, url) || chat(req, res, url);
+    const rest = [proofs, pipelines, plans, lessons, chat];
+    return rest.some((handle) => handle(req, res, url));
   };
 }
