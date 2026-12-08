@@ -292,7 +292,8 @@ async function land(t, root, over = {}) {
     now: () => Date.now(),
     log: () => {},
   };
-  const cfg = { root, repo: 'o/r', swarm: { autoMerge: true } };
+  // These tests follow the landing record; the proof gate has its own tests in automerge.test.mjs.
+  const cfg = { root, repo: 'o/r', swarm: { autoMerge: true, demonstrator: false } };
   const out = await autoMerge(cfg, PARENT, deps);
   return { out, polls, calls, record: readLanding(root, PARENT) };
 }

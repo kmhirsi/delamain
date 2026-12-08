@@ -49,7 +49,9 @@ function writeRun(root, live) {
     path.join(dir, `${KEY}.json`),
     JSON.stringify({ key: KEY, base: `parent/${PARENT}`, tickets: { 315: ticket } }),
   );
-  writeFileSync(path.join(dir, `${KEY}.log`), `09:00 START parent #${PARENT} base parent/${PARENT} slots 2\n`);
+  // The stamp has no date: an hour ago is past the restart grace at any time of day.
+  const started = new Date(Date.now() - 3600e3).toTimeString().slice(0, 5);
+  writeFileSync(path.join(dir, `${KEY}.log`), `${started} START parent #${PARENT} base parent/${PARENT} slots 2\n`);
   const beat = live
     ? { pid: process.pid, t: new Date().toISOString() }
     : { pid: DEAD_PID, t: '2026-11-20T10:00:00.000Z' };
@@ -225,6 +227,25 @@ void test(
     assert.ok(!labels.some((l) => /restart runner/iu.test(l)), labels.join(', '));
   },
 );
+
+for (const live of [true, false]) {
+  void test(
+    `a stop of the runner is ${live ? 'no inbox item with a live' : 'an inbox item with a dead'} orchestrator`,
+    { timeout: 60e3 },
+    async (t) => {
+      const s = await serve(t, (root) => {
+        writeRun(root, true);
+        appendFileSync(
+          path.join(swarmDir(root), `${KEY}.log`),
+          '09:05 #315 STOP blocked: coder blocker: the gate timed out\n',
+        );
+        writeOrchestrator(root, { live });
+      });
+      const stops = itemsOfParent(await modelOf(s)).filter((i) => i.kind === 'stop');
+      assert.equal(stops.length, live ? 0 : 1, JSON.stringify(stops));
+    },
+  );
+}
 
 void test('a runner death sends the orchestrator no message and raises no question', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'orch-life-'));

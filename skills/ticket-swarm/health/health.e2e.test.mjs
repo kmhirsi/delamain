@@ -1,7 +1,7 @@
 // The slow tests; the fast ones are in health.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, runChecks } from './index.mjs';
@@ -469,6 +469,75 @@ void test('no check names this repo', (t) => {
   // The fix commands hold the path of the skill, which is in the folder of this repo.
   const text = JSON.stringify(result.checks.map(({ fix: _fix, ...check }) => check));
   assert.doesNotMatch(text, /pipeline-city|kodawari/iu);
+});
+
+const DEMO_DEFINITION = '.claude/agents/swarm-demonstrator.md';
+const withDemo = (demonstrator) => ({ ...CONFIG, swarm: { ...CONFIG.swarm, demonstrator } });
+
+void test('demonstrator on with no swarm-demonstrator definition fails its definition row', (t) => {
+  const result = run(repo(t, { config: withDemo(true) }), { issues: [{ n: 11, planned: null }] });
+  const [row] = find(result, /demonstrator-definition/iu);
+  assert.equal(row.status, 'fail', `${row.id}: ${row.detail}`);
+});
+
+void test('demonstrator on with the swarm-demonstrator definition does not fail its health row', (t) => {
+  const root = repo(t, { config: withDemo(true), files: { [DEMO_DEFINITION]: '# swarm-demonstrator\n' } });
+  const result = run(root, { issues: [{ n: 11, planned: null }] });
+  for (const c of find(result, /demonstrat/iu)) {
+    assert.notEqual(c.status, 'fail', `${c.id}: ${c.detail}`);
+  }
+});
+
+void test('demonstrator off, with no definition, does not fail the demonstrator rows', (t) => {
+  const result = run(repo(t, { config: withDemo(false) }), { issues: [{ n: 11, planned: null }] });
+  for (const c of find(result, /demonstrator-/iu)) {
+    assert.notEqual(c.status, 'fail', `${c.id}: ${c.detail}`);
+    assert.equal(c.status, 'skip', `${c.id}: ${c.detail}`);
+  }
+});
+
+void test('a missing demonstrator key reads as on, so the definition row fails with no definition', (t) => {
+  const result = run(repo(t, { config: CONFIG }), { issues: [{ n: 11, planned: null }] });
+  const [row] = find(result, /demonstrator-definition/iu);
+  assert.equal(row.status, 'fail', `${row.id}: ${row.detail}`);
+});
+
+/** Point every Chrome location that comes from the environment at a missing path, until the test ends. */
+function hideChrome(t, root) {
+  const missing = path.join(root, 'no-chrome');
+  for (const name of ['CHROME_PATH', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA']) {
+    const old = process.env[name];
+    t.after(() => {
+      if (old === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = old;
+      }
+    });
+    process.env[name] = missing;
+  }
+}
+
+/** Chrome at a fixed system path, which the environment cannot hide (macOS and Linux). */
+const SYSTEM_CHROME =
+  process.platform !== 'win32' &&
+  [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+  ].some((file) => existsSync(file));
+
+void test('demonstrator on warns when playwright-core does not resolve and there is no Chrome', (t) => {
+  const root = repo(t, { config: withDemo(true), files: { [DEMO_DEFINITION]: '# swarm-demonstrator\n' } });
+  hideChrome(t, root);
+  const result = run(root, { issues: [{ n: 11, planned: null }] });
+  const [row] = find(result, /demonstrator-browser/iu);
+  assert.equal(row.status, 'warn', `${row.id}: ${row.detail}`);
+  assert.match(row.detail, /playwright/iu);
+  if (!SYSTEM_CHROME) {
+    assert.match(row.detail, /chrome/iu);
+  }
 });
 
 void test('the view model holds the health score and the blocking count', (t) => {

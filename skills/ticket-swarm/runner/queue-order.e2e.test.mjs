@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
+import { boardWrite } from '../fixtures/board-write.mjs';
 import { FIELDS, OPTIONS, REAL, makeRepo } from '../fixtures/pipeline-work-harness.mjs';
 import { Swarm } from './loop.mjs';
 
@@ -42,9 +43,12 @@ function fakeTracker({ numbers, blocks, closed }) {
     subIssues: { nodes: n === PARENT ? numbers.map(ref) : [] },
   });
   const gh = (args) => {
-    const flag = (name) => args[args.indexOf(name) + 1];
-    if (args[0] === 'project' && args[1] === 'item-edit' && flag('--field-id') === 'S') {
-      status.set(Number(flag('--id').slice(1)), flag('--single-select-option-id'));
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        status.set(Number(write.itemId.slice(1)), write.value);
+      }
+      return write.answer;
     }
     if (args[0] === 'api' && args[1] === 'graphql') {
       const arg = args.find((a) => /^n=\d+$/u.test(a));

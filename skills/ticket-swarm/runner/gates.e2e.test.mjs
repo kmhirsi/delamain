@@ -11,10 +11,17 @@ import { TIMED_OUT, withLock } from './lock.mjs';
 import { loopWhile } from './loop-while.mjs';
 import { defaultPipeline } from './pipeline.mjs';
 
-void test('a locked check that hangs is killed at its time limit and exits 124', () => {
+void test('a locked check that hangs is killed at its time limit and exits 124', (t) => {
   const swarm = path.join(import.meta.dirname, '..', 'swarm.mjs');
   const hang = `node -e "setInterval(() => {}, 1000)"`;
-  const r = spawnSync('node', [swarm, 'lock', '--name', `test-hang-${process.pid}`, '--timeout', '0.02', '--', hang], {
+  // A repo of its own: from this checkout the lock would record in the real `.claude/swarm`, as the running ticket.
+  const cwd = mkdtempSync(path.join(tmpdir(), 'gates-hang-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:GIT|SWARM)_/u.test(name)));
+  spawnSync('git', ['init', '-q'], { cwd, env });
+  const r = spawnSync('node', [swarm, 'lock', '--name', 'test-hang', '--timeout', '0.02', '--', hang], {
+    cwd,
+    env,
     encoding: 'utf8',
     timeout: 120e3,
   });
@@ -425,7 +432,7 @@ if (!existsSync(mark)) {
 
 /**
  * A rerun gate whose first run fails and names `lib/a.test.mjs` as `node --test` does. `retest` is a script that
- * exits 0 when `pass`, else 1, and records its arguments in `retest.args`.
+ * exits 0 when `pass`, else 1 and names the test that fails alone, and records its arguments in `retest.args`.
  */
 function retestRepo(t, pass) {
   const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
@@ -445,6 +452,7 @@ process.exit(1);
     retest,
     `import { writeFileSync } from 'node:fs';
 writeFileSync(import.meta.filename.replace(/mjs$/u, 'args'), JSON.stringify(process.argv.slice(2)));
+if (!${pass}) console.log('test at lib\\\\a.test.mjs:7:1\\n✖ it works alone (1ms)');
 process.exit(${pass ? 0 : 1});
 `,
   );
@@ -473,7 +481,7 @@ void test('a failed rerun gate whose failed test files fail again alone fails wi
   assert.equal(await self.gateStage({ n: 1, tier: TIER }, stage, root), false);
   assert.deepEqual(args(), ['lib/a.test.mjs']);
   assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), lines.join('\n'));
-  assert.match(failures[0].tail, /lib\\a\.test\.mjs:3:1/u, 'the finding keeps the output of the full run');
+  assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u, 'the finding is the output of the files run alone');
 });
 
 /** A repo with one commit and a fake check that appends to `runs.log` each time it runs. */
