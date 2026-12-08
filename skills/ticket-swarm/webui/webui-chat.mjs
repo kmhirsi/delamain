@@ -46,7 +46,7 @@ function feed(orch, { req, res, url }) {
   reply(res, 200, orch.feed(parent));
 }
 
-/** `POST /settings` `{ chats }`, `{ permissionMode }`, `{ autoMerge }` or `{ provider }`. */
+/** `POST /settings` `{ chats }`, `{ permissionMode }`, `{ autoMerge }`, `{ demonstrator }` or `{ provider }`. */
 function changeSettings(orch, body, saved) {
   if (body?.provider !== undefined) {
     orch.setDefaultProvider(body.provider);
@@ -57,6 +57,10 @@ function changeSettings(orch, body, saved) {
   if (body?.autoMerge !== undefined) {
     orch.setAutoMerge(body.autoMerge);
     return [200, { autoMerge: body.autoMerge }];
+  }
+  if (body?.demonstrator !== undefined) {
+    orch.setDemonstrator(body.demonstrator);
+    return [200, { demonstrator: body.demonstrator }];
   }
   if (body?.permissionMode !== undefined) {
     orch.setPermissionMode(body.permissionMode);
