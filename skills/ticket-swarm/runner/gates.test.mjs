@@ -48,10 +48,17 @@ void test('gateTail with no failed test line keeps the end and drops progress do
   assert.doesNotMatch(tail, /\.{40}/u);
 });
 
-void test('a locked check that hangs is killed at its time limit and exits 124', () => {
+void test('a locked check that hangs is killed at its time limit and exits 124', (t) => {
   const swarm = path.join(import.meta.dirname, '..', 'swarm.mjs');
   const hang = `node -e "setInterval(() => {}, 1000)"`;
-  const r = spawnSync('node', [swarm, 'lock', '--name', `test-hang-${process.pid}`, '--timeout', '0.02', '--', hang], {
+  // A repo of its own: from this checkout the lock would record in the real `.claude/swarm`, as the running ticket.
+  const cwd = mkdtempSync(path.join(tmpdir(), 'gates-hang-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:GIT|SWARM)_/u.test(name)));
+  spawnSync('git', ['init', '-q'], { cwd, env });
+  const r = spawnSync('node', [swarm, 'lock', '--name', 'test-hang', '--timeout', '0.02', '--', hang], {
+    cwd,
+    env,
     encoding: 'utf8',
     timeout: 120e3,
   });
