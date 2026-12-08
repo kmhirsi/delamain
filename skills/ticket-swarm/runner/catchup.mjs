@@ -16,7 +16,7 @@ export class SwarmCatchUp extends SwarmMerge {
    * conflicts. A rerun resumes in the kept worktree. The worktree is detached, so a live runner's squashes
    * keep landing on the base meanwhile; `landCatchUp` takes them in at the end.
    */
-  async catchUp(parent, ref, { tier, note }) {
+  async catchUp(parent, ref, { tier, note, landFailed = false }) {
     this.landing(parent, { step: 'catchup', state: 'run', checks: [], reason: null });
     const stop = keepBeat(this.root, parent);
     // A rerun starts with nothing of the last one.
@@ -25,7 +25,7 @@ export class SwarmCatchUp extends SwarmMerge {
     this.state.step = null;
     this.mark({ ...cleared, phase: 'running', step: 'merging', ref, tier, reason: undefined });
     try {
-      await this.runCatchUp(parent, ref, { tier, note });
+      await this.runCatchUp(parent, ref, { tier, note, landFailed });
       this.mark({ phase: 'done', step: null });
       this.landing(parent, { step: 'tests', state: 'done' });
     } catch (error) {
@@ -53,7 +53,7 @@ export class SwarmCatchUp extends SwarmMerge {
     writeLanding(this.root, parent, patch);
   }
 
-  async runCatchUp(parent, ref, { tier, note }) {
+  async runCatchUp(parent, ref, { tier, note, landFailed }) {
     const p = path.join(this.root, '.claude', 'worktrees', `p${parent}-catchup`);
     if (!existsSync(path.join(p, '.git'))) {
       gitOk(this.root, 'worktree', 'prune');
@@ -72,14 +72,18 @@ export class SwarmCatchUp extends SwarmMerge {
     if (!gitOk(p, 'merge', '--no-ff', '--no-edit', ref)) {
       await this.settleCatchUp({ parent, p, ref, tier, note });
     }
-    await this.catchUpGates(parent, p);
-    await this.landCatchUp(parent, p, tier);
+    await this.catchUpGates(parent, p, landFailed);
+    await this.landCatchUp(parent, p, tier, landFailed);
     removeWorktree(this.root, this.sw.shareDeps, p);
     gitOk(this.root, 'worktree', 'prune');
     this.emit(`#${parent} catch-up DONE: ${this.base} at ${git(this.root, 'rev-parse', '--short', this.base)}`);
   }
 
-  async catchUpGates(parent, p) {
+  /**
+   * With `landFailed` (`--land-failed`), a failed gate is logged and the merge still lands: a clean merge whose
+   * tests fail can then be fixed by a ticket on the parent branch, which never holds the failing code otherwise.
+   */
+  async catchUpGates(parent, p, landFailed = false) {
     this.landing(parent, { step: 'tests', state: 'run' });
     this.mark({ step: 'gates' });
     // A catch-up runs the unit level, like a ticket round; the full suite runs at the end gates and in CI.
@@ -87,10 +91,15 @@ export class SwarmCatchUp extends SwarmMerge {
     const stage = { commands, rerun: this.sw.rerun ?? [], fail: 'soft' };
     const { stage: ran, level, e2e } = this.ticketGates(parent, p, stage);
     const failed = await this.runChecks(parent, p, ran, { why: 'catch-up', level, e2e });
-    if (failed) {
-      this.mark({ failedCmd: failed.cmd, failedTests: failed.failedTests, tail: failed.tail.slice(-2500) });
+    if (!failed) {
+      return;
+    }
+    this.mark({ failedCmd: failed.cmd, failedTests: failed.failedTests, tail: failed.tail.slice(-2500) });
+    if (!landFailed) {
       throw critical(`catch-up gate failed: ${failed.cmd}\n${failed.tail.slice(-800)}`);
     }
+    const tests = (failed.failedTests ?? []).join('; ');
+    this.emit(`#${parent} catch-up gate failed, landing anyway (--land-failed): ${failed.cmd}${tests && `: ${tests}`}`);
   }
 
   /**
@@ -131,7 +140,7 @@ export class SwarmCatchUp extends SwarmMerge {
    * Move the base to the catch-up tip. Tickets that landed meanwhile are merged in first (a conflict goes
    * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip.
    */
-  async landCatchUp(parent, p, tier) {
+  async landCatchUp(parent, p, tier, landFailed = false) {
     for await (const _ of loopWhile((i) => i < 5)) {
       const cur = git(this.root, 'rev-parse', this.base);
       if (!gitOk(p, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
@@ -142,7 +151,7 @@ export class SwarmCatchUp extends SwarmMerge {
         if (!gitOk(p, 'merge', '--no-edit', cur)) {
           await this.settleCatchUp({ parent, p, ref, tier, note: undefined });
         }
-        await this.catchUpGates(parent, p);
+        await this.catchUpGates(parent, p, landFailed);
       }
       if (gitOk(this.root, 'update-ref', `refs/heads/${this.base}`, git(p, 'rev-parse', 'HEAD'), cur)) {
         return;
