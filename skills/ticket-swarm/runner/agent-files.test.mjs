@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { agentFile, agentFiles } from './agent-files.mjs';
+
+function repo(files) {
+  const root = mkdtempSync(path.join(tmpdir(), 'agent-files-'));
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    writeFileSync(path.join(root, rel), text);
+  }
+  return root;
+}
+
+test('an agent only in the tracked agents/ folder is found', (t) => {
+  const root = repo({ '.claude/agents/swarm-coder.md': 'a', 'agents/swarm-ui-reviewer.md': 'b' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(agentFile(root, 'swarm-ui-reviewer'), path.join(root, 'agents', 'swarm-ui-reviewer.md'));
+  assert.deepEqual([...agentFiles(root).keys()].toSorted(), ['swarm-coder', 'swarm-ui-reviewer']);
+});
+
+test('.claude/agents wins over agents/ for the same name', (t) => {
+  const root = repo({ '.claude/agents/swarm-coder.md': 'a', 'agents/swarm-coder.md': 'b' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(agentFile(root, 'swarm-coder'), path.join(root, '.claude', 'agents', 'swarm-coder.md'));
+});
+
+test('a worktree with no .claude folder reads agents/', (t) => {
+  const root = repo({ 'agents/swarm-reviewer.md': 'r' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(agentFile(root, 'swarm-reviewer'), path.join(root, 'agents', 'swarm-reviewer.md'));
+  assert.equal(agentFile(root, 'swarm-missing'), null);
+});
+
+test('no folder at all is an empty map', (t) => {
+  const root = repo({});
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(agentFiles(root).size, 0);
+});
