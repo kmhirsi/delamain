@@ -11,6 +11,7 @@ import timers from 'node:timers/promises';
 import { Swarm } from './loop.mjs';
 import { requestSlots } from './manual.mjs';
 import { loopWhile } from './loop-while.mjs';
+import { boardWrite } from '../fixtures/board-write.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -62,6 +63,13 @@ function fakeTracker() {
     subIssues: { nodes: [] },
   });
   return (args) => {
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        status.set(Number(write.itemId.slice(1)), write.value);
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       if (args[1] !== 'graphql') {
         return '';
@@ -70,12 +78,6 @@ function fakeTracker() {
       return JSON.stringify({ data: { repository: { issue: issue(n) } } });
     }
     if (args[0] === 'project') {
-      if (args[1] === 'item-edit' && args[args.indexOf('--field-id') + 1] === 'S') {
-        status.set(
-          Number(args[args.indexOf('--id') + 1].slice(1)),
-          args[args.indexOf('--single-select-option-id') + 1],
-        );
-      }
       return '';
     }
     if (args[0] === 'issue' && args[1] === 'view') {

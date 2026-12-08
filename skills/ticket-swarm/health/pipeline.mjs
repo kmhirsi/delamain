@@ -2,6 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { agentFile } from '../runner/agent-files.mjs';
 import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
 import { configOf, result, tryExec } from './shared.mjs';
 
@@ -66,8 +67,6 @@ function namedAgents(pipeline) {
   return names.filter((name) => typeof name === 'string');
 }
 
-const agentFile = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
-
 /** The pipeline file at `root`, loaded; null when there is no file or it does not load. */
 function fileOf(root) {
   if (!hasFile(root)) {
@@ -104,7 +103,7 @@ function unitRow(root, name) {
   } catch (error) {
     return result('fail', `unit "${name}" does not resolve: ${error.message}`, OPEN);
   }
-  const missing = [...new Set(namedAgents(resolved).filter((agent) => !existsSync(agentFile(root, agent))))];
+  const missing = [...new Set(namedAgents(resolved).filter((agent) => !agentFile(root, agent)))];
   if (missing.length > 0) {
     const lines = missing.map(
       (agent) => `unit "${name}" names ${agent}: no agent definition .claude/agents/${agent}.md`,

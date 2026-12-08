@@ -3,11 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
+import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
@@ -689,4 +689,77 @@ test('Not on the map is never the largest part of this repo', async () => {
     others.some((part) => sizeOf(part) > sizeOf(stray)),
     `Not on the map (${sizeOf(stray).toFixed(0)}) is the largest box on the map`,
   );
+});
+
+/** Files per area of the files a grown fixture gains. */
+const AREA_FILES = 8;
+
+/**
+ * The snapshot of the fixture repo grown to `count` files or more of `lines` lines each, shared out over its parts in
+ * new areas of the map.
+ */
+async function grownSnapshot(count, lines) {
+  const repo = makeArchitectureRepo();
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const git = (...args) => execFileSync('git', args, { cwd: repo.root, stdio: 'pipe', env });
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(repo.root, file)), { recursive: true });
+    writeFileSync(path.join(repo.root, file), text);
+  };
+  try {
+    const [intro, ...sections] = MAP.split(/(?=^## )/m);
+    const dirs = ['webui', 'cli', 'saves', 'rendering', 'physics', 'helpers'];
+    assert.equal(sections.length, dirs.length, 'one folder for each part of the fixture map');
+    const areas = sections.map(() => []);
+    for (let i = 0; i < count; i++) {
+      const p = i % dirs.length;
+      const n = Math.floor(i / dirs.length / AREA_FILES);
+      // The globs of the fixture map already hold these two folders, so their new files carry their own prefix.
+      const file = `${dirs[p]}-more/${n}/file-${i}.mjs`;
+      areas[p][n] = `- **Extra ${dirs[p]} ${n}**: More of the part. \`${dirs[p]}-more/${n}/\`\n`;
+      write(file, Array.from({ length: lines }, (_, line) => `export const v${line} = ${line};\n`).join(''));
+    }
+    write('docs/MAP.md', intro + sections.map((text, p) => `${text.trimEnd()}\n${areas[p].join('')}\n`).join(''));
+    git('add', '-A');
+    git('commit', '-q', '--no-verify', '-m', 'The game grows');
+    return await architectureOf(repo.root, { exec: execFile });
+  } finally {
+    repo.cleanup();
+  }
+}
+
+/** The page of the snapshot in the window of the ticket shows the whole map, each part name at 12 px or more. */
+async function assertNamesReadable(t, snapshot) {
+  const world = layoutWorld(structuredClone(snapshot));
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: WINDOW });
+  await page.setContent(layoutPage(world, snapshot));
+  const seen = await page.evaluate(
+    seenOnScreen,
+    world.parts.map((part) => part.name),
+  );
+  assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
+  const small = seen.sizes.filter(([, px]) => px < 12 - 0.05).map(([name, px]) => `${name}: ${px.toFixed(1)} px`);
+  assert.deepEqual(small, [], 'each part name is in the window, uncovered, at 12 px or more (0 px: not seen)');
+}
+
+test('this repo with 25% more files shows each part name at 12 px or more at 1440x900', async (t) => {
+  const snapshot = await thisRepo();
+  assert.ok(MAP_READ(layoutWorld(structuredClone(snapshot))), NO_MAP);
+  // Every fourth file once more, in the same part and area.
+  const more = snapshot.files
+    .filter((_, i) => i % 4 === 0)
+    .map((file) => Object.assign(structuredClone(file), { path: file.path.replace(/(\.[^./]*)?$/, '-more$1') }));
+  snapshot.files.push(...more);
+  await assertNamesReadable(t, snapshot);
+});
+
+test('the fixture repo grown past this one by 25% shows each part name at 12 px or more at 1440x900', async (t) => {
+  const own = filesOf(layoutWorld(await thisRepo()));
+  const count = Math.ceil(own.length * 1.25);
+  const lines = Math.ceil(own.reduce((sum, file) => sum + file.lines, 0) / own.length);
+  const snapshot = await grownSnapshot(count, lines);
+  assert.ok(filesOf(layoutWorld(structuredClone(snapshot))).length >= count, 'the extra files are laid out');
+  await assertNamesReadable(t, snapshot);
 });

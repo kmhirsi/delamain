@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { DEFAULT_PIPELINE, resolvePipeline } from './pipeline.mjs';
+import { boardWrite } from '../fixtures/board-write.mjs';
 
 const REAL = {
   spawn: childProcess.spawn,
@@ -175,14 +176,18 @@ function fakeTracker({ body, labels }) {
     edit: () => '',
   };
   const gh = (args) => {
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        status = write.value;
+      }
+      return write.answer;
+    }
     if (args[0] === 'api') {
       if (args[1] === 'graphql') {
         return JSON.stringify({ data: { repository: { issue: issue() } } });
       }
       return /issues\/\d+$/u.test(args.find((a) => a.startsWith('repos/')) ?? '') ? String(N + 10_000) : '';
-    }
-    if (args[1] === 'item-edit' && flag(args, '--field-id') === 'S') {
-      status = flag(args, '--single-select-option-id');
     }
     if (args[0] === 'issue' && commands[args[1]]) {
       return commands[args[1]](args);
