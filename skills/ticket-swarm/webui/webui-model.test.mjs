@@ -930,31 +930,35 @@ void test('spendModel counts orchestrator records in the total', () => {
   assert.equal(spend.spendToday, 3.5);
 });
 
-// #245: with nothing changed, `ticket.places` must not make a later build slow; the stream builds every 500 ms.
-void test('a build with nothing changed stays fast after the first, also seconds later', async (t) => {
+// #245: with nothing changed, `ticket.places` must not make a later build slow; the stream builds every 500 ms. A build
+// that reuses its places hands back the same arrays: it ran no diff and no grouping. That holds under any machine load,
+// where a bound on the wall clock does not (`webui-places.test.mjs` counts the git calls of such a build).
+void test('a build with nothing changed reuses the places of the first, also seconds later', async (t) => {
   const { root } = fixture(t);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
   execFileSync('git', ['init', '--quiet'], { cwd: root, env });
   const first = view(root);
-  assert.ok(first.run.tickets.length > 0);
+  const placed = first.run.tickets.filter((x) => !['new', 'done', 'closed'].includes(x.phase));
+  assert.ok(placed.length > 0, 'the fixture has a ticket in progress');
   assert.ok(
     first.run.tickets.every((x) => Array.isArray(x.places)),
     'every ticket has its places',
   );
   const build = async (wait) => {
     await new Promise((r) => setTimeout(r, wait));
-    const start = performance.now();
-    const later = view(root);
-    return { wait, took: Math.round(performance.now() - start), later };
+    return { wait, later: view(root) };
   };
   const builds = [await build(0)];
   builds.push(await build(3500));
   builds.push(await build(3500));
-  for (const { wait, took, later } of builds) {
+  for (const { wait, later } of builds) {
     assert.deepEqual(
       later.run.tickets.map((x) => x.places),
       first.run.tickets.map((x) => x.places),
     );
-    assert.ok(took < 400, `a build ${wait} ms later with nothing changed took ${took} ms`);
+    for (const one of placed) {
+      const again = later.run.tickets.find((x) => x.n === one.n);
+      assert.equal(again.places, one.places, `a build ${wait} ms later recomputed the places of #${one.n}`);
+    }
   }
 });
