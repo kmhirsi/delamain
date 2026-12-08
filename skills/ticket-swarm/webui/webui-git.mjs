@@ -1,6 +1,6 @@
 // The git and board data of the Web UI. The server adds them to the snapshot of `webui-model.mjs`.
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { once, setMaxListeners } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
@@ -147,35 +147,35 @@ async function readWorktrees(root) {
 }
 
 /** The board of parent `n`, from `board.mjs json`. */
-async function readBoard(root, n) {
-  const text = await output(process.execPath, [BOARD, 'json', String(n)], { cwd: root, timeout: 60e3 });
+async function readBoard(root, run, n) {
+  const text = await run(process.execPath, [BOARD, 'json', String(n)], { cwd: root, timeout: 60e3 });
   return JSON.parse(text);
 }
 
 /** The live runs, from `swarm.mjs peers` (a child process: its git calls block); none when it fails. */
-async function readPeers(root) {
+async function readPeers(root, run) {
   try {
-    return JSON.parse(await output(process.execPath, [SWARM, 'peers', '--json'], { cwd: root, timeout: 60e3 }));
+    return JSON.parse(await run(process.execPath, [SWARM, 'peers', '--json'], { cwd: root, timeout: 60e3 }));
   } catch {
     return [];
   }
 }
 
 /** The stale and kept items, from `swarm.mjs gc --json`, so the Web UI and `gc` agree. */
-async function readStale(root) {
+async function readStale(root, run) {
   // With no worktree folder and no ticket branch there is no item: do not start a process in the repo.
   const trees = existsSync(path.join(root, '.claude', 'worktrees'));
   if (!trees && (await git(root, 'for-each-ref', 'refs/heads/ticket/')) === '') {
     return [];
   }
   const options = { cwd: root, timeout: 120e3 };
-  return JSON.parse(await output(process.execPath, [SWARM, 'gc', '--dry', '--json'], options));
+  return JSON.parse(await run(process.execPath, [SWARM, 'gc', '--dry', '--json'], options));
 }
 
 /** The numbers of the closed issues. A run does not learn that an issue was closed after it ended. */
-async function readClosed(root) {
+async function readClosed(root, run) {
   const args = ['issue', 'list', '--state', 'closed', '--limit', '5000', '--json', 'number'];
-  const issues = JSON.parse(await output('gh', args, { cwd: root, timeout: 60e3 }));
+  const issues = JSON.parse(await run('gh', args, { cwd: root, timeout: 60e3 }));
   return issues.map((i) => i.number);
 }
 
@@ -226,21 +226,34 @@ async function readBranches(root) {
 
 /** A source that reads git and GitHub. */
 function liveSource(root) {
+  const health = healthSource(root);
+  // A program that runs in `root` holds the folder on Windows: `close` ends the reads that still run there.
+  const closing = new AbortController();
+  // One listener for each read that runs: more than ten is no leak.
+  setMaxListeners(0, closing.signal);
+  const run = async (file, args, options) => {
+    closing.signal.throwIfAborted();
+    return output(file, args, { ...options, signal: closing.signal });
+  };
   return {
     worktrees: readWorktrees.bind(null, root),
-    peers: readPeers.bind(null, root),
-    stale: readStale.bind(null, root),
-    board: readBoard.bind(null, root),
-    closed: readClosed.bind(null, root),
+    peers: readPeers.bind(null, root, run),
+    stale: readStale.bind(null, root, run),
+    board: readBoard.bind(null, root, run),
+    closed: readClosed.bind(null, root, run),
     branches: readBranches.bind(null, root),
-    features: async () => readFeatures(root, { output, git, base: await defaultRef(root) }),
+    features: async () => readFeatures(root, { output: run, git, base: await defaultRef(root) }),
     fetch: async () => {
       const remotes = await git(root, 'remote');
       if (remotes.split(/\r?\n/u).includes('origin')) {
         await fetchOrigin(root);
       }
     },
-    ...healthSource(root),
+    ...health,
+    close: () => {
+      closing.abort();
+      health.close();
+    },
   };
 }
 
