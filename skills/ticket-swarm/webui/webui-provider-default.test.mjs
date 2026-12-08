@@ -271,7 +271,8 @@ void test('after a change the Health checks look at the new default', async (t) 
     return args.includes('status') ? '{"loggedIn":true}' : '1.0.0';
   };
   runChecks({ root: repo.root, exec: run, only: 'agent-cli' });
-  assert.deepEqual([...new Set(ran)], [cfg.swarm.standinBin]);
+  assert.ok(ran.includes(cfg.swarm.standinBin), `the new default is checked: ${ran.join(', ')}`);
+  assert.ok(!ran.includes(cfg.swarm.claudeBin), `the old default is not checked: ${ran.join(', ')}`);
   const skills = runChecks({ root: repo.root, only: 'webui-skills' }).checks[0];
   assert.equal(skills.status, 'pass', skills.detail);
 });

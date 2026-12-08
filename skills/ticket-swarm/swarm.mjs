@@ -57,8 +57,11 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  one agent in the ticket's worktree with your guidance; no squash, no close
   usage                                          plan usage per window and its reset time (claude -p /usage: no model call, no cost)
   watch <key> [--match <regex>] [--min <m>]      print new event-log lines that match (default: stops, needs, failures); exit at FINISHED or after <m> min (29)
-  gc [--dry] [--only <name>] [--json]            remove stale worktrees and ticket branches, and unused shared installs (--dry: list only;
-                                                 --only: one worktree or branch; --json: print the stale items)
+  demo <parent> --at pr|human:<n>                prove the milestone in two throwaway clones (.tmp-demo/) with swarm-demonstrator;
+                                                 writes proof.json, and at pr comments the proof on the parent's PR
+  gc [--dry] [--only <name>] [--json]            remove stale worktrees and ticket branches, ended demo clones and unused
+                                                 shared installs (--dry: list only; --only: one worktree or branch;
+                                                 --json: print the stale items)
   pipeline show|check                            print the pipeline in use (docs/agents/pipeline.json, else the default),
                                                  or name each wrong field of it
   coverage                                       measure the line coverage of main under the gates lock
