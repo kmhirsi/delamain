@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { affectedTests } from './affected.mjs';
+import { retestAt } from './files.mjs';
 import { SELF } from './agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
@@ -256,11 +257,12 @@ export class SwarmGates extends SwarmWorktrees {
     let r = await sh(line, [], opts);
     let flaky = '';
     if (r.code !== 0 && heavy) {
-      const files = this.sw.retest ? failedTestFiles(`${r.out}${r.err}`, p) : [];
+      const retest = retestAt(p, this.sw.retest);
+      const files = retest ? failedTestFiles(`${r.out}${r.err}`, p) : [];
       if (files.length) {
         // Only the failed files run again: a test that fails alone is a real failure, one that passes alone is
         // flaky (often a test the ticket never touched). Either way no round waits on the full suite twice.
-        const again = await sh(`${this.sw.retest} ${files.map((f) => `"${f}"`).join(' ')}`, [], {
+        const again = await sh(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`, [], {
           ...opts,
           timeoutMs: limit * 60e3,
         });
