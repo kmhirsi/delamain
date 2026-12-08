@@ -70,7 +70,7 @@ The runner makes and removes all of these. Do not make or delete them by hand: a
 | `ticket/<n>`        | `.claude/worktrees/t<n>-merge`  | `parent/<parent>` | round merge, reviewer, merger  |
 
 - **Create.** When a ticket starts, the runner adds the three worktrees with `git worktree add -b`, then runs the install command in each. Each parallel ticket gets its own three, so agents never share a checkout.
-- **Round.** The coder and tester commit on their own branches. The runner merges base, coder and tester into `ticket/<n>`. From round 2, a rerun role starts from the `ticket/<n>` tip.
+- **Round.** The coder and tester commit on their own branches. The runner merges base, coder and tester into `ticket/<n>`. From round 2, the runner first merges the base into `ticket/<n>` when it has moved, and a rerun role starts from that tip.
 - **Done.** The runner squashes `ticket/<n>` onto the base as one commit. Then it removes the three worktrees (`git worktree remove --force`), deletes the three branches (`git branch -D`) and runs `git worktree prune`.
 - **Stopped** (blocked or exhausted). The runner removes the worktrees but keeps the branches. The work stays on `ticket/<n>` for a person to read.
 - **Critical.** The runner keeps worktrees and branches for diagnosis. A rerun resumes in them.
