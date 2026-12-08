@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureOf } from '../health/architecture.mjs';
 import { execFile } from '../health/index.mjs';
-import { CHAR_W, HEAD, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld } from './v2/codebase-layout.mjs';
+import { CHAR_W, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld } from './v2/codebase-layout.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
@@ -88,7 +88,7 @@ function partSvg(part, snapshot) {
           { x: r.x + r.width - 10, y: r.y },
         ]
       : [
-          { x: r.x, y: r.y + HEAD },
+          { x: r.x, y: r.y + part.head },
           { x: r.x, y: r.y + r.height - 10 },
         ];
     out.push(line(edge, 'no-face'));
@@ -112,14 +112,14 @@ function partSvg(part, snapshot) {
       out.push(text(r.x + r.width - 10, r.y + size + 2, part.state, 'part-state'));
     }
     // The lines under the name keep clear of a column of tags that starts beside them.
-    const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + HEAD);
+    const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
     const column = beside ? TAG_W / 2 + 4 : 0;
     const x = r.x + 10 + (part.side === 'left' ? column : 0);
     const width = r.width - 20 - column;
     wrap(part.purpose, width, PURPOSE_SIZE, 2).forEach((one, at) => {
-      out.push(text(x, r.y + 48 + at * 16, one, 'part-purpose'));
+      out.push(text(x, r.y + 48 + size - NAME_SIZE + at * 16, one, 'part-purpose'));
     });
-    out.push(text(x, r.y + HEAD - 8, fit(interfaceLine(part, snapshot), width, 12), 'part-face'));
+    out.push(text(x, r.y + part.head - 8, fit(interfaceLine(part, snapshot), width, 12), 'part-face'));
   }
   for (const area of part.areas) {
     for (const file of area.files) {
@@ -176,7 +176,7 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
     svg.push(text(world.front.x + 12, 24, 'Plumbing: hidden from the user', 'caption'));
   }
   svg.push(box(world.user, 'user', ' rx="12"'));
-  svg.push(text(world.user.x + 12, world.user.y + 26, 'The user', 'part-name'));
+  svg.push(text(world.user.x + 12, world.user.y + 26 + world.nameSize - NAME_SIZE, 'The user', 'part-name'));
   for (const caption of world.captions ?? []) {
     svg.push(text(caption.point.x, caption.point.y + 4, caption.text, 'group'));
   }
@@ -233,7 +233,7 @@ svg { display:block; width:100vw; height:100vh; }
 .actual svg { width:${n(world.width)}px; height:${n(world.height)}px; }
 text { fill:var(--fg); } .end { text-anchor:end; }
 .part { fill:var(--part); stroke:var(--part-edge); stroke-width:1.5; } .part.base { stroke-dasharray:none; }
-.part-name { font-size:${NAME_SIZE}px; font-weight:600; } .part-state { font-size:${STATE_SIZE}px; fill:var(--muted); text-anchor:end; }
+.part-name { font-size:${world.nameSize}px; font-weight:600; } .part-state { font-size:${STATE_SIZE}px; fill:var(--muted); text-anchor:end; }
 .part-purpose { font-size:13px; fill:var(--muted); } .part-face { font-size:12px; fill:var(--muted); }
 .part.stray { stroke-dasharray:6 4; }
 .no-face { fill:none; stroke:var(--amber); stroke-width:3; stroke-dasharray:6 4; }

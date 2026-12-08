@@ -18,7 +18,10 @@ export const AREA_TOLERANCE = 0.01;
 /** The kinds of a wire: through the interface, around it, to a part with no interface, forbidden by a rule. */
 export const WIRE_KINDS = ['through', 'around', 'no-interface', 'forbidden'];
 
-/** The size of the name of a part, in world units: the text grows with the scale. */
+/**
+ * The least size of the name of a part, in world units: the text grows with the scale. A world too big to show it at
+ * `NAME_PX` when fitted to the window has bigger names, and heads that much higher (`title.size`, `head`).
+ */
 export const NAME_SIZE = 22;
 /** The width of one character of a text, as a share of its size: an estimate, with no DOM to measure it. */
 export const CHAR_W = 0.58;
@@ -68,6 +71,8 @@ const BOTTOM_MIN_W = 600;
 const WINDOW = { width: 1440, height: 900 };
 /** The least size of a part name on screen, and the least and most width of the world for one of height. */
 const NAME_PX = 12;
+/** The most size of a name, so the search for one ends on any repo. */
+const NAME_MOST = 10 * NAME_SIZE;
 const ASPECT = { min: 4 / 3, max: 2 };
 const FLOW_STEPS = 32;
 /** The part of the files that no area of the map holds: a strip drawn last, in the bottom row. */
@@ -253,39 +258,40 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 
 /**
  * The one column of tags of a part whose content makes it `height` high: below the head when they fit at full size,
- * else from below the title with a tighter pitch. A base part has its tags on its top edge instead.
+ * else from below the title with a tighter pitch. `extra` is how much higher a big name makes the head. A base part has its tags on its top edge instead.
  */
-function tagColumn(part, height) {
+function tagColumn(part, height, extra) {
   const count = part.base ? 0 : part.names.length;
   if (count === 0) {
     return null;
   }
-  if (HEAD + count * TAG_STEP <= height) {
-    return { count, top: HEAD, pitch: TAG_STEP };
+  if (HEAD + extra + count * TAG_STEP <= height) {
+    return { count, top: HEAD + extra, pitch: TAG_STEP };
   }
-  const top = TITLE_H + 2 * TAG_GAP;
+  const top = TITLE_H + extra + 2 * TAG_GAP;
   return { count, top, pitch: clamp((height - top - TAG_GAP) / count, MIN_TAG_STEP, TAG_STEP) };
 }
 
 /** The width a part needs so its name and its state sit side by side in its title, both in full. */
-function titleWidth(part) {
+function titleWidth(part, nameSize) {
   const state = !part.stray && part.state ? PAD + part.state.length * STATE_SIZE * CHAR_W : 0;
-  return 2 * PAD + part.name.length * NAME_SIZE * CHAR_W + state;
+  return 2 * PAD + part.name.length * nameSize * CHAR_W + state;
 }
 
 /** The size of a part of a column that is `outer` wide (its own width when none is given). */
-function sizeOf(part, outer) {
+function sizeOf(part, nameSize, outer) {
   const area = areaOf(part);
+  const extra = nameSize - NAME_SIZE;
   const inset = !part.base && part.names.length > 0 ? TAG_INSET : 0;
   const content =
     outer === undefined
-      ? Math.max(MIN_CONTENT_W, titleWidth(part) - 2 * PAD - inset, Math.sqrt(area * CONTENT_ASPECT))
+      ? Math.max(MIN_CONTENT_W, titleWidth(part, nameSize) - 2 * PAD - inset, Math.sqrt(area * CONTENT_ASPECT))
       : outer - 2 * PAD - inset;
-  const own = HEAD + area / content + PAD;
-  const tags = tagColumn(part, own);
+  const own = HEAD + extra + area / content + PAD;
+  const tags = tagColumn(part, own, extra);
   return {
     area,
-    head: HEAD,
+    head: HEAD + extra,
     tags,
     inset,
     content: { width: content, height: area / content },
@@ -301,7 +307,7 @@ const reachOf = (size, side, placedSide) => (size.tags && side === placedSide ? 
 const topTagWidth = (part, width) => clamp((width - 2 * PAD + TAG_GAP) / part.names.length - TAG_GAP, MIN_TAG_W, TAG_W);
 
 /** The part laid out at `x`, `y`: its rect, title, tags and areas with their files. */
-function placePart(part, size, x, y, column, side) {
+function placePart(part, size, { x, y, column, side, nameSize }) {
   const box = rect(x, y, size.width, size.height);
   const inset = side === 'left' ? size.inset : 0;
   const content = rect(x + PAD + inset, y + size.head, size.content.width, size.content.height);
@@ -343,14 +349,19 @@ function placePart(part, size, x, y, column, side) {
     hasInterface: part.hasInterface,
     lines: part.lines,
     rect: box,
-    title: { text: part.name, size: NAME_SIZE, rect: rect(x, y, size.width, part.stray ? STRIP_HEAD : TITLE_H) },
+    head: size.head,
+    title: {
+      text: part.name,
+      size: nameSize,
+      rect: rect(x, y, size.width, (part.stray ? STRIP_HEAD : TITLE_H) + nameSize - NAME_SIZE),
+    },
     tags,
     areas,
   };
 }
 
 /** The user at the left, with one tag for each story grouped by the surface it starts on. */
-function userOf(stories, y) {
+function userOf(stories, y, extra) {
   const groups = [];
   for (const story of stories) {
     const surface = story.surface ?? 'Other';
@@ -361,7 +372,7 @@ function userOf(stories, y) {
     }
     group.stories.push(story);
   }
-  let at = y + USER_HEAD;
+  let at = y + USER_HEAD + extra;
   const placed = [];
   const captions = [];
   for (const group of groups) {
@@ -522,8 +533,9 @@ function flow(list, sizes, limit) {
 }
 
 /** The sizes of the bottom row: the base parts, then the strip of the files that no area holds. */
-function bottomSizes(bottom, avail) {
+function bottomSizes(bottom, avail, nameSize) {
   const sizes = new Map();
+  const extra = nameSize - NAME_SIZE;
   const stray = bottom.find((part) => part.stray);
   const bases = bottom.filter((part) => !part.stray);
   let strayW = 0;
@@ -533,12 +545,12 @@ function bottomSizes(bottom, avail) {
     const width = clamp(area / STRIP_H, 1, Math.max(1, most));
     const size = {
       area,
-      head: STRIP_HEAD,
+      head: STRIP_HEAD + extra,
       tags: null,
       inset: 0,
       content: { width, height: area / width },
-      width: Math.max(width + 2 * PAD, STRIP_MIN_W, titleWidth(stray)),
-      height: STRIP_HEAD + area / width + PAD,
+      width: Math.max(width + 2 * PAD, STRIP_MIN_W, titleWidth(stray, nameSize)),
+      height: STRIP_HEAD + extra + area / width + PAD,
     };
     sizes.set(stray.name, size);
     strayW = size.width + PART_GAP;
@@ -551,32 +563,35 @@ function bottomSizes(bottom, avail) {
       const width = area / height;
       sizes.set(part.name, {
         area,
-        head: HEAD,
+        head: HEAD + extra,
         tags: null,
         inset: 0,
         content: { width, height },
         width: Math.max(
           width + 2 * PAD,
           MIN_CONTENT_W + 2 * PAD,
-          titleWidth(part),
+          titleWidth(part, nameSize),
           2 * PAD + part.names.length * (MIN_TAG_W + TAG_GAP) - TAG_GAP,
         ),
-        height: HEAD + height + PAD,
+        height: HEAD + extra + height + PAD,
       });
     }
   }
   return sizes;
 }
 
+/** The scale of a world fitted to the window. */
+const fitOf = ({ width, height }) => Math.min(WINDOW.width / width, WINDOW.height / height);
+
 /**
  * How good a world is, compared part by part, the higher the better. A world that is readable when fitted to the window
  * and has a landscape shape beats any other, and the smallest of those wins: it is the most packed. Else the largest
  * fit wins.
  */
-function rankOf({ width, height }) {
-  const scale = Math.min(WINDOW.width / width, WINDOW.height / height);
+function rankOf({ width, height }, nameSize) {
+  const scale = fitOf({ width, height });
   const aspect = width / height;
-  const good = scale * NAME_SIZE >= NAME_PX && aspect >= ASPECT.min && aspect <= ASPECT.max;
+  const good = scale * nameSize >= NAME_PX && aspect >= ASPECT.min && aspect <= ASPECT.max;
   return good ? [1, -width * height] : [0, scale];
 }
 
@@ -591,7 +606,7 @@ function arrange(ctx, limit, widen) {
   const sizes = new Map();
   for (const [at, list] of columns.entries()) {
     const width = Math.max(...list.map((part) => ctx.natural.get(part.name).width));
-    list.forEach((part) => sizes.set(part.name, sizeOf(part, width * (at < frontCount ? widen : 1))));
+    list.forEach((part) => sizes.set(part.name, sizeOf(part, ctx.nameSize, width * (at < frontCount ? widen : 1))));
   }
   const sides = sidesOf(
     columns.flat().filter((part) => part.names.length > 0),
@@ -602,7 +617,7 @@ function arrange(ctx, limit, widen) {
   const reach = (list, side) =>
     Math.max(0, ...list.map((part) => reachOf(sizes.get(part.name), side, sides.get(part.name))));
   const top = MARGIN + (plan.lanes.top.length > 0 ? PAD + plan.lanes.top.length * SLOT : 0);
-  const { user, stories, captions } = userOf(ctx.stories, top);
+  const { user, stories, captions } = userOf(ctx.stories, top, ctx.nameSize - NAME_SIZE);
   const placed = [];
   const bounds = new Map();
   let cursor = user.x + user.width;
@@ -614,7 +629,8 @@ function arrange(ctx, limit, widen) {
     let y = top;
     for (const part of list) {
       const size = sizes.get(part.name);
-      placed.push(placePart(part, size, left, y, column, sides.get(part.name) ?? 'left'));
+      const side = sides.get(part.name) ?? 'left';
+      placed.push(placePart(part, size, { x: left, y, column, side, nameSize: ctx.nameSize }));
       y += size.height + PART_GAP;
     }
     bottom = Math.max(bottom, y - PART_GAP);
@@ -633,7 +649,7 @@ function arrange(ctx, limit, widen) {
   if (ctx.bottom.length > 0) {
     const x0 = columns.length > 0 ? bounds.get(-1).right : user.x + user.width + GUTTER_MIN;
     const avail = Math.max(BOTTOM_MIN_W, cursor - x0);
-    const row = bottomSizes(ctx.bottom, avail);
+    const row = bottomSizes(ctx.bottom, avail, ctx.nameSize);
     const reachTop = ctx.bottom.some((part) => part.base && part.names.length > 0) ? TAG_H / 2 : 0;
     const band = Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.length * SLOT);
     bandY = columnsBottom + PAD;
@@ -641,7 +657,7 @@ function arrange(ctx, limit, widen) {
     let x = x0;
     for (const part of ctx.bottom) {
       const size = row.get(part.name);
-      placed.push(placePart(part, size, x, rowTop, -1, 'top'));
+      placed.push(placePart(part, size, { x, y: rowTop, column: -1, side: 'top', nameSize: ctx.nameSize }));
       x += size.width + PART_GAP;
       bottom = Math.max(bottom, rowTop + size.height);
     }
@@ -686,7 +702,7 @@ function wiresOf(world, placed) {
     // Below the column of tags of that edge when there is room, so the wire runs through no pill of its own part.
     const lowest = from.side === route.side && route.side !== 'top' ? from.tags.at(-1).rect : null;
     const under = lowest ? lowest.y + lowest.height : 0;
-    const head = under > 0 && r.y + r.height - under >= PAD ? Math.max(r.y + HEAD, under) : r.y + HEAD;
+    const head = under > 0 && r.y + r.height - under >= PAD ? Math.max(r.y + from.head, under) : r.y + from.head;
     const y = head + ((k + 1) * Math.max(0, r.y + r.height - head)) / (count + 1);
     const start =
       route.side === 'top'
@@ -851,13 +867,35 @@ function pinsOf(snapshot, placed) {
   return pins;
 }
 
+/** The best of the worlds with names of `nameSize`, of each width of the front column and height of the others. */
+function bestWorld(base, nameSize) {
+  const inColumns = [...base.front, ...base.plumbing];
+  const natural = new Map(inColumns.map((part) => [part.name, sizeOf(part, nameSize)]));
+  const ctx = { ...base, nameSize, natural };
+  const heights = base.plumbing.map((part) => natural.get(part.name).height);
+  const low = Math.max(0, ...heights);
+  const high = heights.reduce((sum, h) => sum + h + PART_GAP, 0);
+  let world = null;
+  let best = null;
+  for (const widen of base.front.length > 0 ? FRONT_WIDTHS : [1]) {
+    for (let step = 0; step <= FLOW_STEPS; step += 1) {
+      const one = arrange(ctx, low + ((high - low) * step) / FLOW_STEPS, widen);
+      const score = rankOf(one, nameSize);
+      if (!best || score[0] > best[0] || (score[0] === best[0] && score[1] > best[1] + 1e-9)) {
+        [world, best] = [one, score];
+      }
+    }
+  }
+  return world;
+}
+
 /**
  * The world of the Codebase view for an architecture snapshot (`GET /codebase`): the place of the user and its story
  * tags, of each part with its title, interface tags, areas and files, the path of each wire and story, and the pin of
  * each place with findings. The front column is as wide and the others as high as makes the world fit a 1440×900
- * window best. Pure: no DOM, no clock.
+ * window best, and the part names are big enough to read there (`nameSize`). Pure: no DOM, no clock.
  * @param {object} snapshot
- * @returns {{ width: number, height: number, user: Rect, stories: Array<{ id: string, rect: Rect }>,
+ * @returns {{ width: number, height: number, nameSize: number, user: Rect, stories: Array<{ id: string, rect: Rect }>,
  *   parts: Array<{ name: string, rect: Rect, title: { text: string, size: number, rect: Rect },
  *   tags: Array<{ name: string, file: string, used: boolean, side: string, rect: Rect }>,
  *   areas: Array<{ name: string, rect: Rect, files: Array<{ path: string, rect: Rect }> }> }>,
@@ -891,34 +929,26 @@ export function layoutWorld(snapshot) {
     list.forEach((part) => rank.set(part.name, rank.size));
     plumbing.push(...list);
   }
-  const natural = new Map(inColumns.map((part) => [part.name, sizeOf(part)]));
-  const ctx = {
+  const base = {
     front,
     plumbing,
     bottom,
-    natural,
     uses,
     ends: endsOf(snapshot ?? {}, parts),
     stories: snapshot?.stories ?? [],
   };
-  const heights = plumbing.map((part) => natural.get(part.name).height);
-  const low = Math.max(0, ...heights);
-  const high = heights.reduce((sum, h) => sum + h + PART_GAP, 0);
-  let world = null;
-  let best = null;
-  for (const widen of front.length > 0 ? FRONT_WIDTHS : [1]) {
-    for (let step = 0; step <= FLOW_STEPS; step += 1) {
-      const one = arrange(ctx, low + ((high - low) * step) / FLOW_STEPS, widen);
-      const score = rankOf(one);
-      if (!best || score[0] > best[0] || (score[0] === best[0] && score[1] > best[1] + 1e-9)) {
-        [world, best] = [one, score];
-      }
-    }
+  let nameSize = NAME_SIZE;
+  let world = bestWorld(base, nameSize);
+  // The names grow with a world too big to read them in, which makes it a bit bigger again: until they are read.
+  while (fitOf(world) * nameSize < NAME_PX && nameSize < NAME_MOST) {
+    nameSize = Math.min(NAME_MOST, Math.max(nameSize + 1, Math.ceil(NAME_PX / fitOf(world))));
+    world = bestWorld(base, nameSize);
   }
   const ordered = parts.map((part) => world.placed.find((one) => one.name === part.name));
   return {
     width: world.width,
     height: world.height,
+    nameSize,
     user: world.user,
     captions: world.captions,
     stories: world.stories,
