@@ -383,6 +383,7 @@ function recordExec({ claudeMissing = false } = {}) {
 }
 
 void test('default claude provider checks claude CLI, probes plan-usage, and validates .claude/skills', (t) => {
+  bareMachine(t);
   const root = repo(t, { files: skillFiles('.claude/skills') });
   const { calls, exec } = recordExec();
   const result = runChecks({ root, exec, only: 'runtime' });
