@@ -393,7 +393,7 @@ function mustRun(command, args, { cwd, shell = false } = {}) {
 }
 
 /** The deps of a real demo: Git, gh, clones, the install command and the agent of run `p<parent>`. */
-async function realDeps(cfg, parent) {
+export async function realDeps(cfg, parent) {
   const { SwarmTicket } = await import('./ticket.mjs');
   const key = `p${parent}`;
   class SwarmDemo extends SwarmTicket {
