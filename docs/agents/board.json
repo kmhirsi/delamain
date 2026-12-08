@@ -48,7 +48,7 @@
     "lockSlots": {
       "gates": 2
     },
-    "retest": "node --test",
+    "retest": "node bin/test-unit.mjs --only",
     "allow": ["Bash(npx oxlint:*)"],
     "install": "npm ci",
     "shot": "node skills/ticket-swarm/webui.mjs --shot {out}",
