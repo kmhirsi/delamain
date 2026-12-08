@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { demoDir, demoRunning, milestoneName } from '../runner/demo.mjs';
+import { readState } from '../runner/demo-gaps.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
 import { hiddenSpawn } from '../runner/hidden.mjs';
 import { proofDir, readProof, validateProof } from '../runner/proof.mjs';
@@ -26,7 +27,7 @@ const markerOf = (root, parent, milestone) => readJson(path.join(demoDir(root, p
 /**
  * @typedef {{ milestone: string, attempt: number, running: boolean, verdict: string | null, reason: string | null,
  *   head: string | null, base: string | null, startedAt: string | null, endedAt: string | null, scenarios: number,
- *   gaps: number }} ProofSummary
+ *   gaps: number, tickets?: number[] }} ProofSummary
  */
 
 /** @returns {ProofSummary} */
@@ -64,6 +65,16 @@ function attemptsOf(root, parent) {
 }
 
 /**
+ * `item` with `tickets`, the gap tickets in the order of its gaps, when this attempt is the one that opened them.
+ * @returns {ProofSummary}
+ */
+function withTickets(item, state) {
+  const { loops = [], gaps = [] } = state.milestones?.[item.milestone] ?? {};
+  const opened = gaps.length > 0 && gaps.length === item.gaps && Math.max(...loops) === item.attempt;
+  return opened ? { ...item, tickets: gaps } : item;
+}
+
+/**
  * The proofs of parent `parent` by milestone, the newest attempt first. A demo that runs is `running` and has no
  * verdict yet. A folder with no valid record and no running demo is left out.
  * @returns {Record<string, ProofSummary[]>}
@@ -72,12 +83,13 @@ export function listProofs(root, parent) {
   const n = Number(parent);
   /** @type {Record<string, ProofSummary[]>} */
   const out = {};
+  const state = readState(root, n);
   for (const at of attemptsOf(root, n).toSorted((a, b) => b.attempt - a.attempt)) {
     const marker = markerOf(root, n, at.milestone);
     const running = demoRunning(marker) && marker.attempt === at.attempt;
     const proof = running ? marker : readProof(proofDir(root, n, at.milestone, at.attempt));
     if (running || (proof && validateProof(proof).length === 0)) {
-      (out[at.milestone] ??= []).push(summary(at, proof, running));
+      (out[at.milestone] ??= []).push(withTickets(summary(at, proof, running), state));
     }
   }
   return out;
