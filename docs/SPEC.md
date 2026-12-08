@@ -132,7 +132,7 @@ One segment per stage of the pipeline the ticket runs (five by default: build (c
 | Needs you    | Amber border and a slow amber halo           |
 | Stopped      | Red border, stop icon                        |
 
-A ticket planned for a person (`Human`) wears a **coin** at the top right corner of its node and of its mini node (4.6): a person icon and the number of open tickets that wait behind it, through any chain of blockers. The coin is light and neutral while the ticket waits on others, and amber and pulsing once it is ready and nobody has taken it: from then on the swarm cannot move past it. It has no colour of its own, because pink, purple and teal already mean agents and review. The tooltip says the same in words. A done ticket has no coin.
+A ticket planned for a person (`Human`) wears a **coin** at the top right corner of its node and of its mini node (4.6): a person icon and the number of open tickets that wait behind it, through any chain of blockers. The coin is light and neutral while the ticket waits on others, and amber and pulsing once it is ready and nobody has taken it: from then on the swarm cannot move past it. It has no colour of its own, because pink, purple and teal already mean agents and review. The tooltip says the same in words. A done ticket has no coin. Only the coin of a full node is a button: clicking it (or pressing Enter or Space on it) opens the Proof viewer (5.11) of the ticket's `human-<n>` milestone, and does not select the node. A ready ticket (no open blocker) with no proof of its own opens the newest proof of its parent instead; a waiting one does not, so its viewer reads `No proof yet.` A mini node's coin (Map, loose tickets, zoomed-out canvas) is a mark with no action of its own.
 
 ### 4.6 Mini node
 
@@ -220,6 +220,7 @@ The home view. It answers: what runs, what waits for me, what is next.
 - Canvas: the same graph with full ticket nodes. It fits the width; below 70% zoom the nodes become mini nodes. Drag to pan, `Ctrl` and wheel to zoom, `0` to fit.
 - A click on a node selects it and opens the inspector. `Esc` closes it.
 - Orchestrator opens the Orchestrator tab in the inspector, which is the orchestrator chat; Chat in its head opens the v1 chat panel and its "Start orchestrator" action.
+- Once the feature has an open PR, its PR row shows **See proof** (the `pr` milestone, 5.11) and the badge of that demo beside Review PR.
 
 ### 5.3 Ticket inspector
 
@@ -254,6 +255,7 @@ All that stops and waits for a person, in one list. It replaces the banners and 
 
 Questions (both Providers): the Orchestrator and chats ask through the `ask` tool of `ask-mcp` (`question`, `options`, `default`). A question opens as a pop-up (Later closes it; it stays in the Inbox) and its answer goes back to the same session. An Orchestrator question takes its safe default after 30 minutes; a chat question (a turn the owner's message started) waits. When the tool call no longer waits (it timed out or its turn ended), the Web UI sends the answer to the conversation as the next message. Claude Code's own question tool is refused by the permission prompt; `agy` skips its own in headless mode. Swarm agents cannot ask: the tool refuses them, and a question they need stops their ticket with the question as the reason.
 
+- Demo items ("PR ready" and "Your turn") carry the demo badge of their milestone: `Demonstrating…` while it runs, then `PASS`, `GAPS` or `BLOCKED`. The badge also shows on the inbox tray row and on the Feature view's PR row.
 - Left: the list, newest first, with kind icon, title, run and ticket, age. Right: the detail with the reason, the command or the output, the answer buttons with key hints, and the ticket node.
 - "Always allow" saves the rule in `swarm.allow`, and the same command is not asked again. A prompt with no derivable rule has no "Always allow".
 - A timer chip shows the time to the default answer (`auto-deny in 24m`).
@@ -684,6 +686,17 @@ Code quality, in this order:
 **Data.** The record of a HEAD adds its counts (issues, rule breaks, cycles, uses around an interface, parts with no interface, stories with no path, hidden pairs, thin modules) to its line of `quality.jsonl`, for the change over time, and writes the whole snapshot to `.claude/swarm/architecture.json`, which holds the last HEAD only. `GET /codebase` returns the snapshot with the parts and areas of the map doc, the stories of the stories doc with the place of each step, and the terms of the glossary; the view reads it once per HEAD, and it is no part of the view model. `POST /codebase/review` `{ part, area? }` runs a review. In `ci` mode of the gates the record is made without coverage.
 
 Not in the first version: shots and clips of the app as the frames of a story, an order of steps that is read from a run of the app (it is declared in the doc), the places of the tickets that are done (the run log keeps no files of a ticket), a check of the contracts that are no imports, arrows for other languages, and a history of the whole snapshot.
+
+### 5.11 Demonstrator: the proof of a milestone
+
+The demonstrator shows the owner that a milestone works from the user's side, before the owner merges or hands over a ticket. The runner's `swarm-demonstrator` agent is the only one that does it (SKILL: **Demo**).
+
+- **Milestones**: `human-<n>` is one ready Human ticket (open, no open blocker), shown once per head of its parent's branch. `pr` is the parent's PR, shown once per PR head. The milestone step runs when the runner finds no demo of a ready Human ticket's head, when the orchestrator opens the PR, and when the automerge gate finds no proof of the PR head. Each run is an attempt, numbered per milestone, and writes its proof record and media to the proof folder.
+- **Proof viewer** (a modal over any view): one row per scenario, `before | after`, with the image, video or transcript of each side and the status `not present before` where the feature did not exist. The gaps are listed under the rows, with their tickets where the parent's gap record names them (see **Gaps**). A viewer on a running demo reads again every 5 s and shows `Demonstrating…`.
+- **Gaps**: a proof lists its gaps, and a `BLOCKED` proof shows its reason. **Demonstrate now** in the Proof viewer runs the milestone again. Not yet wired (the follow-up of a proof, `onProof` in `runner/demo-gaps.mjs`, has no caller): one `demo-gap` ticket per gap that the milestone waits for, the next demo once they close, and after two loops the owner's choice of **Accept as is**, **One more loop** or **Hold**.
+- **Merge gate**: with `swarm.demonstrator` on, Auto merge merges a PR only on a `PASS` proof of its head (or on a head recorded as accepted, which nothing records yet). Any other verdict holds the PR and raises an Inbox item.
+- **Switch**: the Demonstrator switch in the Orchestrator Settings popover, saved as `swarm.demonstrator` in the board config. Off stops the automatic demos (runner and Auto merge) and the merge gate, and its two health rows are skipped (5.8). A manual `demo` and **Demonstrate now** still run.
+- **Coin**: the coin of a Human ticket's full node opens its proof; a mini node's coin does not (4.5).
 
 ## 6. Live choreography
 

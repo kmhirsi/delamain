@@ -53,7 +53,13 @@ Per ticket, per round:
 
 **Test seam**: coder and tester run at the same time and meet only through the ticket's "Test seam" section (names, signatures, test paths). Most gate failures are a seam the ticket left vague: fix the ticket, not the ladder.
 
-**Demo**: with `swarm.demonstrator` on (the default; off turns it off), the runner starts `demo <parent> --at human:<n>` once per head for each Human child that is ready (open, no open blocker). A head that a demo already showed starts none. After the orchestrator opens the parent PR, it runs `node .claude/skills/ticket-swarm/swarm.mjs demo <parent> --at pr`. Each demo logs `DEMO start`, then `DEMO <verdict>` (`PASS`, `GAPS` or `BLOCKED`, with the reason); its proof is in `.claude/swarm/proofs/`.
+**Demo**: `demo <parent> --at pr|human:<n>` shows one milestone to the owner. The `swarm-demonstrator` agent (always Opus, not on the ladder) runs the feature in two throwaway clones of the base and the head (`.tmp-demo/p<parent>-<milestone>/`), with screenshots, a walkthrough video and transcripts, and returns `PASS`, `GAPS` or `BLOCKED`. Its proof record is `.claude/swarm/proofs/p<parent>/<milestone>-<k>/proof.json`, with its media beside it. The milestones are `human-<n>` (a ready Human child: open, no open blocker) and `pr` (the parent's PR). The runner starts a `human:<n>` demo once per head of each ready Human child, and a head a demo already showed starts none. The orchestrator runs `demo <parent> --at pr` after it opens the PR; `automerge` also starts one when the PR head has no proof. Each demo logs `DEMO start`, then `DEMO <verdict>` with the reason.
+
+**Switch**: `swarm.demonstrator` in `board.json`, on by default. `false` turns off the automatic demos (the runner's and `automerge`'s), the merge gate below and the demonstrator health rows; a manual `demo`, or **Demonstrate now** in the Web UI, still runs. The Demonstrator switch in the Orchestrator Settings popover writes it.
+
+**Merge gate**: with the switch on, `automerge` merges only when the newest proof of the PR head is `PASS` (the gate also passes a head recorded as accepted, but nothing records one yet: see **Gaps**). No proof yet: the PR demo starts and `automerge` prints `WAIT`. `GAPS` or `BLOCKED`: the PR is `HELD`, the landing record names the verdict, and an Inbox decision says why.
+
+**Gaps**: not yet wired. `runner/demo-gaps.mjs` holds the follow-up of a proof (gap tickets, the next demo, the loop cap and its Inbox items), but no command or runner step calls it: after `GAPS` or `BLOCKED`, act on the proof yourself and rerun `demo`. `gc` removes the `.tmp-demo/` clones of demos that ended.
 
 **Cost**: the sum of `total_cost_usd` of every agent run on the ticket (API-equivalent USD), written to the board on Done or stop.
 
