@@ -7,9 +7,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   E2E_EXPECTED_MS,
+  KEEP_CONTENTS,
   KEEP_RUNS,
   MARGIN_MS,
   UNIT_EXPECTED_MS,
+  contentHash,
   expectedMs,
   fileLimitMs,
   filesNote,
@@ -19,6 +21,8 @@ import {
 } from './test-unit.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
+/** A recorded run of a file with content `hash`. */
+const run = (hash, ms) => ({ hash, ms });
 
 const TRACKED = [
   'README.md',
@@ -59,31 +63,81 @@ void test('filesNote, given files, is one line that says every unit test runs an
   assert.equal(note.split('\n').length, 1, note);
 });
 
-void test('a file is expected to take its longest recorded passing run, and may take 30 s more', () => {
-  const times = { 'skills/a/lib.test.mjs': [4000, 9000, 6000] };
-  assert.equal(expectedMs('skills/a/lib.test.mjs', times), 9000);
-  assert.equal(expectedMs('skills\\a\\lib.test.mjs', times), 9000, 'a Windows path finds the same record');
-  assert.equal(fileLimitMs('skills/a/lib.test.mjs', times), 9000 + MARGIN_MS);
+void test('a file is expected to take its longest recorded passing run of its content, and may take 30 s more', () => {
+  const runs = [4000, 9000, 6000].map((ms) => ({ hash: 'h1', ms }));
+  const times = { 'skills/a/lib.test.mjs': runs };
+  assert.equal(expectedMs('skills/a/lib.test.mjs', times, 'h1'), 9000);
+  assert.equal(expectedMs('skills\\a\\lib.test.mjs', times, 'h1'), 9000, 'a Windows path finds the same record');
+  assert.equal(fileLimitMs('skills/a/lib.test.mjs', times, 'h1'), 9000 + MARGIN_MS);
   assert.equal(MARGIN_MS, 30e3);
 });
 
-void test('a file with no recorded run gets room for the load of the full suite, an end-to-end file more', () => {
-  assert.equal(expectedMs('skills/a/new.test.mjs', {}), UNIT_EXPECTED_MS);
-  assert.equal(expectedMs('skills/a/new.e2e.test.mjs', {}), E2E_EXPECTED_MS);
-  assert.equal(expectedMs('skills/a/bad.test.mjs', { 'skills/a/bad.test.mjs': ['x', -1] }), UNIT_EXPECTED_MS);
+// The worktrees of every branch share one record: a branch with an older, shorter copy of a file recorded 1 s for it,
+// and the 9 s of its newer copy on main was stopped at 31 s in the full suite.
+void test('the runs of another content of the file set no expectation for this one', () => {
+  const times = {
+    'skills/a/lib.test.mjs': [
+      { hash: 'old', ms: 1000 },
+      { hash: 'new', ms: 9000 },
+      { hash: 'old', ms: 800 },
+    ],
+  };
+  assert.equal(expectedMs('skills/a/lib.test.mjs', times, 'new'), 9000);
+  assert.equal(expectedMs('skills/a/lib.test.mjs', times, 'old'), 1000);
+  assert.equal(expectedMs('skills/a/lib.test.mjs', times, 'other'), UNIT_EXPECTED_MS);
+  assert.equal(
+    expectedMs('skills/a/lib.test.mjs', { 'skills/a/lib.test.mjs': [1000, 900] }, 'new'),
+    UNIT_EXPECTED_MS,
+    'a run of no content',
+  );
 });
 
-void test('recordTimes adds the passing runs only, and keeps the last few of each file', () => {
-  const start = { 'a.test.mjs': [1, 2, 3, 4, 5].slice(0, KEEP_RUNS) };
-  const next = recordTimes(start, [
-    { file: 'a.test.mjs', ms: 7.4, passed: true },
-    { file: 'b.test.mjs', ms: 900, passed: false },
-    { file: 'c\\d.test.mjs', ms: 50, passed: true },
-  ]);
-  assert.deepEqual(next['a.test.mjs'], [...start['a.test.mjs'], 7].slice(-KEEP_RUNS));
+void test('the content hash of a file is the same with Windows line ends', () => {
+  assert.equal(contentHash('a\r\nb\r\n'), contentHash('a\nb\n'));
+  assert.notEqual(contentHash('a\nb\n'), contentHash('a\nc\n'));
+});
+
+void test('a file with no recorded run gets room for the load of the full suite, an end-to-end file more', () => {
+  assert.equal(expectedMs('skills/a/new.test.mjs', {}, 'h'), UNIT_EXPECTED_MS);
+  assert.equal(expectedMs('skills/a/new.e2e.test.mjs', {}, 'h'), E2E_EXPECTED_MS);
+  const bad = { 'skills/a/bad.test.mjs': [{ hash: 'h', ms: 'x' }, { hash: 'h', ms: -1 }, null] };
+  assert.equal(expectedMs('skills/a/bad.test.mjs', bad, 'h'), UNIT_EXPECTED_MS);
+});
+
+void test('recordTimes adds the passing runs only, with the content they ran, and keeps the last few of each content', () => {
+  const start = { 'a.test.mjs': [1, 2, 3, 4, 5].map((ms) => run('h', ms)), 'e.test.mjs': [7, 8] };
+  const hashes = { 'a.test.mjs': 'h', 'b.test.mjs': 'h', 'c/d.test.mjs': 'k', 'e.test.mjs': 'h' };
+  const next = recordTimes(
+    start,
+    [
+      { file: 'a.test.mjs', ms: 7.4, passed: true },
+      { file: 'b.test.mjs', ms: 900, passed: false },
+      { file: 'c\\d.test.mjs', ms: 50, passed: true },
+      { file: 'e.test.mjs', ms: 60, passed: true },
+    ],
+    (file) => hashes[file],
+  );
+  assert.deepEqual(
+    next['a.test.mjs'],
+    [2, 3, 4, 5, 7].map((ms) => run('h', ms)),
+  );
   assert.equal(next['b.test.mjs'], undefined, 'a failed or stopped run sets no expectation');
-  assert.deepEqual(next['c/d.test.mjs'], [50]);
-  assert.deepEqual(start['a.test.mjs'], [1, 2, 3, 4, 5].slice(0, KEEP_RUNS), 'the old record is not changed');
+  assert.deepEqual(next['c/d.test.mjs'], [run('k', 50)]);
+  assert.deepEqual(next['e.test.mjs'], [run('h', 60)], 'a run of no content is dropped');
+  assert.equal(next['a.test.mjs'].length, KEEP_RUNS);
+  assert.equal(start['a.test.mjs'].length, 5, 'the old record is not changed');
+});
+
+void test('recordTimes keeps the runs of the other contents of a file, a few contents at most', () => {
+  let times = {};
+  for (const hash of ['a', 'b', 'c', 'd']) {
+    times = recordTimes(times, [{ file: 'f.test.mjs', ms: 10, passed: true }], () => hash);
+  }
+  assert.deepEqual(
+    [...new Set(times['f.test.mjs'].map((r) => r.hash))],
+    ['b', 'c', 'd'].slice(-KEEP_CONTENTS),
+    'the oldest content goes first',
+  );
 });
 
 // A hung file held the gates lock for the 20 min of the gate, and its output named no test.
