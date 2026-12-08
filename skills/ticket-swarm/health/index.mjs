@@ -9,6 +9,7 @@ import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
+import { demonstratorChecks } from './demonstrator.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
 import { modelsListed } from './models-listed.mjs';
 import { pipelineChecks } from './pipeline.mjs';
@@ -48,6 +49,7 @@ export const CHECKS = [
   ...trackerChecks,
   ...runtimeChecks,
   ...pipelineChecks(),
+  ...demonstratorChecks,
 ];
 
 /**
