@@ -145,7 +145,7 @@ void test('the bell of the title bar opens the Inbox tray, which opens the Inbox
     .getByRole('button', { name: /^Inbox/u })
     .click();
   await tray.waitFor({ state: 'visible' });
-  await tray.getByRole('link', { name: 'Open the Inbox' }).click();
+  await tray.getByRole('link', { name: 'Open full page' }).click();
   await page.waitForFunction(() => location.hash.startsWith('#inbox'));
   assert.equal(await tray.isVisible(), false);
   assert.deepEqual(errors, []);

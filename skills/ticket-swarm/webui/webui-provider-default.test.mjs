@@ -230,8 +230,30 @@ void test('after a change the badge and the picker follow the new default', { ti
   assert.equal(picker.selected, 'standin');
 });
 
+/** An empty PATH and install folder: no agent CLI of the machine of the test joins the checks. */
+function noHostClis(t) {
+  const empty = tempDir(t, 'provider-default-path-');
+  const names = ['PATH', 'Path', 'LOCALAPPDATA'];
+  const before = names.map((name) => [name, process.env[name]]);
+  for (const name of names) {
+    Reflect.deleteProperty(process.env, name);
+  }
+  process.env.PATH = empty;
+  process.env.LOCALAPPDATA = empty;
+  defer(t, () => {
+    for (const [name, value] of before) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
+      }
+    }
+  });
+}
+
 void test('after a change the Health checks look at the new default', async (t) => {
   const repo = makeRepo(t);
+  noHostClis(t);
   const bins = tempDir(t, 'provider-default-bin-');
   const cfg = repo.config();
   for (const id of ['claude', 'standin']) {

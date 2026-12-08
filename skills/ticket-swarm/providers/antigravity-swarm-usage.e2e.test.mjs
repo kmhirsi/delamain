@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { COMMANDS } from '../runner/commands.mjs';
+import { hostFreeEnv } from '../runner/hidden.mjs';
 import { STARTS } from '../runner/start.mjs';
 import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
@@ -109,5 +110,7 @@ void test('the usage command starts Claude Code with the environment it had', as
   // The fake stands in for the program named as the Claude Code binary.
   await COMMANDS.usage(configOf(root, { provider: 'claude', claudeBin: path.join(root, '.claude', 'agy-fake') }));
   assert.equal(runs.spawns.length, 1);
-  assert.deepEqual(differs(runs.spawns[0].env ?? process.env, process.env), []);
+  // Every start drops the variables of the hidden host (an orchestrator of the Web UI runs the tests in one).
+  const had = hostFreeEnv(process.env);
+  assert.deepEqual(differs(hostFreeEnv(runs.spawns[0].env ?? process.env), had), []);
 });

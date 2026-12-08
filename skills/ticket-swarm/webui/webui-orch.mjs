@@ -15,6 +15,7 @@ import { parentCost } from './webui-orch-cost.mjs';
 import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
+import { demonstratorOn, setDemonstrator } from '../runner/demo-setting.mjs';
 import { processAlive, readJson, unfinished } from '../runner/files.mjs';
 import { hiddenSpawn, hostedSpawn } from '../runner/hidden.mjs';
 import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
@@ -358,6 +359,14 @@ export function orchestrators({
         throw new OrchError(400, 'The autoMerge setting must be true or false.');
       }
       setAutoMerge(root, on);
+    },
+    /** `swarm.demonstrator` of the board config: whether a finished ticket is shown by the demonstrator. */
+    demonstrator: () => demonstratorOn(readCfg()),
+    setDemonstrator: (on) => {
+      if (typeof on !== 'boolean') {
+        throw new OrchError(400, 'The demonstrator setting must be true or false.');
+      }
+      setDemonstrator(root, on);
     },
     /** `swarm.provider` of the board config: the default Provider of new runs and chats. */
     setDefaultProvider: (id) => {

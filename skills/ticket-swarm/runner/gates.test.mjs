@@ -137,9 +137,9 @@ void test('past the handoff limit a blocker stops the ticket', () => {
   assert.deepEqual(handoffOf([TESTER_FILE], { handoffs: 2 }), []);
 });
 
-void test('the board config of this repo gives the gates lock 2 slots', () => {
+void test('the board config of this repo runs one full test suite at a time (gates lock 1 slot)', () => {
   const file = path.join(import.meta.dirname, '../../..', 'docs', 'agents', 'board.json');
-  assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.lockSlots?.gates, 2);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.lockSlots?.gates, 1);
 });
 
 const gitIn = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout.trim();

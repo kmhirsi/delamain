@@ -3,6 +3,7 @@
 import { h } from './dom.mjs';
 import { nodeLabel } from './graph.mjs';
 import { modelsOf } from './provider-mark.mjs';
+import { humanProof, openProof } from './proof-viewer.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
@@ -249,6 +250,27 @@ function placeLine(places) {
   return cells.length > 0 ? h('span', { class: 'node-places' }, ...cells) : null;
 }
 
+/** Makes the coin of a person's ticket open its proof, not select the node. */
+function proofCoin(coin, at) {
+  if (!coin) {
+    return [];
+  }
+  coin.setAttribute('role', 'button');
+  coin.setAttribute('tabindex', '0');
+  const show = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void openProof(at);
+  };
+  coin.addEventListener('click', show);
+  coin.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      show(event);
+    }
+  });
+  return [coin];
+}
+
 /** The node of ticket `ticket` of `feature`, a link that selects it. */
 export function ticketNode(ticket, { feature, model, selected }) {
   const look = lookOf(ticket, feature.tickets);
@@ -260,7 +282,7 @@ export function ticketNode(ticket, { feature, model, selected }) {
   const { segments, line } = phaseOf({ ...ticket, pipeline }, Date.now(), halt);
   const title = ticket.title ?? '';
   const bar = started(ticket, look) ? phaseBar(pipeline, segments) : null;
-  const coin = [coinOf(ticket, look, feature.tickets)].filter(Boolean);
+  const coin = proofCoin(coinOf(ticket, look, feature.tickets), humanProof(model, feature.n, ticket.n));
   const name = h('span', { class: 'node-name' }, h('b', {}, `#${ticket.n}`), ' ', title);
   const cost = ticket.costUsd ? h('span', {}, `$${ticket.costUsd.toFixed(2)}`) : null;
   const rounds = ticket.round ? [h('span', {}, `R${ticket.round}`), pips(ticket.history)] : [];

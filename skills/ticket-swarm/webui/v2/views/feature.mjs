@@ -10,6 +10,7 @@ import { showOrchestrator, showTicket } from '../inspector.mjs';
 import { landingOf, laneInfo } from '../lanes.mjs';
 import { money, orchOrb } from '../orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
+import { demoBadge, openProof } from '../proof-viewer.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
 
@@ -96,6 +97,18 @@ function orchButton({ n, orchestrator }, model, nav) {
   return el;
 }
 
+/** The demo of the PR of a feature, from its Inbox item; null with none. */
+const prDemo = (n, model) => model.inbox?.find((i) => i.id === `p${n}|pr`)?.demo ?? null;
+
+/** `See proof` and its badge once the feature has a PR. */
+function proofControls({ n, pr }, model) {
+  if (pr?.state !== 'OPEN') {
+    return [];
+  }
+  const click = () => void openProof({ parent: n, milestone: 'pr' });
+  return [button('See proof', { click }), demoBadge(prDemo(n, model))];
+}
+
 function headOf(feature, model, nav) {
   const { n, title, done, total, costUsd, optimizerUsd, base, behind } = feature;
   const key = `p${n}`;
@@ -117,6 +130,7 @@ function headOf(feature, model, nav) {
       optimizerUsd ? ` · optimizer $${optimizerUsd.toFixed(2)}` : '',
     ),
     behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
+    ...proofControls(feature, model),
     pauseControl(key, run, nav.post),
     // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.
     feature.orchestrator ? null : orchButton(feature, model, nav),
@@ -186,6 +200,18 @@ function missing(el, model, n) {
   el.replaceChildren(h('div', { class: 'empty', 'data-seen': seen }, ...body));
 }
 
+/** The proof that the route asked for last, so a closed viewer does not open again. */
+let linked = null;
+
+/** `?proof=<milestone>` of the route opens the viewer: a link to a proof. */
+function openLinked(n, milestone) {
+  const at = milestone ? `${n}|${milestone}` : null;
+  if (at && at !== linked) {
+    void openProof({ parent: n, milestone });
+  }
+  linked = at;
+}
+
 export function render(el, model, nav) {
   const n = Number(nav.arg);
   const feature = model?.features?.find((f) => f.n === n);
@@ -198,6 +224,7 @@ export function render(el, model, nav) {
     return;
   }
   el.querySelector(':scope > .empty')?.remove();
+  openLinked(n, nav.query?.proof);
   const box = shellOf(el, n);
   if (!box.isConnected) {
     el.prepend(box);
@@ -214,6 +241,7 @@ export function render(el, model, nav) {
     run?.pause,
     model.run?.startedAt,
     featureRuns(feature, model).map((r) => r.provider),
+    prDemo(n, model),
   ]);
   const head = box.querySelector(':scope > .feature-head');
   // An unchanged head stays: a new one would close the Pause menu.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { landingView } from './v2/landing.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from './webui-orch-life.mjs';
+import { listProofs } from './webui-proofs.mjs';
 import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { alertId, holdId, ticketAlerts } from '../runner/runlog.mjs';
@@ -71,6 +72,7 @@ function decisionItem(d, title, run) {
   return {
     id: d.id,
     kind,
+    source: d.source,
     key: d.key,
     ticket: d.ticket,
     title,
@@ -116,6 +118,7 @@ function alertItems(run, { now, titleOf, asks, closed, answered }) {
       return {
         id: a.id,
         kind: a.kind === 'need' ? 'permission' : 'stop',
+        source: 'runner',
         key: run.key,
         ticket: a.ticket,
         title: titleOf(a.ticket),
@@ -144,8 +147,14 @@ function diedItem(run) {
   };
 }
 
+/** The answer that opens the proof of a milestone. */
+const seeProof = (parent, milestone) => ({ label: 'See proof', action: { proof: { parent, milestone } } });
+
+/** `running`, or the verdict of the newest attempt of a milestone; null with none. */
+const demoOf = ([latest] = []) => (latest?.running ? 'running' : (latest?.verdict ?? null));
+
 /** The item of a feature whose tickets are all done and whose PR is open; as old as the last change of its runs. */
-function prItem(feature, runs) {
+function prItem(feature, runs, proofs = {}) {
   const held = new Set((feature.tickets ?? []).map((t) => t.run));
   const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
   return {
@@ -158,8 +167,42 @@ function prItem(feature, runs) {
     detail: feature.pr.url,
     at: newest(runs.filter((r) => own.test(r.key) || held.has(r.key)).map((r) => r.changedAt)),
     deadline: null,
-    answers: [{ letter: 'A', label: 'Review PR', action: { url: feature.pr.url } }],
+    answers: lettered([seeProof(feature.n, 'pr'), { label: 'Review PR', action: { url: feature.pr.url } }]),
+    demo: demoOf(proofs.pr),
   };
+}
+
+/** Orders the `[milestone, attempts]` of a parent, the newest attempt first. */
+const byStart = ([, [a]], [, [b]]) => String(b.startedAt).localeCompare(String(a.startedAt));
+
+/**
+ * The items of the ready Human tickets of a feature with a proof: not done, and no open blocker. Each shows the
+ * proof of its own milestone, else the newest one of the parent.
+ */
+function humanItems(feature, proofs = {}, closed) {
+  const all = Object.entries(proofs).toSorted(byStart);
+  if (all.length === 0) {
+    return [];
+  }
+  const done = (t) => closed.has(t.n) || ['done', 'closed', 'Done'].includes(t.state);
+  return (feature.tickets ?? [])
+    .filter((t) => String(t.planned).toLowerCase() === 'human' && !done(t) && !(t.openBlockers?.length > 0))
+    .map((t) => {
+      const [milestone, list] = all.find(([name]) => name === `human-${t.n}`) ?? all[0];
+      return {
+        id: `p${feature.n}|human-${t.n}`,
+        kind: 'human',
+        key: `p${feature.n}`,
+        ticket: t.n,
+        title: t.title ?? `#${t.n}`,
+        reason: 'This ticket waits for you.',
+        detail: `A proof of #${feature.n} (${milestone}) is ready to look at.`,
+        at: newest([list[0].endedAt ?? list[0].startedAt]),
+        deadline: null,
+        answers: lettered([seeProof(feature.n, milestone)]),
+        demo: demoOf(list),
+      };
+    });
 }
 
 /** The one item of the stale worktrees and branches that nothing keeps; null with none. It needs no run. */
@@ -183,15 +226,16 @@ function cleanupItem(stale) {
 }
 
 /**
- * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready, the dead `orchestrators` and
- * the clean up, newest first. A stop of a `closed` issue needs nobody.
+ * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready, the Human tickets with a proof,
+ * the dead `orchestrators` and the clean up, newest first. `proofs` holds `listProofs` of each parent by number. A stop of a `closed` issue needs nobody.
  * @param {{ runs?: object[], features?: { features?: object[], loose?: object[] } | null,
  *   stale?: (import('../runner/stale.mjs').StaleItem & { at?: string })[], now: Date,
  *   asks?: import('../runner/decisions.mjs').Decision[], answered?: Set<string>,
- *   closed?: Set<number>, orchestrators?: import('./webui-orch-life.mjs').OrchInfo[] }} input
+ *   closed?: Set<number>, orchestrators?: import('./webui-orch-life.mjs').OrchInfo[],
+ *   proofs?: Record<number, ReturnType<typeof listProofs>> }} input
  */
 export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
-  const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [] } = known;
+  const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [], proofs = {} } = known;
   const cards = [...(features?.features ?? []), { tickets: features?.loose ?? [] }].flatMap((f) => f.tickets ?? []);
   const titleOf = (n) => cards.find((t) => t.n === n)?.title ?? `#${n}`;
   const runOf = (key) => runs.find((r) => r.key === key);
@@ -206,7 +250,8 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
       .filter((f) => f.pr?.state === 'OPEN' && f.total > 0 && f.done === f.total)
       // A PR that lands by itself waits for nobody.
       .filter((f) => landingView(f.landing, now)?.tone !== 'run')
-      .map((f) => prItem(f, runs)),
+      .map((f) => prItem(f, runs, proofs[f.n])),
+    ...(features?.features ?? []).flatMap((f) => humanItems(f, proofs[f.n], closed)),
   ];
   const items = orchInbox(found, { orchestrators, features, closed });
   const cleanup = cleanupItem(stale);
@@ -263,7 +308,8 @@ export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, 
   const aged = stale.map((item) => dated(root, item));
   const { pidAlive = processAlive } = live;
   const orchestrators = live.orchestrators ?? storedOrchestrators(root, pidAlive);
-  const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered, orchestrators });
+  const proofs = Object.fromEntries((features.features ?? []).map((f) => [f.n, listProofs(root, f.n)]));
+  const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered, orchestrators, proofs });
   markAsking(features, inbox);
   markOrchestration(features, { dir, runs, orchestrators, now, pidAlive });
   return { ...features, inbox, answeredAt: lastAnswer(dir) };

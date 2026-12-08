@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -382,21 +382,8 @@ function recordExec({ claudeMissing = false } = {}) {
   return { calls, exec };
 }
 
-/** Take the folders that hold `agy` off PATH: a CLI on PATH joins the Providers of the checks. */
-function hideAgy(t) {
-  const before = process.env.PATH;
-  const names = ['agy', 'agy.exe', 'agy.cmd', 'agy.bat'];
-  process.env.PATH = (before ?? '')
-    .split(path.delimiter)
-    .filter((dir) => !names.some((name) => existsSync(path.join(dir, name))))
-    .join(path.delimiter);
-  t.after(() => {
-    process.env.PATH = before;
-  });
-}
-
 void test('default claude provider checks claude CLI, probes plan-usage, and validates .claude/skills', (t) => {
-  hideAgy(t);
+  bareMachine(t);
   const root = repo(t, { files: skillFiles('.claude/skills') });
   const { calls, exec } = recordExec();
   const result = runChecks({ root, exec, only: 'runtime' });
