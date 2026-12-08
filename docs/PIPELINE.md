@@ -82,6 +82,7 @@ Example:
 
 - The runner builds its rounds from the pipeline: the work stage, the merge, each check stage in order, the land.
 - A run copies its pipeline into its state file when it starts. A resume, a retry and a restart use that copy. A change to the file applies to runs that start after it.
+- A run also takes what its base branch adds, so a ticket can use a unit or an agent that a sibling ticket landed before the merge. At each queue scan, when the base head has moved, the runner copies the base's `agents/*.md` and pipeline file to `.claude/swarm/defs/<head>/`. Units of that file that the run's copy lacks join the copy, and the log says `pipeline: unit <name> from <base>`. Its agents come after those of the main checkout. The main checkout wins on a name, a unit of the copy never changes, and a started ticket keeps its pipeline. When the merged pipeline is invalid, nothing joins, and the log says why. A state with no copy keeps the default.
 - Each stage keeps what the fixed loop has today: its step name in the state, its pause point, its timeout, its cost records, its events.
 - The round history records the stage that failed, so the Web UI can draw the arrow back.
 

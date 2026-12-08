@@ -5,6 +5,7 @@ import { getIssue, sync } from '../../update-gh-board/board.mjs';
 import { readJson } from './files.mjs';
 import { gc } from './gc.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
+import { followBase } from './base-defs.mjs';
 import { resolveFromCopy } from './pipeline-copy.mjs';
 import { SwarmTicket } from './ticket.mjs';
 import { loopWhile } from './loop-while.mjs';
@@ -21,6 +22,7 @@ export class Swarm extends SwarmTicket {
       this.takeCosts();
       this.takeDrain();
       this.checkPause();
+      this.followBase();
       const idle = this.draining || this.paused;
       const queue = idle ? [] : this.queue(this.readyTickets(parent, only), running, warned);
       while (running.size < this.sw.slots && queue.length > 0) {
@@ -136,6 +138,18 @@ export class Swarm extends SwarmTicket {
     }
     // A kept optimizer answer may have set the planned model to Parent already.
     return Boolean(T?.answer) || this.hasModel(n, issue.item?.planned, warned.model);
+  }
+
+  /** Take the agents and units that the base branch added since the last scan (`base-defs.mjs`). */
+  followBase() {
+    const was = this.state.defsHead;
+    const lines = followBase(this.state, this);
+    if (this.state.defsHead !== was) {
+      this.save();
+    }
+    for (const line of lines) {
+      this.emit(line);
+    }
   }
 
   /** False, with one `NEED unit` line, when the `Unit:` line of `issue` names no unit of the run's pipeline. */
