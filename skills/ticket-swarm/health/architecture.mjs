@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
+import { dataOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
 import { pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
@@ -195,7 +196,7 @@ function mapOf(mapText, tracked) {
       mapText === null
         ? `There is no ${MAP_DOC}: write the map, so the parts have the names of the product and not of the folders.`
         : `${MAP_DOC} has no part (## heading): write the map, so the parts have the names of the product and not of the folders.`;
-    return { parts, findings: [{ kind: 'no-map', severity: 'warning', text, places: [MAP_DOC] }] };
+    return { parts, outside: [], findings: [{ kind: 'no-map', severity: 'warning', text, places: [MAP_DOC] }] };
   }
   const unmapped = map.unmapped.filter(isSource);
   const gone = goneOf(mapText, tracked);
@@ -220,7 +221,7 @@ function mapOf(mapText, tracked) {
       folderPart(NOT_ON_THE_MAP, `Source files that no area of ${MAP_DOC} holds.`, groupBy(unmapped, folderOf)),
     );
   }
-  return { parts, findings };
+  return { parts, outside: map.outside ?? [], findings };
 }
 
 /** The stories of the stories doc, each with its surface and the part of the surface. */
@@ -325,6 +326,7 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     hasPath: story.hasPath,
     steps: story.steps.map((step, i) => ({ ...stories[at].steps[i], ...step })),
   }));
+  const support = map.parts.filter((part) => part.tier === 'support').map((part) => part.name);
   const snapshot = {
     sha,
     ...places,
@@ -332,6 +334,8 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     interfaces: read.interfaces,
     uses: read.uses,
     exports: read.exports,
+    outside: outsideOf(map.outside, { files: places.files, imports: read.imports, texts: tree.texts, support }),
+    data: dataOf(tree, places.files),
     imports,
     links: read.links,
     pairs: await hiddenPairs({ root, sha, exec, uses: read.links }),
@@ -345,8 +349,10 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     ...map.findings.filter((one) => one.kind !== 'not-on-the-map'),
     ...checked.findings,
     ...found,
+    ...outsideFindings(snapshot.outside, support),
     ...pairFindings(snapshot),
   ];
+  snapshot.security = securityFindings(snapshot.outside, { files: places.files, texts: tree.texts, support });
   snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found, snapshot) }));
   return snapshot;
 }

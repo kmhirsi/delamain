@@ -6,7 +6,7 @@ import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from '../codebas
 import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
-import { layoutWorld } from '../codebase-layout.mjs';
+import { layoutWorld, pinsFor } from '../codebase-layout.mjs';
 import { mapButton, mapPanel } from '../codebase-map.mjs';
 import {
   filesIn,
@@ -16,6 +16,7 @@ import {
   pathCamera,
   qualityBar,
   qualityHead,
+  securitySentence,
   withWork,
 } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
@@ -67,7 +68,9 @@ globalThis.addEventListener?.('hashchange', () => {
 /** The layout of the snapshot. It is the same in each lens; only its pins are those of the lens. */
 function worldFor(snapshot) {
   const world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
-  world.qualityPins = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'quality') }).pins;
+  // The pins of the other lens are placed on the same world: the map is laid out once.
+  world.qualityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'quality') }, world);
+  world.securityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'security') }, world);
   return world;
 }
 
@@ -140,12 +143,12 @@ function trace(id) {
   location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
 }
 
-/** The lens of a route: `stories`, `quality`, or null for Structure. */
+/** The lens of a route: `stories`, `quality`, `security`, or null for Structure. */
 function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
   }
-  return query.lens === 'quality' ? 'quality' : null;
+  return ['quality', 'security'].includes(query.lens) ? query.lens : null;
 }
 
 /** The switch of the lens, in the head. */
@@ -165,6 +168,7 @@ function lensSwitch() {
     lens('Structure', null),
     lens('Stories', 'stories'),
     lens('Code quality', 'quality'),
+    lens('Security', 'security'),
   );
 }
 
@@ -327,12 +331,15 @@ function termsLine(snapshot, names) {
   );
 }
 
+/** The query of a route with no panel open. */
+const NO_PANEL = { file: null, panel: null, out: null, data: null };
+
 /** Opens the panel of the part in focus. */
 function numbersButton() {
   const el = h('button', { type: 'button' }, 'Numbers and review');
   el.addEventListener('click', () => {
     const route = parseHash(location.hash);
-    location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: 'numbers' });
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL, panel: 'numbers' });
   });
   return el;
 }
@@ -340,7 +347,7 @@ function numbersButton() {
 /** Closes the panel: its query goes, the place and so the camera stay. */
 function closePanel() {
   const route = parseHash(location.hash);
-  location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: null });
+  location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
 /**
@@ -362,10 +369,13 @@ function panelSlot(snapshot) {
   return { el, show };
 }
 
-/** The target of the panel of a route: its file, or the part in focus; null for none. */
+/** The target of the panel of a route: its file, its outside system, its kind of data, or the part in focus; null for none. */
 function panelTarget(query, place) {
   if (query.file) {
     return { file: query.file };
+  }
+  if (query.out || query.data) {
+    return query.out ? { outside: query.out } : { data: query.data };
   }
   return query.panel && place ? { part: place.part, area: place.area } : null;
 }
@@ -389,8 +399,11 @@ function healthBar(snapshot, place) {
 }
 
 /** What the bar says: of the repo with no focus, or else the place in focus with the way out. */
-function barItems(snapshot, place, quality) {
-  const debt = quality ? qualityBar(snapshot, place) : null;
+function barItems(snapshot, place, lens) {
+  const debt = lens === 'quality' ? qualityBar(snapshot, place) : null;
+  if (!place && lens === 'security') {
+    return [h('p', { class: 'cb-modular' }, securitySentence(snapshot))];
+  }
   if (!place) {
     return debt
       ? [h('p', { class: 'cb-modular' }, h('strong', {}, debt.issues), ` ${debt.work}`), healthBar(snapshot, place)]
@@ -433,14 +446,14 @@ function findingRow(finding) {
     h('span', {}, finding.text),
   );
   row.addEventListener('click', () => {
-    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null, panel: null });
+    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
   });
   return h('li', {}, row, mapButton(finding));
 }
 
 /** What the list at the right says of the place in focus, the worst first. */
-function listItems(snapshot, place, quality) {
-  const found = findingsOf(snapshot, quality ? 'quality' : 'structure', place);
+function listItems(snapshot, place, lens) {
+  const found = findingsOf(snapshot, lens ?? 'structure', place);
   return [
     h('h2', {}, 'To look at'),
     found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
@@ -483,8 +496,11 @@ function stage(base, laid, changed) {
   let frame = 0;
   let stories = false;
   let quality = false;
+  /** The lens that has findings: `quality`, `security`, or null for Structure. */
+  let lens = null;
   let story = null;
   let hover = null;
+  let pointed = null;
   let layer = false;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
@@ -516,13 +532,41 @@ function stage(base, laid, changed) {
     apply();
   };
   /** The world with the pins of the lens. */
-  const lensWorld = () => (quality ? { ...world, pins: world.qualityPins } : world);
+  const lensWorld = () => (lens ? { ...world, pins: world[`${lens}Pins`] } : world);
   const redraw = () => {
-    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work });
+    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work, trace: pointed });
   };
   const pointTo = (id) => {
     if (id !== hover) {
       hover = id;
+      redraw();
+      if (view.camera) {
+        apply();
+      }
+    }
+  };
+  /** The part or the outside system under the screen point `at`, or null. */
+  const partAt = (at) => {
+    const { x, y, scale } = view.camera;
+    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
+    const holds = ({ rect: r, tags = [] }) =>
+      [r, ...tags.map((tag) => tag.rect)].some(
+        (one) => px >= one.x && px <= one.x + one.width && py >= one.y && py <= one.y + one.height,
+      );
+    return [...world.parts, ...(world.outside ?? []), ...(world.data ?? [])].find(holds)?.name ?? null;
+  };
+  /** The query that opens the panel of the outside system or of the kind of data under the screen point `at`, or null. */
+  const boxAt = (at) => {
+    const name = partAt(at);
+    if ((world.outside ?? []).some((one) => one.name === name)) {
+      return { out: name };
+    }
+    return (world.data ?? []).some((one) => one.name === name) ? { data: name } : null;
+  };
+  /** Pointing at a part lights its wires and dims the others; nothing moves. */
+  const traceTo = (name) => {
+    if (name !== pointed) {
+      pointed = name;
       redraw();
       if (view.camera) {
         apply();
@@ -590,13 +634,19 @@ function stage(base, laid, changed) {
       trace(tagged);
       return;
     }
+    const route = parseHash(location.hash);
+    const opened = boxAt(point);
+    if (opened) {
+      // A system outside and a kind of data have a panel and no inside: the camera stays.
+      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, ...opened });
+      return;
+    }
     const { x, y, scale } = view.camera;
     const hit = hitAt(lensWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
-    const route = parseHash(location.hash);
     if (hit?.file) {
-      location.hash = hashOf(place, { ...route.query, file: hit.file, panel: null });
+      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
     } else if (hit) {
-      location.hash = hashOf(hit.place, { ...route.query, file: null, panel: null });
+      location.hash = hashOf(hit.place, { ...route.query, ...NO_PANEL });
     }
   };
   const shown = () => {
@@ -619,6 +669,7 @@ function stage(base, laid, changed) {
     layer = route.query.layer === 'interfaces';
     stories = inStories(route.query);
     quality = lensOf(route.query) === 'quality';
+    lens = stories ? null : lensOf(route.query);
     story = world.storyPaths[route.query.story] ? route.query.story : null;
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
     if (!place && story) {
@@ -633,14 +684,14 @@ function stage(base, laid, changed) {
     const shows = `${key}
 ${layer}
 ${stories}
-${quality}
+${lens}
 ${story}`;
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
       redraw();
-      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, quality)));
-      findings.replaceChildren(...listItems(snapshot, place, quality));
+      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
+      findings.replaceChildren(...listItems(snapshot, place, lens));
       layers.show(layer);
     }
     side.show(panelTarget(route.query, place));
@@ -672,10 +723,14 @@ ${story}`;
     const at = { x: e.clientX - left, y: e.clientY - top };
     if (view.camera && !('drag' in canvas.dataset)) {
       pointTo(storyAt(at));
+      traceTo(partAt(at));
     }
     canvas.title = view.camera ? tipAt(items, view.camera, at) : '';
   });
-  canvas.addEventListener('pointerleave', () => pointTo(null));
+  canvas.addEventListener('pointerleave', () => {
+    pointTo(null);
+    traceTo(null);
+  });
   repaint = () => {
     if (canvas.isConnected && view.camera) {
       apply();

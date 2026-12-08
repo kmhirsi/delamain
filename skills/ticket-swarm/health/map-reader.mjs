@@ -1,14 +1,18 @@
-// The reader of the map doc (`docs/MAP.md`, SPEC 5.10): its `##` parts and their areas, the surface, interface
-// files and contracts of each, and the tracked files that no area holds.
+// The reader of the map doc (`docs/MAP.md`, SPEC 5.10): its `##` parts and their areas, the surface, tier, interface
+// files and contracts of each, the systems of its `## Outside` section, and the tracked files that no area holds.
 
 import path from 'node:path';
 
 const BACKTICK = /`(?<span>[^`]+)`(?:\s*[([](?<purpose>[^)\]]+)[)\]])?/gu;
-const KEYWORD = /^(?<key>Surface|Interface|Contract):\s*(?<value>.*)$/u;
+const KEYWORD = /^(?<key>Surface|Interface|Contract|Tier):\s*(?<value>.*)$/u;
 const AREA = /^[-*+]\s+\*\*(?<name>[^*]+?)\*\*[\s:.—–-]*(?<rest>.*)$/u;
 const BULLET = /^[-*+]\s+/u;
-const KEYS = ['Surface', 'Interface', 'Contract'];
-const NEXT_KEY = /(?<=\s)(?:Surface|Interface|Contract):\s/u;
+const KEYS = ['Surface', 'Interface', 'Contract', 'Tier'];
+const NEXT_KEY = /(?<=\s)(?:Surface|Interface|Contract|Tier):\s/u;
+/** The tiers a part may name, from the user inward; `support` is what is no part of the running product. */
+export const TIERS = ['front', 'middle', 'back', 'support'];
+/** The `##` section of the systems outside the repo: it is no part. */
+const OUTSIDE = /^outside$/iu;
 /** A test file: `<stem>.test.<ext>`, `.spec.` or `.e2e.test.`. */
 export const TEST_NAME = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 
@@ -76,6 +80,12 @@ function keep(into, key, value) {
     into.surface = value.trim();
   } else if (key === 'Interface') {
     into.interface.push(value);
+  } else if (key === 'Tier') {
+    const tier = value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z].*$/u, '');
+    into.tier = TIERS.includes(tier) ? tier : null;
   } else {
     into.contracts.push(contractOf(value));
   }
@@ -223,7 +233,105 @@ function partOf({ name, lines }, tracked, set, taken) {
     areas.push(area);
   }
   const purpose = first.replace(/`/gu, '');
-  return { name, purpose, surface: into.surface, interfaceFiles, contracts: into.contracts, areas };
+  return {
+    name,
+    purpose,
+    surface: into.surface,
+    tier: into.tier ?? null,
+    interfaceFiles,
+    contracts: into.contracts,
+    areas,
+  };
+}
+
+/** The code names after `<key>:` in `text`, as far as the end of its sentence, and the text without them. */
+function listed(text, key) {
+  const masked = mask(text);
+  const found = new RegExp(`(?:^|\\s)${key}s?:\\s+`, 'u').exec(masked);
+  if (!found) {
+    return { names: [], rest: text };
+  }
+  const from = found.index + found[0].length;
+  const stop = /[.;](?=\s|$)/u.exec(masked.slice(from));
+  const end = from + (stop?.index ?? masked.length - from);
+  const names = [...text.slice(from, end).matchAll(/`([^`]+)`/gu)].map((m) => m[1].trim());
+  return { names, rest: `${text.slice(0, found.index)} ${text.slice(end + 1)}`.trim() };
+}
+
+/** The parts after `Used by:` in `text`, as far as the end of its sentence, and the text without them. */
+function usedBy(text) {
+  const found = /(?:^|\s)Used by:\s+(?<parts>[^.;]*)[.;]?/u.exec(text);
+  if (!found) {
+    return { parts: [], rest: text };
+  }
+  const parts = found.groups.parts
+    .split(/,|\sand\s/u)
+    .map((one) => one.trim())
+    .filter(Boolean);
+  return { parts, rest: `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.trim() };
+}
+
+/** The words after `<key>:` in `text`, as far as the end of its sentence, and the text without them. */
+function said(text, key) {
+  const found = new RegExp(`(?:^|\\s)${key}:\\s+(?<value>[^.;]*)[.;]?`, 'u').exec(text);
+  if (!found) {
+    return { value: null, rest: text };
+  }
+  const rest = `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.trim();
+  return { value: found.groups.value.replace(/`/gu, '').trim() || null, rest };
+}
+
+/** The kinds of operation on a system outside the repo, by the key that lists them in the map doc. */
+const OPERATIONS = [
+  ['Read', 'read'],
+  ['Change', 'change'],
+  ['Hard to undo', 'hard'],
+];
+
+/**
+ * The systems of the `## Outside` section: each bullet is one, with its purpose, the commands the code runs to reach
+ * it (`Commands: \`gh\``), the packages it imports for it (`Packages: \`pg\``), and the parts that reach it in a way
+ * the code does not show, such as a command whose name is in a config (`Used by: Runner, Providers`). Its interface is
+ * the operations the code runs on it, by kind (`Reads:`, `Changes:` and `Hard to undo:`, each with code names), the one
+ * part that is meant to reach it (`Door: Board`), and what comes in from it that the repo does not write
+ * (`Brings in: issue text that anyone can write`).
+ */
+function outsideOf({ lines }) {
+  const systems = [];
+  for (const bullet of blocks(lines).bullets) {
+    const match = AREA.exec(bullet[0].trim());
+    if (!match) {
+      continue;
+    }
+    let text = [match.groups.rest, ...bullet.slice(1)].map((line) => line.trim()).join(' ');
+    const take = (key) => {
+      const found = listed(text, key);
+      text = found.rest;
+      return found.names;
+    };
+    const say = (key) => {
+      const found = said(text, key);
+      text = found.rest;
+      return found.value;
+    };
+    const commands = take('Command');
+    const packages = take('Package');
+    const operations = OPERATIONS.flatMap(([key, kind]) => take(key).map((name) => ({ name, kind })));
+    const door = say('Door');
+    const brings = say('Brings in');
+    const users = usedBy(text);
+    systems.push({
+      name: match.groups.name.replace(/[:.]$/u, '').trim(),
+      purpose: firstSentence(users.rest.replace(/`/gu, '').replace(/\s+/gu, ' ')),
+      commands,
+      packages,
+      usedBy: users.parts,
+      operations,
+      door,
+      brings,
+    });
+  }
+  return systems;
 }
 
 const dashes = (name) => name.split('-');
@@ -307,13 +415,17 @@ export function goneOf(text, tracked) {
  * @returns {{ parts: Array<{ name: string, purpose: string, surface: string | null, interfaceFiles: string[],
  *   contracts: Array<{ kind: string, where: string, for: string }>, areas: Array<{ name: string, purpose: string,
  *   surface: string | null, entry: string | null, files: string[], purposes: Record<string, string> }> }>,
- *   unmapped: string[] }}
+ *   outside: Array<{ name: string, purpose: string, commands: string[], packages: string[], usedBy: string[],
+ *     operations: Array<{ name: string, kind: 'read' | 'change' | 'hard' }>, door: string | null,
+ *     brings: string | null }>, unmapped: string[] }}
  */
 export function readMap(text, trackedFiles) {
   const tracked = [...trackedFiles];
   const set = new Set(tracked);
   const taken = new Set();
-  const parts = sections(String(text ?? '')).map((section) => partOf(section, tracked, set, taken));
+  const all = sections(String(text ?? ''));
+  const parts = all.filter((one) => !OUTSIDE.test(one.name)).map((section) => partOf(section, tracked, set, taken));
   placeTests(parts, tracked, taken);
-  return { parts, unmapped: tracked.filter((file) => !taken.has(file)) };
+  const outside = all.filter((one) => OUTSIDE.test(one.name)).flatMap(outsideOf);
+  return { parts, outside, unmapped: tracked.filter((file) => !taken.has(file)) };
 }

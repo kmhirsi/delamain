@@ -1,0 +1,370 @@
+// What the product relies on and the repo does not hold (SPEC 5.10): each system outside with the parts that reach it
+// and the operations the code runs on it, set against those the map doc names; the files of the repo that are read
+// and not run (data), with the parts that name them; and the findings of the Security lens. Pure: it reads the texts
+// it is given.
+import path from 'node:path';
+import { isReadable } from './architecture-uses.mjs';
+import { TEST_NAME } from './map-reader.mjs';
+
+const MAP_DOC = 'docs/MAP.md';
+/** A quote of a string in code. */
+const Q = '[\'"`]';
+/** A word of an operation in code: `'worktree'`. */
+const WORD = `${Q}([a-z][a-z-]*)${Q}`;
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+const quoted = (word) => `${Q}${escape(word)}${Q}`;
+const isTestFile = (file) => TEST_NAME.test(path.posix.basename(file));
+const plural = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
+const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
+const code = (names) => listOf(names.map((name) => `\`${name}\``));
+/** The files a finding names: the first few. */
+const NAMED = 6;
+
+/** A git-like option with its value before the operation: `'-C', root,`. */
+const OPTION = `(?:${Q}-C${Q}\\s*,\\s*[\\w.]+\\s*,\\s*)?`;
+
+/**
+ * The start of a direct call of one of `commands` in code, up to its first word: `('git', [`, `['git', `,
+ * `git(root, `, `gitOk(exec, root, [`.
+ */
+function direct(commands) {
+  const names = commands.map(escape).join('|');
+  const wrapper = `\\b(?:${names})(?:[A-Z]\\w*)?\\(\\s*(?:[\\w.]+\\s*,\\s*){0,2}\\[?`;
+  return `(?:${Q}(?:${names})${Q}\\s*,\\s*\\[?|${wrapper})\\s*${OPTION}`;
+}
+
+/**
+ * The expression that finds the operation `name` in code. A flag is found as its string. Words are found after a direct
+ * call of a command; those that no other code is likely to list (two words, or a word with a dash) also as the first
+ * items of any list, for the arguments that are built before the call.
+ */
+function runs(name, commands) {
+  if (name.startsWith('-')) {
+    return new RegExp(quoted(name), 'u');
+  }
+  const words = `${name.split(/\s+/u).map(quoted).join('\\s*,\\s*')}\\s*[,\\])]`;
+  const list = `\\[\\s*${OPTION}`;
+  if (commands.length === 0) {
+    return new RegExp(`${list}${words}`, 'u');
+  }
+  const lead = /[\s-]/u.test(name) ? `(?:${direct(commands)}|${list})` : direct(commands);
+  return new RegExp(`${lead}${words}`, 'u');
+}
+
+/**
+ * The operations that the code runs on a system by a direct call of one of its commands, and the lists that start
+ * with the first word of an operation of two words (`['issue', 'close'`): each as its words.
+ */
+function callsOf(text, commands, groups) {
+  const found = [...text.matchAll(new RegExp(`${direct(commands)}${WORD}(?:\\s*,\\s*${WORD})?`, 'gu'))].map((m) => [
+    m[1],
+    m[2],
+  ]);
+  if (groups.size > 0) {
+    const group = [...groups].map(escape).join('|');
+    for (const m of text.matchAll(new RegExp(`\\[\\s*${Q}(${group})${Q}\\s*,\\s*${WORD}`, 'gu'))) {
+      found.push([m[1], m[2]]);
+    }
+  }
+  return found;
+}
+
+/**
+ * The operations of a system: those the map doc names, each with the files that run it, then those the code runs and
+ * the map doc does not name (`kind` null). With no operation in the map doc there is none: the interface is not
+ * declared.
+ */
+function operationsOf(system, { scope, texts, commands }) {
+  const declared = system.operations ?? [];
+  if (declared.length === 0) {
+    return [];
+  }
+  const rows = declared.map(({ name, kind }) => {
+    const find = runs(name, system.commands);
+    return { name, kind, files: scope.filter((file) => find.test(texts.get(file) ?? '')) };
+  });
+  if (system.commands.length === 0) {
+    return rows;
+  }
+  const known = new Set(declared.map((one) => one.name));
+  const groups = new Set(declared.filter((one) => one.name.includes(' ')).map((one) => one.name.split(' ')[0]));
+  const extra = new Map();
+  for (const file of scope) {
+    for (const [first, second] of callsOf(texts.get(file) ?? '', system.commands, groups)) {
+      const name = groups.has(first) ? second && `${first} ${second}` : first;
+      // A list of command names (`['gh', 'git']`) runs none of them.
+      if (name && !known.has(name) && !commands.has(first)) {
+        extra.set(name, [...new Set([...(extra.get(name) ?? []), file])]);
+      }
+    }
+  }
+  return [...rows, ...[...extra].map(([name, files]) => ({ name, kind: null, files }))];
+}
+
+/**
+ * The systems outside the repo with the parts that reach each: those the map doc names, by the commands the code runs
+ * (a call whose first argument is the name of the command) and the packages it imports for them, then each other
+ * package, by its name. Built-in modules and test files are not counted. A system that no part reaches is left out.
+ * Each has the operations of its interface (`operationsOf`), its door and what it brings in.
+ */
+export function outsideOf(declared, { files, imports, texts, support = [] }) {
+  const partOf = new Map(files.map((file) => [file.path, file.part]));
+  const claimed = new Set(declared.flatMap((one) => one.packages));
+  const packages = [...new Set(imports.filter((one) => one.package && !one.builtin).map((one) => one.package))];
+  const systems = [
+    ...declared,
+    ...packages
+      .filter((name) => !claimed.has(name))
+      .map((name) => ({ name, purpose: 'A package.', commands: [], packages: [name] })),
+  ];
+  const sources = files.map((file) => file.path).filter((file) => !isTestFile(file) && isReadable(file));
+  // The operations are those of the product: a part of the support tier (the test harnesses) runs its own.
+  const product = (file) => !support.includes(partOf.get(file));
+  const allCommands = new Set(declared.flatMap((one) => one.commands));
+  return systems
+    .map((system) => {
+      const reached = new Set(
+        imports.filter((one) => system.packages.includes(one.package) && !isTestFile(one.file)).map((one) => one.file),
+      );
+      let scope = [];
+      if (system.commands.length > 0) {
+        const names = system.commands.map(escape).join('|');
+        const call = new RegExp(`\\(\\s*${Q}(?:${names})${Q}\\s*,`, 'u');
+        const mentions = new RegExp(`${Q}(?:${names})${Q}|\\b(?:${names})(?:[A-Z]\\w*)?\\(`, 'u');
+        scope = sources.filter((file) => mentions.test(texts.get(file) ?? ''));
+        scope.filter((file) => call.test(texts.get(file))).forEach((file) => reached.add(file));
+      }
+      // The parts the map doc names reach it too, by no file that the code shows.
+      const parts = new Set(files.map((file) => file.part));
+      const declaredUsers = (system.usedBy ?? []).filter((part) => parts.has(part));
+      if (system.commands.length === 0) {
+        scope = sources.filter((file) => declaredUsers.includes(partOf.get(file)));
+      }
+      const operations = operationsOf(system, { scope: scope.filter(product), texts, commands: allCommands });
+      operations.flatMap((one) => (system.commands.length > 0 ? one.files : [])).forEach((file) => reached.add(file));
+      const users = new Map(declaredUsers.map((part) => [part, []]));
+      for (const file of reached) {
+        const part = partOf.get(file);
+        if (part) {
+          users.set(part, [...(users.get(part) ?? []), file]);
+        }
+      }
+      const { name, purpose, commands, packages: imported } = system;
+      return {
+        name,
+        purpose,
+        commands,
+        packages: imported,
+        users: [...users].map(([part, list]) => ({ part, files: list.toSorted() })),
+        operations,
+        door: parts.has(system.door) ? system.door : null,
+        brings: system.brings ?? null,
+      };
+    })
+    .filter((system) => system.users.length > 0);
+}
+
+/**
+ * The Structure findings of the systems outside: an operation the code runs and the map doc does not name, one the map
+ * doc names and no code runs, and a part that reaches a system around its door. A part of the support tier (a test
+ * harness) is held to no door.
+ * @param {ReturnType<typeof outsideOf>} outside
+ * @param {string[]} [support] the names of the parts of the support tier
+ */
+export function outsideFindings(outside, support = []) {
+  const found = [];
+  for (const system of outside) {
+    const extra = system.operations.filter((one) => one.kind === null);
+    const gone = system.operations.filter((one) => one.kind !== null && one.files.length === 0);
+    if (extra.length > 0) {
+      const places = [...new Set(extra.flatMap((one) => one.files))];
+      found.push({
+        id: `outside-undeclared:${system.name}`,
+        kind: 'outside-undeclared',
+        severity: 'warning',
+        text: `The code runs ${code(extra.map((one) => one.name))} on ${system.name}, and ${MAP_DOC} does not name ${extra.length === 1 ? 'it' : 'them'}: add ${extra.length === 1 ? 'it' : 'each'} to the Reads, the Changes or the Hard to undo of ${system.name}.`,
+        places,
+        files: places,
+      });
+    }
+    if (gone.length > 0) {
+      found.push({
+        id: `outside-gone:${system.name}`,
+        kind: 'outside-gone',
+        severity: 'info',
+        text: `${MAP_DOC} names ${code(gone.map((one) => one.name))} under ${system.name}, and no code was found that runs ${gone.length === 1 ? 'it' : 'them'}.`,
+        places: [MAP_DOC],
+      });
+    }
+    const around = system.door
+      ? system.users.filter(
+          (user) => user.part !== system.door && user.files.length > 0 && !support.includes(user.part),
+        )
+      : [];
+    if (around.length > 0) {
+      const places = around.flatMap((user) => user.files);
+      found.push({
+        id: `outside-door:${system.name}`,
+        kind: 'outside-door',
+        severity: 'warning',
+        text: `${listOf(around.map((user) => user.part))} ${around.length === 1 ? 'reaches' : 'reach'} ${system.name} from ${plural(places.length, 'file')}, around its door, ${system.door}.`,
+        place: around[0].part,
+        parts: around.map((user) => user.part),
+        places,
+        files: places,
+      });
+    }
+  }
+  return found;
+}
+
+/** The kinds of data file, the first that takes a file wins. A file of none of them is code, or is not shown. */
+const DATA_KINDS = [
+  ['Test data', /(?:^|\/)(?:fixtures|__fixtures__|testdata|__snapshots__)\/(?!.*\.(?:[cm]?[jt]sx?|py|rb|go|rs)$)/iu],
+  [
+    'Agent instructions',
+    /(?:^|\/)(?:CLAUDE|AGENTS|SKILL)\.md$|(?:^|\/)(?:skills|agents|\.claude|\.agents)\/.*\.mdx?$/u,
+  ],
+  ['Config', /\.(?:json|jsonc|ya?ml|toml|ini|conf|properties|env\.example)$|(?:^|\/)\.[\w.-]+$/iu],
+  ['Docs', /\.(?:mdx?|txt|rst|adoc)$/iu],
+  ['Styles and pages', /\.(?:css|scss|sass|less|html?)$/iu],
+  ['Images and fonts', /\.(?:png|jpe?g|gif|webp|svg|ico|avif|woff2?|ttf|otf|mp4|webm)$/iu],
+];
+/** A file name that many folders have: the name of its folder is what the code names. */
+const COMMON = /^(?:SKILL|README|index|package|config)\./iu;
+
+export const dataKind = (file) => DATA_KINDS.find(([, is]) => is.test(file))?.[0] ?? null;
+
+/** The expression that finds the name of the data file `file` in code: its path, or its name in quotes. */
+function namesFile(file) {
+  const base = path.posix.basename(file);
+  const folder = path.posix.basename(path.posix.dirname(file));
+  if (COMMON.test(base) && folder !== '.') {
+    return new RegExp(`${escape(folder)}/${escape(base)}|${quoted(folder)}[^\\n]*${quoted(base)}`, 'u');
+  }
+  return new RegExp(`[/'"\`]${escape(base)}${Q}`, 'u');
+}
+
+/**
+ * The files of the repo that are read and not run, by kind: agent instructions, config, docs, styles and pages, images
+ * and fonts, test data. Each kind has its files with their lines, and the parts whose code names one of them: the
+ * readers, each with the files that name and the data files they name. Tests name test data; they count there alone.
+ * @param {{ tracked: string[], lines: Map<string, number>, texts: Map<string, string> }} tree
+ * @param {Array<{ path: string, part: string }>} files the files of the map
+ */
+export function dataOf({ tracked, lines, texts }, files) {
+  const partOf = new Map(files.map((file) => [file.path, file.part]));
+  const sources = files.map((file) => file.path).filter(isReadable);
+  const kinds = new Map(DATA_KINDS.map(([kind]) => [kind, { kind, files: [], lines: 0, readers: new Map() }]));
+  for (const file of tracked) {
+    const kind = kinds.get(dataKind(file));
+    if (!kind || isReadable(file)) {
+      continue;
+    }
+    const find = namesFile(file);
+    const readers = sources.filter(
+      (source) => (kind.kind === 'Test data' || !isTestFile(source)) && find.test(texts.get(source) ?? ''),
+    );
+    kind.files.push({ path: file, lines: lines.get(file) ?? 0, part: partOf.get(file) ?? null, readers });
+    kind.lines += lines.get(file) ?? 0;
+    for (const reader of readers) {
+      const row = kind.readers.get(partOf.get(reader)) ?? {
+        part: partOf.get(reader),
+        files: new Set(),
+        reads: new Set(),
+      };
+      row.files.add(reader);
+      row.reads.add(file);
+      kind.readers.set(row.part, row);
+    }
+  }
+  return [...kinds.values()]
+    .filter((kind) => kind.files.length > 0)
+    .map((kind) => ({
+      kind: kind.kind,
+      files: kind.files,
+      lines: kind.lines,
+      readers: [...kind.readers.values()]
+        .map((row) => ({ part: row.part, files: [...row.files].toSorted(), reads: [...row.reads].toSorted() }))
+        .toSorted((a, b) => b.reads.length - a.reads.length),
+    }));
+}
+
+/** The files of `part` among `files`, as the end of a finding: `: a.mjs, b.mjs and 3 more.` */
+function named(files) {
+  const names = files.map((file) => path.posix.basename(file));
+  return names.length > NAMED ? listOf([...names.slice(0, NAMED), `${names.length - NAMED} more`]) : listOf(names);
+}
+
+/** The files of each part among `files`, in the order of their first one. */
+const byPart = (files, partOf) => [...Map.groupBy(files, (file) => partOf.get(file))].filter(([part]) => part);
+
+const SHELL = /\bshell:\s*true\b/u;
+const LISTENS = /\bcreateServer\s*\(/u;
+
+function finding(id, severity, text, parts, places) {
+  return {
+    id: `security:${id}`,
+    kind: `security-${id.split(':')[0]}`,
+    lens: 'security',
+    severity,
+    text,
+    place: parts[0],
+    parts,
+    places,
+    files: places,
+  };
+}
+
+/**
+ * The findings of the Security lens: where something from outside gets in, and where the code can do what is hard to
+ * undo. Each is a fact of the code or of the map doc, as a sentence with its files: what an outside system brings in
+ * that the repo does not write, the parts that open a port, the parts that run an operation that is hard to undo, and
+ * the parts that run a command line through a shell.
+ * @param {ReturnType<typeof outsideOf>} outside
+ * @param {{ files: Array<{ path: string, part: string }>, texts: Map<string, string>, support?: string[] }} read
+ */
+export function securityFindings(outside, { files, texts, support = [] }) {
+  const partOf = new Map(files.map((file) => [file.path, file.part]));
+  const sources = files
+    .map((file) => file.path)
+    .filter((file) => !isTestFile(file) && isReadable(file) && !support.includes(partOf.get(file)));
+  const found = [];
+  for (const system of outside.filter((one) => one.brings)) {
+    const parts = system.users.map((user) => user.part).filter((part) => !support.includes(part));
+    const text = `${system.name} brings in ${system.brings}. ${listOf(parts)} ${parts.length === 1 ? 'reads' : 'read'} it: it is data, and no instruction to the code or to an agent.`;
+    found.push(
+      finding(
+        `brings:${system.name}`,
+        'warning',
+        text,
+        parts,
+        system.users.flatMap((user) => user.files),
+      ),
+    );
+  }
+  for (const [part, list] of byPart(
+    sources.filter((file) => LISTENS.test(texts.get(file) ?? '')),
+    partOf,
+  )) {
+    const text = `${part} opens a port (${named(list)}): each route must check who asks, by the address and the origin of the request.`;
+    found.push(finding(`port:${part}`, 'warning', text, [part], list));
+  }
+  for (const system of outside) {
+    const hard = system.operations.filter((one) => one.kind === 'hard' && one.files.length > 0);
+    for (const [part, list] of byPart([...new Set(hard.flatMap((one) => one.files))], partOf)) {
+      const ops = hard.filter((one) => one.files.some((file) => list.includes(file))).map((one) => one.name);
+      const verb = ops.every((name) => name.startsWith('-')) ? 'passes' : 'runs';
+      const text = `${part} ${verb} ${code(ops)} ${verb === 'runs' ? 'on' : 'to'} ${system.name}, which is hard to undo (${named(list)}).`;
+      found.push(finding(`hard:${system.name}:${part}`, 'warning', text, [part], list));
+    }
+  }
+  for (const [part, list] of byPart(
+    sources.filter((file) => SHELL.test(texts.get(file) ?? '')),
+    partOf,
+  )) {
+    const text = `${part} runs command lines through a shell in ${plural(list.length, 'file')} (${named(list)}): what a line holds must come from the repo or its owner.`;
+    found.push(finding(`shell:${part}`, 'info', text, [part], list));
+  }
+  return found;
+}

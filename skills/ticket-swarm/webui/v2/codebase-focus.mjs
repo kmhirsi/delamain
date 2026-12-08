@@ -52,9 +52,9 @@ export function hashOf(place, query = {}) {
  */
 export function stepOut(route) {
   const place = placeOf(route.arg);
-  const { file, panel, ...query } = route.query;
+  const { file, panel, out, data, ...query } = route.query;
   if (!place) {
-    if (file || panel) {
+    if (file || panel || out || data) {
       return hashOf(null, query);
     }
     const { story, ...rest } = query;
@@ -188,7 +188,7 @@ export function interfaceSentence(snapshot, part) {
   }
   const uses = (snapshot.uses ?? []).filter((use) => use.part === part && use.user !== part);
   const [total, around] = [sum(uses), sum(uses.filter((use) => use.around))];
-  const offers = `Offers ${count((face.names ?? []).length, 'name')} to ${relied === 0 ? 'no part' : count(relied, 'part')}.`;
+  const offers = `Offers ${count(new Set((face.names ?? []).map((one) => one.name)).size, 'name')} to ${relied === 0 ? 'no part' : count(relied, 'part')}.`;
   if (total === 0) {
     return offers;
   }
