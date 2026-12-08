@@ -566,7 +566,7 @@ if (!existsSync(mark)) {
 
 /**
  * A rerun gate whose first run fails and names `lib/a.test.mjs` as `node --test` does. `retest` is a script that
- * exits 0 when `pass`, else 1, and records its arguments in `retest.args`.
+ * exits 0 when `pass`, else 1 and names the test that fails alone, and records its arguments in `retest.args`.
  */
 function retestRepo(t, pass) {
   const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
@@ -586,6 +586,7 @@ process.exit(1);
     retest,
     `import { writeFileSync } from 'node:fs';
 writeFileSync(import.meta.filename.replace(/mjs$/u, 'args'), JSON.stringify(process.argv.slice(2)));
+if (!${pass}) console.log('test at lib\\\\a.test.mjs:7:1\\n✖ it works alone (1ms)');
 process.exit(${pass ? 0 : 1});
 `,
   );
@@ -614,7 +615,7 @@ void test('a failed rerun gate whose failed test files fail again alone fails wi
   assert.equal(await self.gateStage({ n: 1, tier: TIER }, stage, root), false);
   assert.deepEqual(args(), ['lib/a.test.mjs']);
   assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), lines.join('\n'));
-  assert.match(failures[0].tail, /lib\\a\.test\.mjs:3:1/u, 'the finding keeps the output of the full run');
+  assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u, 'the finding is the output of the files run alone');
 });
 
 void test('failedTestFiles reads the files of node --test failures that exist under the dir', (t) => {

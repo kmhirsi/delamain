@@ -266,8 +266,9 @@ export class SwarmGates extends SwarmWorktrees {
         });
         if (again.code === 0) {
           flaky = files.join(' ');
-          r = again;
         }
+        // A file that fails alone is the failure to report: its output, not that of the loaded full run.
+        r = again;
       } else {
         // Agents still load the machine: rerun once before a round is spent.
         this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
