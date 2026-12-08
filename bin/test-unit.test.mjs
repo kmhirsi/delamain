@@ -74,6 +74,7 @@ const END_TO_END = [
   'runner/pipeline-work',
   'runner/pipeline-work-merge',
   'runner/landing',
+  'health/quality-history',
   'runner/single-runner',
   'runner/pipeline-profiles',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);

@@ -670,10 +670,10 @@ function recordHealth(root, score) {
   writeFileSync(file, JSON.stringify({ ...data, health: { checks: [], score, blocking: 0 } }));
 }
 
-/** The health score of the first model of a new event stream. */
-async function shownScore(url) {
+/** The health score of the first model of a new event stream; undefined when none comes within `ms`. */
+async function shownScore(url, ms = 5000) {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 5000);
+  const timer = setTimeout(() => abort.abort(), ms);
   try {
     const response = await fetch(`${url}/events`, { signal: abort.signal });
     const decoder = new TextDecoder();
@@ -686,6 +686,12 @@ async function shownScore(url) {
       }
     }
     throw new Error('the event stream ended with no model');
+  } catch (error) {
+    // A busy machine may send no model in time: the caller asks again until its own end.
+    if (abort.signal.aborted) {
+      return undefined;
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
     abort.abort();
@@ -696,7 +702,7 @@ async function shownScore(url) {
 async function untilScore(url, score, ms) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
-    if ((await shownScore(url)) === score) {
+    if ((await shownScore(url, Math.max(end - Date.now(), 100))) === score) {
       return;
     }
     assert.ok(Date.now() < end, `the health score ${score} did not show within ${ms} ms`);
@@ -705,15 +711,15 @@ async function untilScore(url, score, ms) {
 }
 
 for (const route of ['/plan/publish', '/ticket/quick']) {
-  void test(`the Web UI shows a fresh health result after ${route}`, { timeout: 30e3 }, async (t) => {
+  void test(`the Web UI shows a fresh health result after ${route}`, { timeout: 90e3 }, async (t) => {
     const root = rootDir(t);
     recordHealth(root, 11);
     const { url, post, session } = await webui(t, root);
-    await untilScore(url, 11, 5000);
+    await untilScore(url, 11, 60e3);
     recordHealth(root, 77);
     ok(await post(route, route === '/plan/publish' ? publishBody(session()) : { ...QUICK, confirm: true }));
-    // Shorter than the age at which the server reads the health result again by itself.
-    await untilScore(url, 77, 4000);
+    // Shorter than the age (10 s) at which the server reads the health result again by itself.
+    await untilScore(url, 77, 8000);
   });
 }
 

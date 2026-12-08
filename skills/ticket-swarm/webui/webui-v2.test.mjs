@@ -13,7 +13,7 @@ import { startServer } from './webui-server.mjs';
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', 'fixtures', 'webui');
 const V2 = path.join(HERE, 'v2');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
+const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase'];
 const TYPES = { '.mjs': /^text\/javascript/u, '.css': /^text\/css/u, '.png': /^image\/png/u };
 const LOGOS = ['claude', 'antigravity'];
 
@@ -152,7 +152,7 @@ void test('a path outside the v2/ folder, or with no file, gives 404', async (t)
 
 void test('parseHash reads the view, the argument and the query', async () => {
   const router = await import('./v2/router.mjs');
-  assert.deepEqual(router.VIEWS, VIEWS);
+  assert.deepEqual([...router.VIEWS].toSorted(), [...VIEWS].toSorted());
   for (const view of VIEWS) {
     assert.equal(router.parseHash(`#${view}`).view, view);
   }

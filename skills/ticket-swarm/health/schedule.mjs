@@ -1,5 +1,6 @@
 // When the health checks run: the fast ones at the start and each 5 min, the repo gates, and the search
-// probe of each Provider once for each HEAD. The repo gates come from CI on main (`ci-state.mjs`); no test runs and
+// probe of each Provider once for each HEAD. The repo gates come from CI on main (`ci-state.mjs`), and each new HEAD
+// of main gets its quality record from the files in git and the git log (`quality-history.mjs`); no test runs and
 // no lock is taken. Run it as a program with the repo root: it prints the result
 // as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
 // and prints the result, and a line `run <provider> [check]` runs the search probe (or the named check) of that Provider now. The Web UI server
@@ -11,8 +12,9 @@ import { sh } from '../runner/proc.mjs';
 import { ciWatch, gatesMode, warnIgnoredLocal } from './ci-state.mjs';
 import { execFile, runChecks, summarize } from './index.mjs';
 import { modelCheck } from './model-check.mjs';
+import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
-import { result } from './shared.mjs';
+import { mainBranch, result, tryExec } from './shared.mjs';
 
 export { ciState } from './ci-state.mjs';
 
@@ -21,12 +23,30 @@ const TICK_MS = 10e3;
 const GATE_MS = 60 * 60e3;
 const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
 const TESTS = { id: 'tests-ran', group: 'standards', title: 'Tests ran on main', blocking: false };
-/** The gates check and the tests check: the CI state of main, or skipped in a repo with no CI. Runs nothing. */
+/** The gates check and the tests check: the CI state of main, or skipped in a repo with no CI. Runs no test. */
 function gateCheck(root, { exec, now, ciState }) {
   let outcome = result('skip', 'not run yet');
   let tests = outcome;
   const watch = ciWatch(root, { exec, now, read: ciState });
+  /**
+   * The quality record of a new HEAD of main, with its architecture record, from the files in git and the git log:
+   * no gate, no test, no coverage and no lock.
+   */
+  let drawn = null;
+  const draw = () => {
+    const ref = `refs/heads/${mainBranch(root, exec)}`;
+    const sha = tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
+    if (!sha || sha === drawn) {
+      return;
+    }
+    drawn = sha;
+    recordQuality({ root, sha, exec, now }).catch((error) => {
+      process.stderr.write(`quality record at ${sha.slice(0, 8)}: ${error.message}
+`);
+    });
+  };
   const tick = (again) => {
+    draw();
     const { mode, ignoredLocal } = gatesMode(root);
     if (ignoredLocal) {
       warnIgnoredLocal();
@@ -103,7 +123,7 @@ ${err}`;
  * The real `exec`. With `async` the program runs beside the others, and the result is a promise.
  * @returns {string | Promise<string>}
  */
-function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
+export function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
   return beside
     ? besides(cmd, args, { ...options, timeoutMs: timeout ?? GATE_MS })
     : execFile(cmd, args, { ...(timeout && { timeout }), ...options });

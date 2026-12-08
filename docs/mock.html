@@ -6,12 +6,14 @@
     <title>Swarm Web UI v2: design mock</title>
     <!--
       Design mock for docs/SPEC.md. Static sample data, no server.
-      Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #health.
+      Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #codebase #health.
       To see the thinking orbs, serve the repo root over http (python -m http.server 8765) and open
       http://127.0.0.1:8765/docs/mock.html.
       Query: ?theme=light|dark, ?still (no demo loop), ?sel=<ticket> (open the inspector). Agents view:
       ?agent=coder&tab=prompt|limits|permissions|context (the agent inspector), ?assist=agent|unit (the assistant
       canvas), ?unit=light|ui (the unit that the flow and the ladder show), ?provider=claude|antigravity (the ladder).
+      Codebase view: ?path=<folder> (the part that is open), ?area=<name> (the area of that part),
+      ?mod=<folder or file> (the panel), ?review (the panel with the candidates of an agent review).
     -->
     <style>
       :root {
@@ -2523,6 +2525,1119 @@
         grid-column: 3;
       }
 
+      /* ---------- codebase ---------- */
+      .gb {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 1.375rem;
+        height: 1.375rem;
+        border: 2px solid var(--gc, var(--line));
+        border-radius: 0.3125rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .gb.lg {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+      }
+
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .crumbs [data-path] {
+        padding: 0.125rem 0.3125rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+      }
+
+      .crumbs [data-path]:hover {
+        background: var(--raised);
+        color: var(--text);
+      }
+
+      .crumbs b {
+        padding: 0.125rem 0.3125rem;
+        color: var(--text);
+      }
+
+      .seg [data-lens],
+      .seg [data-color],
+      .seg [data-deps] {
+        cursor: pointer;
+      }
+
+      .kpi[data-lens] {
+        cursor: pointer;
+      }
+
+      .kpi[data-lens]:hover {
+        border-color: var(--grey);
+      }
+
+      .tm [data-mod],
+      .tm [data-path],
+      .dg [data-mod],
+      .sc [data-mod] {
+        cursor: pointer;
+      }
+
+      .tm .cell {
+        stroke: var(--panel);
+        stroke-width: 1.5;
+      }
+
+      .tm .fold {
+        fill: var(--raised);
+        stroke: var(--line);
+      }
+
+      .tm .fold:hover {
+        stroke: var(--grey);
+      }
+
+      .tm .sel,
+      .dg .sel {
+        stroke: var(--blue);
+        stroke-width: 2.5;
+      }
+
+      .tm text {
+        font: 11px var(--mono);
+        fill: var(--text);
+        pointer-events: none;
+      }
+
+      .tm text.inv {
+        fill: var(--on-solid);
+      }
+
+      .tm text.fl {
+        font: 600 11px var(--ui);
+        fill: var(--muted);
+      }
+
+      .dg .nd {
+        fill: var(--panel);
+        stroke: var(--line);
+      }
+
+      .dg .dim {
+        opacity: 0.35;
+      }
+
+      .dg text {
+        font: 11px var(--ui);
+        fill: var(--muted);
+      }
+
+      .dg .nm {
+        font: 600 12px var(--mono);
+        fill: var(--text);
+      }
+
+      .dg .ed {
+        fill: none;
+        stroke: var(--grey);
+        opacity: 0.7;
+      }
+
+      .dg .ed.cyc {
+        stroke: var(--amber);
+        stroke-dasharray: 5 3;
+        opacity: 1;
+      }
+
+      .dg .ed.brk {
+        stroke: var(--red);
+        opacity: 1;
+      }
+
+      .dg .lb {
+        font: 600 11px var(--ui);
+      }
+
+      .mx {
+        display: grid;
+        gap: 2px;
+        align-items: center;
+        font-size: 0.75rem;
+      }
+
+      .mx > span {
+        display: grid;
+        place-items: center;
+        height: 2rem;
+        border-radius: 0.25rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mx .hd {
+        justify-content: end;
+        padding-right: 0.5rem;
+        font-family: var(--mono);
+        color: var(--muted);
+      }
+
+      .mx .top {
+        font-family: var(--mono);
+        color: var(--muted);
+      }
+
+      .mx .self {
+        background: var(--line-soft);
+      }
+
+      .tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.75rem;
+      }
+
+      .tbl th {
+        padding: 0.4375rem 0.875rem;
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .tbl td {
+        padding: 0.375rem 0.875rem;
+        border-top: 1px solid var(--line-soft);
+        white-space: nowrap;
+      }
+
+      .tbl .r {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tbl tr[data-mod] {
+        cursor: pointer;
+      }
+
+      .tbl tr[data-mod]:hover,
+      .tbl tr.on {
+        background: var(--raised);
+      }
+
+      .depth {
+        display: inline-block;
+        width: 4.5rem;
+        height: 0.375rem;
+        margin-right: 0.375rem;
+        border-radius: 1rem;
+        background: var(--line-soft);
+        vertical-align: 1px;
+        overflow: hidden;
+      }
+
+      .depth i {
+        display: block;
+        height: 100%;
+        border-radius: 1rem;
+        background: var(--blue);
+      }
+
+      .cand {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--canvas);
+        font-size: 0.75rem;
+      }
+
+      .cand p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .cand p b {
+        color: var(--text);
+      }
+
+      .cand svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .cand svg text {
+        font: 10px var(--ui);
+        fill: var(--muted);
+      }
+
+      .flat {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+      }
+
+      /* The architecture map: parts, areas, files. */
+      .cbmap {
+        position: relative;
+        width: 1000px;
+        height: 500px;
+        margin: 0 auto;
+      }
+
+      .cbmap > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .dom {
+        position: absolute;
+        display: grid;
+        align-content: start;
+        gap: 0.3125rem;
+        width: 230px;
+        height: 116px;
+        padding: 0.75rem 0.875rem;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: var(--panel);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .dom:hover,
+      .area:hover,
+      .frow:hover {
+        border-color: var(--blue);
+      }
+
+      .dom h3,
+      .area h3 {
+        margin: 0;
+        font-size: 0.9375rem;
+      }
+
+      .dom p,
+      .area p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.75rem;
+        line-height: 1.35;
+      }
+
+      .dom.base {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        height: 70px;
+      }
+
+      .dom.out {
+        border-style: dashed;
+        height: 70px;
+      }
+
+      .hbar {
+        display: flex;
+        gap: 2px;
+        height: 0.375rem;
+        border-radius: 1rem;
+        overflow: hidden;
+      }
+
+      .hbar i {
+        display: block;
+        min-width: 2px;
+      }
+
+      .tell {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3125rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .area {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.875rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: var(--panel);
+        cursor: pointer;
+      }
+
+      .side {
+        display: grid;
+        gap: 0.5rem;
+        align-content: start;
+      }
+
+      .side .nb {
+        display: grid;
+        gap: 0.125rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px dashed var(--line);
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .side .nb b {
+        color: var(--text);
+        font-size: 0.8125rem;
+      }
+
+      .frow {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr) 9rem 10rem;
+        gap: 0.25rem 1rem;
+        align-items: center;
+        padding: 0.625rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--panel);
+        cursor: pointer;
+      }
+
+      .frow small {
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      .find {
+        display: grid;
+        grid-template-columns: 1rem minmax(0, 1fr) auto;
+        gap: 0 0.625rem;
+        align-items: center;
+        padding: 0.5625rem 0.875rem;
+        border-top: 1px solid var(--line-soft);
+        cursor: pointer;
+      }
+
+      .find:first-of-type {
+        border: 0;
+      }
+
+      .find small {
+        grid-column: 2;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
+      /* A component as a box of its size, with its subcomponents inside. */
+      .zb {
+        position: absolute;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: var(--panel);
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .zb:hover,
+      .zf:hover {
+        border-color: var(--blue);
+      }
+
+      .zb > header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        height: 2.125rem;
+        padding: 0 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .zb > p {
+        margin: 0;
+        padding: 0 0.625rem;
+        color: var(--muted);
+        font-size: 0.75rem;
+        line-height: 1.35;
+      }
+
+      .zb .zb {
+        border-radius: 0.5rem;
+        background: var(--canvas);
+      }
+
+      .zb .zb > header {
+        height: 1.5rem;
+        padding: 0 0.5rem;
+        font-size: 0.75rem;
+      }
+
+      .zb.out {
+        border-style: dashed;
+      }
+
+      .zf {
+        position: absolute;
+        padding: 0.25rem 0.4375rem;
+        border: 1px solid transparent;
+        border-radius: 0.3125rem;
+        font: 600 0.6875rem var(--mono);
+        white-space: nowrap;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .zf.sel {
+        border-color: var(--blue);
+      }
+
+      .zf small {
+        display: block;
+        font: 400 0.6875rem/1.3 var(--ui);
+        color: var(--muted);
+        white-space: normal;
+      }
+
+      /* The interface of a part: what it offers, and who relies on it. */
+      .door {
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 1.375rem;
+        padding: 0 0.4375rem;
+        border-radius: 0.3125rem;
+        background: color-mix(in srgb, var(--blue) 14%, transparent);
+        color: var(--muted);
+        font-size: 0.6875rem;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .door b {
+        color: var(--text);
+      }
+
+      .door.warn {
+        background: color-mix(in srgb, var(--amber) 16%, transparent);
+      }
+
+      .door.bad {
+        background: color-mix(in srgb, var(--red) 16%, transparent);
+      }
+
+      .door.none {
+        background: none;
+        border: 1px dashed var(--line);
+      }
+
+      .dg .ed.by {
+        stroke: var(--amber);
+        opacity: 1;
+      }
+
+      .sym {
+        padding: 0 0.3125rem;
+        border-radius: 0.25rem;
+        background: var(--raised);
+        color: var(--text);
+        font: 0.6875rem/1.5 var(--mono);
+      }
+
+      .syms {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+      }
+
+      .offers {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem 1rem;
+        padding: 0.75rem 0.875rem;
+      }
+
+      .offer {
+        display: grid;
+        gap: 0.125rem;
+        justify-items: start;
+        font-size: 0.75rem;
+      }
+
+      .offer small {
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .work {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0 0.3125rem;
+        border-radius: 1rem;
+        background: color-mix(in srgb, var(--blue) 20%, transparent);
+        color: var(--blue);
+        font: 600 0.625rem/1.5 var(--mono);
+      }
+
+      .work::before {
+        content: '';
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .zf.face {
+        box-shadow: inset 0 0 0 2px var(--blue);
+      }
+
+      .zf.hit {
+        box-shadow: inset 0 0 0 2px var(--amber);
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem 0.75rem;
+        padding: 0.625rem 0.875rem;
+        border-top: 1px solid var(--line-soft);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      /* The canvas: one world, the camera moves. */
+      .cvwrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 18rem;
+        height: calc(100vh - 7.25rem);
+      }
+
+      .cvmain {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        min-width: 0;
+      }
+
+      .cvbar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 1rem;
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 0.8125rem;
+        line-height: 1.45;
+      }
+
+      .cv {
+        position: relative;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .cvmain {
+        container-type: inline-size;
+      }
+
+      @container (max-width: 880px) {
+        .ov.key {
+          display: none;
+        }
+      }
+
+      .cv.drag {
+        cursor: grabbing;
+      }
+
+      .world {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1210px;
+        height: 800px;
+        transform-origin: 0 0;
+        --inv: 1;
+      }
+
+      .world > * {
+        position: absolute;
+        transition: opacity 0.25s;
+      }
+
+      .world > svg {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .reg {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        cursor: zoom-in;
+      }
+
+      .reg:hover {
+        border-color: var(--blue);
+      }
+
+      .reg.out {
+        border-style: dashed;
+      }
+
+      .reg.on {
+        border-color: var(--blue);
+        cursor: grab;
+      }
+
+      .world {
+        --plain: color-mix(in srgb, var(--text) 8%, var(--panel));
+      }
+
+      .reg.usr,
+      .reg.usr:hover {
+        border-color: var(--blue);
+        background: color-mix(in srgb, var(--blue) 7%, var(--panel));
+        cursor: grab;
+      }
+
+      .story {
+        padding: 0 7px;
+        border: 0.75px solid var(--blue);
+        border-radius: 8px;
+        background: var(--panel);
+        font: 600 9px/15px var(--ui);
+        white-space: nowrap;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .story:hover,
+      .story.on {
+        background: var(--blue);
+        color: var(--on-solid);
+      }
+
+      .story.none {
+        border-style: dashed;
+        border-color: var(--amber);
+      }
+
+      .ul {
+        font: 600 8px/1.3 var(--ui);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .divide {
+        border-left: 1px dashed var(--line);
+        pointer-events: none;
+      }
+
+      .wr.usr {
+        stroke: var(--blue);
+      }
+
+      .fp {
+        fill: none;
+        stroke: var(--blue);
+        stroke-width: 3;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .fp.bad {
+        stroke: var(--amber);
+        stroke-dasharray: 7 5;
+      }
+
+      .fp.show {
+        opacity: 0.75;
+      }
+
+      .fp.on {
+        opacity: 1;
+      }
+
+      .pin.stp {
+        box-shadow: 0 0 0 2px var(--panel);
+        cursor: default;
+      }
+
+      .seg.lens span {
+        cursor: pointer;
+      }
+
+      .lk.sel {
+        background: var(--raised);
+      }
+
+      .lk .i {
+        width: 14px;
+        height: 14px;
+      }
+
+      .steps {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.25rem 0.875rem 0.875rem;
+        background: var(--raised);
+        font-size: 0.75rem;
+      }
+
+      .stepr {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 0.5rem;
+      }
+
+      .stepr small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .kf {
+        margin: 0.375rem 0 0;
+      }
+
+      .kf svg {
+        display: block;
+        width: 100%;
+        max-width: 11rem;
+      }
+
+      .kf figcaption {
+        margin-top: 0.125rem;
+        color: var(--muted);
+        font-size: 0.6875rem;
+      }
+
+      .rh {
+        display: grid;
+        gap: 2px;
+        padding: 8px 12px 0;
+        font-size: 12px;
+        line-height: 1.4;
+        pointer-events: none;
+      }
+
+      .rh h3 {
+        margin: 0;
+        font-size: 23px;
+        line-height: 1.2;
+      }
+
+      .rh p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .rh .tell {
+        font-size: 12px;
+      }
+
+      .rh .i {
+        width: 12px;
+        height: 12px;
+      }
+
+      .al {
+        height: 13px;
+        font: 600 11px/13px var(--ui);
+        white-space: nowrap;
+        overflow: hidden;
+        cursor: zoom-in;
+      }
+
+      .al small {
+        margin-left: 4px;
+        font: 400 5px var(--ui);
+        color: var(--muted);
+      }
+
+      .al:hover {
+        color: var(--blue);
+      }
+
+      .fb {
+        padding: 2px 3px;
+        border-radius: 2px;
+        font: 700 5.5px/1.25 var(--mono);
+        white-space: nowrap;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .fb small {
+        display: block;
+        margin-top: 1px;
+        font: 400 3.2px/1.3 var(--ui);
+        color: var(--muted);
+        white-space: normal;
+      }
+
+      .fb:hover,
+      .fb.sel {
+        outline: 1px solid var(--blue);
+      }
+
+      .fb.face {
+        box-shadow: inset 0 0 0 1.25px var(--blue);
+      }
+
+      .fb.hit {
+        box-shadow: inset 0 0 0 1.25px var(--amber);
+      }
+
+      .port {
+        display: grid;
+        place-items: center;
+        border: 0.75px solid var(--blue);
+        border-radius: 5px;
+        background: var(--panel);
+        font: 6px var(--mono);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .port.idle {
+        border-style: dashed;
+        border-color: var(--amber);
+      }
+
+      .wall {
+        border-left: 2.5px dashed var(--amber);
+      }
+
+      .note {
+        font: 600 9px/1.3 var(--ui);
+        pointer-events: none;
+      }
+
+      .pks {
+        display: flex;
+        justify-content: end;
+        gap: 4px;
+        pointer-events: none;
+      }
+
+      .pks span {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 0 4px;
+        border: 0.75px solid var(--line);
+        border-radius: 6px;
+        background: var(--canvas);
+        font: 7.5px/12px var(--mono);
+        color: var(--muted);
+      }
+
+      .pks .i {
+        width: 7px;
+        height: 7px;
+      }
+
+      .pin {
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: var(--c);
+        color: var(--on-solid);
+        font: 700 10px var(--ui);
+        transform: scale(var(--inv));
+        cursor: pointer;
+      }
+
+      .pin.st {
+        position: static;
+        margin: 0;
+        transform: none;
+      }
+
+      .wk {
+        padding: 0 5px;
+        border-radius: 1rem;
+        background: var(--blue);
+        color: var(--on-solid);
+        font: 700 10px/16px var(--mono);
+        transform: translateY(-100%) scale(var(--inv));
+        transform-origin: 0 100%;
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+
+      .world[data-lod='1'] .l2,
+      .world[data-lod='1'] .l3,
+      .world[data-lod='2'] .l3 {
+        opacity: 0;
+      }
+
+      .l2,
+      .l3 {
+        transition: opacity 0.25s;
+      }
+
+      .world > .off {
+        opacity: 0.16;
+      }
+
+      .world > .reg.off {
+        opacity: 0.4;
+      }
+
+      .world[data-layer='face'] > .fb:not(.face, .hit),
+      .world[data-layer='face'] > .al {
+        opacity: 0.1;
+      }
+
+      .wr {
+        fill: none;
+        stroke: var(--grey);
+        stroke-width: 1.25;
+        vector-effect: non-scaling-stroke;
+        opacity: 0.8;
+        transition: opacity 0.25s;
+      }
+
+      .wr.by,
+      .wr.open {
+        stroke: var(--amber);
+      }
+
+      .wr.open {
+        stroke-dasharray: 4 3;
+      }
+
+      .wr.brk {
+        stroke: var(--red);
+        stroke-width: 1.75;
+      }
+
+      .wr.far,
+      .wr.off {
+        opacity: 0;
+      }
+
+      .wr.lit {
+        opacity: 1;
+      }
+
+      .ov {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        font-size: 0.75rem;
+        cursor: default;
+      }
+
+      .ov.ctl {
+        left: 0.75rem;
+        bottom: 0.75rem;
+      }
+
+      .ov.ctl [data-layer],
+      .ov.ctl [data-zoom] {
+        cursor: pointer;
+      }
+
+      .ov.key {
+        right: 0.75rem;
+        bottom: 0.75rem;
+        gap: 0.875rem;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+
+      .ov.key i {
+        display: inline-block;
+        width: 1.25rem;
+        margin-right: 0.3125rem;
+        border-top: 2px solid var(--c);
+        vertical-align: middle;
+      }
+
+      .look {
+        display: grid;
+        align-content: start;
+        border-left: 1px solid var(--line-soft);
+        overflow: auto;
+      }
+
+      .look > header {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.75rem 0.875rem;
+        font-weight: 600;
+        font-size: 0.8125rem;
+      }
+
+      .lk {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 0.125rem 0.5rem;
+        padding: 0.5625rem 0.875rem;
+        border-top: 1px solid var(--line-soft);
+        font-size: 0.8125rem;
+        cursor: pointer;
+      }
+
+      .lk:hover {
+        background: var(--raised);
+      }
+
+      .lk small {
+        grid-column: 2;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+
       .toast {
         position: fixed;
         right: 1rem;
@@ -2614,6 +3729,7 @@
           '<path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/><circle cx="8" cy="4.6" r=".9" fill="currentColor" stroke="none"/>',
         insights: '<path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13"/>',
         health: '<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>',
+        codebase: '<path d="M2 2.5h12v11H2zM2 7.5h6.5M8.5 2.5v11M8.5 10h5.5"/>',
         gear: '<circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
         search: '<circle cx="7" cy="7" r="4.25"/><path d="M10.2 10.2 14 14"/>',
         branch:
@@ -2647,6 +3763,8 @@
         prog: '<circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/>',
         stop: '<circle cx="8" cy="8" r="6.25"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/>',
         skip: '<circle cx="8" cy="8" r="6.25"/><path d="M5 8h6"/>',
+        door: '<path d="M7 2.5h7v11H7M1.5 8h8M7 5.5 9.5 8 7 10.5"/>',
+        pkg: '<path d="M8 1.75 13.5 4.5v7L8 14.25 2.5 11.5v-7zM2.5 4.5 8 7.25l5.5-2.75M8 7.25v7"/>',
       };
       const icon = (name, cls = '') =>
         `<svg class="i ${cls}" viewBox="0 0 16 16" aria-hidden="true">${PATHS[name]}</svg>`;
@@ -4423,6 +5541,1368 @@
           </div>`;
       }
 
+      // ---------- view: Codebase ----------
+      let cbLens = qs.get('lens') ?? 'structure';
+      let cbFeat = qs.get('story') ?? '';
+      let cbPath = qs.get('path') ?? '';
+      let cbArea = qs.get('area') ?? '';
+      let cbSel = qs.get('mod');
+      let cbColor = qs.get('color') ?? 'grade';
+      let cbDeps = qs.get('deps') ?? 'graph';
+      let cbReview = qs.has('review');
+      let cbLayer = qs.get('layer') ?? 'all';
+      // The camera of the canvas: the place of the world on the screen and its scale.
+      let cbCam = null;
+      let cbCamKey = '';
+      let cbDrag = null;
+      let cbMoved = false;
+
+      // A file: name, lines, grade, line coverage (null: none), commits in the last 90 days.
+      const CB = {
+        'src/render': [
+          ['interact.mjs', 612, 'F', 0.41, 31],
+          ['scene.mjs', 438, 'D', 0.58, 24],
+          ['tiles.mjs', 304, 'C', 0.71, 12],
+          ['camera.mjs', 221, 'B', 0.83, 9],
+          ['shaders.mjs', 188, 'A', 0.64, 3],
+          ['labels.mjs', 142, 'B', 0.88, 5],
+          ['picking.mjs', 96, 'A', 0.92, 4],
+          ['index.mjs', 18, 'A', null, 2],
+        ],
+        'src/sim': [
+          ['traffic.mjs', 540, 'D', 0.66, 19],
+          ['economy.mjs', 388, 'C', 0.74, 14],
+          ['agents.mjs', 312, 'C', 0.69, 11],
+          ['zoning.mjs', 260, 'B', 0.81, 8],
+          ['power.mjs', 176, 'A', 0.9, 3],
+          ['clock.mjs', 74, 'A', 0.97, 2],
+        ],
+        'src/ui': [
+          ['panel.mjs', 402, 'C', 0.52, 17],
+          ['dialogs.mjs', 248, 'C', 0.44, 9],
+          ['toolbar.mjs', 166, 'B', 0.61, 7],
+          ['hud.mjs', 131, 'A', 0.7, 6],
+          ['keys.mjs', 88, 'A', 0.85, 2],
+          ['theme.mjs', 52, 'A', null, 1],
+        ],
+        'src/core': [
+          ['geometry.mjs', 342, 'B', 0.91, 5],
+          ['store.mjs', 296, 'B', 0.93, 13],
+          ['events.mjs', 118, 'A', 0.96, 4],
+          ['log.mjs', 61, 'A', 0.8, 2],
+          ['ids.mjs', 34, 'A', 1, 1],
+          ['result.mjs', 22, 'A', 1, 0],
+        ],
+        'src/data': [
+          ['migrate.mjs', 356, 'D', 0.39, 8],
+          ['save.mjs', 274, 'C', 0.63, 10],
+          ['schema.mjs', 198, 'A', 0.88, 6],
+          ['assets.mjs', 143, 'B', 0.72, 3],
+        ],
+        'src/net': [
+          ['sync.mjs', 318, 'C', 0.57, 12],
+          ['client.mjs', 164, 'B', 0.68, 5],
+          ['codec.mjs', 92, 'A', 0.94, 1],
+        ],
+        tools: [
+          ['bake-tiles.mjs', 210, 'B', null, 2],
+          ['profile.mjs', 96, 'A', null, 1],
+          ['seed.mjs', 58, 'A', null, 0],
+        ],
+      };
+      const DEBT = { A: 0.02, B: 0.08, C: 0.15, D: 0.35, F: 0.7 };
+      const CB_FILES = Object.entries(CB).flatMap(([dir, files]) =>
+        files.map(([name, lines, grade, cov, churn]) => {
+          const minutes = Math.round((lines * DEBT[grade]) / 5) * 5;
+          return { dir, file: `${dir}/${name}`, name, lines, grade, cov, churn, minutes, hot: churn * minutes };
+        }),
+      );
+      const CB_HOT = Math.max(...CB_FILES.map((f) => f.hot));
+      // Imports between folders: from, to, count, kind (cyc: in a cycle, brk: breaks a rule).
+      const CB_EDGES = [
+        ['src/ui', 'src/render', 14],
+        ['src/ui', 'src/sim', 6],
+        ['src/ui', 'src/core', 11],
+        ['src/ui', 'src/net', 3],
+        ['src/render', 'src/sim', 9, 'cyc'],
+        ['src/sim', 'src/render', 2, 'cyc'],
+        ['src/render', 'src/core', 17],
+        ['src/sim', 'src/core', 21],
+        ['src/sim', 'src/data', 5],
+        ['src/data', 'src/core', 8],
+        ['src/net', 'src/core', 6],
+        ['src/net', 'src/data', 4],
+        ['tools', 'src/render', 2],
+        ['tools', 'src/data', 3],
+        ['src/core', 'src/ui', 1, 'brk'],
+      ];
+      // A module: file, exports, parameters of the exports, fan-in, fan-out, unused exports.
+      const CB_DEPTH = [
+        ['src/render/index.mjs', 9, 0, 6, 8, 0],
+        ['src/core/result.mjs', 6, 8, 19, 0, 1],
+        ['src/ui/theme.mjs', 14, 2, 5, 0, 6],
+        ['src/render/labels.mjs', 11, 21, 3, 4, 2],
+        ['src/ui/dialogs.mjs', 12, 26, 4, 6, 3],
+        ['src/net/client.mjs', 7, 12, 2, 3, 0],
+        ['src/render/interact.mjs', 9, 24, 4, 9, 1],
+        ['src/core/geometry.mjs', 6, 11, 14, 0, 0],
+        ['src/core/store.mjs', 5, 6, 23, 1, 0],
+        ['src/sim/economy.mjs', 4, 7, 5, 3, 0],
+        ['src/data/save.mjs', 2, 3, 7, 4, 0],
+        ['src/sim/traffic.mjs', 3, 4, 6, 5, 0],
+      ].map(([file, exports, params, fanIn, fanOut, unused]) => {
+        const f = CB_FILES.find((x) => x.file === file);
+        const iface = exports + params;
+        const depth = f.lines / iface;
+        const flag = f.name === 'index.mjs' ? 'Pass-through' : depth < 8 ? 'Shallow' : depth >= 25 ? 'Deep' : '';
+        return { ...f, exports, params, iface, depth, fanIn, fanOut, unused, flag };
+      });
+      // Files that change together: a, b, shared commits, whether one imports the other.
+      const CB_PAIRS = [
+        ['src/render/interact.mjs', 'src/ui/panel.mjs', 14, false],
+        ['src/sim/traffic.mjs', 'src/render/scene.mjs', 11, false],
+        ['src/data/save.mjs', 'src/data/migrate.mjs', 7, true],
+        ['src/net/sync.mjs', 'src/data/save.mjs', 6, true],
+        ['src/sim/economy.mjs', 'src/ui/hud.mjs', 5, false],
+      ].map(([a, b, shared, imports]) => {
+        const least = Math.min(...[a, b].map((x) => CB_FILES.find((f) => f.file === x).churn));
+        return { a, b, shared, imports, share: shared / least };
+      });
+      const CB_ISSUES = {
+        'src/render/interact.mjs': [
+          'file-lines, line 1: 612 (threshold 250)',
+          'method-complexity, line 88: 41 (threshold 15)',
+          'method-lines, line 88: 96 (threshold 25)',
+          'nested-control-flow, line 131: 7 (threshold 5)',
+          'similar-code, line 402: 38 (threshold 12)',
+        ],
+      };
+      const CB_CANDIDATES = [
+        {
+          title: 'Let the scene module own the render interface',
+          strength: ['green', 'Strong'],
+          files: 'index.mjs, scene.mjs, camera.mjs, picking.mjs',
+          problem:
+            '<span class="mono">index.mjs</span> is a pass-through: 9 names from 3 files. Its 6 callers in <span class="mono">src/ui</span> must know which of them go together, and the tests go around it.',
+          solution:
+            'One <span class="mono">createScene</span> with the camera and picking behind it. The entry file goes away.',
+          benefits:
+            'Locality: a change of the camera math stays in one module. Leverage: 6 callers learn 3 names in place of 9. The tests run through the interface.',
+          before: [3, '3 modules · 9 names'],
+          after: '1 module · 3 names',
+        },
+        {
+          title: 'One seam for pointer input',
+          strength: ['blue', 'Worth exploring'],
+          files: 'interact.mjs, src/ui/panel.mjs',
+          problem:
+            'The two files changed together in 14 of 17 commits and neither imports the other: both read the same pointer state from the store.',
+          solution: 'A pointer module that both use. It hides the store keys and the hit test.',
+          benefits: 'Locality: one place for the 41-point branch at line 88, which is the top hotspot of the repo.',
+          before: [2, '2 modules · shared state'],
+          after: '1 module · 2 names',
+        },
+        {
+          title: 'Labels as a part of tiles',
+          strength: ['grey', 'Speculative'],
+          files: 'labels.mjs, tiles.mjs',
+          problem:
+            '<span class="mono">labels.mjs</span> is shallow: 32 interface items for 142 lines, 2 exports unused.',
+          solution: 'Tiles place their own labels; the module keeps one function.',
+          benefits: 'A smaller interface. It contradicts nothing in the ADRs, but only 3 callers gain.',
+          before: [2, '2 modules · 32 items'],
+          after: '1 module · 6 items',
+        },
+      ];
+
+      const nf = (n) => n.toLocaleString('en');
+      const pc = (v) => `${Math.round(100 * v)}%`;
+      const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+      const gradeOf = (r) => (r <= 0.05 ? 'A' : r <= 0.1 ? 'B' : r <= 0.2 ? 'C' : r <= 0.5 ? 'D' : 'F');
+      const covGrade = (c) =>
+        c === null ? null : c >= 0.9 ? 'A' : c >= 0.8 ? 'B' : c >= 0.7 ? 'C' : c >= 0.6 ? 'D' : 'F';
+      const gtone = (g) => (g === 'F' ? 'red' : g > 'B' ? 'amber' : 'green');
+      const gb = (g, cls = '') =>
+        `<span class="gb ${cls}" style="--gc:var(--${g ? gtone(g) : 'line'})" title="${g ? `Grade ${g}` : 'No grade'}">${g ?? '–'}</span>`;
+      const total = (files, key) => files.reduce((a, f) => a + f[key], 0);
+      const filesOf = (dir) => CB_FILES.filter((f) => f.dir === dir);
+      const inFocus = (file) => !cbPath || file.startsWith(`${cbPath}/`);
+      const debtOf = (files) => total(files, 'minutes') / total(files, 'lines');
+      /** The line coverage of some files: covered over relevant lines; null with none. */
+      function covOf(files) {
+        const known = files.filter((f) => f.cov !== null);
+        return known.length ? known.reduce((a, f) => a + f.cov * f.lines, 0) / total(known, 'lines') : null;
+      }
+
+      // ----- the architecture map: the repo, a part, an area, a file -----
+      // A part of the system: its name in plain words and what it is for (in the real view: from docs/MAP.md).
+      // Where the player meets a part, and the glossary terms of a part or an area (in the real view: MAP.md and GLOSSARY.md).
+      const SURFACE = { 'src/ui': 'The game window', tools: 'The command line' };
+      const TERMS = {
+        'src/render': [
+          ['Scene', 'The city as it is drawn in one frame.'],
+          ['Pick', 'The tile or building under the pointer.'],
+        ],
+        'src/sim': [['Tick', 'One step of the simulation: 1 minute of city time.']],
+        'src/ui': [['Panel', 'The side sheet that shows the selected thing.']],
+        Interaction: [
+          ['Pick', 'The tile or building under the pointer.'],
+          ['Drag', 'A pointer move with the button down, from a pick.'],
+        ],
+        Scene: [['Scene', 'The city as it is drawn in one frame.']],
+      };
+      const terms = (key) =>
+        TERMS[key]
+          ? `<div class="row" style="flex-wrap:wrap;gap:.25rem 1rem;margin-top:.5rem;font-size:.75rem"><span class="caps">Glossary</span>${TERMS[key].map(([term, text]) => `<span><b>${term}</b> <span class="muted">${text}</span></span>`).join('')}</div>`
+          : '';
+      const PARTS = {
+        'src/ui': ['Screen', 'Panels, toolbar and dialogs: all that the player sees and clicks.'],
+        'src/render': ['Rendering', 'Draws the city and turns the pointer into picks on the map.'],
+        'src/sim': ['Simulation', 'Traffic, economy and zoning, one tick at a time.'],
+        'src/net': ['Multiplayer', 'Keeps the cities of two players in sync.'],
+        'src/data': ['Saves', 'Reads, writes and migrates save files.'],
+        'src/core': ['Core', 'The store, events and geometry that every part shares.'],
+        tools: ['Tools', 'Scripts. No part of the app.'],
+      };
+      // The areas of a part: name, what it does, its files (the entry first).
+      const AREAS = {
+        'src/render': [
+          ['Scene', 'Builds each frame from the store.', ['scene.mjs', 'camera.mjs', 'shaders.mjs', 'index.mjs']],
+          ['Interaction', 'Pointer and keys on the map: hover, pick, drag.', ['interact.mjs', 'picking.mjs']],
+          ['Tiles and labels', 'The ground tiles and the names on them.', ['tiles.mjs', 'labels.mjs']],
+        ],
+        'src/sim': [
+          ['Traffic', 'Cars and people on the roads.', ['traffic.mjs', 'agents.mjs']],
+          ['Economy', 'Money, zones and power.', ['economy.mjs', 'zoning.mjs', 'power.mjs']],
+          ['Clock', 'The tick of the simulation.', ['clock.mjs']],
+        ],
+        'src/ui': [
+          ['Panels', 'The side panel and the dialogs.', ['panel.mjs', 'dialogs.mjs']],
+          ['Controls', 'Toolbar, HUD and keys.', ['toolbar.mjs', 'hud.mjs', 'keys.mjs']],
+          ['Theme', 'Colours and sizes.', ['theme.mjs']],
+        ],
+        'src/core': [
+          ['Store', 'The state of the city and its events.', ['store.mjs', 'events.mjs']],
+          ['Geometry', 'Points, boxes and paths.', ['geometry.mjs']],
+          ['Basics', 'Ids, results and the log.', ['ids.mjs', 'result.mjs', 'log.mjs']],
+        ],
+        'src/data': [
+          ['Save files', 'Writes a city to disk and reads old versions.', ['save.mjs', 'migrate.mjs']],
+          ['Schema and assets', 'The shape of a save and its files.', ['schema.mjs', 'assets.mjs']],
+        ],
+        'src/net': [['Sync', 'Sends changes and applies those of the peer.', ['sync.mjs', 'client.mjs', 'codec.mjs']]],
+        tools: [['Scripts', 'Run by hand or in CI.', ['bake-tiles.mjs', 'profile.mjs', 'seed.mjs']]],
+      };
+      // What a file is for (in the real view: the comment at its top) and the files of its part it uses.
+      const ROLES = {
+        'scene.mjs': ['Entry. Makes the frame: camera, tiles, labels.', ['camera.mjs', 'shaders.mjs', 'tiles.mjs']],
+        'camera.mjs': ['Pan, zoom and the view matrix.', []],
+        'shaders.mjs': ['The GPU programs.', []],
+        'index.mjs': ['Passes 9 names of the 3 files above on to Screen.', ['scene.mjs', 'camera.mjs', 'picking.mjs']],
+        'interact.mjs': ['Entry. Reads the pointer and decides what it means.', ['picking.mjs', 'camera.mjs']],
+        'picking.mjs': ['Which tile is under a point.', ['camera.mjs']],
+        'tiles.mjs': ['Entry. Loads and draws the ground tiles.', ['labels.mjs']],
+        'labels.mjs': ['Places the names on the tiles.', []],
+      };
+      // The interface of a part: the files it offers (in the real view: `Interface:` in docs/MAP.md) and the names
+      // that other parts import from them, each with the parts that use it. `more` names are not listed here.
+      const IFACE = {
+        'src/render': {
+          files: ['index.mjs'],
+          names: [
+            ['createScene', ['src/ui', 'tools']],
+            ['resize', ['src/ui']],
+            ['panTo', ['src/ui']],
+            ['zoomTo', ['src/ui']],
+            ['pickAt', ['src/ui']],
+            ['onPick', ['src/ui']],
+            ['setOverlay', ['src/ui']],
+            ['bakeTile', ['tools']],
+            ['frameStats', []],
+          ],
+        },
+        'src/net': {
+          files: ['client.mjs'],
+          names: [
+            ['connect', ['src/ui']],
+            ['disconnect', ['src/ui']],
+            ['onPeer', ['src/ui']],
+            ['peerState', []],
+          ],
+        },
+        'src/data': {
+          files: ['save.mjs', 'schema.mjs'],
+          names: [
+            ['saveCity', ['src/sim', 'src/net']],
+            ['loadCity', ['src/sim', 'src/net', 'tools']],
+            ['CitySchema', ['src/net', 'tools']],
+          ],
+        },
+        'src/core': {
+          files: ['store.mjs', 'events.mjs', 'geometry.mjs', 'ids.mjs', 'result.mjs', 'log.mjs'],
+          names: [
+            ['getState', ['src/ui', 'src/render', 'src/sim', 'src/data', 'src/net']],
+            ['dispatch', ['src/ui', 'src/sim', 'src/net']],
+            ['on', ['src/ui', 'src/render', 'src/sim']],
+            ['Point', ['src/render', 'src/sim']],
+            ['pathOf', ['src/render', 'src/sim']],
+            ['ok', ['src/sim', 'src/data', 'src/net']],
+          ],
+          more: 25,
+        },
+      };
+      // The uses that go around an interface: from, the file reached, the names taken, the places.
+      const AROUND = [
+        ['src/ui', 'src/render/camera.mjs', ['viewMatrix', 'project'], 6],
+        ['src/sim', 'src/render/scene.mjs', ['sceneBounds'], 2],
+      ];
+      // A part with no interface: the files that other parts reach, the parts, the number of names.
+      const REACHED = {
+        'src/sim': [
+          ['traffic.mjs', ['src/render'], 6],
+          ['agents.mjs', ['src/render'], 4],
+          ['economy.mjs', ['src/ui'], 7],
+          ['zoning.mjs', ['src/ui'], 4],
+          ['clock.mjs', ['src/ui', 'src/render'], 2],
+        ],
+        'src/ui': [['theme.mjs', ['src/core'], 1]],
+      };
+      // What a part uses from outside the repo: the package, the files that import it.
+      const PKGS = {
+        'src/render': [['three', 4]],
+        'src/net': [['ws', 1]],
+        'src/data': [
+          ['zod', 2],
+          ['node:fs', 2],
+        ],
+        tools: [
+          ['sharp', 1],
+          ['node:fs', 3],
+        ],
+      };
+      // The agents that work now: ticket, part, area, role, the file they change.
+      const AT_WORK = [
+        [315, 'src/render', 'Interaction', 'coder', 'interact.mjs'],
+        [317, 'src/data', 'Save files', 'coder', 'save.mjs'],
+      ];
+      // The user: a component of its own, at the front of the map. Each story is one thing a person can do with the
+      // app (in the real view: docs/STORIES.md). A step: the file, the interface name it is reached through, what
+      // happens, the caption of its frame (null: hidden from the user), and what is unclear about the contract.
+      const USER = { x: -178, y: 40, w: 160, h: 500 };
+      const FLAW = {
+        open: 'reaches a part with no interface',
+        by: 'goes around the interface',
+        cyc: 'closes a cycle between two parts',
+      };
+      const STORIES = [
+        {
+          id: 'road',
+          name: 'Build a road',
+          on: 'src/ui',
+          story: 'The player picks the road tool and drags over the map.',
+          steps: [
+            ['src/ui/toolbar.mjs', null, 'The player picks the road tool.', 'The toolbar, road tool on'],
+            [
+              'src/render/picking.mjs',
+              'src/render:pickAt',
+              'The drag becomes picks, one tile after another.',
+              'A ghost road under the pointer',
+            ],
+            ['src/core/store.mjs', 'src/core:dispatch', 'The road is added to the city.', null],
+            ['src/sim/traffic.mjs', null, 'Traffic finds its new routes.', null, 'open'],
+            ['src/render/scene.mjs', null, 'The next frame shows the road.', 'The road on the map, cars on it', 'cyc'],
+          ],
+        },
+        {
+          id: 'inspect',
+          name: 'Inspect a building',
+          on: 'src/ui',
+          story: 'The player clicks a building and reads what it earns.',
+          steps: [
+            [
+              'src/render/interact.mjs',
+              'src/render:onPick',
+              'The click becomes a pick of the building.',
+              'The building, lit under the pointer',
+            ],
+            ['src/sim/economy.mjs', null, 'The panel asks for its income and jobs.', null, 'open'],
+            ['src/ui/panel.mjs', null, 'The panel opens with the numbers.', 'The side panel of the building'],
+          ],
+        },
+        {
+          id: 'move',
+          name: 'Move around the map',
+          on: 'src/ui',
+          story: 'Arrow keys, a drag or the wheel move the view.',
+          steps: [
+            ['src/ui/keys.mjs', null, 'A key or a drag asks for a move.', 'The map before the move'],
+            ['src/render/camera.mjs', 'src/render:panTo', 'The camera moves.', 'The map after the move'],
+            ['src/ui/hud.mjs', null, 'The minimap takes viewMatrix from camera.mjs.', 'The minimap follows', 'by'],
+          ],
+        },
+        {
+          id: 'save',
+          name: 'Save the city',
+          on: 'src/ui',
+          story: 'The player saves, and can load the city later.',
+          steps: [
+            ['src/ui/dialogs.mjs', null, 'The player names the save.', 'The save dialog'],
+            ['src/core/store.mjs', 'src/core:dispatch', 'The save is asked for.', null],
+            ['src/sim/clock.mjs', null, 'The simulation stops its clock.', null, 'open'],
+            ['src/data/save.mjs', 'src/data:saveCity', 'The city is written to disk.', null],
+          ],
+        },
+        {
+          id: 'friend',
+          name: 'Play with a friend',
+          on: 'src/ui',
+          story: 'Two players build in the same city.',
+          steps: [
+            ['src/ui/dialogs.mjs', null, 'The player enters the code of a friend.', 'The join dialog'],
+            ['src/net/client.mjs', 'src/net:connect', 'The connection opens.', null],
+            ['src/net/sync.mjs', null, 'Changes go out, and those of the friend come in.', null],
+            ['src/data/schema.mjs', 'src/data:CitySchema', 'Each change is checked against the shape of a city.', null],
+            ['src/core/store.mjs', 'src/core:dispatch', 'The change is applied.', null],
+          ],
+        },
+        {
+          id: 'undo',
+          name: 'Undo a change',
+          on: 'src/ui',
+          story: 'In the stories of the app. No file is named for it.',
+          steps: [],
+        },
+        {
+          id: 'bake',
+          name: 'Bake the tiles',
+          on: 'tools',
+          story: 'A developer turns the map art into tiles.',
+          steps: [
+            ['tools/bake-tiles.mjs', null, 'The command reads the art.', 'The terminal: 412 tiles baked'],
+            ['src/render/tiles.mjs', 'src/render:bakeTile', 'Each tile is cut and packed.', null],
+          ],
+        },
+      ];
+      const feature = () => (cbLens === 'stories' && STORIES.find((f) => f.id === cbFeat)) || null;
+      const PLAIN = {
+        'interact.mjs': 'One function is far too complex (line 88) and 38 lines repeat',
+        'scene.mjs': 'Two long functions and deep nesting',
+        'traffic.mjs': 'One very long function',
+        'migrate.mjs': 'Many copies of the same block',
+      };
+      const ISSUES_OF = { A: 0, B: 1, C: 2, D: 4, F: 5 };
+      const HEALTH = {
+        ok: ['green', 'done', 'Healthy'],
+        some: ['amber', 'alert', 'Some debt'],
+        bad: ['red', 'stop', 'Needs work'],
+      };
+      const healthOf = (f) => (f.grade <= 'B' ? 'ok' : f.grade === 'C' ? 'some' : 'bad');
+      const issuesOf = (files) => files.reduce((a, f) => a + ISSUES_OF[f.grade], 0);
+      const tell = (tone, ic, text) => `<span class="tell c-${tone}">${icon(ic)}${text}</span>`;
+      const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+      const partName = (dir) => PARTS[dir][0];
+      const sym = (n) => `<span class="sym">${n}</span>`;
+      const syms = (names, max = 4) =>
+        `<span class="syms">${names.slice(0, max).map(sym).join('')}${names.length > max ? `<span class="muted">+${names.length - max}</span>` : ''}</span>`;
+      const aroundOf = (dir, from) => AROUND.filter(([f, file]) => file.startsWith(`${dir}/`) && (!from || f === from));
+      const placesOf = (list) => list.reduce((a, r) => a + r[3], 0);
+      const usesOf = (dir) => CB_EDGES.filter(([, to]) => to === dir);
+      const faceSize = (dir) => IFACE[dir].names.length + (IFACE[dir].more ?? 0);
+      const working = (dir, area) =>
+        AT_WORK.filter(([, d, a]) => d === dir && a === area)
+          .map(
+            ([n, , , role, file]) =>
+              `<span class="work" data-tip="#${n}: a ${role} is changing ${file}${IFACE[dir]?.files.includes(file) ? ', a file of the interface' : ''}">#${n}</span>`,
+          )
+          .join('');
+
+      /** The interface of a part in one line: what it offers, to how many parts, and what goes around it. */
+      function faceText(dir) {
+        const users = usesOf(dir).length;
+        if (IFACE[dir]) {
+          const around = placesOf(aroundOf(dir));
+          return `<span>${icon('door', 'c-blue')} <b>Interface</b> · ${many(faceSize(dir), 'name')} · ${many(users, 'part')} ${users === 1 ? 'relies' : 'rely'} on it${around ? ` · <b class="c-amber">${around} around it</b>` : ''}</span>`;
+        }
+        if (SURFACE[dir]) {
+          return users
+            ? `<span>${icon('door', 'c-red')} <b class="c-red">${many(users, 'part')} ${users === 1 ? 'uses' : 'use'} it</b> · none should</span>`
+            : `<span class="muted">${icon('door')} The top: no part uses it</span>`;
+        }
+        return `<span>${icon('door', 'c-amber')} <b class="c-amber">No interface</b> · ${REACHED[dir].length} of ${filesOf(dir).length} files are used from outside</span>`;
+      }
+
+      /** The share of the lines of some files that is healthy, has some debt, needs work: a bar and its words. */
+      function healthBar(files) {
+        const all = total(files, 'lines');
+        const share = (key) =>
+          total(
+            files.filter((f) => healthOf(f) === key),
+            'lines',
+          ) / all;
+        const parts = ['ok', 'some', 'bad']
+          .filter((key) => share(key) > 0)
+          .map((key) => `<i style="flex:${share(key)};background:var(--${HEALTH[key][0]})"></i>`);
+        const words = `${pc(share('ok'))} of the lines are healthy${share('bad') > 0 ? `, ${pc(share('bad'))} need work` : ''}`;
+        return `<span class="hbar" role="img" aria-label="${words}" data-tip="${words}">${parts.join('')}</span>`;
+      }
+
+      /** The one thing to say about a part, the worst first. */
+      function partState(dir) {
+        if (cbLens === 'quality') {
+          const all = filesOf(dir);
+          const share =
+            total(
+              all.filter((f) => healthOf(f) === 'bad'),
+              'lines',
+            ) / total(all, 'lines');
+          return share > 0.25 ? tell('amber', 'alert', 'Debt builds up') : tell('green', 'done', 'Healthy');
+        }
+        if (CB_EDGES.some(([a, , , kind]) => kind === 'brk' && a === dir)) {
+          return tell('red', 'stop', 'Breaks a rule');
+        }
+        if (CB_EDGES.some(([a, b, , kind]) => kind === 'cyc' && (a === dir || b === dir))) {
+          return tell('amber', 'alert', 'In a cycle');
+        }
+        if (aroundOf(dir).length > 0) {
+          return tell('amber', 'alert', 'Used around its interface');
+        }
+        if (!IFACE[dir] && !SURFACE[dir]) {
+          return tell('amber', 'alert', 'No interface');
+        }
+        return tell('green', 'done', 'Clear contracts');
+      }
+
+      /** A squarified layout: the rectangle of each item, by its `v`, inside the box. */
+      function squarify(items, x, y, w, h) {
+        const sum = items.reduce((a, i) => a + i.v, 0);
+        let rest = items.toSorted((a, b) => b.v - a.v).map((i) => ({ i, a: (i.v / sum) * w * h }));
+        const out = [];
+        while (rest.length > 0) {
+          const short = Math.min(w, h);
+          const row = [];
+          let area = 0;
+          let best = Infinity;
+          for (const next of rest) {
+            const side = (area + next.a) / short;
+            const worst = Math.max(...[...row, next].map((r) => Math.max((side * side) / r.a, r.a / (side * side))));
+            if (worst > best) {
+              break;
+            }
+            best = worst;
+            row.push(next);
+            area += next.a;
+          }
+          const side = area / short;
+          let off = 0;
+          for (const r of row) {
+            const len = r.a / side;
+            out.push(w >= h ? { ...r.i, x, y: y + off, w: side, h: len } : { ...r.i, x: x + off, y, w: len, h: side });
+            off += len;
+          }
+          if (w >= h) {
+            x += side;
+            w -= side;
+          } else {
+            y += side;
+            h -= side;
+          }
+          rest = rest.slice(row.length);
+        }
+        return out;
+      }
+
+      const at = (r, pad = 0) =>
+        `left:${r.x + pad}px;top:${r.y + pad}px;width:${r.w - 2 * pad}px;height:${r.h - 2 * pad}px`;
+      const areaFiles = (dir, names) => names.map((n) => CB_FILES.find((f) => f.file === `${dir}/${n}`));
+      const worstOf = (files) =>
+        files.some((f) => healthOf(f) === 'bad') ? 'bad' : files.some((f) => healthOf(f) === 'some') ? 'some' : 'ok';
+      const tint = (f) =>
+        `color-mix(in srgb, var(--${HEALTH[healthOf(f)][0]}) ${healthOf(f) === 'ok' ? 13 : 24}%, var(--panel))`;
+
+      /** `face` for a file of the interface of its part, `hit` for one that other parts reach around it. */
+      function faceOf(file) {
+        const dir = file.slice(0, file.lastIndexOf('/'));
+        const name = file.slice(dir.length + 1);
+        if (IFACE[dir]?.files.includes(name)) {
+          return 'face';
+        }
+        return AROUND.some(([, to]) => to === file) || REACHED[dir]?.some(([n]) => n === name) ? 'hit' : '';
+      }
+
+      // ----- the canvas: one world of parts, interfaces and files; the camera moves -----
+      const WORLD = { x: -190, y: 0, w: 1400, h: 800 };
+      const BASE_HEAD = 64;
+      // The region of each part in the world: its area is its lines. The parts with a surface are on the left,
+      // the base is below.
+      const REGION = {
+        'src/ui': { x: 30, y: 40, w: 240, h: 290 },
+        tools: { x: 30, y: 400, w: 200, h: 140 },
+        'src/render': { x: 360, y: 40, w: 370, h: 320 },
+        'src/net': { x: 360, y: 430, w: 250, h: 165 },
+        'src/sim': { x: 840, y: 40, w: 340, h: 300 },
+        'src/data': { x: 840, y: 420, w: 340, h: 175 },
+        'src/core': { x: 240, y: 660, w: 700, h: 130 },
+      };
+      const HEAD = 108;
+      // The uses that show with no focus: those between neighbours. A part in focus shows all of its uses.
+      const NEAR = new Set(['src/ui>src/render', 'src/ui>src/net', 'src/render>src/sim', 'src/sim>src/render']);
+      for (const pair of ['src/net>src/data', 'src/sim>src/data', 'tools>src/render', 'src/core>src/ui']) {
+        NEAR.add(pair);
+      }
+
+      /** Where the areas, the files and the interface names of each part are in the world. */
+      function placeAll() {
+        const areas = [];
+        const files = {};
+        const ports = [];
+        const portAt = {};
+        for (const [dir, r] of Object.entries(REGION)) {
+          const base = dir === 'src/core';
+          const left = IFACE[dir] && !base ? 34 : 12;
+          const inner = base
+            ? { x: r.x + 10, y: r.y + BASE_HEAD, w: r.w - 20, h: r.h - BASE_HEAD - 10 }
+            : { x: r.x + left, y: r.y + HEAD, w: r.w - left - 10, h: r.h - HEAD - 10 };
+          const sized = AREAS[dir].map((a) => ({ a, v: total(areaFiles(dir, a[2]), 'lines') }));
+          for (const b of squarify(sized, inner.x, inner.y, inner.w, inner.h)) {
+            const [name, what, names] = b.a;
+            const cells = squarify(
+              areaFiles(dir, names).map((f) => ({ f, v: f.lines })),
+              b.x + 2,
+              b.y + 13,
+              Math.max(b.w - 4, 1),
+              Math.max(b.h - 15, 1),
+            );
+            for (const c of cells) {
+              files[c.f.file] = c;
+            }
+            areas.push({ dir, name, what, r: b, cells });
+          }
+          const face = IFACE[dir];
+          const list = face ? [...face.names, ...(face.more ? [[`+${face.more} more`, null]] : [])] : [];
+          list.forEach(([name, users], i) => {
+            const p = base
+              ? { x: r.x + 250 + i * 62, y: r.y - 6, w: 56, h: 11, top: true }
+              : { x: r.x - 27, y: r.y + HEAD + 2 + i * 12.5, w: 54, h: 10.5, top: false };
+            ports.push({ dir, name, users, ...p });
+            portAt[`${dir}:${name}`] = p;
+          });
+        }
+        return { areas, files, ports, portAt };
+      }
+      const PLACE = placeAll();
+      // Where the tag of each story is in the user component: beside the part that the story starts in.
+      const STORY_AT = {};
+      for (const [on, y] of [
+        ['src/ui', 158],
+        ['tools', 438],
+      ]) {
+        STORIES.filter((f) => f.on === on).forEach((f, i) => {
+          STORY_AT[f.id] = { x: USER.x + 10, y: y + i * 22, w: USER.w - 4, h: 16 };
+        });
+      }
+
+      /** The path of a story over the map: from its tag through each step, in order, and the mark of each step. */
+      function featPath(f) {
+        const tag = STORY_AT[f.id];
+        let prev = { x: tag.x + tag.w, y: tag.y + tag.h / 2 };
+        const segs = [];
+        const marks = [];
+        const seen = {};
+        f.steps.forEach(([path, via, , , flaw], i) => {
+          const r = PLACE.files[path];
+          const again = seen[path] ?? 0;
+          seen[path] = again + 1;
+          const stops = [];
+          if (via) {
+            const p = PLACE.portAt[via];
+            stops.push({ x: p.x + p.w / 2, y: p.y + p.h / 2 });
+          }
+          stops.push({ x: r.x + r.w / 2 + again * 10, y: r.y + r.h / 2 });
+          for (const p of stops) {
+            const mid = (prev.x + p.x) / 2;
+            segs.push({ d: `M${prev.x},${prev.y} C${mid},${prev.y} ${mid},${p.y} ${p.x},${p.y}`, bad: Boolean(flaw) });
+            prev = p;
+          }
+          marks.push({ ...prev, n: i + 1, bad: Boolean(flaw) });
+        });
+        return { segs, marks };
+      }
+
+      /** What `from` takes from `to`: the names of the interface, the uses around it, the files of a part with no interface. */
+      function taken(from, to) {
+        return {
+          names: (IFACE[to]?.names ?? []).filter(([, users]) => users.includes(from)).map(([n]) => n),
+          around: aroundOf(to, from),
+          reached: (REACHED[to] ?? []).filter(([, users]) => users.includes(from)),
+        };
+      }
+
+      /** The path of a wire from the edge of a part to `end`, which it enters in the direction `into`. */
+      function wirePath(from, end, into) {
+        const f = REGION[from];
+        const c = { x: f.x + f.w / 2, y: f.y + f.h / 2 };
+        const d = Math.max(24, Math.min(110, Math.hypot(end.x - c.x, end.y - c.y) * 0.35));
+        const ap = { x: end.x - into.x * d, y: end.y - into.y * d };
+        const [dx, dy] = [ap.x - c.x, ap.y - c.y];
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const across = Math.abs(dx) * f.h > Math.abs(dy) * f.w;
+        const n = across ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+        const s = across
+          ? { x: c.x + (n.x * f.w) / 2, y: clamp((c.y + ap.y) / 2, f.y + 16, f.y + f.h - 16) }
+          : { x: clamp((c.x + ap.x) / 2, f.x + 16, f.x + f.w - 16), y: c.y + (n.y * f.h) / 2 };
+        return `M${s.x},${s.y} C${s.x + n.x * d},${s.y + n.y * d} ${ap.x},${ap.y} ${end.x},${end.y}`;
+      }
+
+      /** The end of a wire on a file, on the side that faces the part `from`. */
+      function fileEnd(from, r) {
+        const f = REGION[from];
+        const [dx, dy] = [r.x + r.w / 2 - f.x - f.w / 2, r.y + r.h / 2 - f.y - f.h / 2];
+        return Math.abs(dx) >= Math.abs(dy)
+          ? { end: { x: dx > 0 ? r.x : r.x + r.w, y: r.y + r.h / 2 }, into: { x: Math.sign(dx), y: 0 } }
+          : { end: { x: r.x + r.w / 2, y: dy > 0 ? r.y : r.y + r.h }, into: { x: 0, y: Math.sign(dy) } };
+      }
+
+      // One wire for each name that a part takes from another, and for each file it reaches with no interface between.
+      const WIRES = CB_EDGES.flatMap(([from, to, , kind = '']) => {
+        const t = taken(from, to);
+        const far = NEAR.has(`${from}>${to}`) ? '' : 'far';
+        const toFile = (file, cls, tip) => {
+          const { end, into } = fileEnd(from, PLACE.files[file]);
+          return { from, to, far, cls, file, end, d: wirePath(from, end, into), tip };
+        };
+        return [
+          ...t.names.map((name) => {
+            const p = PLACE.portAt[`${to}:${name}`];
+            const end = p.top ? { x: p.x + p.w / 2, y: p.y } : { x: p.x, y: p.y + p.h / 2 };
+            const d = wirePath(from, end, p.top ? { x: 0, y: 1 } : { x: 1, y: 0 });
+            return {
+              from,
+              to,
+              far,
+              cls: '',
+              port: `${to}:${name}`,
+              d,
+              tip: `${partName(from)} uses ${name} of ${partName(to)}`,
+            };
+          }),
+          ...t.around.map(([, file, names, n]) =>
+            toFile(
+              file,
+              'by',
+              `${partName(from)} takes ${names.join(' and ')} from ${file.split('/').pop()} in ${many(n, 'place')}, around the interface of ${partName(to)}`,
+            ),
+          ),
+          ...t.reached.map(([name, , n]) =>
+            toFile(
+              `${to}/${name}`,
+              kind === 'brk' ? 'brk' : 'open',
+              `${partName(from)} takes ${many(n, 'name')} from ${name} of ${partName(to)}${kind === 'brk' ? ': a rule forbids it' : ', which has no interface'}`,
+            ),
+          ),
+        ];
+      });
+
+      const FINDINGS = [
+        [
+          'stop',
+          'red',
+          'Core uses Screen, and a rule forbids it',
+          'store.mjs imports theme.mjs. Rule: the core knows no view (ADR-0004). New in this commit.',
+          'src/core',
+          'Store',
+        ],
+        [
+          'alert',
+          'amber',
+          'Rendering and Simulation use each other',
+          'traffic.mjs needs scene.mjs, and scene.mjs needs agents.mjs. Neither part can change or be tested alone.',
+          'src/render',
+          'Scene',
+        ],
+        [
+          'alert',
+          'amber',
+          'Screen goes around the interface of Rendering',
+          '6 of its 14 uses import camera.mjs for viewMatrix and project. index.mjs does not offer them, so a change of the camera can break Screen.',
+          'src/render',
+          'Scene',
+        ],
+        [
+          'alert',
+          'amber',
+          'Simulation has no interface',
+          'Screen and Rendering import 23 names from 5 of its 6 files. The map doc names no file that they may use, so any change inside it can break them.',
+          'src/sim',
+          'Traffic',
+        ],
+        [
+          'agents',
+          'blue',
+          '#317 is changing the interface of Saves',
+          'Its coder edits save.mjs, which offers saveCity and loadCity. Simulation, Multiplayer and Tools rely on them.',
+          'src/data',
+          'Save files',
+        ],
+        [
+          'alert',
+          'amber',
+          'interact.mjs is the file to fix first',
+          'It changed 31 times in 90 days and has 5 issues. No other file has both.',
+          'src/render',
+          'Interaction',
+        ],
+        [
+          'alert',
+          'amber',
+          'Two files change together and do not know each other',
+          'interact.mjs and panel.mjs of Screen changed in the same 14 of 17 commits. Neither imports the other.',
+          'src/render',
+          'Interaction',
+        ],
+        [
+          'skip',
+          'grey',
+          '5 thin modules',
+          'They add names and hide little: index.mjs, theme.mjs, result.mjs, labels.mjs, dialogs.mjs.',
+          'src/render',
+          'Scene',
+        ],
+        [
+          'skip',
+          'grey',
+          '2 names are offered and no part uses them',
+          'frameStats of Rendering and peerState of Multiplayer. An interface is smaller without them.',
+          'src/render',
+          'Scene',
+        ],
+        [
+          'alert',
+          'amber',
+          'Screen relies on 4 of the 6 other parts',
+          'It takes 34 names from Rendering, Simulation, Multiplayer and Core. A change in any of them can reach the player.',
+          'src/ui',
+          'Panels',
+        ],
+        [
+          'alert',
+          'amber',
+          'The story "Undo a change" has no path in the code',
+          'The stories of the app name it, and no file is named for it. Either it is not built, or the stories are out of date.',
+          'src/ui',
+          'Controls',
+        ],
+        [
+          'alert',
+          'amber',
+          'scene.mjs has two long functions and deep nesting',
+          '438 lines and 4 issues. It changed 24 times in 90 days.',
+          'src/render',
+          'Scene',
+        ],
+        [
+          'alert',
+          'amber',
+          'migrate.mjs is thinly tested and repeats itself',
+          '39% of its lines are covered, and the same block is copied many times.',
+          'src/data',
+          'Save files',
+        ],
+      ];
+      // The lens of each finding: s for Structure (contracts and how parts talk), q for Code quality.
+      const FIND_LENS = 'sssssqsqsssqq';
+      /** The findings of the lens, each with the number of its pin. */
+      const findings = () =>
+        FINDINGS.map((f, i) => ({ f, i }))
+          .filter(({ i }) => FIND_LENS[i] === { structure: 's', quality: 'q' }[cbLens])
+          .map((x, n) => ({ ...x, n: n + 1 }));
+      // Where the pin of each finding is: a file, a part, or a story.
+      const PINS = [
+        'src/ui/theme.mjs',
+        'src/sim/traffic.mjs',
+        'src/render/camera.mjs',
+        'src/sim',
+        'src/data/save.mjs',
+        'src/render/interact.mjs',
+        'src/ui/panel.mjs',
+        'src/render/index.mjs',
+        'src/net/client.mjs',
+        'src/ui',
+        'story:undo',
+        'src/render/scene.mjs',
+        'src/data/migrate.mjs',
+      ];
+
+      /** The quality of the repo, as one sentence. */
+      function qualityLine() {
+        const bad = CB_FILES.filter((f) => healthOf(f) === 'bad');
+        return `<span class="grow"><b>${many(issuesOf(CB_FILES), 'issue')} in ${CB_FILES.length} files.</b>
+          <span class="muted">${many(bad.length, 'file')} need work: ${bad.map((f) => f.name).join(', ')}. The colour of a file is its state.</span></span>${healthBar(CB_FILES)}`;
+      }
+
+      /** The stories of the app, or the one that is traced, as one sentence. */
+      function featureLine() {
+        const f = feature();
+        if (!f) {
+          const built = STORIES.filter((x) => x.steps.length > 0);
+          const unclear = built.filter((x) => x.steps.some((s) => s[4]));
+          return `<span class="grow"><b>${built.length} of the ${STORIES.length} stories have a path through the code.</b>
+            <span class="muted">Point at a story to trace it, click to walk through it. ${many(unclear.length, 'path')} cross a contract that is not clear.</span></span>`;
+        }
+        const parts = new Set(f.steps.map(([p]) => p.slice(0, p.lastIndexOf('/'))));
+        return `<span class="grow"><b>${f.name}</b> <span class="muted">${f.story} ${many(f.steps.length, 'step')} through ${many(parts.size, 'part')}.</span></span>
+          <button class="sm" data-feature="${f.id}">Close</button>`;
+      }
+
+      /** How modular the repo is, as one sentence. */
+      function modular() {
+        const used = Object.keys(PARTS).filter((dir) => usesOf(dir).length > 0);
+        const clean = used.filter((dir) => IFACE[dir] && aroundOf(dir).length === 0);
+        return `<span class="grow"><b>${clean.length} of the ${used.length} parts that others rely on are used only through their interface.</b>
+          <span class="muted">Rendering is used around its interface in ${placesOf(aroundOf('src/render'))} places. Simulation has no interface: ${REACHED['src/sim'].length} of its 6 files are used from outside. Core uses Screen, which no part should use.</span></span>`;
+      }
+
+      /** What a part offers and who relies on it, as one sentence. */
+      function faceLine(dir) {
+        const users = usesOf(dir);
+        if (!IFACE[dir]) {
+          return users.length
+            ? `${many(users.length, 'part')} ${users.length === 1 ? 'uses' : 'use'} it, with no interface between them.`
+            : 'No part uses it.';
+        }
+        const all = users.reduce((a, e) => a + e[2], 0);
+        const around = placesOf(aroundOf(dir));
+        return `Offers ${many(faceSize(dir), 'name')} to ${many(users.length, 'part')}. ${around ? `${around} of their ${all} uses go around the interface.` : `All ${all} uses go through the interface.`}`;
+      }
+
+      /** The world: every part, its interface, its areas and files, and the wires between them. */
+      function worldOf() {
+        const feat = feature();
+        const focus = feat ? '' : cbPath;
+        const lit = new Set();
+        const dirs = new Set();
+        for (const [path, via] of feat?.steps ?? []) {
+          lit.add(path);
+          dirs.add(path.slice(0, path.lastIndexOf('/')));
+          if (via) {
+            lit.add(via);
+          }
+        }
+        const wires = WIRES.map((w) => {
+          const on = focus && (w.from === focus || w.to === focus);
+          if (on) {
+            lit.add(w.port ?? w.file);
+          }
+          const cls = feat ? 'off' : focus ? (on ? 'lit' : 'off') : w.far;
+          return `<path class="wr ${w.cls} ${cls}" d="${w.d}"/>${cls === 'off' || cls === 'far' ? '' : `<path d="${w.d}" fill="none" stroke="transparent" stroke-width="9" vector-effect="non-scaling-stroke" data-tip="${w.tip}" style="pointer-events:stroke"/>`}${w.file ? `<circle class="wr ${w.cls} ${cls}" cx="${w.end.x}" cy="${w.end.y}" r="1.6" style="fill:currentColor"/>` : ''}`;
+        });
+        const off = (dir, key) =>
+          feat
+            ? (key ? lit.has(key) : dirs.has(dir))
+              ? ''
+              : 'off'
+            : focus && dir !== focus && !lit.has(key)
+              ? 'off'
+              : '';
+        const quality = cbLens === 'quality';
+        // The user and the stories: a component of its own, in front of the parts a person can touch.
+        const stories = STORIES.map((f) => {
+          const p = STORY_AT[f.id];
+          const r = REGION[f.on];
+          const ty = Math.max(r.y + 16, Math.min(r.y + r.h - 16, p.y + p.h / 2));
+          const [x, y] = [p.x + p.w, p.y + p.h / 2];
+          const none = f.steps.length === 0;
+          const dim = feat && feat !== f ? 'off' : '';
+          return {
+            tag: `<div class="story ${none ? 'none' : ''} ${feat === f ? 'on' : ''} ${dim}" data-feature="${f.id}" style="${at(p)}" data-tip="${f.name}: ${f.story}">${f.name}</div>`,
+            wire: none
+              ? ''
+              : `<path class="wr usr ${dim}" d="M${x},${y} C${x + 22},${y} ${r.x - 22},${ty} ${r.x},${ty}"/>`,
+          };
+        });
+        const user = `<div class="reg usr" style="${at(USER)}"><div class="rh"><div class="row"><h3>${icon('person')} The user</h3></div><p>What a person can do with the app. Each line is a story.</p></div></div>
+          <div class="ul" style="left:${USER.x + 12}px;top:142px">In the game window</div>
+          <div class="ul" style="left:${USER.x + 12}px;top:422px">On the command line</div>
+          <div class="ul" style="left:30px;top:16px">Front: what the user touches</div>
+          <div class="ul" style="left:360px;top:16px">Plumbing: hidden from the user</div>
+          <div class="divide" style="left:302px;top:14px;height:622px"></div>`;
+        const paths = STORIES.filter((f) => f.steps.length > 0).map((f) => {
+          const { segs, marks } = featPath(f);
+          const on = feat === f;
+          return {
+            lines: segs
+              .map((s) => `<path class="fp ${s.bad ? 'bad' : ''} ${on ? 'on' : ''}" data-fp="${f.id}" d="${s.d}"/>`)
+              .join(''),
+            marks: on
+              ? marks
+                  .map(
+                    (m) =>
+                      `<span class="pin stp" style="left:${m.x}px;top:${m.y}px;--c:var(--${m.bad ? 'amber' : 'blue'})" data-tip="Step ${m.n}: ${f.steps[m.n - 1][2]}">${m.n}</span>`,
+                  )
+                  .join('')
+              : '',
+          };
+        });
+        const regs = Object.entries(REGION).map(([dir, r]) => {
+          const [name, about] = PARTS[dir];
+          const surface = SURFACE[dir] ? `<span>${icon('person')} <b>${SURFACE[dir]}</b></span>` : '';
+          const head =
+            dir === 'src/core'
+              ? `<div class="row"><h3>${name}</h3><p class="grow">${about}</p>${partState(dir)}</div>`
+              : `<div class="row"><h3 class="grow">${name}</h3>${partState(dir)}</div><p>${about}</p>`;
+          return `<div class="reg ${dir === 'tools' ? 'out' : ''} ${dir === focus ? 'on' : ''} ${off(dir)}" data-path="${dir}" style="${at(r)}" role="button" aria-label="${name}: ${about}"><div class="rh">${head}${surface}${faceText(dir)}</div></div>`;
+        });
+        const walls = Object.keys(REACHED)
+          .filter((dir) => !SURFACE[dir])
+          .map((dir) => {
+            const r = REGION[dir];
+            return `<div class="wall ${off(dir)}" style="left:${r.x - 1.5}px;top:${r.y + HEAD}px;height:${r.h - HEAD - 10}px" data-tip="${partName(dir)} has no interface: other parts reach its files"></div>`;
+          });
+        const labels = PLACE.areas.map(
+          ({ dir, name, what, r }) =>
+            `<div class="al ${off(dir)}" data-path="${dir}" data-area="${name}" style="left:${r.x + 2}px;top:${r.y}px;width:${Math.max(r.w - 4, 0)}px" data-tip="${name}: ${what}">${r.w > 34 ? name : ''}<small class="l2">${what}</small></div>`,
+        );
+        const cells = PLACE.areas.flatMap(({ dir, cells: list }) =>
+          list.map((c) => {
+            const f = c.f;
+            const mark = faceOf(f.file);
+            const word = HEALTH[healthOf(f)][2];
+            const tested = f.cov === null ? 'no tests' : f.cov >= 0.7 ? 'well tested' : 'thinly tested';
+            const says =
+              mark === 'face'
+                ? ' · a file of the interface'
+                : mark === 'hit'
+                  ? ' · used from outside, around the interface'
+                  : '';
+            return `<div class="fb ${mark} ${cbSel === f.file ? 'sel' : ''} ${off(dir, f.file)}" data-mod="${f.file}" data-tip="${f.name} · ${nf(f.lines)} lines${quality ? ` · ${word.toLowerCase()} · ${many(ISSUES_OF[f.grade], 'issue')}` : ''}${says}" style="${at(c, 0.75)};background:${quality ? tint(f) : 'var(--plain)'}"><span class="l2">${f.name}</span><small class="l3">${ROLES[f.name]?.[0] ?? ''}</small><small class="l3">${nf(f.lines)} lines${quality ? ` · ${word} · ${tested}` : ''}</small></div>`;
+          }),
+        );
+        const ports = PLACE.ports.map(({ dir, name, users, ...p }) => {
+          const tip = users
+            ? `${name}: ${users.length ? `used by ${users.map(partName).join(', ')}` : 'offered, and no part uses it'}`
+            : `${name.slice(1)} names of the interface`;
+          return `<div class="port ${users && users.length === 0 ? 'idle' : ''} ${off(dir, `${dir}:${name}`)}" style="${at(p)}" data-tip="${tip}"><span class="l2">${name}</span></div>`;
+        });
+        const pkgs = Object.entries(PKGS).map(([dir, list]) => {
+          const r = REGION[dir];
+          return `<div class="pks ${off(dir)}" style="left:${r.x}px;top:${r.y + r.h - 7}px;width:${r.w - 10}px">${list.map(([name, n]) => `<span data-tip="A package. ${many(n, 'file')} of ${partName(dir)} ${n === 1 ? 'imports' : 'import'} it." style="pointer-events:auto">${icon('pkg')}${name}</span>`).join('')}</div>`;
+        });
+        const pins = findings().map(({ f: [, tone, title, , dir, area], i, n }) => {
+          const r = PLACE.files[PINS[i]];
+          const tag = STORY_AT[PINS[i].slice(6)];
+          const p = r
+            ? { x: r.x + r.w - 5, y: r.y + 5 }
+            : tag
+              ? { x: tag.x + tag.w, y: tag.y + 2 }
+              : { x: REGION[PINS[i]].x, y: REGION[PINS[i]].y + HEAD + 44 };
+          return `<span class="pin ${focus && dir !== focus ? 'off' : ''}" data-path="${dir}" data-area="${area}" data-tip="${title}" style="left:${p.x}px;top:${p.y}px;--c:var(--${tone})">${n}</span>`;
+        });
+        const work = AT_WORK.map(([n, dir, , role, name]) => {
+          const r = PLACE.files[`${dir}/${name}`];
+          return `<span class="wk ${off(dir)}" style="left:${r.x + 3}px;top:${r.y + r.h - 3}px" data-tip="#${n}: a ${role} is changing ${name}${IFACE[dir]?.files.includes(name) ? ', a file of the interface' : ''}">#${n}</span>`;
+        });
+        const notes =
+          focus || feat || quality
+            ? ''
+            : `<div class="note c-amber" style="left:748px;top:166px;width:74px;text-align:center">⟲ both ways</div>
+             <div class="note c-red" style="left:448px;top:626px;width:200px">✕ Core uses Screen: a rule forbids it</div>`;
+        return `<div class="world" data-layer="${cbLayer}" data-lod="1">
+            ${user}${regs.join('')}${walls.join('')}${labels.join('')}${cells.join('')}
+            <svg viewBox="0 0 1210 800" aria-hidden="true">${wires.join('')}${stories.map((s) => s.wire).join('')}${paths.map((p) => p.lines).join('')}</svg>
+            ${ports.join('')}${pkgs.join('')}${notes}${stories.map((s) => s.tag).join('')}${work.join('')}${pins.join('')}${paths.map((p) => p.marks).join('')}
+          </div>`;
+      }
+
+      /** The findings of the place in focus, numbered as their pins on the canvas. */
+      /** A frame of a story: what the user sees at a step. A drawing here; a shot or a clip of the app later. */
+      function frame(caption, cli) {
+        const inside = cli
+          ? '<path d="M14 26l8 6-8 6M28 40h18" fill="none" stroke="var(--muted)" stroke-width="2"/>'
+          : '<rect x="8" y="20" width="14" height="50" rx="2" fill="var(--line)"/><path d="M34 62l22-26 18 14 20-22 32 30" fill="none" stroke="var(--muted)" stroke-width="2"/><rect x="118" y="20" width="34" height="50" rx="2" fill="var(--line)"/>';
+        return `<figure class="kf"><svg viewBox="0 0 160 80" role="img" aria-label="${caption}"><rect x=".5" y=".5" width="159" height="79" rx="5" fill="var(--canvas)" stroke="var(--line)"/><path d="M0 12h160" stroke="var(--line)"/><circle cx="8" cy="6" r="2" fill="var(--line)"/><circle cx="16" cy="6" r="2" fill="var(--line)"/>${inside}</svg><figcaption>${caption}</figcaption></figure>`;
+      }
+
+      /** The stories of the app. The one that is traced shows its steps in order, each with its frame. */
+      function featureList() {
+        const sel = feature();
+        const rows = STORIES.map((f) => {
+          const parts = new Set(f.steps.map(([p]) => p.slice(0, p.lastIndexOf('/'))));
+          const flaws = f.steps.filter((s) => s[4]).length;
+          const sum = f.steps.length
+            ? `${many(f.steps.length, 'step')} · ${many(parts.size, 'part')}${flaws ? ` · <span class="c-amber">${many(flaws, 'unclear contract')}</span>` : ''}`
+            : '<span class="c-amber">No path in the code</span>';
+          const steps =
+            sel === f
+              ? `<div class="steps">${f.steps
+                  .map(([path, via, text, shot, flaw], i) => {
+                    const dir = path.slice(0, path.lastIndexOf('/'));
+                    return `<div class="stepr"><span class="pin st" style="--c:var(--${flaw ? 'amber' : 'blue'})">${i + 1}</span><span><b>${text}</b>
+                      <small>${partName(dir)} · <span class="mono">${path.slice(dir.length + 1)}</span>${via ? ` · through <span class="mono">${via.split(':')[1]}</span>` : ''}</small>
+                      ${flaw ? `<small class="c-amber">This step ${FLAW[flaw]}.</small>` : ''}
+                      ${shot ? frame(shot, f.on === 'tools') : '<small>Plumbing: the user sees nothing here.</small>'}</span></div>`;
+                  })
+                  .join('')}</div>`
+              : '';
+          return `<div class="lk ${sel === f ? 'sel' : ''}" data-feature="${f.id}"><span>${icon(f.on === 'tools' ? 'code' : 'person', 'c-blue')}</span><b>${f.name}</b><small>${f.story}</small><small>${sum}</small></div>${steps}`;
+        });
+        return `<aside class="look"><header>Stories of the user<span class="muted num" style="font-weight:400">${STORIES.length}</span></header>${rows.join('')}</aside>`;
+      }
+
+      function lookList() {
+        if (cbLens === 'stories') {
+          return featureList();
+        }
+        const rows = findings()
+          .filter(({ f: [, , , , dir, area] }) => (!cbPath || dir === cbPath) && (!cbArea || area === cbArea))
+          .map(
+            ({ f: [, tone, title, detail, dir, area], n }) =>
+              `<div class="lk" data-path="${dir}" data-area="${area}"><span class="pin st" style="--c:var(--${tone})">${n}</span><b>${title}</b><small>${detail}</small><small>${PARTS[dir][0]} › ${area}</small></div>`,
+          );
+        return `<aside class="look"><header>${cbPath ? 'To look at here' : 'To look at'}<span class="muted num" style="font-weight:400">${rows.length}</span></header>${rows.join('') || '<div class="lk muted" style="cursor:default"><span></span><span>Nothing.</span></div>'}</aside>`;
+      }
+
+      /** The canvas with what is in focus over it, its controls and the list of findings. */
+      function canvas() {
+        const area = cbPath && cbArea && AREAS[cbPath].find(([n]) => n === cbArea);
+        const bar =
+          feature() || (!cbPath && cbLens === 'stories')
+            ? featureLine()
+            : !cbPath
+              ? cbLens === 'quality'
+                ? qualityLine()
+                : modular()
+              : `<span class="grow"><b>${PARTS[cbPath][0]}${area ? ` › ${cbArea}` : ''}</b> <span class="muted">${area ? area[1] : PARTS[cbPath][1]}</span> ${area ? '' : faceLine(cbPath)}${terms(area ? cbArea : cbPath)}</span>
+             ${partState(cbPath)}<button class="sm" data-mod="${cbPath}">Numbers and review</button><button class="sm" data-path="${area ? cbPath : ''}">Zoom out</button>`;
+        const key = (tone, text, dash = '') => `<span><i style="--c:var(--${tone});${dash}"></i>${text}</span>`;
+        return `<div class="cvwrap"><div class="cvmain">
+            <div class="cvbar">${bar}</div>
+            <div class="cv dots">${worldOf()}
+              <div class="ov ctl"><button class="sm" data-zoom="out" aria-label="Zoom out">−</button><span class="zoomv num" style="min-width:2.5rem;text-align:center">100%</span><button class="sm" data-zoom="in" aria-label="Zoom in">+</button><button class="sm" data-zoom="fit">Fit</button>
+                <span class="seg"><span data-layer="all" class="${cbLayer === 'all' ? 'on' : ''}">Everything</span><span data-layer="face" class="${cbLayer === 'face' ? 'on' : ''}">Interfaces only</span></span></div>
+              <div class="ov key">${
+                cbLens === 'stories'
+                  ? `${key('blue', 'the path of a story')}${key('amber', 'a step with no clear contract', 'border-top-style:dashed')}`
+                  : cbLens === 'quality'
+                    ? `${key('green', 'healthy')}${key('amber', 'some debt')}${key('red', 'needs work')}`
+                    : `${key('grey', 'uses the interface')}${key('amber', 'goes around it')}${key('amber', 'no interface to use', 'border-top-style:dashed')}${key('red', 'forbidden')}`
+              }<span>Scroll to zoom · drag to move · click to go in</span></div>
+            </div></div>${lookList()}</div>`;
+      }
+
+      /** The camera that shows the place in focus: the repo, a part with the space around it, or an area. */
+      function camFor(cv) {
+        const area = cbPath && cbArea && PLACE.areas.find((a) => a.dir === cbPath && a.name === cbArea);
+        const feat = feature();
+        let trace = null;
+        if (feat && feat.steps.length > 0) {
+          const boxes = [STORY_AT[feat.id], ...feat.steps.map(([p]) => REGION[p.slice(0, p.lastIndexOf('/'))])];
+          const [x0, y0] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
+          const [x1, y1] = [Math.max(...boxes.map((b) => b.x + b.w)), Math.max(...boxes.map((b) => b.y + b.h))];
+          trace = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+        }
+        const [r, pad] = trace ? [trace, 24] : area ? [area.r, 14] : cbPath ? [REGION[cbPath], 70] : [WORLD, 16];
+        // The controls cover the bottom of the canvas.
+        const [w, h] = [cv.clientWidth, cv.clientHeight - 52];
+        const k = Math.min(w / (r.w + 2 * pad), h / (r.h + 2 * pad));
+        return { k, x: w / 2 - k * (r.x + r.w / 2), y: h / 2 - k * (r.y + r.h / 2) };
+      }
+
+      /** Puts the world at the camera. The level of detail follows the scale: parts, then names, then the text of a file. */
+      function camApply(cv, cam, glide) {
+        const el = cv.querySelector('.world');
+        el.style.transition = glide ? 'transform .5s cubic-bezier(.3,.7,.2,1)' : 'none';
+        el.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
+        el.style.setProperty('--inv', 1 / cam.k);
+        el.dataset.lod = cam.k < 1.45 ? 1 : cam.k < 2.9 ? 2 : 3;
+        cv.querySelector('.zoomv').textContent = `${Math.round(cam.k * 100)}%`;
+      }
+
+      /** After a render: keeps the camera, or glides to the new place in focus. */
+      function camPlace() {
+        const cv = document.querySelector('.cv');
+        if (!cv) {
+          return;
+        }
+        const key = `${cbPath}|${cbArea}|${feature()?.id ?? ''}|${cv.clientWidth}x${cv.clientHeight}`;
+        if (cbCam && key === cbCamKey) {
+          camApply(cv, cbCam, false);
+          return;
+        }
+        const next = camFor(cv);
+        if (cbCam && !still) {
+          camApply(cv, cbCam, false);
+          void cv.offsetWidth;
+        }
+        camApply(cv, next, Boolean(cbCam) && !still);
+        cbCam = next;
+        cbCamKey = key;
+      }
+
+      /** Zooms by `factor` around the point (px, py) of the canvas. */
+      function camZoom(cv, factor, px, py) {
+        const k = Math.max(0.3, Math.min(9, cbCam.k * factor));
+        cbCam = { k, x: px - ((px - cbCam.x) * k) / cbCam.k, y: py - ((py - cbCam.y) * k) / cbCam.k };
+        camApply(cv, cbCam, false);
+      }
+
+      // ----- the module panel -----
+      function beforeAfter([n, before], after) {
+        const box = (x, y, w, h) =>
+          `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--raised)" stroke="var(--line)"/><rect x="${x}" y="${y - 1}" width="${w}" height="3" rx="1" fill="var(--text)"/>`;
+        const shallow = Array.from({ length: n }, (_, i) => box(4 + i * 46, 22, 40, 14)).join('');
+        return `<svg viewBox="0 0 300 78" role="img" aria-label="Before: ${before}. After: ${after}">
+            <text x="4" y="10">Before</text>${shallow}<text x="4" y="52">${before}</text>
+            <path d="M162 34h16m-5-5 5 5-5 5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+            <text x="196" y="10">After</text>${box(196, 22, 24, 36)}<text x="196" y="74">${after}</text>
+          </svg>`;
+      }
+
+      function cbReviewPart(mod) {
+        if (!cbReview) {
+          return `<section class="isec"><h3 class="caps">Agent review</h3>
+              <span class="muted" style="font-size:.75rem">A read-only agent reads this module with the <span class="mono">improve-codebase-architecture</span> skill and names what to deepen. It runs only when you ask: about $0.05 on Haiku.</span>
+              <div class="row"><button class="sm accent" data-review>${icon('spark')}Review</button></div></section>`;
+        }
+        const list = mod === 'src/render' ? CB_CANDIDATES : [];
+        const cards = list
+          .map(
+            (c) => `<div class="cand">
+              <div class="row"><b class="grow" style="font-size:.8125rem">${c.title}</b><span class="chip" style="--c:var(--${c.strength[0]})">${c.strength[1]}</span></div>
+              <span class="mono muted">${c.files}</span>
+              ${beforeAfter(c.before, c.after)}
+              <p><b>Problem.</b> ${c.problem}</p><p><b>Solution.</b> ${c.solution}</p><p><b>Benefits.</b> ${c.benefits}</p>
+              <div class="row"><span class="grow"></span><button class="sm">Dismiss</button><button class="sm accent">Plan a fix</button></div>
+            </div>`,
+          )
+          .join('');
+        const none = '<span class="muted" style="font-size:.75rem">The agent found nothing to deepen here.</span>';
+        return `<section class="isec"><div class="row"><h3 class="caps grow">Agent review · ${list.length} candidates</h3><button class="sm">Run again</button></div>
+            <span class="muted" style="font-size:.75rem">Haiku read 8 files 4 min ago. Cost: $0.04. It stays until a file of the module changes.</span>
+            ${cards || none}</section>`;
+      }
+
+      /** The names a part or a file offers to other parts, each with the parts that use it. */
+      function offersOf(mod, folder) {
+        const dir = folder ? mod : mod.slice(0, mod.lastIndexOf('/'));
+        const li = (name, users, warn) =>
+          `<li class="row">${sym(name)}<span class="grow cut muted">${users.length ? users.map(partName).join(', ') : 'No part'}</span>${warn ? '<span class="chip" style="--c:var(--amber)">around</span>' : ''}</li>`;
+        const through =
+          folder || faceOf(mod) === 'face' ? (IFACE[dir]?.names ?? []).map(([n, u]) => li(n, u, false)) : [];
+        const around = AROUND.filter(([, to]) => (folder ? to.startsWith(`${mod}/`) : to === mod)).flatMap(
+          ([from, , names]) => names.map((n) => li(n, [from], true)),
+        );
+        const all = [...through, ...around];
+        return all.length
+          ? `<section class="isec"><h3 class="caps">Offers to other parts · who relies on it</h3><ul class="flat">${all.join('')}</ul></section>`
+          : '';
+      }
+
+      function cbPanel(mod) {
+        const folder = Object.hasOwn(CB, mod);
+        const files = CB_FILES.filter((f) => (folder ? f.dir === mod : f.file === mod));
+        if (files.length === 0) {
+          return '';
+        }
+        const d = CB_DEPTH.find((m) => m.file === mod);
+        const cov = covOf(files);
+        const grade = folder ? gradeOf(debtOf(files)) : files[0].grade;
+        const count = (pick) => CB_EDGES.filter(pick).reduce((a, e) => a + e[2], 0);
+        const fanIn = folder ? count(([, to]) => to === mod) : (d?.fanIn ?? '–');
+        const fanOut = folder ? count(([from]) => from === mod) : (d?.fanOut ?? '–');
+        const kv = (name, value) => `<div><small>${name}</small><b class="num">${value}</b></div>`;
+        const flags = [
+          CB_EDGES.some(([a, b, , kind]) => kind === 'cyc' && (a === mod || b === mod))
+            ? ['amber', 'In a cycle']
+            : null,
+          CB_EDGES.some(([a, , , kind]) => kind === 'brk' && a === mod) ? ['red', 'Breaks a rule'] : null,
+          d?.flag ? [d.flag === 'Deep' ? 'green' : 'amber', d.flag] : null,
+          !folder && files[0].hot > CB_HOT / 4 ? ['red', 'Hotspot'] : null,
+        ]
+          .filter(Boolean)
+          .map(([tone, word]) => `<span class="chip" style="--c:var(--${tone})">${word}</span>`)
+          .join('');
+        const line = (f) =>
+          `<li class="row" data-mod="${f.file}" style="cursor:pointer">${gb(f.grade)}<span class="mono cut grow">${f.name}</span><span class="muted num">${many(ISSUES_OF[f.grade], 'issue')}</span></li>`;
+        const inner = folder
+          ? `<section class="isec"><h3 class="caps">Worst files</h3><ul class="flat">${files
+              .toSorted((a, b) => b.hot - a.hot)
+              .slice(0, 4)
+              .map((f) => line(f))
+              .join('')}</ul></section>
+            <section class="isec"><h3 class="caps">Relies on</h3><div class="row" style="flex-wrap:wrap">${
+              CB_EDGES.filter(([from]) => from === mod)
+                .map(
+                  ([, to, n, kind]) =>
+                    `<span class="chip" ${kind ? 'style="--c:var(--amber)"' : ''}>→ ${to} · ${n}</span>`,
+                )
+                .join('') || '<span class="muted">nothing</span>'
+            }</div>
+            <h3 class="caps">Relied on by</h3><div class="row" style="flex-wrap:wrap">${
+              CB_EDGES.filter(([, to]) => to === mod)
+                .map(
+                  ([from, , n, kind]) =>
+                    `<span class="chip" ${kind ? 'style="--c:var(--amber)"' : ''}>← ${from} · ${n}</span>`,
+                )
+                .join('') || '<span class="muted">nothing</span>'
+            }</div></section>`
+          : `<section class="isec"><h3 class="caps">Issues</h3><ul class="flat mono">${
+              (
+                CB_ISSUES[mod] ??
+                (files[0].lines > 250 ? [`file-lines, line 1: ${files[0].lines} (threshold 250)`] : [])
+              )
+                .map((text) => `<li>${text}</li>`)
+                .join('') || '<li class="muted">No issue.</li>'
+            }</ul></section>`;
+        const pairs = CB_PAIRS.filter((p) =>
+          folder ? p.a.startsWith(`${mod}/`) || p.b.startsWith(`${mod}/`) : p.a === mod || p.b === mod,
+        );
+        const together = pairs
+          .map(
+            (p) =>
+              `<li class="row"><span class="mono cut grow">${folder ? `${p.a.split('/').pop()} ⇄ ${p.b}` : p.a === mod ? p.b : p.a}</span><span class="num">${pc(p.share)}</span>${p.imports ? '' : '<span class="chip" style="--c:var(--amber)">hidden</span>'}</li>`,
+          )
+          .join('');
+        return `<div class="insp-h">
+            <div class="row">${gb(grade, 'lg')}<div class="grow" style="min-width:0"><h2 class="mono cut" style="font-size:.875rem">${mod}</h2><span class="muted">${folder ? `Folder · ${files.length} files` : 'File'}</span></div><button class="sm ghost" data-close aria-label="Close">${icon('x')}</button></div>
+            ${flags ? `<div class="row" style="flex-wrap:wrap">${flags}</div>` : ''}
+            <div class="row">${folder ? `<button class="sm" data-path="${mod}">Put in focus</button>` : `<button class="sm">${icon('file')}Open file</button>`}<button class="sm">Plan a fix</button></div>
+          </div>
+          <section class="isec"><div class="kvs">
+            ${kv('Lines', nf(total(files, 'lines')))}${kv('Issues', issuesOf(files))}${kv('Coverage', cov === null ? 'none' : `${pc(cov)} ${covGrade(cov)}`)}
+            ${kv('Commits, 90 d', total(files, 'churn'))}${kv('Fan-in', fanIn)}${kv('Fan-out', fanOut)}
+            ${d ? `${kv('Interface', d.iface)}${kv('Depth', d.depth.toFixed(1))}${kv('Unused exports', d.unused)}` : ''}
+          </div></section>
+          ${offersOf(mod, folder)}
+          ${inner}
+          ${together ? `<section class="isec"><h3 class="caps">Changes together with</h3><ul class="flat">${together}</ul></section>` : ''}
+          ${folder ? cbReviewPart(mod) : ''}`;
+      }
+
+      function viewCodebase() {
+        const step = (text, attrs) => `<span ${attrs}>${text}</span>`;
+        const crumbs = [
+          cbPath ? step('pipeline-city', 'data-path=""') : '<b>pipeline-city</b>',
+          cbPath && (cbArea ? step(PARTS[cbPath][0], `data-path="${cbPath}"`) : `<b>${PARTS[cbPath][0]}</b>`),
+          cbPath && cbArea && `<b>${cbArea}</b>`,
+        ]
+          .filter(Boolean)
+          .join(icon('chev'));
+        const ratio = debtOf(CB_FILES);
+        return `<div class="vhead"><h1>Codebase</h1><span class="crumbs" style="font-family:var(--ui);font-size:.8125rem">${crumbs}</span><span class="seg lens">${[
+          ['structure', 'Structure'],
+          ['stories', 'Stories'],
+          ['quality', 'Code quality'],
+        ]
+          .map(([id, name]) => `<span data-lens="${id}" class="${cbLens === id ? 'on' : ''}">${name}</span>`)
+          .join('')}</span><span class="grow"></span>
+            <span class="row muted" style="font-size:.75rem">${
+              cbLens === 'quality'
+                ? `${gb(gradeOf(ratio))}<span>${many(issuesOf(CB_FILES), 'issue')} in ${CB_FILES.length} files · <em class="c-green" style="font-style:normal">7 fewer</em> than a week ago</span>`
+                : `<span>${Object.keys(PARTS).length} parts · ${CB_FILES.length} files · ${nf(total(CB_FILES, 'lines'))} lines · ${STORIES.length} stories</span>`
+            }<span>main at <span class="mono">851f46c6</span></span></span></div>
+          ${canvas()}`;
+      }
+
       // ---------- shell ----------
       const NAV = [
         ['map', 'map', 'Map'],
@@ -4430,6 +6910,7 @@
         ['plan', 'plan', 'Plan'],
         ['agents', 'agents', 'Agents'],
         ['insights', 'insights', 'Insights'],
+        ['codebase', 'codebase', 'Codebase'],
         ['health', 'health', 'Health', '1'],
       ];
       const VIEWS = {
@@ -4439,6 +6920,7 @@
         plan: viewPlan,
         agents: viewAgents,
         insights: viewInsights,
+        codebase: viewCodebase,
         health: viewHealth,
       };
       const current = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'map');
@@ -4469,6 +6951,10 @@
         if (g) {
           g.style.zoom = Math.min(1, ($('#view').clientWidth - 48) / g.firstElementChild.offsetWidth);
         }
+        camPlace();
+        for (const map of document.querySelectorAll('.cbmap')) {
+          map.style.zoom = Math.min(1, (map.parentElement.clientWidth - 28) / map.dataset.w);
+        }
         for (const flow of document.querySelectorAll('.pflow')) {
           flow.style.zoom = Math.min(1, (flow.parentElement.clientWidth - 28) / flow.dataset.w);
         }
@@ -4479,8 +6965,9 @@
         shell();
         const sel = view === 'feature' && tickets.find((t) => t.n === selected);
         const agent = view === 'agents' && !assist && AGENTS.find((a) => a.id === agentSel);
-        $('#inspector').hidden = !sel && !agent;
-        $('#inspector').innerHTML = sel ? inspector(sel) : agent ? agentInspector(agent) : '';
+        const mod = view === 'codebase' && cbSel;
+        $('#inspector').hidden = !sel && !agent && !mod;
+        $('#inspector').innerHTML = sel ? inspector(sel) : agent ? agentInspector(agent) : mod ? cbPanel(mod) : '';
         $('#view').innerHTML = VIEWS[view]();
         fit();
         if (ORBS && still) {
@@ -4603,14 +7090,110 @@
         render();
         return true;
       }
-      $('#view').addEventListener('click', agentClick);
+      function codebaseClick(e) {
+        const at = (name) => e.target.closest(`[data-${name}]`)?.dataset[name];
+        if (current() !== 'codebase') {
+          return false;
+        }
+        if (at('lens')) {
+          cbLens = at('lens');
+        } else if (at('feature')) {
+          cbFeat = cbLens === 'stories' && cbFeat === at('feature') ? '' : at('feature');
+          cbLens = 'stories';
+          cbPath = '';
+          cbArea = '';
+        } else if (at('color')) {
+          cbColor = at('color');
+        } else if (at('deps')) {
+          cbDeps = at('deps');
+        } else if (at('zoom')) {
+          const cv = document.querySelector('.cv');
+          if (at('zoom') === 'fit') {
+            cbCamKey = '';
+          } else {
+            camZoom(cv, at('zoom') === 'in' ? 1.4 : 1 / 1.4, cv.clientWidth / 2, cv.clientHeight / 2);
+            return true;
+          }
+        } else if (at('layer')) {
+          cbLayer = at('layer');
+        } else if (e.target.closest('[data-review]')) {
+          cbReview = true;
+        } else if (at('mod')) {
+          cbSel = cbSel === at('mod') ? null : at('mod');
+          cbReview = false;
+        } else if (at('path') !== undefined) {
+          cbPath = at('path');
+          cbArea = at('area') ?? '';
+        } else if (at('area') !== undefined) {
+          cbArea = at('area');
+        } else {
+          return false;
+        }
+        render();
+        return true;
+      }
+      // The canvas: the wheel zooms at the pointer, a drag moves the world, and a drag is no click.
+      $('#view').addEventListener(
+        'wheel',
+        (e) => {
+          const cv = e.target.closest('.cv');
+          if (cv && cbCam) {
+            e.preventDefault();
+            const b = cv.getBoundingClientRect();
+            camZoom(cv, Math.exp(-e.deltaY * 0.0015), e.clientX - b.left, e.clientY - b.top);
+          }
+        },
+        { passive: false },
+      );
+      // Pointing at a story traces its path, with nothing moved.
+      $('#view').addEventListener('mouseover', (e) => {
+        const id = e.target.closest('[data-feature]')?.dataset.feature;
+        for (const p of document.querySelectorAll('.fp')) {
+          p.classList.toggle('show', p.dataset.fp === id);
+        }
+      });
+      $('#view').addEventListener('pointerdown', (e) => {
+        const cv = e.target.closest('.cv');
+        if (cv && cbCam && !e.target.closest('.ov')) {
+          cbDrag = { cv, x: e.clientX, y: e.clientY, cam: cbCam };
+          cbMoved = false;
+        }
+      });
+      addEventListener('pointermove', (e) => {
+        if (!cbDrag) {
+          return;
+        }
+        const [dx, dy] = [e.clientX - cbDrag.x, e.clientY - cbDrag.y];
+        if (cbMoved || Math.hypot(dx, dy) > 4) {
+          cbMoved = true;
+          cbDrag.cv.classList.add('drag');
+          cbCam = { ...cbDrag.cam, x: cbDrag.cam.x + dx, y: cbDrag.cam.y + dy };
+          camApply(cbDrag.cv, cbCam, false);
+        }
+      });
+      addEventListener('pointerup', () => {
+        cbDrag?.cv.classList.remove('drag');
+        cbDrag = null;
+      });
+      $('#view').addEventListener(
+        'click',
+        (e) => {
+          if (cbMoved) {
+            cbMoved = false;
+            e.stopPropagation();
+          }
+        },
+        true,
+      );
+      $('#view').addEventListener('click', (e) => agentClick(e) || codebaseClick(e));
       $('#inspector').addEventListener('click', (e) => {
         if (e.target.closest('[data-close]')) {
           selected = null;
           agentSel = null;
+          cbSel = null;
           render();
-        } else {
-          agentClick(e);
+        } else if (!agentClick(e)) {
+          codebaseClick(e);
         }
       });
       addEventListener('mousemove', (e) => {

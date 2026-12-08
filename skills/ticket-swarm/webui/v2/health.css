@@ -32,24 +32,6 @@
   padding: 1rem 1.25rem;
 }
 
-.health-tabs a {
-  padding: 0.5rem 0.75rem;
-  text-decoration: none;
-}
-
-.quality {
-  display: grid;
-  gap: 1rem;
-}
-
-.grade-part {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
 .grade {
   display: inline-grid;
   place-items: center;
@@ -73,46 +55,6 @@
 
 .grade[data-grade='F'] {
   border-color: var(--red);
-}
-
-.quality-words {
-  flex: 1;
-  min-width: 15rem;
-}
-
-.quality .columns ol {
-  display: flex;
-  flex: 1;
-  gap: 0.25rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.quality-file {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border-top: 1px solid var(--line-soft);
-}
-
-.quality-file h3,
-.quality-file p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.quality-file h3 {
-  font-size: 0.8125rem;
-}
-
-.quality-file p,
-.health-group .quality-issues {
-  color: var(--muted);
-  font-size: 0.75rem;
 }
 
 .health-hero,
