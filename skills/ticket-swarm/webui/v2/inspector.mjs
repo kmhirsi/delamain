@@ -7,7 +7,7 @@ import { ladderRail } from './ladder-rail.mjs';
 import { orchPanel } from './orch-tab.mjs';
 import { modelsOf, providerTag } from './provider-mark.mjs';
 import { pips, stateMark } from './marks.mjs';
-import { agentsOf, lookOf } from './node.mjs';
+import { agentsOf, lookOf, placeLinks } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
 import { ask, ticketActions } from './ticket-actions.mjs';
 import { chosenTab, ticketTabs } from './ticket-tabs.mjs';
@@ -36,6 +36,12 @@ function attemptList(ticket, model) {
     return h('li', { 'data-provider': provider }, `Attempt ${i + 1}: ${name(provider)}`, switched);
   });
   return rows.length > 0 ? h('ul', { class: 'insp-attempts' }, ...rows) : null;
+}
+
+/** The places of the ticket, each a link to its area in the Codebase view. Null with none. */
+function placeList(ticket, look) {
+  const rows = placeLinks(ticket, look).map(({ name, href }) => h('li', {}, h('a', { href }, name)));
+  return rows.length > 0 ? h('ul', { class: 'insp-places', 'aria-label': 'Places' }, ...rows) : null;
 }
 
 function closeButton(feature, nav) {
@@ -81,6 +87,7 @@ function headOf(ticket, { feature, model, nav }) {
     heading,
     ladderRail(ticket, modelsOf(model, ticket.run ?? `p${feature.n}`)),
     totals,
+    placeList(ticket, look),
     attemptList(ticket, model),
     actions,
   );

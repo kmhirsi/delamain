@@ -1,0 +1,769 @@
+// The Codebase view of Web UI v2 (SPEC 5.10): the head, and the world of the repo on one canvas that pans on a
+// drag and zooms on the wheel. The snapshot of `GET /codebase` is read once for each HEAD of main
+// (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
+// kept while the view stays open.
+import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from '../codebase-camera.mjs';
+import { drawWorld } from '../codebase-draw.mjs';
+import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
+import { slug } from '../docs.mjs';
+import { layoutWorld } from '../codebase-layout.mjs';
+import { mapButton, mapPanel } from '../codebase-map.mjs';
+import {
+  filesIn,
+  findingsOf,
+  healthShares,
+  modularSentence,
+  pathCamera,
+  qualityBar,
+  qualityHead,
+  withWork,
+} from '../codebase-lens.mjs';
+import { outlineOf } from '../codebase-outline.mjs';
+import { drawPanel, panelOf } from '../codebase-panel.mjs';
+import { reviewSection } from '../codebase-review.mjs';
+import { paintWorld, tipAt } from '../codebase-paint.mjs';
+import { storyPanel } from '../codebase-stories.mjs';
+import { workOf, workRow } from '../codebase-work.mjs';
+import { h } from '../dom.mjs';
+import { parseHash } from '../router.mjs';
+
+const STEP = 1.25;
+const WHEEL = 0.0015;
+const GLIDE_MS = 500;
+/** How far a pointer moves before a press is a drag and no click. */
+const SLIP = 4;
+/** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
+const NARROW = '(max-width: 899px)';
+
+/** The snapshot with its world; `asked` is the HEAD of the last read. */
+const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
+/** The coverage run that this page asked for. */
+const coverage = { pending: false, error: null };
+/**
+ * The camera (null until the first draw of the canvas), whether it is still that of the place for the window of
+ * `size`, and the key of that place.
+ */
+const view = { camera: null, fitted: true, size: '', place: '' };
+/** The sync with the route of each drawn view. */
+const syncs = new WeakMap();
+/** What each drawn element shows: a snapshot or an error. */
+const drawn = new WeakMap();
+/** Paints the canvas on screen again, for a new theme. */
+let repaint = () => {};
+
+if (globalThis.document) {
+  const themed = () => repaint();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themed);
+  new MutationObserver(themed).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+}
+
+globalThis.addEventListener?.('hashchange', () => {
+  if (parseHash(location.hash).view !== 'codebase') {
+    view.camera = null;
+    read.error = null;
+  }
+});
+
+/** The layout of the snapshot. It is the same in each lens; only its pins are those of the lens. */
+function worldFor(snapshot) {
+  const world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
+  world.qualityPins = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'quality') }).pins;
+  return world;
+}
+
+async function load(head, redraw) {
+  Object.assign(read, { asked: head, pending: true, error: null });
+  try {
+    const response = await fetch('/codebase');
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.error);
+    }
+    Object.assign(read, { snapshot: body, world: worldFor(body) });
+  } catch (error) {
+    read.error = error.message;
+  }
+  read.pending = false;
+  redraw();
+}
+
+/** Reads the snapshot when there is none, or when main has a new HEAD. */
+function readFor(model, redraw) {
+  const head = model.webui?.head ?? null;
+  const moved = head !== null && head !== read.asked && head !== read.snapshot?.sha;
+  const none = read.snapshot === null && read.error === null;
+  // A coverage run changes the file states of the same HEAD.
+  const at = model.quality?.at(-1)?.coverageAt ?? null;
+  const measured = at !== null && at !== read.measured;
+  if (!read.pending && (none || moved || measured)) {
+    read.measured = at;
+    void load(head, redraw);
+  }
+}
+
+const plural = (value, word) => `${value.toLocaleString('en-US')} ${word}${value === 1 ? '' : 's'}`;
+
+/** `7 parts · 36 files · 7,638 lines · 7 stories`. */
+function sizeLine(world) {
+  const files = world.parts.flatMap((part) => part.areas.flatMap((area) => area.files));
+  const lines = files.reduce((sum, file) => sum + file.lines, 0);
+  const stories = world.stories.length;
+  return [
+    plural(world.parts.length, 'part'),
+    plural(files.length, 'file'),
+    plural(lines, 'line'),
+    `${stories} ${stories === 1 ? 'story' : 'stories'}`,
+  ].join(' · ');
+}
+
+/** `repo › part › area` of the route. */
+function crumbs(model, arg) {
+  const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
+  const place = placeOf(arg);
+  const { lens } = parseHash(location.hash).query;
+  const links = [h('a', { href: hashOf(null, { lens }) }, repo)];
+  if (place) {
+    links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));
+  }
+  if (place?.area) {
+    links.push(' › ', h('a', { href: hashOf(place, { lens }) }, place.area));
+  }
+  return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
+}
+
+/** Whether the route is in the Stories lens: a traced story is one too. */
+const inStories = (query) => query.lens === 'stories' || Boolean(query.story);
+
+/** Traces the story `id`: the lens is Stories, and no place is in focus. */
+function trace(id) {
+  const { query } = parseHash(location.hash);
+  location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
+}
+
+/** The lens of a route: `stories`, `quality`, or null for Structure. */
+function lensOf(query) {
+  if (inStories(query)) {
+    return 'stories';
+  }
+  return query.lens === 'quality' ? 'quality' : null;
+}
+
+/** The switch of the lens, in the head. */
+function lensSwitch() {
+  const on = lensOf(parseHash(location.hash).query);
+  const lens = (label, value) => {
+    const el = h('button', { type: 'button', 'aria-pressed': String(on === value) }, label);
+    el.addEventListener('click', () => {
+      const route = parseHash(location.hash);
+      location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
+    });
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
+    lens('Structure', null),
+    lens('Stories', 'stories'),
+    lens('Code quality', 'quality'),
+  );
+}
+
+/** `7 fewer than a week ago`, or null when no record is a week old. */
+function changeText(change) {
+  if (change === null) {
+    return null;
+  }
+  if (change === 0) {
+    return 'no change in a week';
+  }
+  return `${Math.abs(change)} ${change < 0 ? 'fewer' : 'more'} than a week ago`;
+}
+
+/** Asks for one coverage run, and draws again when it starts and when it ends. */
+async function measure(redraw) {
+  Object.assign(coverage, { pending: true, error: null });
+  redraw();
+  try {
+    const response = await fetch('/codebase/coverage', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.error);
+    }
+  } catch (error) {
+    coverage.error = error.message;
+  }
+  coverage.pending = false;
+  redraw();
+}
+
+/** `Coverage B, measured at 1a2b3c4d on 2026-01-31`, with a mark when the grades are of a newer HEAD. */
+function coverageText({ sha, coverageGrade, coverageSha, coverageAt, coverageNote }) {
+  const measured = coverageSha
+    ? [
+        `Coverage ${coverageGrade ?? '–'}, measured at ${coverageSha.slice(0, 8)} on ${coverageAt.slice(0, 10)}`,
+        coverageSha === sha ? null : 'older than the grades',
+      ]
+    : [];
+  return [...measured, coverageNote].filter(Boolean).join(' · ');
+}
+
+/** The last coverage and the Measure coverage action. */
+function coverageItems(record, redraw) {
+  const act = h(
+    'button',
+    { type: 'button', disabled: coverage.pending },
+    coverage.pending ? 'Measuring coverage…' : 'Measure coverage',
+  );
+  act.addEventListener('click', () => void measure(redraw));
+  const text = [record ? coverageText(record) : '', coverage.error].filter(Boolean).join(' · ');
+  return [h('span', { class: 'cb-coverage' }, text), act];
+}
+
+/** The grade, the issues and their change over a week, and the coverage, at the head of the Code quality lens. */
+function qualityLine(records, redraw) {
+  if (!records?.length) {
+    return h('span', { class: 'cb-quality' }, 'No code quality record yet.', ...coverageItems(null, redraw));
+  }
+  const { grade, issues, change } = qualityHead(records);
+  const words = [
+    issues === null ? null : plural(issues, 'issue'),
+    changeText(change),
+    `main at ${String(records.at(-1).sha).slice(0, 8)}`,
+  ];
+  const label = grade ? `Grade ${grade}` : 'No grade';
+  return h(
+    'span',
+    { class: 'cb-quality' },
+    h('span', { class: 'grade', 'data-grade': grade ?? 'none', role: 'img', 'aria-label': label }, grade ?? '–'),
+    h('span', {}, words.filter(Boolean).join(' · ')),
+    ...coverageItems(records.at(-1), redraw),
+  );
+}
+
+/** The size of the repo, at the head of the other lenses. */
+const sizeNote = () => h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : '');
+
+function header(model, nav) {
+  return h(
+    'header',
+    { class: 'cb-head' },
+    h('h1', {}, 'Codebase'),
+    crumbs(model, nav.arg),
+    lensSwitch(),
+    lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality, nav.redraw) : sizeNote(),
+  );
+}
+
+/** The wheel zooms at the pointer; a drag moves the world; a press with no drag is a click. */
+function listen(canvas, { move, zoom, click }) {
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const { left, top } = canvas.getBoundingClientRect();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoom(Math.exp(-delta * WHEEL), { x: e.clientX - left, y: e.clientY - top });
+    },
+    { passive: false },
+  );
+  let from = null;
+  let press = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 0) {
+      from = { x: e.clientX, y: e.clientY };
+      press = from;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.dataset.drag = '';
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLIP) {
+      press = null;
+    }
+    if (from && view.camera) {
+      const { x, y, scale } = view.camera;
+      move({ x: x + e.clientX - from.x, y: y + e.clientY - from.y, scale });
+      from = { x: e.clientX, y: e.clientY };
+    }
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (press && e.button === 0) {
+      const { left, top } = canvas.getBoundingClientRect();
+      click({ x: e.clientX - left, y: e.clientY - top });
+    }
+  });
+  for (const end of ['pointerup', 'pointercancel']) {
+    canvas.addEventListener(end, () => {
+      from = null;
+      press = null;
+      delete canvas.dataset.drag;
+    });
+  }
+}
+
+function button(label, name, act) {
+  const el = h('button', { type: 'button', 'aria-label': name, title: name }, label);
+  el.addEventListener('click', act);
+  return el;
+}
+
+/** The terms of the glossary for a place, each with a link to it and its meaning. */
+function termsLine(snapshot, names) {
+  if (!names?.length) {
+    return null;
+  }
+  const meaning = new Map((snapshot.terms ?? []).map((one) => [one.term, one.meaning]));
+  return h(
+    'p',
+    { class: 'cb-terms' },
+    h('span', {}, 'Glossary'),
+    ...names.map((term) =>
+      h('span', {}, h('a', { href: `#health/docs/glossary/${slug(term)}` }, term), ` ${meaning.get(term) ?? ''}`),
+    ),
+  );
+}
+
+/** Opens the panel of the part in focus. */
+function numbersButton() {
+  const el = h('button', { type: 'button' }, 'Numbers and review');
+  el.addEventListener('click', () => {
+    const route = parseHash(location.hash);
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: 'numbers' });
+  });
+  return el;
+}
+
+/** Closes the panel: its query goes, the place and so the camera stay. */
+function closePanel() {
+  const route = parseHash(location.hash);
+  location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: null });
+}
+
+/**
+ * The panel of the route over the right of the canvas, so the canvas keeps its size. `show` draws it when its target
+ * changes.
+ */
+function panelSlot(snapshot) {
+  const el = h('div', {});
+  let shownFor = '';
+  const show = (target) => {
+    const key = JSON.stringify(target);
+    if (key !== shownFor) {
+      shownFor = key;
+      const panel = target && panelOf(snapshot, target);
+      const review = panel?.kind === 'part' ? reviewSection(target) : null;
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, review)] : []));
+    }
+  };
+  return { el, show };
+}
+
+/** The target of the panel of a route: its file, or the part in focus; null for none. */
+function panelTarget(query, place) {
+  if (query.file) {
+    return { file: query.file };
+  }
+  return query.panel && place ? { part: place.part, area: place.area } : null;
+}
+
+/** The share of the lines of the place in each file state, as a bar with the shares as its label. */
+function healthBar(snapshot, place) {
+  const shares = healthShares(filesIn(snapshot, place));
+  const states = [
+    ['green', 'Healthy'],
+    ['amber', 'Some debt'],
+    ['red', 'Needs work'],
+  ];
+  const label = states
+    .map(([tint, word]) => `${word} ${Math.round((100 * shares[tint]) / (shares.lines || 1))}%`)
+    .join(', ');
+  return h(
+    'div',
+    { class: 'cb-health', role: 'img', 'aria-label': label, title: label },
+    ...states.map(([tint]) => h('i', { 'data-state': tint, style: `flex:${shares[tint]} 0 0` })),
+  );
+}
+
+/** What the bar says: of the repo with no focus, or else the place in focus with the way out. */
+function barItems(snapshot, place, quality) {
+  const debt = quality ? qualityBar(snapshot, place) : null;
+  if (!place) {
+    return debt
+      ? [h('p', { class: 'cb-modular' }, h('strong', {}, debt.issues), ` ${debt.work}`), healthBar(snapshot, place)]
+      : [h('p', { class: 'cb-modular' }, modularSentence(snapshot))];
+  }
+  const facts = place.area
+    ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
+    : (snapshot.parts ?? []).find((one) => one.name === place.part);
+  const out = h('button', { type: 'button' }, 'Zoom out');
+  out.addEventListener('click', () => {
+    location.hash = stepOut(parseHash(location.hash)) ?? '#codebase';
+  });
+  return [
+    h(
+      'div',
+      { class: 'cb-about' },
+      h(
+        'p',
+        {},
+        h('strong', {}, place.area ?? place.part),
+        ` `,
+        h('span', { class: 'cb-purpose' }, facts?.purpose ?? ''),
+        ` `,
+        h('span', {}, debt ? `${debt.issues} ${debt.work}` : interfaceSentence(snapshot, place.part)),
+      ),
+      termsLine(snapshot, facts?.terms),
+    ),
+    ...(debt ? [healthBar(snapshot, place)] : []),
+    numbersButton(),
+    out,
+  ];
+}
+
+/** A row of the findings list: the number of its pin and its sentence. A click focuses the place of the pin. */
+function findingRow(finding) {
+  const row = h(
+    'button',
+    { type: 'button', disabled: !finding.at },
+    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h('span', {}, finding.text),
+  );
+  row.addEventListener('click', () => {
+    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null, panel: null });
+  });
+  return h('li', {}, row, mapButton(finding));
+}
+
+/** What the list at the right says of the place in focus, the worst first. */
+function listItems(snapshot, place, quality) {
+  const found = findingsOf(snapshot, quality ? 'quality' : 'structure', place);
+  return [
+    h('h2', {}, 'To look at'),
+    found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
+  ];
+}
+
+/** A button of the layer switch: it sets `layer` in the route. */
+function layerButton(label, layer) {
+  const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
+  el.addEventListener('click', () => {
+    const route = parseHash(location.hash);
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, layer });
+  });
+  return el;
+}
+
+/** The switch between the whole map and its contracts only. */
+function layerSwitch() {
+  const all = layerButton('Everything', null);
+  const only = layerButton('Interfaces only', 'interfaces');
+  const el = h('div', { class: 'cb-lens', role: 'group', 'aria-label': 'Layer' }, all, only);
+  const show = (layer) => {
+    all.setAttribute('aria-pressed', String(!layer));
+    only.setAttribute('aria-pressed', String(layer));
+  };
+  return { el, show };
+}
+
+/**
+ * The bar, the canvas with its controls, the findings list, and the moves of the camera. `sync` follows the route, `shown` draws once
+ * the canvas has a size. `working` takes the tickets in progress; `changed` is told the snapshot with their findings.
+ */
+function stage(base, laid, changed) {
+  let snapshot = base;
+  let world = laid;
+  let work = [];
+  let items = [];
+  let place = null;
+  let drawnFor = null;
+  let frame = 0;
+  let stories = false;
+  let quality = false;
+  let story = null;
+  let hover = null;
+  let layer = false;
+  const canvas = h('canvas', { class: 'cb-canvas' });
+  const narrow = matchMedia(NARROW);
+  const hideFromAssistive = () => {
+    if (narrow.matches) {
+      canvas.setAttribute('aria-hidden', 'true');
+    } else {
+      canvas.removeAttribute('aria-hidden');
+    }
+  };
+  hideFromAssistive();
+  narrow.addEventListener('change', hideFromAssistive);
+  const label = h('output', { class: 'cb-scale', 'aria-label': 'Scale' });
+  const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
+  const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
+  const layers = layerSwitch();
+  const side = panelSlot(snapshot);
+  const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
+  const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
+  const apply = () => {
+    const { scale } = view.camera;
+    canvas.dataset.level = levelOf(scale);
+    label.textContent = `${Math.round(scale * 100)}%`;
+    paintWorld(canvas, items, view.camera);
+  };
+  const move = (camera, fitted = false) => {
+    cancelAnimationFrame(frame);
+    Object.assign(view, { camera, fitted });
+    apply();
+  };
+  /** The world with the pins of the lens. */
+  const lensWorld = () => (quality ? { ...world, pins: world.qualityPins } : world);
+  const redraw = () => {
+    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work });
+  };
+  const pointTo = (id) => {
+    if (id !== hover) {
+      hover = id;
+      redraw();
+      if (view.camera) {
+        apply();
+      }
+    }
+  };
+  const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
+  /** The tag of the story under the screen point `at`, or null. */
+  const storyAt = (at) => {
+    const { x, y, scale } = view.camera;
+    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
+    const tag = world.stories.find(
+      ({ rect: r }) => px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height,
+    );
+    return tag?.id ?? null;
+  };
+  /** The camera of the place, or of the traced path, for the window as it is now. */
+  const target = () => {
+    view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (place || !story) {
+      return focusCamera(world, place, size());
+    }
+    // The path is fitted beside the list and under the bar, which lie over the canvas.
+    const top = panel.bar.offsetHeight;
+    const camera = pathCamera(world, story, {
+      width: Math.max(1, canvas.clientWidth - panel.list.offsetWidth),
+      height: Math.max(1, canvas.clientHeight - top),
+    });
+    return { ...camera, y: camera.y + top };
+  };
+  const glide = (to) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      move(to, true);
+      return;
+    }
+    cancelAnimationFrame(frame);
+    const from = view.camera;
+    const began = performance.now();
+    view.fitted = true;
+    const step = (now) => {
+      if (!canvas.isConnected) {
+        return;
+      }
+      const t = Math.max(0, (now - began) / GLIDE_MS);
+      view.camera = glideCamera(from, to, size(), t);
+      apply();
+      if (t < 1) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    frame = requestAnimationFrame(step);
+  };
+  // Fit shows the repo; with a place in focus a new window size then leaves the camera where it is.
+  const fitAll = () => move(fitCamera(world, size()), place === null && story === null);
+  const zoom = (factor, point) => {
+    const { width, height } = size();
+    move(zoomAt(view.camera, point ?? { x: width / 2, y: height / 2 }, factor));
+  };
+  const click = (point) => {
+    if (!view.camera) {
+      return;
+    }
+    const tagged = storyAt(point);
+    if (tagged) {
+      trace(tagged);
+      return;
+    }
+    const { x, y, scale } = view.camera;
+    const hit = hitAt(lensWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const route = parseHash(location.hash);
+    if (hit?.file) {
+      location.hash = hashOf(place, { ...route.query, file: hit.file, panel: null });
+    } else if (hit) {
+      location.hash = hashOf(hit.place, { ...route.query, file: null, panel: null });
+    }
+  };
+  const shown = () => {
+    if (!sized()) {
+      return;
+    }
+    const resized = view.size !== `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (view.camera === null || (view.fitted && resized)) {
+      move(target(), true);
+    } else {
+      apply();
+    }
+  };
+  const sync = () => {
+    const route = parseHash(location.hash);
+    if (route.view !== 'codebase') {
+      return;
+    }
+    place = knownPlace(world, placeOf(route.arg));
+    layer = route.query.layer === 'interfaces';
+    stories = inStories(route.query);
+    quality = lensOf(route.query) === 'quality';
+    story = world.storyPaths[route.query.story] ? route.query.story : null;
+    let key = place ? `${place.part}\n${place.area ?? ''}` : '';
+    if (!place && story) {
+      key = `story\n${story}`;
+    }
+    const moved = key !== view.place;
+    view.place = key;
+    panel.show(stories, story);
+    // The Stories lens has its own bar and list; a place in focus keeps its bar in each lens.
+    bar.hidden = stories && place === null;
+    findings.hidden = stories;
+    const shows = `${key}
+${layer}
+${stories}
+${quality}
+${story}`;
+    if (drawnFor !== shows) {
+      drawnFor = shows;
+      hover = null;
+      redraw();
+      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, quality)));
+      findings.replaceChildren(...listItems(snapshot, place, quality));
+      layers.show(layer);
+    }
+    side.show(panelTarget(route.query, place));
+    if (!sized()) {
+      return;
+    }
+    if (view.camera !== null && moved) {
+      glide(target());
+    } else {
+      shown();
+    }
+  };
+  const row = workRow();
+  /** New work moves nothing: the pins, the tags, the lists and the row follow it. */
+  const working = (next) => {
+    if (JSON.stringify(next) === JSON.stringify(work)) {
+      return;
+    }
+    work = next;
+    snapshot = withWork(base, work);
+    world = worldFor(snapshot);
+    drawnFor = null;
+    row.show(work);
+    changed(snapshot);
+  };
+  canvas.addEventListener('fit', fitAll);
+  canvas.addEventListener('pointermove', (e) => {
+    const { left, top } = canvas.getBoundingClientRect();
+    const at = { x: e.clientX - left, y: e.clientY - top };
+    if (view.camera && !('drag' in canvas.dataset)) {
+      pointTo(storyAt(at));
+    }
+    canvas.title = view.camera ? tipAt(items, view.camera, at) : '';
+  });
+  canvas.addEventListener('pointerleave', () => pointTo(null));
+  repaint = () => {
+    if (canvas.isConnected && view.camera) {
+      apply();
+    }
+  };
+  listen(canvas, { move, zoom, click });
+  new ResizeObserver(shown).observe(canvas);
+  const controls = h(
+    'div',
+    { class: 'cb-controls' },
+    button('−', 'Zoom out', () => zoom(1 / STEP)),
+    label,
+    button('+', 'Zoom in', () => zoom(STEP)),
+    button('Fit', 'Fit', fitAll),
+    layers.el,
+  );
+  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls, side.el);
+  return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
+}
+
+/** A link of the outline to a file is a query alone: it opens the panel on this view, with no new page. */
+const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
+
+/** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
+function outlineList(nodes) {
+  return h(
+    'ul',
+    {},
+    ...nodes.map((node) =>
+      h(
+        'li',
+        {},
+        node.href ? h('a', { href: routeOf(node.href) }, node.label) : h('span', {}, node.label),
+        node.children.length > 0 ? outlineList(node.children) : null,
+      ),
+    ),
+  );
+}
+
+/** The outline of the snapshot, shown under 900 px (`codebase.css`). */
+function outline(snapshot) {
+  const quality = lensOf(parseHash(location.hash).query) === 'quality';
+  const tree = outlineOf(snapshot, quality ? snapshot.lenses?.quality : snapshot.lenses);
+  return h(
+    'nav',
+    { class: 'cb-outline', 'aria-label': 'Codebase outline' },
+    ...tree.children.map((group) => h('section', {}, h('h2', {}, group.label), outlineList(group.children))),
+  );
+}
+
+/**
+ * Draws the view. A new draw with the same snapshot keeps the canvas and changes the head only.
+ * @param {HTMLElement} el
+ * @param {object | null} model
+ * @param {{ arg: string | null, redraw: () => void }} nav
+ */
+export function render(el, model, nav) {
+  if (model) {
+    readFor(model, () => nav.redraw());
+  }
+  const shows = read.error ?? read.snapshot;
+  const root = el.querySelector(':scope > .codebase');
+  if (root && drawn.get(root) === shows) {
+    root.querySelector('.cb-head').replaceWith(header(model, nav));
+    syncs.get(root)?.(model);
+    return;
+  }
+  const next = h('div', { class: 'codebase' }, header(model, nav));
+  drawn.set(next, shows);
+  let canvas = null;
+  if (read.world) {
+    const made = stage(read.snapshot, read.world, (snapshot) => {
+      next.querySelector(':scope > .cb-outline').replaceWith(outline(snapshot));
+    });
+    const sync = (latest) => {
+      if (latest) {
+        made.working(workOf(latest));
+      }
+      made.sync();
+    };
+    canvas = { sync };
+    syncs.set(next, sync);
+    next.append(mapPanel(read.snapshot), made.bar, made.el, made.row, outline(read.snapshot));
+  }
+  if (read.error || !read.world) {
+    const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
+    next.append(h('p', { class: 'cb-note' }, message));
+  }
+  el.replaceChildren(next);
+  canvas?.sync(model);
+}

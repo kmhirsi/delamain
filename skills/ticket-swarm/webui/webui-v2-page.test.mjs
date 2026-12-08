@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
+const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase'];
 /** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
 const BAR = ['map', 'agents', 'insights', 'health'];
 
@@ -85,7 +85,8 @@ async function open(t, { hash = '', theme = 'light' } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
   t.after(() => context.close());
   const page = await context.newPage();
-  page.setDefaultTimeout(10e3);
+  // The suite runs many Chrome files at once: 10 s is too short for a view under that load.
+  page.setDefaultTimeout(30e3);
   const errors = [];
   const requests = [];
   page.on('pageerror', (error) => errors.push(error.message));

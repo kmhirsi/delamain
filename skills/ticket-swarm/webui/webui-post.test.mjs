@@ -1,7 +1,8 @@
 // POST /action of the Web UI server. Apart from webui.test.mjs, which is at the line limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -14,7 +15,8 @@ const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 /** A private copy of the fixture. */
 function fixtureCopy(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-post-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  // A git command of the server may still hold the root on Windows: the async `rm` retries, `rmSync` does not.
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   cpSync(FIXTURE, root, { recursive: true });
   return root;
 }

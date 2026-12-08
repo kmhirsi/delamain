@@ -6,6 +6,7 @@ import path from 'node:path';
 import { allDecisions, repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
+import { headOf } from './webui-codebase.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
@@ -86,6 +87,7 @@ function message({ root, cache, orch }, key) {
     repo: repoOf(dir),
     ...auto,
     ready,
+    head: cache.head.items(),
     originError,
     read: cache.readState(),
   };
@@ -240,7 +242,7 @@ async function parts({ root, exec, spawn, kill, home }) {
     hub.ended();
   };
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
-  hub = streams(root, (changed) => dataCache(source, changed), orch);
+  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch);
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });
@@ -291,7 +293,7 @@ export async function startServer({ root, port, ...options }) {
   });
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
-  const timed = [cache.stale, cache.closed, cache.branches, cache.features];
+  const timed = [cache.stale, cache.closed, cache.branches, cache.features, cache.head];
   const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
   // The health checks are slow: `loaded` does not wait for them.
   void cache.health.refresh(true);

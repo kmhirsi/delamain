@@ -59,6 +59,15 @@
     "provider": "claude"
   },
   "health": {
-    "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"]
+    "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"],
+    "architecture": {
+      "rules": [
+        {
+          "from": "skills/ticket-swarm/runner/**",
+          "deny": "skills/ticket-swarm/webui/**",
+          "why": "ADR-0002"
+        }
+      ]
+    }
   }
 }
