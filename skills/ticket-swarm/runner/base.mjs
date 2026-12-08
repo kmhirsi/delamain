@@ -19,6 +19,7 @@ import { ownHostPid } from './hidden.mjs';
 import { DEFAULT_LADDER, STOPPED, applyRetry } from './ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from './peers.mjs';
 import { newState, ticketPipeline } from './pipeline-copy.mjs';
+import { excludeProofs } from './proof.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { providerOverride } from '../providers/overrides.mjs';
 import { heartbeat } from './stream.mjs';
@@ -74,6 +75,7 @@ export class SwarmBase {
     }
     this.dir = path.join(this.root, '.claude', 'swarm');
     mkdirSync(this.dir, { recursive: true });
+    excludeProofs(this.root);
     this.key = key;
     this.statePath = path.join(this.dir, `${key}.json`);
     this.logPath = path.join(this.dir, `${key}.log`);
