@@ -2,7 +2,15 @@
 // No `gh` call runs in the repo folder: each names its repo or owner, and a slow call must not hold the folder.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { PLANNED, STATUSES, configPath, loadConfig, readWaits } from '../../update-gh-board/board.mjs';
+import {
+  ARCHIVE_DAYS,
+  PLANNED,
+  STATUSES,
+  archive,
+  configPath,
+  loadConfig,
+  readWaits,
+} from '../../update-gh-board/board.mjs';
 import { ITEMS_Q } from '../webui/webui-github.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
@@ -175,6 +183,24 @@ function githubApi(root, { exec, now = Date.now }) {
   return { ...result(status, detail), budgets, waits: { count: recent.length, last } };
 }
 
+/** The items a project holds at most; a repo sets its own in `health.boardItemLimit` of its board config. */
+export const BOARD_ITEM_LIMIT = 1200;
+
+/** The items of the project against its limit, and the finished items `archive` would move. */
+function boardSize(root, { exec, now = Date.now }) {
+  const skip = noConfig(root);
+  if (skip) {
+    return skip;
+  }
+  const cfg = loadConfig(root);
+  const limit = cfg.health?.boardItemLimit ?? BOARD_ITEM_LIMIT;
+  const { total, finished } = archive(cfg, { dry: true, exec: (args) => exec('gh', args), now });
+  const detail = `${total} of ${limit} items, ${finished.length} finished to archive (closed ${ARCHIVE_DAYS}+ days)`;
+  const fix = finished.length > 0 ? { command: `node "${BOARD}" archive` } : undefined;
+  const status = total > limit * WARN_SHARE ? 'warn' : 'pass';
+  return { ...result(status, detail, fix), count: total, limit, archivable: finished.length };
+}
+
 const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: false, run });
 
 export const trackerChecks = [
@@ -182,5 +208,6 @@ export const trackerChecks = [
   check('github-api', 'GitHub API', githubApi),
   check('board-config', 'Board config matches the project', boardConfig),
   check('triage-labels', 'Triage labels', triageLabels),
+  check('board-size', 'Board size', boardSize),
   { ...check('planned-model', 'A planned model on each open ticket', plannedModel), blocking: true },
 ];
