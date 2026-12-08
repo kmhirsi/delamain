@@ -7,7 +7,8 @@ import { ladderRail } from './ladder-rail.mjs';
 import { orchPanel } from './orch-tab.mjs';
 import { modelsOf, providerTag } from './provider-mark.mjs';
 import { pips, stateMark } from './marks.mjs';
-import { agentsOf, lookOf, placeLinks } from './node.mjs';
+import { agentsOf, isHuman, lookOf, placeLinks } from './node.mjs';
+import { demoBadge, humanProof, openProof } from './proof-viewer.mjs';
 import { pipelineOf } from './stages.mjs';
 import { ask, ticketActions } from './ticket-actions.mjs';
 import { chosenTab, ticketTabs } from './ticket-tabs.mjs';
@@ -52,6 +53,17 @@ function closeButton(feature, nav) {
   return close;
 }
 
+/** The proof of a person's ticket: the button that opens it, and its badge. Null for another ticket. */
+function proofLine(ticket, parent, model) {
+  if (!isHuman(ticket)) {
+    return null;
+  }
+  const at = humanProof(model, parent, ticket.n);
+  const see = h('button', { type: 'button', 'data-act': 'See proof' }, 'See proof');
+  see.addEventListener('click', () => void openProof(at));
+  return h('div', { class: 'insp-line' }, see, demoBadge(at.demo));
+}
+
 function headOf(ticket, { feature, model, nav }) {
   const look = lookOf(ticket, feature.tickets);
   const { n, title, planned, round, costUsd } = ticket;
@@ -89,6 +101,7 @@ function headOf(ticket, { feature, model, nav }) {
     totals,
     placeList(ticket, look),
     attemptList(ticket, model),
+    proofLine(ticket, feature.n, model),
     actions,
   );
 }
@@ -131,6 +144,7 @@ export function showTicket(ticket, { feature, model, nav }) {
     model.provider,
     minute,
     shown,
+    humanProof(model, feature.n, ticket.n),
   ]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;

@@ -49,7 +49,9 @@ function writeRun(root, live) {
     path.join(dir, `${KEY}.json`),
     JSON.stringify({ key: KEY, base: `parent/${PARENT}`, tickets: { 315: ticket } }),
   );
-  writeFileSync(path.join(dir, `${KEY}.log`), `09:00 START parent #${PARENT} base parent/${PARENT} slots 2\n`);
+  // The stamp has no date: an hour ago is past the restart grace at any time of day.
+  const started = new Date(Date.now() - 3600e3).toTimeString().slice(0, 5);
+  writeFileSync(path.join(dir, `${KEY}.log`), `${started} START parent #${PARENT} base parent/${PARENT} slots 2\n`);
   const beat = live
     ? { pid: process.pid, t: new Date().toISOString() }
     : { pid: DEAD_PID, t: '2026-11-20T10:00:00.000Z' };
