@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { agentFile } from '../runner/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
 import { backupOf } from '../runner/backup.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../providers/index.mjs';
@@ -189,7 +190,7 @@ export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
     const fix = { command: `delamain init --target ${provider.id}` };
     return bad.length > 0 ? result('fail', bad.join('; '), fix) : passed;
   }
-  const missing = AGENTS.filter((name) => !existsSync(path.join(root, '.claude', 'agents', `${name}.md`)));
+  const missing = AGENTS.filter((name) => !agentFile(root, name));
   return missing.length > 0 ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, SETUP) : passed;
 }
 

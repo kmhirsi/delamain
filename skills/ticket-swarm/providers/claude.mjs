@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
+import { agentFiles } from '../runner/agent-files.mjs';
 import { costOf, readStream, readTranscript, turnState } from '../runner/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -85,13 +86,15 @@ export const AGENT_TOOLS = 'Bash,Read,Edit,Write,Grep,Glob,Monitor,TaskStop';
 /** Agent definitions read from the main checkout, so worktrees on older bases still get current rules. */
 export function agentsJson(root) {
   const defs = {};
-  const dir = path.join(root, '.claude', 'agents');
-  for (const f of readdirSync(dir).filter((x) => /^swarm-.*\.md$/u.test(x))) {
-    const txt = readFileSync(path.join(dir, f), 'utf8');
+  for (const [name, file] of agentFiles(root)) {
+    if (!name.startsWith('swarm-')) {
+      continue;
+    }
+    const txt = readFileSync(file, 'utf8');
     const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(txt);
-    const desc = /^description:\s*(?<desc>.*)$/mu.exec(m?.groups.head ?? '')?.groups.desc ?? f;
+    const desc = /^description:\s*(?<desc>.*)$/mu.exec(m?.groups.head ?? '')?.groups.desc ?? name;
     const prompt = [(m?.groups.body ?? txt).trim(), NO_ASK_RULE, SILENT_RULE].join('\n\n');
-    defs[f.replace(/\.md$/u, '')] = { description: desc, prompt };
+    defs[name] = { description: desc, prompt };
   }
   return JSON.stringify(defs);
 }
@@ -161,7 +164,7 @@ function workerArgs(ctx = {}) {
     cfg,
   } = ctx;
   const resolvedModel = model ? mapModel(model, cfg) : undefined;
-  const agentsArg = agents ?? (root && existsSync(path.join(root, '.claude', 'agents')) ? agentsJson(root) : null);
+  const agentsArg = agents ?? (root && agentFiles(root).size > 0 ? agentsJson(root) : null);
   const settingsArg = settings ?? agentSettings ?? permissionSettings(allow);
   const mcp = mcpConfig ?? (root ? path.join(root, '.mcp.json') : null);
   return [
