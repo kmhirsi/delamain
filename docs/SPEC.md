@@ -236,6 +236,7 @@ The inspector replaces the Events panel, the Worktrees panel and the ticket menu
   - **Brief**: the ticket text, the acceptance list (ticked by the last review), the test seam, blocked by, blocks, with the ticket's warnings on top. While the board status is Todo, Ready or Backlog and no stage started, **Edit** changes the title, text, planned model and blockers; Save writes them to GitHub (`POST /ticket/edit`), and is refused when the issue changed since it was read. With a warning, such a ticket also has **Fix**: one read-only agent call, with the ticket text, its warnings and the parent body, proposes a new text (`POST /ticket/fix`, which saves nothing); the changed sections show with **Discard** and **Keep and save** (`POST /ticket/edit`).
   - **Diff**: the diff of the integration branch against the base.
   - **Transcripts**: the agent streams of each round.
+  - **UI check** (only on a ticket with a `Mockup:` line): the stored mockup against the built screen of the last round, with its checks. The badge counts the failed checks. See 5.13.
 
 ### 5.4 Inbox: what needs you
 
@@ -269,7 +270,7 @@ Questions (both Providers): the Orchestrator and chats ask through the `ask` too
 
 ![Plan](mocks/05-plan.png)
 
-A **Plan session** in the page: a grill session that ends in tickets on the board. Its **Draft** is the spec outline and the ticket preview it builds as it goes. Steps: **1 Grill, 2 Spec, 3 Tickets, 4 Start**. They map to the skills `grilling`, `to-spec`, `to-tickets` and to `swarm.mjs run`.
+A **Plan session** in the page: a grill session that ends in tickets on the board. Its **Draft** is the spec outline and the ticket preview it builds as it goes. Steps: **1 Grill, 2 Spec, 3 Mockups, 4 Tickets, 5 Start**. They map to the skills `grilling`, `to-spec`, the `swarm-designer` agent (5.12), `to-tickets` and to `swarm.mjs run`. The Mockups step shows only when the design tree settles a "Screens" decision with at least one screen; a session with no screen goes from Spec to Tickets.
 
 - **Left, the session.** The idea of the user, then one card per question of the round. A card has the question, a recommended answer, **Accept** (`Y`) and **Other…**. "Accept all recommended" answers the round. A fact lookup by an agent shows as one line with its orb. The answer box shows the `listening` orb while Claude waits for the user. While Claude writes the next round, a large orb holds the place of the cards. Earlier rounds fold to one line.
 - **Middle, the design tree.** One node per decision, as in the `grilling` skill. Settled: green tick and the answer. Asking now: blue ring. Locked: dashed, waits for its parents. Lookup: an orb at work. A click on a settled node changes its answer and opens the nodes after it again.
@@ -278,7 +279,7 @@ A **Plan session** in the page: a grill session that ends in tickets on the boar
 - **Ask for a change.** After the last round the answer box is the change box, with a target pill: "Whole draft" or the selected ticket. `POST /plan/change` takes `{ id, comment, ticket? }` and sends one turn to the same session (`--resume`) with the comment, the target and the merged draft; an empty comment, an unknown ticket or no draft is refused with 400. While it runs the targeted tickets are marked `rewriting` and Create is off. The turn may give a new draft, outline and question cards; the decisions keep their answers, and a question card holds Create until it is answered: a comment against a settled decision gets a card, never a silent change. A ticket that the owner edited keeps the edit and gets the rewrite as its pending `suggestion`. The conversation shows each change as a round "Change: <comment>".
 - **Warnings and Fix.** The session gives every ticket a Test seam, or `Tests: none`, before it returns a Draft. A warning is one of five kinds: `no-seam` (No test seam), `empty-seam` (Test seam is empty), `docs-only` (Docs only: say `Tests: none`), `too-large` (Too large: split), and `lesson` (`Lesson: <title>`, an applied lesson from Insights whose check the ticket fails). Each kind shows once per ticket. A ticket with warnings has **Fix** and **Write it myself** (the edit form at the Test seam), and the preview has the count of open warnings with **Fix all** next to Create. `POST /plan/fix` takes `{ id, ticket? }` and sends one turn that names the warnings of that ticket, or of every ticket with one; a ticket with no warning is refused with 400. Each rewrite is the ticket's pending suggestion, never applied on its own. The ticket view and the preview row show it with **Keep** (`POST /plan/edit` with `keep: true`, saved as an edit of the user) and **Discard** (`discard: true`). **Warnings never block**: Create stays on with open warnings, and no warning stops a ticket from being created.
 - **Right, the draft.** The spec outline: each section is done, waits for a question, or is locked. Then the ticket preview: title, tier badge of the planned model, one line of why. It changes as the user answers. The warnings (see Warnings and Fix) show as amber on the draft, and a lesson from Insights shows there as `Lesson: <title>`. An estimate of cost and rounds comes from similar past tickets.
-- **Create on the board** is off until the tree has no open node, and while a change or fix turn runs. Its confirm dialog asks "Create on the board?" and offers **Create on the board** and **Publish and delegate**. Create on the board creates the parent and its tickets in Todo; it starts nothing. Then the after-creation screen lists the parent and its tickets in Todo, with **Delegate** (step two: off before the tickets are created; it opens the Delegate dialog (5.9) of the new parent) and **Open the Map**. Publish and delegate publishes, then opens the same dialog; its start moves the view to the Map.
+- **Create on the board** is off until the tree has no open node, while a change or fix turn runs, and while a mockup of the session is not approved (5.12). **Create without mockups** takes the last condition away: the tickets get no mockup and no check, and the parent body says that the owner chose it. Its confirm dialog asks "Create on the board?" and offers **Create on the board** and **Publish and delegate**. Create on the board creates the parent and its tickets in Todo; it starts nothing. Then the after-creation screen lists the parent and its tickets in Todo, with **Delegate** (step two: off before the tickets are created; it opens the Delegate dialog (5.9) of the new parent) and **Open the Map**. Publish and delegate publishes, then opens the same dialog; its start moves the view to the Map.
 - **Quick ticket** (one form: title, text, planned model with the rubric beside it) shows live warnings under the text once typing stops (`POST /ticket/warnings`). They are the same kinds as above, with no Fix, and no warning blocks the create.
 - **Brief tab of a Todo ticket.** On the Brief tab, a Todo ticket that has not started is edited (`POST /ticket/edit`). The edit sends the time the brief was read; when the issue changed on GitHub since, the server refuses it with 409 ("Changed on GitHub, reload"), the tab shows that error and saves nothing. A refused edit (a started ticket, a blocker loop) is a 400, and a failed write on GitHub is a 502. **Fix** on the Brief tab sends `POST /ticket/fix`, which proposes a ticket text and saves nothing; the tab shows the sections it changes, and saves them only on **Keep** (`POST /ticket/edit`) or drops them on **Discard**.
 - Other entries: "Grill this issue" on an open issue.
@@ -429,7 +430,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 | Standards on main | `ci-main` (CI on main), `git-hooks` (git hooks are installed); the repo gates (blocking) and the tests run at the HEAD of main                                                                                                                                                                                                                                                                                                                                            |
 | Tracker and board | `gh-login` (`gh` login and scopes), `github-api` (the GitHub API budget and rate-limit waits), `board-config` (`board.json` matches the project), `triage-labels`, `board-size` (the item count against the project's item limit, warn past 80%, and the finished items `board.mjs archive` would move), `planned-model` (each open ticket has a planned model, blocking)                                                                                                 |
 | Swarm runtime     | `agent-cli` (Claude CLI version and sign-in), `plan-usage`, `agent-definitions`, `webui-skills` (the skills the Web UI starts), `shared-install` (matches the lockfile), `demonstrator-definition` (the swarm-demonstrator agent is defined, while `swarm.demonstrator` is on), `demonstrator-browser` (playwright-core and Chrome are there, while it is on); the first four run once per Provider; `model-check` (a run per ladder tier, per Provider, only on **Run**) |
-| Swarm pipeline    | `pipeline-file` (the swarm pipeline, blocking)                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Swarm pipeline    | `pipeline-file` (the swarm pipeline, blocking), `ui-check` (`swarm.shot` has the placeholders of the UI check, 5.13; warn)                                                                                                                                                                                                                                                                                                                                                |
 
 - No cheating checks that the gates cannot be bypassed: the gates cover format, lint, tests and types; no lint rule is weakened; no suppression remains in the tracked files (a lint, type, test-skip, coverage or script bypass). A suppression blocks Start.
 - Swarm runtime shows one card per Provider (icon and name), the default first and marked `default`, with the rows CLI and sign-in, agents loaded, skills loaded and plan usage (a bar of the most used window, with its reset time). A failure on another card shows `does not block Start`. The swarm pipeline and the shared install are plain rows under the cards.
@@ -699,6 +700,85 @@ The demonstrator shows the owner that a milestone works from the user's side, be
 - **Switch**: the Demonstrator switch in the Orchestrator Settings popover, saved as `swarm.demonstrator` in the board config. Off stops the automatic demos (runner and Auto merge) and the merge gate, and its two health rows are skipped (5.8). A manual `demo` and **Demonstrate now** still run.
 - **Coin**: the coin of a Human ticket's full node opens its proof; a mini node's coin does not (4.5).
 
+### 5.12 Mockups: the screens of a feature, before the tickets
+
+Design: page 3 of the artifact "Delamain front page declutter". In a Plan session, the Mockups step draws one mockup for each screen that the feature changes. The owner approves each one. An approved mockup is stored with the feature, and its checks go into the tickets that build the screen. After the build, the UI check (5.13) compares the screen against it.
+
+- **Screens.** The "Screens" decision of the design tree lists the screens. A screen has a title, a view (the hash of the page, for example `inbox`), a width in px, a theme (`dark` unless the owner picks `light`), a fixture (the folder of sample data the screen shows) and whether the view exists today. A screen at two widths is two screens, for example "Map" at 1440 px and "Map on a phone" at 390 px. **Add a screen** opens the same fields as a form and starts one turn.
+- **The designer.** The `swarm-designer` agent draws the mockups. It runs on Opus unless the Agents view sets another model, and its runs go through the provider adapters, like the turns of a plan session. When the step opens, it draws every screen at once, one turn for each. For a view that exists today, it gets a screenshot of the view first, taken with `swarm.shot` and the screen's fixture when the fixture exists, and the CSS of the view; it redraws from them. A new view starts from the CSS of the app alone. The turn also gets the spec outline and the settled decisions. The head of the session shows the cost of all its turns, designer turns included.
+- **A mockup** is one HTML file with no outside resource: its CSS and its scripts are inline. The server refuses to save a mockup that loads a file, a font or an image from a URL or a path, and the turn is told why. The server renders the PNG of each version with the headless Chrome of `--shot` at the screen's width and theme. The page shows a mockup in an iframe with `sandbox="allow-scripts"` (no same origin) and a CSP that allows no network.
+- **Layout of the step.** Left: the idea, the mockup chat (the owner's asks and the designer's answers, each with the screen and the version it is about) and the change box ("Say what to change on the selected mockup", **Send to the designer**). Middle: the tabs Design tree and Mockups (count), with one card per screen: the PNG, the title, `v<k> · <width> px`, a state chip, the number of checks and what they cover, **Open**, **Versions**, and **Approve** on a mockup that is not approved. Under the cards: the checks of the selected mockup. Right: the spec draft, the files that will be stored, the ticket preview (how many tickets change a screen), a warning while a mockup is not approved, **Create tickets on the board** and **Create without mockups**.
+- **States of a mockup**: `drawing` (a turn runs, the orb), `to approve`, `change asked` (a change turn runs), `approved`. A change asked on an approved mockup makes a new version, and the mockup is `change asked`, then `to approve`, again. **Versions** lists every version, and the owner can approve any of them.
+- **Checks.** Approve starts a designer turn that writes the checks of the approved version. Each check has a kind:
+  - `present`: an element exists. `absent`: no element matches.
+  - `layout`: one relation, measured from the boxes of the elements: `same-row` (the boxes share one row), `above` (the bottom of A is over the top of B), `inside` (the box of A is in the box of B), `no-overflow` (A does not overflow its box or its parent's box), `no-overlap` (no box of A meets a box of B) or `min-size` (A is at least the given width and height).
+  - `look`: what the boxes cannot say (order, spacing, tones). The UI reviewer judges it from the images.
+- **Selectors.** A check names its elements by ARIA role and accessible name (`{ "role": "button", "name": "Inbox*" }`, where a final `*` matches the start of the name), optionally `within` another selector. Never by class or id. The selectors are a contract: the ticket lists them as acceptance items, and the coder builds the elements so that they match.
+- **Edits of the checks.** Until Create, the owner edits, adds and removes rows of the list (kind, text, selector, relation). When a later approval rewrites the checks, a row the owner edited keeps the edit and shows the rewrite as its pending suggestion with **Keep** and **Discard**, as ticket edits do (5.5). After Create, a check changes only by Waive (5.13).
+- **Before Create**, the versions live in the plan session's folder (`mockups/<screen>/v<k>.html` and `.png`), not in git.
+- **On Create**, once the parent has its number `n`, the server creates `parent/<n>` from the head of the default branch when it does not exist, and commits the approved version of each screen to `docs/mockups/p<n>/`: `<screen>.html`, `<screen>.png` and one `checks.json` for the parent. Each ticket that changes a screen gets a line `Mockup: docs/mockups/p<n>/<screen>.html` (one line for each screen) and the checks of that screen as acceptance items. The files stay on the default branch after the feature lands, as the record of the design.
+- **No UI check in this repo.** When `swarm.shot` is missing or lacks one of the placeholders of 5.13, the step says "No UI check in this repo" and why. The mockups are still drawn, approved and committed, and the tickets link them in their text, but no ticket gets a `Mockup:` line. Health has a row for it (5.8).
+- **After Create** no designer turn runs on the feature. Accept and Waive (5.13) are the only changes.
+
+`checks.json`:
+
+```json
+{
+  "parent": 210,
+  "screens": [
+    {
+      "id": "inbox-tray",
+      "title": "Inbox tray",
+      "view": "inbox",
+      "width": 480,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/inbox-tray",
+      "html": "inbox-tray.html",
+      "png": "inbox-tray.png",
+      "version": 2,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "bell",
+          "kind": "present",
+          "text": "A bell button with the count of items that need you",
+          "a": { "role": "button", "name": "Inbox*", "within": { "role": "banner" } }
+        },
+        {
+          "id": "answers-one-row",
+          "kind": "layout",
+          "relation": "same-row",
+          "text": "The answer buttons of a question stay on one row",
+          "a": { "role": "button", "within": { "role": "listitem" } }
+        },
+        {
+          "id": "look",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup",
+          "waived": { "reason": "The tones change in #214", "at": "2026-12-10T09:00:00Z" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+A `layout` check has `relation`, `a`, `b` for `above`, `inside` and `no-overlap`, and `min` (`{ "width", "height" }`) for `min-size`. `waived` is set by Waive, and `outdated` and a new `version` by Accept (5.13).
+
+### 5.13 UI check: the built screen against its mockup
+
+Design: page 4 of the artifact "Delamain front page declutter". A ticket with a `Mockup:` line runs the `ui` unit (PIPELINE.md 3.5). Its `ui-review` stage compares the built screen with the stored mockup and its checks.
+
+- **Screenshots.** For each `Mockup:` line of the ticket, the runner runs `swarm.shot` in the integration worktree, once in each theme, with these placeholders: `{out}` (the image folder of the round, as today), `{view}`, `{width}`, `{theme}`, `{fixture}` (from `checks.json`) and `{probe}` (a JSON file with the selectors of the screen's checks). The command writes the image, and `probe.json` in `{out}`: for each selector, the boxes of the elements it matches and whether they overflow. Delamain's own command is `node skills/ticket-swarm/webui.mjs --root {fixture} --view {view} --width {width} --theme {theme} --probe {probe} --shot {out}`, and its probe is a module that a repo's own shot script can import. The tester of the ticket writes the fixture of the screen. A missing fixture is a finding for the tester.
+- **The runner's checks.** The runner decides `present`, `absent` and `layout` from `probe.json`, in both themes. They cost nothing and give the same answer each time. A failed check says what was found, for example `Found 2 rows: "Open the ticket again" wraps under "Rerun".`
+- **The reviewer's checks.** `swarm-ui-reviewer` (Sonnet in the `ui` unit) judges the `look` checks. It gets the mockup PNG and the screenshot in the mockup's theme, the `look` checks and the results of the runner's checks. It judges order, spacing and tones, and ignores the text of the data.
+- **Verdict.** The runner's checks and the reviewer's verdict make one result of the `ui-review` stage. Any failed check fails it. Each failed check is one finding: `role` `coder` (`tester` for a missing fixture), the check as the acceptance item, the image that shows it. The stage sends the findings back to the coder and the next round checks again from the UI review on (PIPELINE.md 3.5). There is no pixel limit.
+- **The tab** (UI check, in the inspector, 5.3). Head: the stage chip (`UI review · round <k> · PASS|FAIL`), the reviewer, its model and its cost. Two panes: **Mockup** (path and version) and **Built** (width, theme, round; a theme switch when both themes were shot). The view picker: **Side by side**, **Overlay** with a slider, **Changed pixels**. These help the owner look and decide nothing. Then `<passed> of <all> checks pass`, and the list: state (`pass`, `fail`, `waived`), kind, text, what was found when it failed, the reason when it is waived, and who judged it (`DOM`, `DOM boxes`, `vision`). The screenshots of each round stay in `.claude/swarm/shots/<key>/<n>/<round>/`.
+- **Accept the built screen as the new mockup.** The server commits the screenshot of the last round, in the mockup's theme, to `parent/<n>` as the new `<screen>.png`. In `checks.json` the screen gets the next `version` and `outdated: true`, because the HTML no longer matches the PNG. From the next review on, `look` compares against the new PNG.
+- **Waive a check.** The owner gives a reason. The server writes it to the check in `checks.json` on `parent/<n>`, and later reviews skip the check. The list shows it as `waived` with the reason.
+- Both apply from the next review. A round that runs is not stopped. The next round of the ticket merges the commit like any change of its base.
+- Not in this scope: a new designer turn on a mockup after Create.
+
 ## 6. Live choreography
 
 | Event                      | What the user sees                                                                                                                                               |
@@ -772,6 +852,8 @@ v1 has the run files, the worktrees, the live runs, one board and the usage reco
 | Plan sessions and a question tool                                                                                                        | The orchestrator chat can start and resume a session                |
 | Lessons                                                                                                                                  | None                                                                |
 | The parts and areas of the map doc, the interface of each part and who relies on it, change coupling, the places of a ticket in progress | `quality.jsonl` has the grade, churn and coverage of each file only |
+| The screens, mockup versions and checks of a plan session                                                                                | None                                                                |
+| The UI check of each round: the probe, the results of the checks and the screenshots                                                     | The screenshots of a round, in `.claude/swarm/shots/`               |
 
 ## 11. Build order
 
@@ -786,6 +868,7 @@ Each line is one parent ticket. Each one ships alone.
 7. **Plan**: grill session, design tree, draft, ticket creation. Lessons warn on drafts.
 8. **Editable pipeline**: the loop as a data file, the runner reads it, the Web UI edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.
 9. **Codebase**: the `map-codebase` skill with Write the map and Update the map, which also drafts `docs/STORIES.md`; the reading of the map doc, the stories doc and the glossary; the architecture record with the exports and the names of each import; `GET /codebase`; the world layout as a pure function with tests, run first on this repo and looked at before the rest is built; the canvas (pan, zoom, levels of detail, focus, the interface layer) with the user and the Structure lens, and its outline; the contract findings with their pins; the Stories lens with the traced path; the Code quality lens, which takes the Code quality tab of Health; the agents at work; then the agent review (5.10). Then the places of a ticket in the Feature view.
+10. **Mockups and UI check**: first the Mockups step of Plan (5.12): the screens decision, the `swarm-designer` agent and its turns, the saved and sandboxed mockups, approval and checks, and the commit on Create. Then the UI check (5.13): the placeholders of `swarm.shot` and the probe, the runner's checks, the `look` review, the UI check tab, Accept and Waive. The designer's turns are tested with the stand-in provider, the runner's checks against small HTML fixtures in a headless browser, and one `*.e2e.test.mjs` runs a ticket with a `Mockup:` line through a failed and a passed UI check.
 
 ## 12. Open questions
 
