@@ -1,13 +1,16 @@
 // Library for a GitHub Projects board: read an issue with its board item, set fields, close, sync a parent.
 // Config: <repo>/docs/agents/board.json. The CLI is board.mjs, which re-exports this module.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export const PLANNED = ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'];
 const HELD = new Set(['Human', 'Parent']);
 const IN_FLIGHT = new Set(['In progress', 'In review']);
+
+/** Real pause: blocks the thread for ms. */
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 export function run(cmd, args, opts = {}) {
   return execFileSync(cmd, args, {
@@ -19,17 +22,68 @@ export function run(cmd, args, opts = {}) {
   }).trim();
 }
 const TRANSIENT = /Bad credentials|HTTP 401|HTTP 5\d\d|ECONNRESET|ETIMEDOUT|timed out|Something went wrong/iu;
-/** gh call; a transient auth or network failure retries up to 5 times with a growing pause. */
-export function gh(args) {
-  for (let i = 0; ; i++) {
+const RATE_LIMITED = /rate limit/iu;
+/** Pauses of a rate-limited call: one a minute for an hour, as GitHub resets its limits within the hour. */
+export const RATE_WAIT = { ms: 60_000, tries: 60 };
+/** The record of the rate-limit waits of the repo `root`: one JSON line per wait, the newest last. */
+const waitsFile = (root) => path.join(root, '.claude', 'swarm', 'gh-waits.jsonl');
+const KEPT_WAITS = 100;
+
+/** The recorded rate-limit waits, `{ at, call, ms }`; none with no record. A broken line is left out. */
+export function readWaits(root) {
+  const file = waitsFile(root);
+  if (!existsSync(file)) {
+    return [];
+  }
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        return line ? [JSON.parse(line)] : [];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/** Adds one wait to the record, which keeps the last 100. Never throws: a record must not fail the call. */
+export function recordWait(entry, root) {
+  try {
+    const top = root ?? repoRoot();
+    const file = waitsFile(top);
+    const kept = [...readWaits(top), entry].slice(-KEPT_WAITS);
+    mkdirSync(path.dirname(file), { recursive: true });
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, kept.map((wait) => `${JSON.stringify(wait)}\n`).join(''));
+    renameSync(temp, file);
+  } catch {
+    // The record only feeds the Health view.
+  }
+}
+
+const callGh = (args) => run('gh', args);
+
+/**
+ * gh call; a transient auth or network failure retries up to 5 times with a growing pause. A rate limit waits a
+ * minute at a time until it resets, up to an hour, so a run outlives it instead of dying on it.
+ * `record` gets each rate-limit wait; by default only a real `gh` call is recorded.
+ */
+export function gh(args, { call = callGh, wait = pause, record = call === callGh ? recordWait : () => {} } = {}) {
+  for (let i = 0, limited = 0; ; i++) {
     try {
-      return run('gh', args);
+      return call(args);
     } catch (error) {
       const text = `${error.stderr ?? ''}${error.message ?? ''}`;
+      if (RATE_LIMITED.test(text) && limited < RATE_WAIT.tries) {
+        limited++;
+        record({ at: Date.now(), call: args.slice(0, 2).join(' '), ms: RATE_WAIT.ms });
+        wait(RATE_WAIT.ms);
+        continue;
+      }
       if (i >= 4 || !TRANSIENT.test(text)) {
         throw error;
       }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000 * (i + 1));
+      wait(2000 * (i + 1));
     }
   }
 }
@@ -117,8 +171,6 @@ export function getIssue(cfg, n, exec = gh) {
 
 const ALREADY_ON_BOARD = /Content already exists in this project/iu;
 const REREADS = 5;
-/** Real pause: blocks the thread for ms. */
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /**
  * The issue with its board item; adds the item when missing. A concurrent add by a

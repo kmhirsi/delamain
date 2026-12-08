@@ -37,6 +37,7 @@ export {
   comment,
   done,
   sync,
+  readWaits,
 } from './api.mjs';
 
 const VALID_COLORS = new Set(['GRAY', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'PINK', 'PURPLE']);
