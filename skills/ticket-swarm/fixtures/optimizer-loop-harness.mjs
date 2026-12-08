@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from '../runner/loop.mjs';
+import { boardWrite } from './board-write.mjs';
 
 export const REAL = {
   spawn: childProcess.spawn,
@@ -105,6 +106,16 @@ export function graphql({ get }, args) {
 
 export function api(store, args) {
   const { get } = store;
+  const write = boardWrite(args);
+  if (write) {
+    const { item } = store.get(write.itemId.slice(1));
+    if (write.fieldId === 'S') {
+      item.status = write.value;
+    } else if (write.fieldId === 'M') {
+      item.planned = write.value;
+    }
+    return write.answer;
+  }
   if (args[1] === 'graphql') {
     return graphql(store, args);
   }
@@ -124,14 +135,6 @@ export function api(store, args) {
 export function project({ get }, args) {
   if (args[1] === 'item-add') {
     get(args[args.indexOf('--url') + 1].split('/').pop()).item ??= { status: null, planned: null };
-  } else if (args[1] === 'item-edit') {
-    const is = get(flag(args, '--id').slice(1));
-    const field = flag(args, '--field-id');
-    if (field === 'S') {
-      is.item.status = flag(args, '--single-select-option-id');
-    } else if (field === 'M') {
-      is.item.planned = flag(args, '--single-select-option-id');
-    }
   }
   return '';
 }

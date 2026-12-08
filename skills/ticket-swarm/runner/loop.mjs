@@ -7,6 +7,9 @@ import { gc } from './gc.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
 import { followBase } from './base-defs.mjs';
 import { resolveFromCopy } from './pipeline-copy.mjs';
+import { queueLine } from './queue-line.mjs';
+import { rankGroup } from './queue-order.mjs';
+import { runGraph } from './run-graph.mjs';
 import { SwarmTicket } from './ticket.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -14,6 +17,7 @@ export class Swarm extends SwarmTicket {
   async loop({ parent, only }) {
     const running = new Map();
     const warned = { model: new Set(), unit: new Set() };
+    this.scope = { parent, only }; // the members of the run, for the queue order
     this.resumeStopped();
     for await (const _ of loopWhile()) {
       this.takeRetries(running);
@@ -94,29 +98,75 @@ export class Swarm extends SwarmTicket {
       }
       ({ ready } = r);
     }
-    if (only) {
-      ready = only.filter((n) => getIssue(this.cfg, n).state === 'OPEN');
-    }
-    return ready;
+    return only ?? ready; // `canStart` drops the closed ones
   }
 
-  /** The tickets that can start now: resumed ones first, then split ones and sub-tickets, then the ready ones. */
+  /**
+   * The tickets that can start now: resumed ones first, then split ones and sub-tickets, then the ready ones.
+   * Inside each group, the one with the most open tickets waiting on it comes first.
+   */
   queue(ready, running, warned) {
     const tickets = Object.entries(this.state.tickets);
     const numbers = (test) => tickets.filter(([, T]) => test(T)).map(([n]) => Number(n));
     const resume = numbers((T) => T.phase === 'resume');
     const split = numbers((T) => T.phase === 'split' || (T.source && T.phase === 'new'));
-    return [...new Set([...resume, ...split, ...ready])].filter(
-      (n) => !running.has(n) && !this.debugging(n) && this.canStart(n, warned),
+    const read = this.issueReader();
+    const seen = new Set();
+    const groups = [resume, split, ready].map((group) => {
+      const fresh = [...new Set(group)].filter((n) => !seen.has(n));
+      for (const n of fresh) {
+        seen.add(n);
+      }
+      return fresh.filter((n) => !running.has(n) && !this.debugging(n) && this.canStart(n, warned, read));
+    });
+    const graph = runGraph(
+      this.members(
+        numbers((T) => T.source),
+        read,
+      ),
+      read,
     );
+    const order = groups.flatMap((group) => rankGroup(group, graph));
+    this.logOrder(groups.flat(), order, graph);
+    return order;
   }
 
-  canStart(n, warned) {
+  /** getIssue that reads each issue once, for one queue scan. */
+  issueReader() {
+    const issues = new Map();
+    return (n) => {
+      if (!issues.has(n)) {
+        issues.set(n, getIssue(this.cfg, n));
+      }
+      return issues.get(n);
+    };
+  }
+
+  /** The issue numbers of the run: the only list or the children of the parent, plus the sub-tickets. */
+  members(subTickets, read) {
+    const { parent, only } = this.scope ?? {};
+    const listed = only ?? (parent ? read(parent).children.map((c) => c.number) : []);
+    return [...listed, ...subTickets];
+  }
+
+  /** Logs the queue when ranking changed its order and the line is not the last one logged. */
+  logOrder(unsorted, order, graph) {
+    if (order.every((n, i) => n === unsorted[i])) {
+      return;
+    }
+    const line = queueLine(order, graph);
+    if (line !== this.lastQueueLine) {
+      this.lastQueueLine = line;
+      this.emit(line);
+    }
+  }
+
+  canStart(n, warned, read = this.issueReader()) {
     const T = this.state.tickets[n];
     if (T && !['new', 'resume', 'split'].includes(T.phase)) {
       return false;
     }
-    const issue = getIssue(this.cfg, n);
+    const issue = read(n);
     if (issue.state !== 'OPEN') {
       if (T) {
         T.phase = 'closed';
@@ -131,7 +181,7 @@ export class Swarm extends SwarmTicket {
     }
     // A split ticket waits for its sub-tickets and runs no ladder.
     if (T?.split) {
-      return this.splitDone(n);
+      return this.splitDone(n, read);
     }
     if (!this.hasUnit(n, issue, warned.unit)) {
       return false;

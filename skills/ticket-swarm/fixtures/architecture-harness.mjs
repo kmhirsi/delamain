@@ -205,8 +205,9 @@ export function makeArchitectureRepo({ map = true } = {}) {
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '--no-verify', '-m', 'The game');
   for (const n of [1, 2, 3]) {
-    write(root, 'saves/format.mjs', `${FILES['saves/format.mjs']}export const VERSION = ${n};\n`);
-    write(root, 'rendering/palette.mjs', `${FILES['rendering/palette.mjs']}export const SHADES = ${n + 1};\n`);
+    // Each version has its own size: git can miss a same-size rewrite within the second of the last commit.
+    write(root, 'saves/format.mjs', `${FILES['saves/format.mjs']}export const VERSION = ${'1'.repeat(n)};\n`);
+    write(root, 'rendering/palette.mjs', `${FILES['rendering/palette.mjs']}export const SHADES = ${'2'.repeat(n)};\n`);
     git(root, 'add', '--', 'saves/format.mjs', 'rendering/palette.mjs');
     git(root, 'commit', '-q', '--no-verify', '-m', `Format and palette ${n}`);
   }

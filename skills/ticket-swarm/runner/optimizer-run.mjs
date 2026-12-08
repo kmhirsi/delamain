@@ -231,8 +231,8 @@ ${facts.join('\n')}
   }
 
   /** True when every sub-ticket of split ticket `n` is closed. */
-  splitDone(n) {
-    return this.t(n).split.children.every((child) => getIssue(this.cfg, child).state !== 'OPEN');
+  splitDone(n, read = (child) => getIssue(this.cfg, child)) {
+    return this.t(n).split.children.every((child) => read(child).state !== 'OPEN');
   }
 
   /** Every sub-ticket is done: bring the integration branch of `n` to its base and close it. */

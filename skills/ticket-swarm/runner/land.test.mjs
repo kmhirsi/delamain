@@ -4,6 +4,7 @@ import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { gh } from '../../update-gh-board/board.mjs';
 import { SwarmLand } from './land.mjs';
+import { boardWrite } from '../fixtures/board-write.mjs';
 
 const cfg = {
   repo: 'o/r',
@@ -50,16 +51,20 @@ const issueJson = (status) =>
 
 void test('land closes the ticket with a comment, Rounds and Cost', async (t) => {
   const calls = [];
+  const numbers = {};
   let status = 'In progress';
   fakeExec(t, (args) => {
     calls.push(args);
-    if (args[0] === 'api') {
-      return issueJson(status);
+    const write = boardWrite(args);
+    if (write) {
+      if (write.fieldId === 'S') {
+        status = write.value;
+      } else {
+        numbers[write.fieldId] = write.value;
+      }
+      return write.answer;
     }
-    if (args.includes('--single-select-option-id')) {
-      status = args.at(-1);
-    }
-    return '';
+    return args[0] === 'api' ? issueJson(status) : '';
   });
   const ticket = { rounds: 2, cost: 1.234, rows: [], commands: ['npm run check'] };
   const swarm = Object.assign(Object.create(SwarmLand.prototype), {
@@ -80,10 +85,7 @@ void test('land closes the ticket with a comment, Rounds and Cost', async (t) =>
 
   const body = calls.find((a) => a[1] === 'comment')?.at(-1);
   assert.match(body ?? '', /Squashed as abcdef0123456789 .*2 round\(s\), API cost \$1\.23[^]*- npm run check/u);
-  const numbers = Object.fromEntries(
-    calls.filter((a) => a.includes('--number')).map((a) => [a[a.indexOf('--field-id') + 1], a.at(-1)]),
-  );
-  assert.deepEqual(numbers, { R: '2', C: '1.23' });
+  assert.deepEqual(numbers, { R: 2, C: 1.23 });
   assert.equal(status, 'Done');
 });
 
