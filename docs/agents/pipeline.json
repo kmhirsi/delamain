@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "stages": [
+    {
+      "id": "build",
+      "kind": "work",
+      "agents": [
+        { "role": "coder", "agent": "swarm-coder", "owns": "source" },
+        { "role": "tester", "agent": "swarm-tester", "owns": "tests", "skipWhen": "Tests: none" }
+      ]
+    },
+    {
+      "id": "merge",
+      "kind": "merge",
+      "order": ["base", "coder", "tester"],
+      "conflict": "owner",
+      "resolver": "swarm-merger"
+    },
+    { "id": "gates", "kind": "gates", "fail": "soft" },
+    {
+      "id": "review",
+      "kind": "review",
+      "agents": [{ "role": "reviewer", "agent": "swarm-reviewer" }],
+      "fail": "hard"
+    },
+    { "id": "land", "kind": "land" }
+  ],
+  "profiles": {
+    "ui": {
+      "about": "Adds a UI review of screenshots after the review, on Opus.",
+      "add": [
+        {
+          "after": "review",
+          "stage": {
+            "id": "ui-review",
+            "kind": "review",
+            "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "opus" }],
+            "fail": "hard",
+            "back": { "who": ["coder"], "recheck": "from-failed" }
+          }
+        }
+      ]
+    }
+  }
+}

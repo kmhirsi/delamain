@@ -75,6 +75,7 @@ function message({ root, cache, orch }, key) {
     chats: orch.chats(),
     permissionMode: orch.permissionMode(),
     autoMerge: orch.autoMerge(),
+    demonstrator: orch.demonstrator(),
     orchestrators: listed,
   };
   const dir = path.join(root, '.claude', 'swarm');
