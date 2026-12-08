@@ -264,6 +264,10 @@ function settingsOf(panel) {
     panel.autoMerge = on;
     void change(panel, '/settings', { autoMerge: on });
   };
+  const demonstrator = (on) => {
+    panel.demonstrator = on;
+    void change(panel, '/settings', { demonstrator: on });
+  };
   const optimizer = (on) => void change(panel, '/orch', { action: 'optimizer', parent: panel.parent, optimizer: on });
   const details = h(
     'details',
@@ -273,6 +277,7 @@ function settingsOf(panel) {
       'div',
       { class: 'orch-switches' },
       switchRow('Auto merge', panel.autoMerge, autoMerge, 'Merge the finished parent'),
+      switchRow('Demonstrator', panel.demonstrator, demonstrator, 'Show the finished ticket'),
       switchRow('Optimizer', panel.data?.optimizer !== false, optimizer, 'Split or replan costly tickets'),
     ),
   );
@@ -623,6 +628,7 @@ export function orchPanel(parent, model, post, nav = null) {
   panel.post = post;
   panel.nav = nav;
   panel.autoMerge = model.webui?.autoMerge === true;
+  panel.demonstrator = model.webui?.demonstrator !== false;
   panel.shipped = !model.features?.some((f) => f.n === parent);
   const chats = Boolean(model.webui?.chats);
   panel.chats = chats;
@@ -636,7 +642,16 @@ export function orchPanel(parent, model, post, nav = null) {
   const tick = own?.live || offered ? Math.floor(Date.now() / LIVE_MS) : 0;
   const asked = (model.decisions ?? []).filter((d) => d.key === `p${parent}`).map((d) => d.id);
   const optimizers = model.hive?.optimizers;
-  const stamp = JSON.stringify([chats, own, tick, asked, optimizers, panel.autoMerge, panel.shipped]);
+  const stamp = JSON.stringify([
+    chats,
+    own,
+    tick,
+    asked,
+    optimizers,
+    panel.autoMerge,
+    panel.demonstrator,
+    panel.shipped,
+  ]);
   // Keep no transcript text in the page while the setting is off.
   if (!chats && panel.data?.chats) {
     panel.data = null;

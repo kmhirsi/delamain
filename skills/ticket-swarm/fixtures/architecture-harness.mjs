@@ -212,6 +212,14 @@ export function makeArchitectureRepo({ map = true } = {}) {
     git(root, 'commit', '-q', '--no-verify', '-m', `Format and palette ${n}`);
   }
   const sha = git(root, 'rev-parse', 'HEAD');
-  const cleanup = () => rmSync(root, { recursive: true, force: true });
+  // A test's cleanup hook: when it throws, the later hooks do not run, and a server they close keeps the test file
+  // alive. On Windows a git still running in `root` makes the removal fail.
+  const cleanup = () => {
+    try {
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch {
+      // The temp folder stays.
+    }
+  };
   return { root, sha, cleanup };
 }

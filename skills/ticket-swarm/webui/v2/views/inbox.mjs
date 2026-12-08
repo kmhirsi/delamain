@@ -3,6 +3,7 @@
 import { permission, askPermission } from '../alarm.mjs';
 import { h, icon } from '../dom.mjs';
 import { elapsed, ticketNode } from '../node.mjs';
+import { demoBadge, openProof } from '../proof-viewer.mjs';
 import { eventTime } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
@@ -14,6 +15,7 @@ export const KINDS = {
   pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
   orch: { word: 'Orchestrator died', icon: 'died', tone: 'red' },
+  human: { word: 'Your turn', icon: 'need', tone: 'amber' },
 };
 const MINUTE = 60e3;
 /** How long an answered item takes no second answer while the model still has it. */
@@ -78,6 +80,10 @@ async function send(item, action) {
 }
 
 function answer(item, { label, action }) {
+  if (action.proof) {
+    void openProof(action.proof);
+    return;
+  }
   if (action.url) {
     if (/^https?:/u.test(action.url)) {
       window.open(action.url, '_blank', 'noopener');
@@ -159,7 +165,7 @@ function detail(item, model) {
   return h(
     'article',
     { class: 'inbox-detail', 'data-item-detail': item.id },
-    h('div', { class: 'inbox-meta' }, mark, h('span', {}, where), chip),
+    h('div', { class: 'inbox-meta' }, mark, demoBadge(item.demo), h('span', {}, where), chip),
     h('h1', {}, item.title),
     h('p', { class: 'inbox-reason' }, item.reason),
     item.detail && item.detail !== item.reason ? h('pre', {}, item.detail) : null,

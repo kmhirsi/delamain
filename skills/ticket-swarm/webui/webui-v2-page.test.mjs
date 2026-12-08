@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase'];
@@ -48,12 +49,6 @@ async function webui(t) {
 let chrome = null;
 
 /** One headless Chrome for the file. These tests read the DOM only, they take no picture. */
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -65,7 +60,7 @@ const HAS_PLAYWRIGHT = (() => {
 
 // The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -74,13 +69,13 @@ const OPTIONS = { timeout: 60e3, skip: SKIP };
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 /** The v2 page at `hash`, once it says it is ready (the same mark `--shot` waits for). */
 async function open(t, { hash = '', theme = 'light' } = {}) {
   const url = await webui(t);
-  chrome ??= launch();
+  chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
   t.after(() => context.close());
@@ -150,7 +145,7 @@ void test('the bell of the title bar opens the Inbox tray, which opens the Inbox
     .getByRole('button', { name: /^Inbox/u })
     .click();
   await tray.waitFor({ state: 'visible' });
-  await tray.getByRole('link', { name: 'Open the Inbox' }).click();
+  await tray.getByRole('link', { name: 'Open full page' }).click();
   await page.waitForFunction(() => location.hash.startsWith('#inbox'));
   assert.equal(await tray.isVisible(), false);
   assert.deepEqual(errors, []);

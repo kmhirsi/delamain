@@ -4,7 +4,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { getIssue, sync } from '../../update-gh-board/board.mjs';
 import { readJson } from './files.mjs';
 import { gc } from './gc.mjs';
+import { realDeps, runDemo } from './demo.mjs';
+import { demonstratorOn } from './demo-setting.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
+import { git } from './proc.mjs';
 import { followBase } from './base-defs.mjs';
 import { resolveFromCopy } from './pipeline-copy.mjs';
 import { queueLine } from './queue-line.mjs';
@@ -13,10 +16,34 @@ import { runGraph } from './run-graph.mjs';
 import { SwarmTicket } from './ticket.mjs';
 import { loopWhile } from './loop-while.mjs';
 
+/**
+ * True when the Human child `issue` is ready (open, no open blocker), the demonstrator is on, and no demo has
+ * shown it at `head` yet: `state.demos` keeps the head each Human ticket was last demonstrated at.
+ */
+export function demoDue(state, issue, { on, head }) {
+  if (!on || !head || issue.state !== 'OPEN' || issue.item?.planned !== 'Human') {
+    return false;
+  }
+  if (issue.openBlockers?.length) {
+    return false;
+  }
+  return state?.demos?.[issue.n] !== head;
+}
+
+/** The commit `parent/<n>` points at in `root`, or null when there is none. */
+function branchHead(root, parent) {
+  try {
+    return String(git(root, 'rev-parse', `parent/${parent}^{commit}`) ?? '').trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export class Swarm extends SwarmTicket {
   async loop({ parent, only }) {
     const running = new Map();
     const warned = { model: new Set(), unit: new Set() };
+    const demos = new Set();
     this.scope = { parent, only }; // the members of the run, for the queue order
     this.resumeStopped();
     for await (const _ of loopWhile()) {
@@ -28,6 +55,9 @@ export class Swarm extends SwarmTicket {
       this.checkPause();
       this.followBase();
       const idle = this.draining || this.paused;
+      if (parent && !idle) {
+        this.demoTick(parent, demos);
+      }
       const queue = idle ? [] : this.queue(this.readyTickets(parent, only), running, warned);
       while (running.size < this.sw.slots && queue.length > 0) {
         this.checkPause();
@@ -46,7 +76,40 @@ export class Swarm extends SwarmTicket {
       await Promise.race([...running.values(), this.nextScan(this.paused ? 5e3 : 120e3, wait.signal)]);
       wait.abort();
     }
+    await Promise.allSettled(demos); // a demo that runs ends before the run does
     this.finish(warned);
+  }
+
+  /** Starts a demo at each ready Human child of `parent` whose head no demo has shown yet (switch on only). */
+  demoTick(parent, demos) {
+    const on = demonstratorOn(this.cfg);
+    const head = on ? branchHead(this.cfg.root, parent) : null;
+    if (!head) {
+      return;
+    }
+    try {
+      for (const c of getIssue(this.cfg, parent).children ?? []) {
+        if (c.state !== 'OPEN') {
+          continue;
+        }
+        const issue = getIssue(this.cfg, c.number);
+        if (demoDue(this.state, issue, { on, head })) {
+          this.state.demos = { ...this.state.demos, [issue.n]: head };
+          this.save();
+          demos.add(this.demoJob(parent, issue.n));
+        }
+      }
+    } catch (error) {
+      this.emit(`DEMO not started for p${parent}: ${error.message}`);
+    }
+  }
+
+  async demoJob(parent, n) {
+    try {
+      await runDemo({ cfg: this.cfg, parent, milestone: `human:${n}` }, await realDeps(this.cfg, parent));
+    } catch (error) {
+      this.emit(`DEMO error p${parent} human-${n}: ${error.message}`);
+    }
   }
 
   /** Waits up to `ms` for the next queue scan; a slot request ends the wait within a second. */
