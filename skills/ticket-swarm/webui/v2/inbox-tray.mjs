@@ -2,6 +2,7 @@
 // plain answer takes it here; each item opens in the Inbox view.
 import { h, icon } from './dom.mjs';
 import { elapsed } from './node.mjs';
+import { demoBadge, openProof } from './proof-viewer.mjs';
 import { ageOf, KINDS, place, timerText } from './views/inbox.mjs';
 
 const MINUTE = 60e3;
@@ -16,7 +17,7 @@ const SHOWN = 2;
 
 /** The answers of `item` that need no dialog and no other page: the tray sends them as they are. */
 export const plainAnswers = (item) =>
-  item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url);
+  item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof);
 
 async function send(item, action, post) {
   state.pending.add(item.id);
@@ -34,12 +35,27 @@ async function send(item, action, post) {
   state.redraw();
 }
 
+/** The items with a proof: the tray has all their answers, also those that open the viewer or a page. */
+const PROVEN = new Set(['pr', 'human']);
+
+/** Takes one answer: the viewer, a page, else an action to send. */
+function take(item, action, { tray, post }) {
+  if (action.proof) {
+    tray.hidePopover?.();
+    void openProof(action.proof);
+  } else if (!action.url) {
+    void send(item, action, post);
+  } else if (/^https?:/u.test(action.url)) {
+    window.open(action.url, '_blank', 'noopener');
+  }
+}
+
 function answers(item, tray, post) {
-  const list = plainAnswers(item).slice(0, SHOWN);
+  const list = (PROVEN.has(item.kind) ? (item.answers ?? []) : plainAnswers(item)).slice(0, SHOWN);
   const disabled = state.pending.has(item.id);
   const buttons = list.map(({ label, action }, i) => {
     const button = h('button', { type: 'button', class: i === 0 ? 'primary' : null, disabled }, label);
-    button.addEventListener('click', () => void send(item, action, post));
+    button.addEventListener('click', () => take(item, action, { tray, post }));
     return button;
   });
   // A question takes its answer in words in the Inbox view.
@@ -48,7 +64,8 @@ function answers(item, tray, post) {
     words.addEventListener('click', () => tray.hidePopover());
     buttons.push(words);
   }
-  return buttons.length > 0 ? h('div', { class: 'inbox-answers' }, ...buttons) : null;
+  const badge = demoBadge(item.demo);
+  return buttons.length > 0 || badge ? h('div', { class: 'inbox-answers' }, ...buttons, badge) : null;
 }
 
 const itemHref = (item) => `#inbox?item=${encodeURIComponent(item.id)}`;

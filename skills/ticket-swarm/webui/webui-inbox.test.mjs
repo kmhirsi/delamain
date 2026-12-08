@@ -20,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ask } from '../runner/ask.mjs';
 import { writeAnswer } from '../runner/decisions.mjs';
+import { onProof } from '../runner/demo-gaps.mjs';
+import { proofDir, writeProof } from '../runner/proof.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { swarmExec } from './webui-control.mjs';
@@ -724,3 +726,115 @@ void test('docs/SPEC.md says when "The runner died" applies', () => {
   assert.match(row, /orchestrator/iu);
   assert.match(row, /grace|diedGraceSec/iu);
 });
+
+const REVIEW = 'https://github.com/owner/name/pull/5';
+
+/** The board of parent 267: `children` default to one closed ticket, so its open PR is ready. */
+const parentBoard = (children = [{ n: 268, title: 'Done work', state: 'CLOSED', status: 'Done' }]) => [
+  { parent: { n: 267, title: 'Proofs', state: 'OPEN', pr: { n: 5, url: REVIEW, state: 'OPEN' } }, children },
+];
+
+const human = (over = {}) => ({
+  n: 276,
+  title: 'Look at it',
+  state: 'OPEN',
+  status: 'Ready',
+  planned: 'Human',
+  blockedBy: [],
+  ...over,
+});
+
+function writeDemoProof(root, milestone, verdict = 'PASS') {
+  writeProof(proofDir(root, 267, milestone, 1), {
+    version: 1,
+    parent: 267,
+    milestone,
+    attempt: 1,
+    head: 'abc1234',
+    base: 'def5678',
+    startedAt: '2026-11-20T10:00:00.000Z',
+    endedAt: '2026-11-20T10:05:00.000Z',
+    verdict,
+    ...(verdict === 'BLOCKED' && { reason: 'no browser' }),
+    scenarios: [],
+    gaps: [],
+  });
+}
+
+/** The inbox of `root` with the board of parent 267; this process counts as alive. */
+const proofInbox = (root, boards) =>
+  view(root, { boards, pidAlive: (pid) => pid === PID || pid === process.pid }).inbox;
+
+const prItemOf = (root) => proofInbox(root, parentBoard()).find((i) => i.kind === 'pr');
+
+void test('the PR item answers "See proof" first, then "Review PR"', (t) => {
+  const { root } = emptyRoot(t);
+  const item = prItemOf(root);
+  assert.ok(item, 'no pr item');
+  assert.deepEqual(item.answers, [
+    { letter: 'A', label: 'See proof', action: { proof: { parent: 267, milestone: 'pr' } } },
+    { letter: 'B', label: 'Review PR', action: { url: REVIEW } },
+  ]);
+  assert.equal(item.demo, null);
+});
+
+for (const verdict of ['PASS', 'GAPS', 'BLOCKED']) {
+  void test(`the PR item has the demo verdict ${verdict}`, (t) => {
+    const { root } = emptyRoot(t);
+    writeDemoProof(root, 'pr', verdict);
+    assert.equal(prItemOf(root).demo, verdict);
+  });
+}
+
+void test('the PR item has demo "running" while a demo runs', (t) => {
+  const { root } = emptyRoot(t);
+  writeDemoProof(root, 'pr');
+  const dir = path.join(root, '.tmp-demo', 'p267-pr');
+  mkdirSync(dir, { recursive: true });
+  const marker = { pid: process.pid, parent: 267, milestone: 'pr', attempt: 2, head: 'abc1234' };
+  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify(marker));
+  assert.equal(prItemOf(root).demo, 'running');
+  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify({ ...marker, endedAt: NOW.toISOString() }));
+  assert.equal(prItemOf(root).demo, 'PASS');
+});
+
+void test('a ready Human ticket of a parent with a proof makes a "human" item with "See proof"', (t) => {
+  const { root } = emptyRoot(t);
+  writeDemoProof(root, 'human-276');
+  const items = proofInbox(root, parentBoard([human()])).filter((i) => i.kind === 'human');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].ticket, 276);
+  const see = items[0].answers.find((a) => a.label === 'See proof');
+  assert.deepEqual(see?.action, { proof: { parent: 267, milestone: 'human-276' } });
+});
+
+void test('no "human" item with no proof, an open blocker or a closed ticket', (t) => {
+  const { root } = emptyRoot(t);
+  const humans = (children) => proofInbox(root, parentBoard(children)).filter((i) => i.kind === 'human');
+  assert.deepEqual(humans([human()]), []);
+  writeDemoProof(root, 'human-276');
+  const open = { n: 270, title: 'Open work', state: 'OPEN', status: 'Ready' };
+  assert.deepEqual(humans([open, human({ status: 'Backlog', blockedBy: [270] })]), []);
+  assert.deepEqual(humans([human({ state: 'CLOSED', status: 'Done' })]), []);
+});
+
+for (const [name, verdict, loops, labels] of [
+  ['a BLOCKED demo', 'BLOCKED', [], ['Demonstrate now']],
+  ['the loop cap', 'GAPS', [1, 2], ['Accept as is', 'One more loop', 'Hold']],
+]) {
+  void test(`${name} shows as a decision`, async (t) => {
+    const { root } = emptyRoot(t);
+    const proofs = path.join(root, '.claude', 'swarm', 'proofs', 'p267');
+    mkdirSync(proofs, { recursive: true });
+    writeFileSync(path.join(proofs, 'gaps.json'), JSON.stringify({ parent: 267, milestones: { pr: { loops } } }));
+    const gap = { id: 'g1', story: 's', problem: 'p', evidence: 'e', size: 'small', planned: 'Sonnet' };
+    const proof = { parent: 267, milestone: 'pr', attempt: 3, head: 'abc1234', verdict, reason: 'no browser' };
+    await onProof({ ...proof, gaps: verdict === 'GAPS' ? [gap] : [] }, { cfg: { root }, tracker: {}, log: () => null });
+    const items = snapshot(root, new Date(), { pidAlive }).inbox.filter((i) => i.kind === 'question');
+    assert.equal(items.length, 1);
+    assert.deepEqual(
+      items[0].answers.map((a) => a.label),
+      labels,
+    );
+  });
+}
