@@ -10,6 +10,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 
@@ -138,12 +139,6 @@ async function webui(t, { phase = 'blocked', changed = false } = {}) {
 
 let chrome = null;
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -155,7 +150,7 @@ const HAS_PLAYWRIGHT = (() => {
 
 // The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -164,13 +159,13 @@ const OPTIONS = { timeout: 60e3, skip: SKIP };
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 /** The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. */
 async function open(t, run) {
   const url = await webui(t, run);
-  chrome ??= launch();
+  chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   t.after(() => context.close());

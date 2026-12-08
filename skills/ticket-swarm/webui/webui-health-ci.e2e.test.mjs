@@ -9,18 +9,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { scheduleChecks } from '../health/schedule.mjs';
 import { startServer } from './webui-server.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const SHA = 'a1b2c3d4'.repeat(5);
 const RUN_URL = 'https://github.com/acme/widget/actions/runs/4242';
 const JOB = 'check (windows-latest)';
 
 let chrome;
-
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
 
 const HAS_PLAYWRIGHT = (() => {
   try {
@@ -33,7 +28,7 @@ const HAS_PLAYWRIGHT = (() => {
 
 // The reason to skip the browser tests, or false.
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -41,7 +36,7 @@ const SKIP = HAS_PLAYWRIGHT
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 function tempDir(t) {
