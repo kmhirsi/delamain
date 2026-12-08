@@ -16,6 +16,7 @@ node $B planned <n> <Model>       # Opus | Sonnet | Haiku | Human | Parent
 node $B rounds <n> <k> / cost <n> <usd>
 node $B done <n> [rounds] [msg]   # close with msg, set Rounds and Done
 node $B sync <parent> [--dry]     # children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
+node $B archive [--dry] [--before <days>]  # finished items to docs/agents/board-history.jsonl, off the board
 ```
 
 The `ticket-swarm` runner makes all writes during a swarm. Use the CLI for tickets you create, plan, or fix by hand.
@@ -43,5 +44,9 @@ Then read the swarm log (`swarm.log` in `board.json`) and the repo notes in `doc
 Backlog: blocked, held, or stopped. Ready: open with every blocker closed. In progress: a swarm round is running. In review: the reviewer is running, or it passed and the squash is pending. Done: squashed and closed, with `Rounds` (reviewer verdicts, the PASS included) and `Cost`.
 
 `sync` also moves the parent: In progress once a child started, In review once every child is Done (its PR waits on the user), Done once the parent is closed.
+
+## Archive
+
+`archive` keeps the board small: a project holds a limited number of items. An item is finished when its issue is closed and its parent is closed (or it is a closed parent whose children are all closed), at least `--before` days ago (default 14). Each one gets a JSON line in `docs/agents/board-history.jsonl` (number, title, parent, planned, status, rounds, cost, closedAt, and the squash commit its closing comment names), then leaves the project; the issue stays closed. An item the file holds is not written twice, and one whose delete failed stays for the next run. `--dry` lists the items and changes nothing. Commit the history file. The Web UI counts its lines beside the live board, and Health's `board-size` check names the count to archive.
 
 Other sessions share the board. Leave tickets another session has In progress alone.
