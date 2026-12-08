@@ -8,10 +8,12 @@ import { commandBox } from './command-box.mjs';
 import { openDelegate } from './delegate.mjs';
 import { drawInboxTray } from './inbox-tray.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
+import { icon } from './dom.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
 import { popQuestions } from './question-popup.mjs';
 import { parseHash } from './router.mjs';
+import { drawUsagePanel } from './usage-panel.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
@@ -133,20 +135,43 @@ function renderBars() {
   const first = lead(model);
   byId('lead').dataset.tone = first.tone;
   byId('lead-text').textContent = first.text;
-  const { share, usageName, ...texts } = statusTexts(model);
+  const { share, usageName, provider: badgeText, ...texts } = statusTexts(model);
   for (const [name, text] of Object.entries(texts)) {
     byId(`status-${name}`).textContent = text;
   }
+  renderBadge(model, badgeText, { share, usageName });
+}
+
+/** The Provider badge: logo, name and mode, and the used share of the default Provider's plan; and its panel. */
+function renderBadge(model, text, { share, usageName }) {
   const badgeEl = byId('status-provider');
-  badgeEl.dataset.provider = model?.provider?.id ?? 'claude';
+  const id = model?.provider?.id ?? 'claude';
+  if (badgeEl.dataset.provider !== id) {
+    byId('status-logo').replaceChildren(icon(`provider-${id}`));
+  }
+  badgeEl.dataset.provider = id;
+  byId('status-provider-name').textContent = text;
   const turbo = model?.provider?.mode === 'turbo';
   badgeEl.dataset.mode = model?.provider?.mode ?? '';
-  badgeEl.title = turbo ? TURBO_WARNING : 'Default Provider of the repo';
-  drawProviderMenu(byId('provider-menu'), model, post);
-  byId('usage').hidden = share === null;
-  byId('usage-name').textContent = usageName;
-  byId('usage-meter').value = share ?? 0;
-  byId('usage-text').textContent = `${Math.round((share ?? 0) * 100)}%`;
+  const panel = drawUsagePanel(byId('usage-panel'), model);
+  drawProviderMenu(byId('provider-choice'), model, post);
+  // The plan reading of the default Provider; else the highest share any run read.
+  const used = panel.badge ?? share;
+  const percent = `${Math.round((used ?? 0) * 100)}%`;
+  byId('usage').hidden = used === null;
+  byId('usage-text').hidden = used === null;
+  byId('usage-fill').style.width = percent;
+  const tones = [
+    [0.9, 'red'],
+    [0.75, 'amber'],
+    [0, 'blue'],
+  ];
+  byId('usage').dataset.tone = tones.find(([from]) => (used ?? 0) >= from)[1];
+  byId('usage-text').textContent = percent;
+  const whose = panel.badge === null && usageName ? `${usageName} plan` : 'Plan';
+  badgeEl.title = turbo
+    ? TURBO_WARNING
+    : `${used === null ? 'Plan usage' : `${whose} ${percent} used`} · the default Provider`;
 }
 
 const logText = () =>
