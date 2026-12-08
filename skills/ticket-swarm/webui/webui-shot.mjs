@@ -1,6 +1,9 @@
 // `webui.mjs --shot`: a headless Chrome screenshot of the Web UI page, drawn on the real GPU.
+// The browser is driven from a worker thread: the Web UI server shares the main thread and can block it for seconds
+// (synchronous `git` and `gh` calls), which would stall every Playwright message and time out the screenshot.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { Worker, isMainThread, workerData } from 'node:worker_threads';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 
@@ -11,8 +14,23 @@ function rendererName() {
   return g === null || e === null ? 'unknown' : String(g.getParameter(e.UNMASKED_RENDERER_WEBGL));
 }
 
-/** Open the page at `url` and save the whole of it to `out`. Throws on software GL. */
-export async function shoot(url, out, { width, theme }) {
+/**
+ * Open the page at `url` and save the whole of it to `out`, from a worker thread whose event loop the caller cannot
+ * block. Throws on software GL.
+ */
+export function shoot(url, out, { width, theme }) {
+  return new Promise((resolve, reject) => {
+    // A throw in the worker comes as its `error` event, before `exit`.
+    const worker = new Worker(new URL(import.meta.url), { workerData: { url, out, width, theme } });
+    worker.on('error', reject);
+    worker.on('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`the screenshot worker exited with code ${code}`)),
+    );
+  });
+}
+
+/** `shoot` in this thread. */
+async function shootHere(url, out, { width, theme }) {
   let chromium;
   try {
     ({ chromium } = await import('playwright-core'));
@@ -48,4 +66,9 @@ export async function shoot(url, out, { width, theme }) {
   } finally {
     await browser.close();
   }
+}
+
+if (!isMainThread && workerData?.url) {
+  const { url, out, width, theme } = workerData;
+  await shootHere(url, out, { width, theme });
 }
