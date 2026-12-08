@@ -29,7 +29,8 @@ import { placesOf } from './webui-places.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
-import { rosterModel, usageModel } from './webui-usage.mjs';
+import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
+import { backupOf } from '../runner/backup.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
 /** @typedef {import('../runner/peers.mjs').Peer} Peer */
@@ -290,6 +291,7 @@ function providerModel(root, cfg) {
     provider: providerInfo(provider, cfg),
     defaultProvider: provider.id,
     defaultBackup: Boolean(cfg.swarm?.backup),
+    backupProvider: backupOf(cfg.swarm?.backup, provider.id),
     providers: providerStatus(root, cfg),
   };
   const of = (id) => providerInfo(getProvider(cfg, listProviders().includes(id) ? id : provider.id), cfg);
@@ -350,6 +352,10 @@ export function snapshot(root, now, opts = {}) {
       ...unread,
     ],
     roster: rosterModel(root, found, now),
+    planUsage: planUsageModel(readLines(path.join(dir, 'usage.jsonl')), health?.checks ?? [], {
+      now,
+      autoPause: cfg.swarm?.autoPause ?? false,
+    }),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected
       ? { ...runModel(root, selected, { now, board, worktrees, stale }), provider: providers.of(selected.providerId) }

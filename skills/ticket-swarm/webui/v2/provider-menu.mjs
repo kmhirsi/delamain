@@ -19,7 +19,7 @@ function optionButton(menu, option, selected, post) {
     option.label,
   );
   button.addEventListener('click', () => {
-    menu.hidePopover();
+    (menu.closest?.('[popover]') ?? menu).hidePopover();
     if (!current) {
       void post('/settings', { provider: option.id });
     }

@@ -143,7 +143,7 @@ void test('recordTimes keeps the runs of the other contents of a file, a few con
 // A hung file held the gates lock for the 20 min of the gate, and its output named no test.
 void test('runFiles stops a file that runs over its time limit, fails, and names the file for a rerun', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const head = "import { test } from 'node:test';\n";
   writeFileSync(
     path.join(dir, 'hung.test.mjs'),
