@@ -102,7 +102,7 @@ async function catchup({ cfg, current }, a) {
   const from = opt(a, '--from', current === '' ? 'HEAD' : current);
   await s.holdRun(async () => {
     s.joinPeers([]);
-    await s.catchUp(parent, from, { tier, note: opt(a, '--note', '') });
+    await s.catchUp(parent, from, { tier, note: opt(a, '--note', ''), landFailed: a.includes('--land-failed') });
   });
 }
 

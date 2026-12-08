@@ -37,6 +37,9 @@ import path from 'node:path';
 const at = (name) => path.join(import.meta.dirname, name);
 const run = { gate: process.argv[2], main: existsSync('main.txt'), landed: existsSync('landed.txt') };
 appendFileSync(at('gate.log'), JSON.stringify(run) + '\\n');
+if (process.argv[2] === 'red') {
+  process.exit(1);
+}
 if (existsSync(at('land'))) {
   const sha = readFileSync(at('land'), 'utf8');
   rmSync(at('land'));
@@ -71,7 +74,7 @@ function makeRepo(t) {
   return root;
 }
 
-async function runCatchUp(root, { affected = false, ticketChecks = false } = {}) {
+async function runCatchUp(root, { affected = false, ticketChecks = false, red = false, args = [] } = {}) {
   const gate = path.join(root, '.claude', 'gate.mjs');
   const cfg = {
     root,
@@ -86,12 +89,12 @@ async function runCatchUp(root, { affected = false, ticketChecks = false } = {})
       claudeBin: path.join(root, '.claude', 'claude-fake'),
       autoPause: false,
       slots: 1,
-      checks: [`node "${gate}" first`, `node "${gate}" second`],
+      checks: [`node "${gate}" first`, `node "${gate}" ${red ? 'red' : 'second'}`],
       ...(ticketChecks && { ticketChecks: [`node "${gate}" unit`] }),
       ...(affected && { affected: { [`node "${gate}" first`]: `node "${gate}" affected {files}` } }),
     },
   };
-  await STARTS.catchup({ cfg, current: 'main' }, [String(PARENT)]);
+  await STARTS.catchup({ cfg, current: 'main' }, [String(PARENT), ...args]);
 }
 
 function gateRuns(root) {
@@ -168,6 +171,24 @@ void test('with no swarm.ticketChecks, a catch-up falls back to swarm.checks', O
   );
   assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
 });
+
+void test('a catch-up whose gate fails does not land the merge', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await assert.rejects(async () => runCatchUp(root, { red: true }), /catch-up gate failed/u);
+  assert.ok(!onBranch(root, 'main'), 'main is not merged into the parent branch');
+});
+
+void test(
+  'with --land-failed, a catch-up whose gate fails lands the merge and logs the failure',
+  OPTIONS,
+  async (t) => {
+    const root = makeRepo(t);
+    await runCatchUp(root, { red: true, args: ['--land-failed'] });
+    assert.ok(onBranch(root, 'main'), 'main is merged into the parent branch');
+    const log = readFileSync(path.join(root, '.claude', 'swarm', `p${PARENT}-catchup.log`), 'utf8');
+    assert.match(log, /catch-up gate failed, landing anyway \(--land-failed\)/u);
+  },
+);
 
 void test('a second catch-up of a tree that already passed runs no gate again', OPTIONS, async (t) => {
   const root = makeRepo(t);
