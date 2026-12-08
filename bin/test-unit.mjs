@@ -3,7 +3,8 @@
 // time limit: the time its recent passing runs took, plus `MARGIN_MS`. A file over its limit is stopped with its
 // whole process tree and fails with its name, so a hung test never holds the gates lock for longer than that.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,10 +22,20 @@ export const MARGIN_MS = 30e3;
 // where every core runs a file, than alone: a unit file of 25 s alone took over 90 s there.
 export const UNIT_EXPECTED_MS = 5 * SLOW_MS;
 export const E2E_EXPECTED_MS = 15 * SLOW_MS;
-/** The passing runs of each file that its expected time comes from. */
+/** The passing runs of each content of a file that its expected time comes from. */
 export const KEEP_RUNS = 5;
+/** The contents of each file whose runs are kept: the worktrees of every branch share the record. */
+export const KEEP_CONTENTS = 3;
 
 const slashed = (f) => f.replaceAll('\\', '/').replace(/^\.\//u, '');
+
+/** The hash of a test file's text, whatever its line ends. */
+export const contentHash = (text) =>
+  createHash('sha1').update(text.replaceAll('\r\n', '\n')).digest('hex').slice(0, 12);
+
+/** The recorded runs of `file`, each `{ hash, ms }`: a run recorded with no content hash is dropped. */
+const runsOf = (times, file) =>
+  (times?.[slashed(file)] ?? []).filter((r) => r && typeof r.hash === 'string' && Number.isFinite(r.ms) && r.ms > 0);
 
 /** The files to run: the unit test files of `tracked` (paths from the repo root), then those of `extra`. */
 export function unitFiles(tracked, extra = []) {
@@ -39,25 +50,37 @@ export function filesNote(extra) {
     : '';
 }
 
-/** The time `file` (a path from the repo root) is expected to take: the longest of its recorded passing runs. */
-export function expectedMs(file, times) {
-  const runs = (times?.[slashed(file)] ?? []).filter((ms) => Number.isFinite(ms) && ms > 0);
+/**
+ * The time `file` (a path from the repo root) is expected to take: the longest of the recorded passing runs of its
+ * content `hash`. Runs of another content of the file (another branch, an older commit) set no expectation.
+ */
+export function expectedMs(file, times, hash) {
+  const runs = runsOf(times, file).filter((r) => r.hash === hash);
   if (runs.length > 0) {
-    return Math.max(...runs);
+    return Math.max(...runs.map((r) => r.ms));
   }
   return E2E.test(slashed(file)) ? E2E_EXPECTED_MS : UNIT_EXPECTED_MS;
 }
 
-/** The time limit of `file`: its expected time plus `MARGIN_MS`. */
-export const fileLimitMs = (file, times) => expectedMs(file, times) + MARGIN_MS;
+/** The time limit of `file` with content `hash`: its expected time plus `MARGIN_MS`. */
+export const fileLimitMs = (file, times, hash) => expectedMs(file, times, hash) + MARGIN_MS;
 
-/** `times` with the duration of each passing file of `results` added, the last `KEEP_RUNS` of each file kept. */
-export function recordTimes(times, results) {
+/**
+ * `times` with each passing run of `results` added with its file's content hash (`hashOf(file)`, a path with `/`). Of each file it keeps
+ * the last `KEEP_RUNS` runs of each of its last `KEEP_CONTENTS` contents.
+ */
+export function recordTimes(times, results, hashOf) {
   const next = { ...times };
   for (const { file, ms, passed } of results) {
-    if (passed) {
-      next[slashed(file)] = [...(next[slashed(file)] ?? []), Math.round(ms)].slice(-KEEP_RUNS);
+    const hash = hashOf(slashed(file));
+    if (!passed || typeof hash !== 'string') {
+      continue;
     }
+    const runs = [...runsOf(next, file), { hash, ms: Math.round(ms) }];
+    const contents = new Set([...new Set(runs.toReversed().map((r) => r.hash))].slice(0, KEEP_CONTENTS));
+    next[slashed(file)] = runs.filter(
+      (r, i) => contents.has(r.hash) && runs.slice(i + 1).filter((s) => s.hash === r.hash).length < KEEP_RUNS,
+    );
   }
   return next;
 }
@@ -155,16 +178,19 @@ async function main(args) {
   const files = unitFiles(tracked, extra).map((f) => slashed(path.relative(root, path.resolve(root, f))));
   const store = timesFile(root);
   const times = readJson(store) ?? {};
+  // The content each file has at the start of the run: what its expectation is for, and what its run records.
+  const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
   const { failed, slow, results } = await runFiles(files, {
     root,
     out: process.stdout,
-    expectedOf: (file) => expectedMs(file, times),
+    expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   // Only a full run records: a file alone runs faster than in the full suite, which its limit must allow for.
   if (!only) {
     // Read again: another run may have recorded its own files meanwhile.
     mkdirSync(path.dirname(store), { recursive: true });
-    writeAtomic(store, `${JSON.stringify(recordTimes(readJson(store) ?? {}, results), null, 2)}\n`);
+    const next = recordTimes(readJson(store) ?? {}, results, (file) => hashes.get(file));
+    writeAtomic(store, `${JSON.stringify(next, null, 2)}\n`);
   }
   const passed = results.filter((r) => r.passed).length;
   console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
