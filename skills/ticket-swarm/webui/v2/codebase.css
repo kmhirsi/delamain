@@ -1,0 +1,499 @@
+/* The Codebase view (SPEC 5.10): the head, the canvas and its world. */
+.codebase {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.cb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.cb-head h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cb-crumbs a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cb-lens [aria-pressed='true'] {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.cb-size {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.cb-note {
+  margin: auto;
+  color: var(--muted);
+}
+
+.cb-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.cb-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The findings of the lens for the place in focus, each with the number of its pin. */
+.cb-findings {
+  width: 18.5rem;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  border-left: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.cb-findings h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cb-findings ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-findings button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cb-n {
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+  border-radius: 1rem;
+  background: var(--amber);
+  color: var(--on-solid);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cb-n.error {
+  background: var(--red);
+}
+
+.cb-n.info {
+  background: var(--blue);
+}
+
+.cb-modular {
+  margin: 0;
+}
+
+/* The head and the health bar of the Code quality lens. */
+.cb-coverage {
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.cb-quality {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.cb-health {
+  display: flex;
+  flex: 0 0 10rem;
+  height: 0.5rem;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--raised);
+}
+
+.cb-health [data-state='green'] {
+  background: var(--green);
+}
+
+.cb-health [data-state='amber'] {
+  background: var(--amber);
+}
+
+.cb-health [data-state='red'] {
+  background: var(--red);
+}
+
+/* The row of the agents at work, under the map. */
+.cb-work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-height: 6rem;
+  overflow: auto;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.cb-work[hidden] {
+  display: none;
+}
+
+.cb-work h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cb-work ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-work li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.cb-ticket {
+  border-radius: 1rem;
+  padding: 0 0.5rem;
+  background: var(--blue);
+  color: var(--on-solid);
+  font-weight: 700;
+}
+
+/* The canvas paints the world in the colours of the theme (`codebase-paint.mjs`). */
+.cb-canvas {
+  --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
+  --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
+  --cb-tint-red: color-mix(in srgb, var(--red) 34%, var(--panel));
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cb-canvas[data-drag] {
+  cursor: grabbing;
+}
+
+.cb-controls {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.cb-scale {
+  min-width: 3rem;
+  text-align: center;
+}
+
+/* The bar of the place in focus. */
+.cb-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.cb-about {
+  flex: 1;
+  min-width: 0;
+}
+
+.cb-about p {
+  margin: 0;
+}
+
+.cb-purpose,
+.cb-terms {
+  color: var(--muted);
+}
+
+.cb-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+/* The Stories lens: its bar and its list lie over the canvas, so a switch of the lens moves nothing. */
+.cb-story-bar,
+.cb-side {
+  position: absolute;
+  top: 0;
+  background: var(--panel);
+}
+
+.cb-story-bar {
+  right: 20rem;
+  left: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.cb-side {
+  right: 0;
+  bottom: 0;
+  width: 20rem;
+  max-width: 60%;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  border-left: 1px solid var(--line);
+}
+
+.cb-story-bar[hidden],
+.cb-side[hidden] {
+  display: none;
+}
+
+.cb-side h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.cb-stories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-stories > li {
+  margin-bottom: 0.5rem;
+}
+
+.cb-stories [aria-pressed='true'] {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.cb-steps {
+  padding-left: 1.5rem;
+}
+
+.cb-step p {
+  margin: 0.125rem 0;
+  overflow-wrap: anywhere;
+}
+
+.cb-where,
+.cb-no-frame {
+  color: var(--muted);
+}
+
+.cb-unclear {
+  color: var(--amber);
+}
+
+.cb-frame {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.cb-frame-art {
+  height: 5rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.375rem;
+  background: var(--raised);
+}
+
+/* The outline without the canvas (`codebase-outline.mjs`): shown under 900 px, beside a canvas that is hidden from
+   assistive technology there; at 900 px and over the canvas alone. */
+.cb-outline {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .cb-body {
+    flex: 0 0 45%;
+  }
+
+  /* The outline lists the findings there. */
+  .cb-findings {
+    display: none;
+  }
+
+  .cb-outline {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+  }
+}
+
+.cb-outline h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.cb-outline ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/* The panel of a file or a part, over the right of the canvas (`codebase-panel.mjs`). */
+.cb-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(24rem, 100%);
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.cb-panel header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.cb-panel header div {
+  flex: 1;
+  min-width: 0;
+}
+
+.cb-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cb-panel header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cb-panel h3 {
+  margin: 1rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.cb-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.cb-fix {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cb-panel dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.cb-panel dl div {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.375rem;
+}
+
+.cb-panel dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.cb-panel dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.cb-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-around {
+  float: right;
+  color: var(--amber);
+}
+
+@media (max-width: 899px) {
+  .cb-panel {
+    position: fixed;
+    top: 3rem;
+    bottom: 2rem;
+    width: 100%;
+  }
+}
+
+.cb-map {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.cb-map[hidden] {
+  display: none;
+}
+
+.cb-map p {
+  margin: 0;
+}
+
+.cb-map .diff {
+  align-self: stretch;
+  max-height: 40vh;
+}
+
+.cb-map-actions {
+  display: flex;
+  gap: 0.5rem;
+}

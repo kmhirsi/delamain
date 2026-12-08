@@ -1,9 +1,8 @@
-// The Health view of Web UI v2, in two tabs: Readiness (the score, one sentence, and the checks by group; above
-// the groups one row per warning of `model.warnings`, with its command) and Code quality. SPEC section 5.8.
+// The Health view of Web UI v2: the score, one sentence, and the checks by group; above the groups one row per warning
+// of `model.warnings`, with its command. SPEC section 5.8.
 import { renderDocs } from '../docs.mjs';
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
-import { qualityParts } from '../health-quality.mjs';
 import { healthSentence, providerNameOf } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
@@ -45,7 +44,7 @@ const DOC_PAGES = {
 };
 
 /** The view's navigation of the last draw (a dialog posts through it), and whether the trend shows as its table. */
-const state = { nav: null, tables: false };
+const state = { nav: null };
 
 /** Shows the exact command; it runs only after the owner confirms it. */
 function confirmFix({ id, title, fix }) {
@@ -326,18 +325,6 @@ function hero(health) {
   return h('section', { class: 'health-hero' }, ring(health), words, blockingButton(health.checks));
 }
 
-const TABS = [
-  ['readiness', 'Readiness', '#health'],
-  ['quality', 'Code quality', '#health/quality'],
-];
-
-function tabs(current) {
-  const links = TABS.map(([id, name, href]) =>
-    h('a', { role: 'tab', href, 'data-item': `tab:${id}`, 'aria-selected': String(id === current) }, name),
-  );
-  return h('nav', { class: 'tabs health-tabs', role: 'tablist', 'aria-label': 'Health' }, ...links);
-}
-
 function readiness(model) {
   const health = model?.health;
   const left = leftovers(model?.warnings ?? []);
@@ -346,22 +333,10 @@ function readiness(model) {
     : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
 }
 
-function quality(model) {
-  const onTables = (tables) => {
-    state.tables = tables;
-    void state.nav.redraw();
-  };
-  const go = (hash) => state.nav.go(hash);
-  return qualityParts(model?.quality, { tables: state.tables, onTables, go });
-}
-
-/** What the tab shows, as text: a draw with the same text changes nothing. */
-function seenOf(tab, model) {
-  if (tab === 'quality') {
-    return JSON.stringify([tab, model?.quality ?? [], state.tables]);
-  }
+/** What the view shows, as text: a draw with the same text changes nothing. */
+function seenOf(model) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
-  return JSON.stringify([tab, model?.health ?? null, model?.warnings ?? [], names]);
+  return JSON.stringify([model?.health ?? null, model?.warnings ?? [], names]);
 }
 
 export function render(el, model, nav) {
@@ -371,8 +346,7 @@ export function render(el, model, nav) {
     renderDocs(el, rest);
     return;
   }
-  const tab = page === 'quality' ? 'quality' : 'readiness';
-  const seen = seenOf(tab, model);
+  const seen = seenOf(model);
   // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
@@ -383,6 +357,5 @@ export function render(el, model, nav) {
     h('h1', {}, 'Health'),
     h('p', {}, 'What must be green for agents to work well in this repo.'),
   );
-  const parts = tab === 'quality' ? quality(model) : readiness(model);
-  el.replaceChildren(head, tabs(tab), h('div', { class: 'health', 'data-seen': seen }, ...parts));
+  el.replaceChildren(head, h('div', { class: 'health', 'data-seen': seen }, ...readiness(model)));
 }

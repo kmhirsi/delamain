@@ -1,6 +1,6 @@
 // The hash routes of Web UI v2: `#[/]<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`.
 
-export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health'];
+export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health'];
 
 /** @typedef {{ view: string, arg: string | null, query: Record<string, string> }} Route */
 
@@ -16,5 +16,10 @@ export function parseHash(hash) {
   if (!VIEWS.includes(view)) {
     return { view: 'map', arg: null, query: {} };
   }
-  return { view, arg: arg || null, query: Object.fromEntries(new URLSearchParams(search)) };
+  const query = Object.fromEntries(new URLSearchParams(search));
+  // The Code quality tab of Health is now a lens of Codebase.
+  if (view === 'health' && arg === 'quality') {
+    return { view: 'codebase', arg: null, query: { ...query, lens: 'quality' } };
+  }
+  return { view, arg: arg || null, query };
 }

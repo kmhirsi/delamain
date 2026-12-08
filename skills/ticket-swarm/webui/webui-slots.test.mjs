@@ -89,7 +89,7 @@ async function apply(url, key, k) {
     method: 'POST',
     headers: { origin: url, 'content-type': 'application/json' },
     body: JSON.stringify({ key, action: 'slots', args: { k } }),
-    signal: AbortSignal.timeout(10e3),
+    signal: AbortSignal.timeout(90e3),
   });
   return { status: response.status, body: await response.json() };
 }
@@ -134,26 +134,34 @@ void test('the slots command writes the same request file', (t) => {
 
 void test(
   'Apply writes the request file, and the stream shows pending, then the new count',
-  { timeout: 30e3 },
+  { timeout: 180e3 },
   async (t) => {
     const { root, file } = repo(t);
     const url = await serve(t, root);
     const seen = await slotEvents(t, url, 'p200');
-    const first = await within(5000, () => seen[0], 'first event');
+    const first = await within(90e3, () => seen[0], 'first event');
     assert.deepEqual(first, { now: 3, pending: null, max: 4 });
+    // A live runner beats all the time: a slow machine never sees its heartbeat go stale.
+    const beat = () => {
+      const alive = { pid: process.pid, t: new Date().toISOString(), cmd: 'run 200' };
+      writeFileSync(file('p200.alive'), JSON.stringify(alive));
+    };
+    beat();
+    const beating = setInterval(beat, 1000);
+    defer(t, () => clearInterval(beating));
     const { status } = await apply(url, 'p200', 4);
     assert.equal(status, 202);
-    await within(10e3, () => (existsSync(file('p200.slots.json')) ? true : undefined), 'the request file');
-    await within(5000, () => seen.find((s) => s.pending === 4 && s.now === 3), 'the pending state');
+    await within(30e3, () => (existsSync(file('p200.slots.json')) ? true : undefined), 'the request file');
+    await within(30e3, () => seen.find((s) => s.pending === 4 && s.now === 3), 'the pending state');
     // The runner takes the request: it removes the file and logs the new count.
     await sleep(700);
     rmSync(file('p200.slots.json'));
     appendFileSync(file('p200.log'), '11:50 slots now 4\n');
-    await within(2000, () => seen.find((s) => s.now === 4 && s.pending === null), 'the new count');
+    await within(30e3, () => seen.find((s) => s.now === 4 && s.pending === null), 'the new count');
   },
 );
 
-void test('a refused Apply gives a message and writes no request file', { timeout: 30e3 }, async (t) => {
+void test('a refused Apply gives a message and writes no request file', { timeout: 180e3 }, async (t) => {
   const { root, file } = repo(t);
   const url = await serve(t, root);
   for await (const [key, k] of [

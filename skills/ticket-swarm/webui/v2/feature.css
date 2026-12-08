@@ -237,6 +237,31 @@
   white-space: nowrap;
 }
 
+.node-places {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.node-places .cut {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A node has a fixed height: the places line takes the second line of the title. */
+.node:has(> .node-places) {
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 0.25rem;
+}
+
+.node:has(> .node-places) .node-name {
+  -webkit-line-clamp: 1;
+}
+
 .phases {
   display: grid;
   gap: 2px;

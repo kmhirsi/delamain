@@ -2,7 +2,7 @@
 
 Status: parents 1 to 3 of section 11 are built. It replaced the first one-page Web UI (v1).
 
-- Mock: [`mock.html`](mock.html). Open the file in a browser. It has sample data and no server. Views: `#map` `#feature` `#inbox` `#plan` `#agents` `#insights` `#health`. Query: `?theme=light|dark`, `?still` (no demo loop), `?sel=316` (open the inspector). The Feature view runs a demo loop: a ticket lands, the next one is unblocked, an agent goes to it. The thinking orbs load only over http: run `python -m http.server 8765` in the repo root and open `http://127.0.0.1:8765/docs/mock.html`. Opened as a file, the mock shows a ring with a moving dot in their place.
+- Mock: [`mock.html`](mock.html). Open the file in a browser. It has sample data and no server. Views: `#map` `#feature` `#inbox` `#plan` `#agents` `#insights` `#codebase` `#health`. Query: `?theme=light|dark`, `?still` (no demo loop), `?sel=316` (open the inspector). The Feature view runs a demo loop: a ticket lands, the next one is unblocked, an agent goes to it. The thinking orbs load only over http: run `python -m http.server 8765` in the repo root and open `http://127.0.0.1:8765/docs/mock.html`. Opened as a file, the mock shows a ring with a moving dot in their place.
 - Screenshots: [`mocks/`](mocks). The mock is the reference for sizes, colours and spacing. This file is the reference for behaviour.
 
 ## 1. Goal
@@ -85,7 +85,7 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 | Part         | Content                                                                                                                                                                                                                                                                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Title bar    | Brand and repo name. Command box (`Ctrl K`): go to a ticket, run any action. **Refresh**: an icon with the time of the last read. The **bell** with the Inbox count: it opens the Inbox tray (5.4). **New feature** (opens Plan). No button is there without an action.                                                                                       |
-| Activity bar | The places: Map, Agents, Insights, Health. Health shows its score. The Inbox and the Plan view open from the title bar; below 900 px each has a tab here (section 9).                                                                                                                                                                                         |
+| Activity bar | The places: Map, Agents, Insights, Codebase, Health. Health shows its score. The Inbox and the Plan view open from the title bar; below 900 px each has a tab here (section 9).                                                                                                                                                                               |
 | View         | The selected view.                                                                                                                                                                                                                                                                                                                                            |
 | Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                                                                                                                                                                            |
 | Hive bar     | Bottom of Feature. One cell per agent at work, one per free slot, and the slot stepper. On the Map each lane has its own hive (5.1); a bar under the Map shows only the runs and orchestrators of no lane.                                                                                                                                                    |
@@ -411,8 +411,7 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 
 ![Health](mocks/08-health.png)
 
-- Two tabs: Readiness (`#health`, all that follows) and Code quality (`#health/quality`).
-- Code quality, from `.claude/swarm/quality.jsonl`: the repo grade (A to F), the coverage grade, the note of a part that did not run, a trend of the debt ratio (one point per main HEAD, with a table view) and the 10 files with the highest hotspot score, each with its grade, remediation time, coverage and issues (check, line, value, threshold). Plan a fix on a file opens Plan with an idea that names the file, its issues and the `improve-codebase-architecture` skill; it creates no ticket. These grades are no part of the score or the hero sentence.
+- The code quality grades are in the Codebase view (5.10). `#health/quality` opens `#codebase?lens=quality`. The Health view has no Code quality tab. They are no part of the score or the hero sentence.
 - Hero: a ring with the score, one sentence (`Ready` or `Not ready: 1 blocking check fails`), and one button for the blocking check.
 - A check is `pass`, `warn`, `fail` or `skip` (the repo gates in CI also `pending` or `unknown`, outside the score), and is `blocking` or not. A blocking fail turns Start off for new runs; one click overrides it and the log records it. Live runs continue.
 - A row: status icon, name, one line of facts, and one action (Fix runs a command or a skill and shows it first; Open opens the file). An Agent context row has View in place of Open.
@@ -433,7 +432,8 @@ A lesson is `New`, then `Applied`, then `Verified` when its number improves afte
 - Swarm runtime shows one card per Provider (icon and name), the default first and marked `default`, with the rows CLI and sign-in, agents loaded, skills loaded and plan usage (a bar of the most used window, with its reset time). A failure on another card shows `does not block Start`. The swarm pipeline and the shared install are plain rows under the cards.
 - Above the groups, the warnings, outside the score: stale worktrees and merged branches, and low disk space. Under 2 GB free the disk warning turns Start off.
 - Fast checks run when the Web UI starts and each 5 min.
-- The repo gates show the latest `ci.yml` run for the HEAD of `origin/main`, with a link to the run: green passes, a failed run fails and names the job, a running one is `pending`, and no run or no `gh` is `unknown`. No lock and no local run; the tests count and the quality record are not made.
+- The repo gates show the latest `ci.yml` run for the HEAD of `origin/main`, with a link to the run: green passes, a failed run fails and names the job, a running one is `pending`, and no run or no `gh` is `unknown`. No lock and no local run; the tests count is not made.
+- The quality record (`health/quality-history.mjs`) is made once for each new HEAD of main, in each gates mode, from the files in git at that HEAD and the git log only: the grades, issues, churn and hotspot of each file and the architecture counts, with `.claude/swarm/architecture.json`. It runs no test and takes no lock: coverage is measured on demand only (5.10), and each record keeps the last measured one with its `coverageSha` and `coverageAt`; before the first run `coverage` and `coverageGrade` are null and the note says that coverage is measured on demand.
 - A `swarm.health.gates: "local"` setting is ignored, with a one-time warning: the CI state is shown. A repo with no `.github/workflows` shows the gates check as skipped, "no CI to read", and runs nothing. `swarm.health` may be an object, with custom checks in its `checks`.
 - One module per check: `{ id, group, title, blocking, run(root) }` returns `{ status, detail, fix? }`. A repo adds its own checks in `board.json`. No check names this repo.
 
@@ -474,6 +474,215 @@ The rest of this section is the design of parent #161. Its later tickets build i
 - Reduced motion or animations off: a 1 s highlight and the stamp. Below 900 px: a stamp on the row, no flight.
 - A stamp is a tag on the top border of the node: right edge 10 px from the node's, 10 px above its top, at most the node width less 24 px (then an ellipsis), 20 px high, with a 3 px ring of the page background. Tags that share a place stack down. A row stamp, or one on a lane or fold that stands for the node, starts with `#<ticket>`.
 - The timing and queueing rules are a pure `flightPlan()` beside the change diff.
+
+**Coverage** (built): the orchestrator, a ticket round and a catch-up start no coverage run; coverage is measured on demand only (5.10).
+
+### 5.10 Codebase: the product, its parts and their code
+
+![Codebase](mocks/10-codebase.png)
+
+The view is one canvas with the whole codebase on it, as an architect would draw it. It answers, in this order: how the app is built and how big it is, what a user can do with it, which parts are behind that, and what each part offers to the others and who relies on it. The owner moves and zooms as on a map. Far out it shows the user, the parts and how modular they are; closer it shows the names of each interface and the wires to them; closest it shows the text of each file. The layout never changes: a story of the user is a path traced over it, and the code quality is a second paint of the same map.
+
+Six rules:
+
+1. **The user first.** The user is a component of the map, at its front, with the stories of the app: what a person can do with it. The parts the user touches are beside it, and the plumbing is behind them. The names are those of the product (`docs/MAP.md`, `docs/STORIES.md`, `GLOSSARY.md`), not those of folders.
+2. **One canvas, and the zoom is the level.** Every part, interface name, area and file has one place in a flat 2D world and keeps it. No page replaces another: the camera moves, and the detail that shows follows the scale. The area of a shape is its lines of code.
+3. **The interface before the inside.** The names a part offers sit on its edge, and a wire runs from each user to the name it takes. A use that goes around the interface is a wire that passes the edge and ends on a file. With a part in focus, everything outside it dims except the names and files it is wired to.
+4. **Structure by default, and three lenses on one layout.** The view opens on **Structure**: the parts, their size and their contracts, with no grade and no colour of debt. **Stories** traces what the user does over the same map. **Code quality** paints the same map with the state of each file. A lens changes what is lit and what is listed; it moves nothing.
+5. **Contracts are what to look at.** In Structure the findings are about how parts talk: a contract that is not kept, one that is not clear, and talk that is too tangled. Debt inside a file is for the Code quality lens.
+6. **Words before numbers.** A state is a word with an icon (`Clear contracts`, `In a cycle`). A problem is a sentence that names the files. The numbers are in the panel.
+
+**Coverage is on demand** (built). No health tick, ticket round or catch-up measures it. The owner asks with **Measure coverage** at the head of the Code quality lens, or with `swarm.mjs coverage`. One run at a time (a second request is refused with "a coverage run is in progress"): under the `gates` lock, it runs the test script of the HEAD of main with `--experimental-test-coverage` in an own worktree, and writes the line coverage and grade of each file and of the repo (A at 90%, B 80%, C 70%, D 60%, else F) with that HEAD and the time. The head shows them with the HEAD and date, and says when they are older than the grades. A failed run keeps the previous coverage and shows the end of its output; a test script with no `node --test` runs nothing.
+
+**Words.** `Feature` keeps its meaning of the glossary (a parent issue), so this view has its own:
+
+| Word                     | Meaning                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Part                     | A large piece of the product, such as `Swarm and Web UI`. A `##` section of `docs/MAP.md`                               |
+| Area                     | One thing the product does inside a part, such as `Plan session and draft`. A bullet of a part                          |
+| Surface                  | Where a user meets a part or an area: a view, a route, a command                                                        |
+| Entry                    | The file of an area that the surface calls first                                                                        |
+| Base                     | A part that more than half of the other parts use. It is drawn under the map with no arrows                             |
+| Interface                | What a part offers to the other parts: the names that its interface files export. The map doc names the interface files |
+| Use                      | One name that one file imports from a file of another part. `A uses B in 14 places` counts them                         |
+| Use around the interface | A use of a file of the part that is no interface file                                                                   |
+| Top                      | A part with a surface and no interface. No part should use it                                                           |
+| Outside                  | What the repo does not hold: a package or a built-in module that a part imports                                         |
+| User                     | The person who uses the app. A component of the map, in front of the parts with a surface                               |
+| Story                    | One thing a user can do with the app, such as `Start a run from the Plan view`. An entry of `docs/STORIES.md`           |
+| Step                     | One thing that happens in a story, in order, in one file                                                                |
+| Frame                    | What the user sees at a step                                                                                            |
+| Front                    | The parts with a surface: what the user touches                                                                         |
+| Plumbing                 | The parts with no surface. The user never sees them                                                                     |
+| Lens                     | What the canvas lights and lists: Structure, Stories or Code quality                                                    |
+
+**Route.** `#codebase[/<part>[/<area>]]` is the place in focus; `?lens=stories` or `?lens=quality` picks a lens (Structure with none), `?story=<id>` the story that is traced, `?file=<path>` opens the panel of a file and `?layer=interfaces` the interface layer. The head shows the focus as a breadcrumb (`repo › part › area`), the lens switch, and the size of the repo (`7 parts · 36 files · 7,638 lines · 7 stories`); in the Code quality lens it shows the grade and the number of issues with its change over a week. The camera (place and scale) is no part of the route; it is kept while the view stays open.
+
+**The world.** One layout for a HEAD of main, made by code:
+
+- A **part** is a rounded region whose area is its lines. Its head has the name, one state, the purpose, the surface, and the interface in one line (`Interface · 9 names · 3 parts rely on it · 8 around it`, or `No interface · 5 of 6 files are used from outside`, or `The top: no part uses it`). The parts with a surface are in the left column, what they use is to the right of them, and the base is under all.
+- The **user** is a region at the left of all parts, with one tag for each story, grouped by the surface the story starts on (`In the Web UI`, `On the command line`). A short wire runs from each story to the part it starts in. A story with no path in the code has a dashed amber tag and no wire. A caption and a dashed line split the map into **Front: what the user touches** and **Plumbing: hidden from the user**.
+- The **interface** of a part is a column of name tags on its left edge, half outside the region; those of the base are on its top edge. A name that no part uses has a dashed amber tag. A part with no interface has a dashed amber edge in their place.
+- An **area** is a label over its files. A **file** is a block whose area is its lines; it has one plain tint, and the tint of its state only in the Code quality lens. An interface file has a blue edge, a file that is used around the interface an amber edge.
+- A **wire** runs from the edge of a part to each name it takes from another part. Grey: through the interface. Amber: around it, ending on the file. Amber and dashed: to a file of a part with no interface. Red: a use that a rule forbids. The tip of a wire is a sentence (`Screen takes viewMatrix and project from camera.mjs in 6 places, around the interface of Rendering`).
+- A **pin** with a number marks the place of each finding, in the colour of its severity. A blue tag with a ticket number marks a file that an agent is changing. The packages a part imports are tags on its bottom edge.
+- Lines and edges keep their width on the screen at every scale; text grows with the scale.
+
+**Levels of detail.** The scale decides what shows. A level adds to the one before; nothing moves.
+
+| Scale        | Shows                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Under 145%   | The parts with their heads, the interface tags with no text, the area labels, the files as tinted blocks, the pins, the wires between neighbours |
+| 145% to 290% | Also the name in each interface tag, the purpose of each area, the name of each file                                                             |
+| Over 290%    | Also, in each file: what it is for, its lines, its state and how well it is tested                                                               |
+
+**Lenses.** A switch in the head. The layout, the user, the interfaces and the agents at work are the same in all three.
+
+| Lens         | Lit                                                                            | Listed at the right                                   | Bar with no focus                                                             |
+| ------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Structure    | The wires between parts, the interface tags, the pins of the contract findings | The contract findings                                 | How modular the repo is, in one sentence                                      |
+| Stories      | The path of the story that is traced                                           | The stories; the traced one with its steps and frames | How many stories have a path, and how many cross a contract that is not clear |
+| Code quality | The tint of each file by its state, the pins of the quality findings           | The quality findings                                  | The issues, the files that need work and the health bar                       |
+
+**Stories.** A story is traced over the map and nothing moves:
+
+- Pointing at a story, on the user or in the list, draws its path over the map as it is. A click traces it: the lens is Stories, the camera fits the parts of the path, and everything that is no part of it dims.
+- The **path** is one blue line from the story through each step in order. It passes through the interface tag when the step is reached through a name of an interface. A numbered mark sits on the file of each step.
+- A step that is reached with **no clear contract** has an amber dashed line and an amber mark: it reaches a part with no interface, goes around an interface, or closes a cycle. So a story shows which contracts its user depends on.
+- The list shows the steps in order: what happens, the part and the file, the name it goes through, what is unclear, and the **frame** of the step. A step in the plumbing has no frame and says so. The frames are mostly on the front of the map.
+- A frame is a caption in the first version, with a drawn placeholder. Later it is a shot or a clip of the app at that step.
+- The order of the steps is what the stories doc says. Code checks that each file exists and that each step can reach the next by an import, an interface name or a declared contract; a step that cannot is a finding.
+
+**The stories doc.** `docs/STORIES.md` says what the app is for, as the user sees it:
+
+- A `##` heading is a surface (`The Web UI`, `The command line`), and names the part it belongs to.
+- A `###` heading is a story, and the paragraph under it is the story in one or two sentences.
+- A numbered list under it is the steps: `1. The owner presses Start. \`webui/v2/views/plan.mjs\``. The path in backticks is the file of the step. `Frame: <caption>` at the end of a step names what the user sees; a later version adds the path of an image or a clip.
+- A story with no steps is allowed: it is in the product and not in the code, and it is a finding.
+- The `map-codebase` skill drafts the doc with the map, from the surfaces inward, and the owner approves the diff. The owner corrects what the app should do; the skill corrects which files do it.
+
+**Moving.** The wheel zooms at the pointer (30% to 900%). A drag moves the world. `+`, `−` and **Fit** are at the bottom left, with the scale. `0` fits the repo.
+
+**Focus.** A click on a part, an area label, a pin or a row of the findings list puts that place in focus, and the camera glides to it in 0.5 s (at once with reduced motion):
+
+- With no focus the camera fits the repo, the bar over the canvas has the sentence on how modular the repo is, and only the wires between neighbours show.
+- A part in focus fills the canvas with room around it. Everything else dims, except the interface names and the files that a wire of this part ends on, and the tags of the parts those wires come from. All wires of the part show, also those that cross other parts. The bar has its name, purpose, glossary terms and one sentence on its interface (`Offers 9 names to 3 parts. 8 of their 18 uses go around the interface`), **Numbers and review**, and **Zoom out**.
+- An area in focus fills the canvas, so its files show their text.
+- A click on a file opens its panel and does not move the camera. `Esc` or **Zoom out** goes one step out.
+
+**Interfaces only.** A switch beside the zoom controls dims the files that are no part of a contract and the area labels, so the canvas shows the interface names, the files used around them, and the wires: the contracts of the repo and nothing else.
+
+**To look at.** In Structure and Code quality, the findings of the lens for the place in focus are a list at the right of the canvas, the worst first, each with the number of its pin. A click goes to the place.
+
+![A part in focus](mocks/10b-codebase-part.png)
+
+![A part with no interface](mocks/10g-codebase-no-interface.png)
+
+![An area in focus](mocks/10c-codebase-area.png)
+
+![Interfaces only](mocks/10h-codebase-interfaces.png)
+
+![Stories: a story traced over the map](mocks/10i-codebase-story.png)
+
+![Code quality](mocks/10j-codebase-quality.png)
+
+**Without the canvas.** Under 900 px, and for a screen reader, the same data is an outline: the stories first, each with its steps, then the parts in the order of the map doc, each with its interface names and who relies on them, its areas and their files, and the findings of the lens. The canvas has `aria-hidden`, and each story, part, area and file of the outline is a link to its focus.
+
+**The map doc is the source of the names.** `docs/MAP.md` is read like this:
+
+- A `##` heading is a part. The first paragraph under it is its purpose.
+- A bullet that starts with bold text is an area: the bold text is its name and the first sentence its purpose. Each path in backticks that is a tracked file, a folder or a glob belongs to the area; the first file is the entry. Text in brackets after a path is the purpose of that file.
+- `Surface: <text>` in the paragraph of a part or in the bullet of an area names what the user touches: `Surface: the Plan view (#plan)`, `Surface: delamain health`.
+- `Interface: <paths>` in the paragraph of a part names its interface files: the files that other parts may import. A part with no such line has no interface.
+- `Contract: <kind>, <where>, for <part>` in the paragraph of a part names what it offers by another way than an import: `Contract: HTTP routes, webui/webui-routes.mjs, for Pages`. The kinds are `HTTP routes`, `commands` and `files on disk`.
+- The order of the doc is the order of the view, with the parts and areas that have a surface first. So the doc is written from the user inward.
+- A file with no purpose in the doc takes the first sentence of its top comment.
+- A source file in no area is in the part `Not on the map`, by folder, and is a finding. With no `docs/MAP.md` the parts are the top folders, and the first finding says to write the map.
+
+**Interfaces and who relies on them.** A codebase is modular when a part can change inside without a change in the parts that use it. So the view shows, for each part, the contract and its users, from the imports and exports of the same parse:
+
+- **What a part offers**: the names its interface files export, and for each name the parts that import it. A name that an interface file passes on from another file counts as offered. A name that no other part imports shows as `No part uses it`.
+- **Who relies on it**: each part that imports from it, with the names it takes and the number of uses.
+- **What it relies on**: the same list in the other direction, then the packages and built-in modules it imports, with the number of files that import each.
+- **A use around the interface**: an import, by a file of another part, of a file that is no interface file. The sentence names the file, the names taken and the user. A test file belongs to the part of the file it tests, so a test that imports an inner file is no use around the interface.
+- **No interface**: other parts use the part and the map doc names no interface file. The card lists the files they reach, with who takes how many names.
+- **A top**: a part with a surface and no interface. A use of it is a finding.
+- An `import *` and a dynamic import count as one use of the whole file and show as `all names`.
+- A **contract** of the map doc shows on the Interface card with the word `declared` and gives an arrow from the part it is for. Code does not check it in the first version, so a route that a page calls and no contract names is not found.
+
+The numbers of a part are in its panel: the names offered, the names used, the parts that rely on it, the uses through and around the interface, and the commits of its interface files in 90 days.
+
+**Where the agents work.** The parts and areas are also the places of the running work. For each ticket in progress, the server reads the files that its branch changed against its base, and those that its worktree changed and did not commit, and maps them to areas (`ticket.places`: a list of `{ part, area, files, interface }`, in the view model).
+
+- On the map, an area with running work has a mark with the ticket number; its tip names the role and the files. The row **Agents at work** under the map lists them.
+- A ticket that changes an interface file is a finding, in blue: `#317 is changing the interface of Saves`, with the names of the file and the parts that rely on them. It is a notice, not an error.
+- Two tickets in progress that change files of the same area are a finding that names both.
+- In the Feature view, a ticket node in progress shows its places as `Part › Area`, and the inspector lists them with a link to the area. This comes after the Codebase view (build order).
+
+**Who writes the map.** The boxes, sizes, arrows, states and findings are made by code, with no agent, for each HEAD of main. The split of the product into parts and areas is a judgement, so an agent writes it, with the `map-codebase` skill, and the owner approves it:
+
+- The skill describes the code as it is. It starts from the surfaces (views, routes, commands), follows each one inward to its files, names parts and areas with the words of `GLOSSARY.md`, and writes `docs/MAP.md` in the format above. For the `Interface:` line of a part it takes the files that other parts import today when they are few and made for that use; when other parts reach into most of the files it writes no line, so the view says `No interface`. It writes a `Contract:` line where two parts talk by routes, commands or files. It proposes no change to the code; that is the job of the agent review.
+- **First map**: with no map doc, or one in another format, the view shows the top folders and one action, **Write the map**. It runs the skill on Opus, read-only but for `docs/MAP.md`.
+- **Upkeep**: when files are not on the map, or the map names a file that is gone, the finding has **Update the map**. It runs the skill on the cheapest model with the list of those files and the map as it is, and only places or removes them.
+- Both show the cost first and end as a diff of `docs/MAP.md` that the owner accepts or discards (`POST /codebase/map` `{ mode: 'first' | 'update', dryRun }` returns `{ diff, cost }`). No map is written on a tick. `board.json` `health.reviewSkills.map` replaces the skill.
+
+**What the map shows, and what only a review can.** The map is the product as the map doc cuts it, not the folder tree; folders are the fallback with no map doc. From code alone it shows the facts of structure: size, what each part offers, who relies on it, a use around an interface, a part with no interface, a forbidden use, a cycle, files that change together, thin modules, missing tests, and where the product and the folders disagree. It cannot judge design: whether an interface is the right one and hides enough, whether a module would pass the deletion test, whether one concept is spread over many small modules, whether a seam is real. Those are the candidates of the agent review, and the map is where the owner decides which place to review.
+
+**The glossary gives the context.** A term of `GLOSSARY.md` shows with its definition on a part or an area when it is its name or when its purpose uses the term. The term links to the docs reader (`#health/docs/glossary/<term>`). A part or area whose name is an `_Avoid_` word of a term is a finding that names the term to use. The agent review gets the terms of the place.
+
+**States.** One state per card, the worst that applies.
+
+| On                   | Words                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A file               | `Healthy` (grade A or B), `Some debt` (C), `Needs work` (D or F)                                                                                        |
+| A file, tests        | `Well tested` (70% of the lines or more), `Thinly tested`, `No tests`                                                                                   |
+| An area              | `N files need work`, else `Some debt`, else `Healthy`                                                                                                   |
+| A part, Structure    | `Breaks a rule`, else `In a cycle`, else `Used around its interface`, else `No interface` (other parts use it and it is no top), else `Clear contracts` |
+| A part, Code quality | `Debt builds up` (over 25% of its lines need work), else `Healthy`                                                                                      |
+
+The **health bar** of a part or an area is the share of its lines in each file state: green, amber, red, with the shares as its label.
+
+Debt shows as **issues**: the count, and the worst one as a sentence (`one function is far too complex (line 88)`). The view shows no time to fix. The minutes of the quality engine are a fixed 30 per issue; they rank files and give the grade, and they are no estimate.
+
+**Findings.** Each is a sentence with the files. A finding belongs to one lens.
+
+Structure, in this order. The first four are contracts that are not kept, the next four are contracts that are not clear, the rest is talk that is too tangled:
+
+1. **Rule break**: a part or area uses one that a rule forbids. `health.architecture.rules` of `board.json` is a list of `{ from, deny, why }`; `from` and `deny` are names of parts or areas, or path globs, and `why` names the ADR.
+2. **Use around an interface**: a part imports a file of another part that is no interface file. One finding for each pair of parts, with the files, the names and the number of uses.
+3. **Story with no path**: the stories doc names a story and no step for it.
+4. **Broken step**: a step of a story names a file that is gone, or cannot reach the next step.
+5. **No interface**: other parts use a part that names no interface file. With the files they reach and the number of names.
+6. **Hidden pair**: two files that changed in the same commits and do not import each other, so they talk in a way the code does not show. From 5 shared commits and 50% of the commits of the file that changed less; a commit of more than 30 files counts for no pair, and a file with its own test is no pair.
+7. **Names offered and not used**: an interface is smaller without them.
+8. **Surface with no story**: a view, a route or a command that no story starts on.
+9. **Cycle**: two parts or areas use each other, with the imports that close the ring.
+10. **Relies on too much**: a part that uses more than half of the other parts, the base not counted, with the number of names it takes.
+11. **Scattered area**: the files of one area are in 3 folders or more, or one folder holds files of 3 areas or more. The product and the folders disagree; the sentence names them.
+12. **Interface in work**: a ticket in progress changes an interface file. In blue, with the parts that rely on it.
+13. **Files not on the map** (with **Update the map**) and **avoided words**.
+
+Code quality, in this order:
+
+1. **Fix first**: a file that changes often and needs work (the highest commits in 90 days times issues).
+2. **Needs work**: each other file in that state, with its worst issue as a sentence.
+3. **Thinly tested**: a file that needs work or changes often, with under 70% of its lines covered.
+4. **Thin modules**: files that add names and hide little (under 8 lines for each export and parameter, with an importer), and files that only pass names on. An interface file that only passes names on is no thin module.
+5. **Unused exports**.
+
+**Where the numbers are from.** All local, one record per HEAD of main, made with the quality record (`health/quality-history.mjs`): the grade, issues, churn and coverage of each file as before, and from the same parse of each JS and TS file its exports and, for each import, the file or package and the names taken. A relative import resolves to a tracked file; a package or built-in module is counted for the part and not drawn; a test file counts as the test surface of what it imports. `A uses B` between parts or areas is the sum of the uses between their files. Files of other languages have a state and no arrows, and the note of the record says so.
+
+![The panel of a file](mocks/10d-codebase-file.png)
+
+**Panel.** A click on a file, or **Numbers and review** on a part, opens the panel. It has the grade, the flags, the numbers (lines, issues, coverage, commits, fan-in, fan-out, interface, depth, unused exports), **Offers to other parts** (each name with the parts that rely on it, and `around` on a name that is taken around the interface), the issues as the engine reports them, and **Plan a fix**. Plan a fix opens Plan with an idea that names the place by its part and area, its findings and the `improve-codebase-architecture` skill; it creates no ticket.
+
+![Agent review](mocks/10e-codebase-review.png)
+
+**Agent review.** The panel of a part or an area has **Review**. A cheap read-only agent reads its files with the `improve-codebase-architecture` skill (its steps 1 and 2; `board.json` `health.reviewSkills.architecture` replaces the skill), with the purpose, the glossary terms, the interface with who relies on each name, the uses around it, the findings and the ADR titles of the place. It returns **candidates**. A candidate has a title, the files, the problem, the solution, the benefits in terms of locality and leverage, a before and after shape, and a strength: `Strong`, `Worth exploring` or `Speculative`. A candidate that contradicts an ADR names it. Each one has **Plan a fix** and Dismiss. The answer stays until a file of the place changes, and the panel shows what the agent read and its cost. No review runs on a tick.
+
+**Data.** The record of a HEAD adds its counts (issues, rule breaks, cycles, uses around an interface, parts with no interface, stories with no path, hidden pairs, thin modules) to its line of `quality.jsonl`, for the change over time, and writes the whole snapshot to `.claude/swarm/architecture.json`, which holds the last HEAD only. `GET /codebase` returns the snapshot with the parts and areas of the map doc, the stories of the stories doc with the place of each step, and the terms of the glossary; the view reads it once per HEAD, and it is no part of the view model. `POST /codebase/review` `{ part, area? }` runs a review. In `ci` mode of the gates the record is made without coverage.
+
+Not in the first version: shots and clips of the app as the frames of a story, an order of steps that is read from a run of the app (it is declared in the doc), the places of the tickets that are done (the run log keeps no files of a ticket), a check of the contracts that are no imports, arrows for other languages, and a history of the whole snapshot.
 
 ## 6. Live choreography
 
@@ -518,7 +727,7 @@ The Settings popover of the Orchestrator tab also has an **Auto merge** switch: 
 
 ## 8. Keyboard
 
-`Ctrl K` command box. `G` then `M`, `I`, `P`, `A`, `N`, `H`: go to Map, Inbox, Plan, Agents, Insights, Health. Arrows move between nodes along the edges. `Enter` opens, `Esc` closes. `0` fits the graph. `R` retries the selected ticket. `Space` pauses or resumes the run of the view. `Ctrl J` opens the Panel. In the Inbox: `J` `K` and the answer letters. In Plan: `Y` accepts the recommended answer.
+`Ctrl K` command box. `G` then `M`, `I`, `P`, `A`, `N`, `C`, `H`: go to Map, Inbox, Plan, Agents, Insights, Codebase, Health. Arrows move between nodes along the edges. `Enter` opens, `Esc` closes. `0` fits the graph. `R` retries the selected ticket. `Space` pauses or resumes the run of the view. `Ctrl J` opens the Panel. In the Inbox: `J` `K` and the answer letters. In Plan: `Y` accepts the recommended answer.
 
 ## 9. Small screens and access
 
@@ -536,17 +745,18 @@ On Windows a swarm opens no terminal window: every child process of the server, 
 
 v1 has the run files, the worktrees, the live runs, one board and the usage records. v2 also needs:
 
-| Need                                     | Today                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| All open parents with their children     | The snapshot holds the board of the selected run                    |
-| Blocked-by links of each ticket          | `board.mjs` reads them for `sync` only                              |
-| The history of rounds of a ticket        | Log lines and the swarm log; the state keeps the last findings only |
-| The PR of a parent and "behind main"     | Not in the snapshot                                                 |
-| Tokens, compactions and timeouts per run | `usage.jsonl` and the optimizer counts, not grouped                 |
-| The agent roster, with numbers per rung  | `.claude/agents/*.md`, `swarm.roleModels`                           |
-| Health checks                            | None                                                                |
-| Plan sessions and a question tool        | The orchestrator chat can start and resume a session                |
-| Lessons                                  | None                                                                |
+| Need                                                                                                                                     | Today                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| All open parents with their children                                                                                                     | The snapshot holds the board of the selected run                    |
+| Blocked-by links of each ticket                                                                                                          | `board.mjs` reads them for `sync` only                              |
+| The history of rounds of a ticket                                                                                                        | Log lines and the swarm log; the state keeps the last findings only |
+| The PR of a parent and "behind main"                                                                                                     | Not in the snapshot                                                 |
+| Tokens, compactions and timeouts per run                                                                                                 | `usage.jsonl` and the optimizer counts, not grouped                 |
+| The agent roster, with numbers per rung                                                                                                  | `.claude/agents/*.md`, `swarm.roleModels`                           |
+| Health checks                                                                                                                            | None                                                                |
+| Plan sessions and a question tool                                                                                                        | The orchestrator chat can start and resume a session                |
+| Lessons                                                                                                                                  | None                                                                |
+| The parts and areas of the map doc, the interface of each part and who relies on it, change coupling, the places of a ticket in progress | `quality.jsonl` has the grade, churn and coverage of each file only |
 
 ## 11. Build order
 
@@ -560,6 +770,7 @@ Each line is one parent ticket. Each one ships alone.
 6. **Insights**: charts, retro prompt, lessons store.
 7. **Plan**: grill session, design tree, draft, ticket creation. Lessons warn on drafts.
 8. **Editable pipeline**: the loop as a data file, the runner reads it, the Web UI edits it. Scope: [`PIPELINE.md`](PIPELINE.md). It changes the core of the runner, so it has its own scope and can run beside parents 3 to 7.
+9. **Codebase**: the `map-codebase` skill with Write the map and Update the map, which also drafts `docs/STORIES.md`; the reading of the map doc, the stories doc and the glossary; the architecture record with the exports and the names of each import; `GET /codebase`; the world layout as a pure function with tests, run first on this repo and looked at before the rest is built; the canvas (pan, zoom, levels of detail, focus, the interface layer) with the user and the Structure lens, and its outline; the contract findings with their pins; the Stories lens with the traced path; the Code quality lens, which takes the Code quality tab of Health; the agents at work; then the agent review (5.10). Then the places of a ticket in the Feature view.
 
 ## 12. Open questions
 

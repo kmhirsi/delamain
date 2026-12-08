@@ -23,6 +23,9 @@ import {
   unfinished,
 } from '../runner/runlog.mjs';
 import { stampTime } from '../runner/decisions.mjs';
+import { statSync } from 'node:fs';
+import { architectureFile, readArchitecture } from '../health/architecture.mjs';
+import { placesOf } from './webui-places.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
@@ -209,10 +212,31 @@ function boardOf(run, boards) {
   return Object.values(boards ?? {}).find((b) => b?.parent?.n === parent) ?? null;
 }
 
+const architectureCache = new Map();
+
+/** The architecture record of `root`, read again only when its file changes. */
+function cachedArchitecture(root) {
+  let stamp = 'none';
+  try {
+    const s = statSync(architectureFile(root));
+    stamp = `${s.mtimeMs}:${s.size}`;
+  } catch {
+    // no record
+  }
+  const hit = architectureCache.get(root);
+  if (hit?.stamp === stamp) {
+    return hit.map;
+  }
+  const map = readArchitecture(root);
+  architectureCache.set(root, { stamp, map });
+  return map;
+}
+
 function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
   const { tickets, slots, pause, agents } = crew(root, run, { now, board });
+  const map = cachedArchitecture(root);
   const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
     live,
@@ -223,7 +247,8 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
-      return rows.length > 0 ? Object.assign({}, T, { optimizer: rows }) : T;
+      const places = placesOf({ root, ticket: { ...T, base: run.base }, snapshot: map });
+      return Object.assign({}, T, { places }, rows.length > 0 && { optimizer: rows });
     }),
     agents,
     failures: failures(lines, states),
@@ -233,6 +258,17 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     board: columns(board),
     usage: usageModel(readLines(path.join(dir, 'usage.jsonl')), key, now),
   };
+}
+
+/** `features`, each ticket in progress of a run with its `places` (SPEC 5.10). */
+function withPlaces(root, features, runs) {
+  const map = cachedArchitecture(root);
+  const placed = (t) => {
+    const run = t.phase && runs.find((r) => r.key === t.run);
+    const places = run ? placesOf({ root, ticket: { ...t, base: run.base }, snapshot: map }) : [];
+    return places.length > 0 ? { ...t, places } : t;
+  };
+  return features.map((f) => ({ ...f, tickets: f.tickets.map(placed) }));
 }
 
 /** The board config of the repo `root`, as written when it does not load. */
@@ -304,6 +340,7 @@ export function snapshot(root, now, opts = {}) {
   return {
     ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
     ...tracked,
+    features: withPlaces(root, tracked.features, found),
     parents,
     ...providers.fields,
     warnings: [
