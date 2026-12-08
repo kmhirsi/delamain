@@ -11,6 +11,7 @@ import { startServer } from './webui-server.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 // A namespace import: a missing export then fails its own test, not the whole file.
 import * as draftModule from './v2/pipeline-draft.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer', 'ui-reviewer'];
@@ -112,15 +113,9 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 let chrome = null;
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -128,7 +123,7 @@ const SKIP = HAS_PLAYWRIGHT
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 const exec = async () => {
