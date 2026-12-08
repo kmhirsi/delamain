@@ -3,7 +3,8 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -15,6 +16,7 @@ import { REVIEW_SKILLS } from '../health/review.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -91,10 +93,14 @@ function write(root, name, text) {
 
 /** The architecture fixture with an ADR and the skills, whose agent runs are the stand-in. */
 function repo(t, { health } = {}) {
-  const { root, cleanup } = makeArchitectureRepo();
+  const { root } = makeArchitectureRepo();
+  // What holds the folder, such as a server and its health child: closed before the folder goes. One hook does
+  // both, because a hook that fails skips the hooks after it, and a server left open keeps this file running.
+  const closers = [];
   t.after(async () => {
-    await sleep(100);
-    cleanup();
+    await Promise.all(closers.map((close) => close()));
+    // Not `rmSync`: its retries block the event loop, and the health child then never reads the end of its input.
+    await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
   });
   write(
     root,
@@ -137,7 +143,7 @@ function repo(t, { health } = {}) {
     git(root, 'add', '--', file);
     git(root, 'commit', '-q', '--no-verify', '-m', `Change ${file}`);
   };
-  return { root, prompts, review, change };
+  return { root, prompts, review, change, closers };
 }
 
 const OPTIONS = { timeout: 60e3 };
@@ -247,7 +253,7 @@ async function serve(t) {
     }
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  t.after(() => {
+  fixture.closers.push(() => {
     server.closeAllConnections();
     server.close();
   });
@@ -293,12 +299,6 @@ void test('no review runs without a request of the page', OPTIONS, async (t) => 
 
 let chrome = null;
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -309,7 +309,7 @@ const HAS_PLAYWRIGHT = (() => {
 })();
 
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -317,7 +317,7 @@ const SKIP = HAS_PLAYWRIGHT
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 const exec = async () => {
@@ -333,13 +333,13 @@ async function panel(t) {
   const fixture = repo(t);
   cpSync(FIXTURE, fixture.root, { recursive: true, force: false });
   const home = mkdtempSync(path.join(tmpdir(), 'webui-codebase-review-home-'));
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  fixture.closers.push(() => rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const server = await startServer({ root: fixture.root, port: 0, exec, spawn, home });
-  t.after(() => server.close());
+  fixture.closers.push(() => server.close());
   await server.loaded();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-  t.after(() => context.close());
+  fixture.closers.push(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(15e3);
   await page.goto(`${server.url.replace(/\/$/u, '')}/#codebase/Saves`);
