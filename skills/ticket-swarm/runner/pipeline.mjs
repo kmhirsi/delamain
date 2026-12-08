@@ -93,7 +93,7 @@ export function completed(file, sw) {
   };
 }
 
-const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));
+export const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));
 
 /** The pipeline in use at `root`, unchecked (see `validatePipeline`). `sw`: the `swarm` block of `board.json`. */
 export function loadPipeline(root, sw = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm ?? {}) {

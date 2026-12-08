@@ -72,6 +72,7 @@ function decisionItem(d, title, run) {
   return {
     id: d.id,
     kind,
+    source: d.source,
     key: d.key,
     ticket: d.ticket,
     title,
@@ -117,6 +118,7 @@ function alertItems(run, { now, titleOf, asks, closed, answered }) {
       return {
         id: a.id,
         kind: a.kind === 'need' ? 'permission' : 'stop',
+        source: 'runner',
         key: run.key,
         ticket: a.ticket,
         title: titleOf(a.ticket),
