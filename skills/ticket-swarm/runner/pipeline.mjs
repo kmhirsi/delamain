@@ -2,6 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { agentFile } from './agent-files.mjs';
 import { readJson } from './files.mjs';
 import { DEFAULT_LADDER } from './ladder.mjs';
 import { BUILTIN_PROFILES, profileErrors } from './pipeline-profiles.mjs';
@@ -181,15 +182,13 @@ function nameErrors(stages) {
   return out;
 }
 
-const agentFile = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
-
 function agentErrors(stages, root) {
   const named = stages.flatMap((s, i) => [
     ...list(s?.agents).map((a, k) => [a?.agent, `stages[${i}].agents[${k}].agent`]),
     ...(s?.kind === 'merge' ? [[s.resolver, `stages[${i}].resolver`]] : []),
   ]);
   return named
-    .filter(([name]) => typeof name === 'string' && !existsSync(agentFile(root, name)))
+    .filter(([name]) => typeof name === 'string' && !agentFile(root, name))
     .map(([name, field]) => ({ field, message: `no agent definition .claude/agents/${name}.md` }));
 }
 

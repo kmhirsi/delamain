@@ -30,7 +30,7 @@ const ALL_COMMANDS = {
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>] [--[no-]backup]   swarm every ready child until none is left
   ticket <n>[,<n>...] [--base <branch>] [--provider <id>] [--[no-]backup]   swarm the named tickets only
-  catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates
+  catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>] [--land-failed]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates (--land-failed: land even when a gate fails, for a ticket that fixes it)
   automerge <parent> [--on] [--ci-timeout <min>]   with swarm.autoMerge on, or --on (this call only, no setting changed):
                                                  merge the parent's PR into the default branch once
                                                  every child is closed, blocking parents landed, CI green, no conflicts;
