@@ -17,7 +17,9 @@ const exec = (cmd, args, { input, ...options } = {}) =>
     const child = execFile(cmd, args, { encoding: 'utf8', maxBuffer: 256 << 20, ...options }, (error, stdout) =>
       error ? reject(error) : resolve(stdout),
     );
-    child.stdin.end(input ?? '');
+    // A git command that reads no input may exit before the write: ignore its EPIPE.
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
   });
 const git = async (cwd, ...args) => (await exec('git', args, { cwd, env: ENV })).trim();
 
