@@ -269,9 +269,9 @@ void test('with 2 lock slots a third gate waits while two hold the lock', async 
   assert.match(repo.lines.at(-1), /^#1 check ok \(tests \d+s, waited [1-9]\d*s\):/u);
 });
 
-void test('the board config of this repo gives the gates lock 2 slots', () => {
+void test('the board config of this repo runs one full test suite at a time (gates lock 1 slot)', () => {
   const file = path.join(import.meta.dirname, '../../..', 'docs', 'agents', 'board.json');
-  assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.lockSlots?.gates, 2);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.lockSlots?.gates, 1);
 });
 
 void test('a gate that did not wait logs one time', async (t) => {
