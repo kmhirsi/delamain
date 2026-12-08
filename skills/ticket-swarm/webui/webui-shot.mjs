@@ -3,7 +3,7 @@
 // (synchronous `git` and `gh` calls), which would stall every Playwright message and time out the screenshot.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { Worker, isMainThread, workerData } from 'node:worker_threads';
+import { offThread } from './off-thread.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 
@@ -14,23 +14,13 @@ function rendererName() {
   return g === null || e === null ? 'unknown' : String(g.getParameter(e.UNMASKED_RENDERER_WEBGL));
 }
 
-/**
- * Open the page at `url` and save the whole of it to `out`, from a worker thread whose event loop the caller cannot
- * block. Throws on software GL.
- */
+/** Open the page at `url` and save the whole of it to `out`, from a worker thread. Throws on software GL. */
 export function shoot(url, out, { width, theme }) {
-  return new Promise((resolve, reject) => {
-    // A throw in the worker comes as its `error` event, before `exit`.
-    const worker = new Worker(new URL(import.meta.url), { workerData: { url, out, width, theme } });
-    worker.on('error', reject);
-    worker.on('exit', (code) =>
-      code === 0 ? resolve() : reject(new Error(`the screenshot worker exited with code ${code}`)),
-    );
-  });
+  return offThread(import.meta.url, 'shootHere', url, out, { width, theme });
 }
 
 /** `shoot` in this thread. */
-async function shootHere(url, out, { width, theme }) {
+export async function shootHere(url, out, { width, theme }) {
   let chromium;
   try {
     ({ chromium } = await import('playwright-core'));
@@ -66,9 +56,4 @@ async function shootHere(url, out, { width, theme }) {
   } finally {
     await browser.close();
   }
-}
-
-if (!isMainThread && workerData?.url) {
-  const { url, out, width, theme } = workerData;
-  await shootHere(url, out, { width, theme });
 }
