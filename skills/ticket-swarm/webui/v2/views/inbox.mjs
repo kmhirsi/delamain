@@ -14,6 +14,7 @@ export const KINDS = {
   pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
   orch: { word: 'Orchestrator died', icon: 'died', tone: 'red' },
+  human: { word: 'Your turn', icon: 'need', tone: 'amber' },
 };
 const MINUTE = 60e3;
 /** How long an answered item takes no second answer while the model still has it. */
@@ -78,6 +79,10 @@ async function send(item, action) {
 }
 
 function answer(item, { label, action }) {
+  if (action.proof) {
+    window.open(`/proofs?parent=${action.proof.parent}`, '_blank', 'noopener');
+    return;
+  }
   if (action.url) {
     if (/^https?:/u.test(action.url)) {
       window.open(action.url, '_blank', 'noopener');
