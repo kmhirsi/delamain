@@ -191,11 +191,12 @@
   }
 }
 
-/* The Inbox tray under the bell of the title bar: the rows of the list, each with its plain answers. */
+/* The Inbox tray under the bell of the title bar: what needs the owner, with its plain answers, and what is for
+   information. */
 #inbox-tray {
   inset: 2.75rem 0.75rem auto auto;
   overflow: auto;
-  width: min(26rem, calc(100vw - 1.5rem));
+  width: min(26.75rem, calc(100vw - 1.5rem));
   max-height: 70vh;
   margin: 0;
   padding: 0;
@@ -203,20 +204,37 @@
   border-radius: 0.5rem;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+/* The bell of an open tray. */
+.app:has(#inbox-tray:popover-open) #inbox-bell {
+  border-color: var(--line);
+  background: var(--raised);
+  color: var(--text);
+}
+
+#inbox-bell .badge {
+  top: -0.25rem;
+  right: -0.25rem;
 }
 
 #inbox-tray header {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 1rem;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--line-soft);
 }
 
 #inbox-tray h2 {
   margin: 0;
   font-size: 0.875rem;
+}
+
+.tray-counts {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 #inbox-tray header a {
@@ -231,14 +249,44 @@
   color: var(--muted);
 }
 
+.tray-section {
+  margin: 0;
+  padding: 0.625rem 1rem 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tray-section[data-tone='amber'] {
+  color: var(--amber);
+}
+
 .tray-item {
   border-bottom: 1px solid var(--line-soft);
+}
+
+section:last-of-type > .tray-item:last-child {
+  border-bottom: 0;
 }
 
 .tray-item .inbox-row {
   border-bottom: 0;
   color: inherit;
   text-decoration: none;
+}
+
+.tray-item .inbox-row:hover {
+  background: var(--raised);
+}
+
+.tray-item .inbox-icon[data-tone='green'] {
+  color: var(--green);
+}
+
+.tray-item .inbox-sub {
+  line-height: 1.45;
 }
 
 .tray-item .cut {
@@ -249,10 +297,38 @@
 
 .tray-item .inbox-answers {
   margin: 0;
-  padding: 0 1rem 0.625rem 2.75rem;
+  padding: 0 1rem 0.75rem 2.75rem;
 }
 
-.tray-item .inbox-answers button {
+.tray-item .inbox-answers :is(button, a) {
   height: 1.75rem;
   padding: 0 0.625rem;
+}
+
+.tray-item .ghost-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tray-item .ghost-link:hover {
+  color: var(--text);
+}
+
+#inbox-tray footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+#inbox-tray footer button:disabled {
+  opacity: 0.5;
 }

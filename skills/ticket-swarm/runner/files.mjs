@@ -138,3 +138,13 @@ export function changedMs(file) {
     return 0;
   }
 }
+
+/**
+ * The single-file test command of the tree at `dir`: its own `swarm.retest`. A ticket based on an older default branch
+ * keeps the command its tree knows (a newer one may take a flag the older test runner reads as a file). `fallback`
+ * when the tree has no `board.json`; null when it has one with no `swarm.retest`.
+ */
+export function retestAt(dir, fallback) {
+  const own = readJson(path.join(dir, 'docs', 'agents', 'board.json'));
+  return own ? (own.swarm?.retest ?? null) : fallback;
+}

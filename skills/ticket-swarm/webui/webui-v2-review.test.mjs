@@ -11,6 +11,7 @@ import { STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provi
 import { runChecks } from '../health/index.mjs';
 import { scheduleChecks } from '../health/schedule.mjs';
 import { startServer } from './webui-server.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'coding-standards-doc'];
@@ -152,12 +153,6 @@ const spawn = () => {
 
 let chrome = null;
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -168,7 +163,7 @@ const HAS_PLAYWRIGHT = (() => {
 })();
 
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -177,7 +172,7 @@ const OPTIONS = { timeout: 90e3, skip: SKIP };
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 /** The ready Health view of `root`, on its own server. */
