@@ -58,6 +58,20 @@ export function overLimit(info, atPercent, now = Date.now()) {
   return worst;
 }
 
+/**
+ * Each usage window of a rate-limit info as data: its name, its used share (0 to 1) and its reset time as ISO text
+ * (null when unknown).
+ * @param {RateLimitInfo | null} info
+ * @returns {{ name: string, used: number, resetsAt: string | null }[]}
+ */
+export function usageWindows(info) {
+  return Object.entries(windowsOf(info)).map(([name, w]) => ({
+    name,
+    used: w.utilization ?? 0,
+    resetsAt: w.resetsAt ? new Date(w.resetsAt * 1000).toISOString() : null,
+  }));
+}
+
 /** One line per usage window, like `five_hour 98% (resets 01:10)`. */
 export function usageLine(info) {
   const parts = Object.entries(windowsOf(info)).map(([window, w]) => {
