@@ -1,6 +1,7 @@
 // The orchestrator chat of a feature in the inspector: start, stop, send, attach and the stream of messages.
 // The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
 import { draw, parentProvider } from './chat-draw.mjs';
+import { stillSending, userCount } from './chat-pending.mjs';
 import { h } from './dom.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
@@ -66,6 +67,7 @@ function connect(chat) {
   source.addEventListener('message', (event) => takeModel(chat, JSON.parse(event.data)));
   source.addEventListener('chat', (event) => {
     chat.data = JSON.parse(event.data);
+    chat.pending = stillSending(chat.data.messages ?? [], chat.pending);
     redraw(chat);
   });
 }
@@ -77,6 +79,7 @@ function showDraft(chat) {
 function pickChat(chat, id) {
   memory(chat.parent).pick = id;
   chat.data = null;
+  chat.pending = [];
   chat.opened.clear();
   showDraft(chat);
   connect(chat);
@@ -91,7 +94,18 @@ async function send(chat, post) {
   }
   drafts.delete(id);
   showDraft(chat);
+  // The message shows at once, until the chat event echoes it or the send is refused.
+  const entry = {
+    text,
+    before: userCount(chat.data?.messages ?? []) + chat.pending.length,
+  };
+  chat.pending.push(entry);
+  redraw(chat);
   const sent = await post('/orch', { action: 'send', parent: Number(id.slice(1)), text });
+  if (!sent) {
+    chat.pending = chat.pending.filter((p) => p !== entry);
+    redraw(chat);
+  }
   // A refused text comes back, unless the owner has written a new one.
   if (!sent && !drafts.get(id)) {
     drafts.set(id, text);
@@ -242,6 +256,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
     sessions: [],
     opened: new Set(),
     seen: null,
+    pending: [],
     source: null,
   };
   const parts = elements(chat, post);
