@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { SwarmGates, failedTestFiles, gateTail } from './gates.mjs';
+import { SwarmGates, failedTestFiles, gateTail, namedFiles } from './gates.mjs';
 import { SwarmTicket } from './ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {
@@ -203,6 +203,14 @@ void test('failedTestFiles reads the files of node --test failures that exist un
   const out = 'test at lib\\a.test.mjs:3:1\n✖ x\ntest at lib/a.test.mjs:9:1\ntest at gone/b.test.mjs:1:1\n';
   assert.deepEqual(failedTestFiles(out, root), ['lib/a.test.mjs']);
   assert.deepEqual(failedTestFiles('no failures here', root), []);
+});
+
+void test('namedFiles reads escaped Windows separators in an assertion message as one', (t) => {
+  const { root } = ticketRepo(t, E2E_FILES);
+  // node:assert quotes a string with each backslash escaped, as #295's architecture check printed it.
+  const out =
+    "+   'lib\\\\a.mjs imports ../webui/x.mjs',\n  location: 'lib\\a.test.mjs:3:1'\n see lib/a.mjs and gone/b.mjs";
+  assert.deepEqual(namedFiles(out, root), ['lib/a.mjs', 'lib/a.test.mjs']);
 });
 
 void test('this repo runs unit tests and the touched end-to-end files in a ticket gate', () => {
