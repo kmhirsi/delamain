@@ -76,7 +76,8 @@ function linkOf(ctx, from, to) {
   return { reach: ifaces.length > 0 ? 'around' : 'none', name: null };
 }
 
-const finding = (kind, text, places) => ({ kind, severity: 'warning', text, places });
+/** A finding with its `brief` for a list: a short `title` and its `measure` in a few words. */
+const finding = (kind, text, places, brief = {}) => ({ kind, severity: 'warning', ...brief, text, places });
 
 /** The steps of one story, each checked for its file and for reaching the next; the findings of the story. */
 function checkStory(ctx, story, findings) {
@@ -98,6 +99,7 @@ function checkStory(ctx, story, findings) {
           'story-step-broken',
           `${label}, step ${step.n} names ${step.file ?? 'no file'}, which is not in the repo.`,
           step.file ? [step.file] : [STORIES_DOC],
+          { title: story.name, measure: `step ${step.n}: no such file` },
         ),
       );
     }
@@ -117,13 +119,19 @@ function checkStory(ctx, story, findings) {
             'story-step-broken',
             `${label}, step ${before.n} (${before.file}) cannot reach step ${after.n} (${after.file}) by an import, an interface name or a declared contract.`,
             [before.file],
+            { title: story.name, measure: `step ${before.n} cannot reach ${after.n}` },
           ),
         );
       }
     }
   }
   if (steps.length === 0) {
-    findings.push(finding('story-no-path', `${label} has no path in the code: it has no steps.`, [STORIES_DOC]));
+    findings.push(
+      finding('story-no-path', `${label} has no path in the code: it has no steps.`, [STORIES_DOC], {
+        title: story.name,
+        measure: 'no steps',
+      }),
+    );
   }
   return { id: story.id, hasPath: steps.length > 0, steps };
 }
@@ -155,9 +163,12 @@ export function checkStories(snapshot) {
     );
     if (part.surface && !started) {
       findings.push(
-        finding('surface-no-story', `"${part.surface}" is a surface of ${part.name}, and no story starts on it.`, [
-          MAP_DOC,
-        ]),
+        finding(
+          'surface-no-story',
+          `"${part.surface}" is a surface of ${part.name}, and no story starts on it.`,
+          [MAP_DOC],
+          { title: part.name, measure: part.surface },
+        ),
       );
     }
   }
@@ -169,6 +180,7 @@ export function checkStories(snapshot) {
           'surface-no-story',
           `"${area.surface}" is a surface of ${area.name} (${area.part}), and no story starts on it.`,
           [MAP_DOC],
+          { title: `${area.name} (${area.part})`, measure: area.surface },
         ),
       );
     }

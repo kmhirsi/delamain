@@ -32,6 +32,7 @@ const V2_TYPES = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
@@ -221,10 +222,11 @@ function route({ hub, act, chat }, req, res) {
     void refreshRoute({ req, res, origin }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
+  } else if (url.pathname === '/events' && !ownHost(req)) {
+    // The stream holds the runs, the tickets and, with a followed chat, transcript text: only the own address gets it.
+    res.writeHead(403).end();
   } else if (url.pathname === '/events') {
-    // A followed chat is transcript text: only the own address gets it.
-    const followed = ownHost(req) ? url.searchParams.get('chat') : null;
-    hub.add(res, url.searchParams.get('key') || undefined, followed || undefined);
+    hub.add(res, url.searchParams.get('key') || undefined, url.searchParams.get('chat') || undefined);
   } else {
     serveAsset(res, url.pathname);
   }

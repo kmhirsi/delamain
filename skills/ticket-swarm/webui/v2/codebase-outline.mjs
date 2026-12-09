@@ -2,6 +2,7 @@
 // reader and for a window under 900 px. The stories first, each with its steps; then the parts in the order of the map
 // doc, each with its interface names and who relies on them, its areas and their files; then the findings of the lens.
 // Each story, part, area and file is a link to its focus. No DOM and no clock: the same snapshot gives the same tree.
+import { roleNames } from './codebase-outside.mjs';
 
 /** The findings of the lens: a list of findings, or the lenses of `GET /codebase` (its Structure findings are read). */
 const findingsOf = (lens) => (Array.isArray(lens) ? lens : (lens?.structure ?? []));
@@ -75,9 +76,21 @@ function findingNode(finding) {
   return { label: finding.text, href, children: [] };
 }
 
+/** A system outside the repo: its name, what it is, and a link to each part that reaches it. */
+function outsideNode(system) {
+  return {
+    label: [system.purpose ? `${system.name}: ${system.purpose}` : system.name, roleNames(system)]
+      .filter(Boolean)
+      .join(' · '),
+    href: null,
+    children: (system.users ?? []).map((user) => ({ label: user.part, href: partHref(user.part), children: [] })),
+  };
+}
+
 /**
- * The outline of a snapshot of `GET /codebase`: a tree of `{ label, href, children }`. The root has three groups:
- * `Stories`, `Parts` (in the order of the map doc, then the parts that only files name) and `Findings` of the lens.
+ * The outline of a snapshot of `GET /codebase`: a tree of `{ label, href, children }`. The root has the groups
+ * `Stories`, `Parts` (in the order of the map doc, then the parts that only files name), `Outside` when a part
+ * reaches a system outside the repo, and `Findings` of the lens.
  * A group has no href.
  * @param {{ parts?: object[], areas?: object[], files?: object[], interfaces?: object[], stories?: object[] }} snapshot
  * @param {object[] | { structure?: object[] }} [lens] the findings of the lens, or the lenses of the snapshot
@@ -107,6 +120,10 @@ export function outlineOf(snapshot, lens) {
           ),
         ),
       },
+      // What is outside the repo, when a part reaches any: each system with what it is and the parts that use it.
+      ...((snapshot.outside ?? []).length > 0
+        ? [{ label: 'Outside', href: null, children: snapshot.outside.map(outsideNode) }]
+        : []),
       { label: 'Findings', href: null, children: findingsOf(lens).map(findingNode) },
     ],
   };

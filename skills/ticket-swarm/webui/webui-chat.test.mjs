@@ -314,14 +314,29 @@ void test('with the chat setting off by default, /events carries no transcript t
   }
 });
 
-void test('/events sends no transcript text to a page of another host name', SLOW, async (t) => {
+/** The status of a `GET` of `address` that names `host` as its host. */
+async function statusFor(t, address, host) {
+  const request = httpGet(address, { headers: { host } });
+  request.on('error', ignore);
+  defer(t, () => {
+    request.destroy();
+  });
+  const [response] = await once(request, 'response');
+  response.resume();
+  return response.statusCode;
+}
+
+void test('/events, /codebase and /insights refuse a page of another host name', SLOW, async (t) => {
   const server = await webui(t, secretRoot(t));
   await chats(server, true);
   const address = `${server.url}/events?chat=p200`;
   const own = await eventsText(t, address);
   assert.ok(own.includes(SECRET), 'the own page has no chat');
-  const foreign = await eventsText(t, address, `evil.example:${new URL(server.url).port}`);
-  assert.ok(!foreign.includes(SECRET), 'a foreign host reads chats');
+  const foreign = `evil.example:${new URL(server.url).port}`;
+  for await (const route of ['/events', '/events?chat=p200', '/codebase', '/insights?range=7d&scope=repo']) {
+    assert.equal(await statusFor(t, `${server.url}${route}`, foreign), 403, route);
+  }
+  assert.equal((await server.get('/insights?range=7d&scope=repo')).status, 200);
 });
 
 void test('sessionList discovers recent interactive .jsonl logs', (t) => {
