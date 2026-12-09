@@ -1,6 +1,7 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
-// one per optimizer run and one per free slot.
+// one per optimizer run, one per gate the runner has in progress and one per free slot.
 import { MODELS } from '../../runner/ladder.mjs';
+import { gateMark, gateText, updateGateMark } from './gate-mark.mjs';
 import { orb } from './marks.mjs';
 import { queueBubble } from './node.mjs';
 import { orchCells } from './orch-cell.mjs';
@@ -282,18 +283,96 @@ function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, we
     : orb({
         model,
         models,
-        role: state === 'lock' ? 'lock' : role,
+        role: state === 'lock' || lockWait ? 'lock' : role,
         size: 40,
-        idle: paused || state === 'lock' || state === 'paused',
+        idle: paused || state === 'lock' || Boolean(lockWait) || state === 'paused',
       });
   const head = element('b', '', `${role} · #${ticket}`);
   // An agent that waits for a lock shows its place in line.
   if (lockWait) {
     head.append(' ', queueBubble(lockWait));
   }
-  const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
+  const el = cell(lockWait ? 'agent lock' : 'agent', {
+    mark,
+    head,
+    line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet',
+  });
   el.title = key;
   return el;
+}
+
+/** What the runner does at a gate, by the label of its progress file. */
+const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
+
+/** The place a runner cell opens: the ticket in its feature; a catch-up or end gate opens the feature. */
+function runnerHash({ parent, ticket, label }) {
+  if (!parent) {
+    return `#map?sel=${ticket}`;
+  }
+  return label === 'gates' ? `#feature/${parent}?sel=${ticket}` : `#feature/${parent}`;
+}
+
+/** Puts `runner` on its cell `el` in place: the gate mark, the head, the command line and the bar. */
+function fillRunner(el, runner) {
+  const { ticket, label, gate } = runner;
+  const [mark, who] = el.children;
+  updateGateMark(mark, gate);
+  const [head, line, bar] = who.children;
+  const pct = Math.round(Number(gate?.pct) || 0);
+  head.textContent = `runner · #${ticket} ${RUNNER_WORDS[label] ?? label}`;
+  line.textContent = `${gate?.cmd || 'gates'} · ${gateText(gate)}`;
+  line.title = line.textContent;
+  bar.style.setProperty('--p', `${pct}%`);
+  bar.setAttribute('aria-valuenow', String(pct));
+  el.dataset.runner = String(ticket);
+  el.dataset.label = label;
+  el.runner = runner;
+  el.title = `${runner.key ?? ''}: ${line.textContent}`;
+  return el;
+}
+
+/**
+ * The cell of a gate the runner has in progress (`hive.runners`): the mini gate mark, the ticket, the running
+ * command and a thin bar. It takes no slot; a click opens the ticket.
+ */
+export function runnerCell(runner) {
+  const mark = gateMark(runner.gate, { size: 'mini' });
+  const bar = element('span', 'slot-bar', element('i', ''));
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  const who = element('span', 'who', element('b', ''), element('small', 'mono'), bar);
+  const el = element('div', 'runner', mark, who);
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  const open = () => {
+    location.hash = runnerHash(el.runner);
+  };
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      open();
+    }
+  });
+  return fillRunner(el, runner);
+}
+
+/** The place of a runner cell, the same on each redraw. */
+const runnerPlace = ({ key, label, ticket }) => `${key ?? ''}#${label}#${ticket}`;
+
+/** The runner cells of `hive`: a kept cell is brought up to date in place, a new one is made. */
+function runnerCells(el, runners = []) {
+  const kept = el.runnerCells ?? new Map();
+  const next = new Map(
+    runners.map((r) => {
+      const place = runnerPlace(r);
+      const old = kept.get(place);
+      return [place, old ? fillRunner(old, r) : runnerCell(r)];
+    }),
+  );
+  el.runnerCells = next;
+  return [...next.values()];
 }
 
 /** The optimizer takes no slot: its cell is small and stays only until its answer. */
@@ -361,15 +440,19 @@ function draw(el) {
     }
     fillFiles(files, el);
   }
-  // Only the cells are new: the steppers stay where they are.
+  const runners = runnerCells(el, hive.runners);
+  const kept = new Set(runners);
+  // Only the cells are new: the steppers and the runner cells stay as they are.
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
-    if (old !== gates && old !== files) {
+    if (old !== gates && old !== files && !kept.has(old)) {
       old.remove();
     }
   }
   el.append(
     ...hive.agents.map((a) => agentCell(a, model, el.cells?.away)),
     ...(hive.optimizers ?? []).map((o) => optimizerCell(o)),
+    // The runner takes no slot: its cells stand between the agents and the free slots.
+    ...runners,
     ...hive.free.map((f) => freeCell(f)),
     ...planUsage(model),
   );

@@ -601,6 +601,47 @@ main:has(> .hive) > .map {
   color: var(--muted);
 }
 
+/* A gate the runner has in progress: it takes no slot, and opens its ticket. */
+.hive > .runner {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 9%, transparent), transparent);
+  cursor: pointer;
+}
+
+.hive > .runner .gate {
+  --size: 2rem;
+
+  margin: 0.25rem;
+}
+
+.hive .slot-bar {
+  display: block;
+  overflow: hidden;
+  width: 10rem;
+  height: 2px;
+  margin-top: 0.25rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.hive .slot-bar i {
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  background: var(--blue);
+  transition: width 0.45s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hive .slot-bar i {
+    transition: none;
+  }
+}
+
+/* An agent that waits for a lock. */
+.hive > .agent.lock .who small {
+  color: var(--amber);
+}
+
 /* A free slot: a dashed ring with no motion. */
 .hive .ring {
   width: 2rem;
