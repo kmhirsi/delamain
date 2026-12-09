@@ -4,8 +4,16 @@
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { devFindings, isDevFile } from './architecture-dev.mjs';
 import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
-import { dataOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
+import {
+  PACKAGE_FILE,
+  dataOf,
+  listedOf,
+  outsideFindings,
+  outsideOf,
+  securityFindings,
+} from './architecture-outside.mjs';
 import { pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
@@ -327,14 +335,23 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     steps: story.steps.map((step, i) => ({ ...stories[at].steps[i], ...step })),
   }));
   const support = map.parts.filter((part) => part.tier === 'support').map((part) => part.name);
+  const packageText = await textAt(root, sha, PACKAGE_FILE, tree, exec);
+  // A file that is only for the developers of the repo: a test, or a file that the tests share.
+  const files = read.files.map((file) => (isDevFile(file.path) ? { ...file, dev: true } : file));
   const snapshot = {
     sha,
     ...places,
-    files: read.files,
+    files,
     interfaces: read.interfaces,
     uses: read.uses,
     exports: read.exports,
-    outside: outsideOf(map.outside, { files: places.files, imports: read.imports, texts: tree.texts, support }),
+    outside: outsideOf(map.outside, {
+      files: places.files,
+      imports: read.imports,
+      texts: tree.texts,
+      support,
+      listed: listedOf(packageText),
+    }),
     data: dataOf(tree, places.files),
     imports,
     links: read.links,
@@ -350,6 +367,7 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     ...checked.findings,
     ...found,
     ...outsideFindings(snapshot.outside, support),
+    ...devFindings({ files, links: read.links, support, packageText }),
     ...pairFindings(snapshot),
   ];
   snapshot.security = securityFindings(snapshot.outside, { files: places.files, texts: tree.texts, support });

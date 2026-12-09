@@ -16,6 +16,7 @@ The page of the Swarm Web UI in the browser: one shell with eight views over the
 - **Insights view**: the tiles, the charts and the Retro card with its lessons. Surface: the Insights view (#insights). `skills/ticket-swarm/webui/v2/views/insights.mjs`, `skills/ticket-swarm/webui/v2/insights-*.mjs`, `skills/ticket-swarm/webui/v2/viz.mjs`, `skills/ticket-swarm/webui/v2/retro.mjs`, `skills/ticket-swarm/webui/v2/insights.css`.
 - **Codebase view**: the repo as one world on a canvas, with its camera and levels of detail. Surface: the Codebase view (#codebase). `skills/ticket-swarm/webui/v2/views/codebase.mjs`, `skills/ticket-swarm/webui/v2/codebase-*.mjs`, `skills/ticket-swarm/webui/v2/health-quality.mjs` (the seed of Plan a fix), `skills/ticket-swarm/webui/v2/codebase.css`.
 - **Health view**: the readiness checks, the fix of a check, and the docs reader. Surface: the Health view (#health, #health/docs). `skills/ticket-swarm/webui/v2/views/health.mjs`, `skills/ticket-swarm/webui/v2/fix.mjs`, `skills/ticket-swarm/webui/v2/docs.mjs`, `skills/ticket-swarm/webui/v2/health.css`.
+- **Vendor**: the orb engine that the page loads, third-party code. `skills/ticket-swarm/vendor/thinking-orbs/`.
 
 ## Command line
 
@@ -29,7 +30,7 @@ The commands a person types: the `delamain` CLI and the two entrypoints of the s
 
 ## Skills and agents
 
-The engineering skills and the swarm agent definitions that an agent CLI loads. Init copies or links them into a repo. Surface: the skills as slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/` and `agents/`, for Command line. Tier: front.
+The engineering skills and the swarm agent definitions: an asset, text that the runner hands to an agent CLI and that the Agents view shows. A person reaches them through an agent, not by themselves. Init copies or links them into a repo. Surface: the skills as slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/` and `agents/`, for Command line. Tier: back.
 
 - **Swarm skill**: how to run, pause and steer a ticket swarm. Surface: /ticket-swarm. `skills/ticket-swarm/SKILL.md`.
 - **Planning skills**: from an idea to a spec and tickets. `skills/to-spec/`, `skills/to-tickets/`, `skills/to-questionnaire/`, `skills/grilling/`, `skills/grill-me/`, `skills/grill-with-docs/`, `skills/wizard/`, `skills/wayfinder/`, `skills/research/`, `skills/prototype/`, `skills/triage/`.
@@ -46,7 +47,7 @@ The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rou
 
 ## Coding standards
 
-The repo gates of formatting and lint, and the skill that sets them up. Surface: delamain check. Tier: front.
+The repo gates of formatting and lint, and the skill that sets them up: an asset like the skills, which the package ships and `delamain check` runs. Surface: delamain check. Tier: back.
 
 - **Gates**: runs the gates of the repo. Surface: delamain check. `skills/setup-coding-standards/check.mjs`, `skills/setup-coding-standards/SKILL.md`, `skills/setup-coding-standards/TOOLS.md`.
 
@@ -110,10 +111,9 @@ The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or
 
 ## Test support
 
-The fakes, repos and harnesses the tests share, and the third-party code the page loads. Tier: support.
+The fakes, repos and harnesses the tests share. Tier: support.
 
 - **Fixtures**: the harnesses one end-to-end suite shares across its split files, and the repos and streams of the tests. `skills/ticket-swarm/fixtures/*-harness.mjs`, `skills/ticket-swarm/fixtures/`.
-- **Vendor**: the orb engine of the Web UI. `skills/ticket-swarm/vendor/thinking-orbs/`.
 
 ## Docs and config
 
@@ -125,11 +125,14 @@ The specifications, decisions and per-repo configuration that agents and the Web
 
 ## Outside
 
-What the product relies on and the repo does not hold. A system is reached by a command the code runs, by a package it imports, or by the parts its line names. The operations the code runs on it are its interface: those that read, those that change, and those that are hard to undo.
+What the product relies on and the repo does not hold. A system is reached by a command the code runs, by a package it imports, or by the parts its line names. The operations the code runs on it are its interface: those that read, those that change, and those that are hard to undo. Each system says what it is there for: its role (`product`, `storage`, `agents`, `testing` or `checks`) and why the repo relies on it. A package that the package file names is a system too.
 
-- **GitHub**: the issues, the pull requests and the Projects board of a repo, through the gh CLI. Commands: `gh`. Reads: `issue list`, `issue view`, `pr list`, `pr view`, `pr checks`, `run list`, `run view`, `label list`, `auth status`, `project view`, `project field-list`. Changes: `issue create`, `issue edit`, `issue close`, `issue reopen`, `issue comment`, `pr comment`, `label create`, `project create`, `project link`, `project field-create`, `project item-add`, `api graphql`, `api`. Hard to undo: `pr merge`, `project item-delete`. Brings in: the text of issues and comments, which anyone can write on a public repo.
-- **git**: the branches, worktrees and merges of a run, and the files of a commit. Commands: `git`. Reads: `rev-parse`, `status`, `merge-base`, `symbolic-ref`, `diff`, `ls-files`, `worktree list`, `rev-list`, `for-each-ref`, `log`, `remote get-url`, `ls-remote`, `ls-tree`, `show`, `grep`. Changes: `branch`, `merge`, `fetch`, `checkout`, `add`, `worktree add`, `config`, `commit`, `commit-tree`, `clone`, `read-tree`, `write-tree`, `merge-tree`. Hard to undo: `push`, `reset`, `update-ref`, `worktree remove`, `worktree prune`.
-- **Agent CLIs**: Claude Code and Antigravity CLI, which run each agent; the command of each is in its Provider. Hard to undo: `--dangerously-skip-permissions`. Door: Providers. Used by: Providers, Runner, Web UI server, Health checks.
-- **Code search**: the cocoindex-code index that the health checks probe. Commands: `ccc`. Reads: `status`. Changes: `init`, `index`.
-- **Browser**: Chrome through Playwright, for the screenshots, the proofs and the browser tests. Packages: `playwright-core`.
-- **jscpd**: the package that finds duplicated blocks for the code quality check; it is loaded by its path. Used by: Health checks.
+- **GitHub**: the issues, the pull requests and the Projects board of a repo, through the gh CLI. Commands: `gh`. Reads: `issue list`, `issue view`, `pr list`, `pr view`, `pr checks`, `run list`, `run view`, `label list`, `auth status`, `project view`, `project field-list`. Changes: `issue create`, `issue edit`, `issue close`, `issue reopen`, `issue comment`, `pr comment`, `label create`, `project create`, `project link`, `project field-create`, `project item-add`, `api graphql`, `api`. Hard to undo: `pr merge`, `project item-delete`. Brings in: the text of issues and comments, which anyone can write on a public repo. Role: product, storage. Why: the tickets, the board and the pull requests of a run live there, so a run has nowhere to take its work from or to land it without it.
+- **git**: the branches, worktrees and merges of a run, and the files of a commit. Commands: `git`. Reads: `rev-parse`, `status`, `merge-base`, `symbolic-ref`, `diff`, `ls-files`, `worktree list`, `rev-list`, `for-each-ref`, `log`, `remote get-url`, `ls-remote`, `ls-tree`, `show`, `grep`. Changes: `branch`, `merge`, `fetch`, `checkout`, `add`, `worktree add`, `config`, `commit`, `commit-tree`, `clone`, `read-tree`, `write-tree`, `merge-tree`. Hard to undo: `push`, `reset`, `update-ref`, `worktree remove`, `worktree prune`. Role: product, storage. Why: each ticket is built on its own branch in its own worktree and lands by a merge, and the record of the architecture is read from a commit.
+- **Agent CLIs**: Claude Code and Antigravity CLI, which run each agent; the command of each is in its Provider. Hard to undo: `--dangerously-skip-permissions`. Door: Providers. Used by: Providers, Runner, Web UI server, Health checks. Role: agents. Why: they are the agents, and the runner only starts them and reads what they return.
+- **Code search**: the cocoindex-code index that the health checks probe. Commands: `ccc`. Reads: `status`. Changes: `init`, `index`. Role: agents. Why: an agent finds code by its meaning through it, and the health checks say whether it is ready for that.
+- **Browser**: Chrome through Playwright, for the screenshots, the proofs and the browser tests. Packages: `playwright-core`. Role: product, testing. Why: a proof of a built feature and a test of a page both need a real browser to draw the page.
+- **jscpd**: the package that finds duplicated blocks for the code quality check; it is loaded by its path. Packages: `jscpd`. Used by: Health checks. Role: product. Why: finding duplicated blocks across languages is a search of its own, which the repo would have to write and keep.
+- **oxc-parser**: the parser that reads the imports, the exports and the shape of the JS and TS files. Packages: `oxc-parser`. Role: product. Why: the health checks and the Codebase view are built on what a file imports and exports, which a search of its text gets wrong.
+- **Formatter and linter**: prettier and oxlint, which `npm run check` runs. Packages: `prettier`, `oxlint`. Role: checks. Why: one style and one lint gate are held by a tool on every commit and in CI, and not by a review.
+- **Git hooks**: lefthook, which runs the checks before a commit. Packages: `lefthook`. Role: checks. Why: a failed gate is found on the machine of the author, before the push.

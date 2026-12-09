@@ -294,7 +294,9 @@ const OPERATIONS = [
  * the code does not show, such as a command whose name is in a config (`Used by: Runner, Providers`). Its interface is
  * the operations the code runs on it, by kind (`Reads:`, `Changes:` and `Hard to undo:`, each with code names), the one
  * part that is meant to reach it (`Door: Board`), and what comes in from it that the repo does not write
- * (`Brings in: issue text that anyone can write`).
+ * (`Brings in: issue text that anyone can write`). What it is there for follows: `Role:` with one or more of the
+ * roles of a dependency (`Role: product, storage`), and `Why:` with the reason the repo relies on it, in one
+ * sentence.
  */
 function outsideOf({ lines }) {
   const systems = [];
@@ -319,6 +321,11 @@ function outsideOf({ lines }) {
     const operations = OPERATIONS.flatMap(([key, kind]) => take(key).map((name) => ({ name, kind })));
     const door = say('Door');
     const brings = say('Brings in');
+    const roles = (say('Role') ?? '')
+      .split(/,|\sand\s/u)
+      .map((one) => one.trim().toLowerCase())
+      .filter(Boolean);
+    const why = say('Why');
     const users = usedBy(text);
     systems.push({
       name: match.groups.name.replace(/[:.]$/u, '').trim(),
@@ -329,6 +336,8 @@ function outsideOf({ lines }) {
       operations,
       door,
       brings,
+      roles,
+      why,
     });
   }
   return systems;
@@ -417,7 +426,7 @@ export function goneOf(text, tracked) {
  *   surface: string | null, entry: string | null, files: string[], purposes: Record<string, string> }> }>,
  *   outside: Array<{ name: string, purpose: string, commands: string[], packages: string[], usedBy: string[],
  *     operations: Array<{ name: string, kind: 'read' | 'change' | 'hard' }>, door: string | null,
- *     brings: string | null }>, unmapped: string[] }}
+ *     brings: string | null, roles: string[], why: string | null }>, unmapped: string[] }}
  */
 export function readMap(text, trackedFiles) {
   const tracked = [...trackedFiles];

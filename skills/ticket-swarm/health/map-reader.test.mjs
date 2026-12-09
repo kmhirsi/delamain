@@ -129,6 +129,8 @@ test('the Outside section is no part: each bullet is a system with its commands,
       operations: [],
       door: null,
       brings: null,
+      roles: [],
+      why: null,
     },
     {
       name: 'Database',
@@ -139,6 +141,8 @@ test('the Outside section is no part: each bullet is a system with its commands,
       operations: [],
       door: null,
       brings: null,
+      roles: [],
+      why: null,
     },
     {
       name: 'Agent CLIs',
@@ -149,6 +153,8 @@ test('the Outside section is no part: each bullet is a system with its commands,
       operations: [],
       door: null,
       brings: null,
+      roles: [],
+      why: null,
     },
   ]);
   assert.deepEqual(readMap(MAP, []).outside, []);
@@ -168,6 +174,7 @@ test('a system outside has its interface: operations by kind, its door and what 
     '',
     '- **GitHub**: the issues of a repo. Commands: `gh`. Reads: `issue view`, `api`. Changes: `issue edit`.',
     '  Hard to undo: `pr merge`. Door: Board. Brings in: the text of issues, which anyone can write.',
+    '  Role: Product, storage. Why: the tickets of a run and its results live there.',
     '',
   ].join('\n');
   const [github] = readMap(doc, ['core/board.mjs']).outside;
@@ -185,5 +192,7 @@ test('a system outside has its interface: operations by kind, its door and what 
     ],
     door: 'Board',
     brings: 'the text of issues, which anyone can write',
+    roles: ['product', 'storage'],
+    why: 'the tickets of a run and its results live there',
   });
 });
