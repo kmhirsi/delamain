@@ -26,7 +26,13 @@ function head(data) {
   );
 }
 
-function checkRow(check) {
+const button = (label, on, act, click) => {
+  const b = h('button', { type: 'button', 'aria-pressed': String(on), 'data-act': act }, label);
+  b.addEventListener('click', click);
+  return b;
+};
+
+function checkRow(check, onWaive) {
   const state = STATES[check.state] ?? check.state;
   const detail = check.state === 'waived' ? check.reason : check.state === 'fail' ? check.found : null;
   return h(
@@ -37,6 +43,11 @@ function checkRow(check) {
     h('span', { class: 'uic-text' }, check.text),
     check.judge ? h('span', { class: 'uic-judge' }, JUDGE[check.judge] ?? check.judge) : null,
     detail ? h('span', { class: 'uic-found' }, detail) : null,
+    onWaive
+      ? button(check.state === 'waived' ? 'Change waiver' : 'Waive', false, `ui-check:waive-${check.id}`, () =>
+          onWaive(check),
+        )
+      : null,
   );
 }
 
@@ -85,15 +96,10 @@ function panes(screen, view, theme, round) {
   return h('div', { class: 'uic-panes', 'data-view': view }, stack);
 }
 
-const button = (label, on, act, click) => {
-  const b = h('button', { type: 'button', 'aria-pressed': String(on), 'data-act': act }, label);
-  b.addEventListener('click', click);
-  return b;
-};
-
 /**
- * The UI check tab for `data`, the result of `GET /ticket/ui-check`. `actions` is `{ onPick?(screenId) }`, called
- * when the owner picks another screen.
+ * The UI check tab for `data`, the result of `GET /ticket/ui-check`. `actions` is `{ onPick?(screenId),
+ * accept?(screenId), waive?(screenId, checkId, reason) }`: `onPick` is called when the owner picks another screen;
+ * `accept` and `waive` post after a confirm and resolve when the server did it, and the tab then shows the new state.
  */
 export function uiCheckTab(data, actions = {}) {
   if (!data) {
@@ -142,6 +148,47 @@ export function uiCheckTab(data, actions = {}) {
         : null,
     );
     const checks = screen?.checks ?? [];
+    const bar = [];
+    if (screen && actions.accept) {
+      bar.push(
+        button(
+          screen.accepted ? 'Accepted as the new mockup' : 'Accept as the new mockup',
+          false,
+          'ui-check:accept',
+          async () => {
+            if (
+              !globalThis.confirm?.(
+                `Accept the built ${screen.id} as the new mockup? The next review compares against it.`,
+              )
+            ) {
+              return;
+            }
+            const done = await actions.accept(screen.id);
+            screen.accepted = true;
+            if (done?.version) {
+              screen.mockup = { ...screen.mockup, version: String(done.version) };
+            }
+            draw();
+          },
+        ),
+      );
+    }
+    const waive = actions.waive
+      ? async (check) => {
+          const reason = globalThis.prompt?.(`Why waive "${check.text}"?`, check.reason ?? '')?.trim();
+          if (
+            !reason ||
+            !globalThis.confirm?.(`Waive this check from the next review?
+${check.text}
+${reason}`)
+          ) {
+            return;
+          }
+          await actions.waive(screen.id, check.id, reason);
+          Object.assign(check, { state: 'waived', reason });
+          draw();
+        }
+      : null;
     const passed = checks.filter((c) => c.state === 'pass').length;
     // `replaceChildren` turns a null into the text "null".
     root.replaceChildren(
@@ -149,9 +196,10 @@ export function uiCheckTab(data, actions = {}) {
         head(data),
         picker,
         views,
+        bar.length > 0 ? h('div', { class: 'uic-bar' }, ...bar) : null,
         screen ? panes(screen, ui.view, theme, data.round) : null,
         h('p', { class: 'uic-count' }, `${passed} of ${checks.length} checks pass`),
-        h('ul', { class: 'uic-checks' }, ...checks.map(checkRow)),
+        h('ul', { class: 'uic-checks' }, ...checks.map((c) => checkRow(c, c.kind ? waive : null))),
       ].filter(Boolean),
     );
   };

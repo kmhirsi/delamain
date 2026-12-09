@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { mockupLines, shotFor, uiCheck } from './ui-review.mjs';
+import { lookChecks, mockupLines, shotFor, uiCheck } from './ui-review.mjs';
 import { judgeChecks } from './ui-checks.mjs';
 
 const SHOT =
@@ -313,4 +313,25 @@ void test('a Mockup: screen with no swarm.shot blocks', async (t) => {
   const r = await check(cwd, dir, deps, {});
   assert.ok(r.blocked, 'blocked');
   assert.equal(calls.length, 0);
+});
+
+// --- after Accept and Waive (#297) ---
+
+void test('the next UI check skips a waived check and gives the reviewer the accepted PNG', async (t) => {
+  const { cwd, dir } = makeRepo(t);
+  const file = path.join(cwd, 'docs', 'mockups', 'p1', 'checks.json');
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const [screen] = doc.screens;
+  screen.version = 2;
+  screen.outdated = true;
+  screen.png = 'home-v2.png';
+  screen.checks = [BELL, { ...LOOK, waived: { reason: 'Accepted', at: '2026-12-10T09:00:00Z' } }];
+  writeFileSync(file, JSON.stringify(doc, null, 2));
+  writeFileSync(path.join(cwd, 'docs', 'mockups', 'p1', 'home-v2.png'), 'new');
+  const { deps, calls } = fakeDeps(cwd);
+  const { results } = await check(cwd, dir, deps);
+  assert.equal(results[0].png, 'docs/mockups/p1/home-v2.png');
+  assert.equal(results[0].checks.find((c) => c.id === 'look').state, 'waived');
+  assert.equal(lookChecks(results).length, 0);
+  assert.deepEqual(Object.keys(calls[0].input), ['bell.a']);
 });
