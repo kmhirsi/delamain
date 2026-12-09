@@ -662,11 +662,12 @@ function tierItems({ tiers = [], height: whole, mapHeight, divide, width, roof, 
         { x: tier.x, y: height - 8 },
       ];
       const next = tiers[at + 1];
+      const says = TIER_SAYS[tier.name] ?? tier.name;
+      const max = (next ? next.left - 12 : Math.max(tier.right, width - 12)) - tier.left;
       return [
         tier.x === null ? null : line(ends, 'cb-divider'),
-        text(tier.left, caption?.y ?? 24, TIER_SAYS[tier.name] ?? tier.name, 'cb-caption', {
-          max: (next ? next.left - 12 : tier.right) - tier.left,
-        }),
+        // Where the columns of the tier are narrower than its caption, the name of the tier alone.
+        text(tier.left, caption?.y ?? 24, says, 'cb-caption', { max, full: max, short: says.split(':')[0] }),
       ].filter(Boolean);
     }),
   );
@@ -778,15 +779,16 @@ function shelfItems({ shelf, width, mapHeight }) {
 }
 
 /**
- * The lines from the data to the code that names it, for what is pointed at: from a kind of data to each part that
- * names its files, or to a part from each kind it names. Each runs between the parts, and says how many files.
+ * The lines from the data to the code that names it: from each kind of data to each part that names its files, thin
+ * and dashed. Those of what is pointed at (a kind, or a part) are full, and say how many files; the others are then
+ * out. Each runs between the parts.
  */
 function dataWires(world, snapshot, pointed) {
   const sheets = new Map((world.data ?? []).map((one) => [one.name, one.rect]));
   const parts = new Map(world.parts.map((one) => [one.name, one.rect]));
   const pairs = (snapshot.data ?? []).flatMap((kind) =>
     kind.readers
-      .filter((reader) => (kind.kind === pointed || reader.part === pointed) && parts.has(reader.part))
+      .filter((reader) => (!pointed || kind.kind === pointed || reader.part === pointed) && parts.has(reader.part))
       .map((reader) => ({ kind, reader })),
   );
   const rects = [...world.parts, ...(world.outside ?? []), ...(world.data ?? [])].map((one) => one.rect);
@@ -797,13 +799,20 @@ function dataWires(world, snapshot, pointed) {
       // The lines of one hover leave or reach the pointed box side by side.
       const share = (at + 1) / (pairs.length + 1);
       const fanned = kind.kind === pointed;
-      const from = { x: sheet.x + sheet.width * (fanned ? share : 0.5), y: sheet.y };
-      const to = { x: part.x + part.width * (fanned ? 0.5 : share), y: part.y + part.height };
+      // With none pointed at, the lines of a kind leave its sheet side by side, and reach a part the same way.
+      const [ofKind, ofPart] = [
+        pairs.filter((one) => one.kind === kind),
+        pairs.filter((one) => one.reader.part === reader.part),
+      ];
+      const out = pointed ? (fanned ? share : 0.5) : (ofKind.indexOf(pairs[at]) + 1) / (ofKind.length + 1);
+      const into = pointed ? (fanned ? 0.5 : share) : (ofPart.indexOf(pairs[at]) + 1) / (ofPart.length + 1);
+      const from = { x: sheet.x + sheet.width * out, y: sheet.y };
+      const to = { x: part.x + part.width * into, y: part.y + part.height };
       const says = `${reader.part} names ${count(reader.reads.length, 'file')} of ${kind.kind} in ${count(reader.files.length, 'file')}`;
       return group(
         tip(says),
-        line(routeBetween(from, to, rects, DATA_GAP), 'cb-data-line', { end: 'arrow' }),
-        text(to.x + 5, to.y + 13, reader.reads.length, 'cb-wire-n'),
+        line(routeBetween(from, to, rects, DATA_GAP), `cb-data-line${pointed ? '' : ' rest'}`, { end: 'arrow' }),
+        pointed ? text(to.x + 5, to.y + 13, reader.reads.length, 'cb-wire-n') : null,
       );
     });
 }
@@ -965,7 +974,7 @@ export function drawWorld(
       faint(dataItems(sheet, snapshot, sheet.name === pointed), Boolean(place) || Boolean(traced) || far(sheet.name)),
     ),
     ...wires,
-    ...(pointed ? dataWires(world, snapshot, pointed) : []),
+    ...(place || traced ? [] : dataWires(world, snapshot, pointed)),
     ...pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
     ...(path ? pathItems(path) : []),
     // The work in progress is the same in every lens and never dims.
