@@ -191,7 +191,8 @@ export function laneInfo(feature, model) {
   // Only the selected run comes with its agents.
   const selected = mine.some((r) => r.key === model.webui?.selected);
   const agents = selected ? (model.run?.agents ?? []).filter((a) => a.state !== 'free').length : 0;
-  const context = { feature, mine, live, died, orchestrated };
+  const catching = ![undefined, 'done'].includes(model.parents?.[feature.n]?.catchUp?.phase);
+  const context = { feature, mine, live: live || catching, died, orchestrated };
   return {
     live,
     kind: kindOf(context),

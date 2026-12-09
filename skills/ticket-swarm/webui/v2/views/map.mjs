@@ -48,6 +48,7 @@ function hivePart(model, keepsKey, keepsParent) {
     agents: pick(hive.agents, (a) => keepsKey(a.key)),
     optimizers: pick(hive.optimizers, (o) => keepsKey(o.key)),
     free: pick(hive.free, (f) => keepsKey(f.key)),
+    runners: pick(hive.runners, (r) => keepsKey(r.key)),
     orchestrators: pick(hive.orchestrators, (o) => keepsParent(o.parent)),
   };
   // A run that is over takes no slot change: its stepper says nothing.
