@@ -147,6 +147,12 @@ export function updateGateMark(el, gate) {
   const classes = ['gate', mode, moving ? 'bubbles' : null, moving && mode === 'unknown' ? 'spin' : null];
   classes.push(turning ? 'turn' : null);
   el.setAttribute('class', classes.filter(Boolean).join(' '));
+  // The end state holds until the step moves on: the mode then leaves the one the end was set in.
+  if (mode === 'pass' || mode === 'fail') {
+    el.setAttribute('data-end', mode);
+  } else if (el.getAttribute('data-end') && el.getAttribute('data-end-mode') !== mode) {
+    el.removeAttribute('data-end');
+  }
   el.setAttribute('data-mode', mode);
   el.setAttribute('data-pct', String(Math.round(Number(gate?.pct) || 0)));
   const label = labelOf(gate);

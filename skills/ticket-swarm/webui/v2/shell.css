@@ -1113,8 +1113,18 @@ main:has(> .hive) > .map {
   --tone: var(--green);
 }
 
-.gate.fail {
+.gate.fail,
+.gate[data-end='fail'] {
   --tone: var(--red);
+}
+
+.gate[data-end='pass'] {
+  --tone: var(--green);
+}
+
+.gate[data-end] .arc {
+  stroke: var(--tone);
+  stroke-dashoffset: 0;
 }
 
 .gate svg {

@@ -738,3 +738,28 @@ void test('the Feature view shows a catch-up with no heartbeat as died', async (
   // The chip of the feature may say "died" too: the row says it after its own name.
   assert.match(text, /catch-?up[^]*died/iu);
 });
+
+const withEnd = (n, ok, at = LATER) =>
+  running(n, { step: 'gates', gate: { mode: 'count', pct: 100, end: { ok, at } } });
+const gating = (n) => running(n, { step: 'gates', gate: { mode: 'count', pct: 40 } });
+
+void test('a gate that ends gives one gatePass or gateFail change for its ticket', () => {
+  const before = diffModel(one([gating(7)]), one([withEnd(7, true)]));
+  assert.deepEqual(numbers(before, 'gatePass'), [7]);
+  assertNone(before, 'gateFail');
+  const failed = diffModel(one([gating(7)]), one([withEnd(7, false)]));
+  assert.deepEqual(numbers(failed, 'gateFail'), [7]);
+  assertNone(failed, 'gatePass');
+  assert.equal(of(failed, 'gateFail')[0].n ?? 7, 7);
+});
+
+void test('the same gate end in two snapshots in a row gives no new change', () => {
+  const changes = diffModel(one([withEnd(7, true)]), one([withEnd(7, true)]));
+  assertNone(changes, 'gatePass', 'gateFail');
+  const failed = diffModel(one([withEnd(7, false)]), one([withEnd(7, false)]));
+  assertNone(failed, 'gatePass', 'gateFail');
+});
+
+void test('a gate with no end gives no gate change', () => {
+  assertNone(diffModel(one([gating(7)]), one([gating(7)])), 'gatePass', 'gateFail');
+});
