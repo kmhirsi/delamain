@@ -6,7 +6,7 @@ import { removeWorktree } from './deps.mjs';
 import { critical } from './errors.mjs';
 import { keepBeat, writeLanding } from './landing.mjs';
 import { SwarmMerge } from './merge.mjs';
-import { sh, git, gitOk } from './proc.mjs';
+import { checkoutOf, sh, git, gitOk, syncMovedCheckout } from './proc.mjs';
 import { MERGE_SCHEMA } from './schemas.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -209,6 +209,11 @@ export class SwarmCatchUp extends SwarmMerge {
       }
       this.mark({ step: 'land' });
       if (gitOk(this.root, 'update-ref', `refs/heads/${this.base}`, git(p, 'rev-parse', 'HEAD'), cur)) {
+        // A checkout of the base elsewhere would keep the old tree in its index: a squash there sees it as busy.
+        const dir = checkoutOf(this.root, this.base);
+        if (dir && !syncMovedCheckout(dir) && !gitOk(dir, 'diff', '--cached', '--quiet')) {
+          this.emit(`#${parent} catch-up: ${dir} has ${this.base} checked out and could not move to the new tip`);
+        }
         return;
       }
     }
