@@ -2,7 +2,16 @@
 // first, each with its count of issues and without its files, so the model stays small.
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { issuesOf } from './v2/codebase-lens.mjs';
+
+/** The issues of a quality record: its count, or the sum over its files; null when it says neither. */
+function issuesOf(record) {
+  return (
+    record?.issues ??
+    record?.architecture?.issues ??
+    record?.files?.reduce((sum, file) => sum + (file.issues?.length ?? 0), 0) ??
+    null
+  );
+}
 
 /** The last read of each history file, with the stamp of the file then. */
 const cache = new Map();
