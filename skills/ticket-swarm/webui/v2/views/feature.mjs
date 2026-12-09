@@ -150,7 +150,7 @@ function shellOf(el, n) {
 }
 
 /** The catch-up row between the head and the graph; none without a catch-up. */
-function showCatchUp(box, catchUp, minute) {
+function showCatchUp(box, catchUp, minute, open = false) {
   const old = box.querySelector(':scope > .catch-up');
   if (!catchUp) {
     old?.remove();
@@ -169,6 +169,10 @@ function showCatchUp(box, catchUp, minute) {
   }
   const row = catchUpRow(catchUp);
   row.dataset.seen = seen;
+  // A click on the banner of the Map comes with `?catchup=open`: the panel starts open.
+  if (open) {
+    row.querySelector('details.cu-open')?.setAttribute('open', '');
+  }
   box.querySelector(':scope > .feature-head').after(row);
 }
 
@@ -250,7 +254,7 @@ export function render(el, model, nav) {
     head.dataset.seen = seen;
     head.replaceChildren(...headOf(feature, model, nav));
   }
-  showCatchUp(box, model.parents?.[n]?.catchUp, minute);
+  showCatchUp(box, model.parents?.[n]?.catchUp, minute, nav.query?.catchup === 'open');
   const selected = Number(nav.query?.sel) || null;
   const mine = (model.hive?.agents ?? []).filter((a) => feature.tickets.some((t) => t.n === a.ticket));
   const halts = feature.tickets.map((t) => haltOf(t, model));
