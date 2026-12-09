@@ -86,7 +86,7 @@ const GATES = {
     /\b(?:prettier\b.*\s(?:--check|-c|--list-different|-l)\b|oxfmt\b.*--check|biome\s+(?:check|ci|format)\b|dprint\s+check|ruff\s+format\b.*--(?:check|diff)|black\b.*--check|cargo\s+fmt\b.*--check|gofmt\b|gofumpt\b|dotnet\s+format\b)/u,
   lint: /(?:^|[\s/])(?:oxlint|eslint|xo|golangci-lint)(?=\s|$)|\bbiome\s+(?:lint|check|ci)\b|\bruff\s+check\b|\bcargo\s+clippy\b/u,
   tests:
-    /\bnode\b.*\s--test(?![-\w])|(?:^|[\s/])(?:vitest|jest|mocha|ava|tap|pytest)(?=\s|$)|\b(?:playwright|cargo|go|bun|deno|dotnet)\s+test\b/u,
+    /\bnode\b.*\s--test(?![-\w])|\bnode\s+(?:\S*[/\\])?test-unit\.mjs\s+--all\b|(?:^|[\s/])(?:vitest|jest|mocha|ava|tap|pytest)(?=\s|$)|\b(?:playwright|cargo|go|bun|deno|dotnet)\s+test\b/u,
   types: /(?:^|[\s/])(?:tsc|vue-tsc|tsgo|mypy|pyright|svelte-check)(?=\s|$)|--type-?check\b|\bastro\s+check\b/u,
 };
 
