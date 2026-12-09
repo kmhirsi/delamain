@@ -596,7 +596,13 @@ Six rules:
 
 **Interfaces only.** A switch beside the zoom controls dims the files that are no part of a contract and the area labels, so the canvas shows the interface names, the files used around them, and the wires: the contracts of the repo and nothing else.
 
-**To look at.** In Structure, Code quality and Security, the findings of the lens for the place in focus are a list at the right of the canvas, the worst first, each with the number of its pin. A click goes to the place.
+**To look at.** In Structure, Code quality and Security, the findings of the lens for the place in focus are a list at the right of the canvas, with their count and the place they are of (**Whole repo**, or the part or the area in focus).
+
+- The findings are in **groups by kind of problem** (Cycles, Uses around an interface, Story gaps, …), the worst kind first, each with its count. An open group says in one line what the kind is and how it is fixed, then has its rows, the heaviest first, 8 of them and **Show n more**. With at most 12 findings every group is open; with more, the first one is. A click on the name of a group opens or shuts it.
+- A **row** is one line: the number of its pin, a short title (the parts, the file or the story it is about) and its measure in a few words (`14 files`, `30 names`, `16 commits`). The snapshot gives each finding its `kind`, `title`, `measure` and `weight`; a finding with no title has the head of its sentence.
+- A click on a row opens it and goes to its place. An open row has its sentence (four lines at most, whole on a hover), its names and its files (8 of each, then how many more), and the ways to a fix: **Plan a fix**, which opens the Plan view with the finding, what its kind asks for and its files, and writes nothing; and **Copy fix prompt**, the same as text for an agent. A finding about the files of the map has **Update the map** on its row.
+- Pointing at a row lights its part and its wires on the map, as pointing at the part does.
+- A **filter** over the list keeps the rows that hold each of its words, in the title, the sentence, a part or a name. The filter, the open groups and the open row are kept while the view stays open.
 
 ![A part in focus](mocks/10b-codebase-part.png)
 

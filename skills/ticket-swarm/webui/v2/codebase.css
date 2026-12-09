@@ -157,16 +157,193 @@
   list-style: none;
 }
 
-.cb-findings button {
+.cb-findings ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-list-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cb-list-head h2 {
+  margin: 0;
+}
+
+.cb-count {
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 1rem;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cb-scope {
+  overflow: hidden;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-filter {
   width: 100%;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+}
+
+.cb-groups section {
+  border-top: 1px solid var(--line-soft);
+}
+
+.cb-groups h3 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.cb-findings .cb-group,
+.cb-findings .cb-finding {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
   height: auto;
+  border: 0;
+  background: none;
   text-align: left;
-  white-space: normal;
+}
+
+.cb-findings .cb-group {
+  padding: 0.4rem 0;
+  font-weight: 600;
+}
+
+.cb-group::before {
+  flex: 0 0 0.75rem;
+  color: var(--muted);
+  content: '▸';
+}
+
+.cb-group[aria-expanded='true']::before {
+  content: '▾';
+}
+
+.cb-group-name {
+  flex: 1;
+}
+
+.cb-group-why {
+  margin: 0 0 0.35rem 1.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cb-findings .cb-finding {
+  padding: 0.2rem 0.3rem;
+  border-radius: 0.3rem;
+}
+
+.cb-finding:hover,
+.cb-finding[aria-expanded='true'] {
+  background: var(--raised);
+}
+
+.cb-finding-title {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-finding-measure {
+  flex: 0 1 auto;
+  overflow: hidden;
+  max-width: 45%;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-finding-detail {
+  margin: 0.15rem 0 0.5rem 2.25rem;
+  font-size: 0.8rem;
+}
+
+.cb-finding-detail .cb-finding-text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.15rem 0 0.4rem;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.cb-finding-detail h4 {
+  margin: 0.35rem 0 0.1rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.cb-finding-detail li,
+.cb-finding-detail li > span {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cb-finding-detail li > span {
+  flex: 1;
+}
+
+.cb-finding-detail small,
+.cb-finding-rest {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.cb-finding-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.cb-finding-plan {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--green);
+  color: var(--on-solid);
+  text-decoration: none;
+}
+
+.cb-findings .cb-more {
+  margin: 0 0 0.4rem 1.2rem;
+  border: 0;
+  background: none;
+  color: var(--blue);
 }
 
 .cb-n {
