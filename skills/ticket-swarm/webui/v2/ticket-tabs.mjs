@@ -309,7 +309,24 @@ function transcripts({ transcripts: list }, { root }) {
 /** The UI check tab: read on first draw, then kept. */
 function uiCheck(_detail, at) {
   const body = h('div', { class: 'ui-check-body' }, note('Loading…'));
-  const show = (data) => body.replaceChildren(uiCheckTab(data, {}));
+  const post = async (path, payload) => {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ n: Number(at.n), confirm: true, ...payload }),
+    });
+    const done = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      globalThis.alert?.(done.error ?? 'The request failed.');
+      throw new Error(done.error ?? 'The request failed.');
+    }
+    return done;
+  };
+  const actions = {
+    accept: (screen) => post('/ticket/ui-check/accept', { screen }),
+    waive: (screen, check, reason) => post('/ticket/ui-check/waive', { screen, check, reason }),
+  };
+  const show = (data) => body.replaceChildren(uiCheckTab(data, actions));
   if (uiChecks.has(at.id)) {
     show(uiChecks.get(at.id));
   } else {

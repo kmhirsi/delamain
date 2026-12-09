@@ -22,6 +22,7 @@ import { planRoutes } from './webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from './webui-roster.mjs';
 import { editTicket, fixTicket, ticketDetail, uiCheckOf } from './webui-ticket.mjs';
+import { acceptShot, lastShotOf, waiveCheck } from './webui-ui-accept.mjs';
 
 export { ownHost } from './webui-chat.mjs';
 
@@ -143,6 +144,27 @@ function ticketEdit({ root, exec, changed, saved }) {
     return done;
   };
   return confirmed({ what: 'edit', run, after: () => void saved?.() });
+}
+
+/** `POST /ticket/ui-check/accept` takes `{ n, screen, confirm }`; `POST /ticket/ui-check/waive` adds `check`, `reason`. */
+function uiAccept({ root, changed }) {
+  const run = ({ n, screen }) => {
+    const { parent, png } = lastShotOf({ root, n, screen });
+    const done = acceptShot({ root, parent, screen, png });
+    changed?.();
+    return done;
+  };
+  return confirmed({ what: 'accept', run });
+}
+
+function uiWaive({ root, changed }) {
+  const run = ({ n, screen, check, reason }) => {
+    const { parent } = lastShotOf({ root, n, screen });
+    const done = waiveCheck({ root, parent, screen, check, reason });
+    changed?.();
+    return done;
+  };
+  return confirmed({ what: 'waiver', run });
 }
 
 /** `POST /ticket/fix` takes `{ key, n, confirm }` and gives `{ body }`, a proposed ticket text. It saves nothing. */
@@ -317,6 +339,8 @@ export function pageRoutes(options) {
   const proofs = proofRoutes({ root, spawn, changed });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
+    '/ticket/ui-check/accept': uiAccept({ root, changed }),
+    '/ticket/ui-check/waive': uiWaive({ root, changed }),
     '/ticket/fix': ticketFix({ root, exec, spawn, home }),
     '/agents/new': agentNewRoute({ root, changed }),
     '/agents/assist': assistRoute({ root, spawn }),
