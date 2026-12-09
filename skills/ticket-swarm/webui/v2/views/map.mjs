@@ -1,6 +1,5 @@
 // The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
 // SPEC section 5.1.
-import { issueUrl } from '../commands.mjs';
 import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
@@ -8,6 +7,7 @@ import { age, blockingFailOf, catchUpBanner, FILTERS, laneInfo, runsOf, STATES, 
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { showOrchestrator } from '../inspector.mjs';
+import { issueUrl } from '../router.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
