@@ -20,6 +20,8 @@ import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { mockupLines } from '../runner/ui-review.mjs';
+import { readdirSync } from 'node:fs';
 
 /** Every tier, haiku medium first. */
 const LADDER = Array.from({ length: MODELS.length * 3 }, (_, i) => tierAt(MODELS[0], i));
@@ -281,7 +283,99 @@ export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
     diffOf(root, number, state),
   ]);
   const waited = waitTotals(lockLines(root), number);
-  return { brief, diff, transcripts: transcriptsOf({ root, key }, number, T), ...(waited && { waited }) };
+  const ui = uiCheckOf({ root, key, n: number });
+  const mockup = mockupLines(brief.body).length > 0;
+  const failed = (ui?.screens ?? []).flatMap((s) => s.checks).filter((c) => c.state === 'fail').length;
+  return {
+    brief,
+    diff,
+    transcripts: transcriptsOf({ root, key }, number, T),
+    uiTab: { mockup, failed },
+    ...(waited && { waited }),
+  };
+}
+
+/** The URL that serves the PNG `file` of the UI check (a path in the repo or an absolute one inside it). */
+function imageUrl(root, file) {
+  if (!file) {
+    return null;
+  }
+  const rel = path.isAbsolute(file) ? path.relative(root, file) : file;
+  return `/ticket/ui-image?${new URLSearchParams({ path: rel.split(path.sep).join('/') })}`;
+}
+
+/** The round folders of ticket `n` in run `key`, as numbers. */
+function shotRounds(dir) {
+  try {
+    return readdirSync(dir)
+      .map(Number)
+      .filter((r) => Number.isInteger(r) && r > 0);
+  } catch {
+    return [];
+  }
+}
+
+/** The run key whose shots hold ticket `n`: the last by name. Null for none. */
+function runOfShots(root, n) {
+  try {
+    const dir = path.join(root, '.claude', 'swarm', 'shots');
+    return (
+      readdirSync(dir)
+        .filter((k) => shotRounds(path.join(dir, k, String(n))).length > 0)
+        .toSorted()
+        .at(-1) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** The UI reviewer of round `round` from the history of the ticket: `{ name, model, costUsd }` or null. */
+function reviewerOf(T, round) {
+  const agent = roundHistory(T)
+    .find((r) => r.round === round)
+    ?.agents?.find((a) => /^(?:swarm-)?ui(?:-|$)/u.test(a.role));
+  return agent ? { name: agent.role, model: agent.model ?? null, costUsd: agent.costUsd ?? null } : null;
+}
+
+/**
+ * The results of the UI check of ticket `n` in run `key`: the last round, or `round`. Null before the first.
+ * @returns {{ round: number, verdict: 'PASS' | 'FAIL', reviewer: object | null, screens: object[] } | null}
+ */
+export function uiCheckOf({ root, key: given, n, round }) {
+  const key = given ?? runOfShots(root, n);
+  if (!key) {
+    return null;
+  }
+  const base = path.join(root, '.claude', 'swarm', 'shots', String(key), String(n));
+  const rounds = shotRounds(base);
+  const at = round === undefined || round === null ? Math.max(0, ...rounds) : Number(round);
+  const data = rounds.includes(at) ? readJson(path.join(base, String(at), 'ui-check.json')) : null;
+  if (!data || !Array.isArray(data.screens)) {
+    return null;
+  }
+  const screens = data.screens.map((s) => ({
+    id: s.id,
+    mockup: {
+      path: s.mockup ?? null,
+      version: /v(?<k>\d+)\.[a-z]+$/u.exec(s.mockup ?? '')?.groups.k ?? null,
+      png: imageUrl(root, s.png),
+    },
+    width: s.width ?? null,
+    theme: s.theme ?? null,
+    shots: Object.fromEntries(
+      Object.entries(s.shots ?? {}).map(([theme, shot]) => [theme, imageUrl(root, shot.image)]),
+    ),
+    checks: s.checks ?? [],
+  }));
+  const failed = screens.some((s) => s.checks.some((c) => c.state === 'fail')) || Boolean(data.blocked);
+  const state = readJson(path.join(root, '.claude', 'swarm', `${key}.json`));
+  return {
+    round: at,
+    verdict: failed ? 'FAIL' : 'PASS',
+    reviewer: reviewerOf(state?.tickets?.[n], at),
+    screens,
+  };
 }
 
 const refuse = (status, message) => Object.assign(new ActionError(message), { status });
