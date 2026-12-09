@@ -207,3 +207,18 @@ void test('testSlots refuses files of 0, over the CPU count, or not a whole numb
     refused('testSlots', { files });
   }
 });
+
+void test('testJobs maps to the test-jobs command, from 1 to the CPU count, or default', async () => {
+  const { availableParallelism } = await import('node:os');
+  for (const jobs of [1, 2, availableParallelism()]) {
+    assert.deepEqual(argv('testJobs', { n: 201, jobs }), ['test-jobs', 'p200', '201', String(jobs)]);
+  }
+  assert.deepEqual(argv('testJobs', { n: 201, jobs: 'default' }), ['test-jobs', 'p200', '201', 'default']);
+});
+
+void test('testJobs refuses 0, over the CPU count, or not a whole number', async () => {
+  const { availableParallelism } = await import('node:os');
+  for (const jobs of [0, availableParallelism() + 1, -1, 1.5, '3; rm', 'auto', NaN, null]) {
+    refused('testJobs', { n: 201, jobs });
+  }
+});

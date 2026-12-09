@@ -118,6 +118,15 @@ const ACTIONS = {
     }
     return ['slots', key, String(args.k)];
   },
+  testJobs: ({ key, args, run }) => {
+    const n = ticketArg(args, run);
+    const value = args.value ?? args.jobs;
+    const cpus = availableParallelism();
+    if (value !== 'default' && (!Number.isInteger(value) || value < 1 || value > cpus)) {
+      throw new ActionError(`The test files at once must be a number from 1 to ${cpus}, or default.`);
+    }
+    return ['test-jobs', key, n, String(value)];
+  },
   testSlots: ({ args }) => {
     const { gates, files } = args;
     if (gates === undefined && files === undefined) {

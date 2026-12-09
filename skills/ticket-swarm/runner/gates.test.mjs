@@ -827,3 +827,14 @@ void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {
   writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: 4 }));
   assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, '4');
 });
+
+void test('gateEnv gives a ticket its own testJobs, and other tickets the run-wide files', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-gateenv-jobs-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
+  assert.equal(gateEnv(root, { testJobs: 2 }).SWARM_TEST_JOBS, '2', 'its own value over no run-wide value');
+  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, undefined);
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: 4 }));
+  assert.equal(gateEnv(root, { testJobs: 1 }).SWARM_TEST_JOBS, '1', 'its own value over the run-wide one');
+  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, '4', 'another ticket sees the run-wide value');
+});

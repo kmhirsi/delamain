@@ -32,6 +32,14 @@ export function requestSlots(root, key, k) {
   writeFileSync(path.join(dir, `${key}.slots.json`), JSON.stringify({ slots: k }));
 }
 
+/** Ask the runner of run `key` to run the gates of #`n` with `value` test files at once (a number, or `default`). */
+export function requestTestJobs(root, key, n, value) {
+  const dir = stateDir(root);
+  mkdirSync(dir, { recursive: true });
+  const jobs = value === 'default' || value === null ? null : Number(value);
+  writeFileSync(path.join(dir, `${key}.jobs-${n}.json`), JSON.stringify({ jobs }));
+}
+
 /**
  * Ask the runner of run `key` for another priority Provider (`priority`), backup switch (`backup`) or optimizer
  * switch (`optimizer`): it applies them from the next ticket attempt. A run that is not live takes them when it starts. Returns all that is pending.
@@ -146,6 +154,20 @@ function slots(cfg, [key, count]) {
   console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
+/** `test-jobs <key> <n> <m|default>`: set the test files at once for the gates of one ticket. */
+function testJobsCommand(cfg, [key, n, value]) {
+  const cpus = availableParallelism();
+  const m = Number(value);
+  if (!key || !/^\d+$/u.test(n ?? '')) {
+    throw new Error('test-jobs needs a run key, a ticket and a number or default, like: test-jobs p115 12 1');
+  }
+  if (value !== 'default' && (!/^\d+$/u.test(value ?? '') || m < 1 || m > cpus)) {
+    throw new Error(`test-jobs: the value must be a whole number from 1 to ${cpus}, or default`);
+  }
+  requestTestJobs(cfg.root, key, n, value);
+  console.log(`${key}: #${n} test files at once: ${value}; a live runner takes it within a few seconds`);
+}
+
 /**
  * `test-slots [--gates k] [--files m|default]`: print the live test-slot setting, or set `gates` and `files` and
  * print the new values. `--files default` removes the key; `m` is from 1 to the CPU count.
@@ -248,6 +270,7 @@ export const MANUAL_COMMANDS = {
   drain,
   slots,
   'test-slots': testSlotsCommand,
+  'test-jobs': testJobsCommand,
   provider,
   pause,
   resume,

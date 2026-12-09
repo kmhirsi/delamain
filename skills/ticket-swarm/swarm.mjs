@@ -16,7 +16,7 @@ import { showPeers } from './runner/peers.mjs';
 import { git } from './runner/proc.mjs';
 import { STARTS } from './runner/start.mjs';
 
-export { requestDrain, requestProvider, requestSlots } from './runner/manual.mjs';
+export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/manual.mjs';
 
 const ALL_COMMANDS = {
   ...COMMANDS,
