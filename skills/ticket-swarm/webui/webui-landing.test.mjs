@@ -11,7 +11,7 @@ import { featuresModel } from './webui-features.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
 import { landingView } from './v2/landing.mjs';
-import { laneInfo } from './v2/lanes.mjs';
+import { catchUpBanner, laneInfo } from './v2/lanes.mjs';
 import { featureGraph, wholeGraph } from './v2/mini-graph.mjs';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -43,7 +43,7 @@ for (const [name, rec, expected] of [
       bars: ['run', 'wait', 'wait', 'wait'],
       label: 'catch up · 1 min',
       tone: 'run',
-      chip: 'catching up',
+      chip: 'landing',
     },
   ],
   [
@@ -53,7 +53,7 @@ for (const [name, rec, expected] of [
       bars: ['done', 'run', 'wait', 'wait'],
       label: 'tests · 8 min',
       tone: 'run',
-      chip: 'catching up',
+      chip: 'landing',
     },
   ],
   [
@@ -335,8 +335,6 @@ for (const [name, graph] of GRAPHS) {
 }
 
 for (const [name, landing, text, tone] of [
-  ['catching up', { step: 'catchup', state: 'run' }, 'catching up', null],
-  ['running the tests', { step: 'tests', state: 'run' }, 'catching up', null],
   ['waiting for CI', { step: 'ci', state: 'run' }, 'waiting for CI', null],
   ['held', { step: 'ci', state: 'held', reason: 'CI failed (test)' }, 'held', 'red'],
   ['with a failed step', { step: 'tests', state: 'failed', reason: 'gate failed' }, 'held', 'red'],
@@ -390,3 +388,46 @@ void test('while a ticket is open, an old record changes neither the node nor th
     assert.deepEqual(laneInfo(withOld, {}).chip, laneInfo(without, {}).chip);
   }
 });
+
+// --- the catch-up banner on the Map -----------------------------------------------------------------
+
+const dotsOf = (node) =>
+  typeof node === 'string'
+    ? []
+    : [...(/dot/u.test(node.attrs.get('class') ?? '') ? [node] : []), ...node.children.flatMap(dotsOf)];
+const stateOf = (dot) => [...dot.attrs.values()].join(' ');
+
+const bannerOf = (t, catchUp) => {
+  fakeDom(t);
+  return catchUpBanner(catchUp);
+};
+
+void test('a running catch-up banner has 8 dots: done ones, one running, and the step with its time', (t) => {
+  const el = bannerOf(t, {
+    phase: 'gates',
+    steps: [
+      { step: 'merging', ms: 4000 },
+      { step: 'gates', at: '2026-11-20T11:58:50.000Z' },
+    ],
+  });
+  const dots = dotsOf(el);
+  assert.equal(dots.length, 8);
+  assert.equal(dots.filter((d) => /\brun\b/u.test(stateOf(d))).length, 1);
+  assert.match(stateOf(dots[4]), /\brun\b/u);
+  assert.match(stateOf(dots[0]), /\bdone\b/u);
+  assert.match(textOf(el), /Gates/u);
+  assert.doesNotMatch(textOf(el), /catching up/u);
+});
+
+void test('a banner of a re-sync says the pass', (t) => {
+  const el = bannerOf(t, { phase: 'resync', pass: 2, steps: [{ step: 'gates', ms: 1000 }, { step: 'resync' }] });
+  assert.match(textOf(el), /pass 2/u);
+});
+
+for (const phase of ['failed', 'died']) {
+  void test(`a ${phase} catch-up banner is red and names the step that failed`, (t) => {
+    const el = bannerOf(t, { phase, steps: [{ step: 'merging', ms: 1000 }, { step: 'gates' }] });
+    assert.match(JSON.stringify(dump(el)), /red|fail/u);
+    assert.match(textOf(el), /Gates/u);
+  });
+}
