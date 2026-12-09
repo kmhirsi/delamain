@@ -1,6 +1,6 @@
 // The Web UI server: the page (the `v2/` folder), the orb engine and a Server-Sent Events stream of the view model, on
 // 127.0.0.1.
-import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { mkdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../runner/decisions.mjs';
@@ -9,6 +9,7 @@ import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';
 import { dataSource } from './webui-git.mjs';
+import { importGraph, staticFiles } from './webui-static.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
 import { orchestrators } from './webui-orch.mjs';
@@ -208,9 +209,53 @@ function streams(root, makeCache, orch) {
   return { add, schedule, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
 }
 
-function serveFile(res, [file, type]) {
-  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-  res.end(readFileSync(path.resolve(import.meta.dirname, file)));
+const STATIC = staticFiles(import.meta.dirname);
+let preloads = null;
+
+/** The URL a browser asks for a file of the page, or null for a file the server does not serve. */
+function urlOf(file) {
+  if (file.startsWith(`${V2}${path.sep}`)) {
+    return `/v2/${path.relative(V2, file).split(path.sep).join('/')}`;
+  }
+  const hit = Object.entries(FILES).find(([, [name]]) => path.resolve(import.meta.dirname, name) === file);
+  return hit ? hit[0] : null;
+}
+
+/** The `modulepreload` links for the module graph of the entry, generated once from the import graph. */
+function preloadLinks() {
+  preloads ??= importGraph(path.join(V2, 'shell.mjs'), (file) => STATIC.get(file)?.body.toString('utf8'))
+    .map(urlOf)
+    .filter(Boolean)
+    .map((url) => `    <link rel="modulepreload" href="${url}" />\n`)
+    .join('');
+  return preloads;
+}
+
+function withPreloads(entry) {
+  const html = entry.body
+    .toString('utf8')
+    .replace('    <script type="module"', `${preloadLinks()}    <script type="module"`);
+  const body = Buffer.from(html);
+  return { ...entry, body, etag: `${entry.etag.slice(0, -1)}-p"` };
+}
+
+function serveFile(req, res, [file, type]) {
+  const full = path.resolve(import.meta.dirname, file);
+  let entry = STATIC.get(full);
+  if (!entry) {
+    res.writeHead(404).end();
+    return;
+  }
+  if (path.basename(full) === 'index.html') {
+    entry = withPreloads(entry);
+  }
+  const headers = { 'content-type': type, 'cache-control': 'no-cache', etag: entry.etag };
+  if (req.headers['if-none-match']?.split(/\s*,\s*/u).includes(entry.etag)) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(entry.body);
 }
 
 /**
@@ -228,10 +273,10 @@ function v2File(pathname) {
   return inside && type && statSync(file, { throwIfNoEntry: false })?.isFile() ? [file, type] : null;
 }
 
-function serveAsset(res, pathname) {
+function serveAsset(req, res, pathname) {
   const found = Object.hasOwn(FILES, pathname) ? FILES[pathname] : v2File(pathname);
   if (found) {
-    serveFile(res, found);
+    serveFile(req, res, found);
   } else {
     res.writeHead(404).end();
   }
@@ -254,7 +299,7 @@ function route({ hub, act, chat }, req, res) {
     const followed = ownHost(req) ? url.searchParams.get('chat') : null;
     hub.add(res, url.searchParams.get('key') || undefined, followed || undefined);
   } else {
-    serveAsset(res, url.pathname);
+    serveAsset(req, res, url.pathname);
   }
 }
 
