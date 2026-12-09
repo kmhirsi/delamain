@@ -291,6 +291,38 @@ export function refuseDefaultBranch(cwd, branch) {
   }
 }
 
+/** The worktree that has `branch` checked out, or '' when none has. */
+export function checkoutOf(root, branch) {
+  const line = `branch refs/heads/${branch}`;
+  // A whole line: the branch `ticket/7` is not `ticket/7-coder`.
+  const block = git(root, 'worktree', 'list', '--porcelain')
+    .split(/\r?\n\r?\n/u)
+    .find((b) => b.split(/\r?\n/u).includes(line));
+  return block ? /^worktree (?<dir>.*)$/mu.exec(block).groups.dir : '';
+}
+
+/**
+ * Bring checkout `p` forward when its branch moved under it (an update-ref from another worktree): its index
+ * is then the tree of an older commit of the branch, and looks like staged changes. A two-tree read-tree moves
+ * the index and the files, and refuses to overwrite local changes. Returns the older commit, or '' when the
+ * index holds no such stale tree or the move was refused.
+ */
+export function syncMovedCheckout(p, depth = 200) {
+  if (gitOk(p, 'diff', '--cached', '--quiet')) {
+    return '';
+  }
+  try {
+    const tree = git(p, 'write-tree');
+    const old = git(p, 'log', `-${depth}`, '--format=%H %T', 'HEAD')
+      .split(/\r?\n/u)
+      .map((l) => l.split(' '))
+      .find(([, t]) => t === tree)?.[0];
+    return old && gitOk(p, 'read-tree', '-m', '-u', old, 'HEAD') ? old : '';
+  } catch {
+    return ''; // unmerged entries: someone is mid-merge there
+  }
+}
+
 /** Abort a merge in progress and drop every uncommitted change of worktree `p`. A missing worktree throws. */
 export function cleanWorktree(p) {
   if (gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) {
