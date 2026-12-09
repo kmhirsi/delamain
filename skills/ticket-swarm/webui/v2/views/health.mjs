@@ -4,6 +4,7 @@ import { renderDocs } from '../docs.mjs';
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
 import { isBusy, labelOf, pendingAction, settleAction } from '../health-actions.mjs';
+import { pendingNote, sourcePending } from '../pending.mjs';
 import { healthSentence, providerNameOf } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
@@ -396,15 +397,23 @@ function hero(health) {
 function readiness(model) {
   const health = model?.health;
   const left = leftovers(model?.warnings ?? []);
+  // The leftover warnings come from the stale list: until it is read, no warning is not the same as an unread list.
+  const reading = pendingNote(['stale'], model);
   return health
-    ? [hero(health), left, groups(health, model)]
-    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
+    ? [hero(health), left, reading, groups(health, model)]
+    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left, reading];
 }
 
 /** What the view shows, as text: a draw with the same text changes nothing. */
 function seenOf(model) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
-  return JSON.stringify([model?.health ?? null, model?.warnings ?? [], names, [...state.busy]]);
+  return JSON.stringify([
+    model?.health ?? null,
+    model?.warnings ?? [],
+    names,
+    [...state.busy],
+    sourcePending('stale', model),
+  ]);
 }
 
 export function render(el, model, nav) {
