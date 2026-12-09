@@ -16,6 +16,28 @@ function rendererName() {
   return g === null || e === null ? 'unknown' : String(g.getParameter(e.UNMASKED_RENDERER_WEBGL));
 }
 
+/** True when a headless Chrome with the screenshot's GPU flags draws on a real GPU. CI runners have none. */
+export async function hasHardwareGl() {
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright-core'));
+    const chromePath = process.env.CHROME_PATH;
+    const browser = await chromium.launch({
+      headless: true,
+      ...(chromePath ? { executablePath: chromePath } : { channel: 'chrome' }),
+      args: GPU,
+    });
+    try {
+      const page = await browser.newPage();
+      return !/swiftshader|llvmpipe|software/iu.test(await page.evaluate(rendererName));
+    } finally {
+      await browser.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
 /** Open the page at `url` and save the whole of it to `out`, from a worker thread. Throws on software GL. */
 export function shoot(url, out, { width, theme, probe }) {
   return offThread(import.meta.url, 'shootHere', url, out, { width, theme, probe });
