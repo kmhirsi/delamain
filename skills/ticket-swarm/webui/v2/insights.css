@@ -583,3 +583,22 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The numbers of the pressed range are on their way: the old charts fade, and a new view shows a pulse. */
+.insights[data-loading='true'] .insights-main {
+  opacity: 0.5;
+  transition: opacity 0.15s;
+  animation: insights-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes insights-pulse {
+  to {
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insights[data-loading='true'] .insights-main {
+    animation: none;
+  }
+}

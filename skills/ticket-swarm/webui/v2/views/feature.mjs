@@ -79,7 +79,9 @@ function openOrchestrator(nav, n) {
     return;
   }
   dismissChat(nav.inspector);
-  nav.inspector.replaceChildren();
+  // The tab shows at once, with a placeholder body until the feed fills it in.
+  nav.inspector.replaceChildren(h('p', { class: 'orch-pending', role: 'status' }, `Loading Orchestrator #${n}…`));
+  nav.inspector.hidden = false;
   chooseTab('Orchestrator');
   nav.go(`#feature/${n}?tab=orch`);
   nav.redraw();
