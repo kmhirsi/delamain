@@ -1,0 +1,27 @@
+{
+  "key": "p310",
+  "base": "parent/310",
+  "tickets": {
+    "311": {
+      "phase": "done",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.3,
+      "step": "done",
+      "stepAt": "2026-12-09T11:30:00.000Z",
+      "history": []
+    }
+  },
+  "endGates": {
+    "phase": "running",
+    "base": "parent/310",
+    "sha": "b52d8e10",
+    "since": 1796817300000,
+    "ms": 0,
+    "failedCmd": null,
+    "tail": ""
+  }
+}

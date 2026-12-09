@@ -147,6 +147,13 @@ export class SwarmCatchUp extends SwarmMerge {
     gitOk(this.root, 'worktree', 'prune');
     git(this.root, 'worktree', 'add', '--detach', p, this.base);
     let failed;
+    const since = Date.now();
+    const sha = git(this.root, 'rev-parse', '--short', this.base);
+    const setEnd = (patch) => {
+      this.state.endGates = { base: this.base, sha, since, ...patch };
+      this.save();
+    };
+    setEnd({ phase: 'running', ms: 0, failedCmd: null, tail: '' });
     try {
       if (this.sw.shareDeps) {
         await this.ensureDeps(label, p);
@@ -154,10 +161,24 @@ export class SwarmCatchUp extends SwarmMerge {
         await sh(this.sw.install, [], { cwd: p, shell: true, timeoutMs: 20 * 60e3 });
       }
       this.emit(`#${label} end gates: full suite on ${this.base} at ${git(p, 'rev-parse', '--short', 'HEAD')}`);
-      failed = await this.runChecks(label, p, this.boardGates(), { why: 'end of the run' });
+      failed = await this.runChecks(label, p, this.boardGates(), { why: 'end of the run', label: 'end' });
+    } catch (error) {
+      setEnd({
+        phase: 'failed',
+        ms: Date.now() - since,
+        failedCmd: null,
+        tail: String(error?.message ?? error).slice(-2500),
+      });
+      throw error;
     } finally {
       removeWorktree(this.root, this.sw.shareDeps, p);
       gitOk(this.root, 'worktree', 'prune');
+    }
+    const ms = Date.now() - since;
+    if (failed) {
+      setEnd({ phase: 'failed', ms, failedCmd: failed.cmd, tail: String(failed.tail ?? '').slice(-2500) });
+    } else {
+      setEnd({ phase: 'passed', ms, failedCmd: null, tail: '' });
     }
     if (failed) {
       this.emit(`#${label} END GATES FAILED on ${this.base}: ${failed.cmd}\n${failed.tail.slice(-800)}`);

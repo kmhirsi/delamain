@@ -1085,3 +1085,61 @@ void test('the first waiter with no holder has nobody ahead and no holder', (t) 
   assert.equal(lockWait?.ahead, 0);
   assert.equal(lockWait?.holder ?? null, null);
 });
+
+// The end gates of a run (#324): `feature.endGates` from the state, with `gate` from the `end` progress file.
+function endFixture(t, endGates, progress) {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.endGates = endGates;
+  fx.write('p200.json', JSON.stringify(state));
+  if (progress) {
+    mkdirSync(fx.file('gates'), { recursive: true });
+    fx.write('gates/p200-end.json', progress);
+  }
+  return fx;
+}
+
+const RUNNING = { phase: 'running', base: 'parent/200', sha: 'abc1234', since: minutesAgo(1), ms: 0 };
+const FEAT = { key: 'p200', boards: { 200: BOARD } };
+
+void test('feature.endGates carries the progress of the end gates while they run', (t) => {
+  const fx = endFixture(t, RUNNING, gateProgressFile());
+  const { endGates } = featureOf(view(fx.root, FEAT), 200);
+  assert.ok(endGates, 'the run has endGates');
+  assert.equal(endGates.phase, 'running');
+  assert.equal(endGates.base, 'parent/200');
+  assert.ok(endGates.gate, 'the end gates have a gate');
+  assert.equal(Math.round(endGates.gate.pct), 62);
+  assert.equal(endGates.gate.cmd, 'npm run test:unit');
+});
+
+void test('feature.endGates of a failed run keeps failedCmd and tail', (t) => {
+  const failed = { ...RUNNING, phase: 'failed', ms: 250e3, failedCmd: 'npm test', tail: 'not ok 3' };
+  const { endGates } = featureOf(view(endFixture(t, failed).root, FEAT), 200);
+  assert.equal(endGates.phase, 'failed');
+  assert.equal(endGates.failedCmd, 'npm test');
+  assert.equal(endGates.tail, 'not ok 3');
+});
+
+void test('feature.endGates of a passed run keeps its time', (t) => {
+  const { endGates } = featureOf(view(endFixture(t, { ...RUNNING, phase: 'passed', ms: 252e3 }).root, FEAT), 200);
+  assert.equal(endGates.phase, 'passed');
+  assert.equal(endGates.ms, 252e3);
+});
+
+void test('a run with no end gates has no feature.endGates', (t) => {
+  assert.ok(!featureOf(view(fixture(t).root, FEAT), 200).endGates);
+});
+
+void test('feature.endGates comes from a ticket run on the parent base, not only the p run', (t) => {
+  const fx = fixture(t);
+  const state = { key: 't207', base: 'parent/200', tickets: { 207: { phase: 'done' } }, endGates: RUNNING };
+  fx.write('t207.json', JSON.stringify(state));
+  mkdirSync(fx.file('gates'), { recursive: true });
+  fx.write('gates/t207-end.json', gateProgressFile());
+  const { endGates } = featureOf(view(fx.root, FEAT), 200);
+  assert.ok(endGates, 'the t-keyed run shows its endGates on the feature');
+  assert.equal(endGates.phase, 'running');
+  assert.equal(endGates.base, 'parent/200');
+  assert.equal(Math.round(endGates.gate?.pct), 62);
+});

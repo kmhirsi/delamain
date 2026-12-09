@@ -40,6 +40,7 @@ import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
 import { rosterModel, usageModel } from './webui-usage.mjs';
+import { gateOf } from './webui-gate-progress.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
 /** @typedef {import('../runner/peers.mjs').Peer} Peer */
@@ -137,6 +138,19 @@ function haltState({ dir, key, pidAlive, ...start }) {
   return { died: !quiet, restarting: quiet && orchestrated === true };
 }
 
+/** The end gates of a run (`state.endGates`); while they run, with `gate` from the `end` progress file. Else null. */
+function endGatesOf(state, dir, key, now) {
+  const end = state?.endGates;
+  if (!end || typeof end !== 'object') {
+    return null;
+  }
+  if (end.phase !== 'running') {
+    return { ...end };
+  }
+  const gate = gateOf(readJson(path.join(dir, 'gates', `${key}-end.json`)), { step: 'gates', now });
+  return { ...end, ...(gate && { gate }) };
+}
+
 /** What the files of run `key` say. */
 function readRun(dir, key, { now, pidAlive, closed, locks, graceMs }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
@@ -158,6 +172,7 @@ function readRun(dir, key, { now, pidAlive, closed, locks, graceMs }) {
     pause: pauseModel(dir, key, now),
     pipeline: runPipeline(state),
     tickets,
+    endGates: endGatesOf(state, dir, key, now),
     lines,
     agentWaits: locks.agentWaits,
     live,
