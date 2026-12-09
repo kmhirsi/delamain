@@ -13,6 +13,7 @@ import path from 'node:path';
 import { comment } from '../../update-gh-board/board.mjs';
 import { providerEnv } from '../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
+import { retestAt } from './files.mjs';
 import { agentRootsOf } from './base-defs.mjs';
 import { SELF } from './agents.mjs';
 import { branchName } from './base.mjs';
@@ -456,7 +457,7 @@ export class SwarmAgents extends SwarmTriggers {
   }
 
   /** The prompt lines on shared resources, shared dependencies and repo gates. */
-  ruleLines(role) {
+  ruleLines(role, dir) {
     const lockLine =
       this.sw.locked.length > 0
         ? `Shared-resource lock: run any command starting with ${this.sw.locked.map((c) => `"${c}"`).join(', ')} as: node "${SELF}" lock -- <command>\n`
@@ -469,7 +470,7 @@ export class SwarmAgents extends SwarmTriggers {
       ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
       : '';
     const testLine = TEST_ROLES.has(role)
-      ? `Tests: run one test file at a time with the repo's single-file command: ${this.sw.retest ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
+      ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
     return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
   }
@@ -487,6 +488,6 @@ Your branch: ${branchName(n, at)}
 Base branch: ${this.baseOf(n)}
 Round ${this.t(n).rounds}, tier ${tierName(tier)}.
 Co-author line for commits: ${this.coAuthor(tier.model, n)}
-${this.ruleLines(role)}${extra}`;
+${this.ruleLines(role, this.wt(n, at))}${extra}`;
   }
 }

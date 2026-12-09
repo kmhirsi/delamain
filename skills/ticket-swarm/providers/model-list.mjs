@@ -18,9 +18,9 @@ function keyOf(adapter, cfg) {
   return JSON.stringify([adapter.id, cfg?.swarm?.claudeBin, process.env.CLAUDE_BIN, process.env.PATH]);
 }
 
-// A background listing must not hold the working folder of its caller.
+// A background listing must not hold the working folder of its caller, nor keep its process alive.
 const exec = (cmd, args, opts = {}) =>
-  sh(cmd, args, { cwd: tmpdir(), ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
+  sh(cmd, args, { cwd: tmpdir(), unref: true, ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
 
 /** Ask the CLI of `adapter` for its models; null when it cannot. */
 async function defaultList(adapter, cfg) {

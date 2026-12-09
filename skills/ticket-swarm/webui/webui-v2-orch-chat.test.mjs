@@ -10,6 +10,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { startServer } from './webui-server.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const DESKTOP = { width: 1440, height: 900 };
@@ -36,12 +37,6 @@ function tempDir(t, prefix) {
 
 let chrome = null;
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -53,7 +48,7 @@ const HAS_PLAYWRIGHT = (() => {
 
 // The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -62,7 +57,7 @@ const OPTIONS = { timeout: 60e3, skip: SKIP };
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 const NOW = () => new Date().toISOString();
@@ -139,7 +134,7 @@ async function open(t, options = {}) {
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-orch-chat-home-') });
   t.after(() => server.close());
   await server.loaded();
-  chrome ??= launch();
+  chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport });
   t.after(() => context.close());

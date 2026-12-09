@@ -12,6 +12,7 @@ import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
 import { defaultPipeline } from '../runner/pipeline.mjs';
 import { flowModel } from './v2/flow.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -147,12 +148,6 @@ for (const roles of [['coder'], ['coder', 'tester'], ['coder', 'tester', 'docs']
 
 let chrome = null;
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -164,7 +159,7 @@ const HAS_PLAYWRIGHT = (() => {
 
 // The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -172,7 +167,7 @@ const SKIP = HAS_PLAYWRIGHT
 
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 void test('the 3 workers are active side by side, and one that finished is done', (t) => {
@@ -290,7 +285,7 @@ async function inspect(t, copy) {
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t) });
   t.after(() => server.close());
   await server.loaded();
-  chrome ??= launch();
+  chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   t.after(() => context.close());
