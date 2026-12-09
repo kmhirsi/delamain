@@ -7,6 +7,15 @@ import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
 import { filesOf, languageShares, logoOf, shareText } from '../codebase-language.mjs';
+import {
+  GROUP_ROWS,
+  filesOf as findingFiles,
+  groupsOf,
+  isOpen,
+  keyOf,
+  seedOf,
+  titleOf,
+} from '../codebase-findings.mjs';
 import { layoutWorld, pinsFor } from '../codebase-layout.mjs';
 import { legendOf } from '../codebase-legend.mjs';
 import { MARKS } from '../codebase-marks.mjs';
@@ -29,6 +38,7 @@ import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
 import { workOf, workRow } from '../codebase-work.mjs';
 import { h, icon, s } from '../dom.mjs';
+import { seedIdea } from '../health-quality.mjs';
 import { parseHash } from '../router.mjs';
 
 const STEP = 1.25;
@@ -546,26 +556,166 @@ function barItems(snapshot, place, lens) {
   ];
 }
 
-/** A row of the findings list: the number of its pin and its sentence. A click focuses the place of the pin. */
-function findingRow(finding) {
-  const row = h(
-    'button',
-    { type: 'button', disabled: !finding.at },
-    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
-    h('span', {}, finding.text),
+/** What the findings list keeps while the view stays open: its filter, the groups that were opened or shut, the row that is open. */
+const list = { query: '', picked: new Map(), more: new Set(), row: null, draw: () => {}, point: () => {} };
+
+/** The most files and names that the detail of a finding lists. */
+const DETAIL_MOST = 8;
+
+/** A list of the detail of a finding: its first items, and how many more there are. */
+function detailList(label, items, show = (one) => one) {
+  if (items.length === 0) {
+    return null;
+  }
+  const rest = items.length - DETAIL_MOST;
+  return h(
+    'div',
+    {},
+    h('h4', {}, label),
+    h(
+      'ul',
+      {},
+      ...items.slice(0, DETAIL_MOST).map((one) => h('li', { title: one }, show(one))),
+      rest > 0 ? h('li', { class: 'cb-finding-rest' }, `and ${rest} more`) : null,
+    ),
   );
-  row.addEventListener('click', () => {
-    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
-  });
-  return h('li', {}, row, mapButton(finding));
 }
 
-/** What the list at the right says of the place in focus, the worst first. */
+/** A file of a detail: its name, then its folder. */
+const fileLine = (file) => {
+  const at = file.lastIndexOf('/');
+  return h('span', {}, h('code', {}, file.slice(at + 1)), at > 0 ? h('small', {}, file.slice(0, at)) : null);
+};
+
+/** What an open row says under its title: the sentence, its names and files, and the ways to a fix. */
+function findingDetail(finding) {
+  const seed = seedOf(finding);
+  const copy = h('button', { type: 'button' }, 'Copy fix prompt');
+  copy.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(seedIdea(seed)).then(() => {
+      copy.textContent = 'Copied';
+    });
+  });
+  return h(
+    'div',
+    { class: 'cb-finding-detail' },
+    h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
+    detailList('Names', finding.names ?? []),
+    detailList('Files', findingFiles(finding), fileLine),
+    h(
+      'div',
+      { class: 'cb-finding-acts' },
+      h('a', { class: 'cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
+      copy,
+    ),
+  );
+}
+
+/**
+ * A row of the findings list: the number of its pin, its title and its measure. A click opens it and focuses the place
+ * of the pin; pointing at it lights its part on the map.
+ */
+function findingRow(finding) {
+  const open = list.row === keyOf(finding);
+  const row = h(
+    'button',
+    { type: 'button', class: 'cb-finding', 'aria-expanded': String(open) },
+    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h('span', { class: 'cb-finding-title' }, titleOf(finding)),
+    finding.measure ? h('span', { class: 'cb-finding-measure' }, finding.measure) : null,
+  );
+  row.addEventListener('click', () => {
+    list.row = open ? null : keyOf(finding);
+    list.draw();
+    if (!open && finding.at) {
+      location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
+    }
+  });
+  row.addEventListener('pointerenter', () => list.point(finding.at?.part ?? null));
+  row.addEventListener('pointerleave', () => list.point(null));
+  // The sentence is in the row when it is shut too, for a reader that does not see the page.
+  return h(
+    'li',
+    {},
+    row,
+    open ? findingDetail(finding) : h('p', { class: 'cb-finding-text', hidden: true }, finding.text),
+    mapButton(finding),
+  );
+}
+
+/** A group of the list: its name and its count, and when it is open what it is and its rows. */
+function findingGroup(groups, at) {
+  const group = groups[at];
+  const open = isOpen(groups, at, list.picked);
+  const head = h(
+    'button',
+    { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
+    h('span', { class: 'cb-group-name' }, group.name),
+    h('span', { class: 'cb-count' }, group.rows.length),
+  );
+  head.addEventListener('click', () => {
+    list.picked.set(group.kind, !open);
+    list.draw();
+  });
+  const all = list.more.has(group.kind) || group.rows.length <= GROUP_ROWS + 1;
+  const rows = all ? group.rows : group.rows.slice(0, GROUP_ROWS);
+  const more = all
+    ? null
+    : h('button', { type: 'button', class: 'cb-more' }, `Show ${group.rows.length - rows.length} more`);
+  more?.addEventListener('click', () => {
+    list.more.add(group.kind);
+    list.draw();
+  });
+  return h(
+    'section',
+    {},
+    h('h3', {}, head),
+    ...(open
+      ? [
+          group.why ? h('p', { class: 'cb-group-why' }, group.why) : null,
+          h('ol', {}, ...rows.map((one) => findingRow(one))),
+          more,
+        ]
+      : []),
+  );
+}
+
+/**
+ * What the list at the right says of the place in focus: its findings as groups by kind of problem, the worst kind
+ * first, with a filter.
+ */
 function listItems(snapshot, place, lens) {
   const found = findingsOf(snapshot, lens ?? 'structure', place);
+  const filter = h('input', {
+    type: 'search',
+    class: 'cb-filter',
+    placeholder: 'Filter by part, file or word',
+    'aria-label': 'Filter the findings',
+  });
+  filter.value = list.query;
+  const body = h('div', { class: 'cb-groups' });
+  list.draw = () => {
+    const groups = groupsOf(found, list.query);
+    body.replaceChildren(
+      ...(groups.length > 0
+        ? groups.map((_, at) => findingGroup(groups, at))
+        : [h('p', {}, found.length > 0 ? 'No finding matches.' : 'Nothing to look at here.')]),
+    );
+  };
+  filter.addEventListener('input', () => {
+    list.query = filter.value;
+    list.draw();
+  });
+  list.draw();
   return [
-    h('h2', {}, 'To look at'),
-    found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
+    h(
+      'div',
+      { class: 'cb-list-head' },
+      h('h2', {}, 'To look at', h('span', { class: 'cb-count' }, found.length)),
+      h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
+    ),
+    found.length > 0 ? filter : null,
+    body,
   ];
 }
 
@@ -686,6 +836,7 @@ function stage(base, laid, changed) {
       }
     }
   };
+  list.point = traceTo;
   const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
   /** The tag of the story under the screen point `at`, or null. */
   const storyAt = (at) => {

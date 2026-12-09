@@ -70,6 +70,9 @@ export function devFindings({ files, links, support = [], packageText }) {
     found.push({
       id: 'dev-published',
       kind: 'dev-published',
+      title: 'Files of the package',
+      measure: plural(shipped.length, 'file'),
+      weight: shipped.length,
       lens: 'structure',
       severity: 'warning',
       text: `The package publishes ${plural(shipped.length, 'file')} that only the developers of the repo need (${kinds.join(' and ')}), such as ${code(shipped.slice(0, NAMED))}: leave them out in the \`files\` of ${PACKAGE_FILE}.`,
@@ -91,6 +94,9 @@ export function devFindings({ files, links, support = [], packageText }) {
     found.push({
       id: `dev-import:${part}`,
       kind: 'dev-import',
+      title: part,
+      measure: plural(users.length, 'file'),
+      weight: users.length,
       lens: 'structure',
       severity: 'warning',
       text: `${part} runs code that is only for the developers of the repo: ${code(users.slice(0, NAMED))} ${users.length === 1 ? 'imports' : 'import'} ${code(targets.slice(0, NAMED))}. Move what the product needs to the part, or keep the import in a test.`,

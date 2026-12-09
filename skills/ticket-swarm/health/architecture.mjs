@@ -212,6 +212,9 @@ function mapOf(mapText, tracked) {
   if (gone.length > 0) {
     findings.push({
       kind: 'gone-from-map',
+      title: 'Files the map names that are gone',
+      measure: `${gone.length} ${gone.length === 1 ? 'file' : 'files'}`,
+      weight: gone.length,
       severity: 'warning',
       text: `${MAP_DOC} names files that are gone: ${gone.join(', ')}. Update the map.`,
       places: gone,

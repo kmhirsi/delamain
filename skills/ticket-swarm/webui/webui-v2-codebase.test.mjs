@@ -829,17 +829,14 @@ const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id
 /** A text of the view that shows now: the outline holds the findings too, hidden at this width. */
 const shown = (page, text) => page.locator('#view').getByText(text).locator('visible=true');
 
-/** The number at the row of the finding `text`: what the row says beside its sentence. */
-const rowNumber = (page, text) =>
-  shown(page, text)
-    .first()
-    .evaluate((element, sentence) => {
-      for (let row = element; row && row.id !== 'view'; row = row.parentElement) {
-        const found = row.textContent.replace(sentence, ' ').match(/\d+/u);
-        if (found) return Number(found[0]);
-      }
-      return null;
-    }, text);
+/**
+ * The rows of the findings list that hold `text`: a row has its title, and its sentence too, which shows once the row
+ * is open.
+ */
+const rowOf = (page, text) => page.locator('#view .cb-findings li').filter({ hasText: text }).locator('visible=true');
+
+/** The number at the row of the finding `text`: that of its pin. */
+const rowNumber = async (page, text) => Number(await rowOf(page, text).first().locator('.cb-n').innerText());
 
 void test('with no focus the bar has the sentence on how modular the repo is', OPTIONS, async (t) => {
   const { modularSentence } = await lens();
@@ -860,7 +857,7 @@ void test('the findings are a list at the right, in the order of the spec, with 
   const tops = [];
   for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
     const text = findingText(snapshot, id);
-    const row = shown(page, text).first();
+    const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
     assert.ok(box.x > canvas.x + canvas.width / 2, `${id} is at the right`);
@@ -874,20 +871,64 @@ void test('the findings are a list at the right, in the order of the spec, with 
   );
 });
 
+void test(
+  'the findings are in groups by kind, a row opens with its sentence and Plan a fix, and a filter',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const around = findingText(snapshot, 'around:');
+    const { page } = await codebase(t);
+    const list = page.locator('#view .cb-findings');
+    const group = list.locator('.cb-group', { hasText: 'Uses around an interface' });
+    await group.waitFor();
+    assert.equal(await group.getAttribute('aria-expanded'), 'true', 'a short list has every group open');
+    assert.ok((await list.locator('.cb-group', { hasText: 'Cycles' }).count()) > 0, 'the cycles are a group');
+    assert.ok(
+      (await list.getByText(/^A part reaches into another past its interface/u).count()) > 0,
+      'what the kind is',
+    );
+    const row = rowOf(page, around).first();
+    assert.equal(await row.locator('.cb-finding-detail').count(), 0, 'a row is shut at first');
+    await row.locator('.cb-finding').click();
+    const opened = rowOf(page, around).first();
+    await opened.locator('.cb-finding-detail').waitFor();
+    assert.ok(await opened.getByText(around).isVisible(), 'the sentence shows');
+    const plan = await opened.getByRole('link', { name: 'Plan a fix' }).getAttribute('href');
+    assert.ok(plan.startsWith('#plan?'), plan);
+    const seed = new URLSearchParams(plan.slice(plan.indexOf('?')));
+    assert.ok(seed.get('issues').includes(around), 'the seed has the finding');
+    assert.equal(seed.get('skill'), 'improve-codebase-architecture');
+    assert.ok(await opened.getByRole('button', { name: 'Copy fix prompt' }).isVisible());
+    await page.evaluate(() => {
+      location.hash = '#codebase';
+    });
+    await settle(page);
+    await rowOf(page, around).first().locator('.cb-finding-detail').waitFor();
+    const all = await list.locator('.cb-finding').count();
+    await list.locator('.cb-filter').fill('no such word at all');
+    await list.getByText('No finding matches.').waitFor();
+    await list.locator('.cb-filter').fill('');
+    await rowOf(page, around).first().waitFor();
+    assert.equal(await list.locator('.cb-finding').count(), all);
+    await group.click();
+    assert.equal(await rowOf(page, around).count(), 0, 'a shut group has no row');
+  },
+);
+
 void test('the list of a part in focus has only its findings, with the same numbers', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
   const around = findingText(snapshot, 'around:');
   const { page } = await codebase(t);
-  await shown(page, around).first().waitFor();
+  await rowOf(page, around).first().waitFor();
   const number = await rowNumber(page, around);
   await page.evaluate(() => {
     location.hash = '#codebase/Saves';
   });
   await settle(page);
-  await shown(page, around).first().waitFor();
+  await rowOf(page, around).first().waitFor();
   assert.equal(await rowNumber(page, around), number);
-  assert.equal(await shown(page, findingText(snapshot, 'cycle:')).count(), 0);
-  assert.equal(await shown(page, findingText(snapshot, 'scattered:')).count(), 0);
+  assert.equal(await rowOf(page, findingText(snapshot, 'cycle:')).count(), 0);
+  assert.equal(await rowOf(page, findingText(snapshot, 'scattered:')).count(), 0);
 });
 
 for (const [id, place] of [
@@ -897,7 +938,7 @@ for (const [id, place] of [
   void test(`a click on the row of ${id} focuses ${place}`, OPTIONS, async (t) => {
     const { page } = await codebase(t);
     const fitted = await scaleOf(page);
-    await shown(page, findingText(JSON.parse(snapshotText), id))
+    await rowOf(page, findingText(JSON.parse(snapshotText), id))
       .first()
       .click();
     await atPlace(page, place);
@@ -966,7 +1007,7 @@ void test('the pins have the numbers of the list and the colour of their severit
   const byId = {};
   for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
     const text = findingText(snapshot, id);
-    await shown(page, text).first().waitFor();
+    await rowOf(page, text).first().waitFor();
     byId[id] = await rowNumber(page, text);
     numbers.add(byId[id]);
   }
@@ -1471,7 +1512,7 @@ void test('the quality findings are a numbered list at the right, in the order o
   const canvas = await canvasOf(page).boundingBox();
   const tops = [];
   for await (const { kind, text } of firsts) {
-    const row = shown(page, text).first();
+    const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
     assert.ok(box.x > canvas.x + canvas.width / 2, `${kind} is at the right`);
@@ -1484,14 +1525,14 @@ void test('the quality findings are a numbered list at the right, in the order o
     'fix first, needs work, thinly tested, thin modules, unused exports',
   );
   const structure = findingText(snapshot, 'cycle:');
-  assert.equal(await shown(page, structure).count(), 0, 'no Structure finding');
+  assert.equal(await rowOf(page, structure).count(), 0, 'no Structure finding');
 });
 
 void test('the quality findings have pins with the numbers of the list', OPTIONS, async (t) => {
   const snapshot = qualitySnapshot(DEBT);
   const first = snapshot.lenses.quality.find((one) => one.kind === 'fix-first').text;
   const { page, shapes } = await shapesOf(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
-  await shown(page, first).first().waitFor();
+  await rowOf(page, first).first().waitFor();
   const number = await rowNumber(page, first);
   const pins = Object.keys(shapes.circles).map((at) => Number(shapes.texts[at]));
   assert.ok(pins.includes(number), `a pin ${number} among ${pins}`);
@@ -1591,11 +1632,12 @@ const bluesOf = (drawn) =>
 /** The visible matches of `wanted` in the list at the right of the map. */
 async function atRight(page, wanted) {
   const canvas = await canvasOf(page).boundingBox();
-  await shown(page, wanted).first().waitFor();
+  await rowOf(page, wanted).first().waitFor();
   const found = [];
-  for await (const one of await shown(page, wanted).all()) {
+  for await (const one of await rowOf(page, wanted).all()) {
     const box = await one.boundingBox();
-    if (box.x > canvas.x + canvas.width / 2) found.push(await one.innerText());
+    // The sentence of a row is in it when the row is shut too.
+    if (box.x > canvas.x + canvas.width / 2) found.push(await one.textContent());
   }
   return found;
 }

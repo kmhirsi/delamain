@@ -275,6 +275,8 @@ function reasonFinding(system) {
   return {
     id: `outside-reason:${system.name}`,
     kind: 'outside-reason',
+    title: system.name,
+    measure: system.named ? 'contract not whole' : 'not in the map doc',
     // A package of the tools of the repo, which does not ship with the product, is a note.
     severity: !system.named && system.listed === 'dev' ? 'info' : 'warning',
     text,
@@ -303,6 +305,10 @@ export function outsideFindings(outside, support = []) {
       found.push({
         id: `outside-undeclared:${system.name}`,
         kind: 'outside-undeclared',
+        title: system.name,
+        measure: plural(extra.length, 'operation'),
+        weight: extra.length,
+        names: extra.map((one) => one.name),
         severity: 'warning',
         text: `The code runs ${code(extra.map((one) => one.name))} on ${system.name}, and ${MAP_DOC} does not name ${extra.length === 1 ? 'it' : 'them'}: add ${extra.length === 1 ? 'it' : 'each'} to the Reads, the Changes or the Hard to undo of ${system.name}.`,
         places,
@@ -313,6 +319,10 @@ export function outsideFindings(outside, support = []) {
       found.push({
         id: `outside-gone:${system.name}`,
         kind: 'outside-gone',
+        title: system.name,
+        measure: plural(gone.length, 'operation'),
+        weight: gone.length,
+        names: gone.map((one) => one.name),
         severity: 'info',
         text: `${MAP_DOC} names ${code(gone.map((one) => one.name))} under ${system.name}, and no code was found that runs ${gone.length === 1 ? 'it' : 'them'}.`,
         places: [MAP_DOC],
@@ -328,6 +338,9 @@ export function outsideFindings(outside, support = []) {
       found.push({
         id: `outside-door:${system.name}`,
         kind: 'outside-door',
+        title: `${system.name}, around ${system.door}`,
+        measure: plural(places.length, 'file'),
+        weight: places.length,
         severity: 'warning',
         text: `${listOf(around.map((user) => user.part))} ${around.length === 1 ? 'reaches' : 'reach'} ${system.name} from ${plural(places.length, 'file')}, around its door, ${system.door}.`,
         place: around[0].part,
@@ -428,6 +441,9 @@ function finding(id, severity, text, parts, places) {
   return {
     id: `security:${id}`,
     kind: `security-${id.split(':')[0]}`,
+    title: id.split(':').slice(1).join(', from '),
+    measure: plural(places.length, 'file'),
+    weight: places.length,
     lens: 'security',
     severity,
     text,
