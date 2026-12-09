@@ -5,12 +5,29 @@ import { affectedTests } from './affected.mjs';
 import { SELF } from './agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
-import { runnerWaitedMs } from './lockrecord.mjs';
+import { hostFreeEnv } from './hidden.mjs';
+import { runnerWaitedMs, testSlots } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
 import { loopWhile } from './loop-while.mjs';
+
+/**
+ * The environment of a gate command in the checkout `root`: the runner's own, with `SWARM_TEST_JOBS` set to the live
+ * `files` of `.claude/swarm/test-slots.json` (read on each call), and unset when `files` is not set. A second
+ * argument (the ticket) is accepted; the run-wide part does not depend on it.
+ */
+export function gateEnv(root) {
+  const env = { ...hostFreeEnv(process.env) };
+  const { files } = testSlots(root);
+  if (files === undefined) {
+    delete env.SWARM_TEST_JOBS;
+  } else {
+    env.SWARM_TEST_JOBS = String(files);
+  }
+  return env;
+}
 
 /** The repo files that `text` names by a relative path and that exist under `dir`. */
 export function namedFiles(text, dir) {
@@ -252,7 +269,12 @@ export class SwarmGates extends SwarmWorktrees {
       }
     }
     const t0 = Date.now();
-    const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
+    const opts = {
+      cwd: p,
+      shell: true,
+      timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3,
+      env: gateEnv(this.root),
+    };
     let r = await sh(line, [], opts);
     let flaky = '';
     if (r.code !== 0 && heavy) {

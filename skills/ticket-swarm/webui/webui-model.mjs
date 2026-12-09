@@ -1,5 +1,6 @@
 // The view model of the swarm Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
 // arguments.
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
@@ -251,7 +252,12 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     restarting,
     pause,
     slots,
-    tests: { gates: { now: gatesNow(root), pending: null, max: MAX_SLOTS } },
+    tests: {
+      gates: { now: gatesNow(root), pending: null, max: MAX_SLOTS },
+      // `now` is null while the default (auto: CPUs - 1) holds.
+      files: { now: testSlots(root).files ?? null, pending: null, max: availableParallelism() },
+      cpus: availableParallelism(),
+    },
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);

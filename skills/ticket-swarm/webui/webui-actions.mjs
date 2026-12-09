@@ -1,5 +1,6 @@
 // The actions of the Web UI: each one is a `swarm.mjs` command, or the fix of a health check. Checks every
 // argument of a request.
+import { availableParallelism } from 'node:os';
 import { DEBUG_ROLES } from '../runner/debug.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
 import { MAX_SLOTS } from '../runner/lockrecord.mjs';
@@ -118,10 +119,25 @@ const ACTIONS = {
     return ['slots', key, String(args.k)];
   },
   testSlots: ({ args }) => {
-    if (!Number.isInteger(args.gates) || args.gates < 1 || args.gates > MAX_SLOTS) {
-      throw new ActionError(`The gates must be a number from 1 to ${MAX_SLOTS}.`);
+    const { gates, files } = args;
+    if (gates === undefined && files === undefined) {
+      throw new ActionError('Give the gates or the files.');
     }
-    return ['test-slots', '--gates', String(args.gates)];
+    const argv = ['test-slots'];
+    if (gates !== undefined) {
+      if (!Number.isInteger(gates) || gates < 1 || gates > MAX_SLOTS) {
+        throw new ActionError(`The gates must be a number from 1 to ${MAX_SLOTS}.`);
+      }
+      argv.push('--gates', String(gates));
+    }
+    if (files !== undefined) {
+      const cpus = availableParallelism();
+      if (files !== 'default' && (!Number.isInteger(files) || files < 1 || files > cpus)) {
+        throw new ActionError(`The files must be a number from 1 to ${cpus}, or default.`);
+      }
+      argv.push('--files', String(files));
+    }
+    return argv;
   },
   provider: ({ key, args }) => {
     const { priority, backup } = args;

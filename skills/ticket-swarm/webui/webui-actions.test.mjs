@@ -191,3 +191,19 @@ void test('testSlots refuses a count outside 1 to 16 or not a whole number', () 
     refused('testSlots', { gates });
   }
 });
+
+void test('testSlots with files maps to test-slots --files, from 1 to the CPU count, or default', async () => {
+  const { availableParallelism } = await import('node:os');
+  const cpus = availableParallelism();
+  for (const files of [1, 4, cpus]) {
+    assert.deepEqual(argv('testSlots', { files }), ['test-slots', '--files', String(files)]);
+  }
+  assert.deepEqual(argv('testSlots', { files: 'default' }), ['test-slots', '--files', 'default']);
+});
+
+void test('testSlots refuses files of 0, over the CPU count, or not a whole number', async () => {
+  const { availableParallelism } = await import('node:os');
+  for (const files of [0, availableParallelism() + 1, -1, 1.5, '3; rm', 'auto', NaN, null]) {
+    refused('testSlots', { files });
+  }
+});

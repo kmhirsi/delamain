@@ -1,6 +1,6 @@
 // The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { gh } from '../../update-gh-board/api.mjs';
 import { getIssue } from '../../update-gh-board/board.mjs';
@@ -146,17 +146,38 @@ function slots(cfg, [key, count]) {
   console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
-/** `test-slots [--gates k]`: print the live test-slot setting, or set `gates` and print the new values. */
+/**
+ * `test-slots [--gates k] [--files m|default]`: print the live test-slot setting, or set `gates` and `files` and
+ * print the new values. `--files default` removes the key; `m` is from 1 to the CPU count.
+ */
 function testSlotsCommand(cfg, a) {
   const file = path.join(stateDir(cfg.root), 'test-slots.json');
-  const now = { ...readJson(file) };
+  const next = { ...readJson(file) };
+  let changed = false;
   if (a.includes('--gates')) {
     const k = Number(opt(a, '--gates'));
     if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
       throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
     }
+    next.gates = k;
+    changed = true;
+  }
+  if (a.includes('--files')) {
+    const raw = opt(a, '--files');
+    const cpus = availableParallelism();
+    const m = Number(raw);
+    if (raw === 'default') {
+      delete next.files;
+    } else if (!/^\d+$/u.test(String(raw)) || m < 1 || m > cpus) {
+      throw new Error(`test-slots: --files must be a whole number from 1 to ${cpus}, or default`);
+    } else {
+      next.files = m;
+    }
+    changed = true;
+  }
+  if (changed) {
     mkdirSync(stateDir(cfg.root), { recursive: true });
-    writeFileSync(file, JSON.stringify({ ...now, gates: k }));
+    writeFileSync(file, JSON.stringify(next));
   }
   console.log(JSON.stringify(testSlots(cfg.root)));
 }
