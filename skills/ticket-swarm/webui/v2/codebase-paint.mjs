@@ -79,6 +79,7 @@ const STYLE = {
   'cb-data.lit': { width: 3 },
   'cb-data-ear': { stroke: 'cb-data', width: 1.25 },
   'cb-data-line': { stroke: 'cb-data', width: 2, round: 7 },
+  'cb-data-line.rest': { width: 1, dash: [2, 3], alpha: 0.7 },
   'cb-file.data': { fill: 'canvas', stroke: 'cb-data', dash: [3, 2] },
   'cb-part.lit': { stroke: 'blue', width: 2.5 },
   'cb-wire-tail': { stroke: 'cb-wire', width: 1, alpha: 0.3 },

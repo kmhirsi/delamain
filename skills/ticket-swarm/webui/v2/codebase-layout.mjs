@@ -132,6 +132,8 @@ const BAND_MIN = 24;
 const STRIP_H = 40;
 const STRIP_MIN_W = 200;
 const BASE_MIN_H = 40;
+/** The least height of the files of a part of a row that is narrower than its share. */
+const BASE_LOW_H = 14;
 const BOTTOM_MIN_W = 600;
 /** The window the world is fitted to when the layout picks the height of its columns. */
 const WINDOW = { width: 1100, height: 750 };
@@ -790,24 +792,39 @@ function bottomSizes(bottom, avail, nameSize) {
     strayW = size.width + PART_GAP;
   }
   if (bases.length > 0) {
-    const room = Math.max(100, avail - strayW - (bases.length - 1) * PART_GAP - 2 * PAD * bases.length);
-    const height = Math.max(BASE_MIN_H, bases.reduce((sum, part) => sum + areaOf(part), 0) / room);
+    const leastOf = (part) =>
+      Math.max(
+        MIN_CONTENT_W + 2 * PAD,
+        titleWidth(part, nameSize),
+        2 * PAD + part.names.length * (MIN_TAG_W + TAG_GAP) - TAG_GAP,
+      );
+    // A part whose files need less than the width of its name is that wide, and as low as its files make it: its
+    // files fill it. The others share the rest of the row, all of one height.
+    const narrow = new Set();
+    let height = BASE_MIN_H;
+    for (;;) {
+      const wide = bases.filter((part) => !narrow.has(part));
+      const taken = [...narrow].reduce((sum, part) => sum + leastOf(part), 0);
+      const room = Math.max(100, avail - strayW - taken - (bases.length - 1) * PART_GAP - 2 * PAD * wide.length);
+      height = Math.max(BASE_MIN_H, wide.reduce((sum, part) => sum + areaOf(part), 0) / room);
+      const more = wide.filter((part) => areaOf(part) / height + 2 * PAD < leastOf(part));
+      if (more.length === 0 || more.length === wide.length) {
+        break;
+      }
+      more.forEach((part) => narrow.add(part));
+    }
     for (const part of bases) {
       const area = areaOf(part);
-      const width = area / height;
+      const width = narrow.has(part) ? leastOf(part) - 2 * PAD : area / height;
+      const high = narrow.has(part) ? clamp(area / width, BASE_LOW_H, height) : height;
       sizes.set(part.name, {
         area,
         head: HEAD + extra,
         tags: null,
         inset: 0,
-        content: { width, height },
-        width: Math.max(
-          width + 2 * PAD,
-          MIN_CONTENT_W + 2 * PAD,
-          titleWidth(part, nameSize),
-          2 * PAD + part.names.length * (MIN_TAG_W + TAG_GAP) - TAG_GAP,
-        ),
-        height: HEAD + extra + height + PAD,
+        content: { width, height: high },
+        width: Math.max(width + 2 * PAD, leastOf(part)),
+        height: HEAD + extra + high + PAD,
       });
     }
   }
@@ -1109,7 +1126,7 @@ function nearUsers(list, ends, placed) {
 }
 
 /** The size of the name of a system outside the repo: it grows with the part names, and fits its box. */
-const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.75), OUTSIDE_NAME, OUTSIDE_NAME + 30);
+const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.9), OUTSIDE_NAME, OUTSIDE_NAME + 60);
 
 /** The roof with the room of its caption: over the line, from its left end to the first system over the columns. */
 function roofWith(placed, roof) {
@@ -1174,7 +1191,7 @@ function wiresOf(world, placed) {
       path.push({ x: xd, y: start.y }, { x: xd, y: end.y });
     } else {
       const lane = world.laneY(route.via, route.lane);
-      // Across one column, a wire goes between two of its parts when that is shorter than over all of them.
+      // A wire goes between two parts of each column it crosses when that is shorter than over all of them.
       const ly = route.via === 'top' ? (through(route, start.y, end.y, lane) ?? lane) : lane;
       if (xd === null) {
         path.push({ x: start.x, y: ly });
@@ -1205,40 +1222,48 @@ function wiresOf(world, placed) {
 }
 
 /**
- * Where a wire crosses the one column between its two gutters: the height of a lane between two parts of that column,
- * when that way is shorter than by the lane over the columns (`lane`) and the gap still has room; null otherwise.
+ * Where a wire crosses the columns between its two gutters: the height of a lane that goes between two parts of each
+ * of them, when that way is shorter than by the lane over the columns (`lane`) and no other wire is there; null
+ * otherwise. The wires of one lane share theirs.
  */
 function gapsOf(placed, slot) {
   const columns = Map.groupBy(
-    placed.filter((part) => !part.outside && part.column >= 0),
+    placed.filter((part) => part.column >= 0),
     (part) => part.column,
   );
-  const taken = new Map();
+  const room = slot / 2 + GAP_EDGE;
+  const clear = (column, y) =>
+    (columns.get(column) ?? []).every((part) => y + room <= part.rect.y || y - room >= part.rect.y + part.rect.height);
+  const taken = [];
   return (route, from, to, lane) => {
-    if (route.dep === null || route.arr === null || Math.abs(route.arr - route.dep) !== 1) {
+    if (route.dep === null || route.arr === null || route.dep === route.arr) {
       return null;
     }
-    const column = Math.max(route.dep, route.arr);
-    const list = (columns.get(column) ?? []).toSorted((a, b) => a.rect.y - b.rect.y);
+    const [first, last] = [Math.min(route.dep, route.arr) + 1, Math.max(route.dep, route.arr)];
+    const crossed = Array.from({ length: last - first + 1 }, (_, at) => first + at);
     const way = (y) => Math.abs(from - y) + Math.abs(to - y);
-    let best = null;
-    for (const [at, part] of list.entries()) {
-      const next = list[at + 1];
-      if (!next) {
-        break;
-      }
-      const key = `${column}\n${at}`;
-      const keys = taken.get(key) ?? [];
-      const n = keys.includes(route.lane) ? keys.indexOf(route.lane) : keys.length;
-      const y = part.rect.y + part.rect.height + GAP_EDGE + (n + 0.5) * slot;
-      if (y + slot / 2 + GAP_EDGE <= next.rect.y && way(y) < way(best?.y ?? lane)) {
-        best = { y, key, keys };
-      }
+    const free = (y) =>
+      crossed.every((column) => clear(column, y)) &&
+      taken.every(
+        (one) => one.lane === route.lane || one.last < first || one.first > last || Math.abs(one.y - y) >= slot,
+      );
+    // The heights to try: the lanes of each gap between two parts of a crossed column, from its top.
+    const tries = crossed.flatMap((column) =>
+      (columns.get(column) ?? [])
+        .filter((part) => !part.outside)
+        .flatMap((part) => {
+          const top = part.rect.y + part.rect.height + room;
+          return Array.from({ length: 8 }, (_, at) => top + at * slot);
+        }),
+    );
+    const shared = taken.find((one) => one.lane === route.lane && one.first === first && one.last === last);
+    const best = [...(shared ? [shared.y] : []), ...tries]
+      .filter(free)
+      .reduce((least, y) => (way(y) < way(least ?? lane) ? y : least), null);
+    if (best !== null && best !== shared?.y) {
+      taken.push({ y: best, lane: route.lane, first, last });
     }
-    if (best && !best.keys.includes(route.lane)) {
-      taken.set(best.key, [...best.keys, route.lane]);
-    }
-    return best?.y ?? null;
+    return best;
   };
 }
 
