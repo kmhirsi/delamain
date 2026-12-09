@@ -1,7 +1,7 @@
 // What the Web UI says of each Provider: its name, models and capabilities, and whether a swarm can start on it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { configPath } from '../../update-gh-board/api.mjs';
+import { configPath } from '../../update-gh-board/board.mjs';
 import { installCommand, missingSkills } from '../health/runtime.mjs';
 import { ANTIGRAVITY_ID, capEffort } from '../providers/antigravity.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';

@@ -31,10 +31,8 @@ export {
   configPath,
   loadConfig,
   getIssue,
-  ensureItem,
   setStatus,
   setPlanned,
-  setRounds,
   setCost,
   comment,
   done,
@@ -43,7 +41,6 @@ export {
   ARCHIVE_DAYS,
   historyPath,
   readHistory,
-  projectItems,
   readWaits,
 } from './api.mjs';
 
