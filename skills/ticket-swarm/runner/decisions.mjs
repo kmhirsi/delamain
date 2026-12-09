@@ -223,6 +223,32 @@ export function answeredIds(dir) {
 }
 
 /**
+ * The ask part of the decisions: the open requests in `<dir>/ask/` and the ids that have an answer.
+ * Each file of `ask/` is read once.
+ * @param {string} dir `.claude/swarm/`
+ * @param {Date} now
+ * @returns {{ requests: Decision[], answered: Set<string> }}
+ */
+export function openRequests(dir, now) {
+  const files = listFiles(askDir(dir));
+  const answered = new Set(
+    files.filter((f) => f.endsWith('.answer.json')).map((f) => f.slice(0, -'.answer.json'.length)),
+  );
+  const requests = files
+    .filter((f) => f.endsWith('.json') && !f.endsWith('.answer.json'))
+    .map((f) => requested(dir, f.slice(0, -'.json'.length), now))
+    .filter(Boolean);
+  return { requests, answered };
+}
+
+/** The open decisions of one run's log lines, given the ask part of `dir`. The oldest comes first. */
+function logDecisions(dir, { requests, answered }, lines, now) {
+  return [...runnerDecisions(dir, lines, now), ...requests]
+    .filter((d) => !answered.has(d.id))
+    .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+}
+
+/**
  * The open decisions: those of the log lines of one run, and every open request in `<dir>/ask/`.
  * The oldest comes first.
  * @param {string} dir `.claude/swarm/`
@@ -231,21 +257,15 @@ export function answeredIds(dir) {
  * @returns {Decision[]}
  */
 export function openDecisions(dir, lines, now) {
-  const answered = answeredIds(dir);
-  const requests = listFiles(askDir(dir))
-    .filter((f) => f.endsWith('.json') && !f.endsWith('.answer.json'))
-    .map((f) => requested(dir, f.slice(0, -'.json'.length), now))
-    .filter(Boolean);
-  return [...runnerDecisions(dir, lines, now), ...requests]
-    .filter((d) => !answered.has(d.id))
-    .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+  return logDecisions(dir, openRequests(dir, now), lines, now);
 }
 
 /** The open decisions of every run in `dir`. A stop of a `closed` issue needs nobody. */
 export function allDecisions(dir, now, closed = new Set()) {
   const logs = listFiles(dir).filter((f) => f.endsWith('.log'));
+  const ask = openRequests(dir, now);
   const lists = [[], ...logs.map((f) => readText(path.join(dir, f)).split(/\r?\n/u))];
-  const found = new Map(lists.flatMap((lines) => openDecisions(dir, lines, now)).map((d) => [d.id, d]));
+  const found = new Map(lists.flatMap((lines) => logDecisions(dir, ask, lines, now)).map((d) => [d.id, d]));
   return [...found.values()]
     .filter((d) => d.source !== 'runner' || !closed.has(d.ticket))
     .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
