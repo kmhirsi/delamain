@@ -27,6 +27,18 @@ export { ownHost } from './webui-chat.mjs';
 
 const SCOPES = new Set(['repo', 'all']);
 
+/**
+ * A `GET` route that only the Web UI's own address reads: a page of another host name that resolves to this
+ * machine gets 403.
+ */
+const own = (handler) => (request) => {
+  if (ownHost(request.req)) {
+    return handler(request);
+  }
+  reply(request.res, 403, { error: 'Only the Web UI address can read this.' });
+  return null;
+};
+
 /** `GET /insights?range=&scope=`: the insight numbers of a time range. Scope `all` reads the same repo for now. */
 function insightsRoute({ root }, { res, url }) {
   const range = url.searchParams.get('range') ?? '7d';
@@ -287,8 +299,8 @@ export function pageRoutes(options) {
     '/health-file': async (request) => healthFile({ root, health }, request),
     '/context-docs': (request) => docsRoute({ root }, request),
     '/agent-file': async (request) => agentFile({ root }, request),
-    '/insights': (request) => insightsRoute({ root }, request),
-    '/codebase': codebaseRoute({ root }),
+    '/insights': own((request) => insightsRoute({ root }, request)),
+    '/codebase': own(codebaseRoute({ root })),
   };
   return (req, res, url) => {
     if (req.method === 'GET' && Object.hasOwn(reads, url.pathname)) {
