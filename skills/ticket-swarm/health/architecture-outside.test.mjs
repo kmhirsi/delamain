@@ -3,7 +3,7 @@
 // test gives the texts of a small repo, in memory.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataKind, dataOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
+import { dataKind, dataOf, listedOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
 
 const TEXTS = new Map([
   [
@@ -47,6 +47,8 @@ const GITHUB = {
   ],
   door: 'Board',
   brings: 'the text of issues, which anyone can write',
+  roles: ['product', 'storage'],
+  why: 'the tickets of a run live there',
 };
 const READ = { files: FILES, imports: [], texts: TEXTS, support: ['Harness'] };
 
@@ -88,6 +90,88 @@ test('a system whose interface matches the map doc and is reached by its door al
   const exact = { ...GITHUB, operations: [GITHUB.operations[0], GITHUB.operations[2]] };
   const files = FILES.filter((file) => file.part === 'Board');
   assert.deepEqual(outsideFindings(outsideOf([exact], { ...READ, files })), []);
+});
+
+test('a system with a role, a reason, its operations and its door has a clear contract', () => {
+  const exact = { ...GITHUB, operations: [GITHUB.operations[0], GITHUB.operations[2]] };
+  const files = FILES.filter((file) => file.part === 'Board');
+  const [system] = outsideOf([exact], { ...READ, files });
+  assert.deepEqual(system.contract, { clear: true, missing: [] });
+  assert.deepEqual(system.roles, ['product', 'storage']);
+  assert.equal(system.named, true);
+});
+
+test('the contract of a system names what the map doc does not say of it', () => {
+  const bare = { ...GITHUB, roles: [], why: null, operations: [], door: null };
+  const [system] = outsideOf([bare], READ);
+  assert.equal(system.contract.clear, false);
+  assert.deepEqual(system.contract.missing, [
+    'No role: what the repo relies on it for',
+    'No reason: why the repo relies on it',
+    'Its operations are not in the map doc',
+  ]);
+  const [finding] = outsideFindings([system], ['Harness']);
+  assert.equal(finding.kind, 'outside-reason');
+  assert.equal(finding.severity, 'warning');
+  assert.match(finding.text, /GitHub is in docs\/MAP\.md with no role and no reason/u);
+  // An operation the map doc does not name, and a role that is not one of the known ones.
+  const [odd] = outsideOf([{ ...GITHUB, roles: ['fun'] }], READ);
+  assert.ok(odd.contract.missing.includes('A role that is not known: fun'));
+  assert.ok(odd.contract.missing.includes('The code runs operations the map doc does not name'));
+  assert.match(outsideFindings([odd], ['Harness'])[0].text, /the role `fun`, which is not known/u);
+});
+
+test('three parts that reach a system with no door leave its contract open', () => {
+  const texts = new Map([...TEXTS, ['cli/run.mjs', "execFileSync('gh', ['issue', 'view', id]);"]]);
+  const files = [...FILES, { path: 'cli/run.mjs', part: 'CLI' }];
+  const [system] = outsideOf([{ ...GITHUB, door: null }], { ...READ, files, texts });
+  assert.ok(system.contract.missing.includes('No one door: 3 parts reach it directly'));
+});
+
+test('a package the code imports or the package file names is a system that has to say why it is there', () => {
+  const listed = listedOf(
+    JSON.stringify({ dependencies: { pg: '1' }, devDependencies: { prettier: '3' }, peerDependencies: { pg: '1' } }),
+  );
+  assert.deepEqual(
+    [...listed],
+    [
+      ['prettier', 'dev'],
+      ['pg', 'runtime'],
+    ],
+  );
+  assert.deepEqual([...listedOf('{ not json')], []);
+  assert.deepEqual([...listedOf(null)], []);
+  const imports = [
+    { file: 'core/board.mjs', package: 'pg', builtin: false },
+    { file: 'core/board.mjs', package: 'yaml', builtin: false },
+  ];
+  const outside = outsideOf([], { ...READ, imports, listed });
+  assert.deepEqual(
+    outside.map((one) => [one.name, one.named, one.listed, one.users.length]),
+    [
+      ['pg', false, 'runtime', 1],
+      ['yaml', false, null, 1],
+      ['prettier', false, 'dev', 0],
+    ],
+  );
+  const found = new Map(outsideFindings(outside).map((one) => [one.id, one]));
+  assert.match(found.get('outside-reason:pg').text, /The code imports `pg`, and docs\/MAP\.md does not say why/u);
+  assert.equal(found.get('outside-reason:pg').severity, 'warning');
+  assert.match(found.get('outside-reason:prettier').text, /The package file of the repo names `prettier`/u);
+  assert.equal(found.get('outside-reason:prettier').severity, 'info');
+  // The map doc names it with its role and its reason: no finding.
+  const named = {
+    name: 'Formatter',
+    purpose: 'formats.',
+    commands: [],
+    packages: ['prettier'],
+    roles: ['checks'],
+    why: 'one style',
+  };
+  const formatter = outsideOf([named], { ...READ, listed }).find((one) => one.name === 'Formatter');
+  assert.deepEqual(formatter.contract, { clear: true, missing: [] });
+  assert.equal(formatter.listed, 'dev');
+  assert.deepEqual(outsideFindings([formatter]), []);
 });
 
 test('a file that is read and not run has a kind, and code has none', () => {
@@ -142,4 +226,36 @@ test('the Security findings name what comes in, the open port, what is hard to u
   assert.deepEqual(byId.get('security:port:Pages').places, ['ui/server.mjs']);
   assert.match(byId.get('security:hard:GitHub:Board').text, /`pr merge`/u);
   assert.equal(byId.get('security:shell:Pages').severity, 'info');
+});
+
+test('the names the code takes from a package are the interface of its system, test files apart', () => {
+  const imports = [
+    { file: 'core/board.mjs', package: 'pg', builtin: false, names: ['Pool', 'types'] },
+    { file: 'ui/server.mjs', package: 'pg', builtin: false, names: ['Pool'] },
+    { file: 'ui/server.test.mjs', package: 'pg', builtin: false, names: ['Client'] },
+  ];
+  const database = { name: 'Database', purpose: 'the store.', commands: [], packages: ['pg'] };
+  const [system] = outsideOf([database], { ...READ, imports });
+  assert.deepEqual(system.operations, [
+    { name: 'Pool', kind: 'import', files: ['core/board.mjs', 'ui/server.mjs'] },
+    { name: 'types', kind: 'import', files: ['core/board.mjs'] },
+  ]);
+  assert.ok(!outsideFindings([system]).some((one) => one.kind !== 'outside-reason'));
+});
+
+test('a system reached by a package alone is a library, which is a note of the Security lens', () => {
+  const imports = [{ file: 'core/board.mjs', package: 'pg', builtin: false, names: ['Pool'] }];
+  const database = { name: 'Database', purpose: 'the store.', commands: [], packages: ['pg'] };
+  const listed = listedOf(JSON.stringify({ dependencies: { pg: '1' } }));
+  const outside = outsideOf([GITHUB, database], { ...READ, imports, listed });
+  assert.deepEqual(
+    outside.map((one) => [one.name, one.kind]),
+    [
+      ['GitHub', 'service'],
+      ['Database', 'library'],
+    ],
+  );
+  const note = securityFindings(outside, READ).find((one) => one.id === 'security:library:Database');
+  assert.equal(note.severity, 'info');
+  assert.match(note.text, /Database is a library \(`pg`\) that ships with the product: Board uses it/u);
 });
