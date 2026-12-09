@@ -3,6 +3,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 import { startServer } from './webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
@@ -22,11 +23,7 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = (async () => {
-      const { chromium } = await import('playwright-core');
-      const executablePath = process.env.CHROME_PATH;
-      return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-    })()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -34,7 +31,7 @@ const SKIP = HAS_PLAYWRIGHT
 const OPTIONS = { timeout: 60e3, skip: SKIP };
 after(async () => {
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 async function open(t) {

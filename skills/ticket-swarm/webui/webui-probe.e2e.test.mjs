@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 import { probePage } from './webui-probe.mjs';
 
 const WEBUI = path.resolve(import.meta.dirname, '..', 'webui.mjs');
@@ -18,36 +19,30 @@ const HTML = `<!doctype html><html><body style="margin:0">
 <div style="width:50px;height:20px;overflow:hidden"><button style="width:200px;height:20px">Clipped</button></div>
 <button style="width:80px;height:25px">Fine</button></main></body></html>`;
 
-let chromium = null;
-let launchOptions = null;
+let hasBrowser = false;
 
 before(async () => {
   try {
-    ({ chromium } = await import('playwright-core'));
-    launchOptions = {
-      headless: true,
-      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-    };
-    const b = await chromium.launch(launchOptions);
-    await b.close();
+    await closeBrowser(await launchBrowser());
+    hasBrowser = true;
   } catch {
-    chromium = null;
+    hasBrowser = false;
   }
 });
 
 async function probe(selectors) {
-  const browser = await chromium.launch(launchOptions);
+  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 480, height: 800 } });
     await page.setContent(HTML);
     return await probePage(page, selectors);
   } finally {
-    await browser.close();
+    await closeBrowser(browser);
   }
 }
 
 test('role and exact name gives the box of the element', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'button', name: 'Fine' } });
   assert.equal(out.k.boxes.length, 1);
   assert.equal(out.k.boxes[0].width, 80);
@@ -56,13 +51,13 @@ test('role and exact name gives the box of the element', async () => {
 });
 
 test('role and name prefix matches the start of the name', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'button', name: 'Inbox*' } });
   assert.equal(out.k.boxes.length, 2);
 });
 
 test('within limits the match to the inside of another element', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'button', name: 'Inbox*', within: { role: 'banner' } } });
   assert.equal(out.k.boxes.length, 1);
   assert.equal(out.k.boxes[0].width, 100);
@@ -70,25 +65,25 @@ test('within limits the match to the inside of another element', async () => {
 });
 
 test('a selector that matches nothing gives no boxes', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'button', name: 'Nope' } });
   assert.deepEqual(out.k.boxes, []);
 });
 
 test('content wider than its box is marked as overflowing', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'group', name: 'Wrap' } });
   assert.deepEqual(out.k.overflow, [true]);
 });
 
 test('an element clipped by an overflow hidden ancestor is marked', async () => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const out = await probe({ k: { role: 'button', name: 'Clipped' } });
   assert.deepEqual(out.k.overflow, [true]);
 });
 
 test('--probe with --shot writes the image and probe.json', (t) => {
-  if (chromium === null) return;
+  if (!hasBrowser) return;
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-probe-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const file = path.join(dir, 'selectors.json');
