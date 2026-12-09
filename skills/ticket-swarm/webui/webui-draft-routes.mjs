@@ -2,6 +2,10 @@
 // `confirm: true`: the page sets it after the owner saw the list.
 import { homedir } from 'node:os';
 import { checkQuick, publishDraft, quickTicket } from './webui-draft.mjs';
+import { configOf } from '../health/shared.mjs';
+import { shotPlaceholders } from '../health/ui-check.mjs';
+import { commitMockups } from './webui-mockup-create.mjs';
+import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
 
 function confirmed(body) {
@@ -10,9 +14,36 @@ function confirmed(body) {
   }
 }
 
+/** What Create does with the mockups of `session`: null with no screen. */
+function mockupsOf(root, home, session) {
+  const screens = screensFor(session).flatMap((s) => {
+    const version = session.approved?.[s.id];
+    const htmlFile = mockupFile({ home, id: session.id, screen: s.id, v: version });
+    return htmlFile
+      ? [
+          {
+            ...s,
+            version,
+            htmlFile,
+            pngFile: mockupFile({ home, id: session.id, screen: s.id, v: version, kind: 'png' }),
+            checks: session.checks?.[s.id] ?? [],
+          },
+        ]
+      : [];
+  });
+  if (screens.length === 0) {
+    return null;
+  }
+  return {
+    screens,
+    uiCheck: shotPlaceholders(configOf(root)?.swarm?.shot).ready,
+    commit: (parent) => commitMockups({ root, parent, screens }),
+  };
+}
+
 /** Publishes the draft of session `id`; the session keeps what was made. */
-async function publishSession({ root, home, exec, saved }, id) {
-  const session = publishable({ home, id });
+async function publishSession({ root, home, exec, saved }, { id, withoutMockups }) {
+  const session = publishable({ home, id, withoutMockups });
   const done = session.published ?? { parent: null, created: [], steps: [] };
   if (done.complete) {
     return { parent: done.parent, created: done.created };
@@ -29,7 +60,14 @@ async function publishSession({ root, home, exec, saved }, id) {
     return result;
   };
   try {
-    const result = await publishDraft({ root, draft: session.draft, exec: saving, done });
+    const result = await publishDraft({
+      root,
+      draft: session.draft,
+      exec: saving,
+      done,
+      withoutMockups,
+      mockups: withoutMockups ? null : mockupsOf(root, home, session),
+    });
     done.complete = true;
     return result;
   } finally {
@@ -65,7 +103,9 @@ export function draftPosts({ root, home = homedir(), exec, saved = () => {} }) {
   async function publish(body) {
     confirmed(body);
     const { id } = body;
-    return alone(`publish ${String(id)}`, async () => publishSession({ root, home, exec, saved }, id));
+    return alone(`publish ${String(id)}`, async () =>
+      publishSession({ root, home, exec, saved }, { id, withoutMockups: body.withoutMockups === true }),
+    );
   }
 
   async function quick(body) {

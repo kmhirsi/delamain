@@ -10,6 +10,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { publishDraft, quickTicket } from './webui-draft.mjs';
+import { publishable } from './webui-plan.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { saveLessons, setStatus } from './webui-lessons.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
@@ -789,4 +790,30 @@ void test('a unit of the pipeline, or no unit, gives no unit warning', () => {
   assert.deepEqual(unitTexts({ unit: 'ui' }), []);
   assert.deepEqual(unitTexts({}), []);
   assert.deepEqual(unitTexts({ unit: '' }), []);
+});
+
+// --- the mockup gate (SPEC 5.12) ---
+const MOCK_SCREENS = JSON.stringify([
+  { id: 'map', title: 'Map', view: 'map', width: 1440, fixture: 'f/map', exists: true },
+]);
+const mockDecisions = () => [{ id: 'screens', question: 'Screens', status: 'settled', answer: MOCK_SCREENS }];
+
+void test('publishable refuses while a mockup is not approved, and passes with withoutMockups', async (t) => {
+  const { home, session } = await webui(t);
+  const id = session({ decisions: mockDecisions(), approved: {} });
+  assert.throws(
+    () => publishable({ home, id }),
+    (e) => e.status === 409,
+  );
+  assert.ok(publishable({ home, id, withoutMockups: true }).draft);
+  const ok2 = session({ decisions: mockDecisions(), approved: { map: 1 } });
+  assert.ok(publishable({ home, id: ok2 }).draft);
+});
+
+void test('POST /plan/publish refuses an unapproved mockup unless withoutMockups', async (t) => {
+  const { post, session, tracker } = await webui(t);
+  const id = session({ decisions: mockDecisions(), approved: {} });
+  refused(await post('/plan/publish', publishBody(id)));
+  assert.equal(tracker.issues.size, 0);
+  ok(await post('/plan/publish', { ...publishBody(id), withoutMockups: true }));
 });

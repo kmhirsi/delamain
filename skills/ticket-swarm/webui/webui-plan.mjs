@@ -24,6 +24,7 @@ import {
   withStatus,
 } from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
+import { screensFor } from './webui-mockups.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
@@ -307,9 +308,10 @@ function mustChange(home, id) {
 
 /**
  * The session `id` ready to publish: its tree has no open node and it has a draft. The draft is the merged one.
- * @param {{ home?: string, id: string }} input
+ * It refuses while a screen of the session has no approved mockup, unless `withoutMockups`.
+ * @param {{ home?: string, id: string, withoutMockups?: boolean }} input
  */
-export function publishable({ home = homedir(), id }) {
+export function publishable({ home = homedir(), id, withoutMockups = false }) {
   const session = mustLoad(home, id);
   const open = session.decisions.filter((d) => d.status !== 'settled');
   if (session.state !== 'done' || open.length > 0) {
@@ -317,6 +319,10 @@ export function publishable({ home = homedir(), id }) {
   }
   if (!session.draft) {
     throw new PlanError(409, 'The session has no ticket draft.');
+  }
+  const unapproved = withoutMockups ? [] : screensFor(session).filter((s) => !session.approved?.[s.id]);
+  if (unapproved.length > 0) {
+    throw new PlanError(409, `A mockup is not approved: ${unapproved.map((s) => s.id).join(', ')}.`);
   }
   return { ...session, draft: mergedDraft(session) };
 }
