@@ -117,6 +117,9 @@ export function play(view) {
     const el = item.ticket === null ? laneEl(view, item) : nodeOf(view, item);
     if (el && reduced()) {
       highlight(item, el);
+      if (item.type === 'gatePass' || item.type === 'gateFail') {
+        EFFECTS[item.type](item, view, el);
+      }
     } else if (el) {
       EFFECTS[item.type](item, view, el);
     }

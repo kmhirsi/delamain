@@ -50,6 +50,18 @@ export function filesNote(extra) {
     : '';
 }
 
+/** The `# swarm-progress` line for `{ total, totalMs }` or `{ done, doneMs, file, ok }`, with no line end. */
+export const progressLine = (event) => `# swarm-progress ${JSON.stringify(event)}`;
+
+/** The file concurrency: `SWARM_TEST_JOBS` when a whole number from 1 up, else CPUs - 1 (at least 1). */
+export function jobsFrom(env, cpus) {
+  const raw = String(env?.SWARM_TEST_JOBS ?? '').trim();
+  return /^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : Math.max(1, cpus - 1);
+}
+
+/** The files of `--all`: every test file of `tracked`, unit and end-to-end. */
+export const allFiles = (tracked) => [...new Set(tracked.map(slashed).filter((f) => TEST.test(f)))];
+
 /**
  * The time `file` (a path from the repo root) is expected to take: the longest of the recorded passing runs of its
  * content `hash`. Runs of another content of the file (another branch, an older commit) set no expectation.
@@ -107,6 +119,8 @@ export async function runFiles(
   }
   const results = [];
   const queue = [...files];
+  let doneMs = 0;
+  out.write(`${progressLine({ total: files.length, totalMs: files.reduce((sum, f) => sum + expectedOf(f), 0) })}\n`);
   const one = (file) =>
     new Promise((resolve) => {
       const expected = expectedOf(file);
@@ -145,6 +159,8 @@ export async function runFiles(
         }
         out.write(report.endsWith('\n') ? report : `${report}\n`);
         results.push({ file, ms, passed });
+        doneMs += expected;
+        out.write(`${progressLine({ done: results.length, doneMs, file: slashed(file), ok: passed })}\n`);
         resolve();
       });
     });
@@ -164,8 +180,9 @@ async function main(args) {
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
   const only = args[0] === '--only';
-  const extra = only ? args.slice(1) : args;
-  const note = only ? '' : filesNote(extra);
+  const all = args[0] === '--all';
+  const extra = only ? args.slice(1) : all ? [] : args;
+  const note = only || all ? '' : filesNote(extra);
   if (note) {
     console.log(note);
   }
@@ -175,7 +192,9 @@ async function main(args) {
         .split('\0')
         // A tracked file deleted in the worktree does not run.
         .filter((f) => f && existsSync(f));
-  const files = unitFiles(tracked, extra).map((f) => slashed(path.relative(root, path.resolve(root, f))));
+  const files = (all ? allFiles(tracked) : unitFiles(tracked, extra)).map((f) =>
+    slashed(path.relative(root, path.resolve(root, f))),
+  );
   const store = timesFile(root);
   const times = readJson(store) ?? {};
   // The content each file has at the start of the run: what its expectation is for, and what its run records.
@@ -183,6 +202,7 @@ async function main(args) {
   const { failed, slow, results } = await runFiles(files, {
     root,
     out: process.stdout,
+    concurrency: jobsFrom(process.env, availableParallelism()),
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   // Only a full run records: a file alone runs faster than in the full suite, which its limit must allow for.

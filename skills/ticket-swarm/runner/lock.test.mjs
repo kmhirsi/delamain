@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { acquire, withLock } from './lock.mjs';
-import { commonDir, lockSlots } from './lockrecord.mjs';
+import { commonDir, lockSlots, testSlots } from './lockrecord.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'swarm-lock-test-'));
@@ -438,4 +438,63 @@ test('a change of the setting applies to the next call, and to the lock command'
   await a.done;
   const [command, first] = records(swarm);
   assert.deepEqual([first.slot, command.slot].toSorted(), [0, 1]);
+});
+
+// Live setting: `.claude/swarm/test-slots.json` of the main checkout.
+
+const writeTestSlots = (main, value) => {
+  mkdirSync(path.join(main, '.claude', 'swarm'), { recursive: true });
+  writeFileSync(
+    path.join(main, '.claude', 'swarm', 'test-slots.json'),
+    typeof value === 'string' ? value : JSON.stringify(value),
+  );
+};
+
+test('lockSlots uses test-slots.json for gates before board.json, and only for gates', (t) => {
+  const { main } = checkout(t);
+  boardConfig(main, slotsConfig({ gates: 2, other: 4 }));
+  writeTestSlots(main, { gates: 5, files: 3 });
+  assert.equal(lockSlots(main, 'gates'), 5);
+  assert.equal(lockSlots(main, 'other'), 4);
+  assert.equal(lockSlots(main, 'files'), 1);
+});
+
+test('lockSlots falls back to board.json, then 1, when test-slots.json is missing or invalid', (t) => {
+  const { main } = checkout(t);
+  assert.equal(lockSlots(main, 'gates'), 1);
+  boardConfig(main, slotsConfig({ gates: 2 }));
+  for (const bad of ['not json', { gates: 0 }, { gates: 17 }, { gates: 1.5 }, { gates: '3' }, { gates: null }, {}]) {
+    writeTestSlots(main, bad);
+    assert.equal(lockSlots(main, 'gates'), 2, JSON.stringify(bad));
+  }
+  boardConfig(main, { repo: 'o/r' });
+  writeTestSlots(main, { gates: 17 });
+  assert.equal(lockSlots(main, 'gates'), 1);
+  writeTestSlots(main, { gates: 16 });
+  assert.equal(lockSlots(main, 'gates'), 16);
+});
+
+test('testSlots reads the file of the main checkout', (t) => {
+  const { main } = checkout(t);
+  assert.deepEqual(testSlots(main), {});
+  writeTestSlots(main, { gates: 3, files: 2 });
+  assert.equal(testSlots(main).gates, 3);
+  assert.equal(testSlots(main).files, 2);
+});
+
+test('a raise from 1 to 2 admits the waiter within a few polls; a lower count never stops a holder', async (t) => {
+  const { main } = checkout(t);
+  const { holder, call, slot } = slotLock(t);
+  holder(0);
+  let slots = 1;
+  const waiter = call(() => slots);
+  await sleep(100);
+  assert.equal(waiter.entered, false, 'one slot, one holder');
+  slots = 2;
+  writeTestSlots(main, { gates: 2 });
+  await until(() => waiter.entered, 'the waiter gets in after the raise');
+  assert.ok(existsSync(slot(0)), 'the holder stays in');
+  slots = 1;
+  await sleep(50);
+  assert.ok(existsSync(slot(0)) && existsSync(slot(1)), 'a lower count removes no holder');
 });

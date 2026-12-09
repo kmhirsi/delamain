@@ -18,7 +18,11 @@ class FakeEl {
     this.tagName = tag.toUpperCase();
     this.attrs = new Map();
     this.dataset = {};
-    this.style = {};
+    this.style = {
+      setProperty(k, v) {
+        this[k] = v;
+      },
+    };
     this.childNodes = [];
     this.parentElement = null;
     this.listeners = new Map();
@@ -434,4 +438,232 @@ void test('the hive bar shows no usage when there is no reading', () => {
   hiveBar(view, withUsage('p207', 0.87, 'codex'));
   hiveBar(view, withUsage('p207', null, null));
   assert.doesNotMatch(seenText(view), /%|Codex CLI/u);
+});
+
+/** The model with the gates stepper of the run. */
+const withGates = (key, gates) => ({ ...model(key), run: { ...model(key).run, tests: { gates } } });
+
+void test('the gates stepper shows the value and posts the testSlots action', async (t) => {
+  const sent = fakeFetch(t);
+  const view = new FakeEl('div');
+  hiveBar(view, withGates('p301', { now: 2, pending: null, max: 16 }));
+  assert.match(view.textContent, /Gates at once/u);
+  fire(button(view, 'One gate more'), 'click');
+  await tick();
+  fire(button(view, 'One gate less'), 'click');
+  await tick();
+  assert.deepEqual(sent, [
+    { url: '/action', key: null, action: 'testSlots', args: { gates: 3 } },
+    { url: '/action', key: null, action: 'testSlots', args: { gates: 2 } },
+  ]);
+});
+
+void test('the gates stepper shows a pending change until the next snapshot', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, withGates('p302', { now: 1, pending: null, max: 16 }));
+  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+  hiveBar(view, withGates('p302', { now: 1, pending: 2, max: 16 }));
+  assert.match(view.textContent, /1\s*→\s*2/u);
+  hiveBar(view, withGates('p302', { now: 2, pending: null, max: 16 }));
+  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+});
+
+/** The model with the gates and files steppers of the run. */
+const withTests = (key, tests) => ({ ...model(key), run: { ...model(key).run, tests } });
+const GATES = { now: 1, pending: null, max: 16 };
+const atFiles = (files) => withTests('p319b', { gates: GATES, files, cpus: 24 });
+const atBoth = (gates, files) =>
+  withTests('p319c', {
+    gates: { now: gates, pending: null, max: 16 },
+    files: { now: files, pending: null, max: 24 },
+    cpus: 24,
+  });
+
+void test('the files stepper shows auto with the CPU count and posts the testSlots action', async (t) => {
+  const sent = fakeFetch(t);
+  const view = new FakeEl('div');
+  hiveBar(view, withTests('p319a', { gates: GATES, files: { now: null, pending: null, max: 24 }, cpus: 24 }));
+  assert.match(view.textContent, /Files per gate/u);
+  assert.match(view.textContent, /auto\s*\(23\)/u);
+  fire(button(view, 'One file more per gate'), 'click');
+  await tick();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0], { url: '/action', key: null, action: 'testSlots', args: { files: sent[0].args.files } });
+  assert.ok(Number.isInteger(sent[0].args.files));
+  hiveBar(view, atFiles({ now: sent[0].args.files, pending: null, max: 24 })); // the snapshot has it: clears the asked value
+});
+
+void test('the files stepper shows the value, and a pending change until the next snapshot', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, atFiles({ now: 4, pending: null, max: 24 }));
+  assert.doesNotMatch(view.textContent, /auto\s*\(/u);
+  assert.doesNotMatch(view.textContent, /4\s*→\s*6/u);
+  hiveBar(view, atFiles({ now: 4, pending: 6, max: 24 }));
+  assert.match(view.textContent, /4\s*→\s*6/u);
+  hiveBar(view, atFiles({ now: 6, pending: null, max: 24 }));
+  assert.doesNotMatch(view.textContent, /4\s*→\s*6/u);
+});
+
+void test('the hive warns exactly when gates × files is over the CPUs', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, atBoth(3, 12));
+  assert.match(view.textContent, /3 × 12 files > 24 CPUs: tests will slow each other/u);
+  hiveBar(view, atBoth(2, 12));
+  assert.doesNotMatch(view.textContent, /slow each other/u);
+  hiveBar(view, atBoth(3, 8));
+  assert.doesNotMatch(view.textContent, /slow each other/u);
+  hiveBar(view, atBoth(5, 5));
+  assert.match(view.textContent, /5 × 5 files > 24 CPUs/u);
+});
+
+// The runner cell, the wait cell and the status bar (#321). Imported by name so the other tests run without them.
+const hiveModule = await import('./v2/hive.mjs');
+const statusModule = await import('./v2/status.mjs');
+globalThis.location ??= { hash: '' };
+
+const runner318 = (pct = 62) => ({
+  ticket: 318,
+  label: 'gates',
+  gate: {
+    mode: 'count',
+    pct,
+    done: pct,
+    total: 100,
+    cmd: 'npm run test:unit',
+    i: 1,
+    of: 1,
+    elapsedMs: 30e3,
+    recent: [],
+    end: null,
+  },
+});
+
+/** Every element under `el`, `el` first. */
+const allOf = (el) => [el, ...el.children.flatMap((c) => allOf(c))];
+
+/** A number `pct` alone, not part of a longer number. */
+const pctRe = (pct) => new RegExp(String.raw`(^|\D)${pct}(%|$|\D)`, 'u');
+
+/** True when some element under `el` draws `pct` as a bar: a width, a value or a CSS variable. */
+const drawsPct = (el, pct) =>
+  allOf(el).some(
+    (e) =>
+      pctRe(pct).test(JSON.stringify(e.style)) ||
+      ['value', 'aria-valuenow', 'style', 'data-pct'].some((a) => {
+        const v = e.getAttribute(a) ?? (a === 'value' ? e.value : null);
+        return v !== null && v !== undefined && pctRe(pct).test(String(v));
+      }),
+  );
+
+/** The model of a live run with one agent at work, one free slot, and the runner testing #318. */
+function runnerModel(key, runners = [runner318()], waits = []) {
+  const m = model(key);
+  return { ...m, hive: { ...m.hive, runners, waits } };
+}
+
+const cellsOf = (bar, text) => bar.children.filter((c) => c.textContent.includes(text));
+const freeCount = (bar) => bar.querySelectorAll('.free').length;
+
+void test('runnerCell shows the ticket, the running command and a bar at its progress', () => {
+  assert.equal(typeof hiveModule.runnerCell, 'function', 'hive.mjs exports runnerCell');
+  const el = hiveModule.runnerCell(runner318());
+  assert.match(el.textContent, /#318/u);
+  assert.match(el.textContent, /npm run test:unit/u);
+  assert.ok(drawsPct(el, 62), 'a bar at 62%');
+});
+
+void test('a click on the runner cell opens its ticket', () => {
+  assert.equal(typeof hiveModule.runnerCell, 'function', 'hive.mjs exports runnerCell');
+  globalThis.location.hash = '#map';
+  const el = hiveModule.runnerCell(runner318());
+  const link = allOf(el).find((e) => /318/u.test(e.getAttribute('href') ?? ''));
+  if (link) {
+    return;
+  }
+  fire(el, 'click');
+  assert.match(globalThis.location.hash, /318/u, 'the click goes to #318');
+});
+
+void test('the hive draws one runner cell per runner and keeps the free slots', () => {
+  const plain = new FakeEl('div');
+  hiveBar(plain, model('p318'));
+  const free = freeCount(plain.querySelector('.hive'));
+  const view = new FakeEl('div');
+  const other = { ...runner318(40), ticket: 319, label: '319', gate: { ...runner318(40).gate, cmd: 'npm run check' } };
+  hiveBar(view, runnerModel('p318', [runner318(), other]));
+  const bar = view.querySelector('.hive');
+  assert.equal(cellsOf(bar, '#318').length, 1, 'one cell for #318');
+  assert.equal(cellsOf(bar, '#319').length, 1, 'one cell for #319');
+  assert.match(bar.textContent, /npm run check/u);
+  assert.equal(freeCount(bar), free, 'the free slots stay the same');
+  assert.match(bar.textContent, /free slot/u);
+});
+
+void test('the hive with no runner draws no runner cell', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, runnerModel('p318', []));
+  assert.equal(cellsOf(view.querySelector('.hive'), '#318').length, 0);
+});
+
+void test('the runner cell updates in place as its gate moves on', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, runnerModel('p318', [runner318(62)]));
+  const bar = view.querySelector('.hive');
+  const [before] = cellsOf(bar, '#318');
+  assert.ok(before, 'a cell for #318');
+  hiveBar(view, runnerModel('p318', [runner318(80)]));
+  const [after] = cellsOf(bar, '#318');
+  assert.ok(drawsPct(after, 80), 'the bar reads 80%');
+  assert.equal(after, before, 'the same cell, brought up to date');
+});
+
+void test('an agent that waits for the lock shows the hourglass and its place in line', () => {
+  const view = new FakeEl('div');
+  const since = new Date(Date.now() - 60e3).toISOString();
+  const m = model('p315');
+  const lockWait = { name: 'gates', since, ahead: 1 };
+  const waiting = {
+    ...m,
+    hive: {
+      ...m.hive,
+      agents: [{ ...m.hive.agents[0], ticket: 315, role: 'tester', lockWait }],
+      runners: [],
+      waits: [{ ticket: 315, by: 'agent', ahead: 1, since }],
+    },
+    run: { ...m.run, agents: [{ ticket: 315, role: 'tester', state: 'lock' }] },
+  };
+  hiveBar(view, waiting);
+  const [cell] = cellsOf(view.querySelector('.hive'), '#315');
+  assert.ok(cell, 'the agent cell of #315');
+  assert.match(cell.textContent, /⧗/u);
+  assert.match(cell.textContent, /2nd/u);
+});
+
+void test('agentsText reads the runner progress and the lock wait beside the agent counts', () => {
+  assert.equal(typeof statusModule.agentsText, 'function', 'status.mjs exports agentsText');
+  const since = new Date(Date.now() - 60e3).toISOString();
+  const lockWait = { name: 'gates', since, ahead: 1 };
+  const text = statusModule.agentsText({
+    status: { agents: 1, free: 1, live: 1 },
+    hive: {
+      agents: [{ key: 'p1', ticket: 315, role: 'tester', model: 'sonnet', tool: null, lockWait }],
+      free: [{ key: 'p1', next: null }],
+      runners: [runner318()],
+      waits: [{ ticket: 315, by: 'agent', ahead: 1, since }],
+    },
+    run: {
+      live: true,
+      agents: [{ ticket: 315, role: 'tester', state: 'lock' }],
+      tickets: [
+        { n: 318, step: 'gates' },
+        { n: 315, step: 'code+test', lockWait },
+      ],
+    },
+  });
+  assert.match(text, /#318 tests 62%/u);
+  assert.match(text, /#315 2nd for (the (test )?)?lock/u);
+  assert.equal(text.match(/#318/gu).length, 1, '#318 once');
+  assert.equal(text.match(/#315/gu).length, 1, '#315 once');
+  assert.match(text, /1 agent/u);
+  assert.match(text, /1 free slot/u);
 });

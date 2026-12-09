@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mock: test waits, test progress and catch-up motion</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --grey: #7d8590;
+        --text: #e6edf3;
+        --blue: #4493f8;
+        --purple: #a371f7;
+        --green: #3fb950;
+        --amber: #d29922;
+        --red: #f85149;
+        --haiku: #7fae28;
+        --sonnet: #2aa9bd;
+        --opus: #d24d96;
+        --chrome: #010409;
+        --canvas: #0d1117;
+        --panel: #161b22;
+        --raised: #1c2128;
+        --line: #30363d;
+        --line-soft: #21262d;
+        --muted: #8d96a0;
+        --faint: #6e7681;
+        --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+        --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--text);
+        font: 13px/1.45 var(--ui);
+      }
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 24px;
+        background: var(--chrome);
+        border-bottom: 1px solid var(--line);
+      }
+      header.top b {
+        font-size: 14px;
+      }
+      header.top nav a {
+        color: var(--muted);
+        margin-right: 14px;
+        text-decoration: none;
+      }
+      header.top nav a:hover {
+        color: var(--text);
+      }
+      .grow {
+        flex: 1;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 3px 10px;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      main {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 8px 24px 80px;
+      }
+      section.mock {
+        margin-top: 34px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      h2 small {
+        color: var(--faint);
+        font-weight: 400;
+        font-size: 12px;
+        margin-left: 6px;
+      }
+      p.lead {
+        color: var(--muted);
+        margin: 0 0 14px;
+        max-width: 900px;
+      }
+      .board {
+        background-color: var(--canvas);
+        background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
+        background-size: 18px 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 22px;
+        align-items: flex-start;
+      }
+      .cap {
+        font-size: 11px;
+        color: var(--faint);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 6px;
+      }
+      .src {
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: var(--muted);
+        max-width: 280px;
+      }
+      .src code,
+      p code,
+      li code {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text);
+        background: var(--raised);
+        padding: 0 4px;
+        border-radius: 4px;
+      }
+      .src .new {
+        color: var(--amber);
+      }
+      .src .have {
+        color: var(--green);
+      }
+
+      /* ---------- gap table ---------- */
+      table.gaps {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      table.gaps th,
+      table.gaps td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      table.gaps th {
+        color: var(--faint);
+        font-weight: 500;
+        font-size: 11.5px;
+        background: var(--raised);
+      }
+      table.gaps td:first-child {
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .sev {
+        font-size: 11px;
+        border-radius: 10px;
+        padding: 1px 8px;
+        border: 1px solid;
+      }
+      .sev.hi {
+        color: var(--red);
+      }
+      .sev.md {
+        color: var(--amber);
+      }
+      .sev.lo {
+        color: var(--grey);
+      }
+
+      /* ---------- ticket node (as in feature.css) ---------- */
+      .node {
+        width: 264px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--blue);
+        border-radius: 6px;
+        padding: 10px 12px 9px;
+        display: grid;
+        gap: 7px;
+        position: relative;
+      }
+      .node[data-state='review'] {
+        border-left-color: var(--purple);
+      }
+      .node[data-state='wait'] {
+        border-left-color: var(--amber);
+      }
+      .node-title {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        font-weight: 600;
+      }
+      .node-title .n {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-weight: 400;
+        font-size: 12px;
+        margin-right: 4px;
+      }
+      .phases {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1.5fr 1fr;
+        gap: 4px;
+      }
+      .phases i {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+      .phases i.done {
+        background: var(--blue);
+      }
+      .phases i.active {
+        background: color-mix(in srgb, var(--blue) 35%, var(--line));
+      }
+      .phases i.active::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: var(--p, 40%);
+        background: var(--blue);
+        transition: width 0.4s ease;
+      }
+      .phases i.active.wait::after {
+        width: 30%;
+        background: var(--amber);
+        animation: shuttle 1.8s ease-in-out infinite;
+      }
+      @keyframes shuttle {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(340%);
+        }
+      }
+      .node-phase {
+        font-size: 12px;
+        color: var(--blue);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .node-phase.amber {
+        color: var(--amber);
+      }
+      .node-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tier {
+        font-size: 11px;
+        border: 1px solid var(--sonnet);
+        color: var(--sonnet);
+        border-radius: 4px;
+        padding: 0 5px;
+      }
+      .tier.h {
+        border-color: var(--haiku);
+        color: var(--haiku);
+      }
+      .node-foot {
+        border-top: 1px solid var(--line-soft);
+        padding-top: 7px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--muted);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 26px;
+      }
+      .node-foot b {
+        color: var(--text);
+        font-family: var(--ui);
+      }
+
+      /* ---------- orb stand-in (real orbs come from vendor/thinking-orbs) ---------- */
+      .orb {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        position: relative;
+        border-radius: 50%;
+        --c: var(--sonnet);
+      }
+      .orb::before {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--c) 1.4px, transparent 1.6px) 0 0 / 5px 5px;
+        animation: spin 2.4s linear infinite;
+        opacity: 0.95;
+      }
+      .orb.h {
+        --c: var(--haiku);
+      }
+      .orb.big {
+        width: 30px;
+        height: 30px;
+      }
+      .orb.idle::before {
+        animation-duration: 9s;
+        opacity: 0.45;
+        filter: saturate(0.4);
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ---------- the gate mark: a flask in a progress ring ---------- */
+      .gate {
+        --size: 20px;
+        --tone: var(--blue);
+        width: var(--size);
+        height: var(--size);
+        flex: none;
+        position: relative;
+        display: inline-block;
+        vertical-align: middle;
+      }
+      .gate.big {
+        --size: 30px;
+      }
+      .gate.huge {
+        --size: 108px;
+      }
+      .gate svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        display: block;
+      }
+      .gate .track {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 3;
+      }
+      .gate .arc {
+        fill: none;
+        stroke: var(--tone);
+        stroke-width: 3;
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+        transition: stroke-dashoffset 0.45s ease;
+      }
+      .gate .arc.cmd {
+        stroke-width: 1.6;
+        opacity: 0.9;
+      }
+      .gate.estimate .arc {
+        stroke-dasharray: 2 3 !important;
+      }
+      .gate.indeterminate .arc {
+        animation: spin 1.4s linear infinite;
+      }
+      .gate .flask {
+        fill: none;
+        stroke: var(--tone);
+        stroke-width: 1.4;
+        stroke-linejoin: round;
+      }
+      .gate .liquid {
+        fill: var(--tone);
+        opacity: 0.85;
+      }
+      .gate .bubble {
+        fill: var(--tone);
+        animation: rise 1.6s ease-in infinite;
+      }
+      .gate .bubble.b2 {
+        animation-delay: 0.55s;
+      }
+      .gate .bubble.b3 {
+        animation-delay: 1.1s;
+      }
+      @keyframes rise {
+        0% {
+          transform: translateY(0);
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-7px);
+          opacity: 0;
+        }
+      }
+      .gate.pass {
+        --tone: var(--green);
+      }
+      .gate.fail {
+        --tone: var(--red);
+      }
+      .gate.pass .bubble,
+      .gate.fail .bubble {
+        display: none;
+      }
+      .gate.waiting {
+        --tone: var(--amber);
+      }
+      .gate.waiting .bubble {
+        display: none;
+      }
+      .gate.waiting .arc {
+        stroke-dasharray: 3 5 !important;
+        stroke-dashoffset: 0 !important;
+        animation: spin 6s linear infinite;
+      }
+      .pct {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text);
+      }
+      .gate.huge .center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        padding-top: 22px;
+        text-align: center;
+        line-height: 1.15;
+      }
+      .gate .fl {
+        transform-box: view-box;
+        transform-origin: 18px 17px;
+      }
+      .gate.huge .fl {
+        transform: translateY(-6.5px) scale(0.5);
+      }
+      .gate.huge .center b {
+        font-size: 18px;
+        font-family: var(--mono);
+      }
+      .gate.huge .center span {
+        font-size: 10px;
+        color: var(--muted);
+        display: block;
+      }
+
+      /* pass / fail moments */
+      .burst {
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 2px solid var(--green);
+        animation: burst 0.9s ease-out forwards;
+        pointer-events: none;
+      }
+      @keyframes burst {
+        from {
+          transform: scale(0.6);
+          opacity: 1;
+        }
+        to {
+          transform: scale(1.9);
+          opacity: 0;
+        }
+      }
+      .shake {
+        animation: shake 0.45s ease;
+      }
+      @keyframes shake {
+        20%,
+        60% {
+          transform: translateX(-3px);
+        }
+        40%,
+        80% {
+          transform: translateX(3px);
+        }
+      }
+
+      /* ---------- queue bubble ---------- */
+      .queue {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .queue i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--line);
+      }
+      .queue i.me {
+        background: var(--amber);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      .queue i.holder {
+        background: var(--blue);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 30%, transparent);
+      }
+      .queue i.step {
+        animation: stepin 0.5s ease;
+      }
+      @keyframes stepin {
+        from {
+          transform: translateX(9px);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .bubble-tip {
+        position: absolute;
+        right: -8px;
+        top: -14px;
+        background: var(--raised);
+        border: 1px solid var(--amber);
+        color: var(--amber);
+        border-radius: 10px;
+        font-size: 11px;
+        padding: 1px 8px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .hourglass {
+        display: inline-block;
+        animation: flip 2.4s ease-in-out infinite;
+      }
+      @keyframes flip {
+        0%,
+        40% {
+          transform: rotate(0);
+        }
+        50%,
+        90% {
+          transform: rotate(180deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ---------- hive dock ---------- */
+      .hive {
+        display: flex;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--chrome);
+        overflow: visible;
+        width: 100%;
+      }
+      .cell {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 14px;
+        border-right: 1px solid var(--line-soft);
+        min-width: 220px;
+        position: relative;
+      }
+      .cell .who {
+        font-weight: 600;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .cell .what {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .cell.runner {
+        background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 9%, transparent), transparent);
+      }
+      .cell.lock .what {
+        color: var(--amber);
+      }
+      .slot-bar {
+        height: 2px;
+        background: var(--line);
+        border-radius: 2px;
+        margin-top: 4px;
+        overflow: hidden;
+        width: 170px;
+      }
+      .slot-bar i {
+        display: block;
+        height: 100%;
+        background: var(--blue);
+        width: var(--p, 0%);
+        transition: width 0.45s ease;
+      }
+
+      /* ---------- inspector gate panel ---------- */
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px 16px;
+      }
+      .gate-panel {
+        width: 520px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 16px;
+      }
+      .cmds {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 7px;
+      }
+      .cmds li {
+        display: grid;
+        grid-template-columns: 16px 1fr auto;
+        gap: 8px;
+        align-items: center;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .cmds li .bar {
+        grid-column: 2 / 4;
+        height: 3px;
+        background: var(--line);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .cmds li .bar i {
+        display: block;
+        height: 100%;
+        width: var(--p, 0%);
+        background: var(--blue);
+        transition: width 0.45s ease;
+      }
+      .cmds li[data-s='done'] .bar i {
+        background: var(--green);
+      }
+      .cmds li[data-s='fail'] .bar i {
+        background: var(--red);
+      }
+      .cmds li .t {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .cmds li[data-s='todo'] {
+        color: var(--faint);
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid var(--line);
+      }
+      [data-s='run'] > .dot {
+        border-color: var(--blue);
+        border-top-color: transparent;
+        animation: spin 0.9s linear infinite;
+      }
+      [data-s='done'] > .dot {
+        background: var(--green);
+        border-color: var(--green);
+      }
+      [data-s='fail'] > .dot {
+        background: var(--red);
+        border-color: var(--red);
+      }
+      [data-s='wait'] > .dot {
+        border-color: var(--amber);
+        border-style: dashed;
+        animation: spin 4s linear infinite;
+      }
+      .ticker {
+        grid-column: 1 / 3;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        background: var(--chrome);
+        border: 1px solid var(--line-soft);
+        border-radius: 6px;
+        padding: 6px 8px;
+        height: 76px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .ticker div {
+        animation: tick 0.3s ease;
+      }
+      .ticker .ok {
+        color: var(--green);
+      }
+      .ticker .ko {
+        color: var(--red);
+      }
+      @keyframes tick {
+        from {
+          transform: translateY(8px);
+          opacity: 0;
+        }
+      }
+
+      /* ---------- catch-up ---------- */
+      .cu-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 12px;
+        width: 100%;
+      }
+      .chip {
+        font-size: 11.5px;
+        border-radius: 10px;
+        padding: 1px 9px;
+        border: 1px solid currentColor;
+        white-space: nowrap;
+      }
+      .chip.blue {
+        color: var(--blue);
+      }
+      .chip.amber {
+        color: var(--amber);
+      }
+      .chip.green {
+        color: var(--green);
+      }
+      .chip.red {
+        color: var(--red);
+      }
+      .stepper {
+        display: flex;
+        align-items: center;
+        flex: 1;
+      }
+      .st {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        min-width: 64px;
+        position: relative;
+        font-size: 11px;
+        color: var(--faint);
+      }
+      .st .dot {
+        width: 14px;
+        height: 14px;
+      }
+      .st[data-s='done'],
+      .st[data-s='run'],
+      .st[data-s='wait'],
+      .st[data-s='fail'] {
+        color: var(--text);
+      }
+      .st[data-s='skip'] {
+        opacity: 0.45;
+      }
+      .st[data-s='skip'] .dot {
+        border-style: dotted;
+      }
+      .st small {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 10px;
+        height: 13px;
+      }
+      .link {
+        flex: 1;
+        height: 2px;
+        background: var(--line);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+        min-width: 14px;
+      }
+      .link.done {
+        background: var(--green);
+      }
+      .link.flow::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        background: linear-gradient(90deg, transparent, var(--blue), transparent);
+        animation: shuttle 1.2s linear infinite;
+      }
+      .cu-big {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 16px;
+      }
+      .cu-big .head {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .cu-big .head .facts {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .detail {
+        border-left: 1px solid var(--line-soft);
+        padding-left: 16px;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+      }
+      .detail h4 {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .branches {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        display: grid;
+        gap: 4px;
+      }
+      .branches .lane {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 17px;
+      }
+      .branches .lane::after {
+        content: '';
+        flex: 1;
+        border-top: 1px dashed var(--line);
+      }
+      .branches .lane i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+      .branches .lane.parent i {
+        background: var(--purple);
+      }
+      .commits {
+        display: flex;
+        gap: 3px;
+        margin-left: 46px;
+      }
+      .commits b {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        opacity: 0.85;
+      }
+      .commits b.moving {
+        animation: fly 1.4s ease-in-out infinite;
+      }
+      @keyframes fly {
+        0% {
+          transform: translate(0, 0);
+          opacity: 1;
+        }
+        70% {
+          transform: translate(0, 21px);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(40px, 17px);
+          opacity: 0;
+        }
+      }
+      .loopnote {
+        font-size: 11.5px;
+        color: var(--amber);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .map-banner {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        border: 1px solid var(--amber);
+        color: var(--amber);
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 12px;
+        background: color-mix(in srgb, var(--amber) 8%, transparent);
+      }
+      .mini-steps {
+        display: inline-flex;
+        gap: 2px;
+      }
+      .mini-steps i {
+        width: 12px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--line);
+      }
+      .mini-steps i.done {
+        background: var(--green);
+      }
+      .mini-steps i.run {
+        background: var(--blue);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001s !important;
+          animation-iteration-count: 1 !important;
+          transition: none !important;
+        }
+      }
+      body.still *,
+      body.still *::before,
+      body.still *::after {
+        animation-play-state: paused !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <b>Mock · test waits, test progress, catch-up</b>
+      <nav>
+        <a href="#gaps">Gaps</a><a href="#wait">A · Waiting</a><a href="#test">B · Testing</a
+        ><a href="#ring">C · Progress ring</a><a href="#hive">D · Hive</a><a href="#cu">E · Catch-up</a
+        ><a href="#end">F · End gates</a>
+      </nav>
+      <span class="grow"></span>
+      <button id="still" aria-pressed="false">Pause demo</button>
+    </header>
+    <main>
+      <!-- ================= GAPS ================= -->
+      <section class="mock" id="gaps">
+        <h2>Gaps found in the current Web UI <small>from webui/v2 and runner/, Dec 2026</small></h2>
+        <p class="lead">
+          What a viewer sees today in each moment, and what it hides. Each row maps to a mock below. Sample data only;
+          nothing here is wired.
+        </p>
+        <table class="gaps">
+          <tr>
+            <th>Moment</th>
+            <th>Today</th>
+            <th>What is missing</th>
+            <th>Data today</th>
+            <th></th>
+          </tr>
+          <tr>
+            <td>Ticket waits for the test lock</td>
+            <td>Phase line text <code>waiting for test lock · 4 min</code>; orb slowed (<code>node.mjs</code>).</td>
+            <td>
+              No place in line, no holder (who is testing now), no motion that says "queued" as opposed to "stuck".
+              Phase bar looks the same as running.
+            </td>
+            <td>
+              <code>lockWaits</code> + <code>waitsAhead</code> already give the queue; only catch-up uses
+              <code>ahead</code>.
+            </td>
+            <td><span class="sev hi">high</span></td>
+          </tr>
+          <tr>
+            <td>Agent waits for the lock</td>
+            <td>Agent state <code>lock</code> → orb dimmed in the hive and node. No text.</td>
+            <td>A dim orb reads as "idle" or "paused". No bubble saying it waits for tests, nor for how long.</td>
+            <td><code>webui-agents.mjs</code> state <code>lock</code>; wait start in the lock record.</td>
+            <td><span class="sev md">med</span></td>
+          </tr>
+          <tr>
+            <td>Runner runs the gates</td>
+            <td>
+              Foot line <code>runner testing</code>; no orb (no agent), hive shows nothing; status bar
+              <code>runner testing #315</code>.
+            </td>
+            <td>
+              The busiest minutes of a round have no mark at all: the hive dock looks like the slot is free. No command
+              name, no output, no timer.
+            </td>
+            <td><code>step: 'gates'</code>, <code>stepAt</code>; log lines <code>check ok/failed</code>.</td>
+            <td><span class="sev hi">high</span></td>
+          </tr>
+          <tr>
+            <td>How far the tests are</td>
+            <td>
+              Nothing. <code>runCheck</code> buffers the whole output (<code>sh</code> without <code>onOut</code>).
+            </td>
+            <td>
+              Percentage, files done / total, time left, which command of the gate (check → tests → suppressions).
+            </td>
+            <td>
+              <span style="color: var(--amber)">New:</span> stream output. <code>test-unit.mjs</code> runs one process
+              per file, so total and done are exact; <code>affected</code> knows its file count; gate history has past
+              durations for an estimate.
+            </td>
+            <td><span class="sev hi">high</span></td>
+          </tr>
+          <tr>
+            <td>Gate passes or fails</td>
+            <td>
+              Pips change on the next model push; the <code>pass</code>/<code>fail</code> effects exist for rounds.
+            </td>
+            <td>
+              No moment for the gate itself: the failed test count and first failed name only in the inspector tail.
+            </td>
+            <td>Log lines + <code>failedTests</code>.</td>
+            <td><span class="sev md">med</span></td>
+          </tr>
+          <tr>
+            <td>Catch-up</td>
+            <td>
+              One row: <b>Catch-up</b>, a phase chip (<code>merging</code>/<code>waiting</code>/<code>gates</code>/
+              <code>merger</code>), a facts line, gate output on failure.
+            </td>
+            <td>
+              No stepper; deps install is not a step; which gate command runs and how far; the landing loop (base moved
+              → merge again → gates again, up to 5) is invisible and looks like it went back to <code>merging</code>; no
+              time per step; the Map view says only <code>catching up</code>.
+            </td>
+            <td>
+              <code>state.step</code>/<code>stepAt</code>, <code>commits</code>, <code>overlap</code>,
+              <code>waitingOn</code>. <span style="color: var(--amber)">New:</span> <code>deps</code> step, loop count,
+              per-step times.
+            </td>
+            <td><span class="sev hi">high</span></td>
+          </tr>
+          <tr>
+            <td>End gates of a run</td>
+            <td>Only log lines (<code>end gates: full suite…</code>). Not in the model.</td>
+            <td>The full suite at the end of a run is the longest test run, and the UI shows nothing.</td>
+            <td>Log lines; <span style="color: var(--amber)">new:</span> a model field.</td>
+            <td><span class="sev md">med</span></td>
+          </tr>
+        </table>
+      </section>
+
+      <!-- ================= A: WAITING ================= -->
+      <section class="mock" id="wait">
+        <h2>A · Waiting for tests <small>ticket node, agent, and the gate itself</small></h2>
+        <p class="lead">
+          One look for every "waiting for the test lock": amber, a turning hourglass, and a queue of dots where the blue
+          dot holds the lock and the amber dot is this ticket. When the line moves, the dots step left. The phase bar's
+          active segment shuttles instead of filling, so it never reads as progress.
+        </p>
+        <div class="board">
+          <div>
+            <div class="cap">A1 · Runner gate queued</div>
+            <div class="node" data-state="wait">
+              <span class="bubble-tip"><span class="hourglass">⧗</span> 2nd in line</span>
+              <div class="node-title">
+                <span class="gate big waiting" data-gate="queued"></span>
+                <span><span class="n">#315</span>Map: feature lanes on the trunk</span>
+              </div>
+              <span class="phases"
+                ><i class="done"></i><i class="done"></i><i class="active wait"></i><i></i><i></i
+              ></span>
+              <span class="node-phase amber"
+                ><span class="queue" id="q1"><i class="holder"></i><i></i><i class="me"></i></span> waiting for test
+                lock · <span id="w1">3m</span></span
+              >
+              <div class="node-meta"><span class="tier">Sonnet</span> medium <span class="grow"></span>R2 · $0.38</div>
+              <div class="node-foot"><b>behind</b> #318 (testing) · #316</div>
+            </div>
+            <div class="src">
+              <span class="have">have:</span> <code>lockWait</code>, <code>waitsAhead()</code> → <code>ahead</code>,
+              tickets ahead.<br /><span class="new">new:</span> pass <code>ahead</code> and the holder into the ticket
+              model (today catch-up only).
+            </div>
+          </div>
+
+          <div>
+            <div class="cap">A2 · Agent ran tests itself, queued</div>
+            <div class="node">
+              <div class="node-title">
+                <span class="orb idle"></span>
+                <span><span class="n">#316</span>Feature graph: ticket nodes and edges</span>
+              </div>
+              <span class="phases"><i class="active" style="--p: 60%"></i><i></i><i></i><i></i><i></i></span>
+              <span class="node-phase">build · 7m</span>
+              <div class="node-meta"><span class="tier h">Haiku</span> high <span class="grow"></span>R1 · $0.22</div>
+              <div class="node-foot">
+                <b>coder</b>
+                <span style="color: var(--amber)"
+                  ><span class="hourglass">⧗</span> npm test · waits for lock · 1st in line</span
+                >
+              </div>
+            </div>
+            <div class="src">
+              The orb keeps its slowed look; the foot line, today the last tool call, says what it waits for. Same
+              hourglass glyph as A1.<br /><span class="have">have:</span> agent state <code>lock</code>, its tool call.
+            </div>
+          </div>
+
+          <div>
+            <div class="cap">A3 · Inspector: gate stage while queued</div>
+            <div class="panel" style="width: 300px">
+              <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px">
+                <span class="gate big waiting"></span>
+                <div>
+                  <b>Gates</b> <span class="chip amber">queued</span><br /><span
+                    style="color: var(--muted); font-size: 12px"
+                    >test lock · 1 slot · 2 ahead · 3m</span
+                  >
+                </div>
+              </div>
+              <ul class="cmds">
+                <li data-s="done"><span class="dot"></span>npm run check<span class="t">cached</span></li>
+                <li data-s="wait"><span class="dot"></span>npm run test:unit<span class="t">lock</span></li>
+                <li data-s="todo"><span class="dot"></span>suppressions.mjs<span class="t"></span></li>
+              </ul>
+            </div>
+            <div class="src">
+              Commands that need no lock run first and show as done; the one that waits shows the dashed amber dot.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= B: TESTING ================= -->
+      <section class="mock" id="test">
+        <h2>B · The runner is testing <small>a mark for a step that has no agent</small></h2>
+        <p class="lead">
+          The gate gets its own mark: a small flask with rising bubbles, inside the progress ring of section C. It takes
+          the orb's place on the node and gets a cell in the hive, so the runner's work is as visible as an agent's.
+          Press <b>Run demo</b> to play a gate from start to pass, then a failing one.
+        </p>
+        <div class="board">
+          <div>
+            <div class="cap">B1 · Node while the gate runs</div>
+            <div class="node" id="b1">
+              <div class="node-title">
+                <span class="gate big" id="b1g"></span>
+                <span><span class="n">#318</span>Tier badge and ladder rail</span>
+              </div>
+              <span class="phases"
+                ><i class="done"></i><i class="done"></i><i class="active" id="b1bar" style="--p: 0%"></i><i></i><i></i
+              ></span>
+              <span class="node-phase" id="b1line">gates · npm run check</span>
+              <div class="node-meta"><span class="tier h">Haiku</span> medium <span class="grow"></span>R1 · $0.12</div>
+              <div class="node-foot" id="b1foot"><b>runner</b> <span id="b1cmd">npm run check</span></div>
+            </div>
+            <div style="margin-top: 10px; display: flex; gap: 8px">
+              <button id="play">Run demo</button><button id="playfail">Run failing</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="cap">B2 · Inspector gate panel, live</div>
+            <div class="panel gate-panel">
+              <span class="gate huge" id="b2g"
+                ><span class="center" id="b2c"><b>0%</b><span>0/0 files</span></span></span
+              >
+              <div>
+                <b>Gates · round 1</b> <span class="chip blue" id="b2chip">running</span>
+                <div style="color: var(--muted); font-size: 12px; margin: 2px 0 10px" id="b2sub">
+                  ticket gate · affected tests · started 0s ago
+                </div>
+                <ul class="cmds" id="b2cmds"></ul>
+              </div>
+              <div class="ticker" id="b2tick"></div>
+            </div>
+            <div class="src" style="max-width: 520px">
+              <span class="new">new:</span> <code>runCheck</code> passes <code>onOut</code> to <code>sh</code> and
+              writes <code>{ cmd, i, of, done, total, failed, at }</code> to the run state about once a second. The
+              ticker shows the last finished files: <code>test-unit.mjs</code> already prints one line per file.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= C: RING ================= -->
+      <section class="mock" id="ring">
+        <h2>C · The progress ring <small>yes: the percentage is knowable</small></h2>
+        <p class="lead">
+          Outer ring: share of the test work done. Thin inner arcs: one per gate command, so a 3-command gate reads at a
+          glance. The ring has three honest modes, chosen by what the runner can count.
+        </p>
+        <div class="board" id="rings">
+          <div>
+            <div class="cap">C1 · Counted (exact)</div>
+            <span class="gate huge" data-demo="count"
+              ><span class="center"><b>62%</b><span>198/318 files</span></span></span
+            >
+            <div class="src">
+              <code>npm run test:unit</code> and <code>retest</code>: <code>test-unit.mjs</code> knows the file list up
+              front and prints each result. Weight by each file's expected ms (it records them) so a slow file is not
+              one tick.
+            </div>
+          </div>
+          <div>
+            <div class="cap">C2 · Estimated (from history)</div>
+            <span class="gate huge estimate" data-demo="est"
+              ><span class="center"><b>~40%</b><span>~1m 30s left</span></span></span
+            >
+            <div class="src">
+              Commands with no countable output (<code>npm run check</code>, a plain <code>node --test</code>): elapsed
+              ÷ median of past runs of the same command (<code>history.recordGate</code> keeps <code>ms</code>). Dotted
+              ring and a <code>~</code> mark it as a guess; it stops at 95% until the command ends.
+            </div>
+          </div>
+          <div>
+            <div class="cap">C3 · Unknown (first run)</div>
+            <span class="gate huge indeterminate" data-demo="ind"
+              ><span class="center"><b>0:42</b><span>no past run</span></span></span
+            >
+            <div class="src">No count and no history: a spinning arc and the elapsed time, never a made-up %.</div>
+          </div>
+          <div>
+            <div class="cap">C4 · Pass / fail moment</div>
+            <div style="display: flex; gap: 26px">
+              <span class="gate huge pass" id="c4p"
+                ><span class="center"><b>✓</b><span>318 passed</span></span></span
+              >
+              <span class="gate huge fail" id="c4f"
+                ><span class="center"><b>2</b><span>failed</span></span></span
+              >
+            </div>
+            <div class="src">
+              Pass: ring closes green and a ring bursts outward (reuses the <code>pass</code> colour of
+              <code>effects.mjs</code>). Fail: the ring stops where it was, turns red, the node shakes once, and the
+              count of failed tests sits inside.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= D: HIVE ================= -->
+      <section class="mock" id="hive">
+        <h2>D · Hive dock <small>the runner and the waits get cells</small></h2>
+        <p class="lead">
+          Today the dock lists agents only, so a ticket at its gates frees nothing visible and a waiting agent looks
+          idle. The runner cell sits after the agents; it does not take a slot (gates hold no agent slot), it is marked
+          by the flask.
+        </p>
+        <div class="hive">
+          <div class="cell">
+            <span class="orb big"></span>
+            <div>
+              <div class="who">coder · #315 <span class="tier">S</span></div>
+              <div class="what">Edit map-lanes.mjs</div>
+            </div>
+          </div>
+          <div class="cell lock">
+            <span class="orb big idle h"></span>
+            <span class="bubble-tip" style="top: -12px; right: 8px"><span class="hourglass">⧗</span> 2m</span>
+            <div>
+              <div class="who">coder · #316 <span class="tier h">H</span></div>
+              <div class="what">waits for test lock · 1st</div>
+            </div>
+          </div>
+          <div class="cell runner">
+            <span class="gate big" id="dg"></span>
+            <div>
+              <div class="who">runner · #318 gates</div>
+              <div class="what" id="dtxt">npm run test:unit · 0%</div>
+              <div class="slot-bar"><i id="dbar"></i></div>
+            </div>
+          </div>
+          <div class="cell">
+            <span class="orb big" style="opacity: 0.25"></span>
+            <div>
+              <div class="who" style="color: var(--muted)">free slot</div>
+              <div class="what">nothing is Ready</div>
+            </div>
+          </div>
+        </div>
+        <div class="src" style="max-width: none">
+          Status bar today: <code>runner testing #318</code>. Proposed: <code>#318 tests 62% · #315 2nd for lock</code>.
+        </div>
+      </section>
+
+      <!-- ================= E: CATCH-UP ================= -->
+      <section class="mock" id="cu">
+        <h2>E · Catch-up <small>the merge of main into the parent, step by step</small></h2>
+        <p class="lead">
+          The row becomes a stepper with every step the runner takes (<code>runner/catchup.mjs</code>): wait for the
+          lock, install deps, merge, settle conflicts (only when there are some), gates, take in the tickets that landed
+          meanwhile (repeats while the base moves, up to 5), land. Click a step to jump the demo there.
+        </p>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px" id="cuctl"></div>
+
+        <div class="cap">E1 · Compact row in the Feature view (replaces <code>catch-up.mjs</code> row)</div>
+        <div class="cu-row">
+          <b>Catch-up</b>
+          <span class="chip blue" id="cuchip">merging</span>
+          <div class="stepper" id="custeps"></div>
+          <span style="color: var(--muted); font-size: 12px" id="cuel">2m 14s</span>
+        </div>
+
+        <div class="cap" style="margin-top: 18px">E2 · Expanded (click the row): what is happening now</div>
+        <div class="panel cu-big">
+          <div>
+            <div class="head">
+              <span class="gate big" id="cug"></span>
+              <b id="cutitle">Merging main into parent/312</b>
+              <span class="facts" id="cufacts">14 commits · 3 overlapping files</span>
+            </div>
+            <ul class="cmds" id="cucmds"></ul>
+            <div class="ticker" id="cutick" style="margin-top: 12px"></div>
+          </div>
+          <div class="detail">
+            <h4>Branches</h4>
+            <div class="branches">
+              <div class="lane"><i></i>main <span class="commits" id="cucommits"></span></div>
+              <div class="lane parent"><i></i>parent/312</div>
+            </div>
+            <div class="loopnote" id="culoop" hidden>
+              ↻ main moved during the gates: merge 2 new commits, gates again (pass 2 of 5 max)
+            </div>
+            <h4>Time per step</h4>
+            <div class="branches" id="cutimes"></div>
+            <h4>Merger</h4>
+            <div class="branches" id="cumerger" style="color: var(--muted)">not needed: the merge was clean</div>
+          </div>
+        </div>
+
+        <div class="cap" style="margin-top: 18px">
+          E3 · Map view banner on the feature lane (today: <code>catching up</code>)
+        </div>
+        <span class="map-banner"
+          ><span class="hourglass" id="cuhg">⟳</span> catch-up · <span id="cubanner">merge</span>
+          <span class="mini-steps" id="cumini"></span
+        ></span>
+        <div class="src" style="max-width: 900px">
+          <span class="have">have:</span> <code>phase</code>, <code>step</code>, <code>stepAt</code>,
+          <code>commits</code>, <code>overlap</code>, <code>waitingOn</code>, <code>agent</code>,
+          <code>failedTests</code>. <span class="new">new:</span> <code>mark({ step: 'deps' })</code> around
+          <code>ensureDeps</code>; a <code>landStep</code> step and <code>pass</code> count in <code>landCatchUp</code>;
+          a <code>steps: [{ step, at, ms }]</code> list for the times; the gate progress of section B.
+        </div>
+      </section>
+
+      <!-- ================= F: END GATES ================= -->
+      <section class="mock" id="end">
+        <h2>F · End gates <small>the full suite after the last ticket of a run</small></h2>
+        <p class="lead">
+          Same ring and command list as the ticket gate, on the PR node at the end of the Feature graph.
+        </p>
+        <div class="board">
+          <div class="node" style="width: 300px; border-left-color: var(--purple)">
+            <div class="node-title">
+              <span class="gate big estimate" style="--tone: var(--purple)"></span>
+              <span>PR → main <span style="color: var(--muted); font-weight: 400">· end gates</span></span>
+            </div>
+            <span class="node-phase" style="color: var(--purple)">full suite on parent/312 · ~3m left</span>
+            <div class="node-foot"><b>runner</b> npm test · 412/655 files</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Sample data and a demo loop. Nothing here talks to a server.
+      const $ = (s) => document.querySelector(s);
+      const R = 15;
+      const C = 2 * Math.PI * R;
+
+      /** The SVG of the gate mark: a track, the share arc, optional command arcs, and a flask with bubbles. */
+      function gateSvg(p = 0, cmds = null) {
+        const arcs = cmds
+          ? cmds
+              .map((c, i) => {
+                const seg = (2 * Math.PI * 11) / cmds.length;
+                const len = seg * c - 1.2;
+                return `<circle class="arc cmd" cx="18" cy="18" r="11" stroke-dasharray="${Math.max(len, 0)} ${2 * Math.PI * 11}" stroke-dashoffset="${-seg * i}"/>`;
+              })
+              .join('')
+          : '';
+        return `<svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="${R}"/>
+          <circle class="arc" cx="18" cy="18" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/>${arcs}
+          <g class="fl"><path class="flask" d="M15.5 10.5h5M16.3 10.5v4.2l-3.6 7.2a1.4 1.4 0 0 0 1.25 2h8.1a1.4 1.4 0 0 0 1.25-2l-3.6-7.2v-4.2"/>
+          <path class="liquid" d="M13.6 21h8.8l.7 1.3a.9.9 0 0 1-.8 1.3h-8.6a.9.9 0 0 1-.8-1.3z"/>
+          <circle class="bubble" cx="16.6" cy="20" r=".8"/><circle class="bubble b2" cx="18.8" cy="20.5" r=".6"/><circle class="bubble b3" cx="17.8" cy="19.6" r=".5"/></g></svg>`;
+      }
+      function setGate(el, p, cmds) {
+        const center = el.querySelector('.center');
+        el.innerHTML = gateSvg(p, cmds);
+        if (center) el.append(center);
+      }
+      document.querySelectorAll('.gate').forEach((g) => setGate(g, g.classList.contains('waiting') ? 1 : 0));
+      setGate($('[data-demo=count]'), 0.62, [1, 0.62, 0]);
+      setGate($('[data-demo=est]'), 0.4);
+      setGate($('[data-demo=ind]'), 0.25);
+      setGate($('#c4p'), 1, [1, 1, 1]);
+      setGate($('#c4f'), 0.71, [1, 0.71, 0]);
+
+      // ---- A: the queue steps and the wait timer
+      let waitS = 180;
+      setInterval(() => {
+        waitS += 1;
+        $('#w1').textContent = `${Math.floor(waitS / 60)}m`;
+      }, 1000);
+      setInterval(() => {
+        const q = $('#q1');
+        const me = q.querySelector('.me');
+        const tip = $('#wait .bubble-tip');
+        if (q.children.length > 2) {
+          q.firstElementChild.remove();
+          q.firstElementChild.className = 'holder step';
+          tip.innerHTML = '<span class="hourglass">⧗</span> next';
+        } else {
+          q.innerHTML = '<i class="holder"></i><i></i><i class="me step"></i>';
+          tip.innerHTML = '<span class="hourglass">⧗</span> 2nd in line';
+        }
+      }, 4000);
+
+      // ---- B: one gate from start to end
+      const GATE = [
+        { cmd: 'npm run check', kind: 'est', ms: 9000 },
+        { cmd: 'npm run test:unit -- (affected: 38 files)', kind: 'count', total: 38, ms: 16000 },
+        { cmd: 'node skills/ticket-swarm/health/suppressions.mjs', kind: 'est', ms: 3000 },
+      ];
+      const FILES = [
+        'webui/v2/node.test.mjs',
+        'webui/v2/status.test.mjs',
+        'webui/v2/flow.test.mjs',
+        'runner/gates.test.mjs',
+        'webui/webui-model.test.mjs',
+        'runner/lockrecord.test.mjs',
+        'webui/v2/hive.test.mjs',
+        'webui/webui-catchup.test.mjs',
+      ];
+      let run = null;
+      function cmdsHtml(state) {
+        return GATE.map((g, i) => {
+          const s = state[i];
+          const t =
+            s.s === 'done' ? `${Math.round(s.ms / 1000)}s` : s.s === 'fail' ? 'failed' : s.s === 'run' ? s.label : '';
+          return `<li data-s="${s.s}"><span class="dot"></span>${g.cmd}<span class="t">${t}</span><span class="bar"><i style="--p:${Math.round(s.p * 100)}%"></i></span></li>`;
+        }).join('');
+      }
+      function tick(el, text, cls = '') {
+        const d = document.createElement('div');
+        d.className = cls;
+        d.textContent = text;
+        el.append(d);
+        while (el.children.length > 5) el.firstElementChild.remove();
+      }
+      function playGate(fail = false) {
+        clearInterval(run);
+        const t0 = Date.now();
+        const state = GATE.map(() => ({ s: 'todo', p: 0, ms: 0, label: '' }));
+        const node = $('#b1');
+        $('#b1g').className = 'gate big';
+        $('#b2g').className = 'gate huge';
+        $('#b2chip').className = 'chip blue';
+        $('#b2chip').textContent = 'running';
+        $('#b2tick').innerHTML = '';
+        let i = 0;
+        let start = Date.now();
+        let doneFiles = 0;
+        run = setInterval(() => {
+          const g = GATE[i];
+          const el = Date.now() - start;
+          let p = Math.min(el / g.ms, 1);
+          const s = state[i];
+          s.s = 'run';
+          if (g.kind === 'count') {
+            const n = Math.min(Math.floor(p * g.total), g.total);
+            while (doneFiles < n) {
+              const f = FILES[doneFiles % FILES.length];
+              const bad = fail && doneFiles === 26;
+              tick(
+                $('#b2tick'),
+                `${bad ? '✖' : '✔'} ${f}  ${(Math.random() * 3 + 0.4).toFixed(1)}s`,
+                bad ? 'ko' : 'ok',
+              );
+              doneFiles += 1;
+            }
+            s.label = `${n}/${g.total}`;
+            if (fail && n >= 30) {
+              s.s = 'fail';
+              s.p = p;
+              finish(false, state, p);
+              return;
+            }
+          } else {
+            p = Math.min(p, 0.95);
+            s.label = `~${Math.max(1, Math.ceil((g.ms - el) / 1000))}s left`;
+          }
+          s.p = p;
+          if (el >= g.ms) {
+            s.s = 'done';
+            s.p = 1;
+            s.ms = g.ms;
+            tick($('#b2tick'), `check ok (${Math.round(g.ms / 1000)}s): ${g.cmd}`, 'ok');
+            i += 1;
+            start = Date.now();
+            doneFiles = 0;
+            if (i === GATE.length) {
+              finish(true, state, 1);
+              return;
+            }
+          }
+          render(state, i, s);
+        }, 200);
+        function render(st, at, s) {
+          const share = st.reduce((a, x) => a + x.p, 0) / GATE.length;
+          const cmds = st.map((x) => x.p);
+          setGate($('#b1g'), share, cmds);
+          setGate($('#b2g'), share, cmds);
+          setGate($('#dg'), share);
+          $('#b2c').innerHTML =
+            GATE[at]?.kind === 'count'
+              ? `<b>${Math.round(share * 100)}%</b><span>${s.label} files</span>`
+              : `<b>~${Math.round(share * 100)}%</b><span>${s.label}</span>`;
+          $('#b2cmds').innerHTML = cmdsHtml(st);
+          $('#b1bar').style.setProperty('--p', `${Math.round(share * 100)}%`);
+          const short = GATE[at].cmd.split(' (')[0].replace(' --', '');
+          $('#b1line').innerHTML = `gates · ${Math.round(share * 100)}% · ${at + 1}/3`;
+          $('#b1cmd').textContent = `${short} · ${s.label}`;
+          $('#dtxt').textContent = `${short} · ${Math.round(share * 100)}%`;
+          $('#dbar').style.setProperty('--p', `${Math.round(share * 100)}%`);
+          $('#b2sub').textContent =
+            `ticket gate · affected tests · started ${Math.round((Date.now() - t0) / 1000)}s ago`;
+        }
+        function finish(ok, st, p) {
+          clearInterval(run);
+          render(st, Math.min(i, GATE.length - 1), st[Math.min(i, GATE.length - 1)]);
+          const cls = ok ? 'pass' : 'fail';
+          $('#b1g').classList.add(cls);
+          $('#b2g').classList.add(cls);
+          $('#b2chip').className = `chip ${ok ? 'green' : 'red'}`;
+          $('#b2chip').textContent = ok ? 'passed' : 'failed · 1 test';
+          $('#b1line').textContent = ok ? 'gates passed · review next' : 'gates failed · back to coder';
+          $('#b2c').innerHTML = ok ? '<b>✓</b><span>all passed</span>' : '<b>1</b><span>failed</span>';
+          if (ok) {
+            for (const g of [$('#b1g'), $('#b2g')]) {
+              const b = document.createElement('span');
+              b.className = 'burst';
+              g.append(b);
+              setTimeout(() => b.remove(), 1000);
+            }
+          } else {
+            tick($('#b2tick'), 'not ok: a lane keeps its colour when the feature lands', 'ko');
+            node.classList.remove('shake');
+            void node.offsetWidth;
+            node.classList.add('shake');
+            $('#b1cmd').textContent = '1 failed · lanes.test.mjs';
+          }
+        }
+      }
+      $('#play').onclick = () => playGate(false);
+      $('#playfail').onclick = () => playGate(true);
+      playGate(false);
+      // Keep the demo alive: play again after each end.
+      setInterval(() => {
+        if (!document.body.classList.contains('still')) playGate(Math.random() < 0.3);
+      }, 34000);
+
+      // ---- C: pass/fail moments repeat
+      setInterval(() => {
+        const b = document.createElement('span');
+        b.className = 'burst';
+        $('#c4p').append(b);
+        setTimeout(() => b.remove(), 1000);
+        $('#c4f').classList.remove('shake');
+        void $('#c4f').offsetWidth;
+        $('#c4f').classList.add('shake');
+      }, 3000);
+
+      // ---- E: catch-up
+      const STEPS = [
+        { id: 'wait', name: 'Lock', label: 'waiting for test lock', chip: 'amber' },
+        { id: 'deps', name: 'Deps', label: 'installing deps (npm ci)', chip: 'blue' },
+        { id: 'merge', name: 'Merge', label: 'merging main into parent/312', chip: 'blue' },
+        { id: 'merger', name: 'Conflicts', label: 'merger settles 2 conflicted files', chip: 'purple' },
+        { id: 'gates', name: 'Gates', label: 'gates on the merge', chip: 'blue' },
+        { id: 'resync', name: 'Re-sync', label: 'main moved: merging 2 new commits', chip: 'amber' },
+        { id: 'land', name: 'Land', label: 'moving parent/312 to the merge', chip: 'blue' },
+        { id: 'done', name: 'Done', label: 'parent/312 is up to date with main', chip: 'green' },
+      ];
+      const TIMES = {
+        wait: '1m 02s',
+        deps: '14s',
+        merge: '2s',
+        merger: '—',
+        gates: '2m 41s',
+        resync: '1m 50s',
+        land: '1s',
+      };
+      let cuAt = 0;
+      let conflicts = false;
+      let cuTimer = null;
+      function stepState(i) {
+        const s = STEPS[i];
+        if (s.id === 'merger' && !conflicts) return 'skip';
+        if (i < cuAt) return 'done';
+        if (i === cuAt) return s.id === 'done' ? 'done' : s.id === 'wait' ? 'wait' : 'run';
+        return 'todo';
+      }
+      function renderCu() {
+        const s = STEPS[cuAt];
+        $('#custeps').innerHTML = STEPS.map((x, i) => {
+          const st = stepState(i);
+          const t = st === 'done' && TIMES[x.id] ? TIMES[x.id] : st === 'run' || st === 'wait' ? 'now' : '';
+          const link =
+            i < STEPS.length - 1 ? `<span class="link ${i < cuAt ? 'done' : i === cuAt ? 'flow' : ''}"></span>` : '';
+          return `<span class="st" data-s="${st}" data-i="${i}" style="cursor:pointer"><span class="dot"></span>${x.name}<small>${t}</small></span>${link}`;
+        }).join('');
+        $('#custeps')
+          .querySelectorAll('.st')
+          .forEach((e) => (e.onclick = () => go(Number(e.dataset.i))));
+        const chip = $('#cuchip');
+        chip.className = `chip ${s.chip === 'purple' ? 'blue' : s.chip}`;
+        chip.textContent = s.id === 'wait' ? 'waiting · 1 ahead' : s.id === 'done' ? 'done' : s.name.toLowerCase();
+        $('#cutitle').textContent = s.label[0].toUpperCase() + s.label.slice(1);
+        $('#cubanner').textContent = s.name.toLowerCase();
+        $('#cuhg').textContent = s.id === 'wait' ? '⧗' : s.id === 'done' ? '✓' : '⟳';
+        $('#cuhg').className = s.id === 'done' ? '' : 'hourglass';
+        $('#cumini').innerHTML = STEPS.filter((x) => x.id !== 'merger' || conflicts)
+          .slice(0, -1)
+          .map((x) => {
+            const i = STEPS.indexOf(x);
+            return `<i class="${i < cuAt ? 'done' : i === cuAt ? 'run' : ''}"></i>`;
+          })
+          .join('');
+        const g = $('#cug');
+        g.className = `gate big ${s.id === 'wait' ? 'waiting' : s.id === 'done' ? 'pass' : ''}`;
+        setGate(g, s.id === 'done' ? 1 : s.id === 'wait' ? 1 : (cuAt + 0.5) / STEPS.length);
+        $('#culoop').hidden = s.id !== 'resync';
+        $('#cucommits').innerHTML = Array.from(
+          { length: s.id === 'resync' ? 2 : 6 },
+          (_, k) =>
+            `<b class="${['merge', 'resync'].includes(s.id) ? 'moving' : ''}" style="animation-delay:${k * 0.18}s"></b>`,
+        ).join('');
+        $('#cutimes').innerHTML =
+          STEPS.filter((x, i) => i < cuAt && stepState(i) === 'done' && TIMES[x.id])
+            .map((x) => `<div>${x.name.padEnd(10, ' ')}${TIMES[x.id]}</div>`)
+            .join('') || '<div style="color:var(--faint)">nothing finished yet</div>';
+        $('#cumerger').innerHTML = conflicts
+          ? cuAt === 3
+            ? '<span style="color:var(--text)"><span class="orb" style="display:inline-block;vertical-align:middle;width:14px;height:14px"></span> merger · Sonnet high</span><br>Edit webui/v2/lanes.mjs'
+            : cuAt > 3
+              ? '✓ settled 2 files: lanes.mjs, map.css'
+              : 'conflicts in 2 files: lanes.mjs, map.css'
+          : 'not needed: the merge was clean';
+        const cmds = $('#cucmds');
+        const tk = $('#cutick');
+        if (s.id === 'gates' || s.id === 'resync') {
+          const second = s.id === 'resync';
+          cmds.innerHTML = cmdsHtml([
+            { s: 'done', p: 1, ms: 8000 },
+            { s: 'run', p: second ? 0.2 : 0.55, label: second ? '41/212' : '117/212' },
+            { s: 'todo', p: 0 },
+          ]);
+          setGate(g, second ? 0.4 : 0.52, [1, second ? 0.2 : 0.55, 0]);
+          tk.innerHTML = '';
+          ['webui/v2/map.test.mjs', 'runner/landing.test.mjs', 'webui/webui-features.test.mjs'].forEach((f) =>
+            tick(tk, `✔ ${f}  1.2s`, 'ok'),
+          );
+        } else if (s.id === 'wait') {
+          cmds.innerHTML = `<li data-s="wait"><span class="dot"></span>test lock · held by #318 gates<span class="t">1 ahead</span></li>`;
+          tk.innerHTML = '';
+          tick(tk, 'catch-up: waiting for lock gates (1 ahead)');
+        } else if (s.id === 'deps') {
+          cmds.innerHTML = `<li data-s="run"><span class="dot"></span>npm ci (shared node_modules)<span class="t">~10s left</span><span class="bar"><i style="--p:60%"></i></span></li>`;
+          tk.innerHTML = '';
+          tick(tk, 'install shared deps: package-lock.json changed');
+        } else if (s.id === 'merge') {
+          cmds.innerHTML = '';
+          tk.innerHTML = '';
+          tick(tk, '#312 catch-up: merge origin/main into parent/312');
+          tick(
+            tk,
+            conflicts ? 'CONFLICT (content): webui/v2/lanes.mjs' : 'Merge made by the ort strategy.',
+            conflicts ? 'ko' : 'ok',
+          );
+        } else if (s.id === 'merger') {
+          cmds.innerHTML = '';
+          tk.innerHTML = '';
+          tick(tk, '#312 catch-up conflicts: webui/v2/lanes.mjs, webui/v2/map.css', 'ko');
+          tick(tk, 'merger: Read webui/v2/lanes.mjs');
+          tick(tk, 'merger: Edit webui/v2/lanes.mjs');
+        } else if (s.id === 'land') {
+          cmds.innerHTML = '';
+          tk.innerHTML = '';
+          tick(tk, 'update-ref refs/heads/parent/312 (checks old tip a41c9e2)');
+        } else {
+          cmds.innerHTML = '';
+          tk.innerHTML = '';
+          tick(tk, '#312 catch-up DONE: parent/312 at 7f3d0b1', 'ok');
+        }
+        $('#cufacts').textContent =
+          s.id === 'resync' ? '2 new commits from #317, #319' : '14 commits · 3 overlapping files';
+        $('#cuel').textContent = s.id === 'done' ? 'took 6m 30s' : `${2 + cuAt}m ${(cuAt * 17) % 60}s`;
+      }
+      function go(i) {
+        cuAt = i;
+        if (STEPS[i].id === 'merger') conflicts = true;
+        renderCu();
+      }
+      $('#cuctl').innerHTML =
+        '<button id="cuclean" aria-pressed="true">Clean merge</button><button id="cuconf" aria-pressed="false">With conflicts</button>';
+      $('#cuclean').onclick = () => {
+        conflicts = false;
+        $('#cuclean').setAttribute('aria-pressed', 'true');
+        $('#cuconf').setAttribute('aria-pressed', 'false');
+        go(0);
+      };
+      $('#cuconf').onclick = () => {
+        conflicts = true;
+        $('#cuconf').setAttribute('aria-pressed', 'true');
+        $('#cuclean').setAttribute('aria-pressed', 'false');
+        go(0);
+      };
+      renderCu();
+      cuTimer = setInterval(() => {
+        if (document.body.classList.contains('still')) return;
+        let n = cuAt + 1;
+        if (n < STEPS.length && STEPS[n].id === 'merger' && !conflicts) n += 1;
+        if (n >= STEPS.length) n = 0;
+        go(n);
+      }, 3500);
+
+      // ---- pause control
+      $('#still').onclick = () => {
+        const on = document.body.classList.toggle('still');
+        $('#still').setAttribute('aria-pressed', String(on));
+        $('#still').textContent = on ? 'Resume demo' : 'Pause demo';
+      };
+      if (location.search.includes('still')) $('#still').click();
+    </script>
+  </body>
+</html>

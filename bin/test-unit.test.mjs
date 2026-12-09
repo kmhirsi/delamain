@@ -9,6 +9,9 @@ import {
   E2E_EXPECTED_MS,
   KEEP_CONTENTS,
   KEEP_RUNS,
+  allFiles,
+  jobsFrom,
+  progressLine,
   MARGIN_MS,
   UNIT_EXPECTED_MS,
   contentHash,
@@ -235,5 +238,141 @@ void test('in this repo the slow test files are end-to-end: unit runs leave them
   }
   const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.match(scripts['test:unit'] ?? '', /bin\/test-unit\.mjs/u);
-  assert.equal(scripts.test, 'node --test "bin/**/*.test.mjs" "skills/**/*.test.mjs"');
+  assert.equal(scripts.test, 'node bin/test-unit.mjs --all');
+});
+
+const PROGRESS = /^# swarm-progress /u;
+const progressOf = (report) =>
+  report
+    .split('\n')
+    .filter((l) => PROGRESS.test(l))
+    .map((l) => JSON.parse(l.replace(PROGRESS, '')));
+
+void test('progressLine prints a total line and a done line as one # swarm-progress line of JSON', () => {
+  const total = progressLine({ total: 3, totalMs: 900 });
+  assert.match(total, PROGRESS);
+  assert.deepEqual(JSON.parse(total.trim().replace(PROGRESS, '')), { total: 3, totalMs: 900 });
+  const done = progressLine({ done: 1, doneMs: 300, file: 'a/b.test.mjs', ok: false });
+  assert.deepEqual(JSON.parse(done.trim().replace(PROGRESS, '')), {
+    done: 1,
+    doneMs: 300,
+    file: 'a/b.test.mjs',
+    ok: false,
+  });
+  assert.equal(done.trim().split('\n').length, 1);
+});
+
+void test('jobsFrom takes a whole number from 1 up, and any other value keeps CPUs - 1 (at least 1)', () => {
+  assert.equal(jobsFrom({ SWARM_TEST_JOBS: '2' }, 8), 2);
+  assert.equal(jobsFrom({ SWARM_TEST_JOBS: '16' }, 8), 16);
+  for (const bad of ['0', '-1', 'abc', '', '1.5', undefined]) {
+    assert.equal(jobsFrom({ SWARM_TEST_JOBS: bad }, 8), 7, `value ${bad}`);
+  }
+  assert.equal(jobsFrom({}, 8), 7);
+  assert.equal(jobsFrom({}, 1), 1);
+});
+
+void test('allFiles is every test file, unit and end-to-end', () => {
+  assert.deepEqual(allFiles(TRACKED).toSorted(), [
+    'bin/init.test.mjs',
+    'skills/a/b/deep.test.mjs',
+    'skills/a/e2e.test.mjs',
+    'skills/a/lib.test.mjs',
+    'skills/a/other.e2e.test.mjs',
+    'skills/a/run.e2e.test.mjs',
+  ]);
+});
+
+void test('runFiles prints the total line before any file output, then one done line per file', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const head = "import { test } from 'node:test';\n";
+  writeFileSync(path.join(dir, 'a.test.mjs'), `${head}test('a', () => {});\n`);
+  writeFileSync(path.join(dir, 'b.test.mjs'), `${head}test('b', () => { throw new Error('no'); });\n`);
+  writeFileSync(path.join(dir, 'c.test.mjs'), `${head}test('c', () => {});\n`);
+  let report = '';
+  const out = { write: (text) => (report += text) };
+  const ms = { 'a.test.mjs': 100, 'b.test.mjs': 200, 'c.test.mjs': 400 };
+  const { failed } = await runFiles(Object.keys(ms), {
+    root: dir,
+    out,
+    expectedOf: (f) => ms[f],
+    margin: 20e3,
+    concurrency: 1,
+  });
+  assert.equal(failed, true);
+  const lines = report.split('\n');
+  assert.match(lines[0], PROGRESS, 'the first line is the total');
+  assert.ok(lines.findIndex((l) => l.startsWith('▶')) > 0);
+  const events = progressOf(report);
+  assert.deepEqual(events[0], { total: 3, totalMs: 700 });
+  const dones = events.slice(1);
+  assert.deepEqual(
+    dones.map((e) => e.done),
+    [1, 2, 3],
+  );
+  assert.equal(dones.at(-1).doneMs, 700);
+  assert.deepEqual(
+    dones.map((e) => [e.file, e.ok]),
+    [
+      ['a.test.mjs', true],
+      ['b.test.mjs', false],
+      ['c.test.mjs', true],
+    ],
+  );
+});
+
+void test('runFiles gives ok:false to a timed-out file', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(
+    path.join(dir, 'hung.test.mjs'),
+    "import { test } from 'node:test';\ntest('leaks', () => { setInterval(() => {}, 1000); });\n",
+  );
+  let report = '';
+  await runFiles(['hung.test.mjs'], {
+    root: dir,
+    out: { write: (text) => (report += text) },
+    expectedOf: () => 500,
+    margin: 500,
+    concurrency: 1,
+  });
+  const events = progressOf(report);
+  assert.deepEqual(events[0], { total: 1, totalMs: 500 });
+  assert.deepEqual(events[1], { done: 1, doneMs: 500, file: 'hung.test.mjs', ok: false });
+});
+
+void test('runFiles runs at most `concurrency` files at once', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const names = ['a', 'b', 'c', 'd', 'e'].map((n) => `${n}.test.mjs`);
+  for (const name of names) {
+    writeFileSync(
+      path.join(dir, name),
+      `import { test } from 'node:test';
+import { appendFileSync } from 'node:fs';
+test('t', async () => {
+  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, 'start,');
+  await new Promise((r) => setTimeout(r, 400));
+  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, 'stop,');
+});
+`,
+    );
+  }
+  const { failed } = await runFiles(names, {
+    root: dir,
+    out: { write: () => true },
+    expectedOf: () => 1000,
+    margin: 20e3,
+    concurrency: 2,
+  });
+  assert.equal(failed, false);
+  let running = 0;
+  let peak = 0;
+  const marks = readFileSync(path.join(dir, 'marks.log'), 'utf8').split(',').filter(Boolean);
+  for (const mark of marks) {
+    running += mark === 'start' ? 1 : -1;
+    peak = Math.max(peak, running);
+  }
+  assert.equal(peak, 2);
 });
