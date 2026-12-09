@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   appendFileSync,
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -330,4 +331,119 @@ void test('a newer reading with a lower share does not replace the highest one',
   // The fixture records name no Provider: they count as claude, with 0.5.
   assert.match(shown, /claude/u);
   assert.match(shown, /0\.5/u);
+});
+
+// The runner and the lock waits in the hive (#321): `runners` holds each live gate, `waits` each live lock wait.
+const listOf = (v, name) => v.hive?.[name] ?? v.status?.[name] ?? v[name];
+
+/** Put ticket `n` of run p200 at the gates step, with a progress file of `done` of 100 files, last written `ageMs` ago. */
+function gateFiles(fx, n, { done = 62, ageMs = 1000, end = null } = {}) {
+  const run = JSON.parse(fx.read('p200.json'));
+  run.tickets[n] = {
+    ...run.tickets[n],
+    phase: 'running',
+    step: 'gates',
+    stepAt: new Date(NOW.getTime() - 60e3).toISOString(),
+  };
+  fx.write('p200.json', JSON.stringify(run));
+  mkdirSync(fx.file('gates'), { recursive: true });
+  const at = NOW.getTime() - ageMs;
+  const progress = {
+    cmds: [{ cmd: 'npm run test:unit', state: end ? (end.ok ? 'pass' : 'fail') : 'run', ms: 0 }],
+    i: 0,
+    mode: 'count',
+    done,
+    total: 100,
+    doneMs: 0,
+    totalMs: 0,
+    recent: [],
+    startedAt: at - 30e3,
+    cmdStartedAt: at - 30e3,
+    expectMs: 0,
+    at,
+    ...(end && { end }),
+  };
+  fx.write(path.join('gates', `p200-${n}.json`), JSON.stringify(progress));
+  touch(fx.file(''), 'p200', new Date(NOW.getTime() - 5000));
+}
+
+void test('runners lists a live ticket gate with its ticket, label and progress', (t) => {
+  const fx = fixture(t);
+  gateFiles(fx, 201);
+  const runners = listOf(view(fx.root), 'runners');
+  assert.ok(Array.isArray(runners), 'runners is a list');
+  const r = runners.find((x) => x.ticket === 201);
+  assert.ok(r, 'the gate of #201 is a runner');
+  assert.equal(typeof r.label, 'string');
+  assert.ok(r.label.length > 0, 'the runner has a label');
+  assert.equal(r.gate?.pct, 62);
+  assert.equal(r.gate?.cmd, 'npm run test:unit');
+});
+
+void test('runners is empty with no gate in progress', (t) => {
+  const fx = fixture(t);
+  assert.deepEqual(listOf(view(fx.root), 'runners') ?? [], []);
+});
+
+void test('a gate that ended 5 s ago is still a runner; one that ended over 15 s ago is gone', (t) => {
+  const fx = fixture(t);
+  gateFiles(fx, 201, { done: 100, ageMs: 5000, end: { ok: true, failed: null } });
+  assert.ok(
+    listOf(view(fx.root), 'runners')?.some((r) => r.ticket === 201),
+    'a gate that just ended stays',
+  );
+  gateFiles(fx, 201, { done: 100, ageMs: 20e3, end: { ok: true, failed: null } });
+  assert.equal(listOf(view(fx.root), 'runners')?.some((r) => r.ticket === 201) ?? false, false);
+});
+
+void test('a runner takes no agent slot: the agents and free slots stay the same', (t) => {
+  const fx = fixture(t);
+  const before = view(fx.root);
+  gateFiles(fx, 205);
+  const after = view(fx.root);
+  assert.ok(
+    listOf(after, 'runners')?.some((r) => r.ticket === 205),
+    'the gate of #205 is a runner',
+  );
+  assert.equal(after.status.free, before.status.free);
+  assert.equal(after.hive.free.length, before.hive.free.length);
+});
+
+const minAgo = (m) => new Date(NOW.getTime() - m * 60e3).toISOString();
+const WAIT_LIVE = new Set([PID, 5001, 5002, 5003]);
+
+/** The gates lock: #204 held by the runner; #202 (runner), #201 (an agent) and #203 wait; dead pids too. */
+function waitFiles(fx) {
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  mkdirSync(fx.file('lock-held'), { recursive: true });
+  const put = (dir, file, body) => fx.write(path.join(dir, file), JSON.stringify(body));
+  put('lock-held', '9001-1.json', { name: 'gates', ticket: 206, by: 'runner', slot: 1, since: minAgo(20) });
+  put('lock-held', '5001-1.json', { name: 'gates', ticket: 204, by: 'runner', slot: 1, since: minAgo(10) });
+  put('lock-wait', '9002.json', { name: 'gates', ticket: 205, by: 'runner', since: minAgo(9) });
+  put('lock-wait', '5002.json', { name: 'gates', ticket: 202, by: 'runner', since: minAgo(8) });
+  put('lock-wait', `${PID}.json`, { name: 'gates', ticket: 201, by: 'agent', role: 'tester', since: minAgo(5) });
+  put('lock-wait', '5003.json', { name: 'gates', ticket: 203, by: 'runner', since: minAgo(2) });
+}
+
+void test('waits lists each live lock wait with its ticket, who waits, its place and its start', (t) => {
+  const fx = fixture(t);
+  waitFiles(fx);
+  const v = view(fx.root, { pidAlive: (pid) => WAIT_LIVE.has(pid) });
+  const waits = listOf(v, 'waits');
+  assert.ok(Array.isArray(waits), 'waits is a list');
+  const got = waits
+    .map(({ ticket, by, ahead, since }) => ({ ticket, by, ahead, since }))
+    .toSorted((a, b) => a.since.localeCompare(b.since));
+  assert.deepEqual(got, [
+    { ticket: 202, by: 'runner', ahead: 0, since: minAgo(8) },
+    { ticket: 201, by: 'agent', ahead: 1, since: minAgo(5) },
+    { ticket: 203, by: 'runner', ahead: 2, since: minAgo(2) },
+  ]);
+});
+
+void test('waits is empty with no live lock wait', (t) => {
+  const fx = fixture(t);
+  waitFiles(fx);
+  const v = view(fx.root, { pidAlive: (pid) => pid === 5001 });
+  assert.deepEqual(listOf(v, 'waits') ?? [], []);
 });

@@ -1,5 +1,7 @@
 // What the Map says about a feature of the view model: the states of its tickets, its runner and its due
 // action. No DOM.
+import { stepperOf } from './catch-up.mjs';
+import { h } from './dom.mjs';
 import { landingView } from './landing.mjs';
 
 const DONE = new Set(['done', 'closed', 'Done']);
@@ -118,6 +120,29 @@ function chipOf({ feature, mine, live, died }) {
   return { tone: 'grey', text: started ? 'not running' : 'not started' };
 }
 
+/**
+ * The mini stepper banner of a parent that is catching up: a dot per step (the running one pulses), then the
+ * running step with its time, `pass N` in a re-sync, and for an end that failed or died the step it failed at.
+ */
+export function catchUpBanner(catchUp) {
+  const { phase, pass = 1 } = catchUp;
+  const ended = phase === 'failed' || phase === 'died';
+  const steps = stepperOf(catchUp);
+  const now = steps.find((s) => ['run', 'wait', 'fail'].includes(s.state)) ?? steps[0];
+  const sub = now.state === 'fail' ? '' : now.time;
+  const text = [ended ? `${phase === 'died' ? 'Died' : 'Failed'} at ${now.name}` : now.name, sub]
+    .filter(Boolean)
+    .join(' · ');
+  const dots = steps.map((s) => h('i', { class: 'dot', 'data-s': s.state, title: s.name }));
+  return h(
+    'a',
+    { class: 'map-banner', 'data-phase': phase, 'aria-label': `Catch-up: ${text}` },
+    h('span', { class: 'mini-steps' }, ...dots),
+    h('span', { class: 'banner-text' }, text),
+    pass > 1 ? h('span', { class: 'banner-pass' }, `pass ${pass}`) : null,
+  );
+}
+
 /** The look of a lane: the worst first. */
 function kindOf({ feature, live, died }) {
   if (died) {
@@ -166,12 +191,17 @@ export function laneInfo(feature, model) {
   // Only the selected run comes with its agents.
   const selected = mine.some((r) => r.key === model.webui?.selected);
   const agents = selected ? (model.run?.agents ?? []).filter((a) => a.state !== 'free').length : 0;
-  const context = { feature, mine, live, died, orchestrated };
+  const catching = ![undefined, 'done'].includes(model.parents?.[feature.n]?.catchUp?.phase);
+  const context = { feature, mine, live: live || catching, died, orchestrated };
   return {
     live,
     kind: kindOf(context),
     // `chip` of a feature says what its orchestrator does (see `markOrchestration`): it goes first.
     chip: feature.chip ?? chipOf(context),
+    // A catch-up that is over and done shows no banner.
+    catchUp: [undefined, 'done'].includes(model.parents?.[feature.n]?.catchUp?.phase)
+      ? null
+      : model.parents[feature.n].catchUp,
     terminal: feature.terminal === true,
     needs: Math.max(feature.lane === 'needs-you' ? Math.max(1, asking) : 0, itemsOf(feature, mine, model.inbox).length),
     agents,

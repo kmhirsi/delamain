@@ -105,30 +105,81 @@ export function providerNameOf(model, id) {
 const gateTickets = (model) =>
   model.run?.live ? (model.run.tickets ?? []).filter((T) => T.step === 'gates').map((T) => T.n) : [];
 
-/** What a ticket that waits for a lock reads, from its `lockWait`: `waiting for test lock · 4 min`. */
-export function lockWaitText({ name, since }, now = Date.now()) {
-  const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
-  return `waiting for ${name === 'browser' ? 'browser' : 'test'} lock · ${minutes} min`;
+/** The place in line of a wait with `ahead` waits before it: `1st`, `2nd`, `3rd`, `11th`. */
+export function placeText(ahead) {
+  const n = Math.max(0, Math.floor(Number(ahead) || 0)) + 1;
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
+}
+
+/** How long a wait has run: `40s`, `1m 20s`, `1h 5m`. */
+export function waitedText(ms) {
+  const sec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  if (sec < 60) {
+    return `${sec}s`;
+  }
+  const min = Math.floor(sec / 60);
+  return min < 60 ? `${min}m ${sec % 60}s` : `${Math.floor(min / 60)}h ${min % 60}m`;
 }
 
 /**
- * The agents segment: the agents at work; while no agent runs, the tickets that wait for a lock and those the
- * runner tests; then the free slots.
+ * What a ticket that waits for a lock reads, from its `lockWait`: `2nd for the test lock`; with no place in line,
+ * `waiting for test lock · 4 min`.
  */
-function agentsText(model) {
-  const { status } = model;
-  const waiting = (model.run?.tickets ?? []).filter((T) => T.lockWait);
-  const held = new Set(waiting.map((T) => T.n));
+export function lockWaitText({ name, since, ahead }, now = Date.now()) {
+  const lock = name === 'browser' ? 'browser' : 'test';
+  if (Number.isInteger(ahead)) {
+    return `${placeText(ahead)} for the ${lock} lock`;
+  }
+  const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
+  return `waiting for ${lock} lock · ${minutes} min`;
+}
+
+/** What the runner does at a gate in the status bar, by the label of its progress file. */
+const RUNNER_WORDS = { gates: 'tests', catchup: 'catch-up', end: 'end gates' };
+
+/** How far a gate is in the status bar: `62%`, `~40%`, a tick, a cross; empty in the `unknown` mode. */
+function gateShare(gate) {
+  const pct = Math.round(Number(gate?.pct) || 0);
+  const texts = { count: `${pct}%`, estimate: `~${pct}%`, unknown: '', pass: '✓', fail: '✗' };
+  return texts[gate?.mode] ?? `${pct}%`;
+}
+
+/** A gate of `hive.runners`: `#318 tests 62%`. */
+const runnerText = ({ ticket, label, gate }) =>
+  [`#${ticket}`, RUNNER_WORDS[label] ?? label, gateShare(gate)].filter(Boolean).join(' ');
+
+/** A wait of `hive.waits`: `#315 2nd for lock`, or `#315 waits for lock` with no place in line. */
+const waitText = ({ ticket, ahead }) =>
+  `#${ticket} ${Number.isInteger(ahead) ? `${placeText(ahead)} for lock` : 'waits for lock'}`;
+
+/**
+ * The agents segment: the agents at work, then the gates the runner has in progress and the lock waits
+ * (`#318 tests 62% · #315 2nd for lock`), then the free slots. While no agent runs, the agent count gives way to
+ * them. A ticket of the selected run at the gates with no progress file reads `runner testing`.
+ */
+export function agentsText(model) {
+  const { status, hive = {} } = model;
+  const runners = hive.runners ?? [];
+  const waits = hive.waits ?? [];
+  const shownWaits = new Set(waits.map((w) => w.ticket));
+  const shownGates = new Set(runners.filter((r) => r.label === 'gates').map((r) => r.ticket));
+  const waiting = (model.run?.tickets ?? []).filter((T) => T.lockWait && !shownWaits.has(T.n));
+  const held = new Set([...waiting.map((T) => T.n), ...shownWaits, ...shownGates]);
   const gates = gateTickets(model).filter((n) => !held.has(n));
   const free = plural(status.free, 'free slot');
-  const parts = waiting.map((T) => `#${T.n} ${lockWaitText(T.lockWait)}`);
-  if (gates.length > 0) {
+  const parts = [
+    ...runners.map(runnerText),
+    ...waits.map(waitText),
+    ...waiting.map((T) => `#${T.n} ${lockWaitText(T.lockWait)}`),
+  ];
+  if (status.agents === 0 && gates.length > 0) {
     parts.push(`runner testing ${gates.map((n) => `#${n}`).join(', ')}`);
   }
   if (status.agents === 0 && parts.length > 0) {
     return `${parts.join(' · ')} · ${free}`;
   }
-  return `${plural(status.agents, 'agent')} · ${free}`;
+  return [plural(status.agents, 'agent'), ...parts, free].join(' · ');
 }
 
 /**

@@ -1,5 +1,6 @@
 // The view model of the swarm Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
 // arguments.
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
@@ -11,7 +12,16 @@ import { orchestratorsModel } from './webui-orch-model.mjs';
 import { allDecisions } from '../runner/decisions.mjs';
 import { openStarts, optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { STOPPED } from '../runner/ladder.mjs';
-import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
+import {
+  MAX_SLOTS,
+  agentLockWaits,
+  lockHolds,
+  lockLines,
+  lockWaits,
+  testSlots,
+  waitTotals,
+  waitsAhead,
+} from '../runner/lockrecord.mjs';
 import {
   alertId,
   events,
@@ -30,6 +40,7 @@ import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
 import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
+import { gateOf } from './webui-gate-progress.mjs';
 import { backupOf } from '../runner/backup.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
@@ -53,11 +64,48 @@ function isOld(key, tickets, { live, closed }) {
   return all.length > 0 && all.every((T) => T.phase === 'done' || T.phase === 'closed');
 }
 
+/**
+ * Lock wait `wait` with its place in line: `ahead`, the count of the waits before it, `queue`, their tickets (null
+ * for one with none), `holder`, who holds the lock now (`testing` when it is the runner); null with no holder, and
+ * `waitedMs`, how long it waited by the time `at` of the snapshot.
+ */
+function inLine(root, wait, pidAlive, at) {
+  const holds = lockHolds(root, wait.name, pidAlive);
+  const queue = waitsAhead(root, wait, pidAlive).slice(holds.length);
+  const [first] = holds;
+  const holder = first
+    ? { ticket: first.ticket ?? null, role: first.role ?? null, testing: first.by === 'runner' }
+    : null;
+  const since = Date.parse(wait.since);
+  const waitedMs = Number.isFinite(at) && Number.isFinite(since) ? Math.max(0, at - since) : undefined;
+  return { ...wait, ahead: queue.length, queue, holder, ...(waitedMs !== undefined && { waitedMs }) };
+}
+
+/** The live lock waits of the agents of the repo at `root`, each with its place in line. */
+const agentWaitsOf = (root, pidAlive, at) =>
+  agentLockWaits(root, pidAlive).map((wait) => {
+    const { ahead, waitedMs } = inLine(root, wait, pidAlive, at);
+    const lockWait = { name: wait.name, since: wait.since, ahead, ...(waitedMs !== undefined && { waitedMs }) };
+    return { ticket: wait.ticket ?? null, role: wait.role ?? null, lockWait };
+  });
+
+/** `agents`, each that waits for a lock with its `lockWait` and the state `lock`. */
+function withAgentWaits(agents, waits = []) {
+  return agents.map((a) => {
+    const wait = waits.find((w) => a.ticket && w.ticket === a.ticket && (!w.role || w.role === a.role));
+    if (!wait || a.state === 'free') {
+      return a;
+    }
+    return { ...a, lockWait: wait.lockWait, ...(a.state !== 'paused' && { state: 'lock' }) };
+  });
+}
+
 /** `tickets`, each with the lock wait it is in and the total it waited, from the records of `locks`. */
-function withLocks(tickets, { waits, lines }) {
+function withLocks(tickets, { waits, lines, root, pidAlive, at }) {
   return Object.fromEntries(
     Object.entries(tickets).map(([n, T]) => {
-      const lockWait = waits.get(Number(n));
+      const found = waits.get(Number(n));
+      const lockWait = found && (root ? inLine(root, found, pidAlive, at) : found);
       const waited = waitTotals(lines, Number(n));
       return [n, { ...T, ...(lockWait && { lockWait }), ...(waited && { waited }) }];
     }),
@@ -91,6 +139,19 @@ function haltState({ dir, key, pidAlive, ...start }) {
   return { died: !quiet, restarting: quiet && orchestrated === true };
 }
 
+/** The end gates of a run (`state.endGates`); while they run, with `gate` from the `end` progress file. Else null. */
+function endGatesOf(state, dir, key, now) {
+  const end = state?.endGates;
+  if (!end || typeof end !== 'object') {
+    return null;
+  }
+  if (end.phase !== 'running') {
+    return { ...end };
+  }
+  const gate = gateOf(readJson(path.join(dir, 'gates', `${key}-end.json`)), { step: 'gates', now });
+  return { ...end, ...(gate && { gate }) };
+}
+
 /** What the files of run `key` say. */
 function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
@@ -113,7 +174,9 @@ function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
     pause: pauseModel(dir, key, now),
     pipeline: runPipeline(state),
     tickets,
+    endGates: endGatesOf(state, dir, key, now),
     lines,
+    agentWaits: locks.agentWaits,
     live,
     old,
     died: false,
@@ -188,12 +251,13 @@ function crew(root, run, { now, board }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live } = run;
   const cards = new Map((board?.children ?? []).map((c) => [c.n, c]));
-  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards));
+  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards, { dir, run: key, now }));
   const slots = slotsModel(root, dir, run);
   const pause = pauseModel(dir, key, now);
   const streams = path.join(dir, key);
   const { pipeline } = run;
-  const agents = live ? agentList({ dir: streams, tickets, slots: slots.now, board, pause, pipeline }) : [];
+  const listed = live ? agentList({ dir: streams, tickets, slots: slots.now, board, pause, pipeline }) : [];
+  const agents = withAgentWaits(listed, run.agentWaits);
   return { tickets, slots, pause, agents };
 }
 
@@ -234,6 +298,13 @@ function cachedArchitecture(root) {
   return map;
 }
 
+/** How many gates run at once: the live setting, else `swarm.lockSlots.gates` of the board config, else 1. */
+function gatesNow(root) {
+  const set = testSlots(root).gates;
+  const board = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.lockSlots?.gates;
+  return set ?? (Number.isInteger(board) && board >= 1 && board <= MAX_SLOTS ? board : 1);
+}
+
 function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
@@ -246,6 +317,12 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     restarting,
     pause,
     slots,
+    tests: {
+      gates: { now: gatesNow(root), pending: null, max: MAX_SLOTS },
+      // `now` is null while the default (auto: CPUs - 1) holds.
+      files: { now: testSlots(root).files ?? null, pending: null, max: availableParallelism() },
+      cpus: availableParallelism(),
+    },
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
@@ -320,7 +397,9 @@ export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
   const { branches = [], boards, boardsError, health = null, orchestrators, cache } = opts;
   const dir = path.join(root, '.claude', 'swarm');
-  const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
+  const waits = lockWaits(root, pidAlive);
+  const at = Number(now);
+  const locks = { waits, lines: lockLines(root), root, pidAlive, at, agentWaits: agentWaitsOf(root, pidAlive, at) };
   const cfg = boardConfig(root);
   const graceMs = (cfg.swarm?.diedGraceSec ?? DIED_GRACE_SEC) * 1000;
   const found = runKeys(dir)
@@ -344,7 +423,7 @@ export function snapshot(root, now, opts = {}) {
     orchestrators,
     pidAlive,
   });
-  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive });
+  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime() });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)

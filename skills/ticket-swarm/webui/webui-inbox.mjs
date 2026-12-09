@@ -301,7 +301,7 @@ function markAsking({ features = [], loose = [] }, inbox) {
  * the time of the last answer.
  */
 export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, decisions = [], ...live }) {
-  const features = featuresModel({ root, runs, boards, closed });
+  const features = featuresModel({ root, runs, boards, closed, now });
   const dir = path.join(root, '.claude', 'swarm');
   const asks = decisions;
   const answered = answeredIds(dir);

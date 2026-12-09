@@ -10,6 +10,8 @@ export const PATTERNS = {
   merger: 'weaving',
   optimizer: 'solving',
   orchestrator: 'connecting',
+  // An agent that waits for a lock: a slow change of shape, not the breathing of no role.
+  lock: 'shaping',
 };
 
 const rung = ({ model, effort }) => MODELS.indexOf(model) * EFFORTS.length + EFFORTS.indexOf(effort);

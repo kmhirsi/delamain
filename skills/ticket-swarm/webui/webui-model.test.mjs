@@ -1039,3 +1039,184 @@ void test('a snapshot with no cache reads as before', (t) => {
   const again = contentReads(t, dir, () => view(fx.root));
   assert.ok(again.read.includes('p200.log'), 'a snapshot with no cache read no run log');
 });
+
+// The gate of a ticket from the live progress file of the runner (#313, #314).
+const gateProgressFile = (over = {}) =>
+  JSON.stringify({
+    cmds: [
+      { cmd: 'npm run check', state: 'ok', ms: 4000 },
+      { cmd: 'npm run test:unit', state: 'run', ms: 0 },
+      { cmd: 'node health.mjs', state: 'wait', ms: 0 },
+    ],
+    i: 1,
+    mode: 'count',
+    done: 31,
+    total: 50,
+    doneMs: 6200,
+    totalMs: 10000,
+    recent: [{ file: 'a.test.mjs', ok: true }],
+    startedAt: NOW.getTime() - 60e3,
+    cmdStartedAt: NOW.getTime() - 30e3,
+    expectMs: 0,
+    at: NOW.getTime() - 500,
+    ...over,
+  });
+
+/** The fixture with ticket 201 at the step `step` and the progress file `progress` for it. */
+function gateFixture(t, step, progress) {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.tickets[201].step = step;
+  fx.write('p200.json', JSON.stringify(state));
+  mkdirSync(fx.file('gates'), { recursive: true });
+  fx.write('gates/p200-201.json', progress);
+  return fx;
+}
+
+void test('a progress file of a ticket at the gates gives its gate', (t) => {
+  const fx = gateFixture(t, 'gates', gateProgressFile());
+  const { gate } = ticket(view(fx.root), 201);
+  assert.ok(gate, 'the ticket has a gate');
+  assert.equal(gate.mode, 'count');
+  assert.equal(Math.round(gate.pct), 62);
+  assert.equal(gate.cmd, 'npm run test:unit');
+  assert.equal(gate.of, 3);
+});
+
+void test('a progress file of a ticket at another step gives no gate', (t) => {
+  const fx = gateFixture(t, 'review', gateProgressFile());
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});
+
+void test('a progress file that ended over 15 s ago gives no gate', (t) => {
+  const fx = gateFixture(t, 'gates', gateProgressFile({ end: { ok: true, failed: null }, at: NOW.getTime() - 20e3 }));
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});
+
+void test('a ticket at the gates with no progress file has no gate', (t) => {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.tickets[201].step = 'gates';
+  fx.write('p200.json', JSON.stringify(state));
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});
+
+// The queue of the test lock (#315): `lockWait.ahead` counts the live waits before it; `lockWait.holder` names
+// the live holder.
+const minutesAgo = (m) => new Date(NOW.getTime() - m * 60e3).toISOString();
+const LIVE = new Set([PID, 5001, 5002, 5003]);
+
+/** Hold and wait files of the gates lock: 204 held by the runner, 202, 201 and 203 wait; dead pids ahead of all. */
+function queueFiles(fx) {
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  mkdirSync(fx.file('lock-held'), { recursive: true });
+  const held = (pid, n, by, m) =>
+    fx.write(
+      path.join('lock-held', `${pid}-1.json`),
+      JSON.stringify({ name: 'gates', ticket: n, by, slot: 1, since: minutesAgo(m) }),
+    );
+  const wait = (pid, n, m) =>
+    fx.write(
+      path.join('lock-wait', `${pid}.json`),
+      JSON.stringify({ name: 'gates', ticket: n, by: 'runner', since: minutesAgo(m) }),
+    );
+  held(9001, 206, 'runner', 20); // dead
+  held(5001, 204, 'runner', 10);
+  wait(9002, 205, 9); // dead
+  wait(5002, 202, 8);
+  wait(PID, 201, 5);
+  wait(5003, 203, 2);
+}
+
+const queueView = (fx) => view(fx.root, { pidAlive: (pid) => LIVE.has(pid) });
+
+void test('each waiter of the test lock knows how many live waits are ahead of it, skipping dead pids', (t) => {
+  const fx = fixture(t);
+  queueFiles(fx);
+  const v = queueView(fx);
+  assert.deepEqual(
+    [202, 201, 203].map((n) => ticket(v, n).lockWait?.ahead),
+    [0, 1, 2],
+  );
+});
+
+void test('each waiter of the test lock names the live holder: its ticket, and that the runner tests', (t) => {
+  const fx = fixture(t);
+  queueFiles(fx);
+  const v = queueView(fx);
+  for (const n of [202, 201, 203]) {
+    const { holder } = ticket(v, n).lockWait ?? {};
+    assert.equal(holder?.ticket, 204, `#${n}: ${JSON.stringify(holder)}`);
+    assert.match(JSON.stringify(holder), /runner|true/u, `#${n} says the runner holds it`);
+    assert.doesNotMatch(JSON.stringify(holder), /206/u, 'not the dead holder');
+  }
+  assert.equal(ticket(v, 205).lockWait ?? null, null, 'a dead wait is no wait');
+});
+
+void test('the first waiter with no holder has nobody ahead and no holder', (t) => {
+  const fx = fixture(t);
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  const wait = { name: 'gates', ticket: 201, by: 'runner', since: minutesAgo(1) };
+  fx.write(path.join('lock-wait', `${PID}.json`), JSON.stringify(wait));
+  const { lockWait } = ticket(view(fx.root), 201);
+  assert.equal(lockWait?.ahead, 0);
+  assert.equal(lockWait?.holder ?? null, null);
+});
+
+// The end gates of a run (#324): `feature.endGates` from the state, with `gate` from the `end` progress file.
+function endFixture(t, endGates, progress) {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.endGates = endGates;
+  fx.write('p200.json', JSON.stringify(state));
+  if (progress) {
+    mkdirSync(fx.file('gates'), { recursive: true });
+    fx.write('gates/p200-end.json', progress);
+  }
+  return fx;
+}
+
+const RUNNING = { phase: 'running', base: 'parent/200', sha: 'abc1234', since: minutesAgo(1), ms: 0 };
+const FEAT = { key: 'p200', boards: { 200: BOARD } };
+
+void test('feature.endGates carries the progress of the end gates while they run', (t) => {
+  const fx = endFixture(t, RUNNING, gateProgressFile());
+  const { endGates } = featureOf(view(fx.root, FEAT), 200);
+  assert.ok(endGates, 'the run has endGates');
+  assert.equal(endGates.phase, 'running');
+  assert.equal(endGates.base, 'parent/200');
+  assert.ok(endGates.gate, 'the end gates have a gate');
+  assert.equal(Math.round(endGates.gate.pct), 62);
+  assert.equal(endGates.gate.cmd, 'npm run test:unit');
+});
+
+void test('feature.endGates of a failed run keeps failedCmd and tail', (t) => {
+  const failed = { ...RUNNING, phase: 'failed', ms: 250e3, failedCmd: 'npm test', tail: 'not ok 3' };
+  const { endGates } = featureOf(view(endFixture(t, failed).root, FEAT), 200);
+  assert.equal(endGates.phase, 'failed');
+  assert.equal(endGates.failedCmd, 'npm test');
+  assert.equal(endGates.tail, 'not ok 3');
+});
+
+void test('feature.endGates of a passed run keeps its time', (t) => {
+  const { endGates } = featureOf(view(endFixture(t, { ...RUNNING, phase: 'passed', ms: 252e3 }).root, FEAT), 200);
+  assert.equal(endGates.phase, 'passed');
+  assert.equal(endGates.ms, 252e3);
+});
+
+void test('a run with no end gates has no feature.endGates', (t) => {
+  assert.ok(!featureOf(view(fixture(t).root, FEAT), 200).endGates);
+});
+
+void test('feature.endGates comes from a ticket run on the parent base, not only the p run', (t) => {
+  const fx = fixture(t);
+  const state = { key: 't207', base: 'parent/200', tickets: { 207: { phase: 'done' } }, endGates: RUNNING };
+  fx.write('t207.json', JSON.stringify(state));
+  mkdirSync(fx.file('gates'), { recursive: true });
+  fx.write('gates/t207-end.json', gateProgressFile());
+  const { endGates } = featureOf(view(fx.root, FEAT), 200);
+  assert.ok(endGates, 'the t-keyed run shows its endGates on the feature');
+  assert.equal(endGates.phase, 'running');
+  assert.equal(endGates.base, 'parent/200');
+  assert.equal(Math.round(endGates.gate?.pct), 62);
+});

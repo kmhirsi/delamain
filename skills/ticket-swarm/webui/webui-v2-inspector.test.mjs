@@ -110,12 +110,12 @@ function changeFiles(root) {
  * A server on a copy of the fixture with the run p312. It starts no process. `phase` is that of ticket 316;
  * with `changed`, its branch changed the files of `CHANGED`.
  */
-async function webui(t, { phase = 'blocked', changed = false } = {}) {
+async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
   const root = tempDir(t, 'webui-inspector-');
   cpSync(FIXTURE, root, { recursive: true });
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(swarm, { recursive: true });
-  const tickets = { 316: { ...RUN.tickets[316], phase } };
+  const tickets = { 316: { ...RUN.tickets[316], phase, ...(testJobs === undefined ? {} : { testJobs }) } };
   writeFileSync(path.join(swarm, 'p312.json'), JSON.stringify({ ...RUN, tickets }));
   writeFileSync(
     path.join(swarm, 'p312.log'),
@@ -536,4 +536,183 @@ void test('a done ticket has no places in the inspector', OPTIONS, async (t) => 
   const { inspector, errors } = await open(t, { phase: 'done', changed: true });
   assert.equal(await codebaseLinks(inspector).count(), 0);
   assert.deepEqual(errors, []);
+});
+
+void test('the Test files at once menu shows the current value and posts the testJobs action', OPTIONS, async (t) => {
+  const { page, inspector, sent } = await open(t, { testJobs: 2 });
+  const menu = control(inspector, /test files at once/iu);
+  assert.match(await menu.innerText(), /2/u, 'the current value is shown');
+  await menu.click();
+  await inspector.getByRole('button', { name: /^2$/u }).first().waitFor();
+  await inspector.getByRole('button', { name: /^1$/u }).first().click();
+  const body = await sentAfter(page, sent);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.action, 'testJobs');
+  assert.equal(body.args.n, 316);
+  assert.equal(body.args.value ?? body.args.jobs, 1);
+});
+
+void test('the Test files at once menu shows Default when the ticket has no value', OPTIONS, async (t) => {
+  const { inspector } = await open(t);
+  const menu = control(inspector, /test files at once/iu);
+  assert.match(await menu.innerText(), /default/iu);
+});
+
+// The live gate panel in the running round of the Timeline (#317, SPEC 5.3). A fake DOM, no browser.
+await import('./v2/agent-test-dom.mjs');
+const { gatePanel, updateGatePanel } = await import('./v2/timeline.mjs');
+const { showTicket } = await import('./v2/inspector.mjs');
+
+const file = (name, ok = true) => ({ file: name, ok });
+const CMDS = [
+  { cmd: 'npm run check', state: 'ok', ms: 21e3 },
+  { cmd: 'npm run lint:md', state: 'cached', ms: 0 },
+  { cmd: 'npm run test:unit', state: 'run', ms: 0 },
+  { cmd: 'node health/suppressions.mjs', state: 'wait', ms: 0 },
+];
+
+/** The gate of a ticket at its third command, `done` of 1000 files. */
+const liveGate = (recent, done = 412) => ({
+  mode: 'count',
+  pct: done / 10,
+  done,
+  total: 1000,
+  cmd: 'npm run test:unit',
+  i: 3,
+  of: 4,
+  eta: 90e3,
+  elapsedMs: 60e3,
+  recent,
+  end: null,
+  cmds: CMDS,
+});
+
+const LOCK_WAIT = {
+  name: 'gates',
+  since: '2026-12-09T11:57:00.000Z',
+  ahead: 1,
+  queue: [316],
+  holder: { ticket: 318, role: null, testing: true },
+  waitedMs: 180e3,
+};
+
+/** Ticket `n` in its first round, running at its gates, with the fields of `more`. */
+const gateTicket = (n, more = {}) => ({
+  n,
+  title: 'Feature graph: ticket nodes and edges',
+  phase: 'progress',
+  step: 'gates',
+  run: 'p300',
+  round: 1,
+  rounds: 1,
+  history: [
+    {
+      round: 1,
+      tier: { model: 'opus', effort: 'medium' },
+      verdict: 'running',
+      stage: 'gates',
+      startedAt: '2026-12-09T11:40:00.000Z',
+      agents: [],
+      gates: [],
+      findings: [],
+    },
+  ],
+  ...more,
+});
+
+const flat = (el) => el.textContent.replaceAll(/\s+/gu, ' ');
+const countOf = (text, part) => text.split(part).length - 1;
+
+/** The deepest element under `el` whose text holds `text`. */
+const holderOf = (el, text) => el.all().findLast((c) => c.textContent.includes(text));
+
+/** The running round of the Timeline of `ticket` in a fresh inspector. */
+function runningRound(ticket) {
+  const inspector = new document.body.constructor('aside');
+  const feature = { n: 300, title: 'Test motion', tickets: [ticket] };
+  const model = { runs: [], features: [], hive: { agents: [] }, decisions: [] };
+  const nav = { inspector, post: () => {}, redraw: () => {} };
+  showTicket(ticket, { feature, model, nav });
+  const shown = inspector.querySelector('[data-verdict="running"]');
+  assert.ok(shown, 'the Timeline shows the running round');
+  return shown;
+}
+
+void test('with a gate, the running round shows one row per command in order, the running one with its count', () => {
+  const runCard = runningRound(gateTicket(318, { gate: liveGate([file('a.test.mjs')]) }));
+  const text = flat(runCard);
+  const at = CMDS.map(({ cmd }) => text.indexOf(cmd));
+  assert.ok(
+    at.every((i) => i !== -1),
+    `each command has a row: ${text}`,
+  );
+  assert.deepEqual(
+    at,
+    at.toSorted((a, b) => a - b),
+    'done and cached first, then the running one, then those to come',
+  );
+  for (const { cmd } of CMDS) {
+    assert.equal(countOf(text, cmd), 1, `one row for ${cmd}`);
+  }
+  const running = holderOf(runCard, 'npm run test:unit');
+  const runRow = running.parentElement?.textContent.includes('1000') ? running.parentElement : running;
+  assert.match(flat(runRow), /412/u, 'the running command shows its count');
+  assert.match(flat(runRow), /1000|1,000/u, 'the running command shows its total');
+  const cached = holderOf(runCard, 'npm run lint:md');
+  assert.match(flat(cached.parentElement ?? cached), /cached/iu, 'the cached command says so');
+  assert.doesNotMatch(
+    flat(holderOf(runCard, 'node health/suppressions.mjs')),
+    /412/u,
+    'a command to come has no count',
+  );
+});
+
+void test('the gate panel shows the time left', () => {
+  const panel = gatePanel(gateTicket(318, { gate: liveGate([]) }));
+  assert.ok(panel, 'a ticket with a gate has a panel');
+  assert.match(flat(panel), /left/iu);
+});
+
+void test('the ticker shows the recent files in order', () => {
+  const panel = gatePanel(gateTicket(318, { gate: liveGate([file('a.test.mjs'), file('b.test.mjs', false)]) }));
+  const text = flat(panel);
+  assert.ok(text.includes('a.test.mjs') && text.includes('b.test.mjs'), text);
+  assert.ok(text.indexOf('a.test.mjs') < text.indexOf('b.test.mjs'), 'oldest first');
+});
+
+void test('a new snapshot adds only the new files to the ticker and updates the panel in place', () => {
+  const first = [file('a.test.mjs'), file('b.test.mjs', false)];
+  const panel = gatePanel(gateTicket(318, { gate: liveGate(first) }));
+  const kept = holderOf(panel, 'a.test.mjs');
+  updateGatePanel(panel, gateTicket(318, { gate: liveGate([...first, file('c.test.mjs')], 600) }));
+  const text = flat(panel);
+  for (const name of ['a.test.mjs', 'b.test.mjs', 'c.test.mjs']) {
+    assert.equal(countOf(text, name), 1, `${name} is shown once: ${text}`);
+  }
+  assert.ok(text.indexOf('b.test.mjs') < text.indexOf('c.test.mjs'), 'the new file comes after the old ones');
+  assert.equal(holderOf(panel, 'a.test.mjs'), kept, 'a file already shown stays as it was');
+  assert.match(text, /600/u, 'the count is that of the new snapshot');
+  updateGatePanel(panel, gateTicket(318, { gate: liveGate([...first, file('c.test.mjs')], 600) }));
+  assert.equal(countOf(flat(panel), 'c.test.mjs'), 1, 'the same snapshot again adds nothing');
+});
+
+void test('with a lock wait and no gate, the panel shows the place in line, the holder and the wait', () => {
+  const ticket = gateTicket(316, { lockWait: LOCK_WAIT });
+  const panel = gatePanel(ticket);
+  assert.ok(panel, 'a waiting ticket has a panel');
+  const text = flat(panel);
+  assert.match(text, /2nd in line/iu);
+  assert.match(text, /#318/u, 'it names the holder');
+  assert.match(text, /\b3\s*m/u, 'it shows how long it waited');
+  const inRound = flat(runningRound(ticket));
+  assert.match(inRound, /2nd in line/iu, 'the running round shows the waiting panel');
+  assert.match(inRound, /#318/u);
+});
+
+void test('without a gate or a lock wait there is no panel', () => {
+  const ticket = gateTicket(318);
+  assert.equal(gatePanel(ticket), null);
+  const text = flat(runningRound(ticket));
+  assert.doesNotMatch(text, /in line/iu);
+  assert.doesNotMatch(text, /left/iu);
 });

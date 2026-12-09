@@ -1,6 +1,6 @@
 // The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { gh } from '../../update-gh-board/api.mjs';
 import { getIssue } from '../../update-gh-board/board.mjs';
@@ -8,6 +8,7 @@ import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
 import { MODELS, STOPPED } from './ladder.mjs';
+import { MAX_SLOTS, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from './optimizer-events.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';
@@ -29,6 +30,14 @@ export function requestSlots(root, key, k) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${key}.slots.json`), JSON.stringify({ slots: k }));
+}
+
+/** Ask the runner of run `key` to run the gates of #`n` with `value` test files at once (a number, or `default`). */
+export function requestTestJobs(root, key, n, value) {
+  const dir = stateDir(root);
+  mkdirSync(dir, { recursive: true });
+  const jobs = value === 'default' || value === null ? null : Number(value);
+  writeFileSync(path.join(dir, `${key}.jobs-${n}.json`), JSON.stringify({ jobs }));
 }
 
 /**
@@ -145,6 +154,56 @@ function slots(cfg, [key, count]) {
   console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
+/** `test-jobs <key> <n> <m|default>`: set the test files at once for the gates of one ticket. */
+function testJobsCommand(cfg, [key, n, value]) {
+  const cpus = availableParallelism();
+  const m = Number(value);
+  if (!key || !/^\d+$/u.test(n ?? '')) {
+    throw new Error('test-jobs needs a run key, a ticket and a number or default, like: test-jobs p115 12 1');
+  }
+  if (value !== 'default' && (!/^\d+$/u.test(value ?? '') || m < 1 || m > cpus)) {
+    throw new Error(`test-jobs: the value must be a whole number from 1 to ${cpus}, or default`);
+  }
+  requestTestJobs(cfg.root, key, n, value);
+  console.log(`${key}: #${n} test files at once: ${value}; a live runner takes it within a few seconds`);
+}
+
+/**
+ * `test-slots [--gates k] [--files m|default]`: print the live test-slot setting, or set `gates` and `files` and
+ * print the new values. `--files default` removes the key; `m` is from 1 to the CPU count.
+ */
+function testSlotsCommand(cfg, a) {
+  const file = path.join(stateDir(cfg.root), 'test-slots.json');
+  const next = { ...readJson(file) };
+  let changed = false;
+  if (a.includes('--gates')) {
+    const k = Number(opt(a, '--gates'));
+    if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
+      throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
+    }
+    next.gates = k;
+    changed = true;
+  }
+  if (a.includes('--files')) {
+    const raw = opt(a, '--files');
+    const cpus = availableParallelism();
+    const m = Number(raw);
+    if (raw === 'default') {
+      delete next.files;
+    } else if (!/^\d+$/u.test(String(raw)) || m < 1 || m > cpus) {
+      throw new Error(`test-slots: --files must be a whole number from 1 to ${cpus}, or default`);
+    } else {
+      next.files = m;
+    }
+    changed = true;
+  }
+  if (changed) {
+    mkdirSync(stateDir(cfg.root), { recursive: true });
+    writeFileSync(file, JSON.stringify(next));
+  }
+  console.log(JSON.stringify(testSlots(cfg.root)));
+}
+
 /** The pause file name that `<key>|--all` stands for. */
 function pauseTarget(cmd, target) {
   if (target === '--all') {
@@ -210,6 +269,8 @@ export const MANUAL_COMMANDS = {
   undo,
   drain,
   slots,
+  'test-slots': testSlotsCommand,
+  'test-jobs': testJobsCommand,
   provider,
   pause,
   resume,
