@@ -4,9 +4,12 @@ import path from 'node:path';
 import { readJson } from '../runner/files.mjs';
 
 /**
- * The gate of a ticket. `i` counts from 1, of `of` commands; `eta` is the remaining ms when known.
+ * The gate of a ticket. `i` counts from 1, of `of` commands; `eta` is the remaining ms when known; `cmds` are the
+ * commands with their state (`wait`, `run`, `cached`, `ok`, `fail`) and time; `sinceMs` is the time since the gate
+ * began.
  * @typedef {{ mode: 'count' | 'estimate' | 'unknown' | 'pass' | 'fail', pct: number, done: number, total: number,
- *   cmd: string, i: number, of: number, eta?: number, elapsedMs: number, recent: { file: string, ok: boolean }[],
+ *   cmd: string, i: number, of: number, eta?: number, elapsedMs: number, sinceMs: number,
+ *   cmds: { cmd: string, state: string, ms: number }[], recent: { file: string, ok: boolean }[],
  *   end: { ok: boolean, failed: string | null } | null }} Gate
  */
 
@@ -54,6 +57,8 @@ export function gateOf(progress, { step, now = Date.now() } = {}) {
   const index = Math.max(0, Math.min(progress.cmds.length - 1, Number(progress.i) || 0));
   const started = Number(progress.cmdStartedAt) || 0;
   const elapsedMs = started > 0 ? Math.max(0, at - started) : 0;
+  const began = Number(progress.startedAt) || 0;
+  const sinceMs = began > 0 ? Math.max(0, (end ? Number(progress.at) || at : at) - began) : elapsedMs;
   const running = ['count', 'estimate'].includes(progress.mode) ? progress.mode : 'unknown';
   let pct = 0;
   if (running === 'count') {
@@ -73,6 +78,12 @@ export function gateOf(progress, { step, now = Date.now() } = {}) {
     of: progress.cmds.length,
     ...(eta !== undefined && { eta }),
     elapsedMs,
+    sinceMs,
+    cmds: progress.cmds.map((c) => ({
+      cmd: String(c?.cmd ?? ''),
+      state: String(c?.state ?? 'wait'),
+      ms: Number(c?.ms) || 0,
+    })),
     recent: Array.isArray(progress.recent) ? progress.recent : [],
     end,
   };

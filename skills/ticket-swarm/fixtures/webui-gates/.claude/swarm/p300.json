@@ -11,7 +11,42 @@
       "findings": [],
       "cost": 0.42,
       "step": "gates",
-      "stepAt": "2026-12-09T11:59:00.000Z"
+      "stepAt": "2026-12-09T11:59:00.000Z",
+      "history": [
+        {
+          "round": 1,
+          "tier": {
+            "model": "opus",
+            "effort": "medium"
+          },
+          "verdict": "running",
+          "stage": "gates",
+          "startedAt": "2026-12-09T11:40:00.000Z",
+          "endedAt": null,
+          "agents": [
+            {
+              "role": "coder",
+              "model": "claude-opus",
+              "ms": 540000,
+              "costUsd": 0.28
+            },
+            {
+              "role": "tester",
+              "model": "claude-opus",
+              "ms": 420000,
+              "costUsd": 0.12
+            },
+            {
+              "role": "merger",
+              "model": "claude-opus",
+              "ms": 25000,
+              "costUsd": 0.02
+            }
+          ],
+          "gates": [],
+          "findings": []
+        }
+      ]
     },
     "302": {
       "phase": "running",
@@ -44,7 +79,86 @@
       "findings": [],
       "cost": 0.38,
       "step": "gates",
-      "stepAt": "2026-12-09T11:58:40.000Z"
+      "stepAt": "2026-12-09T11:58:40.000Z",
+      "history": [
+        {
+          "round": 1,
+          "tier": {
+            "model": "sonnet",
+            "effort": "medium"
+          },
+          "verdict": "fail",
+          "stage": "review",
+          "startedAt": "2026-12-09T11:10:00.000Z",
+          "endedAt": "2026-12-09T11:35:00.000Z",
+          "agents": [
+            {
+              "role": "coder",
+              "model": "claude-opus",
+              "ms": 480000,
+              "costUsd": 0.11
+            },
+            {
+              "role": "tester",
+              "model": "claude-opus",
+              "ms": 360000,
+              "costUsd": 0.07
+            },
+            {
+              "role": "reviewer",
+              "model": "claude-opus",
+              "ms": 120000,
+              "costUsd": 0.04
+            }
+          ],
+          "gates": [
+            {
+              "cmd": "npm run check",
+              "ok": true,
+              "ms": 41000
+            },
+            {
+              "cmd": "npm run test:unit",
+              "ok": true,
+              "ms": 98000
+            }
+          ],
+          "findings": [
+            {
+              "role": "reviewer",
+              "severity": "major",
+              "text": "The lane keeps its colour when the feature lands."
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "tier": {
+            "model": "sonnet",
+            "effort": "medium"
+          },
+          "verdict": "running",
+          "stage": "gates",
+          "startedAt": "2026-12-09T11:40:00.000Z",
+          "endedAt": null,
+          "agents": [
+            {
+              "role": "coder",
+              "model": "claude-opus",
+              "ms": 600000,
+              "costUsd": 0.1
+            },
+            {
+              "role": "merger",
+              "model": "claude-opus",
+              "ms": 20000,
+              "costUsd": 0.02
+            }
+          ],
+          "gates": [],
+          "findings": []
+        }
+      ]
     },
     "305": {
       "phase": "running",
