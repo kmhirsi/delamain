@@ -11,8 +11,9 @@ import { estimate, warnings } from './webui-draft-hints.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from './webui-insights.mjs';
 import { listLessons } from './webui-lessons.mjs';
-import { mockupFile, mockupTurn } from './webui-mockups.mjs';
+import { mockupFile, mockupsOf, mockupTurn, screenOf, screensFor } from './webui-mockups.mjs';
 import {
+  addScreen,
   answer,
   change,
   createSession,
@@ -24,15 +25,23 @@ import {
   reopen,
 } from './webui-plan.mjs';
 
-/** The session with the hints of its draft (SPEC 5.5): the warnings of each ticket and the estimate of the draft. */
+function withScreens(session, home) {
+  if (!Array.isArray(session.decisions)) {
+    return session;
+  }
+  return { ...session, screens: screensFor(session), mockups: mockupsOf({ home, session }) };
+}
+
+/** The session with its screens and mockups (SPEC 5.12), and the hints of its draft (SPEC 5.5). */
 function hintsOf(session, { root, home }) {
   if (!session.draft) {
-    return session;
+    return withScreens(session, home);
   }
   const lessons = listLessons({ root, home });
   const units = knownUnits(root);
   const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons, units) }));
-  return { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
+  const hinted = { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
+  return withScreens(hinted, home);
 }
 
 async function post(req, res, run) {
@@ -108,6 +117,8 @@ function serveMockup({ home }, { req, res, url }) {
  * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
  * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
  * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all.
+ * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
+ * one designer turn.
  * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
  * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
@@ -155,7 +166,7 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       if (!session) {
         throw Object.assign(new Error('No such session.'), { status: 404 });
       }
-      const all = Array.isArray(session.screens) ? session.screens : [];
+      const all = screensFor(session);
       const screens = body?.screen ? all.filter((s) => (s.name ?? s.id) === body.screen) : all;
       if (body?.screen && screens.length === 0) {
         screens.push({ name: body.screen, ...body });
@@ -165,6 +176,15 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       );
       return { mockups };
     },
+  };
+  mockupPosts['/plan/screen'] = async (body) => {
+    const screen = screenOf(body?.screen);
+    if (!screen || !body?.screen?.title) {
+      throw Object.assign(new Error('Name the screen with a title.'), { status: 400 });
+    }
+    addScreen({ home, id: body?.id, screen });
+    const mockup = await mockupTurn({ home, root, spawn }, { id: body.id, screen });
+    return { mockup, screen };
   };
   return (req, res, url) => {
     if (req.method === 'POST' && Object.hasOwn(mockupPosts, url.pathname)) {

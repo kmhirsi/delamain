@@ -84,6 +84,25 @@ export function addCost({ home = homedir(), id, usd }) {
   return save(home, { ...session, costUsd: (session.costUsd ?? 0) + (Number(usd) || 0) });
 }
 
+/** Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer. */
+export function addMockupChat({ home = homedir(), id, entry }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, mockupChat: [...(session.mockupChat ?? []), entry] });
+}
+
+/** Keep `screen` (a screen the owner added) in the session. */
+export function addScreen({ home = homedir(), id, screen }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  const others = (session.addedScreens ?? []).filter((s) => s.id !== screen.id);
+  return save(home, { ...session, addedScreens: [...others, screen] });
+}
+
 /**
  * Run a turn of `session` with `message` and save what it gave. A change turn (`keep`) keeps the draft when the
  * turn gives none, and the edits of the owner: an edited ticket gets the rewrite as its suggestion. A fix turn

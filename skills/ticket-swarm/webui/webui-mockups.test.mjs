@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { designTurn } from './webui-design-turn.mjs';
-import { listMockups, mockupErrors, saveMockup } from './webui-mockups.mjs';
+import { listMockups, mockupErrors, saveMockup, screensOf } from './webui-mockups.mjs';
 import { startServer } from './webui-server.mjs';
 
 const GOOD =
@@ -157,4 +157,33 @@ test('GET /plan/mockup sends the CSP header; unknown screen or version is 404', 
   assert.equal(png.status, 200);
   assert.equal((await fetch(`${url}/plan/mockup?id=s1&screen=nope&v=1`)).status, 404);
   assert.equal((await fetch(`${url}/plan/mockup?id=s1&screen=board&v=9`)).status, 404);
+});
+
+const SCREENS = JSON.stringify([
+  { id: 'map', title: 'Map', view: 'map', width: 1440, fixture: 'f/map', exists: true },
+  { id: 'phone', title: 'Map on a phone', view: 'map', width: 390, theme: 'light', fixture: 'f/map', exists: false },
+]);
+const decision = (over) => ({ id: 'screens', question: 'Screens', status: 'settled', answer: SCREENS, ...over });
+
+test('screensOf returns the screens of a settled Screens decision, theme dark unless light', () => {
+  const screens = screensOf([{ id: 'other', question: 'Other', status: 'settled', answer: 'x' }, decision()]);
+  assert.equal(screens.length, 2);
+  assert.deepEqual(screens[0], {
+    id: 'map',
+    title: 'Map',
+    view: 'map',
+    width: 1440,
+    theme: 'dark',
+    fixture: 'f/map',
+    exists: true,
+  });
+  assert.equal(screens[1].theme, 'light');
+  assert.equal(screens[1].exists, false);
+});
+
+test('screensOf is empty without a settled Screens decision or without a screen', () => {
+  assert.deepEqual(screensOf([]), []);
+  assert.deepEqual(screensOf([{ id: 'a', question: 'A', status: 'settled', answer: 'x' }]), []);
+  assert.deepEqual(screensOf([decision({ status: 'asking', answer: null })]), []);
+  assert.deepEqual(screensOf([decision({ answer: '[]' })]), []);
 });

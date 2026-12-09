@@ -7,7 +7,8 @@ import { preview } from '../plan-draft.mjs';
 import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
 import { pipelineUnits, switcher, ticketView } from '../plan-ticket.mjs';
-import { conversation, outline, thinking } from '../plan-session.mjs';
+import { mockupsStep } from '../plan-mockups.mjs';
+import { conversation, currentStep, outline, stepBar, thinking, titleOf } from '../plan-session.mjs';
 import { designTree } from '../plan-tree.mjs';
 
 /** How old the data may be before a draw reads it again, and the wait between two reads of a running turn. */
@@ -39,6 +40,16 @@ const state = {
   whole: false,
   /** The selected draft ticket; null for the first one. */
   ticket: null,
+  /** The step the owner picked in the step bar; null for the step of the session. */
+  step: null,
+  /** The Mockups step: its tab, the selected screen, the open version, the screen with its versions listed. */
+  mtab: 'mockups',
+  screen: null,
+  opened: null,
+  listed: null,
+  adding: false,
+  /** What the change box of the Mockups step holds. */
+  designerText: '',
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -78,7 +89,9 @@ async function followStart() {
   }
 }
 
-const waits = () => Boolean(state.starting || state.sending || (state.data?.decisions && thinking(state.data)));
+const drawingNow = () => Boolean(state.data?.mockups?.some((m) => m.running));
+const waits = () =>
+  Boolean(state.starting || state.sending || (state.data?.decisions && thinking(state.data)) || drawingNow());
 
 async function load() {
   const { key } = state;
@@ -145,6 +158,39 @@ async function ask(comment, ticket) {
   redraw();
   schedule();
   await state.nav.post('/plan/change', { id: key, comment, ticket });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/** Sends one designer turn: `text` asks a change of mockup `screen`; the request ends after the turn. */
+async function designer(text, screen) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  state.designerText = '';
+  state.screen = screen;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/mockup', { id: key, screen, ask: text });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/** Adds a screen with the fields of the form and starts one designer turn for it. */
+async function addScreen(screen) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  state.adding = false;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/screen', { id: key, screen });
   state.sending = false;
   state.at = 0;
   redraw();
@@ -392,6 +438,52 @@ function columns(data) {
   return [column, outline(data, preview(ui, data, selected))];
 }
 
+/** What the Mockups step reads and does (`plan-mockups.mjs`). */
+function mockupActions(data) {
+  const head = () =>
+    h(
+      'div',
+      { class: 'mockup-head' },
+      h('a', { class: 'back', href: '#plan' }, 'All sessions'),
+      h('h1', {}, titleOf(data)),
+      stepBar(ui, data),
+    );
+  const mine = (patch) => {
+    Object.assign(state, patch);
+    redraw();
+  };
+  return {
+    id: state.key,
+    selected: state.screen ?? data.screens?.[0]?.id ?? null,
+    tab: state.mtab,
+    opened: state.opened,
+    listed: state.listed,
+    adding: state.adding,
+    sending: state.sending,
+    text: state.designerText,
+    head,
+    tree: () => designTree(ui, data),
+    outline: (...more) => outline(data, ...more),
+    preview: () => (data.draft ? preview(ui, data) : null),
+    select: (screen) => {
+      if (state.screen !== screen) {
+        mine({ screen });
+      }
+    },
+    tabTo: (mtab) => mine({ mtab }),
+    open: (screen, v) => mine({ opened: { screen, v }, screen }),
+    close: () => mine({ opened: null }),
+    versions: (screen) => mine({ listed: state.listed === screen ? null : screen }),
+    type: (text) => {
+      state.designerText = text;
+    },
+    send: designer,
+    openScreen: () => mine({ adding: true }),
+    cancelScreen: () => mine({ adding: false }),
+    addScreen,
+  };
+}
+
 function parts() {
   const { data, key } = state;
   if (!data) {
@@ -402,6 +494,9 @@ function parts() {
   }
   if (!key) {
     return [index(ui, data.sessions ?? [])];
+  }
+  if (data.decisions && currentStep(ui, data) === 'mockups') {
+    return [mockupsStep(data, mockupActions(data))];
   }
   return [conversation(ui, data), ...columns(data)];
 }
@@ -422,6 +517,7 @@ export function render(el, model, nav) {
   const key = nav.arg ?? '';
   if (key !== state.key) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
+    Object.assign(state, { step: null, screen: null, opened: null, listed: null, adding: false, designerText: '' });
     Object.assign(state, { edit: null, note: '', saving: false });
     state.sending = false;
     state.loading = false;
@@ -442,6 +538,7 @@ export function render(el, model, nav) {
     state.ticket,
     state.whole,
     state.middle,
+    [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding],
     edits,
     state.quickWarnings,
     // A late read of the units draws the selects again.
