@@ -266,3 +266,118 @@ void test('a catch-up with no install records no deps step', OPTIONS, async (t) 
   await runCatchUp(root);
   assert.ok(!stepsOf(root).some((s) => s.step === 'deps'));
 });
+
+// --- end gates (#324): the full suite after the last ticket, visible in the state --------------------
+
+const SEEN_GATE = `
+import { copyFileSync, appendFileSync } from 'node:fs';
+import path from 'node:path';
+const at = (name) => path.join(import.meta.dirname, name);
+copyFileSync(at('swarm/t5.json'), at('seen-' + process.argv[2] + '.json'));
+if (process.argv[2] === 'red') {
+  console.log('boom: 3 tests failed');
+  process.exit(1);
+}
+`;
+
+async function runEndGates(root, { red = false } = {}) {
+  const { Swarm } = await import('./loop.mjs');
+  writeFileSync(path.join(root, '.claude', 'seen-gate.mjs'), SEEN_GATE);
+  const gate = path.join(root, '.claude', 'seen-gate.mjs');
+  const cfg = {
+    root,
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 1,
+    projectId: 'P',
+    fields: {},
+    swarm: {
+      claudeBin: path.join(root, '.claude', 'claude-fake'),
+      autoPause: false,
+      slots: 1,
+      checks: [`node "${gate}" ${red ? 'red' : 'green'}`],
+    },
+  };
+  const s = new Swarm(cfg, 't5', BRANCH);
+  s.state.tickets = { 5: { phase: 'done' } };
+  s.save();
+  const failed = await s.endGates([5]);
+  return {
+    s,
+    failed,
+    seen: (name) => JSON.parse(readFileSync(path.join(root, '.claude', `seen-${name}.json`), 'utf8')),
+  };
+}
+
+void test('end gates write the running state while the suite runs, then the passed state', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { s, failed, seen } = await runEndGates(root);
+  assert.equal(failed, null);
+  const during = seen('green').endGates;
+  assert.equal(during.phase, 'running');
+  assert.equal(during.base, BRANCH);
+  assert.match(during.sha, /^[0-9a-f]{7,40}$/u);
+  assert.ok(Number.isFinite(Date.parse(during.since)) || Number.isFinite(during.since), 'running state has since');
+  const done = s.state.endGates;
+  assert.equal(done.phase, 'passed');
+  assert.equal(typeof done.ms, 'number');
+  assert.ok(done.ms >= 0);
+  assert.ok(!done.failedCmd, 'a pass has no failed command');
+  const saved = JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', 't5.json'), 'utf8'));
+  assert.equal(saved.endGates.phase, 'passed');
+});
+
+void test('end gates that fail write the failed state with failedCmd and tail', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { s, failed } = await runEndGates(root, { red: true });
+  assert.ok(failed, 'the failure is returned');
+  const end = s.state.endGates;
+  assert.equal(end.phase, 'failed');
+  assert.match(end.failedCmd, /seen-gate\.mjs.* red/u);
+  assert.match(end.tail, /boom: 3 tests failed/u);
+  assert.equal(typeof end.ms, 'number');
+  const saved = JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', 't5.json'), 'utf8'));
+  assert.equal(saved.endGates.phase, 'failed');
+});
+
+void test('end gates run their gates with the progress label "end"', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runEndGates(root);
+  assert.ok(existsSync(path.join(root, '.claude', 'swarm', 'gates', 't5-end.json')), 'no t5-end progress file');
+});
+
+void test('a second endGates call on a restarted run writes a fresh since', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { Swarm } = await import('./loop.mjs');
+  writeFileSync(path.join(root, '.claude', 'seen-gate.mjs'), SEEN_GATE);
+  const gate = path.join(root, '.claude', 'seen-gate.mjs');
+  const cfg = {
+    root,
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 1,
+    projectId: 'P',
+    fields: {},
+    swarm: {
+      claudeBin: path.join(root, '.claude', 'claude-fake'),
+      autoPause: false,
+      slots: 1,
+      checks: [`node "${gate}" green`],
+    },
+  };
+  const s = new Swarm(cfg, 't5', BRANCH);
+  s.state.tickets = { 5: { phase: 'done' } };
+  const old = { phase: 'failed', base: 'parent/old', sha: 'deadbee', since: '2020-01-01T00:00:00.000Z', ms: 1 };
+  s.state.endGates = old;
+  s.save();
+  await s.endGates([5]);
+  const end = s.state.endGates;
+  assert.equal(end.phase, 'passed');
+  assert.notEqual(end.since, old.since, 'since is fresh');
+  assert.notEqual(end.sha, old.sha, 'sha is the new base tip');
+  assert.equal(end.base, BRANCH);
+});

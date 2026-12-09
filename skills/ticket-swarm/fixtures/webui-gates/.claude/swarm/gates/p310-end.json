@@ -1,0 +1,25 @@
+{
+  "cmds": [
+    {
+      "cmd": "npm run check",
+      "state": "ok",
+      "ms": 40000
+    },
+    {
+      "cmd": "npm test",
+      "state": "run",
+      "ms": 0
+    }
+  ],
+  "i": 1,
+  "mode": "count",
+  "done": 124,
+  "total": 200,
+  "doneMs": 62000,
+  "totalMs": 100000,
+  "recent": [],
+  "startedAt": 1796817300000,
+  "cmdStartedAt": 1796817300000,
+  "expectMs": 0,
+  "at": 1796817600000
+}

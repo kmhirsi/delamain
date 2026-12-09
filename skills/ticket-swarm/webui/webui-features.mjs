@@ -196,6 +196,21 @@ function providerChoiceOf(root, n) {
   };
 }
 
+/** When the end gates of run `r` started, in ms (0 when unknown). */
+function endSince(r) {
+  const { since } = r.endGates;
+  return (typeof since === 'number' ? since : Date.parse(since ?? '')) || 0;
+}
+
+/**
+ * The end gates of feature `n`: those of its newest run that has them, a run on `parent/<n>` or one that holds a
+ * ticket of the feature (a `ticket` start is keyed `t<n>`). Else null.
+ */
+function endGatesOf(n, cards, runs) {
+  const mine = runs.filter((r) => r.endGates && (r.base === `parent/${n}` || cards.some((t) => t.run === r.key)));
+  return mine.reduce((best, r) => (best === null || endSince(r) > endSince(best) ? r : best), null)?.endGates ?? null;
+}
+
 function featureOf({ parent, children = [] }, context) {
   const cards = children.map((c) => ticketOf(c, context));
   const tickets = withOpen(cards, context.closed);
@@ -210,6 +225,7 @@ function featureOf({ parent, children = [] }, context) {
     behind: parent.behind ?? null,
     warning: parent.warning ?? null,
     landing: readLanding(context.root, parent.n),
+    endGates: endGatesOf(parent.n, cards, context.runs),
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd') + (context.orch.get(parent.n)?.costUsd ?? 0),

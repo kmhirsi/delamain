@@ -4,7 +4,7 @@ import { h, icon, s } from './dom.mjs';
 import { layout, nodeLabel } from './graph.mjs';
 import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from './marks.mjs';
-import { dropGateMark, keptGateMark } from './gate-mark.mjs';
+import { dropGateMark, etaText, keptGateMark } from './gate-mark.mjs';
 import { agentsOf, coinOf, gatePlace, gating, haltOf, lookOf, phaseBar, phaseOf, started } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
 
@@ -13,6 +13,8 @@ const MINI = { node: { w: 160, h: 56, gx: 32, gy: 8 }, land: { w: 120, h: 40 } }
 const FULL = { node: { w: 264, h: 132, gx: 72, gy: 16 }, land: { w: 136, h: 48 } };
 /** The height that the bars of a landing add to the land node. */
 const BARS = 8;
+/** The height that the second line of the running end gates adds to the land node. */
+const END_SUB = 20;
 /** The room between two edges that go around the nodes. */
 const CHANNEL = 6;
 /** A lane with more columns or rows than this folds its done tickets. */
@@ -192,23 +194,65 @@ const place = (el, { x, y }, { w, h: height }) => {
 };
 
 /** The land node; with a landing, its four bars and its line take the place of the second line. */
-function landNode(feature, landing) {
+export function landNode(feature, landing, endGates = feature.endGates ?? null) {
   const { pr, total } = feature;
   const ready = pr?.state === 'OPEN';
   const bars = landing && h('span', { class: 'land-bars', 'aria-hidden': 'true' });
   bars?.append(...landing.bars.map((bar) => h('i', { 'data-bar': bar })));
   const line = ready ? 'ready for review' : `opens at ${total} of ${total}`;
+  const end = endLine(endGates, feature.n);
+  const tooltip = landing?.tone === 'bad' ? (feature.landing.reason ?? landing.label) : null;
   return h(
     'div',
     {
       class: ready ? 'land ready' : 'land',
       'data-landing': landing?.tone ?? null,
-      title: landing?.tone === 'bad' ? (feature.landing.reason ?? landing.label) : null,
+      'data-end': end?.phase ?? null,
+      title: end?.title ?? tooltip,
     },
     h('b', {}, icon('pr'), ready ? `PR #${pr.n}` : 'PR → main'),
     ...(bars ? [bars] : []),
-    h('span', {}, landing?.label ?? line),
+    ...(end?.ring ? [h('span', { class: 'bees end-ring' }, h('span', { class: 'bee gate-bee' }, end.ring))] : []),
+    h('span', { class: end ? 'end-line' : null }, end?.text ?? landing?.label ?? line),
+    ...(end?.sub ? [h('span', { class: 'end-sub' }, end.sub)] : []),
   );
+}
+
+/** `4m 12s`, `42s`. */
+function spanText(ms) {
+  const sec = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  return sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`;
+}
+
+/** `~40s left`, `~3m left`: the time left of the full suite, whole minutes from one minute on. */
+function leftText(ms) {
+  return Number.isFinite(ms) && ms >= 60e3 ? `~${Math.round(ms / 60e3)}m left` : etaText(ms);
+}
+
+/** What the PR node says of the end gates `end`: its phase, text, second line, tooltip and ring; null with none. */
+function endLine(end, n) {
+  if (!end?.phase) {
+    return null;
+  }
+  const { phase } = end;
+  if (phase === 'running') {
+    const gate = end.gate ?? { mode: 'unknown', pct: 0 };
+    const pct = gate.mode === 'count' || gate.mode === 'estimate' ? ` · ${Math.round(Number(gate.pct) || 0)}%` : '';
+    const eta = gate.mode === 'pass' || gate.mode === 'fail' ? '' : leftText(gate.eta);
+    return {
+      phase,
+      text: `full suite${pct}`,
+      sub: eta || null,
+      title: null,
+      ring: keptGateMark(`end#${n}`, gate, { size: 'mini' }),
+    };
+  }
+  dropGateMark(`end#${n}`, { size: 'mini' });
+  if (phase === 'passed') {
+    return { phase, text: `full suite passed · ${spanText(end.ms)}`, sub: null, title: null, ring: null };
+  }
+  const cmd = end.failedCmd ? `: ${end.failedCmd}` : '';
+  return { phase, text: `full suite failed${cmd}`, sub: null, title: end.tail || null, ring: null };
 }
 
 /** The graph as a list for screen readers: each ticket, also a folded one, with its blockers. */
@@ -232,7 +276,8 @@ export function graphWidth(tickets, full = false) {
 function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
   const { node: size } = sizes;
   const landing = landingOf(feature);
-  const landSize = landing ? { ...sizes.land, h: sizes.land.h + BARS } : sizes.land;
+  const extra = (landing ? BARS : 0) + (feature.endGates?.phase === 'running' ? END_SUB : 0);
+  const landSize = { ...sizes.land, h: sizes.land.h + extra };
   const { nodes, edges } = layout(tickets);
   const placed = places(nodes, size);
   const { at, cols } = placed;

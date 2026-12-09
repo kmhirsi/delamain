@@ -732,6 +732,34 @@ a.commit:focus-visible > svg {
   color: var(--red);
 }
 
+.land[data-end='running'] {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 2px var(--purple);
+}
+
+.land[data-end='running'] .end-ring {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+}
+
+.land[data-end='running'] .gate {
+  --tone: var(--purple);
+}
+
+.land[data-end='passed'] .end-line {
+  color: var(--green);
+}
+
+.land[data-end='failed'] .end-line {
+  color: var(--red);
+}
+
+.end-sub {
+  color: var(--muted, var(--text));
+  font-size: 0.75rem;
+}
+
 .land-bars {
   display: flex;
   gap: 2px;
