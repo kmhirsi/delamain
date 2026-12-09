@@ -82,7 +82,7 @@ function fill(box, el) {
   const off = !run.live || asked.busy;
   const [label, step, waits, refused] = box.children;
   const [less, count, more] = step.children;
-  label.textContent = `${webui.selected} slots`;
+  label.textContent = `${webui.selected.replace(/-catchup$/u, '')} slots`;
   count.textContent = String(k);
   less.disabled = off || k <= 1;
   more.disabled = off || k >= run.slots.max;
