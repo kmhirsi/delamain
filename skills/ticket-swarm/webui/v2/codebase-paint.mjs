@@ -1,6 +1,9 @@
 // Paints the display list of `codebase-draw.mjs` on the canvas of the Codebase view (SPEC 5.10), and finds the tip under
 // the pointer. Text grows with the scale; lines, edges and dashes keep their width on the screen. A text with a `max`
-// is measured and cut with an ellipsis to that width, so no glyph is cut at an edge.
+// is measured and cut with an ellipsis to that width, so no glyph is cut at an edge. The row of a part title (its
+// language logos and its state) is fitted by measure at each paint (`headFit`), so nothing there lies on the name.
+import { LANGUAGES, logoOf } from './codebase-language.mjs';
+import { MARK_MOST, MARKS, markLeft } from './codebase-marks.mjs';
 
 /**
  * The look of each class; `fill` and `stroke` are colour tokens of the page, `width`, `dash` and `round` (the
@@ -16,13 +19,24 @@ const STYLE = {
   'cb-state.good': { fill: 'green' },
   'cb-state.warn': { fill: 'amber' },
   'cb-state.bad': { fill: 'red' },
+  'cb-edge': { stroke: 'green', width: 3 },
+  'cb-edge.warn': { stroke: 'amber' },
+  'cb-edge.bad': { stroke: 'red' },
+  'cb-share': { fill: 'muted' },
+  'cb-logo': { fill: 'cb-logo-plate' },
+  'cb-glyph': { stroke: 'muted', width: 1.4 },
+  'cb-glyph.calm': { stroke: 'cb-wire-out' },
+  'cb-glyph.warn': { stroke: 'amber' },
+  'cb-glyph.bad': { stroke: 'red' },
+  'cb-glyph.info': { stroke: 'blue' },
+  'cb-hit': {},
   'cb-part-purpose': { fill: 'muted', size: 12, px: 8.5, most: 13, hide: 7 },
   'cb-part-surface': { fill: 'text', size: 12, weight: 600, px: 8.5, most: 13, hide: 7 },
   'cb-part-face': { fill: 'muted', size: 11, px: 8.5, most: 13, hide: 7 },
   'cb-no-face': { stroke: 'amber', width: 2, dash: [6, 4] },
   'cb-file': { fill: 'raised', stroke: 'cb-file-edge', width: 1 },
   'cb-file.face': { stroke: 'blue', width: 1.5 },
-  'cb-file.around': { stroke: 'amber', width: 1.5 },
+  'cb-file.around': { stroke: 'cb-around', width: 1.5 },
   'cb-file.tint-green': { fill: 'cb-tint-green' },
   'cb-file.tint-amber': { fill: 'cb-tint-amber' },
   'cb-file.tint-red': { fill: 'cb-tint-red' },
@@ -32,6 +46,11 @@ const STYLE = {
   'cb-area-name': { fill: 'text', size: 8, weight: 600, px: 8.5, most: 16, hide: 6.5, plate: 'panel' },
   'cb-area-purpose': { fill: 'muted', size: 4.5 },
   'cb-tag': { fill: 'cb-tag-fill', stroke: 'blue', width: 1 },
+  // The pin of a system outside says its operation as soon as it can be read.
+  'cb-tag-name.out': { mono: true, hide: 6 },
+  'cb-tag.out': { stroke: 'cb-wire-out' },
+  'cb-tag.hard': { stroke: 'red' },
+  'cb-tag.undeclared': { fill: 'panel', stroke: 'amber', dash: [4, 3] },
   'cb-tag.unused': { fill: 'panel', stroke: 'amber', dash: [4, 3] },
   'cb-tag-name': { fill: 'text', size: 6, px: 9, most: 6.6 },
   'cb-package-box': { fill: 'panel', stroke: 'line', width: 1 },
@@ -44,10 +63,12 @@ const STYLE = {
   'cb-story-wire': { stroke: 'blue', width: 1, alpha: 0.7, round: 5 },
   'cb-group': { fill: 'muted', size: 11, weight: 600, px: 8.5, most: 13 },
   'cb-divider': { stroke: 'line', width: 1, dash: [8, 6] },
-  'cb-caption': { fill: 'muted', size: 12, px: 9, most: 18 },
+  'cb-divider.dev': { stroke: 'muted', width: 2, dash: [14, 8] },
+  'cb-caption': { fill: 'muted', size: 12, px: 11, most: 44 },
+  'cb-caption.dev': { size: 20, px: 11.5, most: 46 },
   'cb-caption.end': { align: 'right' },
   'cb-wire-line': { stroke: 'cb-wire', width: 1.25, round: 7 },
-  'cb-wire-line.around': { stroke: 'cb-wire-amber', width: 1.5 },
+  'cb-wire-line.around': { stroke: 'cb-around', width: 1.5 },
   'cb-wire-line.no-interface': { stroke: 'cb-wire-soft', width: 1, dash: [4, 4] },
   'cb-wire-line.forbidden': { stroke: 'red', width: 2 },
   'cb-wire-line.outside': { stroke: 'cb-wire-out', width: 1, dash: [2, 3] },
@@ -61,7 +82,7 @@ const STYLE = {
   'cb-file.data': { fill: 'canvas', stroke: 'cb-data', dash: [3, 2] },
   'cb-part.lit': { stroke: 'blue', width: 2.5 },
   'cb-wire-tail': { stroke: 'cb-wire', width: 1, alpha: 0.3 },
-  'cb-wire-tail.around': { stroke: 'amber' },
+  'cb-wire-tail.around': { stroke: 'cb-around' },
   'cb-wire-tail.no-interface': { stroke: 'amber', dash: [4, 4] },
   'cb-wire-tail.forbidden': { stroke: 'red' },
   'cb-path': { stroke: 'blue', width: 2.5, round: 7 },
@@ -77,6 +98,9 @@ const STYLE = {
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
   'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
 };
+for (const { id } of LANGUAGES) {
+  STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
+}
 /** How much of its colour an item that dims keeps. */
 const FAINT = 0.2;
 const LEVEL_OF_CLASS = { l2: 2, l3: 3 };
@@ -214,7 +238,171 @@ function lineEnd({ ctx, colour, scale }, { points, end }, style) {
   ctx.fill();
 }
 
+/** The least size of a language logo and of a share beside it on the screen, in pixels; under it they are left out. */
+const LOGO = { px: 13, least: 9, share: 7 };
+/** The size that a risk mark keeps on the screen while it has the room, and the least at which it shows, in pixels. */
+const GLYPH = { px: 12, least: 6 };
+/** The logos by their address: `ready` once the file is read. A logo that arrives paints the canvas again. */
+const logos = new Map();
+/** The last paint, to do again when a logo arrives. */
+let last = null;
+let again = 0;
+
+function logoImage(src) {
+  if (!logos.has(src) && globalThis.Image) {
+    const entry = { img: new Image(), ready: false };
+    entry.img.addEventListener('load', () => {
+      entry.ready = true;
+      cancelAnimationFrame(again);
+      again = requestAnimationFrame(() => {
+        if (last?.canvas.isConnected) {
+          paintWorld(last.canvas, last.items, last.camera);
+        }
+      });
+    });
+    entry.img.src = src;
+    logos.set(src, entry);
+  }
+  const found = logos.get(src);
+  return found?.ready ? found.img : null;
+}
+
+/**
+ * What of the row of a part title shows right of its name in `room`: the state in `full` or as its `short` icon, how
+ * many of the `logos` (their widths, the main language first), and whether each has its share (`shares`, the widths
+ * of the share texts, or null when they are too small to read). What goes first for want of room: the shares, then
+ * the logos after the first. Then, close up, the first logo goes before the words of the state; far out (`far`),
+ * where the words have grown to stay readable and the edge of the part says its state, the words go before the logo
+ * and leave the icon. Pure.
+ * @param {{ room: number, full: number | null, short: number | null, logo: number, logos: number,
+ *   shares: number[] | null, gap: number, far?: boolean }} row `full` is null for a state too small to read,
+ *   `short` for no state
+ * @returns {{ state: 'full' | 'short' | null, logos: number, shares: boolean, width: number }}
+ */
+export function headFit({ room, full, short, logo, logos: count, shares, gap, far = false }) {
+  const logosWidth = (n, withShares) => {
+    if (n === 0) {
+      return 0;
+    }
+    const texts = withShares ? shares.slice(0, n).reduce((sum, one) => sum + logo * 0.22 + one, 0) : 0;
+    return n * logo + (n - 1) * logo * 0.4 + texts;
+  };
+  const states = [...(full === null || short === null ? [] : ['full']), ...(short === null ? [null] : ['short'])];
+  const sets = [
+    ...(shares && count > 1 ? [{ n: count, shares: true }] : []),
+    ...(count > 0 ? [{ n: count, shares: false }] : []),
+    ...(count > 1 ? [{ n: 1, shares: false }] : []),
+  ];
+  const none = { n: 0, shares: false };
+  // Close up, each state is tried with its logos and then alone; far out, every row with a logo comes first.
+  const order = [];
+  const alone = [];
+  for (const state of states) {
+    for (const set of sets) {
+      order.push({ state, set });
+    }
+    (far ? alone : order).push({ state, set: none });
+  }
+  order.push(...alone);
+  const widthOfState = { full, short, null: 0 };
+  for (const { state, set } of order) {
+    const between = state === null || set.n === 0 ? 0 : gap;
+    const width = logosWidth(set.n, set.shares) + between + widthOfState[state];
+    if (width <= room) {
+      return { state, logos: set.n, shares: set.shares, width };
+    }
+  }
+  return { state: null, logos: 0, shares: false, width: 0 };
+}
+
+/** The path of a mark, read once. */
+const paths = new Map();
+const pathOf = (d) => paths.get(d) ?? paths.set(d, new Path2D(d)).get(d);
+
 const SHAPES = {
+  /**
+   * The row of a part title right of its name: the logos of its languages after the name, each with its share, and
+   * the state at the right edge. The name is measured, and what does not fit is left out (`headFit`).
+   */
+  badges(pen, item, style) {
+    const { ctx, scale } = pen;
+    const name = STYLE['cb-part-name'];
+    ctx.font = `${name.weight} ${item.size}px ${pen.sans}`;
+    const gap = item.size * 0.35;
+    const nameWidth = Math.min(widthOf(ctx, item.name), item.right - item.x);
+    const logo = Math.min(item.size * 0.95, Math.max(item.size * 0.62, LOGO.px / scale));
+    const langs = logo * scale >= LOGO.least ? item.langs : [];
+    const shareSize = logo * 0.6;
+    const shareFont = `500 ${shareSize}px ${pen.sans}`;
+    ctx.font = shareFont;
+    const shares = shareSize * scale >= LOGO.share ? langs.map((one) => widthOf(ctx, one.share)) : null;
+    // The state has the size of its class: `item.size` is that of the name.
+    const size = sizeOf(pen, {}, style);
+    const stateFont = `${style.weight ?? 400} ${size}px ${pen.sans}`;
+    ctx.font = stateFont;
+    const unread = style.hide !== undefined && size * scale < style.hide;
+    const fit = headFit({
+      room: item.right - item.x - nameWidth - gap,
+      full: item.state && !unread ? widthOf(ctx, item.state) : null,
+      short: item.state ? widthOf(ctx, item.short) : null,
+      logo,
+      logos: langs.length,
+      shares,
+      gap,
+      // Far out the state has grown in the world to stay readable.
+      far: size > style.size,
+    });
+    if (fit.state) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pen.colour(style.fill);
+      ctx.fillText(fit.state === 'full' ? item.state : item.short, item.right, item.y - 2);
+    }
+    // The logos sit on the middle of the capitals of the name.
+    const top = item.y - item.size * 0.36 - logo / 2;
+    let x = item.x + nameWidth + gap;
+    for (const [at, lang] of langs.slice(0, fit.logos).entries()) {
+      ctx.fillStyle = pen.colour(STYLE['cb-logo'].fill);
+      ctx.beginPath();
+      ctx.roundRect(x, top, logo, logo, logo * 0.2);
+      ctx.fill();
+      const image = logoImage(logoOf(lang.id));
+      if (image) {
+        const inset = logo * 0.1;
+        ctx.drawImage(image, x + inset, top + inset, logo - 2 * inset, logo - 2 * inset);
+      }
+      x += logo;
+      if (fit.shares) {
+        ctx.font = shareFont;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = pen.colour(STYLE['cb-share'].fill);
+        ctx.fillText(lang.share, x + logo * 0.22, top + logo / 2 + shareSize * 0.36);
+        x += logo * 0.22 + shares[at];
+      }
+      x += logo * 0.4;
+    }
+  },
+  /**
+   * A risk mark, the `at`th of `count` that end at `right`: a stroke that keeps its width on the screen. Far out it
+   * grows up to `MARK_MOST` to stay readable; one that is still too small to read is left out.
+   */
+  glyph(pen, item, style) {
+    const { ctx, scale } = pen;
+    const size = Math.min(MARK_MOST, Math.max(item.size, GLYPH.px / scale));
+    if (size * scale < GLYPH.least) {
+      return;
+    }
+    const unit = size / 16;
+    ctx.save();
+    ctx.translate(markLeft(item, size), item.middle - size / 2);
+    ctx.scale(unit, unit);
+    ctx.strokeStyle = pen.colour(style.stroke);
+    ctx.lineWidth = style.width / (scale * unit);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([]);
+    ctx.stroke(pathOf(MARKS[item.mark].path));
+    ctx.restore();
+  },
   rect(pen, { rect, radius }, style) {
     pen.ctx.beginPath();
     pen.ctx.roundRect(rect.x, rect.y, rect.width, rect.height, radius);
@@ -307,6 +495,7 @@ export function paintWorld(canvas, items, camera) {
   ctx.clearRect(0, 0, width, height);
   const { x, y, scale } = camera;
   ctx.setTransform(scale * ratio, 0, 0, scale * ratio, x * ratio, y * ratio);
+  last = { canvas, items, camera };
   const pen = { ctx, scale, level: Number(canvas.dataset.level), fade: 1, ...theme(canvas) };
   items.forEach((item) => paint(pen, item));
 }

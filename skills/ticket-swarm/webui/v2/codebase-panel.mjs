@@ -1,6 +1,8 @@
 // The panel of a file, of a part, of a system outside the repo and of a kind of data in the Codebase view (SPEC 5.10).
 // `panelOf` is pure: it reads the answer of `GET /codebase` and returns the rows; `drawPanel` draws them. Debt is
 // shown as issues, never as a time to fix.
+import { devOwner } from './codebase-layout.mjs';
+import { contractOf, roleNames } from './codebase-outside.mjs';
 import { h } from './dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 
@@ -196,6 +198,9 @@ const OPERATIONS = [
 /** The files of a kind of data that the panel lists. */
 const LISTED = 60;
 
+/** How the package file of the repo lists a package. */
+const LISTED_AS = { runtime: 'Ships with the product', dev: 'A tool of the repo' };
+
 /** How tied the repo is to a system outside, as short flags: its door, what it can do and what it brings in. */
 function tiesOf(system) {
   const direct = system.users.filter((user) => user.files.length > 0);
@@ -208,12 +213,19 @@ function tiesOf(system) {
         ? `${count(around.length, 'part')} reach it around its door, ${system.door}`
         : `One door: ${system.door}`;
   }
+  // The contract says what is missing of it; a record with none says the same of the door and the operations.
+  const contract = contractOf(system);
+  const open = contract
+    ? [contract.clear ? contract.word : null, ...contract.missing]
+    : [
+        operations.some((one) => one.kind === null) ? 'Runs operations the map doc does not name' : null,
+        operations.length === 0 && system.commands.length > 0 ? 'Its operations are not in the map doc' : null,
+      ];
   return [
-    door,
+    ...open,
+    contract && !system.door ? null : door,
     operations.some((one) => one.kind === 'hard' && one.files.length > 0) ? 'Can do what is hard to undo' : null,
     system.brings ? 'Brings in what the repo does not write' : null,
-    operations.some((one) => one.kind === null) ? 'Runs operations the map doc does not name' : null,
-    operations.length === 0 && system.commands.length > 0 ? 'Its operations are not in the map doc' : null,
   ].filter(Boolean);
 }
 
@@ -231,20 +243,23 @@ function outsidePanel(snapshot, system) {
   const how = [
     system.commands.length > 0 ? `Command ${system.commands.join(', ')}` : null,
     system.packages.length > 0 ? `Package ${system.packages.join(', ')}` : null,
+    system.listed ? LISTED_AS[system.listed] : null,
   ].filter(Boolean);
   const group = (kind, title, tone) => ({ title, tone, rows: operations.filter((one) => one.kind === kind).map(row) });
   return {
     kind: 'outside',
     title: system.name,
-    place: ['Outside the repo', ...how].join(' · '),
+    place: [system.kind === 'library' ? 'A library' : 'A service outside the repo', ...how].join(' · '),
     text: system.purpose ?? '',
     flags: tiesOf(system),
     numbers: rows([
+      ['Role', roleNames(system) || NONE],
       ['Parts that reach it', system.users.length],
       ['Files that reach it', new Set(system.users.flatMap((user) => user.files)).size],
       ['Operations', operations.length > 0 ? operations.length : NONE],
     ]),
     sections: [
+      { title: 'Why it is there', rows: system.why ? [{ text: `${system.why}.` }] : [] },
       {
         title: 'Reached by',
         rows: system.users.map((user) => ({
@@ -255,8 +270,42 @@ function outsidePanel(snapshot, system) {
       },
       ...(system.brings ? [{ title: 'Brings in', tone: 'amber', rows: [{ text: system.brings }] }] : []),
       ...OPERATIONS.map(([kind, title]) => group(kind, title, kind === 'hard' ? 'red' : null)),
+      group('import', 'Takes from the package', null),
       group(null, 'Not in the map doc', 'amber'),
     ].filter((one) => one.rows.length > 0),
+  };
+}
+
+const linesIn = (list) => list.reduce((sum, file) => sum + (file.lines ?? 0), 0);
+
+/** The files of a part that are only for the developers of the repo: its tests and what they share, by area. */
+function devPanel(snapshot, title, owner) {
+  const files = (snapshot.files ?? []).filter((file) => file.part === owner && file.dev);
+  if (files.length === 0) {
+    return null;
+  }
+  const areas = [...new Set(files.map((file) => file.area ?? owner))];
+  const all = (snapshot.files ?? []).filter((file) => file.part === owner);
+  return {
+    kind: 'dev',
+    title,
+    place: 'Developers only · the product does not run it',
+    text: `The tests of ${owner} and what they share. They are set apart from the part under the line of the map, and the package should not publish them.`,
+    flags: [],
+    numbers: rows([
+      ['Files', files.length],
+      ['Lines', linesIn(files).toLocaleString('en-US')],
+      ['Share of the part', `${Math.round((100 * linesIn(files)) / Math.max(1, linesIn(all)))}% of its lines`],
+    ]),
+    sections: [
+      {
+        title: 'By area',
+        rows: areas.map((area) => {
+          const own = files.filter((file) => (file.area ?? owner) === area);
+          return { name: area, text: `${count(own.length, 'file')}, ${linesIn(own).toLocaleString('en-US')} lines` };
+        }),
+      },
+    ],
   };
 }
 
@@ -321,6 +370,9 @@ export function panelOf(snapshot, target) {
     return file ? filePanel(snapshot, file) : null;
   }
   const part = (snapshot.parts ?? []).find((one) => one.name === wanted.part);
+  if (!part && devOwner(wanted.part)) {
+    return devPanel(snapshot, wanted.part, devOwner(wanted.part));
+  }
   return part ? partPanel(snapshot, part) : null;
 }
 

@@ -11,7 +11,7 @@ import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.m
 import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
-import { AREA_TOLERANCE, LINE_AREA, layoutWorld } from './codebase-layout.mjs';
+import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -930,4 +930,104 @@ test('the wires of one part to another share one lane, and two pairs never share
   assert.equal(lanes.get('Server>Store').size, 1, 'read and write of Server leave on one line');
   const all = [...lanes.values()].map((set) => [...set][0]);
   assert.equal(new Set(all).size, all.length, 'each pair has its own lane');
+});
+
+test('the tests of a part are a part of their own under the line, with the support', () => {
+  const snapshot = tiered();
+  snapshot.files.push(
+    { ...file('server/routes.test.mjs', 4000, 'Server', 'Routes'), dev: true },
+    { ...file('back/api.test.mjs', 900, 'Store', 'API'), dev: true },
+  );
+  const world = layoutWorld(snapshot);
+  const [server, store, fakes] = ['Server', 'Store', 'Fakes'].map((name) => partOf(world, name));
+  const [serverTests, storeTests] = ['Server', 'Store'].map((name) => partOf(world, devName(name)));
+  assert.equal(devOwner(serverTests.name), 'Server');
+  assert.equal(devOwner('Server'), null);
+  assert.ok(serverTests.dev && serverTests.support && serverTests.of === 'Server');
+  assert.deepEqual(
+    serverTests.areas.flatMap((area) => area.files.map((one) => one.path)),
+    ['server/routes.test.mjs'],
+  );
+  assert.deepEqual(
+    server.areas.flatMap((area) => area.files.map((one) => one.path)),
+    ['server/routes.mjs'],
+  );
+  assert.equal(server.lines, 3000);
+  assert.ok(world.divide, 'the world has the line');
+  for (const part of [server, store, ...world.outside]) {
+    assert.ok(part.rect.y + part.rect.height < world.divide.y, `${part.name} is over the line`);
+  }
+  for (const part of [fakes, serverTests, storeTests]) {
+    assert.ok(part.rect.y > world.divide.y, `${part.name} is under the line`);
+  }
+  assertNoOverlaps(world);
+  assert.equal(
+    layoutWorld(tiered()).parts.some((part) => part.dev),
+    false,
+  );
+});
+
+test('a system that the front reaches is over the columns, one of the back is beside them', () => {
+  const snapshot = tiered();
+  snapshot.outside.push({
+    name: 'Mail',
+    purpose: 'sends the mails.',
+    users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
+  });
+  const world = layoutWorld(snapshot);
+  const [mail, database] = ['Mail', 'Database'].map((name) => world.outside.find((one) => one.name === name));
+  const [pages, server, store] = ['Pages', 'Server', 'Store'].map((name) => partOf(world, name));
+  assert.ok(world.roof, 'the world has the line under the systems over the columns');
+  assert.ok(mail.rect.y + mail.rect.height < world.roof.y, 'Mail is over the line');
+  for (const part of [pages, server, store, database]) {
+    assert.ok(part.rect.y > world.roof.y, `${part.name} is under the line`);
+  }
+  assert.ok(world.user.y > world.roof.y, 'the user is beside the front');
+  assert.ok(mail.rect.x < store.rect.x + store.rect.width, 'Mail is over a column of the parts');
+  assert.ok(store.rect.x + store.rect.width < database.rect.x, 'Database is right of the back');
+  assertNoOverlaps(world);
+  assert.equal(layoutWorld(tiered()).roof, null);
+});
+
+test('a system over the columns with many pins has half of them on each edge', () => {
+  const snapshot = tiered();
+  const operations = Array.from({ length: 12 }, (_, at) => ({
+    name: `mail send ${at}`,
+    kind: 'change',
+    files: ['pages/view.mjs'],
+  }));
+  snapshot.outside.push({
+    name: 'Mail',
+    purpose: 'sends the mails.',
+    users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
+    operations,
+  });
+  const world = layoutWorld(snapshot);
+  const mail = world.outside.find((one) => one.name === 'Mail');
+  assert.deepEqual(
+    mail.tags.map((tag) => tag.side),
+    [...Array(6).fill('left'), ...Array(6).fill('right')],
+  );
+  assert.equal(mail.tags[0].rect.y, mail.tags[6].rect.y, 'the two halves begin at the same height');
+  assert.ok(mail.tags[5].rect.y + mail.tags[5].rect.height <= mail.rect.y + mail.rect.height);
+  assert.ok(world.caption.y > world.roof.y, 'the captions of the tiers are under the line');
+  assertNoOverlaps(world);
+});
+
+test('the parts of a low column are spread over the height of the highest', () => {
+  const world = layoutWorld(tiered());
+  const [pages, tool, server] = ['Pages', 'Tool', 'Server'].map((name) => partOf(world, name));
+  const [top, bottom] = [pages.rect.y, tool.rect.y + tool.rect.height];
+  const middle = server.rect.y + server.rect.height / 2;
+  assert.ok(
+    Math.abs(middle - (top + bottom) / 2) < 1,
+    'the one part of the middle is at the middle of the front column',
+  );
+});
+
+test('the user is at the middle of the front column', () => {
+  const world = layoutWorld(tiered());
+  const [pages, tool] = ['Pages', 'Tool'].map((name) => partOf(world, name));
+  const front = (pages.rect.y + tool.rect.y + tool.rect.height) / 2;
+  assert.ok(Math.abs(world.user.y + world.user.height / 2 - front) < 1, 'the middles are the same');
 });
