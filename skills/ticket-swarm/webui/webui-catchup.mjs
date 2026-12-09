@@ -4,8 +4,19 @@ import path from 'node:path';
 import { changedMs, processAlive, readJson } from '../runner/files.mjs';
 import { lockWaits, waitsAhead } from '../runner/lockrecord.mjs';
 import { catchUpMerger } from './webui-agents.mjs';
+import { gateOf } from './webui-gate-progress.mjs';
 
-/** @typedef {'merging' | 'waiting' | 'gates' | 'merger' | 'done' | 'failed' | 'died'} CatchUpPhase */
+/**
+ * The phase is the step the runner is in (`merger` settles conflicts), or how the catch-up ended.
+ * @typedef {'waiting' | 'deps' | 'merging' | 'merger' | 'gates' | 'resync' | 'land' | 'done' | 'failed' | 'died'
+ *   } CatchUpPhase
+ */
+
+/** The steps the runner marks (`runner/catchup.mjs`); a state with another step has the phase of its log. */
+const PHASES = new Set(['deps', 'merging', 'merger', 'gates', 'resync', 'land']);
+
+/** The log lines of the catch-up the row's ticker shows. */
+const TICKER = 6;
 
 const START = /^catch-up: merge (?<ref>\S+) into (?<base>\S+)/u;
 
@@ -90,11 +101,44 @@ function phaseOf({ end, merger, wait, state, log }) {
     return 'merger';
   }
   // The wait of the merger itself is not that of the catch-up: it has the merger phase.
-  return wait ? 'waiting' : (state?.step ?? log.step);
+  if (wait) {
+    return 'waiting';
+  }
+  return PHASES.has(state?.step) ? state.step : log.step;
 }
 
-/** The catch-up of parent `n` from its run; `waits` are the lock waits by ticket. */
-function catchUpOf({ root, n, run, waits, pidAlive }) {
+/** The steps of the state file, each `{ step, at, ms }`; `ms` is missing while the step runs. */
+const stepsOf = (state) =>
+  (Array.isArray(state?.steps) ? state.steps : []).filter((s) => s && typeof s.step === 'string');
+
+/** The live gate of the catch-up from its progress file (label `catchup`), with the commands it runs. */
+function gateFileOf({ root, run, phase, now }) {
+  if (phase !== 'gates') {
+    return {};
+  }
+  const progress = readJson(path.join(root, '.claude', 'swarm', 'gates', `${run.key}-catchup.json`));
+  const gate = gateOf(progress, { step: 'gates', now });
+  return gate ? { gate, cmds: progress.cmds.map((c) => String(c?.cmd ?? '')) } : {};
+}
+
+/** The text of the last log lines since the start of the catch-up, without their time. */
+function tickerOf(lines) {
+  const start = Math.max(
+    0,
+    lines.findLastIndex((l) => START.test(l.text)),
+  );
+  return lines
+    .slice(start)
+    .slice(-TICKER)
+    .map((l) => l.text);
+}
+
+/**
+ * The catch-up of parent `n` from its run `{ key, base, live, lines }`; `waits` are the lock waits by ticket. It
+ * carries the `steps` of the state file, the `pass` of the merge (1 to 5), and while its phase is `gates` the live
+ * `gate` of its progress file with its `cmds`.
+ */
+export function catchUpOf({ root, n, run, waits = new Map(), pidAlive = processAlive, now = Date.now() }) {
   const file = (ext) => path.join(root, '.claude', 'swarm', `${run.key}.${ext}`);
   const state = readJson(file('json'));
   const log = logged(run.lines);
@@ -106,9 +150,16 @@ function catchUpOf({ root, n, run, waits, pidAlive }) {
   const written = changedMs(file('log')) || changedMs(file('json')) || changedMs(file('alive'));
   const since = phase === 'waiting' ? wait.since : (!end && state?.stepAt) || new Date(written).toISOString();
   const ref = state?.ref ?? log.ref;
+  const { gate, cmds } = gateFileOf({ root, run, phase, now });
   return {
     phase,
     since,
+    steps: stepsOf(state),
+    pass: Number(state?.pass) || 1,
+    ...(gate && { gate, cmds }),
+    ...(state?.newCommits !== undefined && { newCommits: state.newCommits }),
+    ...(state?.sha && { sha: state.sha }),
+    lines: tickerOf(run.lines),
     ...(wait && { waitingOn: { ...wait, ahead: ahead.length, tickets: ahead.filter(Boolean) } }),
     ...(log.overlap !== undefined && { overlap: log.overlap }),
     ...(state?.failedTests?.length > 0 && phase === 'failed' && { failedTests: state.failedTests }),
@@ -124,16 +175,16 @@ function catchUpOf({ root, n, run, waits, pidAlive }) {
 /**
  * By parent number, each parent of `features` or of a run: `{ catchUp }`, which is undefined with no catch-up files.
  * @param {{ root: string, runs: { key: string, base: string | null, live: boolean, lines: object[] }[],
- *   features?: { n: number }[], pidAlive?: (pid: number) => boolean }} input
+ *   features?: { n: number }[], pidAlive?: (pid: number) => boolean, now?: number }} input
  */
-export function parentsModel({ root, runs, features = [], pidAlive = processAlive }) {
+export function parentsModel({ root, runs, features = [], pidAlive = processAlive, now = Date.now() }) {
   const waits = lockWaits(root, pidAlive);
   const parents = Object.fromEntries(features.map((f) => [f.n, { catchUp: undefined }]));
   for (const run of runs) {
     const found = /^p(?<n>\d+)(?<catchup>-catchup)?$/u.exec(run.key)?.groups;
     if (found?.catchup) {
       const n = Number(found.n);
-      parents[n] = { catchUp: catchUpOf({ root, n, run, waits, pidAlive }) };
+      parents[n] = { catchUp: catchUpOf({ root, n, run, waits, pidAlive, now }) };
     } else if (found) {
       parents[found.n] ??= { catchUp: undefined };
     }

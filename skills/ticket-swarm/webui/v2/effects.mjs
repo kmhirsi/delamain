@@ -32,6 +32,8 @@ const COLOURS = {
   died: 'red',
   paused: 'grey',
   landed: 'green',
+  gatePass: 'green',
+  gateFail: 'red',
   changed: 'blue',
 };
 
@@ -237,7 +239,37 @@ function landed(item, view, line) {
   }
 }
 
+/** The ring of the gate mark takes its end state and holds it; a pass bursts, a fail shakes. */
+function gateEnd(item, node) {
+  const mark = node.querySelector('.gate');
+  if (!mark) {
+    return;
+  }
+  const passed = item.type === 'gatePass';
+  mark.setAttribute('data-end', passed ? 'pass' : 'fail');
+  mark.setAttribute('data-end-mode', mark.getAttribute('data-mode') ?? '');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  const frames = passed
+    ? [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.4 }, { transform: 'scale(1)' }]
+    : [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-0.25rem)', offset: 0.2 },
+        { transform: 'translateX(0.25rem)', offset: 0.4 },
+        { transform: 'translateX(-0.2rem)', offset: 0.6 },
+        { transform: 'translateX(0.1rem)', offset: 0.8 },
+        { transform: 'translateX(0)' },
+      ];
+  animate(item, mark, { part: 'gate', frames });
+  if (passed) {
+    animate(item, mark, { part: 'burst', frames: ring('green') });
+  }
+}
+
 export const EFFECTS = {
+  gatePass: gateEnd,
+  gateFail: gateEnd,
   created,
   unblocked,
   dispatched,

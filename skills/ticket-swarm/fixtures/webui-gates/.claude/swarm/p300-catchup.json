@@ -1,0 +1,20 @@
+{
+  "key": "p300-catchup",
+  "base": "parent/300",
+  "tickets": {},
+  "phase": "running",
+  "ref": "origin/main",
+  "commits": 14,
+  "pass": 2,
+  "newCommits": 2,
+  "sha": "a41c9e27",
+  "step": "gates",
+  "stepAt": "2026-12-09T11:58:40.000Z",
+  "steps": [
+    { "step": "deps", "at": "2026-12-09T11:53:30.000Z", "ms": 14000 },
+    { "step": "merging", "at": "2026-12-09T11:53:44.000Z", "ms": 2000 },
+    { "step": "gates", "at": "2026-12-09T11:53:46.000Z", "ms": 161000 },
+    { "step": "resync", "at": "2026-12-09T11:56:27.000Z", "ms": 1000 },
+    { "step": "gates", "at": "2026-12-09T11:56:28.000Z" }
+  ]
+}

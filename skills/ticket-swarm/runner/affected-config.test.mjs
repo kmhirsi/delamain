@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { SwarmGates } from './gates.mjs';
 
 const UNIT = 'npm run test:unit -- {e2e}';
-const TEMPLATE = 'node --test {files} {e2e}';
+const TEMPLATE = 'node bin/test-unit.mjs --only {files} {e2e}';
 
 // The real swarm block of the repo's board config, as the runner loads it.
 const sw = JSON.parse(
@@ -69,6 +69,8 @@ function gatesIn(root) {
   const runs = [];
   const self = Object.assign(Object.create(SwarmGates.prototype), {
     root,
+    dir: path.join(root, '.claude', 'swarm'),
+    key: 'k',
     sw,
     cfg: { root, swarm: sw },
     baseOf: () => 'base',
@@ -95,13 +97,13 @@ void test('the real board config maps the unit gate to the affected test templat
 void test('a change to one source file runs only the test files that import it', (t) => {
   const picked = affectedOf(t, { 'lib/a.mjs': 'export const a = 2;\n' });
   assert.equal(picked.note, ' (affected tests: 2 files)');
-  assert.equal(picked.run, 'node --test "lib/a.test.mjs" "lib/a2.test.mjs" {e2e}');
+  assert.equal(picked.run, 'node bin/test-unit.mjs --only "lib/a.test.mjs" "lib/a2.test.mjs" {e2e}');
 });
 
 void test('a change to only a test file runs that file', (t) => {
   const picked = affectedOf(t, { 'lib/b.test.mjs': "import { test } from 'node:test';\ntest('b', () => 2);\n" });
   assert.equal(picked.note, ' (affected tests: 1 file)');
-  assert.equal(picked.run, 'node --test "lib/b.test.mjs" {e2e}');
+  assert.equal(picked.run, 'node bin/test-unit.mjs --only "lib/b.test.mjs" {e2e}');
 });
 
 void test('a diff with no affected tests has no command and says so', (t) => {
@@ -143,6 +145,6 @@ void test('a catch-up or end gate runs the full unit command, not the affected t
   assert.equal(failed, null);
   assert.equal(runs.length, 1);
   assert.match(runs[0], /^npm run test:unit --/u);
-  assert.doesNotMatch(runs[0], /node --test/u);
+  assert.doesNotMatch(runs[0], /--only/u);
   assert.deepEqual(lines, []);
 });

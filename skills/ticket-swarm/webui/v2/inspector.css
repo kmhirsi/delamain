@@ -1399,3 +1399,200 @@
   border-color: var(--red);
   color: var(--red);
 }
+
+/* The live gate panel of the running round: the gate mark, one row per command, the ticker of the last files. */
+.events li.gate-live {
+  display: block;
+  padding: 0.625rem 0.75rem;
+}
+
+.gate-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 1rem;
+  align-items: start;
+}
+
+.gate-panel[hidden],
+.gate-panel .ticker[hidden] {
+  display: none;
+}
+
+.gp-main {
+  min-width: 0;
+}
+
+.gp-sub {
+  margin: 0.125rem 0 0.625rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.gate-panel .cmds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gate-panel .cmds li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font: 0.75rem/1.3 var(--mono);
+}
+
+.gate-panel .cmds li > * {
+  min-width: 0;
+}
+
+.gate-panel .cmds .dot {
+  grid-column: 1;
+  justify-self: center;
+}
+
+/* The global `.cmd` of the title bar must not leak in: no auto margin, no flex basis. */
+.gate-panel .cmds .cmd {
+  display: block;
+  grid-column: 2;
+  flex: none;
+  overflow: hidden;
+  margin: 0;
+  background: none;
+  color: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gate-panel .cmds .t {
+  grid-column: 3;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.gate-panel .cmds .bar {
+  grid-column: 2 / 4;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.gate-panel .cmds .bar i {
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  background: var(--blue);
+  transition: width 0.45s ease;
+}
+
+.gate-panel .cmds li[data-s='done'] .bar i {
+  background: var(--green);
+}
+
+.gate-panel .cmds li[data-s='fail'] .bar i {
+  background: var(--red);
+}
+
+.gate-panel .cmds li[data-s='todo'] {
+  color: var(--faint);
+}
+
+.gate-panel .cmds li[data-s='wait'] {
+  padding: 0.25rem 0.375rem;
+  border: 1px dashed var(--amber);
+  border-radius: 6px;
+}
+
+.gate-panel .cmds li[data-s='wait'] .bar {
+  display: none;
+}
+
+.gate-panel .dot {
+  box-sizing: border-box;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.gate-panel [data-s='run'] > .dot {
+  border-color: var(--blue);
+  border-top-color: transparent;
+}
+
+.gate-panel [data-s='done'] > .dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.gate-panel [data-s='fail'] > .dot {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.gate-panel [data-s='wait'] > .dot {
+  border-style: dashed;
+  border-color: var(--amber);
+}
+
+.gate-panel [data-s='wait'] > .t {
+  color: var(--amber);
+}
+
+.gate-panel .ticker {
+  display: flex;
+  grid-column: 1 / 3;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 4.75rem;
+  overflow: hidden;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--chrome);
+  color: var(--muted);
+  font: 0.6875rem/1.4 var(--mono);
+}
+
+.gate-panel .ticker .ok {
+  color: var(--green);
+}
+
+.gate-panel .ticker .ko {
+  color: var(--red);
+}
+
+@keyframes gp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gp-tick {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gate-panel [data-s='run'] > .dot {
+    animation: gp-spin 0.9s linear infinite;
+  }
+
+  .gate-panel [data-s='wait'] > .dot {
+    animation: gp-spin 4s linear infinite;
+  }
+
+  .gate-panel .ticker div {
+    animation: gp-tick 0.3s ease;
+  }
+}

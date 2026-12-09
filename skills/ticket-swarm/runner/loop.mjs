@@ -19,12 +19,17 @@ import { loopWhile } from './loop-while.mjs';
 /**
  * True when the Human child `issue` is ready (open, no open blocker), the demonstrator is on, and no demo has
  * shown it at `head` yet: `state.demos` keeps the head each Human ticket was last demonstrated at.
+ * A demo shows built work, so the ticket must be blocked by one of `siblings` (the parent's children): a Human
+ * ticket with no such blocker is an owner action or a gate (land a PR, catch up), with nothing built to show.
  */
-export function demoDue(state, issue, { on, head }) {
+export function demoDue(state, issue, { on, head, siblings }) {
   if (!on || !head || issue.state !== 'OPEN' || issue.item?.planned !== 'Human') {
     return false;
   }
   if (issue.openBlockers?.length) {
+    return false;
+  }
+  if (!(issue.blockers ?? []).some((b) => siblings?.has(b.number))) {
     return false;
   }
   return state?.demos?.[issue.n] !== head;
@@ -88,12 +93,14 @@ export class Swarm extends SwarmTicket {
       return;
     }
     try {
-      for (const c of getIssue(this.cfg, parent).children ?? []) {
+      const children = getIssue(this.cfg, parent).children ?? [];
+      const siblings = new Set(children.map((c) => c.number));
+      for (const c of children) {
         if (c.state !== 'OPEN') {
           continue;
         }
         const issue = getIssue(this.cfg, c.number);
-        if (demoDue(this.state, issue, { on, head })) {
+        if (demoDue(this.state, issue, { on, head, siblings })) {
           this.state.demos = { ...this.state.demos, [issue.n]: head };
           this.save();
           demos.add(this.demoJob(parent, issue.n));

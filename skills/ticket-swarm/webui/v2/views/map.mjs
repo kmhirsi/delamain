@@ -4,7 +4,7 @@ import { issueUrl } from '../commands.mjs';
 import { openDelegate } from '../delegate.mjs';
 import { h, icon } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
-import { age, blockingFailOf, FILTERS, laneInfo, runsOf, STATES, ticketState } from '../lanes.mjs';
+import { age, blockingFailOf, catchUpBanner, FILTERS, laneInfo, runsOf, STATES, ticketState } from '../lanes.mjs';
 import { featureGraph, looseNodes } from '../mini-graph.mjs';
 import { pickerState } from '../provider-pick.mjs';
 import { showOrchestrator } from '../inspector.mjs';
@@ -50,6 +50,7 @@ function hivePart(model, keepsKey, keepsParent) {
     agents: pick(hive.agents, (a) => keepsKey(a.key)),
     optimizers: pick(hive.optimizers, (o) => keepsKey(o.key)),
     free: pick(hive.free, (f) => keepsKey(f.key)),
+    runners: pick(hive.runners, (r) => keepsKey(r.key)),
     orchestrators: pick(hive.orchestrators, (o) => keepsParent(o.parent)),
   };
   // A run that is over takes no slot change: its stepper says nothing.
@@ -163,6 +164,16 @@ function targetChip(parent) {
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
+/** The catch-up banner in place of the chip while the parent catches up; a click opens its panel in the Feature view. */
+function bannerOf(feature, info) {
+  if (!info.catchUp) {
+    return h('span', { class: 'chip', 'data-tone': info.chip.tone }, info.chip.text);
+  }
+  const banner = catchUpBanner(info.catchUp);
+  banner.setAttribute('href', `#feature/${feature.n}?catchup=open`);
+  return banner;
+}
+
 function laneHead(feature, info, { model }) {
   const { n, title, done, total, costUsd, base, behind } = feature;
   const numbers = [`${done} of ${total} done`, money(costUsd), behind > 0 ? `${behind} behind` : null];
@@ -179,7 +190,7 @@ function laneHead(feature, info, { model }) {
     h(
       'div',
       { class: 'chips' },
-      h('span', { class: 'chip', 'data-tone': info.chip.tone }, info.chip.text),
+      bannerOf(feature, info),
       info.needs ? h('span', { class: 'chip', 'data-tone': 'amber' }, `${info.needs} needs you`) : null,
       targetChip(feature),
       ...providerTags(featureRuns(feature, model)),

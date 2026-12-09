@@ -1,0 +1,30 @@
+{
+  "cmds": [
+    {
+      "cmd": "npm run check",
+      "state": "run",
+      "ms": 0
+    },
+    {
+      "cmd": "npm run test:unit -- skills/a.test.mjs",
+      "state": "wait",
+      "ms": 0
+    },
+    {
+      "cmd": "node skills/ticket-swarm/health/suppressions.mjs",
+      "state": "wait",
+      "ms": 0
+    }
+  ],
+  "i": 0,
+  "mode": "estimate",
+  "done": 0,
+  "total": 0,
+  "doneMs": 0,
+  "totalMs": 0,
+  "recent": [],
+  "startedAt": 1796817540000,
+  "cmdStartedAt": 1796817540000,
+  "expectMs": 150000,
+  "at": 1796817600000
+}

@@ -1,6 +1,7 @@
 // The record of the waits for the machine-wide locks: `locks.jsonl` and the `lock-wait/` and `lock-held/` files of
 // the main checkout.
 import { appendFileSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { listFiles, processAlive, readJson, readLines } from './files.mjs';
@@ -23,14 +24,38 @@ const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 /** The most holders a lock can admit. */
 export const MAX_SLOTS = 16;
 
+const valid = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_SLOTS;
+
 /**
  * How many holders the lock `name` admits: `swarm.lockSlots` of the board config in the main checkout of the repo
  * at `cwd`. It is 1 when the name is not listed or its value is not an integer from 1 to `MAX_SLOTS`.
  */
 export function lockSlots(cwd, name) {
-  const config = readJson(path.join(path.dirname(commonDir(cwd)), 'docs', 'agents', 'board.json'));
+  const root = path.dirname(commonDir(cwd));
+  if (name === 'gates') {
+    const live = testSlots(root).gates;
+    if (live !== undefined) {
+      return live;
+    }
+  }
+  const config = readJson(path.join(root, 'docs', 'agents', 'board.json'));
   const slots = config?.swarm?.lockSlots?.[name];
-  return Number.isInteger(slots) && slots >= 1 && slots <= MAX_SLOTS ? slots : 1;
+  return valid(slots) ? slots : 1;
+}
+
+/** The live test-slot setting `.claude/swarm/test-slots.json` of the checkout `root`: only its valid values. */
+export function testSlots(root) {
+  const file = readJson(path.join(swarmDir(root), 'test-slots.json'));
+  const out = {};
+  if (valid(file?.gates)) {
+    out.gates = file.gates;
+  }
+  // `files` is from 1 to the CPU count.
+  const files = file?.files;
+  if (Number.isInteger(files) && files >= 1 && files <= availableParallelism()) {
+    out.files = files;
+  }
+  return out;
 }
 
 /** The ticket and role that the name of a swarm worktree gives: `t<n>-<role>` or `p<n>-catchup`. */
@@ -90,7 +115,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
       attempt(() => {
         mkdirSync(path.dirname(waitFile), { recursive: true });
         const since = new Date(t0).toISOString();
-        writeFileSync(waitFile, JSON.stringify({ name, ticket: who.ticket, by, since }));
+        writeFileSync(waitFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, since }));
       });
     },
     endWait,
@@ -104,7 +129,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
         attempt(() => {
           mkdirSync(path.dirname(heldFile), { recursive: true });
           const since = new Date(takenAt).toISOString();
-          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, slot, since }));
+          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, slot, since }));
         });
       }
     },
@@ -180,3 +205,16 @@ export function waitsAhead(root, { name, since }, pidAlive = processAlive) {
   const waits = liveRecords(root, 'wait', name, pidAlive).filter((wait) => wait.since < since);
   return [...held, ...waits].map((record) => record.ticket ?? null);
 }
+
+/** The holds of lock `name` of the repo at `root` whose process runs, oldest first: `{ ticket, by, role, since }`. */
+export const lockHolds = (root, name, pidAlive = processAlive) => liveRecords(root, 'held', name, pidAlive);
+
+/** The waits of the repo at `root` whose process runs and that are no runner's, oldest first. */
+export const agentLockWaits = (root, pidAlive = processAlive) => {
+  const dir = path.join(swarmDir(root), 'lock-wait');
+  return listFiles(dir)
+    .map((file) => ({ record: readJson(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
+    .filter(({ record, pid }) => record?.by !== 'runner' && typeof record?.since === 'string' && pidAlive(pid))
+    .map(({ record }) => record)
+    .toSorted((a, b) => a.since.localeCompare(b.since));
+};

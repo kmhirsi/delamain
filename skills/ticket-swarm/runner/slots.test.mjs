@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
 import { Swarm } from './loop.mjs';
-import { requestSlots } from './manual.mjs';
+import { requestSlots, requestTestJobs } from './manual.mjs';
 import { loopWhile } from './loop-while.mjs';
 import { boardWrite } from '../fixtures/board-write.mjs';
 
@@ -218,5 +218,45 @@ void test(
       gate.resolve();
       await done;
     }
+  },
+);
+
+void test(
+  'a test-jobs request is taken by tick() into the ticket and default clears it',
+  { timeout: 200_000 },
+  async (t) => {
+    const root = makeRepo(t);
+    t.mock.method(console, 'log', () => null);
+    const swarm = new Swarm(
+      {
+        root,
+        repo: 'o/r',
+        o: 'o',
+        r: 'r',
+        owner: 'o',
+        number: 1,
+        projectId: 'P',
+        fields: {},
+        swarm: { claudeBin: path.join(root, '.claude', 'claude-fake'), autoPause: false, slots: 2, checks: [] },
+      },
+      KEY,
+      'base',
+    );
+    const log = () => (existsSync(swarm.logPath) ? readFileSync(swarm.logPath, 'utf8') : '');
+    const request = path.join(root, '.claude', 'swarm', `${KEY}.jobs-100.json`);
+    const jobsOf = () => swarm.state.tickets[100].testJobs;
+    swarm.state.tickets ??= {};
+    swarm.state.tickets[100] ??= {};
+    requestTestJobs(root, KEY, 100, 3);
+    assert.ok(existsSync(request), 'the request is written');
+    swarm.tick();
+    assert.equal(existsSync(request), false, 'the request is taken');
+    assert.equal(jobsOf(), 3);
+    assert.match(log(), /#100 test files at once: 3$/mu);
+    requestTestJobs(root, KEY, 100, 'default');
+    swarm.tick();
+    assert.equal(existsSync(request), false);
+    assert.equal(jobsOf(), undefined);
+    assert.match(log(), /#100 test files at once: default$/mu);
   },
 );

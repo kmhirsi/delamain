@@ -54,11 +54,14 @@ async function rereadAfter(cache, event) {
   }
 }
 
-/** The message for a page that shows run `key`: the snapshot, and what the page needs besides it. */
 const seenParents = new Map();
 
-function message({ root, cache, orch, files }, key) {
-  const now = new Date();
+/**
+ * The message for a page that shows run `key`: the snapshot, and what the page needs besides it. `clock` is the
+ * recorded time of a fixture scene; null reads the real clock.
+ */
+function message({ root, cache, orch, files, clock }, key) {
+  const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
     worktrees: cache.worktrees() ?? [],
@@ -68,7 +71,9 @@ function message({ root, cache, orch, files }, key) {
   };
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
-  const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
+  // A recorded scene holds no processes: the pids it records count as running.
+  const pidAlive = clock === null ? undefined : () => true;
+  const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [], pidAlive };
   const listed = orch.list();
   git.orchestrators = listed;
   // The parent board comes from the previous message for this key; a wrong guess is built again.
@@ -163,7 +168,7 @@ const publisher = (clients, cache) => (event) => {
 };
 
 // Keeps the open event streams and sends each one its model when it changed, at most once per 500 ms.
-function streams(root, makeCache, orch) {
+function streams(root, makeCache, orch, clock = null) {
   const clients = new Set();
   let timer = null;
   let last = 0;
@@ -172,7 +177,7 @@ function streams(root, makeCache, orch) {
   // The run logs and ask files read once and kept until they change, for the life of the server.
   const files = fileCache();
   const build = (key) => {
-    const model = message({ root, cache, orch, files }, key);
+    const model = message({ root, cache, orch, files, clock }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -325,7 +330,8 @@ async function parts({ root, exec, spawn, kill, home }) {
     hub.ended();
   };
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
-  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch);
+  const clock = (await source.clock?.()) ?? null;
+  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, clock);
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });

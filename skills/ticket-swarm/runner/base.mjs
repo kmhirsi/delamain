@@ -268,6 +268,33 @@ export class SwarmBase {
   /** What a runner does with each heartbeat besides the beat; the pause layer fills it. */
   tick() {
     this.ticks = (this.ticks ?? 0) + 1;
+    this.takeTestJobs();
+  }
+  /** Take the `test-jobs` requests: `T.testJobs` is the test files at once of the gates of one ticket. */
+  takeTestJobs() {
+    const pre = `${this.key}.jobs-`;
+    let files = [];
+    try {
+      files = readdirSync(this.dir).filter((x) => x.startsWith(pre) && x.endsWith('.json'));
+    } catch {
+      return;
+    }
+    for (const f of files) {
+      const n = Number(f.slice(pre.length, -5));
+      const asked = readJson(path.join(this.dir, f));
+      const T = this.state?.tickets?.[n];
+      if (!asked || !T) {
+        continue;
+      }
+      rmSync(path.join(this.dir, f), { force: true });
+      if (asked.jobs === null || asked.jobs === undefined) {
+        delete T.testJobs;
+      } else {
+        T.testJobs = asked.jobs;
+      }
+      this.save();
+      this.emit(`#${n} test files at once: ${T.testJobs ?? 'default'}`);
+    }
   }
   /** Tell this run and the other live runs about each other. Only the first call of a run does it. */
   joinPeers(running) {
