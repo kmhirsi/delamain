@@ -16,12 +16,12 @@ import { loopWhile } from './loop-while.mjs';
 
 /**
  * The environment of a gate command in the checkout `root`: the runner's own, with `SWARM_TEST_JOBS` set to the live
- * `files` of `.claude/swarm/test-slots.json` (read on each call), and unset when `files` is not set. A second
- * argument (the ticket) is accepted; the run-wide part does not depend on it.
+ * `testJobs` of the ticket `T`, else the live `files` of `.claude/swarm/test-slots.json` (read on each call), and
+ * unset when neither is set.
  */
-export function gateEnv(root) {
+export function gateEnv(root, T) {
   const env = { ...hostFreeEnv(process.env) };
-  const { files } = testSlots(root);
+  const files = T?.testJobs ?? testSlots(root).files;
   if (files === undefined) {
     delete env.SWARM_TEST_JOBS;
   } else {
@@ -291,7 +291,7 @@ export class SwarmGates extends SwarmWorktrees {
       cwd: p,
       shell: true,
       timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3,
-      env: gateEnv(this.root),
+      env: gateEnv(this.root, this.state.tickets[n]),
     };
     progress?.start(i, { locked: Boolean(lockName) });
     const watch = () => (progress ? { onOut: lineSplitter((text) => progress.line(text)) } : {});

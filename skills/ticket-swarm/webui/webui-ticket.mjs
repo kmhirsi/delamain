@@ -74,6 +74,7 @@ export function ticketModel(lines, [key, T], cards) {
     reason: T.reason ?? null,
     history: roundHistory(T),
     lockWait: T.lockWait ?? null,
+    testJobs: T.testJobs ?? null,
     ...(T.waited && { waited: T.waited }),
     ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.

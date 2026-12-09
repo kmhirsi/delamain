@@ -109,12 +109,12 @@ function changeFiles(root) {
  * A server on a copy of the fixture with the run p312. It starts no process. `phase` is that of ticket 316;
  * with `changed`, its branch changed the files of `CHANGED`.
  */
-async function webui(t, { phase = 'blocked', changed = false } = {}) {
+async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
   const root = tempDir(t, 'webui-inspector-');
   cpSync(FIXTURE, root, { recursive: true });
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(swarm, { recursive: true });
-  const tickets = { 316: { ...RUN.tickets[316], phase } };
+  const tickets = { 316: { ...RUN.tickets[316], phase, ...(testJobs === undefined ? {} : { testJobs }) } };
   writeFileSync(path.join(swarm, 'p312.json'), JSON.stringify({ ...RUN, tickets }));
   writeFileSync(
     path.join(swarm, 'p312.log'),
@@ -541,4 +541,24 @@ void test('a done ticket has no places in the inspector', OPTIONS, async (t) => 
   const { inspector, errors } = await open(t, { phase: 'done', changed: true });
   assert.equal(await codebaseLinks(inspector).count(), 0);
   assert.deepEqual(errors, []);
+});
+
+void test('the Test files at once menu shows the current value and posts the testJobs action', OPTIONS, async (t) => {
+  const { page, inspector, sent } = await open(t, { testJobs: 2 });
+  const menu = control(inspector, /test files at once/iu);
+  assert.match(await menu.innerText(), /2/u, 'the current value is shown');
+  await menu.click();
+  await inspector.getByRole('button', { name: /^2$/u }).first().waitFor();
+  await inspector.getByRole('button', { name: /^1$/u }).first().click();
+  const body = await sentAfter(page, sent);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.action, 'testJobs');
+  assert.equal(body.args.n, 316);
+  assert.equal(body.args.value ?? body.args.jobs, 1);
+});
+
+void test('the Test files at once menu shows Default when the ticket has no value', OPTIONS, async (t) => {
+  const { inspector } = await open(t);
+  const menu = control(inspector, /test files at once/iu);
+  assert.match(await menu.innerText(), /default/iu);
 });
