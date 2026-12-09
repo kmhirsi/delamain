@@ -65,10 +65,259 @@
   color: var(--muted);
 }
 
-.catch-up ul,
-.catch-up details {
+.catch-up > ul,
+.catch-up > details {
   flex-basis: 100%;
   margin: 0;
+}
+
+/* The row: a stepper of the runner's steps; a click opens the panel of the running step. */
+.catch-up .cu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.catch-up .cu-row::-webkit-details-marker {
+  display: none;
+}
+
+.catch-up .chip {
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--blue);
+}
+
+.catch-up .chip[data-tone='green'] {
+  color: var(--green);
+}
+
+.catch-up .chip[data-tone='red'] {
+  color: var(--red);
+}
+
+.catch-up .chip[data-tone='amber'] {
+  color: var(--amber);
+}
+
+.catch-up .stepper {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cu-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  min-width: 3.5rem;
+  position: relative;
+  font-size: 0.6875rem;
+  color: var(--faint);
+}
+
+/* The link to the step before: green once that step is behind. */
+.cu-step + .cu-step::before {
+  content: '';
+  position: absolute;
+  top: 0.4375rem;
+  right: calc(50% + 0.625rem);
+  left: calc(-50% + 0.625rem);
+  height: 2px;
+  background: var(--line);
+}
+
+.cu-step:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fail'], [data-s='loop'])::before {
+  background: var(--green);
+}
+
+.cu-step .dot {
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.cu-step .gate {
+  margin: -0.1875rem 0;
+}
+
+.cu-step:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fail'], [data-s='loop']) {
+  color: var(--text);
+}
+
+.cu-step[data-s='done'] .dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.cu-step[data-s='run'] .dot {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+.cu-step[data-s='wait'] .dot {
+  border-color: var(--amber);
+}
+
+.cu-step[data-s='fail'] .dot {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.cu-step[data-s='loop'] .dot {
+  border-color: var(--blue);
+  border-style: dashed;
+}
+
+.cu-step[data-s='skip'] {
+  opacity: 0.45;
+}
+
+.cu-step[data-s='skip'] .dot {
+  border-style: dotted;
+}
+
+.cu-step small {
+  height: 0.8125rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cu-step:is([data-s='run'], [data-s='wait']) .dot {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/* The panel: the running step, its gate and log on the left; merger and times on the right. */
+.cu-panel {
+  display: grid;
+  grid-template-columns: 1fr 20rem;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+}
+
+.cu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+
+.cu-gate {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.cu-cmds,
+.cu-ticker {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.cu-cmds li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--faint);
+}
+
+.cu-cmds li:is([data-s='done'], [data-s='run'], [data-s='fail']) {
+  color: var(--text);
+}
+
+.cu-cmds .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.cu-cmds [data-s='done'] .dot {
+  background: var(--green);
+}
+
+.cu-cmds [data-s='run'] .dot {
+  background: var(--blue);
+}
+
+.cu-cmds [data-s='fail'] .dot {
+  background: var(--red);
+}
+
+.cu-ticker {
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.25rem;
+  background: var(--raised);
+  color: var(--muted);
+}
+
+.cu-ticker li:last-child {
+  color: var(--text);
+}
+
+.cu-detail {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line-soft);
+}
+
+.cu-detail h4,
+.cu-merger {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.cu-merger[data-live] {
+  color: var(--text);
+}
+
+.cu-times {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.cu-times dd {
+  margin: 0;
+}
+
+.cu-times .none {
+  color: var(--faint);
 }
 
 .catch-up pre {

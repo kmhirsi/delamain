@@ -21,9 +21,18 @@ export class SwarmCatchUp extends SwarmMerge {
     const stop = keepBeat(this.root, parent);
     // A rerun starts with nothing of the last one.
     const cleared = { commits: undefined, failedCmd: undefined, failedTests: undefined, tail: undefined };
+    const fresh = { steps: [], pass: 1, newCommits: undefined, sha: undefined };
     // A run that died left its step; without it, `mark` dates the first step of this run.
     this.state.step = null;
-    this.mark({ ...cleared, phase: 'running', step: 'merging', ref, tier, reason: undefined });
+    this.mark({
+      ...cleared,
+      ...fresh,
+      phase: 'running',
+      stepAt: new Date().toISOString(),
+      ref,
+      tier,
+      reason: undefined,
+    });
     try {
       await this.runCatchUp(parent, ref, { tier, note, landFailed });
       this.mark({ phase: 'done', step: null });
@@ -41,10 +50,28 @@ export class SwarmCatchUp extends SwarmMerge {
     }
   }
 
-  /** Save where the catch-up stands in its state file, for the Web UI. A new `step` gets a new `stepAt`. */
+  /**
+   * Save where the catch-up stands in its state file, for the Web UI. A new `step` gets a new `stepAt`, closes the
+   * time `ms` of the step before in `steps`, and is added there as `{ step, at }`; a null step only closes it.
+   */
   mark(patch) {
     const moved = patch.step !== undefined && patch.step !== this.state.step;
-    Object.assign(this.state, patch, moved && { stepAt: new Date().toISOString() });
+    if (!moved) {
+      Object.assign(this.state, patch);
+      this.save();
+      return;
+    }
+    const now = new Date();
+    const at = now.toISOString();
+    const steps = [...(patch.steps ?? this.state.steps ?? [])];
+    const last = steps.at(-1);
+    if (last && last.ms === undefined) {
+      steps[steps.length - 1] = { ...last, ms: Math.max(0, now.getTime() - new Date(last.at).getTime()) };
+    }
+    if (patch.step) {
+      steps.push({ step: patch.step, at });
+    }
+    Object.assign(this.state, patch, { stepAt: at, steps });
     this.save();
   }
 
@@ -59,11 +86,15 @@ export class SwarmCatchUp extends SwarmMerge {
       gitOk(this.root, 'worktree', 'prune');
       git(this.root, 'worktree', 'add', '--detach', p, this.base);
     }
+    if (this.sw.shareDeps || this.sw.install) {
+      this.mark({ step: 'deps' });
+    }
     if (this.sw.shareDeps) {
       await this.ensureDeps(parent, p);
     } else if (this.sw.install) {
       await sh(this.sw.install, [], { cwd: p, shell: true, timeoutMs: 20 * 60e3 });
     }
+    this.mark({ step: 'merging' });
     if (gitOk(p, 'rev-parse', '-q', '--verify', `${ref}^{commit}`)) {
       // Not from HEAD: the worktree kept by a failed run already holds its merge.
       this.mark({ commits: Number(git(p, 'rev-list', '--count', `${this.base}..${ref}`)) });
@@ -90,7 +121,7 @@ export class SwarmCatchUp extends SwarmMerge {
     const commands = this.sw.ticketChecks ?? this.sw.checks ?? [];
     const stage = { commands, rerun: this.sw.rerun ?? [], fail: 'soft' };
     const { stage: ran, level, e2e } = this.ticketGates(parent, p, stage);
-    const failed = await this.runChecks(parent, p, ran, { why: 'catch-up', level, e2e });
+    const failed = await this.runChecks(parent, p, ran, { why: 'catch-up', level, e2e, label: 'catchup' });
     if (!failed) {
       return;
     }
@@ -138,21 +169,24 @@ export class SwarmCatchUp extends SwarmMerge {
 
   /**
    * Move the base to the catch-up tip. Tickets that landed meanwhile are merged in first (a conflict goes
-   * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip.
+   * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip. The first merge is
+   * pass 1; each merge of a moved base is the `resync` step of the next pass, up to pass 5.
    */
   async landCatchUp(parent, p, tier, landFailed = false) {
-    for await (const _ of loopWhile((i) => i < 5)) {
+    for await (const i of loopWhile((turn) => turn < 4)) {
       const cur = git(this.root, 'rev-parse', this.base);
       if (!gitOk(p, 'merge-base', '--is-ancestor', cur, 'HEAD')) {
         const ref = `the new ${this.base} commits (${cur.slice(0, 8)})`;
         this.emit(`#${parent} catch-up: merge ${ref}`);
         this.landing(parent, { step: 'catchup', state: 'run' });
-        this.mark({ step: 'merging' });
+        const newCommits = Number(git(p, 'rev-list', '--count', `HEAD..${cur}`));
+        this.mark({ step: 'resync', pass: i + 2, newCommits, sha: cur.slice(0, 8) });
         if (!gitOk(p, 'merge', '--no-edit', cur)) {
           await this.settleCatchUp({ parent, p, ref, tier, note: undefined });
         }
         await this.catchUpGates(parent, p, landFailed);
       }
+      this.mark({ step: 'land' });
       if (gitOk(this.root, 'update-ref', `refs/heads/${this.base}`, git(p, 'rev-parse', 'HEAD'), cur)) {
         return;
       }

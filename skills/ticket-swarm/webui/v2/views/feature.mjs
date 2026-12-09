@@ -1,6 +1,6 @@
 // The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from '../canvas.mjs';
-import { catchUpRow } from '../catch-up.mjs';
+import { catchUpRow, updateCatchUpRow } from '../catch-up.mjs';
 import { dismissChat, restoreChat } from '../chat.mjs';
 import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
@@ -158,17 +158,18 @@ function showCatchUp(box, catchUp, minute) {
   }
   // Only a wait says how long it has taken.
   const seen = JSON.stringify([catchUp, catchUp.phase === 'waiting' ? minute : null]);
-  // An unchanged row stays: a new one would close its gate output.
+  // An unchanged row stays; a changed one is updated in place, so a panel or gate output the owner opened stays open.
   if (old?.dataset.seen === seen) {
+    return;
+  }
+  if (old) {
+    updateCatchUpRow(old, catchUp);
+    old.dataset.seen = seen;
     return;
   }
   const row = catchUpRow(catchUp);
   row.dataset.seen = seen;
-  if (old) {
-    old.replaceWith(row);
-  } else {
-    box.querySelector(':scope > .feature-head').after(row);
-  }
+  box.querySelector(':scope > .feature-head').after(row);
 }
 
 /** The content for a number with no open feature; before the data has loaded, only that it loads. */

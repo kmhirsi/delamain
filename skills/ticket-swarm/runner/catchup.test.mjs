@@ -74,7 +74,7 @@ function makeRepo(t) {
   return root;
 }
 
-async function runCatchUp(root, { affected = false, ticketChecks = false, red = false, args = [] } = {}) {
+async function runCatchUp(root, { affected = false, ticketChecks = false, red = false, args = [], swarm = {} } = {}) {
   const gate = path.join(root, '.claude', 'gate.mjs');
   const cfg = {
     root,
@@ -92,6 +92,7 @@ async function runCatchUp(root, { affected = false, ticketChecks = false, red = 
       checks: [`node "${gate}" first`, `node "${gate}" ${red ? 'red' : 'second'}`],
       ...(ticketChecks && { ticketChecks: [`node "${gate}" unit`] }),
       ...(affected && { affected: { [`node "${gate}" first`]: `node "${gate}" affected {files}` } }),
+      ...swarm,
     },
   };
   await STARTS.catchup({ cfg, current: 'main' }, [String(PARENT), ...args]);
@@ -196,4 +197,72 @@ void test('a second catch-up of a tree that already passed runs no gate again', 
   const before = gateRuns(root).length;
   await runCatchUp(root);
   assert.equal(gateRuns(root).length, before, 'the same tree passed the same gates: they come from the cache');
+});
+
+/** The state file of the catch-up of the parent. */
+const catchUpState = (root) =>
+  JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', `p${PARENT}-catchup.json`), 'utf8'));
+
+/** The named steps the catch-up recorded, in order. */
+function stepsOf(root) {
+  const { steps } = catchUpState(root);
+  assert.ok(Array.isArray(steps), 'the state keeps no steps');
+  return steps.filter((s) => s.step);
+}
+
+/** Whether `want` comes in `names` in that order, with other names between allowed. */
+function inOrder(names, want) {
+  let at = 0;
+  for (const name of names) {
+    if (name === want[at]) {
+      at += 1;
+    }
+  }
+  return at === want.length;
+}
+
+void test('a clean catch-up records its merge, gates and land in order, each with its time', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  const steps = stepsOf(root);
+  const names = steps.map((s) => s.step);
+  assert.ok(inOrder(names, ['merging', 'gates', 'land']), `steps: ${names.join(', ')}`);
+  assert.ok(!names.includes('merger'), 'a clean merge needs no merger');
+  assert.ok(!names.includes('resync'), 'a base that stays needs no re-sync');
+  let last = 0;
+  for (const s of steps) {
+    const at = Date.parse(s.at);
+    assert.ok(Number.isFinite(at), `step ${s.step} has no time it began`);
+    assert.ok(at >= last, `step ${s.step} began before the step before it`);
+    last = at;
+    assert.equal(typeof s.ms, 'number', `step ${s.step} has no time it took`);
+    assert.ok(s.ms >= 0, `step ${s.step} took ${s.ms} ms`);
+  }
+});
+
+void test('a base that moves during the gates records a re-sync at pass 2', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  git(root, 'checkout', '-q', '-b', 'ticket', BRANCH);
+  const landed = commitFile(root, 'landed.txt');
+  git(root, 'checkout', '-q', 'main');
+  writeFileSync(path.join(root, '.claude', 'land'), landed);
+  await runCatchUp(root);
+  const steps = stepsOf(root);
+  const names = steps.map((s) => s.step);
+  assert.ok(inOrder(names, ['merging', 'gates', 'resync', 'gates', 'land']), `steps: ${names.join(', ')}`);
+  const resync = steps.find((s) => s.step === 'resync');
+  assert.equal(resync.pass ?? catchUpState(root).pass, 2);
+});
+
+void test('a catch-up with an install records the deps step before its gates', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root, { swarm: { install: 'node -e ""' } });
+  const names = stepsOf(root).map((s) => s.step);
+  assert.ok(inOrder(names, ['deps', 'gates', 'land']), `steps: ${names.join(', ')}`);
+});
+
+void test('a catch-up with no install records no deps step', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  assert.ok(!stepsOf(root).some((s) => s.step === 'deps'));
 });
