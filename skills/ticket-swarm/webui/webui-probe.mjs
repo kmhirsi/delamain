@@ -1,21 +1,7 @@
 // The probe of the UI check (SPEC 5.13): the boxes of the elements that the selectors of a screen's checks match.
 // A repo's own shot script can import `probePage` and run it on its Playwright page.
 
-/** The input of the probe: one key (`<check id>.a` or `.b`) for each selector of the checks. None for `look` checks. */
-export function probeSelectors(checks) {
-  const out = {};
-  for (const check of checks ?? []) {
-    if (check.kind === 'look') {
-      continue;
-    }
-    for (const side of ['a', 'b']) {
-      if (check[side]) {
-        out[`${check.id}.${side}`] = check[side];
-      }
-    }
-  }
-  return out;
-}
+export { probeSelectors } from '../runner/ui-checks.mjs';
 
 /** Runs in the browser page: resolve each selector by ARIA role and accessible name. Must not use outer names. */
 function measure(selectors) {

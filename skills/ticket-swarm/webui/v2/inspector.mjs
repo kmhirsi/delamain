@@ -11,7 +11,7 @@ import { agentsOf, isHuman, lookOf, placeLinks } from './node.mjs';
 import { demoBadge, humanProof, openProof } from './proof-viewer.mjs';
 import { pipelineOf } from './stages.mjs';
 import { ask, ticketActions } from './ticket-actions.mjs';
-import { chosenTab, ticketTabs } from './ticket-tabs.mjs';
+import { chosenTab, ticketTabs, uiTabOf } from './ticket-tabs.mjs';
 
 const MINUTE = 60e3;
 
@@ -132,7 +132,10 @@ export function showTicket(ticket, { feature, model, nav }) {
   const minute = live.length > 0 ? Math.floor(Date.now() / MINUTE) : 0;
   const look = lookOf(ticket, feature.tickets);
   const branches = branchesOf(ticket.n, model);
-  const shown = [branches, chosenTab()];
+  // A gc action needs a run: that of the ticket, else that of the feature.
+  const key = ticket.run ?? `p${feature.n}`;
+  // The UI check tab and its badge come with the detail of the ticket.
+  const shown = [branches, chosenTab(), uiTabOf(key, ticket.n)];
   const seen = JSON.stringify([
     ticket,
     look,
@@ -154,8 +157,6 @@ export function showTicket(ticket, { feature, model, nav }) {
     return;
   }
   const focus = old?.contains(document.activeElement) ? document.activeElement.dataset.act : null;
-  // A gc action needs a run: that of the ticket, else that of the feature.
-  const key = ticket.run ?? `p${feature.n}`;
   const head = headOf(ticket, { feature, model, nav });
   const box = branchesFor(branches, { model, nav, key });
   if (box) {

@@ -1,6 +1,22 @@
 // The runner's checks of a UI check (SPEC 5.13): `present`, `absent` and `layout` judged from `probe.json`, with no agent.
 // `look` checks are left to the reviewer, and `waived` checks are not judged.
 
+/** The input of the probe: one key (`<check id>.a` or `.b`) for each selector of the checks. None for `look` checks. */
+export function probeSelectors(checks) {
+  const out = {};
+  for (const check of checks ?? []) {
+    if (check.kind === 'look') {
+      continue;
+    }
+    for (const side of ['a', 'b']) {
+      if (check[side]) {
+        out[`${check.id}.${side}`] = check[side];
+      }
+    }
+  }
+  return out;
+}
+
 /** Two boxes whose tops differ by at most this many px are one row; the same tolerance is used for the edges. */
 const TOLERANCE = 2;
 

@@ -1,5 +1,5 @@
 // The checks of a merged round: the repo gates the runner runs, and the reviewer.
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { affectedTests } from './affected.mjs';
 import { retestAt } from './files.mjs';
@@ -10,8 +10,19 @@ import { runnerWaitedMs } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
+import { lookChecks, lookTask, mockupLines, uiCheck, withLook } from './ui-review.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
 import { loopWhile } from './loop-while.mjs';
+
+/** Write `data` as JSON to `file`, making its folder. */
+function writeJson(file, data) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify(data, null, 2)}
+`,
+  );
+}
 
 /**
  * The repo files, with `/` separators, that `text` names by a relative path and that exist under `dir`. An
@@ -375,6 +386,10 @@ export class SwarmGates extends SwarmWorktrees {
    * gate commands that passed on this HEAD.
    */
   async review({ n, issue, cwd, tier, stage = this.firstReview(n), ran }) {
+    const mockups = this.isUiStage(stage) ? mockupLines(issue?.body) : [];
+    if (mockups.length > 0) {
+      return this.uiReview({ n, issue, cwd, tier, stage, mockups });
+    }
     const parts = reviewParts(
       git(cwd, 'diff', '--numstat', '--no-renames', `${this.baseOf(n)}...HEAD`),
       stage.splitAbove ?? this.sw.reviewMaxLines,
@@ -407,19 +422,71 @@ export class SwarmGates extends SwarmWorktrees {
 
   /** The screenshot line of a reviewer prompt: `swarm.shot` with the folder of this round, or that there is none. */
   shotLine(n) {
-    const dir = path.join(
-      this.root,
-      '.claude',
-      'swarm',
-      'shots',
-      String(this.key),
-      String(n),
-      String(this.t(n).rounds),
-    );
+    const dir = this.shotDir(n);
     // Forward slashes: a POSIX shell reads a backslash as an escape.
     const out = `${dir.replaceAll('\\', '/')}/`;
     const command = shotCommand(this.sw, /\s/u.test(out) ? `"${out}"` : out);
     return command ? `Screenshot command: ${command}\n` : 'There is no screenshot command.\n';
+  }
+
+  /** The shot folder of the current round of ticket `n`. */
+  shotDir(n) {
+    return path.join(this.root, '.claude', 'swarm', 'shots', String(this.key), String(n), String(this.t(n).rounds));
+  }
+
+  /** True for the stage of the UI check: id `ui-review` or a `swarm-ui-reviewer` agent. */
+  isUiStage(stage) {
+    return stage?.id === 'ui-review' || (stage?.agents ?? []).some((a) => a.agent === 'swarm-ui-reviewer');
+  }
+
+  /**
+   * The UI check of a ticket with `Mockup:` lines (SPEC 5.13): shots and DOM checks by the runner, then the
+   * reviewers of `stage` on the `look` checks only. One verdict; `ui-check.json` holds the results.
+   */
+  async uiReview({ n, issue, cwd, tier, stage, mockups }) {
+    const dir = this.shotDir(n);
+    const ui = await uiCheck({ n, cwd, dir, screens: mockups, swarm: this.sw }, this.uiDeps(n));
+    if (ui.blocked) {
+      this.emit(`#${n} UI check blocked`);
+      return mergeReviews([{ verdict: 'FAIL', kind: 'blocked', reason: ui.blocked, findings: [], commands: [] }]);
+    }
+    const dom = {
+      verdict: ui.findings.length > 0 ? 'FAIL' : 'PASS',
+      findings: ui.findings,
+      commands: [`UI check (DOM): ${ui.findings.length} failed`],
+    };
+    const looks = lookChecks(ui.results);
+    if (looks.length === 0) {
+      return mergeReviews([dom]);
+    }
+    const prompt = this.facts({ n, issue, role: 'reviewer', tier, extra: lookTask(looks) });
+    const reviews = await Promise.all(
+      stage.agents.map((a) => {
+        const part = a.agent === `swarm-${a.role}` ? 0 : a.role;
+        return this.agent({ role: a.agent, as: a.role, n, cwd, tier, prompt, schema: REVIEW_SCHEMA, part });
+      }),
+    );
+    const look = mergeReviews(reviews);
+    const results = withLook(ui.results, look.kind === 'blocked' ? null : look);
+    writeJson(path.join(dir, 'ui-check.json'), { n, screens: results });
+    return mergeReviews([dom, ...reviews]);
+  }
+
+  /** The commands and files of the UI check: `swarm.shot` runs in a shell, under the browser lock when shared. */
+  uiDeps(n) {
+    return {
+      run: (cmd, { cwd }) => {
+        const shared = (this.sw.locked ?? []).some((l) => cmd.startsWith(l));
+        const limit = this.sw.checkTimeoutMin;
+        const line = shared
+          ? `node "${SELF}" lock --name browser --timeout ${limit} --ticket ${n} --by runner -- ${cmd}`
+          : cmd;
+        return sh(line, [], { cwd, shell: true, timeoutMs: (shared ? this.sw.agentTimeoutMin : limit) * 60e3 });
+      },
+      readJson: (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined),
+      writeJson,
+      exists: existsSync,
+    };
   }
 
   /** The first `review` stage of ticket `n`. */
