@@ -7,7 +7,7 @@ import { agentFile } from '../runner/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
 import { backupOf } from '../runner/backup.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../providers/index.mjs';
-import { overLimit, parseUsageText, usageLine, usageText } from '../runner/usage.mjs';
+import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../runner/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
@@ -171,7 +171,7 @@ function planUsage(root, { exec, provider: id }) {
     return result('skip', 'no usage data');
   }
   const over = overLimit(info, configOf(root)?.swarm?.autoPause?.atPercent ?? 95);
-  return result(over ? 'warn' : 'pass', usageLine(info));
+  return { ...result(over ? 'warn' : 'pass', usageLine(info)), windows: usageWindows(info) };
 }
 
 /**

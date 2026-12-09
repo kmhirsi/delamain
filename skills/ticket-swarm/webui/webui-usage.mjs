@@ -145,3 +145,55 @@ export function rosterModel(root, runs, now) {
   const provider = configOf(root)?.swarm?.provider || DEFAULT_PROVIDER;
   return roster({ root, usage, history: roundsOf(runs), tickets: ticketsOf(runs), now, provider });
 }
+
+/** The names of the 5-hour window: in an agent stream, and in the `/usage` text. */
+const SHORT_WINDOWS = new Set(['five_hour', 'session']);
+
+/** The length of a plan window: 5 hours for the short one, a week for each other one. */
+const windowLength = (name) => (SHORT_WINDOWS.has(name) ? 5 * HOUR : 7 * 24 * HOUR);
+
+/** The windows of the newest `plan-usage` check of Provider `id`; else the newest reading of its runs. */
+function windowsOf(id, checks, list) {
+  const checked = checks.find((c) => c.id === 'plan-usage' && c.provider === id && c.windows?.length);
+  if (checked) {
+    return checked.windows;
+  }
+  const limit = newestLimit(list);
+  return limit?.utilization === null || limit?.utilization === undefined
+    ? []
+    : [{ name: limit.rateLimitType ?? 'five_hour', used: limit.utilization, resetsAt: limit.resetsAt ?? null }];
+}
+
+/**
+ * The plan windows of each Provider for the usage panel: the used share (0 to 1), the reset time, the percent at
+ * which the swarm stops (`pauseAt`: `swarm.autoPause.atPercent` on the 5-hour window, 100 elsewhere) and what the
+ * swarm spent since the window started. `weekUsd` is the swarm spend of the Provider in the last 7 days.
+ * @param {UsageRecord[]} records
+ * @param {{ id: string, provider?: string, windows?: { name: string, used: number, resetsAt: string | null }[] }[]} checks
+ * @param {{ now: Date, autoPause?: false | { atPercent?: number } }} opts
+ */
+export function planUsageModel(records, checks, { now, autoPause }) {
+  const end = now.getTime();
+  const all = dated(records);
+  const ids = new Set([...all.map(providerOf), ...checks.filter((c) => c.windows?.length).map((c) => c.provider)]);
+  const atPercent = autoPause ? (autoPause.atPercent ?? 95) : 100;
+  return [...ids]
+    .filter(Boolean)
+    .toSorted()
+    .map((provider) => {
+      const own = all.filter((r) => providerOf(r) === provider);
+      const windows = windowsOf(provider, checks, own).map((w) => {
+        const reset = w.resetsAt ? Date.parse(w.resetsAt) : Number.NaN;
+        const start = Number.isNaN(reset) ? end - windowLength(w.name) : reset - windowLength(w.name);
+        const pauseAt = SHORT_WINDOWS.has(w.name) ? atPercent : 100;
+        return {
+          name: w.name,
+          used: w.used,
+          resetsAt: w.resetsAt,
+          pauseAt,
+          spendUsd: totals(since(own, start, end)).costUsd,
+        };
+      });
+      return { provider, windows, weekUsd: totals(since(own, end - 7 * 24 * HOUR, end)).costUsd };
+    });
+}

@@ -130,12 +130,13 @@ function resultWatch({ graceMs, isFinal }, end) {
  * Run a command to its end. Never rejects: the result holds the exit code and the output.
  * `onOut` gets each piece of stdout as it arrives. `cutAgents` kills a `cuttable` run, and what a `cuttable`
  * run leaves behind is killed with it (`leftovers`: how many). With `afterResult` ({ graceMs, isFinal }) a
- * run that stays silent after its result is ended and counts as exit 0 (`ended`).
+ * run that stays silent after its result is ended and counts as exit 0 (`ended`). An `unref` run does not keep this
+ * process alive: the exit kills it.
  */
 export function sh(
   cmd,
   args,
-  { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env, afterResult } = {},
+  { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env, afterResult, unref = false } = {},
 ) {
   const { promise, resolve } = Promise.withResolvers();
   const runId = cuttable ? randomUUID() : null;
@@ -180,6 +181,11 @@ export function sh(
         killTree(p);
       }, timeoutMs)
     : null;
+  if (unref) {
+    for (const handle of [p, p.stdin, p.stdout, p.stderr, t]) {
+      handle?.unref();
+    }
+  }
   p.on('error', (error) => {
     err += String(error);
   });
