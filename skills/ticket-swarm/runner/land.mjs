@@ -8,7 +8,7 @@ import { branchName } from './base.mjs';
 import { SwarmCatchUp } from './catchup.mjs';
 import { StopError, critical } from './errors.mjs';
 import { RESUMABLE, tierName } from './ladder.mjs';
-import { git, gitOk, gitOptions, refuseDefaultBranch } from './proc.mjs';
+import { checkoutOf, git, gitOk, gitOptions, refuseDefaultBranch, syncMovedCheckout } from './proc.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const LOG_HEADER = '| Ticket | Round | Tier | Result | Notes |\n| --- | --- | --- | --- | --- |\n';
@@ -80,20 +80,16 @@ export class SwarmLand extends SwarmCatchUp {
     const ref = branchName(n, this.intRole(n));
     const base = this.baseOf(n);
     refuseDefaultBranch(this.root, base);
-    const wl = git(this.root, 'worktree', 'list', '--porcelain');
-    // A whole line: the branch `ticket/7` is not `ticket/7-coder`.
-    const line = `branch refs/heads/${base}`;
-    const block = wl.split(/\r?\n\r?\n/u).find((b) => b.split(/\r?\n/u).includes(line));
+    const dir = checkoutOf(this.root, base);
     const msgFile = path.join(this.dir, `msg-${n}.txt`);
     writeFileSync(msgFile, msg);
-    if (!block) {
+    if (!dir) {
       const tree = git(this.root, 'rev-parse', `${ref}^{tree}`);
       const old = git(this.root, 'rev-parse', base);
       const sha = git(this.root, 'commit-tree', tree, '-p', old, '-F', msgFile);
       git(this.root, 'update-ref', `refs/heads/${base}`, sha, old);
       return sha;
     }
-    const { dir } = /^worktree (?<dir>.*)$/mu.exec(block).groups;
     await this.waitForIndex(n, dir);
     const sha = squashIn(dir, ref, msgFile);
     // A file, not memory: runs at the same time in this repo read it too.
@@ -101,8 +97,12 @@ export class SwarmLand extends SwarmCatchUp {
     return sha;
   }
 
-  /** Wait until checkout `p` has no staged changes. */
+  /** Wait until checkout `p` has no staged changes. An index left behind by a moved branch is moved first. */
   async waitForIndex(n, p) {
+    const old = syncMovedCheckout(p);
+    if (old) {
+      this.emit(`#${n} ${p} was behind its branch (index at ${old.slice(0, 8)}): moved it to the branch tip`);
+    }
     for await (const i of loopWhile((at) => at < 30 && !gitOk(p, 'diff', '--cached', '--quiet'))) {
       if (i === 0) {
         this.emit(`#${n} waiting: ${p} has staged changes from another session`);
