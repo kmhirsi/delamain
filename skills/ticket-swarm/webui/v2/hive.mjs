@@ -94,6 +94,79 @@ function fill(box, el) {
   refused.textContent = asked.error ?? '';
 }
 
+/** The gates count sent and not yet in the model, and why the last request failed. */
+const gatesAsked = { k: null, busy: false, error: null };
+
+/** The same request as `swarm.mjs test-slots --gates`. */
+async function sendGates(gates) {
+  const response = await fetch('/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: null, action: 'testSlots', args: { gates } }),
+  });
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error);
+  }
+}
+
+/** The gates count to show: the one just sent, until the model has it; else the pending one; else the live one. */
+function gatesOf({ run }) {
+  const { now, pending } = run.tests.gates;
+  if (gatesAsked.k === (pending ?? now)) {
+    gatesAsked.k = null;
+  }
+  return gatesAsked.k ?? pending ?? now;
+}
+
+async function changeGates(el, k) {
+  Object.assign(gatesAsked, { k, busy: true, error: null });
+  draw(el);
+  try {
+    await sendGates(k);
+  } catch (error) {
+    Object.assign(gatesAsked, { k: null, error: error.message });
+  }
+  gatesAsked.busy = false;
+  draw(el);
+}
+
+/** The "Gates at once" stepper box, made once like `stepper`. */
+function gatesStepper(el) {
+  const move = (by) => async () => changeGates(el, gatesOf(el.model) + by);
+  const less = button('−', { label: 'One gate less', click: move(-1) });
+  const more = button('+', { label: 'One gate more', click: move(1) });
+  const count = element('b', '');
+  count.setAttribute('aria-live', 'polite');
+  const waits = element('span', 'waits');
+  waits.setAttribute('role', 'status');
+  const step = element('span', 'step', less, count, more);
+  step.title = 'Lowering the count does not stop a running gate; a raise lets a waiting gate in at once.';
+  return element(
+    'div',
+    'gates',
+    element('span', 'caps', 'Gates at once'),
+    step,
+    waits,
+    element('span', 'c-red refused'),
+  );
+}
+
+function fillGates(box, el) {
+  const { gates } = el.model.run.tests;
+  const k = gatesOf(el.model);
+  const off = gatesAsked.busy;
+  const [, step, waits, refused] = box.children;
+  const [less, count, more] = step.children;
+  count.textContent = String(k);
+  less.disabled = off || k <= 1;
+  more.disabled = off || k >= gates.max;
+  waits.hidden = k === gates.now;
+  waits.textContent = waits.hidden ? '' : `${gates.now} → ${k}`;
+  refused.hidden = !gatesAsked.error;
+  refused.textContent = gatesAsked.error ?? '';
+}
+
 /** A cell: its mark, then a head over one line in mono. */
 function cell(className, { mark, head, line }) {
   const small = element('small', 'mono', line);
@@ -173,9 +246,21 @@ function draw(el) {
     }
     fill(box, el);
   }
-  // Only the cells are new: the stepper stays where it is.
+  let gates = el.querySelector(':scope > .gates');
+  if (!run?.tests?.gates) {
+    gates?.remove();
+  } else {
+    if (!gates) {
+      gates = gatesStepper(el);
+      box.after(gates);
+    }
+    fillGates(gates, el);
+  }
+  // Only the cells are new: the steppers stay where they are.
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
-    old.remove();
+    if (old !== gates) {
+      old.remove();
+    }
   }
   el.append(
     ...hive.agents.map((a) => agentCell(a, model, el.cells?.away)),
@@ -209,6 +294,7 @@ export function hiveBar(el, model, options = {}) {
     webui.selected,
     run?.live,
     run?.slots,
+    run?.tests,
     run?.agents.map((a) => a.state),
     paused,
     model.runs?.map((r) => r.provider?.id),

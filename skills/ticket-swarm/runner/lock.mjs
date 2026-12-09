@@ -123,7 +123,7 @@ export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = ()
   writeFileSync(path.join(queue, me), '');
   try {
     for await (const waited of loopWhile()) {
-      const slot = waiters(queue)[0] === me ? takeSlot(dir, slots) : null;
+      const slot = waiters(queue)[0] === me ? takeSlot(dir, typeof slots === 'function' ? slots() : slots) : null;
       if (slot !== null) {
         return slot;
       }
@@ -144,7 +144,7 @@ async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
   const t0 = Date.now();
   const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
-  const slots = lockSlots(cwd, name);
+  const slots = () => lockSlots(cwd, name);
   const record = lockRecord({ name, cmd, cwd, ticket, by, t0 });
   let slot;
   try {

@@ -23,14 +23,36 @@ const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 /** The most holders a lock can admit. */
 export const MAX_SLOTS = 16;
 
+const valid = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_SLOTS;
+
 /**
  * How many holders the lock `name` admits: `swarm.lockSlots` of the board config in the main checkout of the repo
  * at `cwd`. It is 1 when the name is not listed or its value is not an integer from 1 to `MAX_SLOTS`.
  */
 export function lockSlots(cwd, name) {
-  const config = readJson(path.join(path.dirname(commonDir(cwd)), 'docs', 'agents', 'board.json'));
+  const root = path.dirname(commonDir(cwd));
+  if (name === 'gates') {
+    const live = testSlots(root).gates;
+    if (live !== undefined) {
+      return live;
+    }
+  }
+  const config = readJson(path.join(root, 'docs', 'agents', 'board.json'));
   const slots = config?.swarm?.lockSlots?.[name];
-  return Number.isInteger(slots) && slots >= 1 && slots <= MAX_SLOTS ? slots : 1;
+  return valid(slots) ? slots : 1;
+}
+
+/** The live test-slot setting `.claude/swarm/test-slots.json` of the checkout `root`: only its valid values. */
+export function testSlots(root) {
+  const file = readJson(path.join(swarmDir(root), 'test-slots.json'));
+  const out = {};
+  for (const key of ['gates', 'files']) {
+    const n = file?.[key];
+    if (valid(n)) {
+      out[key] = n;
+    }
+  }
+  return out;
 }
 
 /** The ticket and role that the name of a swarm worktree gives: `t<n>-<role>` or `p<n>-catchup`. */

@@ -179,3 +179,15 @@ void test('retry and debug accept all canonical tiers and reject invalid models 
     }
   }
 });
+
+void test('testSlots maps to the test-slots command, from 1 to 16', () => {
+  for (const gates of [1, 3, 16]) {
+    assert.deepEqual(argv('testSlots', { gates }), ['test-slots', '--gates', String(gates)]);
+  }
+});
+
+void test('testSlots refuses a count outside 1 to 16 or not a whole number', () => {
+  for (const gates of [0, 17, -1, 1.5, '3; rm', '2', undefined, null, NaN]) {
+    refused('testSlots', { gates });
+  }
+});
