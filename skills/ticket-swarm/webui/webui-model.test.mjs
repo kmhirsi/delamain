@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
+import fs, {
   appendFileSync,
   cpSync,
   mkdirSync,
@@ -12,10 +12,12 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
+import { fileCache } from '../runner/file-cache.mjs';
 import { spendModel } from './webui-usage.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 
@@ -961,4 +963,79 @@ void test('a build with nothing changed reuses the places of the first, also sec
       assert.equal(again.places, one.places, `a build ${wait} ms later recomputed the places of #${one.n}`);
     }
   }
+});
+
+/** Runs `fn` and lists the run logs and ask files it read the content of (readFileSync or openSync). */
+function contentReads(t, dir, fn) {
+  const read = [];
+  const watched = (p) => {
+    const file = path.resolve(String(p));
+    const inAsk = path.dirname(file) === path.resolve(dir, 'ask');
+    return (path.dirname(file) === path.resolve(dir) && file.endsWith('.log')) || (inAsk && file.endsWith('.json'));
+  };
+  for (const name of ['readFileSync', 'openSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (p, ...rest) => {
+      if (typeof p === 'string' && watched(p)) {
+        read.push(path.basename(p));
+      }
+      return real(p, ...rest);
+    });
+  }
+  let value;
+  try {
+    syncBuiltinESMExports();
+    value = fn();
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  return { read, value };
+}
+
+/** An open ask request of #201 with `text`. */
+const askRequest = (text) =>
+  JSON.stringify({
+    text,
+    ticket: 201,
+    options: ['Yes', 'No'],
+    since: new Date(NOW.getTime() - 300_000).toISOString(),
+    timeoutMin: 120,
+  });
+/** The text of the open decision q1 of snapshot `v`. */
+const textOf = (v) => v.decisions.find((d) => d.id === 'q1')?.text;
+
+void test('two snapshots with one shared cache: the second reads no unchanged run log or ask file', (t) => {
+  const fx = fixture(t);
+  const dir = path.join(fx.root, '.claude', 'swarm');
+  mkdirSync(path.join(dir, 'ask'), { recursive: true });
+  fx.write('ask/q1.json', askRequest('first question'));
+  const cache = fileCache();
+
+  const first = view(fx.root, { cache });
+  assert.equal(textOf(first), 'first question');
+
+  const second = contentReads(t, dir, () => view(fx.root, { cache }));
+  assert.deepEqual(second.read, [], 'the second snapshot read unchanged files');
+  assert.equal(textOf(second.value), 'first question');
+  assert.deepEqual(second.value.run.slots, first.run.slots);
+
+  // A changed log and ask file are read again, and the snapshot shows the change.
+  appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
+  fx.write('ask/q1.json', askRequest('second question, longer'));
+  const third = view(fx.root, { cache });
+  assert.equal(third.run.slots.now, 5);
+  assert.equal(textOf(third), 'second question, longer');
+
+  // A deleted ask file leaves the snapshot.
+  rmSync(fx.file('ask/q1.json'));
+  assert.equal(textOf(view(fx.root, { cache })), undefined);
+});
+
+void test('a snapshot with no cache reads as before', (t) => {
+  const fx = fixture(t);
+  const dir = path.join(fx.root, '.claude', 'swarm');
+  view(fx.root);
+  const again = contentReads(t, dir, () => view(fx.root));
+  assert.ok(again.read.includes('p200.log'), 'a snapshot with no cache read no run log');
 });

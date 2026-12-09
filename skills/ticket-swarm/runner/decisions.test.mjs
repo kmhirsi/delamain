@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { check, format, resolveConfig } from 'prettier';
 import { allDecisions, openDecisions, unitOptions, writeAnswer } from './decisions.mjs';
+import { fileCache } from './file-cache.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
@@ -411,4 +412,49 @@ void test('allDecisions reads each file in ask/ at most once, whatever the numbe
     assert.equal(count, 1, `${file} read ${count} times`);
   }
   assert.ok(askListings.length <= 1, `ask/ listed ${askListings.length} times`);
+});
+
+void test('allDecisions with a cache reads an unchanged log or ask file once, and a changed one again', (t) => {
+  const { dir } = repo(t);
+  const log = path.join(dir, 'p200.log');
+  writeFileSync(log, LOG.join('\n'));
+  askRequest(dir, 'q1', 7, 30);
+  const cache = fileCache();
+  const first = allDecisions(dir, NOW, new Set(), cache);
+  assert.ok(first.some((d) => d.id === 'q1'));
+  assert.ok(first.some((d) => d.ticket === 202));
+
+  const read = [];
+  for (const name of ['readFileSync', 'openSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (file, ...rest) => {
+      const p = path.resolve(String(file));
+      if (p === path.resolve(log) || path.dirname(p) === path.resolve(dir, 'ask')) {
+        read.push(path.basename(p));
+      }
+      return real(file, ...rest);
+    });
+  }
+  let second;
+  try {
+    syncBuiltinESMExports();
+    second = allDecisions(dir, NOW, new Set(), cache);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(read, [], 'unchanged files were read again');
+  assert.deepEqual(second, first);
+
+  writeFileSync(log, [...LOG, '11:10 #206 NEED planned model (board.mjs planned 206 <Haiku|Sonnet|Opus>)'].join('\n'));
+  askRequest(dir, 'q1', 19, 30);
+  const third = allDecisions(dir, NOW, new Set(), cache);
+  assert.ok(
+    third.some((d) => d.ticket === 206),
+    'the new log line shows',
+  );
+  assert.equal(third.find((d) => d.id === 'q1')?.ticket, 19, 'the changed ask file shows');
+
+  rmSync(path.join(dir, 'ask', 'q1.json'));
+  assert.ok(!allDecisions(dir, NOW, new Set(), cache).some((d) => d.id === 'q1'), 'a deleted ask file still shows');
 });
