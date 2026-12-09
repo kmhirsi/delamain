@@ -187,7 +187,8 @@ function recordCanvas() {
     const m = this.getTransform();
     const box = this.canvas.getBoundingClientRect?.();
     const ratio = box?.width ? this.canvas.width / box.width : 1;
-    log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 10) / 10);
+    // To a hundredth: a width of 1.25 is 1.2499… at some scales, and a tenth would round it both ways.
+    log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 100) / 100);
     log.lines.push((paths.get(this) ?? []).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
     log.inks.push({ colour: String(this.strokeStyle), dashed: this.getLineDash().length > 0 });
     return stroke.apply(this, args);
@@ -554,7 +555,8 @@ void test('all wires of the part in focus show, also those that cross other part
     noInterface: true,
   });
   const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
-  const far = world.wires.filter((wire) => !wire.near);
+  // A wire to a system outside always shows: it is not of this test.
+  const far = world.wires.filter((wire) => !wire.near && wire.kind !== 'outside');
   assert.ok(far.length > 0, 'the fixture has a wire that is not between neighbours');
   const name = far[0].from;
   const own = world.wires.filter((wire) => wire.from === name || wire.to === name);

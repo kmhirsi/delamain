@@ -10,14 +10,16 @@ const LEVELS = { names: 1.45, text: 2.9 };
 /**
  * The camera that shows the whole `world` in the middle of `viewport`, under 30% when the world needs it.
  * @param {{ width: number, height: number }} world
- * @param {{ width: number, height: number }} viewport
+ * @param {{ width: number, height: number, bottom?: number }} viewport `bottom`: the room of what covers its bottom
  * @returns {{ x: number, y: number, scale: number }}
  */
 export function fitCamera(world, viewport) {
-  const scale = Math.min(SCALE.max, viewport.width / world.width, viewport.height / world.height);
+  // The bar of controls at the bottom of the viewport covers nothing of the world.
+  const high = viewport.height - (viewport.bottom ?? 0);
+  const scale = Math.min(SCALE.max, viewport.width / world.width, high / world.height);
   return {
     x: (viewport.width - world.width * scale) / 2,
-    y: (viewport.height - world.height * scale) / 2,
+    y: (high - world.height * scale) / 2,
     scale,
   };
 }

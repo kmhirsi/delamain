@@ -6,7 +6,10 @@ import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from '../codebas
 import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
+import { filesOf, languageShares, logoOf, shareText } from '../codebase-language.mjs';
 import { layoutWorld, pinsFor } from '../codebase-layout.mjs';
+import { legendOf } from '../codebase-legend.mjs';
+import { MARKS } from '../codebase-marks.mjs';
 import { mapButton, mapPanel } from '../codebase-map.mjs';
 import {
   filesIn,
@@ -25,12 +28,14 @@ import { reviewSection } from '../codebase-review.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
 import { workOf, workRow } from '../codebase-work.mjs';
-import { h } from '../dom.mjs';
+import { h, icon, s } from '../dom.mjs';
 import { parseHash } from '../router.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
 const GLIDE_MS = 500;
+/** The room of the bar of controls at the bottom of the canvas, which the fit keeps clear. */
+const CONTROLS_ROOM = 60;
 /** How far a pointer moves before a press is a drag and no click. */
 const SLIP = 4;
 /** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
@@ -49,6 +54,8 @@ const view = { camera: null, fitted: true, size: '', place: '' };
 const syncs = new WeakMap();
 /** What each drawn element shows: a snapshot or an error. */
 const drawn = new WeakMap();
+/** Whether the legend of the map is open: it stays as it was left while the page is. */
+const legend = { open: false };
 /** Paints the canvas on screen again, for a new theme. */
 let repaint = () => {};
 
@@ -151,11 +158,34 @@ function lensOf(query) {
   return ['quality', 'security'].includes(query.lens) ? query.lens : null;
 }
 
-/** The switch of the lens, in the head. */
+/** What a lens has to show, as the count on its button: its findings with the tone of the worst, or the stories. */
+function lensCount(value) {
+  const snapshot = read.snapshot;
+  if (!snapshot) {
+    return null;
+  }
+  if (value === 'stories') {
+    return { n: (snapshot.stories ?? []).length, tone: null, word: 'stories' };
+  }
+  const found = snapshot.lenses?.[value ?? 'structure'] ?? [];
+  const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
+  return { n: found.length, tone: { error: 'red', warning: 'amber' }[worst] ?? null, word: 'to look at' };
+}
+
+/** The switch of the lens, in the head: one control of four, each with its icon and its count. */
 function lensSwitch() {
   const on = lensOf(parseHash(location.hash).query);
   const lens = (label, value) => {
-    const el = h('button', { type: 'button', 'aria-pressed': String(on === value) }, label);
+    const count = lensCount(value);
+    const el = h(
+      'button',
+      { type: 'button', 'aria-pressed': String(on === value), 'data-lens': value ?? 'structure' },
+      icon(value ?? 'structure'),
+      h('span', {}, label),
+      count && count.n > 0
+        ? h('span', { class: 'cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` }, `${count.n}`)
+        : null,
+    );
     el.addEventListener('click', () => {
       const route = parseHash(location.hash);
       location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
@@ -170,6 +200,84 @@ function lensSwitch() {
     lens('Code quality', 'quality'),
     lens('Security', 'security'),
   );
+}
+
+/** The languages of the files of the map, with their shares; none before the first read. */
+const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
+
+/** The language that the route picks, when the repo has it; else null. */
+const langOf = (query) => (languages().some((one) => one.id === query.lang) ? query.lang : null);
+
+/** The filter by language, in the head: all, or one language with its logo and its share. None for one language. */
+function langSwitch() {
+  const found = languages();
+  if (found.length < 2) {
+    return null;
+  }
+  const on = langOf(parseHash(location.hash).query);
+  const pick = (id, ...kids) => {
+    const el = h('button', { type: 'button', 'aria-pressed': String(on === id), 'data-lang': id ?? 'all' }, ...kids);
+    el.addEventListener('click', () => {
+      const route = parseHash(location.hash);
+      location.hash = hashOf(placeOf(route.arg), { ...route.query, lang: id });
+    });
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'cb-lens cb-lang', role: 'group', 'aria-label': 'Language' },
+    pick(null, h('span', {}, 'All')),
+    ...found.map((one) =>
+      pick(
+        one.id,
+        h('img', { src: logoOf(one.id), alt: '', width: 16, height: 16 }),
+        h('span', {}, one.name),
+        h('span', { class: 'cb-share', title: `${one.lines.toLocaleString('en-US')} lines` }, shareText(one.share)),
+      ),
+    ),
+  );
+}
+
+/** The sample of a row of the legend: a risk mark, or a swatch that `codebase.css` draws by its key. */
+function legendSample(one) {
+  if (one.mark) {
+    const { path, tone } = MARKS[one.mark];
+    return s(
+      'svg',
+      { class: 'cb-key', 'data-tone': tone, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+      s('path', { d: path }),
+    );
+  }
+  return h('i', { class: 'cb-key', 'data-key': one.key, 'aria-hidden': 'true' });
+}
+
+/** The rows of the legend of a lens. */
+function legendItems(lens) {
+  return legendOf(lens).map((section) =>
+    h(
+      'section',
+      {},
+      h('h3', {}, section.title),
+      h('ul', {}, ...section.rows.map((one) => h('li', {}, legendSample(one), h('span', {}, one.says)))),
+    ),
+  );
+}
+
+/** The legend over the map, closed until its button opens it: `show` draws that of the lens. */
+function legendPanel() {
+  const el = h('aside', { class: 'cb-legend', id: 'cb-legend', 'aria-label': 'Legend', hidden: !legend.open });
+  const toggle = h(
+    'button',
+    { type: 'button', 'aria-expanded': String(legend.open), 'aria-controls': 'cb-legend' },
+    'Legend',
+  );
+  toggle.addEventListener('click', () => {
+    legend.open = !legend.open;
+    el.hidden = !legend.open;
+    toggle.setAttribute('aria-expanded', String(legend.open));
+  });
+  const show = (lens) => el.replaceChildren(...legendItems(lens));
+  return { el, toggle, show };
 }
 
 /** `7 fewer than a week ago`, or null when no record is a week old. */
@@ -258,6 +366,7 @@ function header(model, nav) {
     h('h1', {}, 'Codebase'),
     crumbs(model, nav.arg),
     lensSwitch(),
+    langSwitch(),
     lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality, nav.redraw) : sizeNote(),
   );
 }
@@ -502,6 +611,8 @@ function stage(base, laid, changed) {
   let hover = null;
   let pointed = null;
   let layer = false;
+  /** The language that is picked, or null for all. */
+  let lang = null;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
   const hideFromAssistive = () => {
@@ -517,8 +628,9 @@ function stage(base, laid, changed) {
   const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
   const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
   const layers = layerSwitch();
+  const mapKey = legendPanel();
   const side = panelSlot(snapshot);
-  const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
+  const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
     const { scale } = view.camera;
@@ -534,7 +646,8 @@ function stage(base, laid, changed) {
   /** The world with the pins of the lens. */
   const lensWorld = () => (lens ? { ...world, pins: world[`${lens}Pins`] } : world);
   const redraw = () => {
-    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work, trace: pointed });
+    const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang };
+    items = drawWorld(lensWorld(), snapshot, focus);
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -671,6 +784,7 @@ function stage(base, laid, changed) {
     quality = lensOf(route.query) === 'quality';
     lens = stories ? null : lensOf(route.query);
     story = world.storyPaths[route.query.story] ? route.query.story : null;
+    lang = langOf(route.query);
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
     if (!place && story) {
       key = `story\n${story}`;
@@ -685,7 +799,8 @@ function stage(base, laid, changed) {
 ${layer}
 ${stories}
 ${lens}
-${story}`;
+${story}
+${lang}`;
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
@@ -693,6 +808,7 @@ ${story}`;
       bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
       findings.replaceChildren(...listItems(snapshot, place, lens));
       layers.show(layer);
+      mapKey.show(stories ? 'stories' : lens);
     }
     side.show(panelTarget(route.query, place));
     if (!sized()) {
@@ -746,8 +862,9 @@ ${story}`;
     button('+', 'Zoom in', () => zoom(STEP)),
     button('Fit', 'Fit', fitAll),
     layers.el,
+    mapKey.toggle,
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls, side.el);
+  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, mapKey.el, controls, side.el);
   return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
 }
 

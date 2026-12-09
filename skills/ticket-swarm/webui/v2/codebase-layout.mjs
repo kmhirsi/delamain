@@ -8,6 +8,8 @@
 // share a lane of their own. A story is a path over the map. No DOM and no clock: the same snapshot gives the same
 // world.
 
+import { pinsOf as outsidePins, usedBy } from './codebase-outside.mjs';
+import { markStrip, marksOf } from './codebase-marks.mjs';
 import { routeBetween } from './codebase-route.mjs';
 import { pinGroupsOf } from './codebase-lens.mjs';
 
@@ -77,19 +79,42 @@ const FRONT_WIDTHS = [1, 1.15, 1.3, 1.45];
 const SLIMS = [1, 0.8, 0.65];
 /** The room of the lane of the wires of one part to another, so two lanes are apart on the screen. */
 const LANE = 10;
-/** The one lane of the wires to what is outside the repo. */
-const OUTSIDE_LANE = 'outside';
+/** The lane of the wires to a system outside the repo: those of its users are one line as far as they part. */
+const outsideLane = (system) => `outside\n${system}`;
 /** The tiers of a part, from the user inward; `support` is what is no part of the running product, under the map. */
 const TIERS = new Set(['front', 'middle', 'back', 'support']);
 /** The wires of one part to another share a lane: they are one line as far as the place where they part. */
 const ownOf = (end) => `\n${end.from}>${end.to}`;
 const flat = (p, q) => p.y === q.y;
+/** The room under the systems that are over the columns, with its line and its caption, and where the line is in it. */
+const ROOF_LEAD = 24;
+const ROOF_LINE = 12;
+/** The room over the lanes for the caption of each tier, which is read from far out. */
+const CAPTION_ROOM = 56;
+/** A system over the columns with more pins than this has them on both edges, so it is half as high. */
+const SPLIT_PINS = 8;
+const SPLIT_W = 320;
+/** The names of the parts under the developers line, against those of the parts over it. */
+const DEV_NAME = 0.85;
+/** What one column of distance costs a system over the columns, in world units of height, when its place is chosen. */
+const ROOF_FAR = 400;
+
+/** The room of the line over what is only for the developers, the room of its caption under it, and its baseline. */
+const DIVIDE_LEAD = 28;
+const DIVIDE_ROOM = 66;
+const DIVIDE_TEXT = 54;
+/** The room between a wire that goes between two parts of a column and each of them. */
+const GAP_EDGE = 4;
+
 /** Whether a part is drawn in the row under the columns: the base, the support, and the files on no area. */
 const isUnder = (part) => part.base || part.support || part.stray;
 /** The box of a system outside the repo: its size, the size of its name and the gap between two. */
-const OUTSIDE_W = 190;
+const OUTSIDE_W = 220;
 const OUTSIDE_H = 58;
-const OUTSIDE_NAME = 15;
+/** The head of a system outside: its name, what it is, who uses it and its interface in one line. */
+const OUTSIDE_HEAD = 74;
+
+export const OUTSIDE_NAME = 15;
 const OUTSIDE_GAP = 10;
 /** How many swaps the search for the order of the parts takes at most. */
 const ROUNDS = 8;
@@ -101,7 +126,7 @@ const LEG_GAP = 8;
 const LEG_STEP = 5;
 const LEGS = 4;
 /** What one crossing of two wires costs in the search for the order of the parts, in world units of wire. */
-const CROSSING = 150;
+const CROSSING = 2500;
 const GUTTER_MIN = 28;
 const BAND_MIN = 24;
 const STRIP_H = 40;
@@ -114,6 +139,8 @@ const WINDOW = { width: 1100, height: 750 };
 const NAME_PX = 12;
 /** The most size of a name, so the search for one ends on any repo. */
 const NAME_MOST = 10 * NAME_SIZE;
+/** The room of one language logo and the gap before it in a part title, as a share of the size of the name. */
+const LOGO_ROOM = 1.45;
 const ASPECT = { min: 4 / 3, max: 2 };
 /** The steps of the height of the columns that the search tries, for each width. */
 const FLOW_STEPS = 16;
@@ -245,6 +272,7 @@ function partsOf(snapshot) {
             lines: file.lines ?? 0,
             interface: faceFiles.has(file.path),
             around: around.has(file.path),
+            dev: Boolean(file.dev),
           })),
       }));
       // The tier the map doc names; with none, a part with a surface is of the front.
@@ -269,7 +297,50 @@ function partsOf(snapshot) {
         lines: areas.reduce((sum, area) => sum + area.files.reduce((acc, file) => acc + file.lines, 0), 0),
       };
     })
-    .filter((part) => part.areas.length > 0);
+    .filter((part) => part.areas.length > 0)
+    .flatMap(apartOf);
+}
+
+const linesIn = (areas) => areas.reduce((sum, area) => sum + area.files.reduce((acc, file) => acc + file.lines, 0), 0);
+
+/** The name of the part that holds what is only for the developers among the files of the part `name`. */
+const DEV_END = ': tests';
+export const devName = (name) => `${name}${DEV_END}`;
+
+/** The part whose tests the part `name` holds; null when `name` is no such part. */
+export const devOwner = (name) => (String(name ?? '').endsWith(DEV_END) ? name.slice(0, -DEV_END.length) : null);
+
+/**
+ * A part of the product as two: itself with the files the product runs, and one with its files that are only for the
+ * developers of the repo (its tests and what they share), which is drawn under the line with the support.
+ */
+function apartOf(part) {
+  const pick = (dev) =>
+    part.areas
+      .map((area) => ({ ...area, files: area.files.filter((file) => file.dev === dev) }))
+      .filter((area) => area.files.length > 0);
+  const [own, tests] = [pick(false), pick(true)];
+  if (part.support || tests.length === 0) {
+    return [part];
+  }
+  return [
+    ...(own.length > 0 ? [{ ...part, areas: own, lines: linesIn(own) }] : []),
+    {
+      name: devName(part.name),
+      of: part.name,
+      dev: true,
+      purpose: `The tests of ${part.name} and what they share: only for the developers of the repo, the product does not run them.`,
+      state: null,
+      tier: 'support',
+      front: false,
+      support: true,
+      base: false,
+      hasInterface: false,
+      names: [],
+      areas: tests,
+      lines: linesIn(tests),
+    },
+  ];
 }
 
 /** The depth of each part of the columns: 0 for the front, else one more than the longest chain of uses before it. */
@@ -343,7 +414,9 @@ function tagColumn(part, height, extra, names = part.names) {
 /** The width a part needs so its name and its state sit side by side in its title, both in full. */
 function titleWidth(part, nameSize) {
   const state = !part.stray && part.state ? PAD + part.state.length * STATE_SIZE * CHAR_W : 0;
-  return 2 * PAD + part.name.length * nameSize * CHAR_W + state;
+  // A part of the repo has the logo of its main language after its name; a system outside has its marks.
+  const logo = part.outside || part.stray ? 0 : nameSize * LOGO_ROOM;
+  return 2 * PAD + part.name.length * nameSize * CHAR_W + logo + state + markStrip(part.marks ?? 0);
 }
 
 /**
@@ -414,13 +487,13 @@ function sizeOf(part, nameSize, outer) {
 }
 
 /** How far the tags of a part stick out of its `side` edge. */
-const reachOf = (size, side, placedSide) => (size.tags && side === placedSide ? TAG_W / 2 : 0);
+const reachOf = (size, side, placedSide) => (size.tags && (side === placedSide || size.both) ? TAG_W / 2 : 0);
 
 /** The width of the pills of the one row of tags on the top edge of a base part `width` wide. */
 const topTagWidth = (part, width) => clamp((width - 2 * PAD + TAG_GAP) / part.names.length - TAG_GAP, MIN_TAG_W, TAG_W);
 
 /** The part laid out at `x`, `y`: its rect, title, tags and areas with their files. */
-function placePart(part, size, { x, y, column, side, nameSize }) {
+function placePart(part, size, { x, y, column, side, nameSize, split = 0 }) {
   const box = rect(x, y, size.width, size.height);
   const inset = side === 'left' ? size.inset : 0;
   const content = rect(x + PAD + inset, y + size.head, size.content.width, size.content.height);
@@ -448,9 +521,20 @@ function placePart(part, size, { x, y, column, side, nameSize }) {
     }
     const { top, pitch } = size.tags;
     const edge = side === 'right' ? x + size.width : x;
-    return rect(edge - TAG_W / 2, y + top + at * pitch, TAG_W, pitch - TAG_GAP);
+    // The pin of a system outside is as wide as its box, for the words of its operation.
+    if (split > 0) {
+      // The pins of both edges: each as wide as half the box, the second half of them on the right edge.
+      const half = size.width / 2 - 1;
+      return at < split
+        ? rect(x - TAG_W / 2, y + top + at * pitch, TAG_W / 2 + half, pitch - TAG_GAP)
+        : rect(x + size.width - half, y + top + (at - split) * pitch, TAG_W / 2 + half, pitch - TAG_GAP);
+    }
+    const wide = part.outside ? size.width - PAD : TAG_W / 2;
+    return rect(edge - TAG_W / 2, y + top + at * pitch, TAG_W / 2 + wide, pitch - TAG_GAP);
   };
-  const tags = (size.names ?? part.names).map((one, at) => Object.assign({}, one, { side, rect: tagRect(at) }));
+  const tags = (size.names ?? part.names).map((one, at) =>
+    Object.assign({}, one, { side: split > 0 && at >= split ? 'right' : side, rect: tagRect(at) }),
+  );
   return {
     name: part.name,
     purpose: part.purpose,
@@ -459,6 +543,8 @@ function placePart(part, size, { x, y, column, side, nameSize }) {
     front: Boolean(part.front),
     base: Boolean(part.base),
     support: Boolean(part.support),
+    dev: Boolean(part.dev),
+    of: part.of ?? null,
     outside: Boolean(part.outside),
     stray: Boolean(part.stray),
     column,
@@ -555,17 +641,24 @@ function endsOf(snapshot, parts) {
       ends.push({ use, from: from.name, to: to.name, kind, name: null, tag: -1 });
     }
   }
-  // One wire from each part to each system outside the repo that it reaches.
-  for (const system of snapshot.outside ?? []) {
+  // One wire from each part to each pin it uses of a system outside the repo; to the system itself when it uses none.
+  for (const system of (snapshot.outside ?? []).filter((one) => one.kind !== 'library')) {
+    const pins = outsidePins(system);
     for (const user of system.users ?? []) {
-      if (byPart.has(user.part)) {
-        const use = {
-          file: null,
-          names: [],
-          uses: Math.max(1, (user.files ?? []).length),
-          userFiles: user.files ?? [],
-        };
-        ends.push({ use, from: user.part, to: system.name, kind: 'outside', name: null, tag: -1 });
+      if (!byPart.has(user.part)) {
+        continue;
+      }
+      const userFiles = user.files ?? [];
+      const end = { from: user.part, to: system.name, kind: 'outside' };
+      const used = usedBy(system, userFiles);
+      for (const name of used) {
+        const own = userFiles.filter((file) => pins.find((pin) => pin.name === name).files.includes(file));
+        const use = { file: null, names: [name], uses: own.length, userFiles: own };
+        ends.push({ ...end, use, name, tag: pins.findIndex((pin) => pin.name === name) });
+      }
+      if (used.length === 0) {
+        const use = { file: null, names: [], uses: Math.max(1, userFiles.length), userFiles };
+        ends.push({ ...end, use, name: null, tag: -1 });
       }
     }
   }
@@ -595,7 +688,7 @@ function routesOf(ends, colOf, sides) {
     let arr = null;
     if (b !== undefined) {
       if (end.tag >= 0) {
-        arr = sides.get(end.to) === 'right' ? b : b - 1;
+        arr = (sides.get(`${end.to}\n${end.name}`) ?? sides.get(end.to)) === 'right' ? b : b - 1;
       } else {
         arr = a === undefined || a < b ? b - 1 : b;
       }
@@ -619,12 +712,13 @@ function routesOf(ends, colOf, sides) {
   const lanes = { top: [], band: [] };
   const starts = new Map();
   for (const route of routes) {
-    // The wires to what is outside the repo share one lane: they show for one part or one system at a time.
+    // The wires to a system outside the repo share the lane of that system.
     const out = route.kind === 'outside';
     const own = ownOf(route);
-    route.out = out ? OUTSIDE_LANE : `out\n${route.from}${own}`;
-    route.in = out ? OUTSIDE_LANE : `in\n${route.to}${own}`;
-    route.startAt = out ? OUTSIDE_LANE : route.to;
+    const shared = out ? outsideLane(route.to) : null;
+    route.out = shared ?? `out\n${route.from}${own}`;
+    route.in = shared ?? `in\n${route.to}${own}`;
+    route.startAt = shared ?? route.to;
     if (route.dep !== null) {
       slot(route.dep, route.out);
     }
@@ -632,7 +726,7 @@ function routesOf(ends, colOf, sides) {
       slot(route.arr, route.in);
     }
     if (route.via !== 'near') {
-      const key = out ? OUTSIDE_LANE : `${route.dep ?? `B:${route.from}`}>${route.arr ?? `B:${route.to}`}${own}`;
+      const key = shared ?? `${route.dep ?? `B:${route.from}`}>${route.arr ?? `B:${route.to}`}${own}`;
       route.lane = key;
       if (!lanes[route.via].includes(key)) {
         lanes[route.via].push(key);
@@ -742,36 +836,84 @@ function rankOf({ width, height }, nameSize) {
 function arrange(ctx, limit, widen) {
   const frontCount = ctx.front.length > 0 ? 1 : 0;
   // The columns from the user inward: the front, each tier behind it, and what is outside the repo last.
-  const tiered = [
+  const inner = [
     ...(frontCount > 0 ? [{ tier: 'front', list: ctx.front }] : []),
     ...ctx.groups.flatMap(({ tier, parts }) => flow(parts, ctx.natural, limit).map((list) => ({ tier, list }))),
-    ...(ctx.outside.length > 0 ? [{ tier: 'outside', list: ctx.outside }] : []),
   ];
-  const columns = tiered.map((one) => one.list);
+  // A system that the front and the middle reach is over the columns; one of the back is beside it, at the right.
+  const over = overOf(ctx, inner);
+  const outName = outsideName(ctx.nameSize);
+  // A system over the columns with many pins has half of them on each edge: both gutters are free there.
+  const split = new Map(
+    [...over.values()]
+      .flat()
+      .filter((system) => system.names.length > SPLIT_PINS)
+      .map((system) => [system.name, Math.ceil(system.names.length / 2)]),
+  );
+  const beside = ctx.outside.filter((system) => ![...over.values()].flat().includes(system));
+  const tiered = [
+    ...inner,
+    // What is outside is as many columns as its pins make it high.
+    ...flow(beside, new Map(beside.map((part) => [part.name, outsideSize(0, part.names.length, outName)])), limit).map(
+      (list) => ({ tier: 'outside', list }),
+    ),
+  ];
+  const columns = tiered.map((one, at) => [...(over.get(at) ?? []), ...one.list]);
   const colOf = new Map(columns.flatMap((list, at) => list.map((part) => [part.name, at])));
   const sizes = new Map();
   for (const [at, list] of columns.entries()) {
     if (tiered[at].tier === 'outside') {
-      const width = Math.max(OUTSIDE_W, ...list.map((part) => titleWidth(part, outsideName(ctx.nameSize))));
-      list.forEach((part) => sizes.set(part.name, outsideSize(width)));
+      const width = Math.max(OUTSIDE_W, ...list.map((part) => titleWidth(part, outName)));
+      list.forEach((part) => sizes.set(part.name, outsideSize(width, part.names.length, outName)));
       continue;
     }
+    for (const system of list.filter((part) => part.outside)) {
+      const rows = split.get(system.name);
+      const wide = Math.max(rows ? SPLIT_W : OUTSIDE_W, titleWidth(system, outName));
+      sizes.set(system.name, { ...outsideSize(wide, rows ?? system.names.length, outName), both: Boolean(rows) });
+    }
+    const own = list.filter((part) => !part.outside);
     // A column is as wide as its widest part, times the share the world takes it at, and never under what its names need.
-    const width = Math.max(...list.map((part) => ctx.natural.get(part.name).width));
-    const least = Math.max(...list.map((part) => leastWidth(part, ctx.nameSize)));
+    const width = Math.max(...own.map((part) => ctx.natural.get(part.name).width));
+    const least = Math.max(...own.map((part) => leastWidth(part, ctx.nameSize)));
     const outer = Math.max(least, width * (at < frontCount ? widen : 1) * (ctx.slim ?? 1));
-    list.forEach((part) => sizes.set(part.name, sizeOf(part, ctx.nameSize, widthIn(part, ctx.nameSize, outer))));
+    own.forEach((part) => sizes.set(part.name, sizeOf(part, ctx.nameSize, widthIn(part, ctx.nameSize, outer))));
   }
   const sides = sidesOf(
     columns.flat().filter((part) => part.names.length > 0),
     ctx.uses,
     colOf,
   );
+  // The pins of a system outside are on its left edge.
+  columns.flat().forEach((part) => part.outside && sides.set(part.name, 'left'));
+  for (const system of columns.flat().filter((part) => split.has(part.name))) {
+    system.names.slice(split.get(system.name)).forEach((pin) => sides.set(`${system.name}\n${pin.name}`, 'right'));
+  }
   const plan = routesOf(ctx.ends, colOf, sides);
+  const stack = (list, gap) => list.reduce((sum, part) => sum + sizes.get(part.name).height + gap, 0);
+  // The room over the columns for the systems outside, and the height of the highest column under it.
+  const roofOf = (list) =>
+    stack(
+      list.filter((part) => part.outside),
+      OUTSIDE_GAP,
+    );
+  const roofs = columns.map((list, at) => (tiered[at].tier === 'outside' ? 0 : roofOf(list)));
+  const roof = Math.max(0, ...roofs) > 0 ? Math.max(...roofs) + ROOF_LEAD : 0;
+  const tallest = Math.max(0, ...inner.map((one) => stack(one.list, PART_GAP) - PART_GAP));
   const reach = (list, side) =>
     Math.max(0, ...list.map((part) => reachOf(sizes.get(part.name), side, sides.get(part.name))));
-  const top = MARGIN + (plan.lanes.top.length > 0 ? PAD + plan.lanes.top.length * plan.slot : 0);
-  const { user, stories, captions } = userOf(ctx.stories, top, ctx.nameSize - NAME_SIZE);
+  // From the top: the systems over the columns, the lanes of the wires that go from a gutter to another, the parts.
+  // So a wire goes over the parts and under those systems, and never around them.
+  const laneTop = MARGIN + roof + CAPTION_ROOM;
+  const top = laneTop + (plan.lanes.top.length > 0 ? PAD + plan.lanes.top.length * plan.slot : 0);
+  // The user is at the middle of the front column: it reaches nothing else.
+  const frontHigh = frontCount > 0 ? tallest : 0;
+  const userHigh = userOf(ctx.stories, 0, ctx.nameSize - NAME_SIZE).user.height;
+  const { user, stories, captions } = userOf(
+    ctx.stories,
+    top + Math.max(0, (frontHigh - userHigh) / 2),
+    ctx.nameSize - NAME_SIZE,
+  );
   const placed = [];
   const bounds = new Map();
   // The lanes of the story wires are between the user and the gutter of the first column.
@@ -782,16 +924,34 @@ function arrange(ctx, limit, widen) {
   columns.forEach((list, column) => {
     const left = cursor + gutterOf(plan, column - 1) + reach(list, 'left');
     bounds.get(column - 1).right = left - reach(list, 'left');
-    let y = top;
     const { tier } = tiered[column];
+    let y = tier === 'outside' ? top : MARGIN;
     const nameSize = tier === 'outside' ? outsideName(ctx.nameSize) : ctx.nameSize;
-    for (const part of list) {
+    // A system outside is as near as the column lets it to the middle of the parts that reach it.
+    const wanted = tier === 'outside' ? nearUsers(list, ctx.ends, placed) : null;
+    const own = tier === 'outside' ? list : list.filter((part) => !part.outside);
+    // The systems over a column, from its top; its parts begin under the room of all of them.
+    for (const system of tier === 'outside' ? [] : list.filter((part) => part.outside)) {
+      const size = sizes.get(system.name);
+      const pins = { side: 'left', nameSize: outName, split: split.get(system.name) ?? 0 };
+      placed.push(placePart(system, size, { x: left, y, column, ...pins }));
+      y += size.height + OUTSIDE_GAP;
+    }
+    // The parts of a column that is lower than the highest are spread over its height, with the same room around each.
+    const slack = tier === 'outside' ? 0 : Math.max(0, tallest - (stack(own, PART_GAP) - PART_GAP));
+    const spread = slack / (own.length + 1);
+    y = tier === 'outside' ? top : top + spread;
+    const gap = tier === 'outside' ? OUTSIDE_GAP : PART_GAP + spread;
+    for (const part of wanted ? own.toSorted((a, b) => wanted.get(a.name) - wanted.get(b.name)) : own) {
       const size = sizes.get(part.name);
       const side = sides.get(part.name) ?? 'left';
+      if (wanted && Number.isFinite(wanted.get(part.name))) {
+        y = Math.max(y, wanted.get(part.name) - size.height / 2);
+      }
       placed.push(placePart(part, size, { x: left, y, column, side, nameSize }));
-      y += size.height + (tier === 'outside' ? OUTSIDE_GAP : PART_GAP);
+      y += size.height + gap;
     }
-    bottom = Math.max(bottom, y - PART_GAP);
+    bottom = Math.max(bottom, y - gap + (tier === 'outside' ? 0 : spread));
     const width = Math.max(...list.map((part) => sizes.get(part.name).width));
     // A tier is the columns of its name side by side; the line that begins it is in the middle of the gutter.
     if (tiers.at(-1)?.name === tier) {
@@ -811,22 +971,60 @@ function arrange(ctx, limit, widen) {
   const columnsBottom = bottom;
   let right = cursor;
   let bandY = null;
-  if (ctx.bottom.length > 0) {
+  let divide = null;
+  const dev = ctx.dev ?? [];
+  if (ctx.bottom.length > 0 || dev.length > 0) {
     const x0 = columns.length > 0 ? bounds.get(-1).right : user.x + user.width + GUTTER_MIN;
     const avail = Math.max(BOTTOM_MIN_W, cursor - x0);
-    const row = bottomSizes(ctx.bottom, avail, ctx.nameSize);
     const reachTop = ctx.bottom.some((part) => part.base && part.names.length > 0) ? TAG_H / 2 : 0;
     const band = Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.length * plan.slot);
     bandY = columnsBottom + PAD;
-    const rowTop = columnsBottom + band + reachTop;
-    let x = x0;
-    for (const part of ctx.bottom) {
-      const size = row.get(part.name);
-      placed.push(placePart(part, size, { x, y: rowTop, column: -1, side: 'top', nameSize: ctx.nameSize }));
-      x += size.width + PART_GAP;
-      bottom = Math.max(bottom, rowTop + size.height);
+    let rowTop = columnsBottom + band + reachTop;
+    const place = (list, from = x0, room = avail, nameSize = ctx.nameSize) => {
+      const row = bottomSizes(list, room, nameSize);
+      let x = from;
+      for (const part of list) {
+        const size = row.get(part.name);
+        placed.push(placePart(part, size, { x, y: rowTop, column: -1, side: 'top', nameSize }));
+        x += size.width + PART_GAP;
+        bottom = Math.max(bottom, rowTop + size.height);
+      }
+      right = Math.max(right, x - PART_GAP);
+    };
+    // The base and the files on no area are of the product: over the line.
+    if (ctx.bottom.length > 0) {
+      place(ctx.bottom);
+      rowTop = bottom + PAD;
     }
-    right = Math.max(right, x - PART_GAP);
+    // Under the line, what is only for the developers of the repo: the support, and the tests of each part.
+    if (dev.length > 0) {
+      divide = {
+        y: rowTop + DIVIDE_LEAD / 2,
+        left: MARGIN,
+        text: { x: MARGIN + PAD, y: rowTop + DIVIDE_LEAD / 2 + DIVIDE_TEXT },
+      };
+      rowTop += DIVIDE_LEAD + DIVIDE_ROOM;
+      // As many rows as the names of the parts need to fit the width of the map.
+      // The rows are as wide as the whole map, under the user too.
+      const wide = Math.max(BOTTOM_MIN_W, cursor - MARGIN);
+      // Their names are smaller than those of the parts the product runs.
+      const devSize = Math.max(NAME_SIZE, Math.round(ctx.nameSize * DEV_NAME));
+      const rows = [[]];
+      let used = 0;
+      for (const part of dev) {
+        const least = Math.max(MIN_CONTENT_W + 2 * PAD, titleWidth(part, devSize)) + PART_GAP;
+        if (rows.at(-1).length > 0 && used + least > wide) {
+          rows.push([]);
+          used = 0;
+        }
+        rows.at(-1).push(part);
+        used += least;
+      }
+      for (const row of rows) {
+        place(row, MARGIN, wide, devSize);
+        rowTop = bottom + PART_GAP;
+      }
+    }
   }
   const channelX = (channel, key) => {
     const list = plan.slots.get(channel) ?? [];
@@ -835,7 +1033,7 @@ function arrange(ctx, limit, widen) {
   };
   const laneY = (via, key) =>
     via === 'top'
-      ? MARGIN + (plan.lanes.top.indexOf(key) + 0.5) * plan.slot
+      ? laneTop + (plan.lanes.top.indexOf(key) + 0.5) * plan.slot
       : bandY + (plan.lanes.band.indexOf(key) + 0.5) * plan.slot;
   const frontX = frontCount > 0 ? (bounds.get(frontCount - 1).left + bounds.get(frontCount - 1).right) / 2 : null;
   return {
@@ -849,23 +1047,88 @@ function arrange(ctx, limit, widen) {
     channelX,
     laneY,
     tiers,
+    divide,
+    caption: { y: laneTop - 14 },
+    roof:
+      roof > 0
+        ? roofWith(placed, { y: laneTop - CAPTION_ROOM - ROOF_LEAD + ROOF_LINE, left: bounds.get(-1).right, right })
+        : null,
     front: frontX === null ? null : { x: frontX },
   };
 }
 
-/** The size of the name of a system outside the repo: it grows with the part names, and fits its box. */
-const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.75), OUTSIDE_NAME, OUTSIDE_NAME + 7);
+/**
+ * The systems outside that are drawn over the columns, by the column each is over: one that most of its users reach
+ * from the front or the middle. It is over the column after the middle of those users, where its pins face them, or
+ * over a column near it that has more room.
+ */
+function overOf(ctx, inner) {
+  const over = new Map();
+  if (inner.length === 0) {
+    return over;
+  }
+  const colOf = new Map(inner.flatMap((one, at) => one.list.map((part) => [part.name, at])));
+  const back = new Set(inner.flatMap((one) => (one.tier === 'back' ? one.list.map((part) => part.name) : [])));
+  const height = new Map();
+  for (const system of ctx.outside.toSorted((a, b) => b.names.length - a.names.length)) {
+    const users = [
+      ...new Set(
+        ctx.ends
+          .filter((end) => end.kind === 'outside' && end.to === system.name && colOf.has(end.from))
+          .map((end) => end.from),
+      ),
+    ];
+    const fore = users.filter((name) => !back.has(name));
+    if (fore.length === 0 || fore.length * 2 <= users.length) {
+      continue;
+    }
+    const mean = fore.reduce((sum, name) => sum + colOf.get(name), 0) / fore.length + 1;
+    const costAt = (at) => Math.abs(at - mean) * ROOF_FAR + (height.get(at) ?? 0);
+    const at = inner.map((_, i) => i).reduce((best, i) => (costAt(i) < costAt(best) ? i : best), 0);
+    over.set(at, [...(over.get(at) ?? []), system]);
+    const rows = system.names.length > SPLIT_PINS ? Math.ceil(system.names.length / 2) : system.names.length;
+    height.set(at, (height.get(at) ?? 0) + outsideSize(0, rows, outsideName(ctx.nameSize)).height + OUTSIDE_GAP);
+  }
+  return over;
+}
 
-/** The size of a system outside the repo: a box `width` wide with its name, what it is and who reaches it. */
-const outsideSize = (width) => ({
+/**
+ * The height each system outside wants its middle at: the mean of the middles of the placed parts that reach it. One
+ * that no placed part reaches wants none (`Infinity`): it is under the others.
+ */
+function nearUsers(list, ends, placed) {
+  const middle = new Map(placed.map((part) => [part.name, part.rect.y + part.rect.height / 2]));
+  return new Map(
+    list.map((system) => {
+      const at = ends
+        .filter((end) => end.kind === 'outside' && end.to === system.name && middle.has(end.from))
+        .map((end) => middle.get(end.from));
+      return [system.name, at.length > 0 ? at.reduce((sum, y) => sum + y, 0) / at.length : Infinity];
+    }),
+  );
+}
+
+/** The size of the name of a system outside the repo: it grows with the part names, and fits its box. */
+const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.75), OUTSIDE_NAME, OUTSIDE_NAME + 30);
+
+/** The roof with the room of its caption: over the line, from its left end to the first system over the columns. */
+function roofWith(placed, roof) {
+  const first = Math.min(...placed.filter((part) => part.outside && part.rect.y < roof.y).map((part) => part.rect.x));
+  return { ...roof, text: { x: roof.left + PAD, y: roof.y - 20, max: first - roof.left - 3 * PAD } };
+}
+
+/**
+ * The size of a system outside the repo: a box `width` wide with its name, what it is, who reaches it and its
+ * interface in one line, then one pin for each of the `pins` operations of its interface, on its left edge.
+ */
+const outsideSize = (width, pins, name = OUTSIDE_NAME) => ({
   area: 0,
-  head: OUTSIDE_H,
-  names: [],
-  tags: null,
+  head: OUTSIDE_HEAD + name - OUTSIDE_NAME,
+  tags: pins > 0 ? { count: pins, top: OUTSIDE_HEAD + name - OUTSIDE_NAME, pitch: TAG_STEP } : null,
   inset: 0,
   content: { width: width - 2 * PAD, height: 0 },
   width,
-  height: OUTSIDE_H,
+  height: OUTSIDE_HEAD + name - OUTSIDE_NAME + (pins > 0 ? pins * TAG_STEP + PAD / 2 : 0),
 });
 
 /** The path of each wire: out of its part into a gutter, along the gutters and the bands, to its end. */
@@ -875,6 +1138,7 @@ function wiresOf(world, placed) {
     placed.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => [file.path, file.rect]))),
   );
   const { routes, starts } = world.plan;
+  const through = gapsOf(placed, world.plan.slot);
   return routes.map((route) => {
     const [from, to] = [byPart.get(route.from), byPart.get(route.to)];
     const list = starts.get(`${route.from}\n${route.side}`);
@@ -909,7 +1173,9 @@ function wiresOf(world, placed) {
     if (route.via === 'near') {
       path.push({ x: xd, y: start.y }, { x: xd, y: end.y });
     } else {
-      const ly = world.laneY(route.via, route.lane);
+      const lane = world.laneY(route.via, route.lane);
+      // Across one column, a wire goes between two of its parts when that is shorter than over all of them.
+      const ly = route.via === 'top' ? (through(route, start.y, end.y, lane) ?? lane) : lane;
       if (xd === null) {
         path.push({ x: start.x, y: ly });
       } else {
@@ -936,6 +1202,44 @@ function wiresOf(world, placed) {
       path: dedupe(path),
     };
   });
+}
+
+/**
+ * Where a wire crosses the one column between its two gutters: the height of a lane between two parts of that column,
+ * when that way is shorter than by the lane over the columns (`lane`) and the gap still has room; null otherwise.
+ */
+function gapsOf(placed, slot) {
+  const columns = Map.groupBy(
+    placed.filter((part) => !part.outside && part.column >= 0),
+    (part) => part.column,
+  );
+  const taken = new Map();
+  return (route, from, to, lane) => {
+    if (route.dep === null || route.arr === null || Math.abs(route.arr - route.dep) !== 1) {
+      return null;
+    }
+    const column = Math.max(route.dep, route.arr);
+    const list = (columns.get(column) ?? []).toSorted((a, b) => a.rect.y - b.rect.y);
+    const way = (y) => Math.abs(from - y) + Math.abs(to - y);
+    let best = null;
+    for (const [at, part] of list.entries()) {
+      const next = list[at + 1];
+      if (!next) {
+        break;
+      }
+      const key = `${column}\n${at}`;
+      const keys = taken.get(key) ?? [];
+      const n = keys.includes(route.lane) ? keys.indexOf(route.lane) : keys.length;
+      const y = part.rect.y + part.rect.height + GAP_EDGE + (n + 0.5) * slot;
+      if (y + slot / 2 + GAP_EDGE <= next.rect.y && way(y) < way(best?.y ?? lane)) {
+        best = { y, key, keys };
+      }
+    }
+    if (best && !best.keys.includes(route.lane)) {
+      taken.set(best.key, [...best.keys, route.lane]);
+    }
+    return best?.y ?? null;
+  };
 }
 
 const dedupe = (path) => path.filter((p, at) => at === 0 || p.x !== path[at - 1].x || p.y !== path[at - 1].y);
@@ -1250,11 +1554,8 @@ export function layoutWorld(snapshot) {
     part.stray = part.name === NOT_ON_THE_MAP && !part.front && !part.base && !part.tier;
   }
   const uses = snapshot?.uses ?? [];
-  const bottom = [
-    ...parts.filter((part) => part.base),
-    ...parts.filter((part) => part.support),
-    ...parts.filter((part) => part.stray),
-  ];
+  const bottom = [...parts.filter((part) => part.base), ...parts.filter((part) => part.stray)];
+  const dev = [...parts.filter((part) => part.support && !part.dev), ...parts.filter((part) => part.dev)];
   const inColumns = parts.filter((part) => !isUnder(part));
   const front = inColumns.filter((part) => part.front);
   const depth = depthsOf(inColumns, uses);
@@ -1286,9 +1587,19 @@ export function layoutWorld(snapshot) {
   }
   // What is outside the repo: one box for each system that a part of the map reaches.
   const known = new Set(parts.map((part) => part.name));
+  // A package that the package file names and no code imports has a box too, and no wire.
+  // The map has the services: a library is a tag on the parts that import it, and a note of the Security lens.
   const outside = (snapshot?.outside ?? [])
-    .filter((system) => (system.users ?? []).some((user) => known.has(user.part)))
-    .map((system) => ({ name: system.name, purpose: system.purpose ?? null, outside: true, names: [], areas: [] }));
+    .filter((system) => system.kind !== 'library')
+    .filter((system) => (system.users ?? []).some((user) => known.has(user.part)) || (system.users ?? []).length === 0)
+    .map((system) => ({
+      name: system.name,
+      purpose: system.purpose ?? null,
+      outside: true,
+      marks: marksOf(system).length,
+      names: outsidePins(system),
+      areas: [],
+    }));
   // The part each story starts in, and how many of them have a wire to the front.
   const partOfFile = new Map(
     parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => [file.path, part]))),
@@ -1305,6 +1616,7 @@ export function layoutWorld(snapshot) {
     front,
     groups,
     bottom,
+    dev,
     outside,
     uses,
     targets,
@@ -1340,6 +1652,9 @@ export function layoutWorld(snapshot) {
     data: shelf.data,
     shelf: shelf.shelf,
     tiers: world.tiers,
+    divide: world.divide,
+    roof: world.roof,
+    caption: world.caption,
     front: world.front,
     wires: wiresOf(world, world.placed),
     storyWires: storyWiresOf(world.stories, targets, ordered, world.user),

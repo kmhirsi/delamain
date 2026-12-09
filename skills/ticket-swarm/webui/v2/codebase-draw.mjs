@@ -3,7 +3,10 @@
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { litSet, onPlace } from './codebase-focus.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
+import { filesOf, languageOf, languageShares, shareText } from './codebase-language.mjs';
 import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
+import { contractOf, interfaceText, usedText } from './codebase-outside.mjs';
+import { MARK_MOST, MARKS, markLeft, markStrip, marksOf } from './codebase-marks.mjs';
 import { routeBetween } from './codebase-route.mjs';
 
 const PURPOSE_SIZE = 12;
@@ -27,6 +30,8 @@ const TIPS = 6;
 /** The fold at the corner of a sheet of data, and the room a line to it keeps from the parts. */
 const EAR = 14;
 const DATA_GAP = 8;
+/** The most language logos in the title of a part. */
+const LOGOS = 3;
 /** A file that is read and not run: a doc, a config or a picture. */
 const DATA_FILE = /\.(?:mdx?|txt|json|jsonc|jsonl|ya?ml|toml|ini|png|jpe?g|gif|webp|svg|ico|woff2?)$/iu;
 
@@ -34,7 +39,7 @@ const box = (r, cls, props = {}) => ({ kind: 'rect', cls, rect: r, radius: props
 /** A text; with `max` in `props` the painter cuts it to that width, and shows none of it under `least` characters. */
 const text = (x, y, value, cls, props = {}) => ({ kind: 'text', cls, x, y, value: String(value), ...props });
 /** A part name, or the one of the user, at the size the layout gave it. */
-const nameText = (x, y, value, size) => ({ ...text(x, y, value, 'cb-part-name'), size });
+const nameText = (x, y, value, size, max) => ({ ...text(x, y, value, 'cb-part-name', { max }), size });
 /** A line; `end` in `props` is the mark at its last point: a `dot` or an `arrow`. */
 const line = (points, cls, props = {}) => ({ kind: 'line', cls, points, ...props });
 /** What the items of its group say on a hover. */
@@ -116,7 +121,13 @@ function fileItems(file, facts, lead) {
   const quality = facts.quality[file.path];
   const tint = facts.tinted ? fileTint(quality) : null;
   const data = DATA_FILE.test(file.path) ? ' data' : '';
-  const cls = `cb-file${data}${file.interface ? ' face' : ''}${file.around ? ' around' : ''}${tint ? ` tint-${tint}` : ''}`;
+  // The tint of a language: of the one that is picked, or else of each that is not the main one of the repo. The
+  // grades of the Code quality lens come first.
+  const lang = languageOf(file.path);
+  const { pick, main } = facts.lang;
+  const told = !facts.tinted && lang && (pick ? lang === pick : lang !== main);
+  const fill = (tint ? ` tint-${tint}` : '') + (told ? ` lang-${lang}` : '');
+  const cls = `cb-file${data}${file.interface ? ' face' : ''}${file.around ? ' around' : ''}${fill}`;
   const max = width - 6;
   // The name ends before a pin on its row.
   const nameMax = leftOfPins(file.rect, facts.pins, lead, lead + 10) - 6;
@@ -131,7 +142,9 @@ function fileItems(file, facts, lead) {
     .filter(({ y }) => y <= height - 1.5)
     .map(({ value, y }) => text(3, y, value, 'cb-file-text l3', { max }));
   const dim =
-    facts.dim.has(file.path) || (facts.layer && !file.interface && !file.around && !facts.reached.has(file.path));
+    facts.dim.has(file.path) ||
+    (Boolean(pick) && lang !== pick) ||
+    (facts.layer && !file.interface && !file.around && !facts.reached.has(file.path));
   const out = group(
     box(file.rect, cls),
     frame(
@@ -226,11 +239,41 @@ function packageTags(part, face) {
   return out;
 }
 
+/** The languages of the files of a world or of one of its parts, with their shares. */
+const shares = (holder) => languageShares(filesOf(holder));
+
+/** The state of a part in the lens: of its debt in Code quality, or else of its contracts; none for the stray files. */
+function stateOf(part, facts) {
+  if (part.stray) {
+    return null;
+  }
+  return facts.tinted
+    ? debtState(
+        part.areas.flatMap((area) =>
+          area.files.map((file) => ({ lines: file.lines, grade: facts.quality[file.path]?.grade })),
+        ),
+      )
+    : part.state;
+}
+
+/** The left edge of a part in the colour of its state, as far as the dashed edge of a part with no interface. */
+function stateEdge(part, state, faceless) {
+  const r = part.rect;
+  const end = faceless && !part.base ? r.y + part.head : r.y + r.height - 10;
+  return line(
+    [
+      { x: r.x, y: r.y + 10 },
+      { x: r.x, y: end },
+    ],
+    `cb-edge ${stateMark(state).tone}`,
+  );
+}
+
 /** The name, the state, the purpose, the surface and the interface line of a part. */
 function headItems(part, facts) {
   const r = part.rect;
   const { size } = part.title;
-  const out = [nameText(r.x + 10, r.y + size + 4, part.name, size)];
+  const out = [nameText(r.x + 10, r.y + size + 4, part.name, size, r.width - 20)];
   if (part.stray) {
     const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
     const x = r.x + 22 + part.name.length * size * CHAR_W;
@@ -238,23 +281,22 @@ function headItems(part, facts) {
     out.push(text(x, r.y + size + 4, rest, 'cb-part-face', { max: r.x + r.width - x - 8 }));
     return out;
   }
-  const state = facts.tinted
-    ? debtState(
-        part.areas.flatMap((area) =>
-          area.files.map((file) => ({ lines: file.lines, grade: facts.quality[file.path]?.grade })),
-        ),
-      )
-    : part.state;
-  if (state) {
-    const { icon, tone } = stateMark(state);
-    out.push(
-      text(r.x + r.width - 10, r.y + size + 2, `${icon} ${state}`, `cb-state ${tone}`, {
-        short: icon,
-        // The room right of the name; with too little for the words, the icon shows alone.
-        full: r.width - 28 - part.name.length * size * CHAR_W,
-      }),
-    );
-  }
+  const state = stateOf(part, facts);
+  const mark = state ? stateMark(state) : null;
+  const langs = facts.langs.get(part.name) ?? [];
+  // The painter measures the name, and fits the logos and the state in the room right of it.
+  out.push({
+    kind: 'badges',
+    cls: `cb-state${mark ? ` ${mark.tone}` : ''}`,
+    x: r.x + 10,
+    right: r.x + r.width - 10,
+    y: r.y + size + 4,
+    name: part.name,
+    size,
+    state: mark ? `${mark.icon} ${state}` : null,
+    short: mark?.icon ?? null,
+    langs,
+  });
   // The lines under the name keep clear of a column of tags that starts beside them.
   const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
   const column = beside ? TAG_W / 2 + 4 : 0;
@@ -297,14 +339,21 @@ function tagTip(tag) {
   if (tag.more) {
     return `${count(tag.more.length, 'name')} that no part uses: ${tag.more.join(', ')}`;
   }
+  if (tag.says) {
+    return tag.says;
+  }
   return tag.used ? tag.name : `${tag.name}: No part uses it`;
 }
 
 function tagItems(tag, dim) {
   const { width, height } = tag.rect;
   const out = group(
-    box(tag.rect, `cb-tag${tag.used ? '' : ' unused'}`, { rx: 4 }),
-    frame(tag.rect, tip(tagTip(tag)), text(4, height / 2 + 2.2, tag.name, 'cb-tag-name l2', { max: width - 7 })),
+    box(tag.rect, `cb-tag${tag.used ? '' : ' unused'}${tag.tone ? ` ${tag.tone}` : ''}`, { rx: 4 }),
+    frame(
+      tag.rect,
+      tip(tagTip(tag)),
+      text(4, height / 2 + 2.2, tag.name, tag.tone ? 'cb-tag-name out' : 'cb-tag-name l2', { max: width - 7 }),
+    ),
   );
   return faint(out, dim);
 }
@@ -322,8 +371,10 @@ function partItems(part, facts) {
     },
   );
   const [name, ...head] = headItems(part, facts);
+  const state = stateOf(part, facts);
   return group(
     faint(shell, dim),
+    state ? faint(stateEdge(part, state, faceless), dim) : null,
     faceless ? faint(noFaceEdge(part), dim) : null,
     faint(name, facts.dim.has(`from:${part.name}`)),
     ...head.map((item) => faint(item, dim)),
@@ -545,7 +596,7 @@ function wireItems(world, snapshot, { place, traced, trace }) {
       continue;
     }
     const pointed = Boolean(trace) && (from === trace || to === trace);
-    if ((under.has(from) || under.has(to) || wires[0].kind === 'outside') && !pointed) {
+    if ((under.has(from) || under.has(to)) && !pointed) {
       continue;
     }
     const dim = Boolean(traced) || Boolean(place) || (Boolean(trace) && !pointed);
@@ -563,22 +614,62 @@ const TIER_SAYS = {
   outside: 'Outside: not in the repo',
 };
 
+/** The caption under the line of the systems outside that are over the columns. */
+export const ROOF_LINES = ['Outside the repo:', 'the services the front', 'and the middle reach'];
+export const ROOF_SAYS = ROOF_LINES.join(' ');
+/** The room of one line of a caption that is read from far out. */
+const CAPTION_LINE = 50;
+
+/** The caption under the line that sets apart what the product does not run. */
+export const DEV_SAYS =
+  'Developers only: the tests of each part, what they share, and the docs. Over this line, what the product runs';
+
 /** The caption of each tier over its columns, and the line between two tiers. */
-function tierItems({ tiers = [], height: whole, mapHeight }) {
-  const height = mapHeight ?? whole;
-  return tiers.flatMap((tier, at) => {
-    const ends = [
-      { x: tier.x, y: 8 },
-      { x: tier.x, y: height - 8 },
-    ];
-    const next = tiers[at + 1];
-    return [
-      tier.x === null ? null : line(ends, 'cb-divider'),
-      text(tier.left, 24, TIER_SAYS[tier.name] ?? tier.name, 'cb-caption', {
-        max: (next ? next.left - 12 : tier.right) - tier.left,
-      }),
-    ].filter(Boolean);
-  });
+function tierItems({ tiers = [], height: whole, mapHeight, divide, width, roof, caption }) {
+  // The line of a tier ends at the line over what is only for the developers: that row is of no tier.
+  const height = divide ? divide.y : (mapHeight ?? whole);
+  const under = divide
+    ? [
+        line(
+          [
+            { x: divide.left, y: divide.y },
+            { x: width - divide.left, y: divide.y },
+          ],
+          'cb-divider dev',
+        ),
+        text(divide.text.x, divide.text.y, DEV_SAYS, 'cb-caption dev', { max: width - 2 * divide.text.x }),
+      ]
+    : [];
+  if (roof) {
+    under.push(
+      line(
+        [
+          { x: roof.left, y: roof.y },
+          { x: roof.right, y: roof.y },
+        ],
+        'cb-divider dev',
+      ),
+      // Its caption is over the line, at its left end, where no system is.
+      ...ROOF_LINES.map((says, at) => ({ says, y: roof.text.y - (ROOF_LINES.length - 1 - at) * CAPTION_LINE }))
+        .filter(({ y }) => roof.text.max >= 4 * CAPTION_LINE && y >= CAPTION_LINE)
+        .map(({ says, y }) => text(roof.text.x, y, says, 'cb-caption dev', { max: roof.text.max })),
+    );
+  }
+  return under.concat(
+    tiers.flatMap((tier, at) => {
+      const ends = [
+        { x: tier.x, y: 8 },
+        { x: tier.x, y: height - 8 },
+      ];
+      const next = tiers[at + 1];
+      return [
+        tier.x === null ? null : line(ends, 'cb-divider'),
+        text(tier.left, caption?.y ?? 24, TIER_SAYS[tier.name] ?? tier.name, 'cb-caption', {
+          max: (next ? next.left - 12 : tier.right) - tier.left,
+        }),
+      ].filter(Boolean);
+    }),
+  );
 }
 
 /** A system outside the repo: its name, what it is and how many parts reach it. */
@@ -587,20 +678,50 @@ function outsideItems(part, snapshot, lit) {
   const system = (snapshot.outside ?? []).find((one) => one.name === part.name);
   const users = (system?.users ?? []).map((user) => user.part);
   const max = r.width - 20;
+  // The risk marks, at the right of the name: the name ends before them.
+  const marks = marksOf(system);
+  const { size } = part.title;
+  const strip = markStrip(marks.length);
+  const right = r.x + r.width - 8;
+  // The left edge has the colour of its contract, as that of a part has the colour of its state.
+  const contract = contractOf(system);
+  const hover = [
+    `${part.name}: ${part.purpose ?? ''}`,
+    system?.why ? `Why: ${system.why}` : null,
+    users.length > 0 ? `Used by ${users.join(', ')}` : 'No code imports it',
+    contract ? [contract.word, ...contract.missing].join('\n') : null,
+  ];
   return group(
-    tip(`${part.name}: ${part.purpose ?? ''}\nUsed by ${users.join(', ')}`),
+    tip(hover.filter(Boolean).join('\n')),
     box(r, `cb-outside${lit ? ' lit' : ''}`, { rx: 8 }),
-    nameText(r.x + 10, r.y + 20, part.name, part.title.size),
-    text(r.x + 10, r.y + 35, part.purpose ?? '', 'cb-part-purpose', { max }),
-    text(
-      r.x + 10,
-      r.y + 50,
-      `${count(users.length, 'part')} ${users.length === 1 ? 'uses' : 'use'} it`,
-      'cb-part-face',
-      {
-        max,
-      },
-    ),
+    contract
+      ? line(
+          [
+            { x: r.x, y: r.y + 8 },
+            { x: r.x, y: r.y + (part.tags.length > 0 ? part.head - 4 : r.height - 8) },
+          ],
+          `cb-edge ${contract.tone}`,
+        )
+      : null,
+    nameText(r.x + 10, r.y + 5 + size, part.name, size, max - strip),
+    ...marks.map(({ id, says }, at) => {
+      // The painter sizes the mark for the scale; the room of its biggest is kept, and is where it is pointed at.
+      const place = { right, at, count: marks.length };
+      const hit = { x: markLeft(place, MARK_MOST), y: r.y + 4, width: MARK_MOST, height: MARK_MOST };
+      return group(tip(says), box(hit, 'cb-hit'), {
+        kind: 'glyph',
+        cls: `cb-glyph ${MARKS[id].tone}`,
+        mark: id,
+        ...place,
+        middle: r.y + 4 + MARK_MOST / 2,
+        size: Math.min(size, MARK_MOST),
+      });
+    }),
+    text(r.x + 10, r.y + part.head - 39, part.purpose ?? '', 'cb-part-purpose', { max }),
+    text(r.x + 10, r.y + part.head - 24, usedText(system), 'cb-part-face', { max }),
+    // Its interface: how the code reaches it and what it runs there, in one line, then each operation by kind.
+    text(r.x + 10, r.y + part.head - 9, interfaceText(system), 'cb-part-face', { max }),
+    ...part.tags.map((tag) => tagItems(tag, false)),
   );
 }
 
@@ -622,7 +743,7 @@ function dataItems(sheet, snapshot, lit) {
     tip(`${sheet.name}: ${count(files, 'file')} that the code reads and does not run\n${named}`),
     box(r, `cb-data${lit ? ' lit' : ''}`, { rx: 2 }),
     line(ear, 'cb-data-ear'),
-    nameText(r.x + 10, r.y + 20, sheet.name, sheet.title.size),
+    nameText(r.x + 10, r.y + 20, sheet.name, sheet.title.size, max - EAR),
     text(
       r.x + 10,
       r.y + 35,
@@ -771,7 +892,8 @@ function workItems(world, work) {
  * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean, stories?: boolean,
  *   story?: string | null, hover?: string | null, quality?: boolean, work?: object[] }} [focus] the place in focus,
  *   whether only the interfaces show, whether the lens is Stories, the story that is traced, the one that is pointed at,
- *   whether the lens is Code quality, and the tickets in progress with their places
+ *   whether the lens is Code quality, the tickets in progress with their places, and (`lang`) the language that is
+ *   picked: its files are tinted and the others dim
  * @returns {Array<object>}
  */
 export function drawWorld(
@@ -786,6 +908,7 @@ export function drawWorld(
     quality = false,
     work = [],
     trace = null,
+    lang = null,
   } = {},
 ) {
   // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
@@ -793,6 +916,14 @@ export function drawWorld(
   const dim = traced ? dimOfStory(snapshot, traced) : litSet(snapshot, place).dim;
   const path = world.storyPaths[hover ?? story];
   const facts = {
+    lang: { pick: lang, main: shares(world)[0]?.id ?? null },
+    // The languages of each part, the biggest first; the share is said when a part has more than one.
+    langs: new Map(
+      world.parts.map((part) => {
+        const found = shares(part).slice(0, LOGOS);
+        return [part.name, found.map((one) => ({ id: one.id, share: found.length > 1 ? shareText(one.share) : '' }))];
+      }),
+    ),
     place,
     layer,
     dim,

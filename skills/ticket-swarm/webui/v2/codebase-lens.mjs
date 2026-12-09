@@ -4,6 +4,7 @@
 // DOM.
 import { fitCamera } from './codebase-camera.mjs';
 import { litSet, placeOf } from './codebase-focus.mjs';
+import { pinsOf, usedBy } from './codebase-outside.mjs';
 
 /** The Structure findings in the order of the spec, by the kind of a finding or the prefix of its id. */
 const ORDER = [
@@ -17,6 +18,7 @@ const ORDER = [
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
+  ['dev-import', 'dev-published'],
   ['relies'],
   ['scattered', 'mixed'],
   ['work'],
@@ -211,7 +213,14 @@ export function wireTip(wire, snapshot = {}) {
   // A wire to a system outside the repo: `Runner reaches GitHub from 2 files`.
   if (wire.kind === 'outside') {
     const files = (wire.userFiles ?? []).length;
-    return `${wire.from} reaches ${wire.to}${files > 0 ? ` from ${plural(files, 'file')}` : ''}`;
+    const system = (snapshot.outside ?? []).find((one) => one.name === wire.to);
+    if (wire.name) {
+      const pin = pinsOf(system).find((one) => one.name === wire.name);
+      return `${wire.from} ${pin?.kind === 'import' ? 'takes' : 'runs'} ${wire.name} ${pin?.kind === 'import' ? 'from' : 'on'} ${wire.to}${files > 0 ? ` in ${plural(files, 'file')}` : ''}`;
+    }
+    const used = usedBy(system, wire.userFiles ?? []);
+    const what = used.length > 0 ? `, for ${listOf(used)}` : ', by no interface that is named';
+    return `${wire.from} reaches ${wire.to}${files > 0 ? ` from ${plural(files, 'file')}` : ''}${what}`;
   }
   const names = wire.name ? [wire.name] : (wire.names ?? []);
   const what = names.length > 0 ? listOf(names) : 'all names';
