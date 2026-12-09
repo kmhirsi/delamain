@@ -49,7 +49,7 @@ function troubleOf({ step, state, beat, reason }, now) {
  *   checks?: { name: string, bucket: string }[], reason?: string | null } | null | undefined} landing
  * @param {number | Date} now
  * @returns {{ bars: ('done' | 'run' | 'bad' | 'wait')[], label: string, tone: 'run' | 'bad' | 'done',
- *   chip: 'catching up' | 'waiting for CI' | 'held' | null } | null}
+ *   chip: 'landing' | 'waiting for CI' | 'held' | null } | null}
  */
 export function landingView(landing, now) {
   const at = STEPS.indexOf(landing?.step);
@@ -70,7 +70,7 @@ export function landingView(landing, now) {
     }
     return i < at ? 'done' : 'wait';
   });
-  const running = landing.step === 'ci' ? 'waiting for CI' : 'catching up';
+  const running = landing.step === 'ci' ? 'waiting for CI' : 'landing';
   const chip = { run: running, bad: 'held', done: null }[tone];
   return { bars, label: trouble ?? stepLine(landing, time), tone, chip };
 }

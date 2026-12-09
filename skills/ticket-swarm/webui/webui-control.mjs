@@ -248,6 +248,11 @@ async function parse(root, req, tools) {
     const argv = toArgv(body, null, boardConfig(root));
     return { key: null, action: 'gc', kind: 'gc', n: null, runs: [argv], log: { argv } };
   }
+  // The gates setting belongs to the machine, not to a run.
+  if (body?.key === null && body.action === 'testSlots') {
+    const argv = toArgv(body, null, boardConfig(root));
+    return { key: null, action: 'testSlots', kind: 'testSlots', n: null, runs: [argv], log: { argv } };
+  }
   const dir = path.join(root, '.claude', 'swarm');
   const state = key && readJson(path.join(dir, `${key}.json`));
   // A runner can die before it writes its state file.

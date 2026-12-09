@@ -1,0 +1,21 @@
+{
+  "cmds": [
+    { "cmd": "npm run check", "state": "ok", "ms": 40000 },
+    { "cmd": "npm run test:unit", "state": "run", "ms": 0 },
+    { "cmd": "node skills/ticket-swarm/health/suppressions.mjs", "state": "wait", "ms": 0 }
+  ],
+  "i": 1,
+  "mode": "count",
+  "done": 117,
+  "total": 212,
+  "doneMs": 55000,
+  "totalMs": 100000,
+  "recent": [
+    { "file": "skills/ticket-swarm/webui/v2/map.test.mjs", "ok": true },
+    { "file": "skills/ticket-swarm/runner/landing.test.mjs", "ok": true }
+  ],
+  "startedAt": 1796817388000,
+  "cmdStartedAt": 1796817540000,
+  "expectMs": 0,
+  "at": 1796817600000
+}

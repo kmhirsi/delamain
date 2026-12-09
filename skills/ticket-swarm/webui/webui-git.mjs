@@ -296,6 +296,11 @@ function recordedSource(root) {
       const { health = null } = await read();
       return health;
     },
+    // A scene with live times (a gate in progress) records its clock `now`: it then reads the same at any date.
+    clock: async () => {
+      const ms = Date.parse(String((await read()).now));
+      return Number.isFinite(ms) ? ms : null;
+    },
   };
 }
 
