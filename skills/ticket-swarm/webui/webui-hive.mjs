@@ -44,7 +44,7 @@ const parentOf = (key) => {
  * `{ key, parent, ticket, label, gate }`. `label` is `gates` for a ticket, else `catchup` or `end`, whose ticket
  * is the parent. A gate that ended over 15 s ago is gone (`gateOf`).
  */
-function runnersOf(dir, runs, now) {
+function runnersOf(dir, runs, now, read = readJson) {
   const files = listFiles(path.join(dir, 'gates'));
   return runs
     .filter((r) => r.live)
@@ -58,7 +58,7 @@ function runnersOf(dir, runs, now) {
         if (!(ticket || (LABELS.has(label) && parent))) {
           return [];
         }
-        const progress = readJson(path.join(dir, 'gates', file));
+        const progress = read(path.join(dir, 'gates', file));
         const step = ticket && own?.step !== 'gates' && !progress?.end ? own?.step : 'gates';
         const gate = gateOf(progress, { step, now: Number(now) });
         return gate ? [{ key: r.key, parent, ticket: ticket ?? parent, label: ticket ? 'gates' : label, gate }] : [];
@@ -119,9 +119,9 @@ function lead(runs, decisions) {
  *   now: Date, decisions?: import('../runner/decisions.mjs').Decision[], orchestrators?: import('./webui-orch-model.mjs').Orchestrator[],
  *   optimizers?: { key: string, ticket: number, trigger: string, reason: string, since: string }[] }} input
  */
-export function barsModel({ dir, runs, lists, now, decisions = [], orchestrators = [], optimizers = [] }) {
+export function barsModel({ dir, runs, lists, now, decisions = [], orchestrators = [], optimizers = [], read }) {
   const agents = hiveModel(lists);
-  const runners = runnersOf(dir, runs, now);
+  const runners = runnersOf(dir, runs, now, read);
   const waits = waitsOf(runs, agents.agents);
   const hive = {
     ...agents,

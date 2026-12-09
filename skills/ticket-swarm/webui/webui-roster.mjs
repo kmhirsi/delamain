@@ -229,9 +229,9 @@ const rank = (role) => {
  *   opts `usage` are the records of `usage.jsonl`, `history` the rounds of every ticket (`roundsOf`), `tickets`
  *   the tickets of the runs (`ticketsOf`)
  */
-export function roster({ root, usage, history, now, provider, tickets }) {
+export function roster({ root, usage, history, now, provider, tickets, read = readJson }) {
   const active = provider || DEFAULT_PROVIDER;
-  const pins = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};
+  const pins = read(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};
   const runs = recent(usage, (r) => r.t, now).filter((r) => providerOf(r) === active);
   const rounds = recent(history, (R) => R.startedAt, now).filter((R) => providerOf(R) === active);
   const rubric = planWhenOf(readText(path.join(root, RUBRIC)) || readText(path.join(root, RUBRIC_FALLBACK)));

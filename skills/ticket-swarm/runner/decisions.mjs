@@ -3,7 +3,7 @@
 // `.claude/swarm/`.
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { loadConfig } from '../../update-gh-board/board.mjs';
+import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { listFiles, readJson, readText } from './files.mjs';
 import { logLines } from './runlog.mjs';
 import { MODELS } from './ladder.mjs';
@@ -165,13 +165,26 @@ export function stampTime(t, now) {
 }
 
 /** `owner/name` of the repo of the swarm folder `dir`; null with no board config. */
-export function repoOf(dir) {
-  try {
-    return loadConfig(path.resolve(dir, '..', '..')).repo ?? null;
-  } catch {
-    return null;
+export function repoOf(dir, cache = undefined) {
+  const root = path.resolve(dir, '..', '..');
+  const load = () => {
+    try {
+      return loadConfig(root).repo ?? null;
+    } catch {
+      return null;
+    }
+  };
+  if (!cache) {
+    return load();
   }
+  if (!repoLoaders.has(root)) {
+    repoLoaders.set(root, load);
+  }
+  // An unchanged `board.json` is only stat'ed; a missing one is loaded again.
+  return cache.parsed(configPath(root), repoLoaders.get(root));
 }
+
+const repoLoaders = new Map();
 
 /** The decision of one open line; null when its ticket is finished or its run is unknown. */
 function runnerDecision(context, line) {
@@ -190,7 +203,7 @@ function runnerDecision(context, line) {
 }
 
 function runnerDecisions(dir, lines, now, read = reader()) {
-  const context = { dir, lines, now, repo: repoOf(dir), read };
+  const context = { dir, lines, now, repo: repoOf(dir, read.parsed ? read : undefined), read };
   return openLines(lines)
     .map((line) => runnerDecision(context, line))
     .filter(Boolean);
