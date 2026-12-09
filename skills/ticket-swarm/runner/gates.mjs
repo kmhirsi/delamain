@@ -22,13 +22,21 @@ export function namedFiles(text, dir) {
   return [...new Set(named)].filter((f) => existsSync(path.join(dir, f)));
 }
 
-// `node --test` names the file of each failed test: `test at <file>:<line>:<col>`.
+// `node --test` names the file of each failed test: `test at <file>:<line>:<col>` with the spec reporter, and
+// `location: '<absolute file>:<line>:<col>'` under a `not ok` line with TAP, its reporter when not on a terminal.
 const FAILED_AT = /^\s*test at (.+?):\d+:\d+\s*$/gmu;
+const TAP_FAILED_AT = /^not ok\b[^\n]*\n(?:[ \t][^\n]*\n)*?[ \t]+location: '(.+?):\d+:\d+'/gmu;
 
-/** The test files, with `/` separators, that `node --test` output `out` names as failed and that exist under `dir`. */
+/**
+ * The test files, with `/` separators, that `node --test` output `out` names as failed and that exist under `dir`.
+ * An absolute path counts when it is under `dir`; TAP escapes each backslash, so a run of separators is one.
+ */
 export function failedTestFiles(out, dir) {
-  const files = [...out.matchAll(FAILED_AT)].map((m) => m[1].replaceAll('\\', '/'));
-  return [...new Set(files)].filter((f) => !path.isAbsolute(f) && existsSync(path.join(dir, f)));
+  const named = [...out.matchAll(FAILED_AT), ...out.matchAll(TAP_FAILED_AT)].map((m) => m[1].replaceAll(/\\+/gu, '/'));
+  const files = named.map((f) => (path.isAbsolute(f) ? path.relative(dir, f).replaceAll('\\', '/') : f));
+  return [...new Set(files)].filter(
+    (f) => f && !f.startsWith('../') && !path.isAbsolute(f) && existsSync(path.join(dir, f)),
+  );
 }
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;

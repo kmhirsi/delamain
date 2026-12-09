@@ -205,6 +205,27 @@ void test('failedTestFiles reads the files of node --test failures that exist un
   assert.deepEqual(failedTestFiles('no failures here', root), []);
 });
 
+void test('failedTestFiles reads the absolute locations of TAP failures under the dir', (t) => {
+  const { root } = ticketRepo(t, E2E_FILES);
+  // `node --test {files}` off a terminal prints TAP; YAML escapes each backslash of a Windows path.
+  const at = (f) => path.join(root, f).replaceAll('\\', '\\\\');
+  const out = [
+    'not ok 615 - importGraph: lists every module',
+    '  ---',
+    '  duration_ms: 0.9047',
+    "  type: 'test'",
+    `  location: '${at('lib/a.test.mjs')}:58:1'`,
+    "  failureType: 'testCodeFailure'",
+    'ok 616 - a passing test',
+    '  ---',
+    `  location: '${at('lib/ok.test.mjs')}:3:1'`,
+    'not ok 617 - outside the dir',
+    '  ---',
+    `  location: '${path.join(path.dirname(root), 'elsewhere.test.mjs').replaceAll('\\', '\\\\')}:1:1'`,
+  ].join('\n');
+  assert.deepEqual(failedTestFiles(out, root), ['lib/a.test.mjs']);
+});
+
 void test('namedFiles reads escaped Windows separators in an assertion message as one', (t) => {
   const { root } = ticketRepo(t, E2E_FILES);
   // node:assert quotes a string with each backslash escaped, as #295's architecture check printed it.
