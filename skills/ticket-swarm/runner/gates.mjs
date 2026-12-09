@@ -5,8 +5,10 @@ import { affectedTests } from './affected.mjs';
 import { retestAt } from './files.mjs';
 import { SELF } from './agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
+import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from './ladder.mjs';
-import { runnerWaitedMs } from './lockrecord.mjs';
+import { hostFreeEnv } from './hidden.mjs';
+import { runnerWaitedMs, testSlots } from './lockrecord.mjs';
 import { sh, git } from './proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from './schemas.mjs';
@@ -25,6 +27,22 @@ function writeJson(file, data) {
 }
 
 /**
+ * The environment of a gate command in the checkout `root`: the runner's own, with `SWARM_TEST_JOBS` set to the live
+ * `testJobs` of the ticket `T`, else the live `files` of `.claude/swarm/test-slots.json` (read on each call), and
+ * unset when neither is set.
+ */
+export function gateEnv(root, T) {
+  const env = { ...hostFreeEnv(process.env) };
+  const files = T?.testJobs ?? testSlots(root).files;
+  if (files === undefined) {
+    delete env.SWARM_TEST_JOBS;
+  } else {
+    env.SWARM_TEST_JOBS = String(files);
+  }
+  return env;
+}
+
+/**
  * The repo files, with `/` separators, that `text` names by a relative path and that exist under `dir`. An
  * assertion message quotes a Windows path with escaped separators (`a\\b.mjs`), so a run of separators is one.
  */
@@ -33,13 +51,21 @@ export function namedFiles(text, dir) {
   return [...new Set(named)].filter((f) => existsSync(path.join(dir, f)));
 }
 
-// `node --test` names the file of each failed test: `test at <file>:<line>:<col>`.
+// `node --test` names the file of each failed test: `test at <file>:<line>:<col>` with the spec reporter, and
+// `location: '<absolute file>:<line>:<col>'` under a `not ok` line with TAP, its reporter when not on a terminal.
 const FAILED_AT = /^\s*test at (.+?):\d+:\d+\s*$/gmu;
+const TAP_FAILED_AT = /^not ok\b[^\n]*\n(?:[ \t][^\n]*\n)*?[ \t]+location: '(.+?):\d+:\d+'/gmu;
 
-/** The test files, with `/` separators, that `node --test` output `out` names as failed and that exist under `dir`. */
+/**
+ * The test files, with `/` separators, that `node --test` output `out` names as failed and that exist under `dir`.
+ * An absolute path counts when it is under `dir`; TAP escapes each backslash, so a run of separators is one.
+ */
 export function failedTestFiles(out, dir) {
-  const files = [...out.matchAll(FAILED_AT)].map((m) => m[1].replaceAll('\\', '/'));
-  return [...new Set(files)].filter((f) => !path.isAbsolute(f) && existsSync(path.join(dir, f)));
+  const named = [...out.matchAll(FAILED_AT), ...out.matchAll(TAP_FAILED_AT)].map((m) => m[1].replaceAll(/\\+/gu, '/'));
+  const files = named.map((f) => (path.isAbsolute(f) ? path.relative(dir, f).replaceAll('\\', '/') : f));
+  return [...new Set(files)].filter(
+    (f) => f && !f.startsWith('../') && !path.isAbsolute(f) && existsSync(path.join(dir, f)),
+  );
 }
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
@@ -138,23 +164,35 @@ export class SwarmGates extends SwarmWorktrees {
     n,
     p,
     stage = this.boardGates(),
-    { affected = false, why = 'not a ticket gate', level = 'full gate', e2e = '' } = {},
+    { affected = false, why = 'not a ticket gate', level = 'full gate', e2e = '', label = String(n) } = {},
   ) {
-    for await (const cmd of stage.commands ?? []) {
-      const full = { run: cmd, note: this.sw.affected?.[cmd] ? ` (full suite: ${why})` : '' };
-      const picked = affected ? this.affectedRun(n, p, cmd) : full;
-      const note = `${picked.note} (${level})`;
-      if (!picked.run) {
-        this.emit(`#${n} check skipped${note}: ${cmd}`);
-        continue;
-      }
+    const commands = stage.commands ?? [];
+    const progress = gateProgress({ dir: this.dir, key: this.key, label, cmds: commands });
+    const failed = await this.runEach(n, p, stage, { affected, why, level, e2e }, progress);
+    progress.end({ ok: !failed, failed: failed?.cmd ?? null });
+    return failed;
+  }
+
+  /** The commands of `runChecks`, in order; reports to `progress`. */
+  async runEach(n, p, stage, { affected, why, level, e2e }, progress, i = 0) {
+    const commands = stage.commands ?? [];
+    if (i >= commands.length) {
+      return null;
+    }
+    const cmd = commands[i];
+    const full = { run: cmd, note: this.sw.affected?.[cmd] ? ` (full suite: ${why})` : '' };
+    const picked = affected ? this.affectedRun(n, p, cmd) : full;
+    const note = `${picked.note} (${level})`;
+    if (picked.run) {
       const run = withE2e(picked.run, e2e);
-      const failed = await this.runCheck(n, p, { cmd, rerun: stage.rerun, run, note });
+      const failed = await this.runCheck(n, p, { cmd, rerun: stage.rerun, run, note, progress, i });
       if (failed) {
         return failed;
       }
+    } else {
+      this.emit(`#${n} check skipped${note}: ${cmd}`);
     }
-    return null;
+    return this.runEach(n, p, stage, { affected, why, level, e2e }, progress, i + 1);
   }
 
   /** The `gates` stage of `board.json`: `swarm.checks` and `swarm.rerun`. */
@@ -237,7 +275,7 @@ export class SwarmGates extends SwarmWorktrees {
    * failure `{ cmd, tail, failedTests }` (the output of the first run when only the files ran again), or null when it
    * passes. `run`: the command line, `cmd` when none; `note` follows `cmd` in the log lines.
    */
-  async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '' }) {
+  async runCheck(n, p, { cmd, rerun = this.sw.rerun, run = cmd, note = '', progress = null, i = 0 }) {
     const shared = this.sw.locked.some((l) => cmd.startsWith(l));
     // `swarm.rerun` gates time out when parallel tickets load the machine: one ticket at a time runs them.
     const heavy = !shared && (rerun ?? []).includes(cmd);
@@ -249,7 +287,11 @@ export class SwarmGates extends SwarmWorktrees {
     const limit = this.sw.checkTimeoutMin;
     const ticket = Number(n) || null;
     const who = ticket ? `--ticket ${ticket} --by runner` : '--by runner';
-    const line = lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who} -- ${run}` : run;
+    // With progress, the lock prints a line once it is held: the test time of the gate starts there.
+    const announce = progress ? ' --announce' : '';
+    const line = lockName
+      ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who}${announce} -- ${run}`
+      : run;
     // A command that passed on this tree already is not run again; failures and flaky passes are never kept.
     let key = null;
     let tree = '';
@@ -261,6 +303,7 @@ export class SwarmGates extends SwarmWorktrees {
           this.emit(`#${n} check ok (same tree, cached): ${cmd}${note}`);
           this.history.recordGate(this.state.tickets[n], { cmd, ok: true, ms: 0, cached: true });
           this.save();
+          progress?.cached(i);
           return null;
         }
       } catch {
@@ -268,8 +311,15 @@ export class SwarmGates extends SwarmWorktrees {
       }
     }
     const t0 = Date.now();
-    const opts = { cwd: p, shell: true, timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3 };
-    let r = await sh(line, [], opts);
+    const opts = {
+      cwd: p,
+      shell: true,
+      timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3,
+      env: gateEnv(this.root, this.state.tickets[n]),
+    };
+    progress?.start(i, { locked: Boolean(lockName) });
+    const watch = () => (progress ? { onOut: lineSplitter((text) => progress.line(text)) } : {});
+    let r = await sh(line, [], { ...opts, ...watch() });
     let flaky = '';
     if (r.code !== 0 && heavy) {
       const retest = retestAt(p, this.sw.retest);
@@ -280,6 +330,7 @@ export class SwarmGates extends SwarmWorktrees {
         const again = await sh(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`, [], {
           ...opts,
           timeoutMs: limit * 60e3,
+          ...watch(),
         });
         if (again.code === 0) {
           flaky = files.join(' ');
@@ -289,11 +340,13 @@ export class SwarmGates extends SwarmWorktrees {
       } else {
         // Agents still load the machine: rerun once before a round is spent.
         this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
-        r = await sh(line, [], opts);
+        progress?.start(i, { locked: Boolean(lockName) });
+        r = await sh(line, [], { ...opts, ...watch() });
       }
     }
     const ms = Date.now() - t0;
     const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
+    progress?.finish(i, { ok: r.code === 0, ms: Math.max(0, ms - waitedMs) });
     const times = gateTimes(ms, waitedMs);
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms }); // a catch-up has no ticket
     this.save();

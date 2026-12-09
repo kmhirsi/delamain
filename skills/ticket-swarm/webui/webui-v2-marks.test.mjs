@@ -74,3 +74,12 @@ void test('the running round has its own pip', () => {
 void test('a ticket with no round has no pip', () => {
   assert.deepEqual(roundPips([]), []);
 });
+
+void test('an agent that waits for the lock has its own orb pattern, not the breathing fallback (#315)', () => {
+  const pattern = PATTERNS.lock;
+  assert.equal(typeof pattern, 'string');
+  assert.ok(pattern.length > 0);
+  assert.notEqual(pattern, 'breathing');
+  const others = Object.entries(PATTERNS).filter(([role]) => role !== 'lock');
+  assert.ok(!others.some(([, p]) => p === pattern), `${pattern} is the pattern of another role`);
+});

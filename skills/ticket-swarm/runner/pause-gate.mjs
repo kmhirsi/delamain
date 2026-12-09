@@ -34,6 +34,7 @@ export class SwarmPause extends SwarmBase {
   /** Runs with each heartbeat. */
   tick() {
     this.takeChoice();
+    this.takeTestJobs();
     this.checkPause();
   }
 
