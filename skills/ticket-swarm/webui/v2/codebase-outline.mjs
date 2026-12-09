@@ -2,6 +2,7 @@
 // reader and for a window under 900 px. The stories first, each with its steps; then the parts in the order of the map
 // doc, each with its interface names and who relies on them, its areas and their files; then the findings of the lens.
 // Each story, part, area and file is a link to its focus. No DOM and no clock: the same snapshot gives the same tree.
+import { roleNames } from './codebase-outside.mjs';
 
 /** The findings of the lens: a list of findings, or the lenses of `GET /codebase` (its Structure findings are read). */
 const findingsOf = (lens) => (Array.isArray(lens) ? lens : (lens?.structure ?? []));
@@ -78,7 +79,9 @@ function findingNode(finding) {
 /** A system outside the repo: its name, what it is, and a link to each part that reaches it. */
 function outsideNode(system) {
   return {
-    label: system.purpose ? `${system.name}: ${system.purpose}` : system.name,
+    label: [system.purpose ? `${system.name}: ${system.purpose}` : system.name, roleNames(system)]
+      .filter(Boolean)
+      .join(' · '),
     href: null,
     children: (system.users ?? []).map((user) => ({ label: user.part, href: partHref(user.part), children: [] })),
   };
