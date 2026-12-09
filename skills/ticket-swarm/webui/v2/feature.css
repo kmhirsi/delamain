@@ -465,6 +465,11 @@
   flex: none;
 }
 
+.node-title > .queue-bubble {
+  flex: none;
+  margin-left: auto;
+}
+
 .node-name {
   display: -webkit-box;
   overflow: hidden;

@@ -1023,3 +1023,65 @@ void test('a ticket at the gates with no progress file has no gate', (t) => {
   fx.write('p200.json', JSON.stringify(state));
   assert.equal(ticket(view(fx.root), 201).gate, undefined);
 });
+
+// The queue of the test lock (#315): `lockWait.ahead` counts the live waits before it; `lockWait.holder` names
+// the live holder.
+const minutesAgo = (m) => new Date(NOW.getTime() - m * 60e3).toISOString();
+const LIVE = new Set([PID, 5001, 5002, 5003]);
+
+/** Hold and wait files of the gates lock: 204 held by the runner, 202, 201 and 203 wait; dead pids ahead of all. */
+function queueFiles(fx) {
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  mkdirSync(fx.file('lock-held'), { recursive: true });
+  const held = (pid, n, by, m) =>
+    fx.write(
+      path.join('lock-held', `${pid}-1.json`),
+      JSON.stringify({ name: 'gates', ticket: n, by, slot: 1, since: minutesAgo(m) }),
+    );
+  const wait = (pid, n, m) =>
+    fx.write(
+      path.join('lock-wait', `${pid}.json`),
+      JSON.stringify({ name: 'gates', ticket: n, by: 'runner', since: minutesAgo(m) }),
+    );
+  held(9001, 206, 'runner', 20); // dead
+  held(5001, 204, 'runner', 10);
+  wait(9002, 205, 9); // dead
+  wait(5002, 202, 8);
+  wait(PID, 201, 5);
+  wait(5003, 203, 2);
+}
+
+const queueView = (fx) => view(fx.root, { pidAlive: (pid) => LIVE.has(pid) });
+
+void test('each waiter of the test lock knows how many live waits are ahead of it, skipping dead pids', (t) => {
+  const fx = fixture(t);
+  queueFiles(fx);
+  const v = queueView(fx);
+  assert.deepEqual(
+    [202, 201, 203].map((n) => ticket(v, n).lockWait?.ahead),
+    [0, 1, 2],
+  );
+});
+
+void test('each waiter of the test lock names the live holder: its ticket, and that the runner tests', (t) => {
+  const fx = fixture(t);
+  queueFiles(fx);
+  const v = queueView(fx);
+  for (const n of [202, 201, 203]) {
+    const { holder } = ticket(v, n).lockWait ?? {};
+    assert.equal(holder?.ticket, 204, `#${n}: ${JSON.stringify(holder)}`);
+    assert.match(JSON.stringify(holder), /runner|true/u, `#${n} says the runner holds it`);
+    assert.doesNotMatch(JSON.stringify(holder), /206/u, 'not the dead holder');
+  }
+  assert.equal(ticket(v, 205).lockWait ?? null, null, 'a dead wait is no wait');
+});
+
+void test('the first waiter with no holder has nobody ahead and no holder', (t) => {
+  const fx = fixture(t);
+  mkdirSync(fx.file('lock-wait'), { recursive: true });
+  const wait = { name: 'gates', ticket: 201, by: 'runner', since: minutesAgo(1) };
+  fx.write(path.join('lock-wait', `${PID}.json`), JSON.stringify(wait));
+  const { lockWait } = ticket(view(fx.root), 201);
+  assert.equal(lockWait?.ahead, 0);
+  assert.equal(lockWait?.holder ?? null, null);
+});

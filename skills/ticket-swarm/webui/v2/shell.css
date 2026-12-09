@@ -1219,6 +1219,51 @@ main:has(> .hive) > .map {
   display: none;
 }
 
+/* A ticket that waits for the test lock: a dashed amber ring that turns slowly, and a still flask. */
+.gate.waiting {
+  --tone: var(--amber);
+}
+
+.gate.waiting .arc {
+  stroke-dasharray: 3 5;
+  stroke-dashoffset: 0;
+  stroke-linecap: butt;
+}
+
+.gate.turn .arc {
+  animation: spin 6s linear infinite;
+  animation-delay: var(--phase, 0s);
+}
+
+/* The place in line of a wait: an hourglass, `2nd in line`, and a dot per wait before it. */
+.queue-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--amber);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+
+.queue-bubble .queue {
+  display: inline-flex;
+  gap: 0.1875rem;
+}
+
+.queue-bubble .queue i {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--amber);
+  opacity: 0.55;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gate .arc,
   .gate .bubble {

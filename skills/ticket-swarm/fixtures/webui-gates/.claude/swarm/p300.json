@@ -34,6 +34,28 @@
       "cost": 0.18,
       "step": "gates",
       "stepAt": "2026-12-09T11:59:00.000Z"
+    },
+    "304": {
+      "phase": "running",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 2,
+      "rows": [],
+      "findings": [],
+      "cost": 0.38,
+      "step": "gates",
+      "stepAt": "2026-12-09T11:58:40.000Z"
+    },
+    "305": {
+      "phase": "running",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.22,
+      "step": "code",
+      "stepAt": "2026-12-09T11:53:00.000Z"
     }
   }
 }

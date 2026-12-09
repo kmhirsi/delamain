@@ -29,6 +29,20 @@
           "title": "Hive cell for the runner",
           "state": "OPEN",
           "status": "In progress"
+        },
+        {
+          "n": 304,
+          "title": "Map: feature lanes on the trunk",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Sonnet"
+        },
+        {
+          "n": 305,
+          "title": "Feature graph: ticket nodes and edges",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Haiku"
         }
       ]
     }
@@ -66,6 +80,24 @@
         {
           "n": 303,
           "title": "Hive cell for the runner",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Haiku",
+          "rounds": 1,
+          "blockedBy": []
+        },
+        {
+          "n": 304,
+          "title": "Map: feature lanes on the trunk",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Sonnet",
+          "rounds": 1,
+          "blockedBy": []
+        },
+        {
+          "n": 305,
+          "title": "Feature graph: ticket nodes and edges",
           "state": "OPEN",
           "status": "In progress",
           "planned": "Haiku",
