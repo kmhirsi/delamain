@@ -69,9 +69,9 @@ function isOld(key, tickets, { live, closed }) {
  * for one with none), `holder`, who holds the lock now (`testing` when it is the runner); null with no holder, and
  * `waitedMs`, how long it waited by the time `at` of the snapshot.
  */
-function inLine(root, wait, pidAlive, at) {
-  const holds = lockHolds(root, wait.name, pidAlive);
-  const queue = waitsAhead(root, wait, pidAlive).slice(holds.length);
+function inLine(root, wait, pidAlive, at, read) {
+  const holds = lockHolds(root, wait.name, pidAlive, read);
+  const queue = waitsAhead(root, wait, pidAlive, read).slice(holds.length);
   const [first] = holds;
   const holder = first
     ? { ticket: first.ticket ?? null, role: first.role ?? null, testing: first.by === 'runner' }
@@ -82,9 +82,9 @@ function inLine(root, wait, pidAlive, at) {
 }
 
 /** The live lock waits of the agents of the repo at `root`, each with its place in line. */
-const agentWaitsOf = (root, pidAlive, at) =>
-  agentLockWaits(root, pidAlive).map((wait) => {
-    const { ahead, waitedMs } = inLine(root, wait, pidAlive, at);
+const agentWaitsOf = (root, pidAlive, at, read) =>
+  agentLockWaits(root, pidAlive, read).map((wait) => {
+    const { ahead, waitedMs } = inLine(root, wait, pidAlive, at, read);
     const lockWait = { name: wait.name, since: wait.since, ahead, ...(waitedMs !== undefined && { waitedMs }) };
     return { ticket: wait.ticket ?? null, role: wait.role ?? null, lockWait };
   });
@@ -101,11 +101,11 @@ function withAgentWaits(agents, waits = []) {
 }
 
 /** `tickets`, each with the lock wait it is in and the total it waited, from the records of `locks`. */
-function withLocks(tickets, { waits, lines, root, pidAlive, at }) {
+function withLocks(tickets, { waits, lines, root, pidAlive, at, read }) {
   return Object.fromEntries(
     Object.entries(tickets).map(([n, T]) => {
       const found = waits.get(Number(n));
-      const lockWait = found && (root ? inLine(root, found, pidAlive, at) : found);
+      const lockWait = found && (root ? inLine(root, found, pidAlive, at, read) : found);
       const waited = waitTotals(lines, Number(n));
       return [n, { ...T, ...(lockWait && { lockWait }), ...(waited && { waited }) }];
     }),
@@ -140,7 +140,7 @@ function haltState({ dir, key, pidAlive, ...start }) {
 }
 
 /** The end gates of a run (`state.endGates`); while they run, with `gate` from the `end` progress file. Else null. */
-function endGatesOf(state, dir, key, now) {
+function endGatesOf(state, dir, key, now, read = readJson) {
   const end = state?.endGates;
   if (!end || typeof end !== 'object') {
     return null;
@@ -148,7 +148,7 @@ function endGatesOf(state, dir, key, now) {
   if (end.phase !== 'running') {
     return { ...end };
   }
-  const gate = gateOf(readJson(path.join(dir, 'gates', `${key}-end.json`)), { step: 'gates', now });
+  const gate = gateOf(read(path.join(dir, 'gates', `${key}-end.json`)), { step: 'gates', now });
   return { ...end, ...(gate && { gate }) };
 }
 
@@ -174,7 +174,7 @@ function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
     pause: pauseModel(dir, key, now),
     pipeline: runPipeline(state),
     tickets,
-    endGates: endGatesOf(state, dir, key, now),
+    endGates: endGatesOf(state, dir, key, now, locks.read),
     lines,
     agentWaits: locks.agentWaits,
     live,
@@ -247,12 +247,12 @@ function alerts({ key, base, lines, tickets, died, old, closed }) {
 }
 
 /** The tickets, slots and pause of a run, and the agents and free slots of a live one. */
-function crew(root, run, { now, board }) {
+function crew(root, run, { now, board, read, cfg }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live } = run;
   const cards = new Map((board?.children ?? []).map((c) => [c.n, c]));
-  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards, { dir, run: key, now }));
-  const slots = slotsModel(root, dir, run);
+  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards, { dir, run: key, now, read }));
+  const slots = slotsModel(root, dir, run, cfg);
   const pause = pauseModel(dir, key, now);
   const streams = path.join(dir, key);
   const { pipeline } = run;
@@ -299,16 +299,16 @@ function cachedArchitecture(root) {
 }
 
 /** How many gates run at once: the live setting, else `swarm.lockSlots.gates` of the board config, else 1. */
-function gatesNow(root) {
-  const set = testSlots(root).gates;
-  const board = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.lockSlots?.gates;
+function gatesNow(root, read = readJson) {
+  const set = testSlots(root, read).gates;
+  const board = read(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.lockSlots?.gates;
   return set ?? (Number.isInteger(board) && board >= 1 && board <= MAX_SLOTS ? board : 1);
 }
 
-function runModel(root, run, { now, board, worktrees, stale }) {
+function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
-  const { tickets, slots, pause, agents } = crew(root, run, { now, board });
+  const { tickets, slots, pause, agents } = crew(root, run, { now, board, read, cfg });
   const map = cachedArchitecture(root);
   const optimizer = optimizerRows(readEvents(dir, key), { key, tickets: states });
   return {
@@ -318,9 +318,9 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     pause,
     slots,
     tests: {
-      gates: { now: gatesNow(root), pending: null, max: MAX_SLOTS },
+      gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
       // `now` is null while the default (auto: CPUs - 1) holds.
-      files: { now: testSlots(root).files ?? null, pending: null, max: availableParallelism() },
+      files: { now: testSlots(root, read).files ?? null, pending: null, max: availableParallelism() },
       cpus: availableParallelism(),
     },
     startedAt: startedAt(lines),
@@ -351,6 +351,19 @@ function withPlaces(root, features, runs) {
 }
 
 /** The board config of the repo `root`, as written when it does not load. */
+const configReaders = new Map();
+
+/** The board config of `root`, kept in `cache` until `board.json` changes. */
+function cachedConfig(root, cache) {
+  if (!cache) {
+    return boardConfig(root);
+  }
+  if (!configReaders.has(root)) {
+    configReaders.set(root, () => boardConfig(root));
+  }
+  return cache.parsed(configPath(root), configReaders.get(root));
+}
+
 function boardConfig(root) {
   try {
     return loadConfig(root);
@@ -397,10 +410,19 @@ export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
   const { branches = [], boards, boardsError, health = null, orchestrators, cache } = opts;
   const dir = path.join(root, '.claude', 'swarm');
-  const waits = lockWaits(root, pidAlive);
+  const read = cache ? (file) => cache.json(file) : undefined;
+  const waits = lockWaits(root, pidAlive, read);
   const at = Number(now);
-  const locks = { waits, lines: lockLines(root), root, pidAlive, at, agentWaits: agentWaitsOf(root, pidAlive, at) };
-  const cfg = boardConfig(root);
+  const locks = {
+    waits,
+    lines: lockLines(root),
+    root,
+    pidAlive,
+    at,
+    read,
+    agentWaits: agentWaitsOf(root, pidAlive, at, read),
+  };
+  const cfg = cachedConfig(root, cache);
   const graceMs = (cfg.swarm?.diedGraceSec ?? DIED_GRACE_SEC) * 1000;
   const found = runKeys(dir)
     .map((k) => readRun(dir, k, { now, pidAlive, closed, locks, graceMs, cache }))
@@ -422,18 +444,19 @@ export function snapshot(root, now, opts = {}) {
     decisions,
     orchestrators,
     pidAlive,
+    read,
   });
-  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime() });
+  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime(), read });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)
     .map((r) => {
       const own = (r === selected && board) || boardOf(r, boards);
-      const { agents } = crew(root, r, { now, board: own });
+      const { agents } = crew(root, r, { now, board: own, read, cfg });
       return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
   const providers = providerModel(root, cfg);
-  const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
+  const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive, cfg });
   return {
     ...barsModel({
       dir,
@@ -442,6 +465,7 @@ export function snapshot(root, now, opts = {}) {
       closed,
       now,
       decisions,
+      read,
       orchestrators: cells,
       optimizers: optimizersOf(dir, found),
     }),
@@ -456,14 +480,17 @@ export function snapshot(root, now, opts = {}) {
       ...(health?.warnings ?? []).filter((w) => w.id !== 'leftovers'),
       ...unread,
     ],
-    roster: rosterModel(root, found, now),
+    roster: rosterModel(root, found, now, { read, cfg }),
     planUsage: planUsageModel(readLines(path.join(dir, 'usage.jsonl')), health?.checks ?? [], {
       now,
       autoPause: cfg.swarm?.autoPause ?? false,
     }),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected
-      ? { ...runModel(root, selected, { now, board, worktrees, stale }), provider: providers.of(selected.providerId) }
+      ? {
+          ...runModel(root, selected, { now, board, worktrees, stale, read, cfg }),
+          provider: providers.of(selected.providerId),
+        }
       : null,
     peers: liveRuns(peers),
     stale: stale ?? [],

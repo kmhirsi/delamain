@@ -56,3 +56,56 @@ test('a new client with an empty sent gets a message to write at once', () => {
   const messages = buildMessages([client], (key) => ({ key }));
   assert.notEqual(messages.get(client.key), client.sent);
 });
+
+// A recorded scene (`clock` set) renders at its recorded time, with its pids counted as running (#339).
+void test('a scene with a recorded clock renders at that time through the push path', async (t) => {
+  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, utimesSync, readdirSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const { startServer } = await import('./webui-server.mjs');
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-push-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  cpSync(path.join(import.meta.dirname, '..', 'fixtures', 'webui'), root, { recursive: true });
+  const NOW = new Date('2026-11-20T12:00:00.000Z');
+  const file = path.join(root, 'webui-data.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), now: NOW.toISOString() }));
+  const dir = path.join(root, '.claude', 'swarm');
+  const recent = new Date(NOW.getTime() - 5000);
+  for (const name of readdirSync(dir).filter((n) => n.startsWith('p200'))) {
+    utimesSync(path.join(dir, name), recent, recent);
+  }
+  const server = await startServer({
+    root,
+    port: 0,
+    exec: async () => ({ code: 0, out: '' }),
+    spawn: () => assert.fail('no process starts'),
+    kill: () => assert.fail('no process ends'),
+    home: root,
+  });
+  t.after(() => server.close());
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 10e3);
+  let model = null;
+  try {
+    const response = await fetch(`${server.url.replace(/\/$/u, '')}/events`, { signal: abort.signal });
+    const decoder = new TextDecoder();
+    let text = '';
+    for await (const chunk of response.body) {
+      text += decoder.decode(chunk, { stream: true });
+      const blocks = text.split('\n\n');
+      text = blocks.pop();
+      model = blocks.filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)))[0] ?? null;
+      if (model) {
+        break;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+  assert.ok(model, 'the stream gave a model');
+  const run = model.runs.find((r) => r.key === 'p200');
+  assert.ok(run, 'the scene run is there');
+  assert.equal(run.live, true, 'the recorded pid counts as running, at the recorded time');
+  assert.equal(run.old, false, 'a run changed 5 s before the recorded time is not old');
+});

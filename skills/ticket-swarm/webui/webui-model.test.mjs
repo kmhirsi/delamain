@@ -1220,3 +1220,46 @@ void test('feature.endGates comes from a ticket run on the parent base, not only
   assert.equal(endGates.base, 'parent/200');
   assert.equal(Math.round(endGates.gate?.pct), 62);
 });
+
+const gateLive = (pid) => LIVE.has(pid);
+const gateWatched = (p) => {
+  const f = path.resolve(String(p));
+  return /[\\/](gates|lock-wait|lock-held)[\\/]/u.test(f) || f.endsWith(`${path.sep}board.json`);
+};
+// #339: the gate progress files, lock records and board.json are read through the cache, once per snapshot.
+void test('a second snapshot with one cache reads no gate progress file, lock record or board.json content', (t) => {
+  const fx = gateFixture(t, 'gates', gateProgressFile());
+  queueFiles(fx);
+  fx.write('gates/p200-end.json', gateProgressFile());
+  mkdirSync(path.join(fx.root, 'docs', 'agents'), { recursive: true });
+  writeFileSync(
+    path.join(fx.root, 'docs', 'agents', 'board.json'),
+    JSON.stringify({ swarm: { lockSlots: { gates: 2 } } }),
+  );
+  const cache = fileCache();
+  const first = view(fx.root, { cache, pidAlive: gateLive });
+  assert.ok(ticket(first, 201).gate, 'the ticket has a gate');
+  assert.ok(ticket(first, 201).lockWait, 'the ticket waits on the lock');
+
+  const read = [];
+  for (const name of ['readFileSync', 'openSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (p, ...rest) => {
+      if (typeof p === 'string' && gateWatched(p)) {
+        read.push(path.basename(p));
+      }
+      return real(p, ...rest);
+    });
+  }
+  let second;
+  try {
+    syncBuiltinESMExports();
+    second = view(fx.root, { cache, pidAlive: gateLive });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(read, [], 'the second snapshot read unchanged files');
+  assert.deepEqual(ticket(second, 201).gate, ticket(first, 201).gate);
+  assert.deepEqual(ticket(second, 201).lockWait, ticket(first, 201).lockWait);
+});
