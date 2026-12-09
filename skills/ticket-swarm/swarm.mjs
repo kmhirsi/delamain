@@ -68,7 +68,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   coverage                                       measure the line coverage of main under the gates lock
   deps                                           in a swarm worktree: replace shared dependency links with a private install
   lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
-                                                 and record the wait (the runner adds --ticket <n> --by runner)
+                                                 and record the wait (the runner adds --ticket <n> --by runner;
+                                                 --announce prints "# swarm-lock taken" once it holds the lock)
 run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
      one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
@@ -88,6 +89,7 @@ async function lockCommand(a) {
     timeoutMin: Number(opt(before, '--timeout', '0')),
     ticket: opt(before, '--ticket', ''),
     by: opt(before, '--by', 'agent'),
+    announce: before.includes('--announce'),
   });
 }
 
