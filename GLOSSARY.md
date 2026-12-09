@@ -129,8 +129,20 @@ A part with a surface and no interface; no part should use it.
 _Avoid_: Root, app layer
 
 **Outside**:
-What the repo does not hold: a package or a built-in module that a part imports.
+What the product relies on and the repo does not hold: a system it reaches by a command (GitHub through `gh`, git, an agent CLI), a package, or a built-in module that a part imports. The map doc names the systems in its `Outside` section.
 _Avoid_: External, third party
+
+**Operation**:
+One thing the code runs on a system outside: a subcommand (`pr merge`) or a flag. The map doc lists the operations of a system by kind: those that read, those that change, and those that are hard to undo. Together they are the interface of the system.
+_Avoid_: API call, endpoint
+
+**Door**:
+The one part that is meant to reach a system outside; a part that reaches it directly goes around the door.
+_Avoid_: Adapter, gateway, wrapper
+
+**Data**:
+A file of the repo that is read and not run: agent instructions, config, docs, styles and pages, images and fonts, test data. Its readers are the code files that name it.
+_Avoid_: Asset, resource, static file
 
 **User**:
 The person who uses the app; a component of the map, in front of the parts with a surface.
@@ -155,6 +167,20 @@ _Avoid_: Frontend, UI layer
 **Plumbing**:
 The parts with no surface; the user never sees them.
 _Avoid_: Backend, internals
+
+**Tier**:
+How far a part is from the user: `front`, `middle`, `back`, or `support`. The map doc names it for each part (`Tier: back`); a part with none is of the front when it has a surface, else of the plumbing.
+_Avoid_: Layer, level
+
+**Middle**:
+The tier of the parts between the front and the back: they serve the front and build on the back.
+
+**Back**:
+The tier of the parts the others build on: they serve no surface of their own and reach what is outside.
+_Avoid_: Backend
+
+**Support**:
+The tier of what is no part of the running product: fixtures, vendored code, docs and config. Drawn under the map.
 
 **Lens**:
 What the codebase canvas lights and lists: Structure, Stories or Code quality.

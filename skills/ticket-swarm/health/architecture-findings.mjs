@@ -111,11 +111,15 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   const interfaces = snapshot.interfaces ?? [];
   const uses = snapshot.uses ?? [];
   const out = [];
-  const add = (id, severity, text, fileList, parts, place) =>
+  // `brief` is the finding for a list: a short `title`, its `measure` in a few words, the `weight` that ranks it
+  // among those of its kind, and the `names` it is about, when it is about names.
+  const add = (id, severity, text, fileList, parts, place, brief = {}) =>
     out.push({
       id,
+      kind: id.split(':')[0],
       lens: 'structure',
       severity,
+      ...brief,
       text,
       files: [...new Set(fileList)],
       parts: [...new Set(parts)],
@@ -139,6 +143,11 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       broken.flatMap((one) => [one.file, one.target]),
       broken.map((one) => byPath.get(one.file).part),
       byPath.get(broken[0].file).part,
+      {
+        title: `${rule.from} must not use ${rule.deny}`,
+        measure: plural(broken.length, 'import'),
+        weight: broken.length,
+      },
     );
   }
 
@@ -159,6 +168,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       group.flatMap((use) => use.userFiles.concat(use.file)),
       [user, part],
       part,
+      { title: `${user} → ${part}`, measure: plural(names.length, 'name'), weight: total, names },
     );
   }
 
@@ -175,6 +185,11 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       face.reached.map((one) => one.file),
       [face.part, ...face.reliedOnBy],
       face.part,
+      {
+        title: face.part,
+        measure: `${plural(face.reached.length, 'file')} used by ${plural(face.reliedOnBy.length, 'part')}`,
+        weight: face.reached.length,
+      },
     );
   }
 
@@ -183,10 +198,16 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     add(
       `unused:${face.part}`,
       'warning',
-      `The interface of ${face.part} offers ${list(face.unused)} and no part uses ${face.unused.length === 1 ? 'it' : 'them'}; it is smaller without.`,
+      `The interface of ${face.part} offers ${list([...new Set(face.unused)])} and no part uses ${new Set(face.unused).size === 1 ? 'it' : 'them'}; it is smaller without.`,
       face.files,
       [face.part],
       face.part,
+      {
+        title: face.part,
+        measure: plural(new Set(face.unused).size, 'name'),
+        weight: new Set(face.unused).size,
+        names: [...new Set(face.unused)],
+      },
     );
   }
 
@@ -227,6 +248,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       one.files,
       one.ring.map((node) => node.split('/')[0]),
       one.kind === 'areas' ? one.ring[0].slice(one.ring[0].indexOf('/') + 1) : one.ring[0],
+      { title: one.names, measure: plural(one.files.length, 'file'), weight: one.files.length },
     );
   }
 
@@ -246,6 +268,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         taken.flatMap((use) => use.userFiles.concat(use.file)),
         [name, ...parts],
         name,
+        { title: name, measure: `uses ${parts.length} of ${others.length} parts`, weight: parts.length },
       );
     }
   }
@@ -264,6 +287,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         area.files,
         [area.part],
         area.name,
+        { title: `${area.name} (${area.part})`, measure: plural(folders.size, 'folder'), weight: folders.size },
       );
     }
   }
@@ -284,6 +308,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         held.map((file) => file.path),
         held.map((file) => file.part),
         held[0].path,
+        { title: folder, measure: plural(rows.size, 'area'), weight: rows.size },
       );
     }
   }
@@ -295,7 +320,11 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   );
   for (const found of unmapped) {
     const held = found.places ?? found.files;
-    add(`map:${held[0]}`, 'warning', found.text, held, [NOT_ON_THE_MAP], NOT_ON_THE_MAP);
+    add(`map:${held[0]}`, 'warning', found.text, held, [NOT_ON_THE_MAP], NOT_ON_THE_MAP, {
+      title: 'Files in no area of the map',
+      measure: plural(held.length, 'file'),
+      weight: held.length,
+    });
   }
   const named = [
     ...(snapshot.parts ?? []).map((part) => ({
@@ -320,6 +349,11 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
           hits.flatMap((one) => one.held),
           hits.map((one) => one.part),
           hits[0].part,
+          {
+            title: `"${word}" in ${hits[0].name}${hits.length > 1 ? ` and ${hits.length - 1} more` : ''}`,
+            measure: `say "${term}"`,
+            weight: hits.length,
+          },
         );
       }
     }
@@ -374,10 +408,14 @@ const SENTENCES = {
 const overBy = (issue) => issue.value / (issue.threshold ?? THRESHOLDS[issue.check] ?? 1);
 const sentence = (row) => `${row.file}: ${worstIssue(row.issues)}.`;
 const score = (row) => (row.churn ?? 0) * row.issues.length;
-const make = (kind, severity, row, rank, text) => ({
+const baseOf = (file) => file.split('/').at(-1);
+const make = (kind, severity, row, rank, text, measure) => ({
   kind,
   lens: 'quality',
   severity,
+  title: baseOf(row.file),
+  measure,
+  weight: rank,
   text,
   places: [row.file],
   score: rank,
@@ -407,10 +445,21 @@ export function qualityFindings(snapshot, records = []) {
   const first = needs.filter((row) => (row.churn ?? 0) >= OFTEN).toSorted((a, b) => score(b) - score(a));
   const firstFiles = new Set(first.map((row) => row.file));
   const out = first.map((row) =>
-    make('fix-first', 'warning', row, score(row), `${sentence(row)} It changed ${row.churn} times in 90 days.`),
+    make(
+      'fix-first',
+      'warning',
+      row,
+      score(row),
+      `${sentence(row)} It changed ${row.churn} times in 90 days.`,
+      `${plural(row.issues.length, 'issue')}, ${plural(row.churn, 'change')}`,
+    ),
   );
   const rest = needs.filter((row) => !firstFiles.has(row.file)).toSorted((a, b) => b.issues.length - a.issues.length);
-  out.push(...rest.map((row) => make('needs-work', 'warning', row, row.issues.length, sentence(row))));
+  out.push(
+    ...rest.map((row) =>
+      make('needs-work', 'warning', row, row.issues.length, sentence(row), plural(row.issues.length, 'issue')),
+    ),
+  );
   const thin = rows
     .filter((row) => row.coverage != null && row.coverage < TESTED)
     .filter((row) => needs.includes(row) || (row.churn ?? 0) >= OFTEN)
@@ -419,7 +468,7 @@ export function qualityFindings(snapshot, records = []) {
     ...thin.map((row) => {
       const worst = worstIssue(row.issues ?? []);
       const text = `${row.file} has ${percent(row.coverage)} of its lines covered.${worst ? ` Worst issue: ${worst}.` : ''}`;
-      return make('thinly-tested', 'warning', row, 1 - row.coverage, text);
+      return make('thinly-tested', 'warning', row, 1 - row.coverage, text, `${percent(row.coverage)} covered`);
     }),
   );
   out.push(...thinModules(snapshot).toSorted((a, b) => b.score - a.score));
@@ -431,8 +480,12 @@ export function qualityFindings(snapshot, records = []) {
 export function pairFindings(snapshot) {
   return (snapshot.pairs ?? []).map((pair) => ({
     id: `pair:${pair.a}|${pair.b}`,
+    kind: 'pair',
     lens: 'structure',
     severity: 'warning',
+    title: `${baseOf(pair.a)} + ${baseOf(pair.b)}`,
+    measure: plural(pair.shared, 'commit'),
+    weight: pair.shared,
     text: `${pair.a} and ${pair.b} changed in the same ${pair.shared} commits (${percent(pair.shareOfLess)} of the commits of the one that changed less) and do not import each other.`,
     files: [pair.a, pair.b],
     parts: [],
@@ -458,7 +511,17 @@ function thinModules(snapshot) {
       const text = passOnly
         ? `${one.file} only passes ${one.names.length} names on.`
         : `${one.file} adds ${weight} names and parameters in ${lines.get(one.file)} lines, and hides little.`;
-      found.push({ kind: 'thin-module', lens: 'quality', severity: 'info', text, places: [one.file], score: -each });
+      found.push({
+        kind: 'thin-module',
+        lens: 'quality',
+        severity: 'info',
+        title: baseOf(one.file),
+        measure: passOnly ? 'only passes names on' : `${weight} names in ${plural(lines.get(one.file), 'line')}`,
+        weight: -each,
+        text,
+        places: [one.file],
+        score: -each,
+      });
     }
   }
   return found;
@@ -485,6 +548,10 @@ function unusedExports(snapshot) {
         kind: 'unused-exports',
         lens: 'quality',
         severity: 'info',
+        title: baseOf(one.file),
+        measure: plural(unused.length, 'name'),
+        weight: unused.length,
+        names: unused,
         text,
         places: [one.file],
         score: unused.length,
@@ -494,11 +561,11 @@ function unusedExports(snapshot) {
   return found;
 }
 
-/** The findings of both lenses of a HEAD: Structure (each finding once, hidden pairs among them), and Code quality. */
+/** The findings of each lens of a HEAD: Structure (each finding once, hidden pairs among them), Code quality and Security. */
 export function lensesOf(snapshot, { records = [] } = {}) {
   const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
   const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
-  return { structure, quality: qualityFindings(snapshot, records) };
+  return { structure, quality: qualityFindings(snapshot, records), security: snapshot.security ?? [] };
 }
 
 /** The counts of a snapshot for the record of its HEAD (SPEC 5.10). */
