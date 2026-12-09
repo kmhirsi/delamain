@@ -13,9 +13,13 @@ import { REVIEW_SCHEMA } from './schemas.mjs';
 import { SwarmWorktrees } from './worktrees.mjs';
 import { loopWhile } from './loop-while.mjs';
 
-/** The repo files that `text` names by a relative path and that exist under `dir`. */
+/**
+ * The repo files, with `/` separators, that `text` names by a relative path and that exist under `dir`. An
+ * assertion message quotes a Windows path with escaped separators (`a\\b.mjs`), so a run of separators is one.
+ */
 export function namedFiles(text, dir) {
-  return (text.match(/[\w.-]+(?:[/\\][\w.-]+)+\.\w+/gu) ?? []).filter((f) => existsSync(path.join(dir, f)));
+  const named = (text.match(/[\w.-]+(?:[/\\]+[\w.-]+)+\.\w+/gu) ?? []).map((f) => f.replaceAll(/[/\\]+/gu, '/'));
+  return [...new Set(named)].filter((f) => existsSync(path.join(dir, f)));
 }
 
 // `node --test` names the file of each failed test: `test at <file>:<line>:<col>`.
