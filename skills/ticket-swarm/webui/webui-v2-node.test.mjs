@@ -189,3 +189,133 @@ void test('a node with no places shows nothing extra', () => {
 void test('a done node shows nothing extra', () => {
   assert.equal(nodeText(done({ places: PLACES })), nodeText(done()));
 });
+
+// The gate mark of a ticket at the runner's gates (#314). The gate comes from `gateOf`, as the model builds it.
+const { gateOf } = await import('./webui-ticket.mjs');
+const CMDS = ['npm run check', 'npm run test:unit', 'node health.mjs'];
+
+/** The gate of a progress file at command 2 of 3, with the fields of `over`. */
+const gateAt = (over = {}) => {
+  const now = Date.now();
+  const progress = {
+    cmds: CMDS.map((cmd, i) => ({ cmd, state: ['ok', 'run', 'wait'][i], ms: 0 })),
+    i: 1,
+    mode: 'unknown',
+    done: 0,
+    total: 0,
+    doneMs: 0,
+    totalMs: 0,
+    recent: [],
+    startedAt: now - 100e3,
+    cmdStartedAt: now - 100e3,
+    expectMs: 0,
+    at: now - 500,
+    ...over,
+  };
+  return gateOf?.(progress, { step: 'gates', now });
+};
+const counted = (doneMs) => gateAt({ mode: 'count', done: 2, total: 3, doneMs, totalMs: 10000 });
+
+const gateNode = (gate) => {
+  const one = running('gates', { gate });
+  return ticketNode(one, { feature: { n: 312, tickets: [one] }, model: {}, selected: null });
+};
+
+void test('a node at the gates reads gates, the percentage and the command i of n', () => {
+  assert.match(gateNode(counted(6200)).textContent, /gates · 62% · 2\/3/u);
+});
+
+void test('a node at the gates with an estimate reads its percentage after a tilde', () => {
+  assert.match(gateNode(gateAt({ mode: 'estimate', expectMs: 250e3 })).textContent, /gates · ~40% · 2\/3/u);
+});
+
+void test('the foot line of a node at the gates shows the command and the time left', () => {
+  const text = gateNode(gateAt({ mode: 'estimate', expectMs: 200e3 })).textContent;
+  assert.match(text, /npm run test:unit/u);
+  assert.match(text, /~1m 40s left/u);
+  assert.doesNotMatch(text, /runner testing/u);
+});
+
+void test('the foot line of a counted gate shows the command, not runner testing', () => {
+  const text = gateNode(counted(6200)).textContent;
+  assert.match(text, /npm run test:unit/u);
+  assert.doesNotMatch(text, /runner testing/u);
+});
+
+void test('a node at the gates shows the gate mark with its percentage', () => {
+  const text = gateNode(counted(6200)).textContent;
+  assert.equal(text.match(/62%/gu)?.length, 2, 'the mark and the phase line each show 62%');
+});
+
+void test('a redraw of the node with a new percentage keeps the same mark element', () => {
+  const first = new Set(gateNode(counted(4000)).all());
+  const second = gateNode(counted(6200));
+  const kept = second.all().filter((el) => first.has(el));
+  assert.ok(
+    kept.some((el) => /62%/u.test(el.textContent) && !/gates ·/u.test(el.textContent)),
+    'the mark of the first draw now shows 62%',
+  );
+});
+
+// A ticket that waits for the test lock (#315): the queue bubble, the foot line that names the holder, the phase line.
+const nodeMod = await import('./v2/node.mjs');
+const { lockWaitText } = await import('./v2/status.mjs');
+const { queueBubble } = nodeMod;
+const HOLDER = { ticket: 318, role: null, by: 'runner', runner: true, testing: true };
+const lockWaitOf = (ahead, over = {}) => ({
+  name: 'gates',
+  since: new Date(Date.now() - 80e3 - 500).toISOString(),
+  ahead,
+  holder: HOLDER,
+  ...over,
+});
+const waitingNode = (lockWait) => {
+  const one = running('gates', { lockWait });
+  return ticketNode(one, { feature: { n: 311, tickets: [one] }, model: {}, selected: null });
+};
+
+void test('the module exports queueBubble', () => {
+  assert.equal(typeof queueBubble, 'function');
+});
+
+for (const [ahead, ordinal] of [
+  [0, '1st'],
+  [1, '2nd'],
+  [2, '3rd'],
+  [3, '4th'],
+  [10, '11th'],
+  [20, '21st'],
+]) {
+  void test(`a bubble with ${ahead} ahead reads ⧗ ${ordinal} in line`, () => {
+    assert.match(queueBubble(lockWaitOf(ahead)).textContent, new RegExp(String.raw`⧗\s*${ordinal} in line`, 'u'));
+  });
+}
+
+const bubbleSize = (ahead) => queueBubble(lockWaitOf(ahead)).all().length;
+
+void test('the bubble draws one dot more for each waiter more ahead', () => {
+  assert.equal(bubbleSize(2) - bubbleSize(1), 1);
+  assert.equal(bubbleSize(3) - bubbleSize(1), 2);
+});
+
+void test('a node that waits for the test lock shows the bubble with its place in line', () => {
+  assert.match(waitingNode(lockWaitOf(1)).textContent, /⧗\s*2nd in line/u);
+});
+
+void test('the foot line of a waiting node names the holder that tests', () => {
+  const text = waitingNode(lockWaitOf(1)).textContent;
+  assert.match(text, /behind #318 \(testing\)/u);
+});
+
+void test('the phase line of a waiting node reads gates · waiting and the time it waited', () => {
+  assert.match(waitingNode(lockWaitOf(1)).textContent, /gates · waiting 1m 20s/u);
+});
+
+void test('a node with no lock wait shows no queue bubble', () => {
+  assert.doesNotMatch(gateNode(counted(6200)).textContent, /⧗|in line|behind #/u);
+});
+
+void test('the status text names the place in line for the test lock', () => {
+  assert.match(lockWaitText(lockWaitOf(1)), /\b2nd for the test lock\b/u);
+  assert.match(lockWaitText(lockWaitOf(0)), /\b1st for the test lock\b/u);
+});

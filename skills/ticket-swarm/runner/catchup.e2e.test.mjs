@@ -74,7 +74,7 @@ function makeRepo(t) {
   return root;
 }
 
-async function runCatchUp(root, { affected = false, ticketChecks = false, red = false, args = [] } = {}) {
+async function runCatchUp(root, { affected = false, ticketChecks = false, red = false, args = [], swarm = {} } = {}) {
   const gate = path.join(root, '.claude', 'gate.mjs');
   const cfg = {
     root,
@@ -92,6 +92,7 @@ async function runCatchUp(root, { affected = false, ticketChecks = false, red = 
       checks: [`node "${gate}" first`, `node "${gate}" ${red ? 'red' : 'second'}`],
       ...(ticketChecks && { ticketChecks: [`node "${gate}" unit`] }),
       ...(affected && { affected: { [`node "${gate}" first`]: `node "${gate}" affected {files}` } }),
+      ...swarm,
     },
   };
   await STARTS.catchup({ cfg, current: 'main' }, [String(PARENT), ...args]);
@@ -196,4 +197,187 @@ void test('a second catch-up of a tree that already passed runs no gate again', 
   const before = gateRuns(root).length;
   await runCatchUp(root);
   assert.equal(gateRuns(root).length, before, 'the same tree passed the same gates: they come from the cache');
+});
+
+/** The state file of the catch-up of the parent. */
+const catchUpState = (root) =>
+  JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', `p${PARENT}-catchup.json`), 'utf8'));
+
+/** The named steps the catch-up recorded, in order. */
+function stepsOf(root) {
+  const { steps } = catchUpState(root);
+  assert.ok(Array.isArray(steps), 'the state keeps no steps');
+  return steps.filter((s) => s.step);
+}
+
+/** Whether `want` comes in `names` in that order, with other names between allowed. */
+function inOrder(names, want) {
+  let at = 0;
+  for (const name of names) {
+    if (name === want[at]) {
+      at += 1;
+    }
+  }
+  return at === want.length;
+}
+
+void test('a clean catch-up records its merge, gates and land in order, each with its time', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  const steps = stepsOf(root);
+  const names = steps.map((s) => s.step);
+  assert.ok(inOrder(names, ['merging', 'gates', 'land']), `steps: ${names.join(', ')}`);
+  assert.ok(!names.includes('merger'), 'a clean merge needs no merger');
+  assert.ok(!names.includes('resync'), 'a base that stays needs no re-sync');
+  let last = 0;
+  for (const s of steps) {
+    const at = Date.parse(s.at);
+    assert.ok(Number.isFinite(at), `step ${s.step} has no time it began`);
+    assert.ok(at >= last, `step ${s.step} began before the step before it`);
+    last = at;
+    assert.equal(typeof s.ms, 'number', `step ${s.step} has no time it took`);
+    assert.ok(s.ms >= 0, `step ${s.step} took ${s.ms} ms`);
+  }
+});
+
+void test('a base that moves during the gates records a re-sync at pass 2', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  git(root, 'checkout', '-q', '-b', 'ticket', BRANCH);
+  const landed = commitFile(root, 'landed.txt');
+  git(root, 'checkout', '-q', 'main');
+  writeFileSync(path.join(root, '.claude', 'land'), landed);
+  await runCatchUp(root);
+  const steps = stepsOf(root);
+  const names = steps.map((s) => s.step);
+  assert.ok(inOrder(names, ['merging', 'gates', 'resync', 'gates', 'land']), `steps: ${names.join(', ')}`);
+  const resync = steps.find((s) => s.step === 'resync');
+  assert.equal(resync.pass ?? catchUpState(root).pass, 2);
+});
+
+void test('a catch-up with an install records the deps step before its gates', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root, { swarm: { install: 'node -e ""' } });
+  const names = stepsOf(root).map((s) => s.step);
+  assert.ok(inOrder(names, ['deps', 'gates', 'land']), `steps: ${names.join(', ')}`);
+});
+
+void test('a catch-up with no install records no deps step', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runCatchUp(root);
+  assert.ok(!stepsOf(root).some((s) => s.step === 'deps'));
+});
+
+// --- end gates (#324): the full suite after the last ticket, visible in the state --------------------
+
+const SEEN_GATE = `
+import { copyFileSync, appendFileSync } from 'node:fs';
+import path from 'node:path';
+const at = (name) => path.join(import.meta.dirname, name);
+copyFileSync(at('swarm/t5.json'), at('seen-' + process.argv[2] + '.json'));
+if (process.argv[2] === 'red') {
+  console.log('boom: 3 tests failed');
+  process.exit(1);
+}
+`;
+
+async function runEndGates(root, { red = false } = {}) {
+  const { Swarm } = await import('./loop.mjs');
+  writeFileSync(path.join(root, '.claude', 'seen-gate.mjs'), SEEN_GATE);
+  const gate = path.join(root, '.claude', 'seen-gate.mjs');
+  const cfg = {
+    root,
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 1,
+    projectId: 'P',
+    fields: {},
+    swarm: {
+      claudeBin: path.join(root, '.claude', 'claude-fake'),
+      autoPause: false,
+      slots: 1,
+      checks: [`node "${gate}" ${red ? 'red' : 'green'}`],
+    },
+  };
+  const s = new Swarm(cfg, 't5', BRANCH);
+  s.state.tickets = { 5: { phase: 'done' } };
+  s.save();
+  const failed = await s.endGates([5]);
+  return {
+    s,
+    failed,
+    seen: (name) => JSON.parse(readFileSync(path.join(root, '.claude', `seen-${name}.json`), 'utf8')),
+  };
+}
+
+void test('end gates write the running state while the suite runs, then the passed state', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { s, failed, seen } = await runEndGates(root);
+  assert.equal(failed, null);
+  const during = seen('green').endGates;
+  assert.equal(during.phase, 'running');
+  assert.equal(during.base, BRANCH);
+  assert.match(during.sha, /^[0-9a-f]{7,40}$/u);
+  assert.ok(Number.isFinite(Date.parse(during.since)) || Number.isFinite(during.since), 'running state has since');
+  const done = s.state.endGates;
+  assert.equal(done.phase, 'passed');
+  assert.equal(typeof done.ms, 'number');
+  assert.ok(done.ms >= 0);
+  assert.ok(!done.failedCmd, 'a pass has no failed command');
+  const saved = JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', 't5.json'), 'utf8'));
+  assert.equal(saved.endGates.phase, 'passed');
+});
+
+void test('end gates that fail write the failed state with failedCmd and tail', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { s, failed } = await runEndGates(root, { red: true });
+  assert.ok(failed, 'the failure is returned');
+  const end = s.state.endGates;
+  assert.equal(end.phase, 'failed');
+  assert.match(end.failedCmd, /seen-gate\.mjs.* red/u);
+  assert.match(end.tail, /boom: 3 tests failed/u);
+  assert.equal(typeof end.ms, 'number');
+  const saved = JSON.parse(readFileSync(path.join(root, '.claude', 'swarm', 't5.json'), 'utf8'));
+  assert.equal(saved.endGates.phase, 'failed');
+});
+
+void test('end gates run their gates with the progress label "end"', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await runEndGates(root);
+  assert.ok(existsSync(path.join(root, '.claude', 'swarm', 'gates', 't5-end.json')), 'no t5-end progress file');
+});
+
+void test('a second endGates call on a restarted run writes a fresh since', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  const { Swarm } = await import('./loop.mjs');
+  writeFileSync(path.join(root, '.claude', 'seen-gate.mjs'), SEEN_GATE);
+  const gate = path.join(root, '.claude', 'seen-gate.mjs');
+  const cfg = {
+    root,
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 1,
+    projectId: 'P',
+    fields: {},
+    swarm: {
+      claudeBin: path.join(root, '.claude', 'claude-fake'),
+      autoPause: false,
+      slots: 1,
+      checks: [`node "${gate}" green`],
+    },
+  };
+  const s = new Swarm(cfg, 't5', BRANCH);
+  s.state.tickets = { 5: { phase: 'done' } };
+  const old = { phase: 'failed', base: 'parent/old', sha: 'deadbee', since: '2020-01-01T00:00:00.000Z', ms: 1 };
+  s.state.endGates = old;
+  s.save();
+  await s.endGates([5]);
+  const end = s.state.endGates;
+  assert.equal(end.phase, 'passed');
+  assert.notEqual(end.since, old.since, 'since is fresh');
+  assert.notEqual(end.sha, old.sha, 'sha is the new base tip');
+  assert.equal(end.base, BRANCH);
 });

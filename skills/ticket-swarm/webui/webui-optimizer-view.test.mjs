@@ -127,6 +127,16 @@ class FakeEl {
     this.insert(0, kids);
   }
 
+  after(...kids) {
+    const parent = this.parentElement;
+    for (const kid of kids) {
+      if (kid instanceof FakeEl) {
+        kid.remove();
+      }
+    }
+    parent.insert(parent.childNodes.indexOf(this) + 1, kids);
+  }
+
   remove() {
     const siblings = this.parentElement?.childNodes;
     siblings?.splice(siblings.indexOf(this), 1);
