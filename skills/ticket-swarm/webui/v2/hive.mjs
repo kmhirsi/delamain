@@ -167,6 +167,95 @@ function fillGates(box, el) {
   refused.textContent = gatesAsked.error ?? '';
 }
 
+/** The files count sent (a number or 'default') and not yet in the model, and why the last request failed. */
+const filesAsked = { k: null, busy: false, error: null };
+
+/** The same request as `swarm.mjs test-slots --files`. */
+async function sendFiles(files) {
+  const response = await fetch('/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: null, action: 'testSlots', args: { files } }),
+  });
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error);
+  }
+}
+
+/** The files setting to show: the one just sent, until the model has it; else the pending one; else the live one. */
+function filesOf({ run }) {
+  const { now, pending } = run.tests.files;
+  const have = pending ?? now;
+  if (filesAsked.k === (have ?? 'default')) {
+    filesAsked.k = null;
+  }
+  const k = filesAsked.k ?? have;
+  return k === 'default' ? null : k;
+}
+
+async function changeFiles(el, k) {
+  Object.assign(filesAsked, { k, busy: true, error: null });
+  draw(el);
+  try {
+    await sendFiles(k);
+  } catch (error) {
+    Object.assign(filesAsked, { k: null, error: error.message });
+  }
+  filesAsked.busy = false;
+  draw(el);
+}
+
+/** The count that auto stands for: the CPUs less one, at least 1. */
+const autoOf = ({ run }) => Math.max(1, run.tests.cpus - 1);
+
+/** The "Files per gate" stepper box, made once like `gatesStepper`. */
+function filesStepper(el) {
+  const move = (by) => async () => changeFiles(el, (filesOf(el.model) ?? autoOf(el.model)) + by);
+  const less = button('−', { label: 'One file less per gate', click: move(-1) });
+  const more = button('+', { label: 'One file more per gate', click: move(1) });
+  const count = element('b', '');
+  count.setAttribute('aria-live', 'polite');
+  const waits = element('span', 'waits');
+  waits.setAttribute('role', 'status');
+  const step = element('span', 'step', less, count, more);
+  step.title = 'How many test files one gate runs at once; a change applies to the next gate.';
+  const auto = button('auto', { label: 'Files per gate: the default', click: async () => changeFiles(el, 'default') });
+  const warn = element('span', 'c-red warn');
+  warn.setAttribute('role', 'status');
+  return element(
+    'div',
+    'files',
+    element('span', 'caps', 'Files per gate'),
+    step,
+    waits,
+    element('span', 'c-red refused'),
+    auto,
+    warn,
+  );
+}
+
+function fillFiles(box, el) {
+  const { run } = el.model;
+  const { files, cpus } = run.tests;
+  const k = filesOf(el.model);
+  const off = filesAsked.busy;
+  const [, step, waits, refused, auto, warn] = box.children;
+  const [less, count, more] = step.children;
+  const eff = k ?? autoOf(el.model);
+  count.textContent = k === null ? `auto (${autoOf(el.model)})` : String(k);
+  less.disabled = off || eff <= 1;
+  more.disabled = off || eff >= files.max;
+  auto.disabled = off || k === null;
+  waits.hidden = k === files.now;
+  waits.textContent = waits.hidden ? '' : `${files.now ?? 'auto'} → ${k ?? 'auto'}`;
+  refused.hidden = !filesAsked.error;
+  refused.textContent = filesAsked.error ?? '';
+  const gates = gatesOf(el.model);
+  warn.hidden = gates * eff <= cpus;
+  warn.textContent = warn.hidden ? '' : `${gates} × ${eff} files > ${cpus} CPUs: tests will slow each other`;
+}
+
 /** A cell: its mark, then a head over one line in mono. */
 function cell(className, { mark, head, line }) {
   const small = element('small', 'mono', line);
@@ -256,9 +345,20 @@ function draw(el) {
     }
     fillGates(gates, el);
   }
+  let files = el.querySelector(':scope > .files');
+  if (!run?.tests?.files || !gates) {
+    files?.remove();
+    files = null;
+  } else {
+    if (!files) {
+      files = filesStepper(el);
+      gates.after(files);
+    }
+    fillFiles(files, el);
+  }
   // Only the cells are new: the steppers stay where they are.
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
-    if (old !== gates) {
+    if (old !== gates && old !== files) {
       old.remove();
     }
   }

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { SwarmGates, failedTestFiles, gateTail } from './gates.mjs';
+import { SwarmGates, failedTestFiles, gateEnv, gateTail } from './gates.mjs';
 import { TIMED_OUT, withLock } from './lock.mjs';
 import { loopWhile } from './loop-while.mjs';
 import { defaultPipeline } from './pipeline.mjs';
@@ -716,4 +716,49 @@ void test('a command starting with a nocache entry always runs', async (t) => {
   await r.check('ok');
   assert.equal(r.runs().length, 2);
   assert.ok(!r.lines.some((l) => l.includes('same tree, cached')));
+});
+
+/** A gate command that records the `SWARM_TEST_JOBS` it sees, or `unset`. */
+function jobsRepo(t) {
+  const repo = gateRepo(t, { cmd: 'node jobs.mjs', name: 'plain' });
+  writeFileSync(
+    path.join(repo.root, 'jobs.mjs'),
+    "import { writeFileSync } from 'node:fs';\nwriteFileSync('jobs.txt', process.env.SWARM_TEST_JOBS ?? 'unset');\n",
+  );
+  const set = (files) => {
+    const dir = path.join(repo.root, '.claude', 'swarm');
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'test-slots.json');
+    if (files === undefined) {
+      rmSync(file, { force: true });
+    } else {
+      writeFileSync(file, JSON.stringify({ files }));
+    }
+  };
+  const seen = async () => {
+    rmSync(path.join(repo.root, 'jobs.txt'), { force: true });
+    await repo.run();
+    return readFileSync(path.join(repo.root, 'jobs.txt'), 'utf8');
+  };
+  return { set, seen };
+}
+
+void test('a gate command sees SWARM_TEST_JOBS from test-slots.json, read on each gate', async (t) => {
+  const { set, seen } = jobsRepo(t);
+  assert.equal(await seen(), 'unset');
+  set(4);
+  assert.equal(await seen(), '4');
+  set(2);
+  assert.equal(await seen(), '2');
+  set(undefined);
+  assert.equal(await seen(), 'unset');
+});
+
+void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-gateenv-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, undefined);
+  mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: 4 }));
+  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, '4');
 });

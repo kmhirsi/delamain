@@ -1,6 +1,7 @@
 // The record of the waits for the machine-wide locks: `locks.jsonl` and the `lock-wait/` and `lock-held/` files of
 // the main checkout.
 import { appendFileSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
 import { listFiles, processAlive, readJson, readLines } from './files.mjs';
@@ -46,11 +47,13 @@ export function lockSlots(cwd, name) {
 export function testSlots(root) {
   const file = readJson(path.join(swarmDir(root), 'test-slots.json'));
   const out = {};
-  for (const key of ['gates', 'files']) {
-    const n = file?.[key];
-    if (valid(n)) {
-      out[key] = n;
-    }
+  if (valid(file?.gates)) {
+    out.gates = file.gates;
+  }
+  // `files` is from 1 to the CPU count.
+  const files = file?.files;
+  if (Number.isInteger(files) && files >= 1 && files <= availableParallelism()) {
+    out.files = files;
   }
   return out;
 }
