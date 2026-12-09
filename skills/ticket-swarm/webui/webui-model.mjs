@@ -187,7 +187,7 @@ function crew(root, run, { now, board }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live } = run;
   const cards = new Map((board?.children ?? []).map((c) => [c.n, c]));
-  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards));
+  const tickets = Object.entries(states).map((entry) => ticketModel(lines, entry, cards, { dir, run: key, now }));
   const slots = slotsModel(root, dir, run);
   const pause = pauseModel(dir, key, now);
   const streams = path.join(dir, key);

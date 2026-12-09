@@ -19,7 +19,10 @@ import { loggedTier } from '../runner/runlog.mjs';
 import { lockLines, waitTotals } from '../runner/lockrecord.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { ladderTier, tierAt, MODELS, STOPPED } from '../runner/ladder.mjs';
+import { gateFile } from './webui-gate-progress.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+
+export { gateOf } from './webui-gate-progress.mjs';
 
 /** Every tier, haiku medium first. */
 const LADDER = Array.from({ length: MODELS.length * 3 }, (_, i) => tierAt(MODELS[0], i));
@@ -55,8 +58,10 @@ function ticketTier(logged, T, planned) {
   return ladderTier({ failures: T.failures ?? 0, restart: T.restart }, planned);
 }
 
-export function ticketModel(lines, [key, T], cards) {
+/** The ticket `key` of a run; with `dir`, `run` and `now`, its live gate from the progress file. */
+export function ticketModel(lines, [key, T], cards, { dir, run, now = Date.now() } = {}) {
   const n = Number(key);
+  const gate = gateFile(T, n, { dir, run, now });
   const card = cards.get(n);
   const tier = ticketTier(loggedTier(lines, n), T, card?.planned);
   return {
@@ -76,6 +81,7 @@ export function ticketModel(lines, [key, T], cards) {
     lockWait: T.lockWait ?? null,
     testJobs: T.testJobs ?? null,
     ...(T.waited && { waited: T.waited }),
+    ...(gate && { gate }),
     ...(T.provider && { attempts: attemptsOf(T) }),
     // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),

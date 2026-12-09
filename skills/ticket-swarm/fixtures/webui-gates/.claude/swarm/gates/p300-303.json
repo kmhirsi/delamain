@@ -1,0 +1,20 @@
+{
+  "cmds": [
+    {
+      "cmd": "node --test skills/x.test.mjs",
+      "state": "run",
+      "ms": 0
+    }
+  ],
+  "i": 0,
+  "mode": "unknown",
+  "done": 0,
+  "total": 0,
+  "doneMs": 0,
+  "totalMs": 0,
+  "recent": [],
+  "startedAt": 1796817558000,
+  "cmdStartedAt": 1796817558000,
+  "expectMs": 0,
+  "at": 1796817600000
+}

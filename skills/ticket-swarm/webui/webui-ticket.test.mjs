@@ -729,3 +729,95 @@ void test('POST /ticket/fix without a confirmation or from another origin makes 
   assert.equal(agent.calls.length, 0);
   assert.deepEqual(fake.writes, []);
 });
+
+// The gate of a ticket at the runner's gates (#314): `gateOf` reads the progress file of #313.
+const T0 = Date.parse('2026-12-09T12:00:00.000Z');
+const CMDS = ['npm run check', 'npm run test:unit', 'node skills/ticket-swarm/health/suppressions.mjs'];
+
+/** A progress file at command 2 of 3 that started `ago` ms before T0, with the fields of `over`. */
+const progressFile = (ago, over = {}) => ({
+  cmds: CMDS.map((cmd, i) => ({ cmd, state: ['ok', 'run', 'wait'][i], ms: i === 0 ? 4000 : 0 })),
+  i: 1,
+  mode: 'unknown',
+  done: 0,
+  total: 0,
+  doneMs: 0,
+  totalMs: 0,
+  recent: [],
+  startedAt: T0 - ago,
+  cmdStartedAt: T0 - ago,
+  expectMs: 0,
+  at: T0 - 500,
+  ...over,
+});
+
+const gateOfMod = async () => (await import('./webui-ticket.mjs')).gateOf;
+
+void test('gateOf gives a count gate: the share of the test time done, the counts and the command', async () => {
+  const gateOf = await gateOfMod();
+  const recent = [{ file: 'a.test.mjs', ok: true }];
+  const progress = progressFile(30e3, { mode: 'count', done: 2, total: 3, doneMs: 6200, totalMs: 10000, recent });
+  const gate = gateOf(progress, { step: 'gates', now: T0 });
+  assert.equal(gate.mode, 'count');
+  assert.equal(Math.round(gate.pct), 62);
+  assert.equal(gate.done, 2);
+  assert.equal(gate.total, 3);
+  assert.equal(gate.cmd, CMDS[1]);
+  assert.equal(gate.of, 3);
+  assert.deepEqual(gate.recent, recent);
+  assert.ok(Math.abs(gate.elapsedMs - 30e3) < 1000, String(gate.elapsedMs));
+  assert.ok(!gate.end, 'a running gate has no end');
+});
+
+void test('gateOf gives an estimate gate: the elapsed share of the expected time and the time left', async () => {
+  const gateOf = await gateOfMod();
+  const gate = gateOf(progressFile(40e3, { mode: 'estimate', expectMs: 100e3 }), { step: 'gates', now: T0 });
+  assert.equal(gate.mode, 'estimate');
+  assert.equal(Math.round(gate.pct), 40);
+  assert.equal(gate.cmd, CMDS[1]);
+  assert.ok(Math.abs(gate.eta - 60e3) < 1000, String(gate.eta));
+});
+
+void test('gateOf caps an estimate that runs over its expected time at 95', async () => {
+  const gateOf = await gateOfMod();
+  const gate = gateOf(progressFile(300e3, { mode: 'estimate', expectMs: 100e3 }), { step: 'gates', now: T0 });
+  assert.equal(gate.mode, 'estimate');
+  assert.equal(gate.pct, 95);
+});
+
+void test('gateOf gives an unknown gate with the elapsed time and no percentage', async () => {
+  const gateOf = await gateOfMod();
+  const gate = gateOf(progressFile(95e3), { step: 'gates', now: T0 });
+  assert.equal(gate.mode, 'unknown');
+  assert.ok(!Number.isFinite(gate.pct) || gate.pct === 0, String(gate.pct));
+  assert.ok(Math.abs(gate.elapsedMs - 95e3) < 1000, String(gate.elapsedMs));
+  assert.ok(gate.eta === undefined || gate.eta === null, 'an unknown gate has no eta');
+});
+
+void test('gateOf keeps a finished gate for 15 s after its end, then drops it', async () => {
+  const gateOf = await gateOfMod();
+  const ended = (ago, ok) =>
+    progressFile(60e3, {
+      mode: 'count',
+      done: 3,
+      total: 3,
+      doneMs: 1,
+      totalMs: 1,
+      end: { ok, failed: ok ? null : CMDS[1] },
+      at: T0 - ago,
+    });
+  assert.equal(gateOf(ended(5e3, true), { step: 'gates', now: T0 }).end.ok, true);
+  assert.equal(gateOf(ended(5e3, false), { step: 'gates', now: T0 }).end.ok, false);
+  assert.equal(gateOf(ended(16e3, true), { step: 'gates', now: T0 }), undefined);
+  assert.equal(gateOf(ended(60e3, false), { step: 'gates', now: T0 }), undefined);
+});
+
+void test('gateOf gives no gate outside the gates step, or without a progress file', async () => {
+  const gateOf = await gateOfMod();
+  const progress = progressFile(30e3, { mode: 'count', done: 2, total: 3, doneMs: 6200, totalMs: 10000 });
+  for (const step of ['code+test', 'merge', 'review', 'squash', null]) {
+    assert.equal(gateOf(progress, { step, now: T0 }), undefined, String(step));
+  }
+  assert.equal(gateOf(undefined, { step: 'gates', now: T0 }), undefined);
+  assert.equal(gateOf(null, { step: 'gates', now: T0 }), undefined);
+});
