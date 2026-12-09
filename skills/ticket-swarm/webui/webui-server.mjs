@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { allDecisions, repoOf } from '../runner/decisions.mjs';
+import { repoOf } from '../runner/decisions.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';
@@ -79,7 +79,6 @@ function message({ root, cache, orch }, key) {
     orchestrators: listed,
   };
   const dir = path.join(root, '.claude', 'swarm');
-  const decisions = allDecisions(dir, now, closed);
   const originError = cache.origin.error();
   const webui = {
     selected,
@@ -92,7 +91,7 @@ function message({ root, cache, orch }, key) {
     originError,
     read: cache.readState(),
   };
-  return { ...model, decisions, quality: qualityRecords(root), webui };
+  return { ...model, quality: qualityRecords(root), webui };
 }
 
 /** The followed chat of `client` as a `chat` event, while the chats are on. */

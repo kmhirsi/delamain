@@ -326,7 +326,18 @@ export function snapshot(root, now, opts = {}) {
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
-  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
+  const decisions = allDecisions(dir, now, closed);
+  const tracked = featuresAndInbox({
+    root,
+    runs: found,
+    boards,
+    stale,
+    now,
+    closed,
+    decisions,
+    orchestrators,
+    pidAlive,
+  });
   const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
@@ -337,11 +348,20 @@ export function snapshot(root, now, opts = {}) {
       return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
   const providers = providerModel(root, cfg);
-  const decisions = allDecisions(dir, now, closed);
   const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive });
   return {
-    ...barsModel({ dir, runs: found, lists, closed, now, orchestrators: cells, optimizers: optimizersOf(dir, found) }),
+    ...barsModel({
+      dir,
+      runs: found,
+      lists,
+      closed,
+      now,
+      decisions,
+      orchestrators: cells,
+      optimizers: optimizersOf(dir, found),
+    }),
     ...tracked,
+    decisions,
     features: withPlaces(root, tracked.features, found),
     parents,
     ...providers.fields,
