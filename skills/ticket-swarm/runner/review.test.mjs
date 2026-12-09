@@ -123,9 +123,13 @@ void test('with no swarm.shot, the reviewer prompt says there is no screenshot c
   assert.match(prompt, /no screenshot command/iu);
 });
 
-void test("delamain's swarm.shot shoots the Web UI into the folder", () => {
+void test("delamain's swarm.shot shoots the Web UI with the placeholders of the UI check", () => {
   const board = JSON.parse(readFileSync(new URL('../../../docs/agents/board.json', import.meta.url), 'utf8'));
-  assert.equal(shotCommand(board.swarm, 'shots/a/'), 'node skills/ticket-swarm/webui.mjs --shot shots/a/');
+  assert.equal(
+    board.swarm.shot,
+    'node skills/ticket-swarm/webui.mjs --root {fixture} --view {view} --width {width} --theme {theme} --probe {probe} --shot {out}',
+  );
+  assert.match(shotCommand(board.swarm, 'shots/a/'), / --shot shots\/a\/$/u);
 });
 
 void test('mergeReviews keeps a blocked part blocked, with its reason', () => {
