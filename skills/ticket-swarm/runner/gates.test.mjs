@@ -186,8 +186,48 @@ function gateRepo(t, { cmd, name }) {
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line));
-  return { root, lines, run, waiting, records };
+  return { root, lines, run, waiting, records, self };
 }
+
+/** Every file under `dir`, relative to it. */
+function filesUnder(dir, sub = '') {
+  return readdirSync(path.join(dir, sub), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? filesUnder(dir, path.join(sub, e.name)) : [path.join(sub, e.name)],
+  );
+}
+
+void test('a gate whose command prints progress lines writes a count progress file, split chunks and bad JSON included', async (t) => {
+  const script = [
+    "const P = '# swarm-progress ';",
+    'const w = (s) => process.stdout.write(s);',
+    "w(P + JSON.stringify({ total: 8, totalMs: 800 }) + '\\n');",
+    'for (let i = 1; i <= 8; i++) {',
+    "  const l = P + JSON.stringify({ done: i, doneMs: i * 100, file: 'f' + i + '.test.mjs', ok: true });",
+    "  w(l.slice(0, 12)); await new Promise((r) => setTimeout(r, 30)); w(l.slice(12) + '\\n');",
+    "  if (i === 3) w(P + '{bad json\\n');",
+    '}',
+  ].join(' ');
+  const file = 'print-progress.mjs';
+  const cmd = `node ${file}`;
+  const repo = gateRepo(t, { cmd, name: 'gates' });
+  writeFileSync(path.join(repo.root, file), script);
+  const failed = await repo.self.runChecks(1, repo.root, { commands: [cmd], rerun: [cmd] }, { label: 1 });
+  assert.equal(failed, null, 'bad progress JSON does not fail the gate');
+  const gates = path.join(repo.root, '.claude', 'swarm');
+  const found = filesUnder(gates).find((f) => f.endsWith('-1.json') && f.includes('gates'));
+  assert.ok(found, 'a progress file for label 1');
+  const p = JSON.parse(readFileSync(path.join(gates, found), 'utf8'));
+  assert.equal(p.mode, 'count');
+  assert.equal(p.done, 8);
+  assert.equal(p.total, 8);
+  assert.deepEqual(
+    p.recent.map((r) => r.file),
+    ['f3', 'f4', 'f5', 'f6', 'f7', 'f8'].map((f) => `${f}.test.mjs`),
+  );
+  assert.equal(p.end.ok, true);
+  assert.equal(p.cmds[0].state, 'ok');
+  assert.match(repo.lines.at(-1), /^#1 check ok \(\d+s\): node print-progress\.mjs(?: \(full gate\))?$/u);
+});
 
 /** Wait until `done()` is true. The limit is wide: a loaded machine starts a process late. */
 async function until(done, what) {
@@ -257,6 +297,31 @@ void test('a failed gate that waited splits the time the same way', async (t) =>
   const repo = gateRepo(t, { cmd: 'node -e "process.exit(1)"', name: 'browser' });
   await runBehindHolder(t, repo, 'browser');
   assert.match(repo.lines.at(-1), /^#1 check failed \(tests \d+s, waited [1-9]\d*s\): node -e "process\.exit\(1\)"$/u);
+});
+
+void test('a gate behind a held lock waits, and its progress starts at the time it got the lock', async (t) => {
+  const cmd = 'node -e "process.exit(0)"';
+  const repo = gateRepo(t, { cmd, name: 'gates' });
+  const swarm = path.join(repo.root, '.claude', 'swarm');
+  const readProgress = () => {
+    const found = filesUnder(swarm).find((f) => f.endsWith('-1.json') && f.includes('gates'));
+    return found && JSON.parse(readFileSync(path.join(swarm, found), 'utf8'));
+  };
+  const holder = holdLock(t, 'gates', repo.root);
+  await until(() => holder.entered, 'the test holds the lock');
+  const gate = repo.self.runChecks(1, repo.root, { commands: [cmd], rerun: [cmd] }, { label: 1 });
+  await until(repo.waiting, 'the gate waits for the lock');
+  await sleep(HELD_MS);
+  const waiting = readProgress();
+  assert.equal(waiting.cmds[0].state, 'wait', 'it waits, it does not run');
+  assert.equal(waiting.cmdStartedAt, 0, 'the wait is not test time');
+  const left = Date.now();
+  holder.leave();
+  assert.equal(await gate, null);
+  const done = readProgress();
+  assert.equal(done.cmds[0].state, 'ok');
+  assert.ok(done.cmdStartedAt >= left, `the test time starts at the lock: ${done.cmdStartedAt} < ${left}`);
+  assert.ok(done.cmdStartedAt >= done.startedAt + HELD_MS, 'not at the start of the gate');
 });
 
 void test('with 2 lock slots a third gate waits while two hold the lock', async (t) => {
@@ -639,7 +704,7 @@ void test('this repo runs unit tests and the touched end-to-end files in a ticke
   const e2e = new RegExp(swarm.e2e, 'u');
   assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
   assert.doesNotMatch('skills/ticket-swarm/runner/gates.test.mjs', e2e);
-  assert.deepEqual(swarm.affected, { [unit]: 'node --test {files} {e2e}' });
+  assert.deepEqual(swarm.affected, { [unit]: 'node bin/test-unit.mjs --only {files} {e2e}' });
 });
 
 /** A repo with one commit and a fake check that appends to `runs.log` each time it runs. */
