@@ -29,6 +29,7 @@ import {
   probe,
   windowNumbers,
 } from './webui-bench-probe.mjs';
+import { fileCache } from '../runner/file-cache.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 
 const LAUNCHER = path.join(import.meta.dirname, '..', 'webui.mjs');
@@ -83,6 +84,8 @@ async function sources(root, parent) {
     boards: data.features ?? [],
     health: data.health ?? null,
     board: parent ? (data[`board ${parent}`] ?? null) : null,
+    // As the server: the run logs and ask files are kept from one snapshot to the next.
+    cache: fileCache(),
   };
   const builds = [];
   let kb = 0;

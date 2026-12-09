@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../runner/decisions.mjs';
+import { fileCache } from '../runner/file-cache.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';
@@ -52,7 +53,7 @@ async function rereadAfter(cache, event) {
 /** The message for a page that shows run `key`: the snapshot, and what the page needs besides it. */
 const seenParents = new Map();
 
-function message({ root, cache, orch }, key) {
+function message({ root, cache, orch, files }, key) {
   const now = new Date();
   const closed = new Set(cache.closed.items());
   const lists = {
@@ -69,7 +70,7 @@ function message({ root, cache, orch }, key) {
   const guess = seenParents.get(key) ?? null;
   const build = (n) => {
     const b = n === null ? null : cache.board(n);
-    return { b, model: snapshot(root, now, { key, ...git, ...(b?.data ? { board: b.data } : {}) }) };
+    return { b, model: snapshot(root, now, { key, ...git, cache: files, ...(b?.data ? { board: b.data } : {}) }) };
   };
   let { b: board, model } = build(guess);
   const pick = (m) => {
@@ -163,8 +164,10 @@ function streams(root, makeCache, orch) {
   let last = 0;
   let cache = null;
   const parents = new Map();
+  // The run logs and ask files read once and kept until they change, for the life of the server.
+  const files = fileCache();
   const build = (key) => {
-    const model = message({ root, cache, orch }, key);
+    const model = message({ root, cache, orch, files }, key);
     parents.set(key, model.webui.parent);
     return model;
   };

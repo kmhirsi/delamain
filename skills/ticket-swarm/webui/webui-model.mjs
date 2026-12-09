@@ -92,11 +92,12 @@ function haltState({ dir, key, pidAlive, ...start }) {
 }
 
 /** What the files of run `key` say. */
-function readRun(dir, key, { now, pidAlive, closed, locks, graceMs }) {
+function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
   const [stateFile, logFile, aliveFile] = files;
   const state = readJson(stateFile);
-  const lines = logLines(readText(logFile));
+  // With a cache, an unchanged log is only stat'ed and its parsed lines are kept.
+  const lines = cache ? cache.parsed(logFile, logLines) : logLines(readText(logFile));
   const alive = readJson(aliveFile);
   const live = runnerLive(alive, now, pidAlive);
   const tickets = withLocks(ticketStates(state, { live, closed }), locks);
@@ -311,22 +312,26 @@ function providerModel(root, cfg) {
  *   stale?: import('../runner/stale.mjs').StaleItem[], closed?: Set<number>,
  *   branches?: import('./webui-leftovers.mjs').MergedBranch[], pidAlive?: (pid: number) => boolean,
  *   boards?: import('./webui-features.mjs').FeatureBoard[], boardsError?: string | null,
- *   health?: import('../health/index.mjs').Health | null }} opts
+ *   health?: import('../health/index.mjs').Health | null,
+ *   cache?: import('../runner/file-cache.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
+ *   from memory
  */
 export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
-  const { branches = [], boards, boardsError, health = null, orchestrators } = opts;
+  const { branches = [], boards, boardsError, health = null, orchestrators, cache } = opts;
   const dir = path.join(root, '.claude', 'swarm');
   const locks = { waits: lockWaits(root, pidAlive), lines: lockLines(root) };
   const cfg = boardConfig(root);
   const graceMs = (cfg.swarm?.diedGraceSec ?? DIED_GRACE_SEC) * 1000;
   const found = runKeys(dir)
-    .map((k) => readRun(dir, k, { now, pidAlive, closed, locks, graceMs }))
+    .map((k) => readRun(dir, k, { now, pidAlive, closed, locks, graceMs, cache }))
     .toSorted((a, b) => Number(a.old) - Number(b.old) || b.changedAt.localeCompare(a.changedAt));
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
-  const decisions = allDecisions(dir, now, closed);
+  const decisions = allDecisions(dir, now, closed, cache);
+  // Every run log and ask file of this pass has been asked for: the rest are gone, so they leave the cache.
+  cache?.sweep();
   const tracked = featuresAndInbox({
     root,
     runs: found,
