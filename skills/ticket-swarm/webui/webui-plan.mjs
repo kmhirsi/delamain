@@ -93,6 +93,15 @@ export function addMockupChat({ home = homedir(), id, entry }) {
   return save(home, { ...session, mockupChat: [...(session.mockupChat ?? []), entry] });
 }
 
+/** Merge the fields that `patch(session)` returns into the saved session. */
+export function patchSession({ home = homedir(), id, patch }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, ...patch(session) });
+}
+
 /** Keep `screen` (a screen the owner added) in the session. */
 export function addScreen({ home = homedir(), id, screen }) {
   const session = loadSession({ home, id });

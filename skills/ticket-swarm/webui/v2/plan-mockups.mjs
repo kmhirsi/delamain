@@ -1,6 +1,7 @@
 // The Mockups step of a plan session (SPEC 5.5, 5.12): the chat with the designer, one card per screen and the files
 // that the step stores. `actions` is the state of the view and what it can do; every part of it is optional.
 import { h } from './dom.mjs';
+import { checksList, coverage } from './plan-checks.mjs';
 import { orb } from './marks.mjs';
 
 const query = (id, screen, v) =>
@@ -58,6 +59,7 @@ export function mockupCard(screen, mockup, actions = {}) {
       h('h3', {}, screen.title),
       h('span', { class: 'mockup-version' }, `v${version} · ${screen.width} px`),
       h('span', { class: 'plan-chip mockup-state', 'data-state': state }, state),
+      h('span', { class: 'mockup-checks-count' }, coverage(mockup.checks)),
     ),
     h(
       'div',
@@ -213,6 +215,13 @@ function files(session, screens) {
   );
 }
 
+/** The checks of the selected mockup, under the cards. */
+function selectedChecks(session, screens, actions) {
+  const screen = screens.find((s) => s.id === actions.selected);
+  const mockup = (session.mockups ?? []).find((m) => m.screen === screen?.id);
+  return screen && mockup?.approved ? checksList(screen, mockup.checks, { ...actions, dropped: mockup.dropped }) : null;
+}
+
 /** The middle column: the tabs and, under Mockups, one card per screen. */
 function middle(session, screens, actions) {
   const tab = actions.tab ?? 'mockups';
@@ -249,6 +258,7 @@ function middle(session, screens, actions) {
         )
       : null,
     shown ? frame(actions, shown, actions.opened.v) : null,
+    selectedChecks(session, screens, actions),
     actions.adding ? screenForm(actions) : button('Add a screen', 'add-screen', () => actions.openScreen?.()),
   );
 }

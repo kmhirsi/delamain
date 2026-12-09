@@ -83,7 +83,16 @@ export function mockupsOf({ home = homedir(), session }) {
   return screensFor(session).map((screen) => {
     const versions = (saved.find((m) => m.screen === screen.id)?.versions ?? []).map((v) => ({ version: v.version }));
     const approved = session.approved?.[screen.id] ?? null;
-    return { screen: screen.id, versions, approved, running: drawing.has(`${session.id}/${screen.id}`) };
+    const checks = session.checks?.[screen.id] ?? [];
+    const dropped = session.checkDropped?.[screen.id] ?? [];
+    return {
+      screen: screen.id,
+      versions,
+      approved,
+      checks,
+      dropped,
+      running: drawing.has(`${session.id}/${screen.id}`),
+    };
   });
 }
 
