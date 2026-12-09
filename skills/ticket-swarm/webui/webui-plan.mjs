@@ -75,6 +75,15 @@ function save(home, session) {
   return next;
 }
 
+/** Add `usd` (the cost of a designer turn) to the cost of the session. */
+export function addCost({ home = homedir(), id, usd }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, costUsd: (session.costUsd ?? 0) + (Number(usd) || 0) });
+}
+
 /**
  * Run a turn of `session` with `message` and save what it gave. A change turn (`keep`) keeps the draft when the
  * turn gives none, and the edits of the owner: an edited ticket gets the rewrite as its suggestion. A fix turn

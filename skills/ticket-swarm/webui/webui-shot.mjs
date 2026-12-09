@@ -3,6 +3,7 @@
 // (synchronous `git` and `gh` calls), which would stall every Playwright message and time out the screenshot.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { offThread } from './off-thread.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
@@ -53,6 +54,36 @@ export async function shootHere(url, out, { width, theme }) {
       console.log('page error:', error);
     }
     console.log(`wrote ${path.resolve(out)}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Render the HTML file `htmlPath` to the PNG `out` at `width` and `theme`, from a worker thread. No wait for the app. */
+export function renderFile(htmlPath, out, { width, theme }) {
+  return offThread(import.meta.url, 'renderFileHere', htmlPath, out, { width, theme });
+}
+
+/** `renderFile` in this thread: no GL check and no wait for `body[data-ready]`. */
+export async function renderFileHere(htmlPath, out, { width, theme }) {
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright-core'));
+  } catch {
+    throw new Error('A mockup render requires `playwright-core` to be installed (npm install -D playwright-core).');
+  }
+  const chromePath = process.env.CHROME_PATH;
+  const browser = await chromium.launch({
+    headless: true,
+    ...(chromePath ? { executablePath: chromePath } : { channel: 'chrome' }),
+  });
+  try {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
+    const page = await context.newPage();
+    await page.goto(pathToFileURL(path.resolve(htmlPath)).href);
+    await page.waitForTimeout(300);
+    mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+    await page.screenshot({ path: out, fullPage: true });
   } finally {
     await browser.close();
   }
