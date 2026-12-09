@@ -42,7 +42,7 @@ const dump = (el) =>
   [el, ...el.all()].map((c) => `${c.tagName}${JSON.stringify([...c.attrs])}${c.textContent}`).join('\n');
 
 // The bubble circles are shapes (class `bubble`); the motion is a class that sets them moving (`bubbles`, `spin`).
-const ANIMATION = /spin|bubbles|anim|motion|rise|pulse/iu;
+const ANIMATION = /spin|bubbles|anim|motion|rise|pulse|turn|rotat/iu;
 
 /** Runs `fn` with the media query prefers-reduced-motion set to `reduce`. */
 function withMotion(reduce, fn) {
@@ -160,4 +160,55 @@ void test('an update under reduced motion sets no animation class', () => {
     classesOf(el).filter((c) => ANIMATION.test(c)),
     [],
   );
+});
+
+// The waiting mode (#315): the ticket waits for the test lock. An amber dashed ring turns slowly; the flask is still.
+const waiting = () => ({ mode: 'waiting', elapsedMs: 80e3, ahead: 1, recent: [] });
+
+void test('a waiting mark shows no percentage and is drawn apart from the running modes', () => {
+  const el = gateMark(waiting(), { size: 'node' });
+  assert.doesNotMatch(el.textContent, /%/u);
+  for (const other of [count(62), estimate(62), unknown(80e3), pass(), fail()]) {
+    assert.notEqual(dump(el), dump(gateMark(other, { size: 'node' })), other.mode);
+  }
+});
+
+void test('a waiting mark draws a dashed ring', () => {
+  const el = gateMark(waiting(), { size: 'node' });
+  const all = [el, ...el.all()];
+  assert.ok(
+    all.some((c) => c.hasAttribute('stroke-dasharray')) || classesOf(el).some((c) => /dash|wait/iu.test(c)),
+    classesOf(el).join(' '),
+  );
+});
+
+void test('a waiting ring turns; its flask does not bubble', () => {
+  const el = withMotion(false, () => gateMark(waiting(), { size: 'node' }));
+  const classes = classesOf(el);
+  assert.ok(
+    classes.some((c) => ANIMATION.test(c)),
+    classes.join(' '),
+  );
+  assert.ok(!classes.includes('bubbles'), `the flask is still: ${classes.join(' ')}`);
+});
+
+void test('under reduced motion the waiting ring does not turn', () => {
+  const el = withMotion(true, () => gateMark(waiting(), { size: 'node' }));
+  assert.deepEqual(
+    classesOf(el).filter((c) => ANIMATION.test(c)),
+    [],
+  );
+  const moved = withMotion(true, () => gateMark(count(40), { size: 'node' }));
+  withMotion(true, () => updateGateMark(moved, waiting()));
+  assert.deepEqual(
+    classesOf(moved).filter((c) => ANIMATION.test(c)),
+    [],
+  );
+});
+
+void test('updateGateMark moves a mark from waiting to count in place', () => {
+  const el = gateMark(waiting(), { size: 'node' });
+  updateGateMark(el, count(62));
+  assert.match(el.textContent, /62%/u);
+  assert.equal(arcOf(el), arcOf(gateMark(count(62), { size: 'node' })));
 });

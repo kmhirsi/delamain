@@ -63,7 +63,9 @@ function message({ root, cache, orch, clock }, key) {
   };
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
-  const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
+  // A recorded scene holds no processes: the pids it records count as running.
+  const pidAlive = clock === null ? undefined : () => true;
+  const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [], pidAlive };
   const listed = orch.list();
   git.orchestrators = listed;
   const first = snapshot(root, now, { key, ...git });

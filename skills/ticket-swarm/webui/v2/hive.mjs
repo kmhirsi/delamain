@@ -2,6 +2,7 @@
 // one per optimizer run and one per free slot.
 import { MODELS } from '../../runner/ladder.mjs';
 import { orb } from './marks.mjs';
+import { queueBubble } from './node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
@@ -271,7 +272,7 @@ function awayRing(model) {
 }
 
 /** A lock wait and a pause slow the orb. The model of the selected run alone says which agents those are. */
-function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }, away) {
+function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, webui, provider }, away) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
   const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
   const models = modelsOf({ runs, provider }, key);
@@ -286,6 +287,10 @@ function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provi
         idle: paused || state === 'lock' || state === 'paused',
       });
   const head = element('b', '', `${role} · #${ticket}`);
+  // An agent that waits for a lock shows its place in line.
+  if (lockWait) {
+    head.append(' ', queueBubble(lockWait));
+  }
   const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
   el.title = key;
   return el;

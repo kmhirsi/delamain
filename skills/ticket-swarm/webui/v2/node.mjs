@@ -8,7 +8,7 @@ import { isDone, ticketState } from './lanes.mjs';
 import { dropGateMark, etaText, gateText, keptGateMark } from './gate-mark.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
-import { lockWaitText } from './status.mjs';
+import { lockWaitText, placeText, waitedText } from './status.mjs';
 
 /** The width of the segment of a stage kind, in shares; 1 for the rest. */
 const SHARES = { work: 2, review: 1.5 };
@@ -136,6 +136,15 @@ function idle(ticket, { state, segments, halt }) {
   return { segments, line };
 }
 
+/**
+ * The phase line of a ticket that waits for a lock: `gates · waiting 1m 20s`, its wait measured at the snapshot
+ * (`waitedMs`) when it has one; with no place in line, the old text.
+ */
+const waitLine = (name, wait, now) =>
+  Number.isInteger(wait.ahead)
+    ? `${name} · waiting ${waitedText(Number.isFinite(wait.waitedMs) ? wait.waitedMs : now - Date.parse(wait.since))}`
+    : lockWaitText(wait, now);
+
 /** The line of a phase at work: `gates · 62% · 2/3` while the runner tests, else the phase and its time. */
 function workLine(ticket, name, now) {
   const { gate } = ticket;
@@ -166,7 +175,8 @@ export function phaseOf(ticket, now = Date.now(), halt = null) {
   const waits = ticket.phase === 'resume' || ticket.state === 'resume';
   const works = !waits && (state === 'progress' || state === 'review');
   if (works && !halt) {
-    const line = ticket.lockWait ? lockWaitText(ticket.lockWait, now) : workLine(ticket, phases[at].name, now);
+    const name = phases[at].name;
+    const line = ticket.lockWait ? waitLine(name, ticket.lockWait, now) : workLine(ticket, name, now);
     return { segments: track(phases, at, true), line };
   }
   return idle(ticket, { state: waits || works ? 'ready' : state, segments: track(phases, at), halt });
@@ -209,6 +219,28 @@ export const gating = (ticket, { look, agents, halt }) =>
   agents.length === 0 &&
   ['progress', 'review'].includes(look);
 
+/** Whether the runner waits for a lock for `ticket`: it has a lock wait and no agent works on it. */
+const queued = (ticket, { look, agents, halt }) =>
+  Boolean(ticket.lockWait) && !halt && agents.length === 0 && ['progress', 'review'].includes(look);
+
+/**
+ * The bubble of a wait for a lock: an hourglass, its place in line (`2nd in line`), and a dot per wait before it.
+ * @param {{ name?: string, since?: string, ahead?: number, waitedMs?: number }} lockWait
+ */
+export function queueBubble(lockWait) {
+  const ahead = Math.max(0, Math.floor(Number(lockWait?.ahead) || 0));
+  const place = `${placeText(ahead)} in line`;
+  const dots = Array.from({ length: ahead }, () => h('i', {}));
+  const lock = lockWait?.name === 'browser' ? 'browser' : 'test';
+  return h(
+    'span',
+    { class: 'queue-bubble', 'data-ahead': ahead, title: `${place} for the ${lock} lock` },
+    h('span', { class: 'hourglass', 'aria-hidden': 'true' }, '⧗'),
+    ` ${place}`,
+    ...(ahead > 0 ? [h('span', { class: 'queue', 'aria-hidden': 'true' }, ...dots)] : []),
+  );
+}
+
 /** The place of the gate mark of `ticket`, the same on each redraw. */
 export const gatePlace = (ticket) => `${ticket.run ?? ''}#${ticket.n}`;
 
@@ -216,6 +248,9 @@ export const gatePlace = (ticket) => `${ticket.run ?? ''}#${ticket.n}`;
 function stateIcon(ticket, { look, agents, model, models, halt }) {
   if (gating(ticket, { look, agents, halt })) {
     return keptGateMark(gatePlace(ticket), ticket.gate, { size: 'node' });
+  }
+  if (queued(ticket, { look, agents, halt })) {
+    return keptGateMark(gatePlace(ticket), { mode: 'waiting', ahead: ticket.lockWait.ahead }, { size: 'node' });
   }
   dropGateMark(gatePlace(ticket), { size: 'node' });
   const [first] = agents;
@@ -236,9 +271,11 @@ function stateIcon(ticket, { look, agents, model, models, halt }) {
 /** The agents at work, else the runner step, else why the ticket needs the owner. */
 function footLine(ticket, { look, agents, halt }) {
   if (agents.length > 0) {
-    const cells = agents.map(({ role, tool }) => {
+    const cells = agents.map(({ role, tool, lockWait }) => {
       const call = tool ? `${tool.name} ${tool.target}` : 'no tool call yet';
-      return h('span', { class: 'cut', title: `${role}: ${call}` }, h('b', {}, role), ' ', h('code', {}, call));
+      const wait = lockWait ? [queueBubble(lockWait), ' '] : [];
+      const words = [h('b', {}, role), ' ', ...wait, h('code', {}, call)];
+      return h('span', { class: 'cut', title: `${role}: ${call}` }, ...words);
     });
     return h('div', { class: 'node-foot' }, ...cells);
   }
@@ -246,13 +283,34 @@ function footLine(ticket, { look, agents, halt }) {
     const reason = ticket.reason ?? (look === 'stopped' ? 'stopped' : 'waits for you');
     return h('div', { class: 'node-foot note', title: reason }, h('span', { class: 'cut' }, reason));
   }
-  // The phase line of a ticket that waits for a lock says so: the runner does not test then.
+  // A ticket that waits for a lock names who is ahead: the runner does not test then.
+  if (queued(ticket, { look, agents, halt })) {
+    return lockFoot(ticket.lockWait);
+  }
   const runs = !halt && !ticket.lockWait && ['progress', 'review'].includes(look) && ticket.step;
   if (runs && gating(ticket, { look, agents, halt })) {
     return gateFoot(ticket.gate);
   }
   const doing = ticket.step === 'gates' ? 'runner testing' : `runner · ${ticket.step}`;
   return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, doing)) : null;
+}
+
+/** Who holds the lock: `#318 (testing)`, `#316 (coder)`; null with no holder. */
+function holderText(holder) {
+  if (!holder) {
+    return null;
+  }
+  const who = holder.ticket ? `#${holder.ticket}` : 'a command';
+  const what = holder.testing ? 'testing' : holder.role;
+  return what ? `${who} (${what})` : who;
+}
+
+/** The foot line of a ticket that waits for a lock: `behind #318 (testing) · #316`. */
+function lockFoot({ holder, queue = [] }) {
+  const ahead = [holderText(holder), ...queue.map((n) => (n ? `#${n}` : 'a command'))].filter(Boolean);
+  const text = ahead.join(' · ');
+  const words = ahead.length > 0 ? [h('b', {}, 'behind'), ` ${text}`] : ['next for the lock'];
+  return h('div', { class: 'node-foot lock-foot' }, h('span', { class: 'cut', title: `behind ${text}` }, ...words));
 }
 
 /** The foot line of a ticket at the gates: the command, and the time left when it is known. */
@@ -332,7 +390,13 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'aria-label': label,
       'aria-current': selected === ticket.n ? 'true' : null,
     },
-    h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models, halt }), name),
+    h(
+      'span',
+      { class: 'node-title' },
+      stateIcon(ticket, { look, agents, model, models, halt }),
+      name,
+      queued(ticket, { look, agents, halt }) ? queueBubble(ticket.lockWait) : null,
+    ),
     h('span', { class: 'node-phase' }, ...(bar ? [bar] : []), line),
     placeLine(places),
     ...coin,

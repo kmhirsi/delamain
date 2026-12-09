@@ -1,7 +1,9 @@
 // The gate mark: a ring around a flask with bubbles, while the runner tests a ticket. SPEC sections 4.5 and 4.9.
-// The ring fills with the share of the test work done. A new snapshot updates the same element, so the motion never
+// The ring fills with the share of the test work done; while the ticket waits for the test lock it is a dashed amber
+// ring that turns slowly, with a still flask. A new snapshot updates the same element, so the motion never
 // restarts on a redraw. The import has no DOM access, so Node can test it.
 import { h, s } from './dom.mjs';
+import { placeText } from './status.mjs';
 
 const R = 15;
 /** The length of the ring. */
@@ -12,7 +14,7 @@ const SPIN_SHARE = 0.25;
 const PERIOD_MS = 1600;
 
 const SIZES = new Set(['node', 'mini', 'big']);
-const MODES = new Set(['count', 'estimate', 'unknown', 'pass', 'fail']);
+const MODES = new Set(['count', 'estimate', 'unknown', 'pass', 'fail', 'waiting']);
 
 /** Whether the page asks for less motion. */
 const reduced = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -40,12 +42,16 @@ export function etaText(ms) {
 
 const modeOf = (gate) => (MODES.has(gate?.mode) ? gate.mode : 'unknown');
 
-/** The text in the ring: `62%`, `~62%`, the elapsed time, a tick or a cross. */
+/** The text in the ring: `62%`, `~62%`, the elapsed time, a tick, a cross or an hourglass. */
 export function gateText(gate) {
   const mode = modeOf(gate);
   const pct = Math.round(Number(gate?.pct) || 0);
-  return { count: `${pct}%`, estimate: `~${pct}%`, unknown: clockText(gate?.elapsedMs), pass: '✓', fail: '✗' }[mode];
+  const texts = { count: `${pct}%`, estimate: `~${pct}%`, unknown: clockText(gate?.elapsedMs), pass: '✓', fail: '✗' };
+  return { ...texts, waiting: '⧗' }[mode];
 }
+
+/** The place in line of a waiting gate: `2nd in line`; `waiting` with no place. */
+const lineText = (gate) => (Number.isInteger(gate?.ahead) ? `${placeText(gate.ahead)} in line` : 'waiting');
 
 /** The line under the text of a big ring. */
 function subText(gate) {
@@ -59,13 +65,16 @@ function subText(gate) {
   if (mode === 'pass') {
     return gate.total ? `${gate.total} passed` : 'passed';
   }
+  if (mode === 'waiting') {
+    return lineText(gate);
+  }
   return mode === 'fail' ? 'failed' : 'no past run';
 }
 
 /** The share of the ring the arc covers, 0 to 1. */
 export function arcShare(gate) {
   const mode = modeOf(gate);
-  if (mode === 'pass') {
+  if (mode === 'pass' || mode === 'waiting') {
     return 1;
   }
   if (mode === 'unknown') {
@@ -84,6 +93,9 @@ function labelOf(gate) {
     pass: 'passed',
     fail: 'failed',
   }[mode];
+  if (mode === 'waiting') {
+    return `Waiting for the test lock: ${lineText(gate)}`;
+  }
   return `Runner testing${gate?.cmd ? ` ${gate.cmd}` : ''}: ${what}`;
 }
 
@@ -121,15 +133,19 @@ export function gateMark(gate, { size = 'node' } = {}) {
     h('span', { class: 'center' }, text, sub),
   );
   // the motion takes its phase from the clock, so a mark drawn again goes on where the last one was
-  el.style.setProperty('--phase', `-${Date.now() % PERIOD_MS}ms`);
+  el.style?.setProperty('--phase', `-${Date.now() % PERIOD_MS}ms`);
   return updateGateMark(el, gate);
 }
 
 /** Puts `gate` on mark `el` in place: its mode, arc, text and label change; the element and its motion stay. */
 export function updateGateMark(el, gate) {
   const mode = modeOf(gate);
-  const moving = !reduced() && ['count', 'estimate', 'unknown'].includes(mode);
+  const still = reduced();
+  const moving = !still && ['count', 'estimate', 'unknown'].includes(mode);
+  // A waiting ring turns slowly; its flask is still.
+  const turning = !still && mode === 'waiting';
   const classes = ['gate', mode, moving ? 'bubbles' : null, moving && mode === 'unknown' ? 'spin' : null];
+  classes.push(turning ? 'turn' : null);
   el.setAttribute('class', classes.filter(Boolean).join(' '));
   el.setAttribute('data-mode', mode);
   el.setAttribute('data-pct', String(Math.round(Number(gate?.pct) || 0)));

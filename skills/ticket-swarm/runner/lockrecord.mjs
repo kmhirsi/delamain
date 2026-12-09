@@ -115,7 +115,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
       attempt(() => {
         mkdirSync(path.dirname(waitFile), { recursive: true });
         const since = new Date(t0).toISOString();
-        writeFileSync(waitFile, JSON.stringify({ name, ticket: who.ticket, by, since }));
+        writeFileSync(waitFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, since }));
       });
     },
     endWait,
@@ -129,7 +129,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
         attempt(() => {
           mkdirSync(path.dirname(heldFile), { recursive: true });
           const since = new Date(takenAt).toISOString();
-          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, slot, since }));
+          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, slot, since }));
         });
       }
     },
@@ -205,3 +205,16 @@ export function waitsAhead(root, { name, since }, pidAlive = processAlive) {
   const waits = liveRecords(root, 'wait', name, pidAlive).filter((wait) => wait.since < since);
   return [...held, ...waits].map((record) => record.ticket ?? null);
 }
+
+/** The holds of lock `name` of the repo at `root` whose process runs, oldest first: `{ ticket, by, role, since }`. */
+export const lockHolds = (root, name, pidAlive = processAlive) => liveRecords(root, 'held', name, pidAlive);
+
+/** The waits of the repo at `root` whose process runs and that are no runner's, oldest first. */
+export const agentLockWaits = (root, pidAlive = processAlive) => {
+  const dir = path.join(swarmDir(root), 'lock-wait');
+  return listFiles(dir)
+    .map((file) => ({ record: readJson(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
+    .filter(({ record, pid }) => record?.by !== 'runner' && typeof record?.since === 'string' && pidAlive(pid))
+    .map(({ record }) => record)
+    .toSorted((a, b) => a.since.localeCompare(b.since));
+};

@@ -105,10 +105,34 @@ export function providerNameOf(model, id) {
 const gateTickets = (model) =>
   model.run?.live ? (model.run.tickets ?? []).filter((T) => T.step === 'gates').map((T) => T.n) : [];
 
-/** What a ticket that waits for a lock reads, from its `lockWait`: `waiting for test lock · 4 min`. */
-export function lockWaitText({ name, since }, now = Date.now()) {
+/** The place in line of a wait with `ahead` waits before it: `1st`, `2nd`, `3rd`, `11th`. */
+export function placeText(ahead) {
+  const n = Math.max(0, Math.floor(Number(ahead) || 0)) + 1;
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
+}
+
+/** How long a wait has run: `40s`, `1m 20s`, `1h 5m`. */
+export function waitedText(ms) {
+  const sec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  if (sec < 60) {
+    return `${sec}s`;
+  }
+  const min = Math.floor(sec / 60);
+  return min < 60 ? `${min}m ${sec % 60}s` : `${Math.floor(min / 60)}h ${min % 60}m`;
+}
+
+/**
+ * What a ticket that waits for a lock reads, from its `lockWait`: `2nd for the test lock`; with no place in line,
+ * `waiting for test lock · 4 min`.
+ */
+export function lockWaitText({ name, since, ahead }, now = Date.now()) {
+  const lock = name === 'browser' ? 'browser' : 'test';
+  if (Number.isInteger(ahead)) {
+    return `${placeText(ahead)} for the ${lock} lock`;
+  }
   const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
-  return `waiting for ${name === 'browser' ? 'browser' : 'test'} lock · ${minutes} min`;
+  return `waiting for ${lock} lock · ${minutes} min`;
 }
 
 /**
@@ -128,7 +152,9 @@ function agentsText(model) {
   if (status.agents === 0 && parts.length > 0) {
     return `${parts.join(' · ')} · ${free}`;
   }
-  return `${plural(status.agents, 'agent')} · ${free}`;
+  // A ticket in line for a lock shows beside the agents too.
+  const lines = waiting.map((T) => ` · #${T.n} ${lockWaitText(T.lockWait)}`).join('');
+  return `${plural(status.agents, 'agent')}${lines} · ${free}`;
 }
 
 /**
