@@ -962,3 +962,64 @@ void test('a build with nothing changed reuses the places of the first, also sec
     }
   }
 });
+
+// The gate of a ticket from the live progress file of the runner (#313, #314).
+const gateProgressFile = (over = {}) =>
+  JSON.stringify({
+    cmds: [
+      { cmd: 'npm run check', state: 'ok', ms: 4000 },
+      { cmd: 'npm run test:unit', state: 'run', ms: 0 },
+      { cmd: 'node health.mjs', state: 'wait', ms: 0 },
+    ],
+    i: 1,
+    mode: 'count',
+    done: 31,
+    total: 50,
+    doneMs: 6200,
+    totalMs: 10000,
+    recent: [{ file: 'a.test.mjs', ok: true }],
+    startedAt: NOW.getTime() - 60e3,
+    cmdStartedAt: NOW.getTime() - 30e3,
+    expectMs: 0,
+    at: NOW.getTime() - 500,
+    ...over,
+  });
+
+/** The fixture with ticket 201 at the step `step` and the progress file `progress` for it. */
+function gateFixture(t, step, progress) {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.tickets[201].step = step;
+  fx.write('p200.json', JSON.stringify(state));
+  mkdirSync(fx.file('gates'), { recursive: true });
+  fx.write('gates/p200-201.json', progress);
+  return fx;
+}
+
+void test('a progress file of a ticket at the gates gives its gate', (t) => {
+  const fx = gateFixture(t, 'gates', gateProgressFile());
+  const { gate } = ticket(view(fx.root), 201);
+  assert.ok(gate, 'the ticket has a gate');
+  assert.equal(gate.mode, 'count');
+  assert.equal(Math.round(gate.pct), 62);
+  assert.equal(gate.cmd, 'npm run test:unit');
+  assert.equal(gate.of, 3);
+});
+
+void test('a progress file of a ticket at another step gives no gate', (t) => {
+  const fx = gateFixture(t, 'review', gateProgressFile());
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});
+
+void test('a progress file that ended over 15 s ago gives no gate', (t) => {
+  const fx = gateFixture(t, 'gates', gateProgressFile({ end: { ok: true, failed: null }, at: NOW.getTime() - 20e3 }));
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});
+
+void test('a ticket at the gates with no progress file has no gate', (t) => {
+  const fx = fixture(t);
+  const state = fx.state('p200');
+  state.tickets[201].step = 'gates';
+  fx.write('p200.json', JSON.stringify(state));
+  assert.equal(ticket(view(fx.root), 201).gate, undefined);
+});

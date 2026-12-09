@@ -5,6 +5,7 @@ import { nodeLabel } from './graph.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { humanProof, openProof } from './proof-viewer.mjs';
 import { isDone, ticketState } from './lanes.mjs';
+import { dropGateMark, etaText, gateText, keptGateMark } from './gate-mark.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from './marks.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from './stages.mjs';
 import { lockWaitText } from './status.mjs';
@@ -135,6 +136,15 @@ function idle(ticket, { state, segments, halt }) {
   return { segments, line };
 }
 
+/** The line of a phase at work: `gates · 62% · 2/3` while the runner tests, else the phase and its time. */
+function workLine(ticket, name, now) {
+  const { gate } = ticket;
+  if (ticket.step === 'gates' && gate) {
+    return [name, gateText(gate), `${gate.i}/${gate.of}`].join(' · ');
+  }
+  return [name, elapsed(ticket.stepAt, now)].filter(Boolean).join(' · ');
+}
+
 /**
  * The phase track of a ticket and the line below it: the active phase and its time, or why nothing runs.
  * @param {{ state?: string | null, status?: string | null, phase?: string | null, step?: string | null,
@@ -156,9 +166,7 @@ export function phaseOf(ticket, now = Date.now(), halt = null) {
   const waits = ticket.phase === 'resume' || ticket.state === 'resume';
   const works = !waits && (state === 'progress' || state === 'review');
   if (works && !halt) {
-    const line = ticket.lockWait
-      ? lockWaitText(ticket.lockWait, now)
-      : [phases[at].name, elapsed(ticket.stepAt, now)].filter(Boolean).join(' · ');
+    const line = ticket.lockWait ? lockWaitText(ticket.lockWait, now) : workLine(ticket, phases[at].name, now);
     return { segments: track(phases, at, true), line };
   }
   return idle(ticket, { state: waits || works ? 'ready' : state, segments: track(phases, at), halt });
@@ -193,8 +201,23 @@ export function agentsOf(ticket, model) {
   return mine.toSorted((a, b) => Number(b.role === 'reviewer') - Number(a.role === 'reviewer'));
 }
 
-/** The orb of the agent while a model works on the ticket, else the state mark. */
-function stateIcon(ticket, { look, agents, model, models }) {
+/** Whether the node of `ticket` shows its gate mark: the runner tests it and no agent works on it. */
+export const gating = (ticket, { look, agents, halt }) =>
+  Boolean(ticket.gate) &&
+  ticket.step === 'gates' &&
+  !halt &&
+  agents.length === 0 &&
+  ['progress', 'review'].includes(look);
+
+/** The place of the gate mark of `ticket`, the same on each redraw. */
+export const gatePlace = (ticket) => `${ticket.run ?? ''}#${ticket.n}`;
+
+/** The gate mark while the runner tests the ticket, the orb of the agent while a model works on it, else the state mark. */
+function stateIcon(ticket, { look, agents, model, models, halt }) {
+  if (gating(ticket, { look, agents, halt })) {
+    return keptGateMark(gatePlace(ticket), ticket.gate, { size: 'node' });
+  }
+  dropGateMark(gatePlace(ticket), { size: 'node' });
   const [first] = agents;
   if (!first?.model || !['progress', 'review'].includes(look)) {
     return stateMark(look);
@@ -225,8 +248,18 @@ function footLine(ticket, { look, agents, halt }) {
   }
   // The phase line of a ticket that waits for a lock says so: the runner does not test then.
   const runs = !halt && !ticket.lockWait && ['progress', 'review'].includes(look) && ticket.step;
+  if (runs && gating(ticket, { look, agents, halt })) {
+    return gateFoot(ticket.gate);
+  }
   const doing = ticket.step === 'gates' ? 'runner testing' : `runner · ${ticket.step}`;
   return runs ? h('div', { class: 'node-foot' }, h('span', { class: 'cut' }, doing)) : null;
+}
+
+/** The foot line of a ticket at the gates: the command, and the time left when it is known. */
+function gateFoot({ cmd, eta }) {
+  const left = etaText(eta);
+  const words = [h('b', {}, 'runner'), ' ', h('code', {}, cmd), ...(left ? [` · ${left}`] : [])];
+  return h('div', { class: 'node-foot gate-foot' }, h('span', { class: 'cut', title: cmd }, ...words));
 }
 
 /** The phase track as a bar: one cell per segment, as wide as the share of its stage kind. */
@@ -299,7 +332,7 @@ export function ticketNode(ticket, { feature, model, selected }) {
       'aria-label': label,
       'aria-current': selected === ticket.n ? 'true' : null,
     },
-    h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models }), name),
+    h('span', { class: 'node-title' }, stateIcon(ticket, { look, agents, model, models, halt }), name),
     h('span', { class: 'node-phase' }, ...(bar ? [bar] : []), line),
     placeLine(places),
     ...coin,

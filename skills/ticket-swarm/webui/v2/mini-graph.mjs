@@ -4,7 +4,8 @@ import { h, icon, s } from './dom.mjs';
 import { layout, nodeLabel } from './graph.mjs';
 import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from './marks.mjs';
-import { agentsOf, coinOf, haltOf, lookOf, phaseBar, phaseOf, started } from './node.mjs';
+import { dropGateMark, keptGateMark } from './gate-mark.mjs';
+import { agentsOf, coinOf, gatePlace, gating, haltOf, lookOf, phaseBar, phaseOf, started } from './node.mjs';
 import { pipelineOf } from './stages.mjs';
 
 // The sizes of the mock, in px of a 16 px rem.
@@ -136,6 +137,20 @@ function progress(t, state, { model, halt, look }) {
   return { bar, words: works ? line : STATES[state].word };
 }
 
+/** The gate mark at mini size, at the corner of the node, while the runner tests `t`; null else. */
+function gateCorner(t, { model, halt, look }) {
+  const agents = model ? agentsOf(t, model) : (t.agents ?? []);
+  if (!gating(t, { look, agents, halt })) {
+    dropGateMark(gatePlace(t), { size: 'mini' });
+    return null;
+  }
+  return h(
+    'span',
+    { class: 'bees' },
+    h('span', { class: 'bee gate-bee' }, keptGateMark(gatePlace(t), t.gate, { size: 'mini' })),
+  );
+}
+
 function miniNode(t, siblings, { feature, modelsFor, model }) {
   if (t.fold) {
     const label = `${t.fold} done tickets`;
@@ -166,7 +181,7 @@ function miniNode(t, siblings, { feature, modelsFor, model }) {
     h('span', { class: 'mini-title' }, h('b', {}, `#${t.n}`), h('span', {}, title)),
     ...(bar ? [bar] : []),
     h('span', { class: 'mini-meta' }, [words, round].filter(Boolean).join(' · ')),
-    bees(t, { model, modelsFor, halt }),
+    bees(t, { model, modelsFor, halt }) ?? gateCorner(t, { model, halt, look }),
     coin,
   );
 }

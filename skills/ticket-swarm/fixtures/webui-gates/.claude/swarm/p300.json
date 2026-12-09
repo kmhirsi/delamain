@@ -1,0 +1,39 @@
+{
+  "key": "p300",
+  "base": "parent/300",
+  "tickets": {
+    "301": {
+      "phase": "running",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.42,
+      "step": "gates",
+      "stepAt": "2026-12-09T11:59:00.000Z"
+    },
+    "302": {
+      "phase": "running",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.31,
+      "step": "gates",
+      "stepAt": "2026-12-09T11:59:00.000Z"
+    },
+    "303": {
+      "phase": "running",
+      "failures": 0,
+      "softStreak": 0,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "cost": 0.18,
+      "step": "gates",
+      "stepAt": "2026-12-09T11:59:00.000Z"
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
 import { ladderTier, MODELS } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { gateFile } from './webui-gate-progress.mjs';
 
 /** @typedef {{ role: string, model: string | null, tool: { name: string, target: string } | null }} Worker */
 /**
@@ -39,7 +40,8 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
  *   tier: { model: string, effort: string } | null, blockedBy: number[], openBlockers: number[],
  *   step: string | null, stepAt: string | null, reason: string | null,
  *   history: import('./webui-history.mjs').Round[], noTests: boolean, agents?: Worker[],
- *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string }} Ticket
+ *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string,
+ *   gate?: import('./webui-gate-progress.mjs').Gate }} Ticket
  */
 /** @typedef {'needs-you' | 'live' | 'pr' | 'planned'} Lane */
 /**
@@ -113,9 +115,11 @@ function workOf(card, T) {
 }
 
 /** The first run holds the ticket: the runs come newest first and the old ones last. */
-function ticketOf(card, { runs, closed }) {
+function ticketOf(card, { root, runs, closed, now }) {
   const run = runs.find((r) => r.tickets[card.n]);
   const T = run?.tickets[card.n];
+  const dir = root ? path.join(root, '.claude', 'swarm') : null;
+  const gate = T ? gateFile(T, card.n, { dir, run: run.key, now }) : undefined;
   const status = card.status ?? null;
   const phase = T?.phase ?? null;
   const optimizer = run?.optimizer.filter((r) => r.ticket === card.n) ?? [];
@@ -135,6 +139,7 @@ function ticketOf(card, { runs, closed }) {
     ...workOf(card, T),
     ...(optimizer.length > 0 && { optimizer }),
     ...(T?.provider && { attempts: attemptsOf(T) }),
+    ...(gate && { gate }),
   };
 }
 
@@ -233,13 +238,13 @@ function shippedOf({ parent, children = [] }, context) {
 /**
  * The features in lane order, the open tickets with no parent, and the closed parents, newest first.
  * @param {{ root: string, runs?: { key: string }[], boards?: FeatureBoard[] | Record<string, FeatureBoard>,
- *   closed?: Set<number> }} input
+ *   closed?: Set<number>, now?: Date | number }} input
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
-export function featuresModel({ root, runs = [], boards = [], closed = new Set() }) {
+export function featuresModel({ root, runs = [], boards = [], closed = new Set(), now = Date.now() }) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
   const [orch, optimizer] = [orchestratorSpend(usage), optimizerSpend(usage)];
-  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer };
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer, now };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);

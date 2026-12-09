@@ -142,7 +142,7 @@ It serves one live page on 127.0.0.1 and opens the browser (design: `docs/SPEC.m
 - `--root`: the repo root. Use `--root .claude/skills/ticket-swarm/fixtures/webui` without a live run.
 - `--shot`: save a screenshot (real GPU) and exit. `--width` and `--theme` set its width and theme. `--view <name>` shoots `/v2#<name>`; with no view, the shot is of the Map.
 
-It reads the run files in `.claude/swarm/`, the git worktrees, the live runs (`peers`) and the parent's board. A root that is no git checkout takes its worktrees, live runs and boards from `<root>/webui-data.json`. It is read-only apart from `POST /action`.
+It reads the run files in `.claude/swarm/`, the git worktrees, the live runs (`peers`) and the parent's board. A root that is no git checkout takes its worktrees, live runs and boards from `<root>/webui-data.json`; its `now`, when set, is the clock of the scene, so a gate in progress reads the same on any date. It is read-only apart from `POST /action`.
 
 The page has a title bar (command box `Ctrl K`, New feature), an activity bar (Map, Inbox, Plan, Agents, Insights, Health), the view, the inspector, the bottom Panel (`Ctrl J`: the run log and the action output) and a status bar (lead segment, branch, live runs, free slots, plan usage, spend, last event). Plan, Agents and Insights are not built yet.
 

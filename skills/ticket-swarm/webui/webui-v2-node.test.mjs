@@ -189,3 +189,70 @@ void test('a node with no places shows nothing extra', () => {
 void test('a done node shows nothing extra', () => {
   assert.equal(nodeText(done({ places: PLACES })), nodeText(done()));
 });
+
+// The gate mark of a ticket at the runner's gates (#314). The gate comes from `gateOf`, as the model builds it.
+const { gateOf } = await import('./webui-ticket.mjs');
+const CMDS = ['npm run check', 'npm run test:unit', 'node health.mjs'];
+
+/** The gate of a progress file at command 2 of 3, with the fields of `over`. */
+const gateAt = (over = {}) => {
+  const now = Date.now();
+  const progress = {
+    cmds: CMDS.map((cmd, i) => ({ cmd, state: ['ok', 'run', 'wait'][i], ms: 0 })),
+    i: 1,
+    mode: 'unknown',
+    done: 0,
+    total: 0,
+    doneMs: 0,
+    totalMs: 0,
+    recent: [],
+    startedAt: now - 100e3,
+    cmdStartedAt: now - 100e3,
+    expectMs: 0,
+    at: now - 500,
+    ...over,
+  };
+  return gateOf?.(progress, { step: 'gates', now });
+};
+const counted = (doneMs) => gateAt({ mode: 'count', done: 2, total: 3, doneMs, totalMs: 10000 });
+
+const gateNode = (gate) => {
+  const one = running('gates', { gate });
+  return ticketNode(one, { feature: { n: 312, tickets: [one] }, model: {}, selected: null });
+};
+
+void test('a node at the gates reads gates, the percentage and the command i of n', () => {
+  assert.match(gateNode(counted(6200)).textContent, /gates · 62% · 2\/3/u);
+});
+
+void test('a node at the gates with an estimate reads its percentage after a tilde', () => {
+  assert.match(gateNode(gateAt({ mode: 'estimate', expectMs: 250e3 })).textContent, /gates · ~40% · 2\/3/u);
+});
+
+void test('the foot line of a node at the gates shows the command and the time left', () => {
+  const text = gateNode(gateAt({ mode: 'estimate', expectMs: 200e3 })).textContent;
+  assert.match(text, /npm run test:unit/u);
+  assert.match(text, /~1m 40s left/u);
+  assert.doesNotMatch(text, /runner testing/u);
+});
+
+void test('the foot line of a counted gate shows the command, not runner testing', () => {
+  const text = gateNode(counted(6200)).textContent;
+  assert.match(text, /npm run test:unit/u);
+  assert.doesNotMatch(text, /runner testing/u);
+});
+
+void test('a node at the gates shows the gate mark with its percentage', () => {
+  const text = gateNode(counted(6200)).textContent;
+  assert.equal(text.match(/62%/gu)?.length, 2, 'the mark and the phase line each show 62%');
+});
+
+void test('a redraw of the node with a new percentage keeps the same mark element', () => {
+  const first = new Set(gateNode(counted(4000)).all());
+  const second = gateNode(counted(6200));
+  const kept = second.all().filter((el) => first.has(el));
+  assert.ok(
+    kept.some((el) => /62%/u.test(el.textContent) && !/gates ·/u.test(el.textContent)),
+    'the mark of the first draw now shows 62%',
+  );
+});

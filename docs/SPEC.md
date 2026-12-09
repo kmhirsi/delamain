@@ -122,6 +122,8 @@ One segment per stage of the pipeline the ticket runs (five by default: build (c
 
 264 × 132 px. Rows: state icon, number and title (2 lines at most); phase track and phase line; tier badge, round count and pips, cost; then one foot line. While a model works on the ticket, the state icon is its orb. The foot line shows the agents at work (role, last tool), or the runner step, or the reason the ticket needs you.
 
+While the runner tests the ticket (step `gates`, no agent at work), the state icon is the **gate mark** (4.9): a ring around a flask that fills with the progress of the gate. The model gives it as `ticket.gate` (`gateOf` of `webui-gate-progress.mjs`, from the progress file `.claude/swarm/gates/<run>-<n>.json` of the runner): `{ mode, pct, done, total, cmd, i, of, eta, elapsedMs, recent, end }`, with `i` of `of` the command that runs, counted from 1, and `eta` the ms left when known. `pct` is `doneMs / totalMs` in `count` mode, or the elapsed time over the median of past runs, at most 95, in `estimate` mode. A file of another step, or one that ended more than 15 s ago, gives no gate. The phase line reads `gates · 62% · 2/3` (the text of the mark, then the command i of n) and the foot line `runner <command> · ~1m 40s left`.
+
 | State        | Look                                         |
 | ------------ | -------------------------------------------- |
 | Blocked/held | Grey bar, dashed border, lock icon           |
@@ -136,7 +138,7 @@ A ticket planned for a person (`Human`) wears a **coin** at the top right corner
 
 ### 4.6 Mini node
 
-160 × 56 px, for the Map. Line 1: number and title, cut. Line 2: the phase track (4.4). Line 3: the active phase and its time while the ticket runs, else the state word; then the round. While agents work on the ticket, the orb of each one (20 px, 4.9) hovers at the top right corner of the node, like a bee at its flower; a paused or lock-waiting one is still, and so are all with reduced motion.
+160 × 56 px, for the Map. Line 1: number and title, cut. Line 2: the phase track (4.4). Line 3: the active phase and its time while the ticket runs, else the state word; then the round. While agents work on the ticket, the orb of each one (20 px, 4.9) hovers at the top right corner of the node, like a bee at its flower; a paused or lock-waiting one is still, and so are all with reduced motion. While the runner tests the ticket and no agent works on it, the gate mark (4.9) sits at that corner instead, at mini size (20 px).
 
 ### 4.7 Edges and the land node
 
@@ -176,6 +178,8 @@ Places and sizes:
 - Insights: 96 px in the Retro card while the retro runs.
 - Agents: 28 px on each agent row, 22 px on each agent of a stage card, 32 px in the head of the agent inspector. With no agent of the role at work it is white and still, as the mark of the role. In the assistant canvas: 20 px on a lookup, 24 px `listening` in the ask box.
 - A free slot has no orb. A dashed ring with no motion says "idle".
+
+**The gate is a ring, not an orb.** The runner is no model, so a ticket at its gates has no breathing orb. It has the gate mark (`v2/gate-mark.mjs`): an SVG ring around a flask with rising bubbles, in the colour of its mode. `count`: a solid arc and `62%`. `estimate`: a dotted arc and `~62%`. `unknown` (no count, no past run): a spinning arc and the elapsed time, never a made-up percentage. `pass`: a green full ring and a tick. `fail`: a red ring, stopped where it was, and a cross. Sizes: `node` (30 px, the state icon), `mini` (20 px, at the corner of a mini node) and `big` (108 px, with the text and a second line inside). A new snapshot changes the arc and the text of the same element (`updateGateMark`); a redraw of the node takes its mark again, and the motion takes its phase from the clock, so it never restarts. With reduced motion nothing spins or bubbles; the arc still shows the value.
 
 ### 4.10 Round flow
 

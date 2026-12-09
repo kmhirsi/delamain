@@ -1,0 +1,78 @@
+{
+  "now": "2026-12-09T12:00:00.000Z",
+  "worktrees": [],
+  "stale": [],
+  "peers": [],
+  "boards": {
+    "300": {
+      "parent": {
+        "n": 300,
+        "title": "Test motion",
+        "state": "OPEN",
+        "status": "In progress"
+      },
+      "children": [
+        {
+          "n": 301,
+          "title": "Gate ring on the ticket node",
+          "state": "OPEN",
+          "status": "In progress"
+        },
+        {
+          "n": 302,
+          "title": "Waiting for tests on the node",
+          "state": "OPEN",
+          "status": "In progress"
+        },
+        {
+          "n": 303,
+          "title": "Hive cell for the runner",
+          "state": "OPEN",
+          "status": "In progress"
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "parent": {
+        "n": 300,
+        "title": "Test motion",
+        "state": "OPEN",
+        "status": "In progress",
+        "base": "parent/300",
+        "behind": 0,
+        "pr": null
+      },
+      "children": [
+        {
+          "n": 301,
+          "title": "Gate ring on the ticket node",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Opus",
+          "rounds": 1,
+          "blockedBy": []
+        },
+        {
+          "n": 302,
+          "title": "Waiting for tests on the node",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Sonnet",
+          "rounds": 1,
+          "blockedBy": []
+        },
+        {
+          "n": 303,
+          "title": "Hive cell for the runner",
+          "state": "OPEN",
+          "status": "In progress",
+          "planned": "Haiku",
+          "rounds": 1,
+          "blockedBy": []
+        }
+      ]
+    }
+  ]
+}
