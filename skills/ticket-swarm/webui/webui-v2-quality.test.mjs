@@ -114,6 +114,8 @@ void test('the Health view has no Code quality tab', OPTIONS, async (t) => {
 void test('#health/quality redirects to the Code quality lens, with the grade and the findings', OPTIONS, async (t) => {
   const { page } = await open(t, '#health/quality');
   await page.waitForFunction(() => /^#codebase\?(.*&)?lens=quality\b/u.test(location.hash));
+  // A row shows the file's name and its measure; its sentence shows when it is open.
+  await page.locator('#view button.cb-finding', { hasText: 'format.mjs' }).first().click();
   await finding(page).waitFor();
   const text = await page.locator('#view').innerText();
   assert.match(text, /\b2 issues\b/iu);
