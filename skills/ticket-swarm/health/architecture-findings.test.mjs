@@ -76,6 +76,11 @@ test('structureFindings returns findings of the structure lens with the full sha
     assert.equal(typeof f.text, 'string');
     assert.ok(Array.isArray(f.files));
     assert.ok(Array.isArray(f.parts));
+    // What a list shows of it: its kind, a short title, and its measure in a few words.
+    assert.equal(f.kind, f.id.split(':')[0]);
+    assert.ok(f.title.length > 0 && f.title.length < f.text.length, `${f.id}: ${f.title}`);
+    assert.ok(f.measure.length > 0 && f.measure.length <= 40, `${f.id}: ${f.measure}`);
+    assert.ok(f.weight > 0, f.id);
   }
 });
 

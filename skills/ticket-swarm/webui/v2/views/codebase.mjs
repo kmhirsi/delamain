@@ -6,7 +6,19 @@ import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from '../codebas
 import { drawWorld } from '../codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from '../codebase-focus.mjs';
 import { slug } from '../docs.mjs';
-import { layoutWorld } from '../codebase-layout.mjs';
+import { filesOf, languageShares, logoOf, shareText } from '../codebase-language.mjs';
+import {
+  GROUP_ROWS,
+  filesOf as findingFiles,
+  groupsOf,
+  isOpen,
+  keyOf,
+  seedOf,
+  titleOf,
+} from '../codebase-findings.mjs';
+import { layoutWorld, pinsFor } from '../codebase-layout.mjs';
+import { legendOf } from '../codebase-legend.mjs';
+import { MARKS } from '../codebase-marks.mjs';
 import { mapButton, mapPanel } from '../codebase-map.mjs';
 import {
   filesIn,
@@ -16,6 +28,7 @@ import {
   pathCamera,
   qualityBar,
   qualityHead,
+  securitySentence,
   withWork,
 } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
@@ -24,12 +37,15 @@ import { reviewSection } from '../codebase-review.mjs';
 import { paintWorld, tipAt } from '../codebase-paint.mjs';
 import { storyPanel } from '../codebase-stories.mjs';
 import { workOf, workRow } from '../codebase-work.mjs';
-import { h } from '../dom.mjs';
+import { h, icon, s } from '../dom.mjs';
+import { seedIdea } from '../health-quality.mjs';
 import { parseHash } from '../router.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
 const GLIDE_MS = 500;
+/** The room of the bar of controls at the bottom of the canvas, which the fit keeps clear. */
+const CONTROLS_ROOM = 60;
 /** How far a pointer moves before a press is a drag and no click. */
 const SLIP = 4;
 /** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
@@ -48,6 +64,8 @@ const view = { camera: null, fitted: true, size: '', place: '' };
 const syncs = new WeakMap();
 /** What each drawn element shows: a snapshot or an error. */
 const drawn = new WeakMap();
+/** Whether the legend of the map is open: it stays as it was left while the page is. */
+const legend = { open: false };
 /** Paints the canvas on screen again, for a new theme. */
 let repaint = () => {};
 
@@ -67,7 +85,9 @@ globalThis.addEventListener?.('hashchange', () => {
 /** The layout of the snapshot. It is the same in each lens; only its pins are those of the lens. */
 function worldFor(snapshot) {
   const world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
-  world.qualityPins = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'quality') }).pins;
+  // The pins of the other lens are placed on the same world: the map is laid out once.
+  world.qualityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'quality') }, world);
+  world.securityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'security') }, world);
   return world;
 }
 
@@ -140,19 +160,42 @@ function trace(id) {
   location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
 }
 
-/** The lens of a route: `stories`, `quality`, or null for Structure. */
+/** The lens of a route: `stories`, `quality`, `security`, or null for Structure. */
 function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
   }
-  return query.lens === 'quality' ? 'quality' : null;
+  return ['quality', 'security'].includes(query.lens) ? query.lens : null;
 }
 
-/** The switch of the lens, in the head. */
+/** What a lens has to show, as the count on its button: its findings with the tone of the worst, or the stories. */
+function lensCount(value) {
+  const snapshot = read.snapshot;
+  if (!snapshot) {
+    return null;
+  }
+  if (value === 'stories') {
+    return { n: (snapshot.stories ?? []).length, tone: null, word: 'stories' };
+  }
+  const found = snapshot.lenses?.[value ?? 'structure'] ?? [];
+  const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
+  return { n: found.length, tone: { error: 'red', warning: 'amber' }[worst] ?? null, word: 'to look at' };
+}
+
+/** The switch of the lens, in the head: one control of four, each with its icon and its count. */
 function lensSwitch() {
   const on = lensOf(parseHash(location.hash).query);
   const lens = (label, value) => {
-    const el = h('button', { type: 'button', 'aria-pressed': String(on === value) }, label);
+    const count = lensCount(value);
+    const el = h(
+      'button',
+      { type: 'button', 'aria-pressed': String(on === value), 'data-lens': value ?? 'structure' },
+      icon(value ?? 'structure'),
+      h('span', {}, label),
+      count && count.n > 0
+        ? h('span', { class: 'cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` }, `${count.n}`)
+        : null,
+    );
     el.addEventListener('click', () => {
       const route = parseHash(location.hash);
       location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
@@ -165,7 +208,86 @@ function lensSwitch() {
     lens('Structure', null),
     lens('Stories', 'stories'),
     lens('Code quality', 'quality'),
+    lens('Security', 'security'),
   );
+}
+
+/** The languages of the files of the map, with their shares; none before the first read. */
+const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
+
+/** The language that the route picks, when the repo has it; else null. */
+const langOf = (query) => (languages().some((one) => one.id === query.lang) ? query.lang : null);
+
+/** The filter by language, in the head: all, or one language with its logo and its share. None for one language. */
+function langSwitch() {
+  const found = languages();
+  if (found.length < 2) {
+    return null;
+  }
+  const on = langOf(parseHash(location.hash).query);
+  const pick = (id, ...kids) => {
+    const el = h('button', { type: 'button', 'aria-pressed': String(on === id), 'data-lang': id ?? 'all' }, ...kids);
+    el.addEventListener('click', () => {
+      const route = parseHash(location.hash);
+      location.hash = hashOf(placeOf(route.arg), { ...route.query, lang: id });
+    });
+    return el;
+  };
+  return h(
+    'div',
+    { class: 'cb-lens cb-lang', role: 'group', 'aria-label': 'Language' },
+    pick(null, h('span', {}, 'All')),
+    ...found.map((one) =>
+      pick(
+        one.id,
+        h('img', { src: logoOf(one.id), alt: '', width: 16, height: 16 }),
+        h('span', {}, one.name),
+        h('span', { class: 'cb-share', title: `${one.lines.toLocaleString('en-US')} lines` }, shareText(one.share)),
+      ),
+    ),
+  );
+}
+
+/** The sample of a row of the legend: a risk mark, or a swatch that `codebase.css` draws by its key. */
+function legendSample(one) {
+  if (one.mark) {
+    const { path, tone } = MARKS[one.mark];
+    return s(
+      'svg',
+      { class: 'cb-key', 'data-tone': tone, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+      s('path', { d: path }),
+    );
+  }
+  return h('i', { class: 'cb-key', 'data-key': one.key, 'aria-hidden': 'true' });
+}
+
+/** The rows of the legend of a lens. */
+function legendItems(lens) {
+  return legendOf(lens).map((section) =>
+    h(
+      'section',
+      {},
+      h('h3', {}, section.title),
+      h('ul', {}, ...section.rows.map((one) => h('li', {}, legendSample(one), h('span', {}, one.says)))),
+    ),
+  );
+}
+
+/** The legend over the map, closed until its button opens it: `show` draws that of the lens. */
+function legendPanel() {
+  const el = h('aside', { class: 'cb-legend', id: 'cb-legend', 'aria-label': 'Legend', hidden: !legend.open });
+  const toggle = h(
+    'button',
+    { type: 'button', 'aria-expanded': String(legend.open), 'aria-controls': 'cb-legend' },
+    'Legend',
+  );
+  toggle.addEventListener('click', () => {
+    legend.open = !legend.open;
+    el.hidden = !legend.open;
+    toggle.setAttribute('aria-expanded', String(legend.open));
+  });
+  const show = (lens) => el.replaceChildren(...legendItems(lens));
+  return { el, toggle, show };
 }
 
 /** `7 fewer than a week ago`, or null when no record is a week old. */
@@ -254,6 +376,7 @@ function header(model, nav) {
     h('h1', {}, 'Codebase'),
     crumbs(model, nav.arg),
     lensSwitch(),
+    langSwitch(),
     lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality, nav.redraw) : sizeNote(),
   );
 }
@@ -327,12 +450,15 @@ function termsLine(snapshot, names) {
   );
 }
 
+/** The query of a route with no panel open. */
+const NO_PANEL = { file: null, panel: null, out: null, data: null };
+
 /** Opens the panel of the part in focus. */
 function numbersButton() {
   const el = h('button', { type: 'button' }, 'Numbers and review');
   el.addEventListener('click', () => {
     const route = parseHash(location.hash);
-    location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: 'numbers' });
+    location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL, panel: 'numbers' });
   });
   return el;
 }
@@ -340,7 +466,7 @@ function numbersButton() {
 /** Closes the panel: its query goes, the place and so the camera stay. */
 function closePanel() {
   const route = parseHash(location.hash);
-  location.hash = hashOf(placeOf(route.arg), { ...route.query, file: null, panel: null });
+  location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
 /**
@@ -362,10 +488,13 @@ function panelSlot(snapshot) {
   return { el, show };
 }
 
-/** The target of the panel of a route: its file, or the part in focus; null for none. */
+/** The target of the panel of a route: its file, its outside system, its kind of data, or the part in focus; null for none. */
 function panelTarget(query, place) {
   if (query.file) {
     return { file: query.file };
+  }
+  if (query.out || query.data) {
+    return query.out ? { outside: query.out } : { data: query.data };
   }
   return query.panel && place ? { part: place.part, area: place.area } : null;
 }
@@ -389,8 +518,11 @@ function healthBar(snapshot, place) {
 }
 
 /** What the bar says: of the repo with no focus, or else the place in focus with the way out. */
-function barItems(snapshot, place, quality) {
-  const debt = quality ? qualityBar(snapshot, place) : null;
+function barItems(snapshot, place, lens) {
+  const debt = lens === 'quality' ? qualityBar(snapshot, place) : null;
+  if (!place && lens === 'security') {
+    return [h('p', { class: 'cb-modular' }, securitySentence(snapshot))];
+  }
   if (!place) {
     return debt
       ? [h('p', { class: 'cb-modular' }, h('strong', {}, debt.issues), ` ${debt.work}`), healthBar(snapshot, place)]
@@ -424,26 +556,166 @@ function barItems(snapshot, place, quality) {
   ];
 }
 
-/** A row of the findings list: the number of its pin and its sentence. A click focuses the place of the pin. */
-function findingRow(finding) {
-  const row = h(
-    'button',
-    { type: 'button', disabled: !finding.at },
-    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
-    h('span', {}, finding.text),
+/** What the findings list keeps while the view stays open: its filter, the groups that were opened or shut, the row that is open. */
+const list = { query: '', picked: new Map(), more: new Set(), row: null, draw: () => {}, point: () => {} };
+
+/** The most files and names that the detail of a finding lists. */
+const DETAIL_MOST = 8;
+
+/** A list of the detail of a finding: its first items, and how many more there are. */
+function detailList(label, items, show = (one) => one) {
+  if (items.length === 0) {
+    return null;
+  }
+  const rest = items.length - DETAIL_MOST;
+  return h(
+    'div',
+    {},
+    h('h4', {}, label),
+    h(
+      'ul',
+      {},
+      ...items.slice(0, DETAIL_MOST).map((one) => h('li', { title: one }, show(one))),
+      rest > 0 ? h('li', { class: 'cb-finding-rest' }, `and ${rest} more`) : null,
+    ),
   );
-  row.addEventListener('click', () => {
-    location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, file: null, panel: null });
-  });
-  return h('li', {}, row, mapButton(finding));
 }
 
-/** What the list at the right says of the place in focus, the worst first. */
-function listItems(snapshot, place, quality) {
-  const found = findingsOf(snapshot, quality ? 'quality' : 'structure', place);
+/** A file of a detail: its name, then its folder. */
+const fileLine = (file) => {
+  const at = file.lastIndexOf('/');
+  return h('span', {}, h('code', {}, file.slice(at + 1)), at > 0 ? h('small', {}, file.slice(0, at)) : null);
+};
+
+/** What an open row says under its title: the sentence, its names and files, and the ways to a fix. */
+function findingDetail(finding) {
+  const seed = seedOf(finding);
+  const copy = h('button', { type: 'button' }, 'Copy fix prompt');
+  copy.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(seedIdea(seed)).then(() => {
+      copy.textContent = 'Copied';
+    });
+  });
+  return h(
+    'div',
+    { class: 'cb-finding-detail' },
+    h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
+    detailList('Names', finding.names ?? []),
+    detailList('Files', findingFiles(finding), fileLine),
+    h(
+      'div',
+      { class: 'cb-finding-acts' },
+      h('a', { class: 'cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
+      copy,
+    ),
+  );
+}
+
+/**
+ * A row of the findings list: the number of its pin, its title and its measure. A click opens it and focuses the place
+ * of the pin; pointing at it lights its part on the map.
+ */
+function findingRow(finding) {
+  const open = list.row === keyOf(finding);
+  const row = h(
+    'button',
+    { type: 'button', class: 'cb-finding', 'aria-expanded': String(open) },
+    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h('span', { class: 'cb-finding-title' }, titleOf(finding)),
+    finding.measure ? h('span', { class: 'cb-finding-measure' }, finding.measure) : null,
+  );
+  row.addEventListener('click', () => {
+    list.row = open ? null : keyOf(finding);
+    list.draw();
+    if (!open && finding.at) {
+      location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
+    }
+  });
+  row.addEventListener('pointerenter', () => list.point(finding.at?.part ?? null));
+  row.addEventListener('pointerleave', () => list.point(null));
+  // The sentence is in the row when it is shut too, for a reader that does not see the page.
+  return h(
+    'li',
+    {},
+    row,
+    open ? findingDetail(finding) : h('p', { class: 'cb-finding-text', hidden: true }, finding.text),
+    mapButton(finding),
+  );
+}
+
+/** A group of the list: its name and its count, and when it is open what it is and its rows. */
+function findingGroup(groups, at) {
+  const group = groups[at];
+  const open = isOpen(groups, at, list.picked);
+  const head = h(
+    'button',
+    { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
+    h('span', { class: 'cb-group-name' }, group.name),
+    h('span', { class: 'cb-count' }, group.rows.length),
+  );
+  head.addEventListener('click', () => {
+    list.picked.set(group.kind, !open);
+    list.draw();
+  });
+  const all = list.more.has(group.kind) || group.rows.length <= GROUP_ROWS + 1;
+  const rows = all ? group.rows : group.rows.slice(0, GROUP_ROWS);
+  const more = all
+    ? null
+    : h('button', { type: 'button', class: 'cb-more' }, `Show ${group.rows.length - rows.length} more`);
+  more?.addEventListener('click', () => {
+    list.more.add(group.kind);
+    list.draw();
+  });
+  return h(
+    'section',
+    {},
+    h('h3', {}, head),
+    ...(open
+      ? [
+          group.why ? h('p', { class: 'cb-group-why' }, group.why) : null,
+          h('ol', {}, ...rows.map((one) => findingRow(one))),
+          more,
+        ]
+      : []),
+  );
+}
+
+/**
+ * What the list at the right says of the place in focus: its findings as groups by kind of problem, the worst kind
+ * first, with a filter.
+ */
+function listItems(snapshot, place, lens) {
+  const found = findingsOf(snapshot, lens ?? 'structure', place);
+  const filter = h('input', {
+    type: 'search',
+    class: 'cb-filter',
+    placeholder: 'Filter by part, file or word',
+    'aria-label': 'Filter the findings',
+  });
+  filter.value = list.query;
+  const body = h('div', { class: 'cb-groups' });
+  list.draw = () => {
+    const groups = groupsOf(found, list.query);
+    body.replaceChildren(
+      ...(groups.length > 0
+        ? groups.map((_, at) => findingGroup(groups, at))
+        : [h('p', {}, found.length > 0 ? 'No finding matches.' : 'Nothing to look at here.')]),
+    );
+  };
+  filter.addEventListener('input', () => {
+    list.query = filter.value;
+    list.draw();
+  });
+  list.draw();
   return [
-    h('h2', {}, 'To look at'),
-    found.length > 0 ? h('ol', {}, ...found.map(findingRow)) : h('p', {}, 'Nothing to look at here.'),
+    h(
+      'div',
+      { class: 'cb-list-head' },
+      h('h2', {}, 'To look at', h('span', { class: 'cb-count' }, found.length)),
+      h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
+    ),
+    found.length > 0 ? filter : null,
+    body,
   ];
 }
 
@@ -483,9 +755,14 @@ function stage(base, laid, changed) {
   let frame = 0;
   let stories = false;
   let quality = false;
+  /** The lens that has findings: `quality`, `security`, or null for Structure. */
+  let lens = null;
   let story = null;
   let hover = null;
+  let pointed = null;
   let layer = false;
+  /** The language that is picked, or null for all. */
+  let lang = null;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
   const hideFromAssistive = () => {
@@ -501,8 +778,9 @@ function stage(base, laid, changed) {
   const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
   const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
   const layers = layerSwitch();
+  const mapKey = legendPanel();
   const side = panelSlot(snapshot);
-  const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
+  const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
     const { scale } = view.camera;
@@ -516,9 +794,10 @@ function stage(base, laid, changed) {
     apply();
   };
   /** The world with the pins of the lens. */
-  const lensWorld = () => (quality ? { ...world, pins: world.qualityPins } : world);
+  const lensWorld = () => (lens ? { ...world, pins: world[`${lens}Pins`] } : world);
   const redraw = () => {
-    items = drawWorld(lensWorld(), snapshot, { place, layer, stories, story, hover, quality, work });
+    const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang };
+    items = drawWorld(lensWorld(), snapshot, focus);
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -529,6 +808,35 @@ function stage(base, laid, changed) {
       }
     }
   };
+  /** The part or the outside system under the screen point `at`, or null. */
+  const partAt = (at) => {
+    const { x, y, scale } = view.camera;
+    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
+    const holds = ({ rect: r, tags = [] }) =>
+      [r, ...tags.map((tag) => tag.rect)].some(
+        (one) => px >= one.x && px <= one.x + one.width && py >= one.y && py <= one.y + one.height,
+      );
+    return [...world.parts, ...(world.outside ?? []), ...(world.data ?? [])].find(holds)?.name ?? null;
+  };
+  /** The query that opens the panel of the outside system or of the kind of data under the screen point `at`, or null. */
+  const boxAt = (at) => {
+    const name = partAt(at);
+    if ((world.outside ?? []).some((one) => one.name === name)) {
+      return { out: name };
+    }
+    return (world.data ?? []).some((one) => one.name === name) ? { data: name } : null;
+  };
+  /** Pointing at a part lights its wires and dims the others; nothing moves. */
+  const traceTo = (name) => {
+    if (name !== pointed) {
+      pointed = name;
+      redraw();
+      if (view.camera) {
+        apply();
+      }
+    }
+  };
+  list.point = traceTo;
   const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
   /** The tag of the story under the screen point `at`, or null. */
   const storyAt = (at) => {
@@ -590,13 +898,19 @@ function stage(base, laid, changed) {
       trace(tagged);
       return;
     }
+    const route = parseHash(location.hash);
+    const opened = boxAt(point);
+    if (opened) {
+      // A system outside and a kind of data have a panel and no inside: the camera stays.
+      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, ...opened });
+      return;
+    }
     const { x, y, scale } = view.camera;
     const hit = hitAt(lensWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
-    const route = parseHash(location.hash);
     if (hit?.file) {
-      location.hash = hashOf(place, { ...route.query, file: hit.file, panel: null });
+      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
     } else if (hit) {
-      location.hash = hashOf(hit.place, { ...route.query, file: null, panel: null });
+      location.hash = hashOf(hit.place, { ...route.query, ...NO_PANEL });
     }
   };
   const shown = () => {
@@ -619,7 +933,9 @@ function stage(base, laid, changed) {
     layer = route.query.layer === 'interfaces';
     stories = inStories(route.query);
     quality = lensOf(route.query) === 'quality';
+    lens = stories ? null : lensOf(route.query);
     story = world.storyPaths[route.query.story] ? route.query.story : null;
+    lang = langOf(route.query);
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
     if (!place && story) {
       key = `story\n${story}`;
@@ -633,15 +949,17 @@ function stage(base, laid, changed) {
     const shows = `${key}
 ${layer}
 ${stories}
-${quality}
-${story}`;
+${lens}
+${story}
+${lang}`;
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
       redraw();
-      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, quality)));
-      findings.replaceChildren(...listItems(snapshot, place, quality));
+      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
+      findings.replaceChildren(...listItems(snapshot, place, lens));
       layers.show(layer);
+      mapKey.show(stories ? 'stories' : lens);
     }
     side.show(panelTarget(route.query, place));
     if (!sized()) {
@@ -672,10 +990,14 @@ ${story}`;
     const at = { x: e.clientX - left, y: e.clientY - top };
     if (view.camera && !('drag' in canvas.dataset)) {
       pointTo(storyAt(at));
+      traceTo(partAt(at));
     }
     canvas.title = view.camera ? tipAt(items, view.camera, at) : '';
   });
-  canvas.addEventListener('pointerleave', () => pointTo(null));
+  canvas.addEventListener('pointerleave', () => {
+    pointTo(null);
+    traceTo(null);
+  });
   repaint = () => {
     if (canvas.isConnected && view.camera) {
       apply();
@@ -691,8 +1013,9 @@ ${story}`;
     button('+', 'Zoom in', () => zoom(STEP)),
     button('Fit', 'Fit', fitAll),
     layers.el,
+    mapKey.toggle,
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, controls, side.el);
+  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, mapKey.el, controls, side.el);
   return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
 }
 
