@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { SwarmGates, failedTestFiles, gateEnv, gateTail, namedFiles } from './gates.mjs';
@@ -235,17 +235,21 @@ void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, undefined);
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
-  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: 4 }));
-  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, '4');
+  // Slots are capped at the CPU count, so a run on a small machine uses fewer.
+  const slots = Math.min(4, availableParallelism());
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: slots }));
+  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, String(slots));
 });
 
 void test('gateEnv gives a ticket its own testJobs, and other tickets the run-wide files', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gateenv-jobs-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
-  assert.equal(gateEnv(root, { testJobs: 2 }).SWARM_TEST_JOBS, '2', 'its own value over no run-wide value');
+  const own = Math.min(2, availableParallelism());
+  assert.equal(gateEnv(root, { testJobs: own }).SWARM_TEST_JOBS, String(own), 'its own value over no run-wide value');
   assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, undefined);
-  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: 4 }));
+  const wide = Math.min(4, availableParallelism());
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: wide }));
   assert.equal(gateEnv(root, { testJobs: 1 }).SWARM_TEST_JOBS, '1', 'its own value over the run-wide one');
-  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, '4', 'another ticket sees the run-wide value');
+  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, String(wide), 'another ticket sees the run-wide value');
 });
