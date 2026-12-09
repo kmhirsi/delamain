@@ -8,6 +8,7 @@ import { knownUnits } from '../runner/pipeline.mjs';
 import { ownHost } from './webui-chat.mjs';
 import { guard, readBody, reply } from './webui-control.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
+import { approve, saveChecks } from './webui-checks.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from './webui-insights.mjs';
 import { listLessons } from './webui-lessons.mjs';
@@ -49,8 +50,8 @@ async function post(req, res, run) {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
     reply(res, 200, await run(await readBody(req)));
   } catch (error) {
-    const { parent, created } = error;
-    reply(res, error.status ?? 500, { error: error.message, parent, created });
+    const { parent, created, errors } = error;
+    reply(res, error.status ?? 500, { error: error.message, parent, created, errors });
   }
 }
 
@@ -119,6 +120,8 @@ function serveMockup({ home }, { req, res, url }) {
  * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all.
  * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
  * one designer turn.
+ * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
+ * `POST /plan/checks` takes `{ id, screen, checks }`: it saves the list when it validates, else replies 422 with `errors`.
  * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
  * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
@@ -176,6 +179,20 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       );
       return { mockups };
     },
+  };
+  mockupPosts['/plan/approve'] = async (body) => {
+    const out = await approve({ home, root, id: body?.id, screen: body?.screen, version: body?.version, spawn });
+    return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+  };
+  mockupPosts['/plan/checks'] = async (body) => {
+    const out = saveChecks({ home, id: body?.id, screen: body?.screen, checks: body?.checks });
+    if (out.errors) {
+      throw Object.assign(new Error(`The checks do not validate: ${out.errors.join('; ')}.`), {
+        status: 422,
+        errors: out.errors,
+      });
+    }
+    return out;
   };
   mockupPosts['/plan/screen'] = async (body) => {
     const screen = screenOf(body?.screen);
