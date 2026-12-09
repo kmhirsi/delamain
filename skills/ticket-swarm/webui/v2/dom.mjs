@@ -18,6 +18,15 @@ export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
 const ICONS = {
+  // The lenses of the Codebase view.
+  structure: ['M2.75 2.5h4.5v3.75h-4.5z', 'M8.75 9.75h4.5v3.75h-4.5z', 'M5 6.25v3.4c0 1.1.9 2 2 2h1.75'],
+  stories: [
+    'M4 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+    'M12 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+    'M5.5 12h3.25a2 2 0 0 0 0-4h-1.5a2 2 0 0 1 0-4h3.25',
+  ],
+  quality: ['M1.75 8.5h2.75l1.75-5 3.25 9.5 1.75-4.5h3'],
+  security: ['M8 1.75 13 3.6v4.15c0 3-2 5.25-5 6.5-3-1.25-5-3.5-5-6.5V3.6z', 'M5.75 8 7.4 9.65l3-3.3'],
   // A Provider with no logo.
   provider: ['M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9z', 'M6 8h4'],
   external: ['M9.25 2.75h4v4M13.25 2.75 7.5 8.5', 'M11.5 9.5v3.75H2.75V4.5H6.5'],
