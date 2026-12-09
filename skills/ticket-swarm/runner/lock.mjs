@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { LOCK_TAKEN } from './gate-progress.mjs';
 import { MAX_SLOTS, commonDir, lockRecord, lockSlots } from './lockrecord.mjs';
 import { killTree } from './proc.mjs';
 import { loopWhile } from './loop-while.mjs';
@@ -123,7 +124,7 @@ export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = ()
   writeFileSync(path.join(queue, me), '');
   try {
     for await (const waited of loopWhile()) {
-      const slot = waiters(queue)[0] === me ? takeSlot(dir, slots) : null;
+      const slot = waiters(queue)[0] === me ? takeSlot(dir, typeof slots === 'function' ? slots() : slots) : null;
       if (slot !== null) {
         return slot;
       }
@@ -144,7 +145,7 @@ async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
   const t0 = Date.now();
   const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
-  const slots = lockSlots(cwd, name);
+  const slots = () => lockSlots(cwd, name);
   const record = lockRecord({ name, cmd, cwd, ticket, by, t0 });
   let slot;
   try {
@@ -176,10 +177,14 @@ export const TIMED_OUT = 124;
 
 /**
  * Run `cmd` under the lock `name`. With `timeoutMin`, the command tree is killed that long after the lock
- * is taken (the wait does not count): a hung command must not hold the lock for every other ticket.
+ * is taken (the wait does not count): a hung command must not hold the lock for every other ticket. With `announce`,
+ * it prints the `LOCK_TAKEN` line once it holds the lock, before the command starts.
  */
-export async function lock(name, cmd, { timeoutMin = 0, ticket, by } = {}) {
+export async function lock(name, cmd, { timeoutMin = 0, ticket, by, announce = false } = {}) {
   const release = await take(name, cmd, { ticket, by });
+  if (announce) {
+    console.log(LOCK_TAKEN);
+  }
   process.on('SIGINT', () => {
     release();
     process.exit(130);

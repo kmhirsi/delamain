@@ -8,7 +8,7 @@ import { pipelineOf } from './stages.mjs';
 
 /**
  * @typedef {'created' | 'unblocked' | 'dispatched' | 'phase' | 'fail' | 'soft' | 'pass' | 'needs' | 'died' | 'paused'
- *   | 'landed'} ChangeType
+ *   | 'gatePass' | 'gateFail' | 'landed'} ChangeType
  */
 /**
  * `key` is the run key; with no run it is `p<parent>`, or `loose`. `ticket` is null for a change of a run or a lane.
@@ -55,6 +55,8 @@ const TICKET_CHANGES = {
   phase: (old, next) => isActive(old) && isActive(next) && segment(old) !== segment(next),
   pass: (old, next) => !hasPassed(old) && hasPassed(next),
   needs: (old, next) => !asks(old) && asks(next),
+  gatePass: (old, next) => !old.t.gate?.end && next.t.gate?.end?.ok === true,
+  gateFail: (old, next) => !old.t.gate?.end && next.t.gate?.end?.ok === false,
 };
 
 function ticketChanges(prev, next) {

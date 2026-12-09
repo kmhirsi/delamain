@@ -732,6 +732,34 @@ a.commit:focus-visible > svg {
   color: var(--red);
 }
 
+.land[data-end='running'] {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 2px var(--purple);
+}
+
+.land[data-end='running'] .end-ring {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+}
+
+.land[data-end='running'] .gate {
+  --tone: var(--purple);
+}
+
+.land[data-end='passed'] .end-line {
+  color: var(--green);
+}
+
+.land[data-end='failed'] .end-line {
+  color: var(--red);
+}
+
+.end-sub {
+  color: var(--muted, var(--text));
+  font-size: 0.75rem;
+}
+
 .land-bars {
   display: flex;
   gap: 2px;
@@ -758,6 +786,70 @@ a.commit:focus-visible > svg {
 
 @media (prefers-reduced-motion: no-preference) {
   .land-bars i[data-bar='run'] {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+.map-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--blue);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  color: var(--blue);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.map-banner[data-phase='waiting'] {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  color: var(--amber);
+}
+
+.map-banner:is([data-phase='failed'], [data-phase='died']) {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  color: var(--red);
+}
+
+.map-banner .mini-steps {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.map-banner .dot {
+  width: 0.75rem;
+  height: 0.1875rem;
+  border-radius: 0.125rem;
+  background: var(--line);
+}
+
+.map-banner .dot:is([data-s='done'], [data-s='skip']) {
+  background: var(--green);
+}
+
+.map-banner .dot:is([data-s='run'], [data-s='loop']) {
+  background: var(--blue);
+}
+
+.map-banner .dot[data-s='wait'] {
+  background: var(--amber);
+}
+
+.map-banner .dot[data-s='fail'] {
+  background: var(--red);
+}
+
+.map-banner .banner-pass {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-banner .dot:is([data-s='run'], [data-s='wait']) {
     animation: pulse 1.6s ease-in-out infinite;
   }
 }

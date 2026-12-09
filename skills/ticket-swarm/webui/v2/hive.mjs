@@ -1,7 +1,9 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
-// one per optimizer run and one per free slot.
+// one per optimizer run, one per gate the runner has in progress and one per free slot.
 import { MODELS } from '../../runner/ladder.mjs';
+import { gateMark, gateText, updateGateMark } from './gate-mark.mjs';
 import { orb } from './marks.mjs';
+import { queueBubble } from './node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
@@ -80,7 +82,7 @@ function fill(box, el) {
   const off = !run.live || asked.busy;
   const [label, step, waits, refused] = box.children;
   const [less, count, more] = step.children;
-  label.textContent = `${webui.selected} slots`;
+  label.textContent = `${webui.selected.replace(/-catchup$/u, '')} slots`;
   count.textContent = String(k);
   less.disabled = off || k <= 1;
   more.disabled = off || k >= run.slots.max;
@@ -92,6 +94,168 @@ function fill(box, el) {
   waits.textContent = waits.hidden ? '' : `pending: ${run.slots.now} → ${k}`;
   refused.hidden = !asked.error;
   refused.textContent = asked.error ?? '';
+}
+
+/** The gates count sent and not yet in the model, and why the last request failed. */
+const gatesAsked = { k: null, busy: false, error: null };
+
+/** The same request as `swarm.mjs test-slots --gates`. */
+async function sendGates(gates) {
+  const response = await fetch('/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: null, action: 'testSlots', args: { gates } }),
+  });
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error);
+  }
+}
+
+/** The gates count to show: the one just sent, until the model has it; else the pending one; else the live one. */
+function gatesOf({ run }) {
+  const { now, pending } = run.tests.gates;
+  if (gatesAsked.k === (pending ?? now)) {
+    gatesAsked.k = null;
+  }
+  return gatesAsked.k ?? pending ?? now;
+}
+
+async function changeGates(el, k) {
+  Object.assign(gatesAsked, { k, busy: true, error: null });
+  draw(el);
+  try {
+    await sendGates(k);
+  } catch (error) {
+    Object.assign(gatesAsked, { k: null, error: error.message });
+  }
+  gatesAsked.busy = false;
+  draw(el);
+}
+
+/** The "Gates at once" stepper box, made once like `stepper`. */
+function gatesStepper(el) {
+  const move = (by) => async () => changeGates(el, gatesOf(el.model) + by);
+  const less = button('−', { label: 'One gate less', click: move(-1) });
+  const more = button('+', { label: 'One gate more', click: move(1) });
+  const count = element('b', '');
+  count.setAttribute('aria-live', 'polite');
+  const waits = element('span', 'waits');
+  waits.setAttribute('role', 'status');
+  const step = element('span', 'step', less, count, more);
+  step.title = 'Lowering the count does not stop a running gate; a raise lets a waiting gate in at once.';
+  return element(
+    'div',
+    'gates',
+    element('span', 'caps', 'Gates at once'),
+    step,
+    waits,
+    element('span', 'c-red refused'),
+  );
+}
+
+function fillGates(box, el) {
+  const { gates } = el.model.run.tests;
+  const k = gatesOf(el.model);
+  const off = gatesAsked.busy;
+  const [, step, waits, refused] = box.children;
+  const [less, count, more] = step.children;
+  count.textContent = String(k);
+  less.disabled = off || k <= 1;
+  more.disabled = off || k >= gates.max;
+  waits.hidden = k === gates.now;
+  waits.textContent = waits.hidden ? '' : `${gates.now} → ${k}`;
+  refused.hidden = !gatesAsked.error;
+  refused.textContent = gatesAsked.error ?? '';
+}
+
+/** The files count sent (a number or 'default') and not yet in the model, and why the last request failed. */
+const filesAsked = { k: null, busy: false, error: null };
+
+/** The same request as `swarm.mjs test-slots --files`. */
+async function sendFiles(files) {
+  const response = await fetch('/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: null, action: 'testSlots', args: { files } }),
+  });
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error);
+  }
+}
+
+/** The files setting to show: the one just sent, until the model has it; else the pending one; else the live one. */
+function filesOf({ run }) {
+  const { now, pending } = run.tests.files;
+  const have = pending ?? now;
+  if (filesAsked.k === (have ?? 'default')) {
+    filesAsked.k = null;
+  }
+  const k = filesAsked.k ?? have;
+  return k === 'default' ? null : k;
+}
+
+async function changeFiles(el, k) {
+  Object.assign(filesAsked, { k, busy: true, error: null });
+  draw(el);
+  try {
+    await sendFiles(k);
+  } catch (error) {
+    Object.assign(filesAsked, { k: null, error: error.message });
+  }
+  filesAsked.busy = false;
+  draw(el);
+}
+
+/** The count that auto stands for: the CPUs less one, at least 1. */
+const autoOf = ({ run }) => Math.max(1, run.tests.cpus - 1);
+
+/** The "Files per gate" stepper box, made once like `gatesStepper`. */
+function filesStepper(el) {
+  const move = (by) => async () => changeFiles(el, (filesOf(el.model) ?? autoOf(el.model)) + by);
+  const less = button('−', { label: 'One file less per gate', click: move(-1) });
+  const more = button('+', { label: 'One file more per gate', click: move(1) });
+  const count = element('b', '');
+  count.setAttribute('aria-live', 'polite');
+  const waits = element('span', 'waits');
+  waits.setAttribute('role', 'status');
+  const step = element('span', 'step', less, count, more);
+  step.title = 'How many test files one gate runs at once; a change applies to the next gate.';
+  const auto = button('auto', { label: 'Files per gate: the default', click: async () => changeFiles(el, 'default') });
+  const warn = element('span', 'c-red warn');
+  warn.setAttribute('role', 'status');
+  return element(
+    'div',
+    'files',
+    element('span', 'caps', 'Files per gate'),
+    step,
+    waits,
+    element('span', 'c-red refused'),
+    auto,
+    warn,
+  );
+}
+
+function fillFiles(box, el) {
+  const { run } = el.model;
+  const { files, cpus } = run.tests;
+  const k = filesOf(el.model);
+  const off = filesAsked.busy;
+  const [, step, waits, refused, auto, warn] = box.children;
+  const [less, count, more] = step.children;
+  const eff = k ?? autoOf(el.model);
+  count.textContent = k === null ? `auto (${autoOf(el.model)})` : String(k);
+  less.disabled = off || eff <= 1;
+  more.disabled = off || eff >= files.max;
+  auto.disabled = off || k === null;
+  waits.hidden = k === files.now;
+  waits.textContent = waits.hidden ? '' : `${files.now ?? 'auto'} → ${k ?? 'auto'}`;
+  refused.hidden = !filesAsked.error;
+  refused.textContent = filesAsked.error ?? '';
+  const gates = gatesOf(el.model);
+  warn.hidden = gates * eff <= cpus;
+  warn.textContent = warn.hidden ? '' : `${gates} × ${eff} files > ${cpus} CPUs: tests will slow each other`;
 }
 
 /** A cell: its mark, then a head over one line in mono. */
@@ -109,7 +273,7 @@ function awayRing(model) {
 }
 
 /** A lock wait and a pause slow the orb. The model of the selected run alone says which agents those are. */
-function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provider }, away) {
+function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, webui, provider }, away) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);
   const state = key === webui.selected ? run?.agents.find((a) => a.ticket === ticket && a.role === role)?.state : null;
   const models = modelsOf({ runs, provider }, key);
@@ -119,14 +283,96 @@ function agentCell({ key, ticket, role, model, tool }, { run, runs, webui, provi
     : orb({
         model,
         models,
-        role: state === 'lock' ? 'lock' : role,
+        role: state === 'lock' || lockWait ? 'lock' : role,
         size: 40,
-        idle: paused || state === 'lock' || state === 'paused',
+        idle: paused || state === 'lock' || Boolean(lockWait) || state === 'paused',
       });
   const head = element('b', '', `${role} · #${ticket}`);
-  const el = cell('agent', { mark, head, line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet' });
+  // An agent that waits for a lock shows its place in line.
+  if (lockWait) {
+    head.append(' ', queueBubble(lockWait));
+  }
+  const el = cell(lockWait ? 'agent lock' : 'agent', {
+    mark,
+    head,
+    line: tool ? `${tool.name} ${tool.target}` : 'no tool call yet',
+  });
   el.title = key;
   return el;
+}
+
+/** What the runner does at a gate, by the label of its progress file. */
+const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
+
+/** The place a runner cell opens: the ticket in its feature; a catch-up or end gate opens the feature. */
+function runnerHash({ parent, ticket, label }) {
+  if (!parent) {
+    return `#map?sel=${ticket}`;
+  }
+  return label === 'gates' ? `#feature/${parent}?sel=${ticket}` : `#feature/${parent}`;
+}
+
+/** Puts `runner` on its cell `el` in place: the gate mark, the head, the command line and the bar. */
+function fillRunner(el, runner) {
+  const { ticket, label, gate } = runner;
+  const [mark, who] = el.children;
+  updateGateMark(mark, gate);
+  const [head, line, bar] = who.children;
+  const pct = Math.round(Number(gate?.pct) || 0);
+  head.textContent = `runner · #${ticket} ${RUNNER_WORDS[label] ?? label}`;
+  line.textContent = `${gate?.cmd || 'gates'} · ${gateText(gate)}`;
+  line.title = line.textContent;
+  bar.style.setProperty('--p', `${pct}%`);
+  bar.setAttribute('aria-valuenow', String(pct));
+  el.dataset.runner = String(ticket);
+  el.dataset.label = label;
+  el.runner = runner;
+  el.title = `${runner.key ?? ''}: ${line.textContent}`;
+  return el;
+}
+
+/**
+ * The cell of a gate the runner has in progress (`hive.runners`): the mini gate mark, the ticket, the running
+ * command and a thin bar. It takes no slot; a click opens the ticket.
+ */
+export function runnerCell(runner) {
+  const mark = gateMark(runner.gate, { size: 'mini' });
+  const bar = element('span', 'slot-bar', element('i', ''));
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  const who = element('span', 'who', element('b', ''), element('small', 'mono'), bar);
+  const el = element('div', 'runner', mark, who);
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
+  const open = () => {
+    location.hash = runnerHash(el.runner);
+  };
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      open();
+    }
+  });
+  return fillRunner(el, runner);
+}
+
+/** The place of a runner cell, the same on each redraw. */
+const runnerPlace = ({ key, label, ticket }) => `${key ?? ''}#${label}#${ticket}`;
+
+/** The runner cells of `hive`: a kept cell is brought up to date in place, a new one is made. */
+function runnerCells(el, runners = []) {
+  const kept = el.runnerCells ?? new Map();
+  const next = new Map(
+    runners.map((r) => {
+      const place = runnerPlace(r);
+      const old = kept.get(place);
+      return [place, old ? fillRunner(old, r) : runnerCell(r)];
+    }),
+  );
+  el.runnerCells = next;
+  return [...next.values()];
 }
 
 /** The optimizer takes no slot: its cell is small and stays only until its answer. */
@@ -173,13 +419,40 @@ function draw(el) {
     }
     fill(box, el);
   }
-  // Only the cells are new: the stepper stays where it is.
+  let gates = el.querySelector(':scope > .gates');
+  if (!run?.tests?.gates) {
+    gates?.remove();
+  } else {
+    if (!gates) {
+      gates = gatesStepper(el);
+      box.after(gates);
+    }
+    fillGates(gates, el);
+  }
+  let files = el.querySelector(':scope > .files');
+  if (!run?.tests?.files || !gates) {
+    files?.remove();
+    files = null;
+  } else {
+    if (!files) {
+      files = filesStepper(el);
+      gates.after(files);
+    }
+    fillFiles(files, el);
+  }
+  const runners = runnerCells(el, hive.runners);
+  const kept = new Set(runners);
+  // Only the cells are new: the steppers and the runner cells stay as they are.
   for (const old of el.querySelectorAll(':scope > :not(.slots)')) {
-    old.remove();
+    if (old !== gates && old !== files && !kept.has(old)) {
+      old.remove();
+    }
   }
   el.append(
     ...hive.agents.map((a) => agentCell(a, model, el.cells?.away)),
     ...(hive.optimizers ?? []).map((o) => optimizerCell(o)),
+    // The runner takes no slot: its cells stand between the agents and the free slots.
+    ...runners,
     ...hive.free.map((f) => freeCell(f)),
     ...planUsage(model),
   );
@@ -209,6 +482,7 @@ export function hiveBar(el, model, options = {}) {
     webui.selected,
     run?.live,
     run?.slots,
+    run?.tests,
     run?.agents.map((a) => a.state),
     paused,
     model.runs?.map((r) => r.provider?.id),
