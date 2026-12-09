@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { designTurn } from './webui-design-turn.mjs';
-import { addCost, loadSession, PlanError } from './webui-plan.mjs';
+import { addCost, addMockupChat, loadSession, PlanError } from './webui-plan.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from './webui-shot.mjs';
 
@@ -13,6 +13,79 @@ const ATTRIBUTES =
 const URL_FUNCTION = /url\(\s*(["']?)([^)"']*)\1\s*\)/giu;
 const IMPORT = /@import\b/iu;
 const VERSION = /^v(\d+)\.html$/u;
+
+const SCREENS = /^screens?$/iu;
+
+const slug = (text) =>
+  String(text)
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/gu, '-')
+    .replaceAll(/^-+|-+$/gu, '');
+
+/** The entries of an answer: a list, or the text of a JSON list. */
+function entriesOf(answer) {
+  if (Array.isArray(answer)) {
+    return answer;
+  }
+  try {
+    const parsed = JSON.parse(String(answer));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/** One screen from a plain object; null when it names nothing. */
+export function screenOf(entry) {
+  if (!entry || typeof entry !== 'object') {
+    return null;
+  }
+  const title = String(entry.title ?? entry.name ?? '').trim();
+  const id = String(entry.id ?? '').trim() || slug(title);
+  if (!id || !ID.test(id)) {
+    return null;
+  }
+  return {
+    id,
+    title: title || id,
+    view: String(entry.view ?? ''),
+    width: Number(entry.width) || 1440,
+    theme: entry.theme === 'light' ? 'light' : 'dark',
+    fixture: String(entry.fixture ?? ''),
+    exists: entry.exists === true || entry.exists === 'true',
+  };
+}
+
+/**
+ * The screens of the settled "Screens" decision: `{ id, title, view, width, theme, fixture, exists }` each; the theme is
+ * `dark` unless `light`. An empty list when the decision is missing or not settled.
+ */
+export function screensOf(decisions) {
+  const found = (decisions ?? []).find(
+    (d) => d?.status === 'settled' && (SCREENS.test(String(d.id ?? '')) || SCREENS.test(String(d.question ?? ''))),
+  );
+  return found ? entriesOf(found.answer).flatMap((e) => screenOf(e) ?? []) : [];
+}
+
+/** The screens of a session: those of the decision, then the ones the owner added. */
+export function screensFor(session) {
+  const added = (session?.addedScreens ?? []).flatMap((e) => screenOf(e) ?? []);
+  const own = screensOf(session?.decisions);
+  return [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))];
+}
+
+/** The screens with a turn that runs in this process, as `<session>/<screen>`. */
+const drawing = new Set();
+
+/** The mockups of a session for the page: each screen with its versions, its approved version and its turn. */
+export function mockupsOf({ home = homedir(), session }) {
+  const saved = listMockups({ home, id: session.id });
+  return screensFor(session).map((screen) => {
+    const versions = (saved.find((m) => m.screen === screen.id)?.versions ?? []).map((v) => ({ version: v.version }));
+    const approved = session.approved?.[screen.id] ?? null;
+    return { screen: screen.id, versions, approved, running: drawing.has(`${session.id}/${screen.id}`) };
+  });
+}
 
 const allowed = (value) => /^\s*(data:|#|$)/iu.test(value);
 
@@ -107,28 +180,9 @@ export function mockupFile({ home = homedir(), id, screen, v, kind = 'html' }) {
   return found && existsSync(found[kind]) ? found[kind] : null;
 }
 
-/**
- * One designer turn for one screen: it saves a version; a refused answer is told why and redraws once, else nothing is
- * saved. The cost of each turn goes to the session.
- * @param {{ home?: string, root: string, spawn?: Function, cfg?: object, provider?: string, render?: Function }} ctx
- * @param {{ id: string, screen: object, ask?: string, shot?: string, css?: string }} input
- */
-export async function mockupTurn(ctx, { id, screen, ask, shot, css }) {
+async function drawn({ ctx, id, screen, ask, base, name }) {
   const { home = homedir(), root, spawn, cfg, render = renderFile } = ctx;
-  const session = loadSession({ home, id });
-  if (!session) {
-    throw new PlanError(404, 'No such session.');
-  }
-  const name = screen?.name ?? screen?.id;
-  check(id, name);
-  const base = {
-    screen,
-    spec: session.outline,
-    decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
-    shot,
-    css,
-  };
-  const provider = ctx.provider ?? session.provider;
+  const provider = ctx.provider ?? loadSession({ home, id }).provider;
   let turn = await designTurn({ root, spawn, cfg, provider }, null, { ...base, ask });
   let cost = turn.cost;
   let errors = turn.html ? mockupErrors(turn.html) : ['The answer has no html fence with a whole document.'];
@@ -150,5 +204,40 @@ export async function mockupTurn(ctx, { id, screen, ask, shot, css }) {
     width: Number(screen.width) || 1440,
     theme: screen.theme === 'light' ? 'light' : 'dark',
   });
+  addMockupChat({
+    home,
+    id,
+    entry: { screen: name, version: saved.version, ask: ask ?? null, answer: turn.answer ?? '' },
+  });
   return { ...saved, answer: turn.answer, cost };
+}
+
+/**
+ * One designer turn for one screen: it saves a version; a refused answer is told why and redraws once, else nothing is
+ * saved. The cost of each turn goes to the session.
+ * @param {{ home?: string, root: string, spawn?: Function, cfg?: object, provider?: string, render?: Function }} ctx
+ * @param {{ id: string, screen: object, ask?: string, shot?: string, css?: string }} input
+ */
+export async function mockupTurn(ctx, { id, screen, ask, shot, css }) {
+  const { home = homedir() } = ctx;
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  const name = screen?.name ?? screen?.id;
+  check(id, name);
+  const base = {
+    screen,
+    spec: session.outline,
+    decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
+    shot,
+    css,
+  };
+  const key = `${id}/${name}`;
+  drawing.add(key);
+  try {
+    return await drawn({ ctx, id, screen, ask, base, name });
+  } finally {
+    drawing.delete(key);
+  }
 }
