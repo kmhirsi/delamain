@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -652,11 +652,14 @@ function jobsRepo(t) {
 
 void test('a gate command sees SWARM_TEST_JOBS from test-slots.json, read on each gate', async (t) => {
   const { set, seen } = jobsRepo(t);
+  // Slots are capped at the CPU count, so the values fit this machine.
+  const first = Math.min(4, availableParallelism());
+  const second = Math.min(2, availableParallelism());
   assert.equal(await seen(), 'unset');
-  set(4);
-  assert.equal(await seen(), '4');
-  set(2);
-  assert.equal(await seen(), '2');
+  set(first);
+  assert.equal(await seen(), String(first));
+  set(second);
+  assert.equal(await seen(), String(second));
   set(undefined);
   assert.equal(await seen(), 'unset');
 });
