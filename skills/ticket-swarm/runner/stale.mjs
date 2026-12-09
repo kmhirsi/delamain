@@ -108,3 +108,17 @@ export function staleItems(input) {
   const branches = input.branches.filter((b) => !checkedOut.has(b)).map((b) => branchItem(input, b));
   return [...trees, ...branches].filter(Boolean);
 }
+
+/** `gc` and its own warning cover the ticket branches. */
+const NOT_LEFT_BEHIND = /^(?:main$|master$|ticket\/)/u;
+
+/**
+ * A merged branch that finished work left behind. A new parent branch holds nothing of its own yet, so one counts
+ * only when its issue is closed. The base of a live run is in use.
+ * @param {{ name: string }} branch
+ * @param {{ closed: Set<number>, liveBases: Set<string> }} inUse
+ */
+export function leftBehind({ name }, { closed, liveBases }) {
+  const parent = /^parent\/(?<n>\d+)$/u.exec(name)?.groups.n;
+  return !NOT_LEFT_BEHIND.test(name) && !liveBases.has(name) && (!parent || closed.has(Number(parent)));
+}

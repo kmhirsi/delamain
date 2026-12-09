@@ -3,7 +3,7 @@
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
 import { readRuns } from '../runner/gc.mjs';
-import { leftBehind } from '../webui/webui-leftovers.mjs';
+import { leftBehind } from '../runner/stale.mjs';
 import { configOf, mainBranch, tryExec } from './shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', 'swarm.mjs')}" gc`;
