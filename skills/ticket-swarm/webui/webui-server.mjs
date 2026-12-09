@@ -50,6 +50,8 @@ async function rereadAfter(cache, event) {
 }
 
 /** The message for a page that shows run `key`: the snapshot, and what the page needs besides it. */
+const seenParents = new Map();
+
 function message({ root, cache, orch }, key) {
   const now = new Date();
   const closed = new Set(cache.closed.items());
@@ -63,11 +65,22 @@ function message({ root, cache, orch }, key) {
   const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [] };
   const listed = orch.list();
   git.orchestrators = listed;
-  const first = snapshot(root, now, { key, ...git });
-  const selected = key ?? first.runs[0]?.key ?? null;
-  const parent = parentOf(first.runs.find((r) => r.key === selected)?.base);
-  const board = parent === null ? null : cache.board(parent);
-  const model = board?.data ? snapshot(root, now, { key, ...git, board: board.data }) : first;
+  // The parent board comes from the previous message for this key; a wrong guess is built again.
+  const guess = seenParents.get(key) ?? null;
+  const build = (n) => {
+    const b = n === null ? null : cache.board(n);
+    return { b, model: snapshot(root, now, { key, ...git, ...(b?.data ? { board: b.data } : {}) }) };
+  };
+  let { b: board, model } = build(guess);
+  const pick = (m) => {
+    const sel = key ?? m.runs[0]?.key ?? null;
+    return { selected: sel, parent: parentOf(m.runs.find((r) => r.key === sel)?.base) };
+  };
+  let { selected, parent } = pick(model);
+  if (parent !== guess) {
+    ({ b: board, model } = build(parent));
+  }
+  seenParents.set(key, parent);
   const lazy = [cache.stale, cache.closed, cache.branches, cache.features].map((c) => c.items());
   const read = [cache.worktrees(), ...lazy].every((list) => list !== null);
   const ready = read && (parent === null || Boolean(board && !board.pending));
@@ -92,6 +105,17 @@ function message({ root, cache, orch }, key) {
     read: cache.readState(),
   };
   return { ...model, quality: qualityRecords(root), webui };
+}
+
+/** One message text per distinct key among `clients`: `build(key)` runs, and is serialized, once per key. */
+export function buildMessages(clients, build) {
+  const texts = new Map();
+  for (const { key } of clients) {
+    if (!texts.has(key)) {
+      texts.set(key, JSON.stringify(build(key)));
+    }
+  }
+  return texts;
 }
 
 /** The followed chat of `client` as a `chat` event, while the chats are on. */
@@ -138,23 +162,30 @@ function streams(root, makeCache, orch) {
   let timer = null;
   let last = 0;
   let cache = null;
-  const send = (client) => {
-    const model = message({ root, cache, orch }, client.key);
-    const text = JSON.stringify(model);
+  const parents = new Map();
+  const build = (key) => {
+    const model = message({ root, cache, orch }, key);
+    parents.set(key, model.webui.parent);
+    return model;
+  };
+  const send = (client, texts = buildMessages([client], build)) => {
+    const text = texts.get(client.key);
     if (text !== client.sent) {
       client.sent = text;
       client.res.write(`data: ${text}\n\n`);
     }
     sendChat(orch, client);
-    if (model.webui.parent !== null) {
-      void cache.refreshBoard(model.webui.parent, false);
+    const parent = parents.get(client.key) ?? null;
+    if (parent !== null) {
+      void cache.refreshBoard(parent, false);
     }
   };
   const flush = () => {
     timer = null;
     last = Date.now();
+    const texts = buildMessages(clients, build);
     for (const client of clients) {
-      send(client);
+      send(client, texts);
     }
   };
   const schedule = () => {
