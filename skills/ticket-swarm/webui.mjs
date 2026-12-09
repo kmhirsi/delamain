@@ -25,6 +25,7 @@ const HELP = `webui.mjs: local server and live page for ticket swarm runs
   --view <name>         view hash to capture with --shot (e.g. plan)
   --width <n>           viewport width for --shot (default: 1280)
   --theme light|dark    color theme for --shot (default: light)
+  --probe <file>        with --shot: measure the selectors of <file>; writes probe.json beside the image
   -h, --help            show this help`;
 
 /** `swarm.webuiPort` of the board config of `root`; the default when there is none. */
@@ -75,6 +76,7 @@ export async function main(argv) {
       view: { type: 'string' },
       width: { type: 'string', default: '1280' },
       theme: { type: 'string', default: 'light' },
+      probe: { type: 'string' },
     },
   });
   if (values.help) {
@@ -93,7 +95,11 @@ export async function main(argv) {
       await server.loaded();
       // With no view, `/` shows the Map.
       const page = values.view ? `${server.url}v2#${hashOf(values.view, { root, home })}` : server.url;
-      await shoot(page, shotFile(values.shot, values), { width: Number(values.width), theme: values.theme });
+      await shoot(page, shotFile(values.shot, values), {
+        width: Number(values.width),
+        theme: values.theme,
+        probe: values.probe,
+      });
     } finally {
       server.close();
     }

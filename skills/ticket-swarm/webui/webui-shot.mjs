@@ -1,10 +1,11 @@
 // `webui.mjs --shot`: a headless Chrome screenshot of the Web UI page, drawn on the real GPU.
 // The browser is driven from a worker thread: the Web UI server shares the main thread and can block it for seconds
 // (synchronous `git` and `gh` calls), which would stall every Playwright message and time out the screenshot.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { offThread } from './off-thread.mjs';
+import { probePage } from './webui-probe.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 
@@ -16,12 +17,12 @@ function rendererName() {
 }
 
 /** Open the page at `url` and save the whole of it to `out`, from a worker thread. Throws on software GL. */
-export function shoot(url, out, { width, theme }) {
-  return offThread(import.meta.url, 'shootHere', url, out, { width, theme });
+export function shoot(url, out, { width, theme, probe }) {
+  return offThread(import.meta.url, 'shootHere', url, out, { width, theme, probe });
 }
 
-/** `shoot` in this thread. */
-export async function shootHere(url, out, { width, theme }) {
+/** `shoot` in this thread. With `probe` (a JSON file of selectors), `probe.json` goes beside `out`. */
+export async function shootHere(url, out, { width, theme, probe }) {
   let chromium;
   try {
     ({ chromium } = await import('playwright-core'));
@@ -50,6 +51,11 @@ export async function shootHere(url, out, { width, theme }) {
     await page.waitForTimeout(500);
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     await page.screenshot({ path: out, fullPage: true });
+    if (probe) {
+      const selectors = JSON.parse(readFileSync(probe, 'utf8'));
+      const result = await probePage(page, selectors);
+      writeFileSync(path.join(path.dirname(path.resolve(out)), 'probe.json'), `${JSON.stringify(result, null, 2)}\n`);
+    }
     for (const error of errors) {
       console.log('page error:', error);
     }
