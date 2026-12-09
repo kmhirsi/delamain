@@ -12,6 +12,7 @@ import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
 import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
+import { closeBrowser, launchBrowser } from '../browser.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -576,13 +577,6 @@ test('this repo fitted to 1440x900 shows each part name at 12 px or more, the wo
 /** The window of the ticket. */
 const WINDOW = { width: 1440, height: 900 };
 
-/** A headless browser: the one at CHROME_PATH, or the installed Chrome. */
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 /**
  * Run in the page: for each name its largest size on screen among the texts that read it and are wholly in the window
  * with nothing over them, and how many shapes of the map reach out of the window.
@@ -611,8 +605,8 @@ test('the page of this repo in a 1440x900 window shows the whole map, each part 
   const snapshot = await thisRepo();
   const world = layoutWorld(snapshot);
   assert.ok(MAP_READ(world), NO_MAP);
-  const browser = await launch();
-  t.after(() => browser.close());
+  const browser = await launchBrowser();
+  t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
   await page.setContent(layoutPage(world, snapshot));
   const seen = await page.evaluate(
@@ -733,8 +727,8 @@ async function grownSnapshot(count, lines) {
 /** The page of the snapshot in the window of the ticket shows the whole map, each part name at 12 px or more. */
 async function assertNamesReadable(t, snapshot) {
   const world = layoutWorld(structuredClone(snapshot));
-  const browser = await launch();
-  t.after(() => browser.close());
+  const browser = await launchBrowser();
+  t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
   await page.setContent(layoutPage(world, snapshot));
   const seen = await page.evaluate(

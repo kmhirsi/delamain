@@ -106,20 +106,26 @@
           class="provider-badge"
           id="status-provider"
           popovertarget="provider-menu"
-          title="Default Provider of the repo"
-        ></button>
+          title="Plan usage and the default Provider"
+        >
+          <span id="status-logo"></span><span id="status-provider-name"></span>
+          <span class="mini-bar" id="usage" hidden><span id="usage-fill"></span></span>
+          <span id="usage-text" hidden></span>
+        </button>
         <span id="status-live"></span>
         <span id="status-agents"></span>
-        <span id="usage" hidden>
-          <span id="usage-name"></span><meter id="usage-meter" min="0" max="1" aria-label="Plan usage"></meter
-          ><span id="usage-text"></span>
-        </span>
         <span id="status-spend"></span>
         <a id="status-pipeline" href="#agents" hidden>Pipeline changed, not committed</a>
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
         <span class="last" id="status-last"></span>
       </footer>
-      <div id="provider-menu" popover aria-label="Default Provider"></div>
+      <div id="provider-menu" popover aria-label="Provider usage">
+        <div id="usage-panel"></div>
+        <details class="provider-change">
+          <summary>Change the default Provider</summary>
+          <div id="provider-choice"></div>
+        </details>
+      </div>
       <div id="inbox-tray" popover aria-label="Inbox"></div>
     </div>
   </body>

@@ -16,6 +16,7 @@ import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
 import { wireLines } from './v2/codebase-draw.mjs';
 import { layoutWorld } from './v2/codebase-layout.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -82,12 +83,6 @@ let repo = null;
 let api = null;
 let snapshotText = '';
 
-async function launch() {
-  const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME_PATH;
-  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'chrome' }) });
-}
-
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -98,7 +93,7 @@ const HAS_PLAYWRIGHT = (() => {
 })();
 
 const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launch()).then(
+  ? await (chrome = launchBrowser()).then(
       () => false,
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
@@ -125,7 +120,7 @@ after(async () => {
   api?.close();
   repo?.cleanup();
   const browser = await chrome?.catch(() => null);
-  await browser?.close();
+  await closeBrowser(browser);
 });
 
 function tempDir(t, prefix) {

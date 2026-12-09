@@ -143,7 +143,7 @@ void test('recordTimes keeps the runs of the other contents of a file, a few con
 // A hung file held the gates lock for the 20 min of the gate, and its output named no test.
 void test('runFiles stops a file that runs over its time limit, fails, and names the file for a rerun', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const head = "import { test } from 'node:test';\n";
   writeFileSync(
     path.join(dir, 'hung.test.mjs'),
@@ -200,7 +200,28 @@ const END_TO_END = [
   'health/quality-history',
   'runner/single-runner',
   'runner/pipeline-profiles',
+  'webui/webui-v2-codebase',
+  'webui/webui-v2-plan',
+  'runner/catchup',
+  'health/health',
+  'health/architecture-uses',
+  'runner/gates',
+  'webui/webui-fetch',
+  'webui/webui-codebase-review',
+  'webui/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
+
+// These keep their fast tests in a unit file of the same name.
+const SPLIT = new Set(
+  [
+    'health/health',
+    'health/architecture-uses',
+    'runner/gates',
+    'webui/webui-fetch',
+    'webui/webui-codebase-review',
+    'webui/webui-refresh',
+  ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
+);
 
 void test('in this repo the slow test files are end-to-end: unit runs leave them out and `npm test` runs them', () => {
   const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split(/\r?\n/u).filter(Boolean);
@@ -208,9 +229,10 @@ void test('in this repo the slow test files are end-to-end: unit runs leave them
   for (const file of END_TO_END) {
     assert.ok(tracked.includes(file), `${file} is tracked`);
     assert.ok(!unit.has(file), `${file} is not a unit file`);
-    assert.ok(!tracked.includes(file.replace('.e2e.test.mjs', '.test.mjs')), `${file} has no old copy`);
+    const fast = file.replace('.e2e.test.mjs', '.test.mjs');
+    if (SPLIT.has(file)) assert.ok(unit.has(fast), `${fast} keeps the fast tests`);
+    else assert.ok(!tracked.includes(fast), `${file} has no old copy`);
   }
-  assert.ok(unit.has('skills/ticket-swarm/runner/gates.test.mjs'));
   const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.match(scripts['test:unit'] ?? '', /bin\/test-unit\.mjs/u);
   assert.equal(scripts.test, 'node --test "bin/**/*.test.mjs" "skills/**/*.test.mjs"');
