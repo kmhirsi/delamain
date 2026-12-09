@@ -10,7 +10,10 @@
     "bin/",
     "skills/",
     "agents/",
-    "README.md"
+    "README.md",
+    "!**/*.test.mjs",
+    "!bin/test-unit.mjs",
+    "!skills/ticket-swarm/fixtures/"
   ],
   "scripts": {
     "test": "node bin/test-unit.mjs --all",

@@ -14,6 +14,7 @@ import { makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
 import { lensesOf } from '../health/architecture-findings.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
+import { wireLines } from './v2/codebase-draw.mjs';
 import { layoutWorld } from './v2/codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from './browser.mjs';
 
@@ -158,9 +159,10 @@ function recordCanvas() {
       return real.call(this, text, x, y, ...rest);
     };
   }
-  // The points of the path being built, in the units they are given in: those of the world.
+  // The points of the path being built, in the units they are given in: those of the world. A round corner (`arcTo`)
+  // counts as its corner point.
   const paths = new WeakMap();
-  for (const name of ['beginPath', 'moveTo', 'lineTo']) {
+  for (const name of ['beginPath', 'moveTo', 'lineTo', 'arcTo']) {
     const real = proto[name];
     proto[name] = function (...args) {
       if (name === 'beginPath') paths.set(this, []);
@@ -180,7 +182,8 @@ function recordCanvas() {
     const m = this.getTransform();
     const box = this.canvas.getBoundingClientRect?.();
     const ratio = box?.width ? this.canvas.width / box.width : 1;
-    log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 10) / 10);
+    // To a hundredth: a width of 1.25 is 1.2499… at some scales, and a tenth would round it both ways.
+    log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 100) / 100);
     log.lines.push((paths.get(this) ?? []).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
     log.inks.push({ colour: String(this.strokeStyle), dashed: this.getLineDash().length > 0 });
     return stroke.apply(this, args);
@@ -280,10 +283,11 @@ async function fitAt(page, percent) {
     await settle(page);
     const now = await scaleOf(page);
     if (now === target) return;
-    const factor = percent / now;
+    // Far from the target the window is scaled; near it, it grows a few pixels at a time, so no step jumps over it.
+    const factor = Math.abs(percent - now) > 2 ? percent / now : 1;
     const step = Math.sign(percent - now);
-    width = Math.round(width * factor) === width ? width + step : Math.round(width * factor);
-    height = Math.round(height * factor) === height ? height + step : Math.round(height * factor);
+    width = Math.round(width * factor) === width ? width + 4 * step : Math.round(width * factor);
+    height = Math.round(height * factor) === height ? height + 3 * step : Math.round(height * factor);
     await page.setViewportSize({ width, height });
     await settle(page);
   }
@@ -434,6 +438,8 @@ void test('lines keep their width on the screen at every scale', OPTIONS, async 
   const widths = [];
   for await (const percent of [160, 260]) {
     await fitAt(page, percent);
+    // The pointer is off the map: a part pointed at lights wires that show only then.
+    await page.mouse.move(0, 0);
     const { strokes } = await frame(page);
     assert.ok(strokes.length > 0, 'wires and edges are stroked');
     widths.push([...new Set(strokes)].toSorted((a, b) => a - b));
@@ -507,7 +513,7 @@ async function plainLooks(page, labels) {
 
 const AROUND_CLI = {
   lit: ['Command line', 'loadSave', 'hud.mjs'],
-  dim: ['writeSave', 'store.mjs', 'palette.mjs', 'step', 'Helpers'],
+  dim: ['writeSave', 'store.mjs', 'draw.mjs', 'step', 'Helpers'],
 };
 
 void test(
@@ -525,8 +531,10 @@ void test(
   },
 );
 
-/** A wire as the points of its stroke. */
-const keyOf = (wire) => wire.path.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
+/** A line as the points of its stroke. */
+const keyOfLine = (points) => points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
+/** A wire as the points of its stroke: as far as its tag, or as far as the edge of the part of its file. */
+const keyOf = (world, wire) => keyOfLine(wireLines(world, wire).main);
 
 void test('all wires of the part in focus show, also those that cross other parts', OPTIONS, async (t) => {
   // The fixture has only wires between neighbours: one use of a file outside the columns crosses the map.
@@ -542,13 +550,14 @@ void test('all wires of the part in focus show, also those that cross other part
     noInterface: true,
   });
   const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
-  const far = world.wires.filter((wire) => !wire.near);
+  // A wire to a system outside always shows: it is not of this test.
+  const far = world.wires.filter((wire) => !wire.near && wire.kind !== 'outside');
   assert.ok(far.length > 0, 'the fixture has a wire that is not between neighbours');
   const name = far[0].from;
   const own = world.wires.filter((wire) => wire.from === name || wire.to === name);
 
   const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
-  assert.ok(!(await frame(page)).lines.includes(keyOf(far[0])), 'with no focus only neighbour wires show');
+  assert.ok(!(await frame(page)).lines.includes(keyOf(world, far[0])), 'with no focus only neighbour wires show');
   await page.evaluate(
     (next) => {
       location.hash = next;
@@ -558,7 +567,10 @@ void test('all wires of the part in focus show, also those that cross other part
   await settle(page);
   const { lines } = await frame(page);
   for (const wire of own) {
-    assert.ok(lines.includes(keyOf(wire)), `the wire from ${wire.from} to ${wire.to} (${wire.file}) shows`);
+    const { main, past } = wireLines(world, wire, true);
+    assert.ok(lines.includes(keyOfLine(main)), `the wire from ${wire.from} to ${wire.to} (${wire.file}) shows`);
+    // A wire of the place in focus goes on past the edge of the part, to the edge of its file.
+    assert.ok(!past || lines.includes(keyOfLine(past)), `the wire to ${wire.file} goes on to its file`);
   }
 });
 
@@ -656,7 +668,7 @@ void test('a direct visit to a part or an area opens in that focus', OPTIONS, as
 
 const CONTRACTS = {
   lit: ['loadSave', 'step', 'clamp', 'store.mjs'],
-  dim: ['Save store', 'palette.mjs', 'clamp.mjs', 'settings.mjs'],
+  dim: ['Save store', 'format.mjs'],
 };
 
 void test('?layer=interfaces dims the files of no contract and the area labels', OPTIONS, async (t) => {
@@ -812,17 +824,14 @@ const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id
 /** A text of the view that shows now: the outline holds the findings too, hidden at this width. */
 const shown = (page, text) => page.locator('#view').getByText(text).locator('visible=true');
 
-/** The number at the row of the finding `text`: what the row says beside its sentence. */
-const rowNumber = (page, text) =>
-  shown(page, text)
-    .first()
-    .evaluate((element, sentence) => {
-      for (let row = element; row && row.id !== 'view'; row = row.parentElement) {
-        const found = row.textContent.replace(sentence, ' ').match(/\d+/u);
-        if (found) return Number(found[0]);
-      }
-      return null;
-    }, text);
+/**
+ * The rows of the findings list that hold `text`: a row has its title, and its sentence too, which shows once the row
+ * is open.
+ */
+const rowOf = (page, text) => page.locator('#view .cb-findings li').filter({ hasText: text }).locator('visible=true');
+
+/** The number at the row of the finding `text`: that of its pin. */
+const rowNumber = async (page, text) => Number(await rowOf(page, text).first().locator('.cb-n').innerText());
 
 void test('with no focus the bar has the sentence on how modular the repo is', OPTIONS, async (t) => {
   const { modularSentence } = await lens();
@@ -843,7 +852,7 @@ void test('the findings are a list at the right, in the order of the spec, with 
   const tops = [];
   for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
     const text = findingText(snapshot, id);
-    const row = shown(page, text).first();
+    const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
     assert.ok(box.x > canvas.x + canvas.width / 2, `${id} is at the right`);
@@ -857,20 +866,64 @@ void test('the findings are a list at the right, in the order of the spec, with 
   );
 });
 
+void test(
+  'the findings are in groups by kind, a row opens with its sentence and Plan a fix, and a filter',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const around = findingText(snapshot, 'around:');
+    const { page } = await codebase(t);
+    const list = page.locator('#view .cb-findings');
+    const group = list.locator('.cb-group', { hasText: 'Uses around an interface' });
+    await group.waitFor();
+    assert.equal(await group.getAttribute('aria-expanded'), 'true', 'a short list has every group open');
+    assert.ok((await list.locator('.cb-group', { hasText: 'Cycles' }).count()) > 0, 'the cycles are a group');
+    assert.ok(
+      (await list.getByText(/^A part reaches into another past its interface/u).count()) > 0,
+      'what the kind is',
+    );
+    const row = rowOf(page, around).first();
+    assert.equal(await row.locator('.cb-finding-detail').count(), 0, 'a row is shut at first');
+    await row.locator('.cb-finding').click();
+    const opened = rowOf(page, around).first();
+    await opened.locator('.cb-finding-detail').waitFor();
+    assert.ok(await opened.getByText(around).isVisible(), 'the sentence shows');
+    const plan = await opened.getByRole('link', { name: 'Plan a fix' }).getAttribute('href');
+    assert.ok(plan.startsWith('#plan?'), plan);
+    const seed = new URLSearchParams(plan.slice(plan.indexOf('?')));
+    assert.ok(seed.get('issues').includes(around), 'the seed has the finding');
+    assert.equal(seed.get('skill'), 'improve-codebase-architecture');
+    assert.ok(await opened.getByRole('button', { name: 'Copy fix prompt' }).isVisible());
+    await page.evaluate(() => {
+      location.hash = '#codebase';
+    });
+    await settle(page);
+    await rowOf(page, around).first().locator('.cb-finding-detail').waitFor();
+    const all = await list.locator('.cb-finding').count();
+    await list.locator('.cb-filter').fill('no such word at all');
+    await list.getByText('No finding matches.').waitFor();
+    await list.locator('.cb-filter').fill('');
+    await rowOf(page, around).first().waitFor();
+    assert.equal(await list.locator('.cb-finding').count(), all);
+    await group.click();
+    assert.equal(await rowOf(page, around).count(), 0, 'a shut group has no row');
+  },
+);
+
 void test('the list of a part in focus has only its findings, with the same numbers', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
   const around = findingText(snapshot, 'around:');
   const { page } = await codebase(t);
-  await shown(page, around).first().waitFor();
+  await rowOf(page, around).first().waitFor();
   const number = await rowNumber(page, around);
   await page.evaluate(() => {
     location.hash = '#codebase/Saves';
   });
   await settle(page);
-  await shown(page, around).first().waitFor();
+  await rowOf(page, around).first().waitFor();
   assert.equal(await rowNumber(page, around), number);
-  assert.equal(await shown(page, findingText(snapshot, 'cycle:')).count(), 0);
-  assert.equal(await shown(page, findingText(snapshot, 'scattered:')).count(), 0);
+  assert.equal(await rowOf(page, findingText(snapshot, 'cycle:')).count(), 0);
+  assert.equal(await rowOf(page, findingText(snapshot, 'scattered:')).count(), 0);
 });
 
 for (const [id, place] of [
@@ -880,7 +933,7 @@ for (const [id, place] of [
   void test(`a click on the row of ${id} focuses ${place}`, OPTIONS, async (t) => {
     const { page } = await codebase(t);
     const fitted = await scaleOf(page);
-    await shown(page, findingText(JSON.parse(snapshotText), id))
+    await rowOf(page, findingText(JSON.parse(snapshotText), id))
       .first()
       .click();
     await atPlace(page, place);
@@ -909,7 +962,7 @@ function recordShapes() {
   });
   wrap('roundRect', (ctx, [x, y, w, h]) => last.set(ctx, ['rects', [x, y, w, h].map(Math.round).join(',')]));
   wrap('arc', (ctx, [x, y]) => last.set(ctx, ['circles', `${Math.round(x)},${Math.round(y)}`]));
-  for (const name of ['moveTo', 'lineTo']) {
+  for (const name of ['moveTo', 'lineTo', 'arcTo']) {
     wrap(name, (ctx, [x, y]) => points.get(ctx)?.push(`${Math.round(x)},${Math.round(y)}`));
   }
   wrap('fill', (ctx) => {
@@ -949,7 +1002,7 @@ void test('the pins have the numbers of the list and the colour of their severit
   const byId = {};
   for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
     const text = findingText(snapshot, id);
-    await shown(page, text).first().waitFor();
+    await rowOf(page, text).first().waitFor();
     byId[id] = await rowNumber(page, text);
     numbers.add(byId[id]);
   }
@@ -989,16 +1042,18 @@ void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) =>
   const snapshot = JSON.parse(snapshotText);
   const { page, shapes } = await shapesOf(t);
   const box = await canvasOf(page).boundingBox();
-  const near = worldOf(snapshot).wires.filter((wire) => wire.near);
+  const world = worldOf(snapshot);
+  const near = world.wires.filter((wire) => wire.near);
   for await (const kind of new Set(near.map((wire) => wire.kind))) {
     const wanted = near.filter((wire) => wire.kind === kind).map((wire) => wireTip(wire, snapshot));
     const spots = near
       .filter((wire) => wire.kind === kind)
       .flatMap((wire) => {
-        const m = shapes.strokes[keyOf(wire)];
+        const { main } = wireLines(world, wire);
+        const m = shapes.strokes[keyOfLine(main)];
         if (!m) return [];
-        return wire.path.slice(1).flatMap((b, at) => {
-          const a = wire.path[at];
+        return main.slice(1).flatMap((b, at) => {
+          const a = main[at];
           return [0.5, 0.25, 0.75].map((s) => ({
             x: box.x + m.e + m.a * (a.x + (b.x - a.x) * s),
             y: box.y + m.f + m.a * (a.y + (b.y - a.y) * s),
@@ -1006,12 +1061,14 @@ void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) =>
         });
       });
     const seen = [];
+    // Wires on one path are one line: its tip has the sentence of each.
+    const said = (title) => (title ?? '').split('\n').some((one) => wanted.includes(one));
     for await (const spot of spots) {
       await page.mouse.move(spot.x, spot.y);
       seen.push(await canvasOf(page).getAttribute('title'));
-      if (wanted.includes(seen.at(-1))) break;
+      if (said(seen.at(-1))) break;
     }
-    assert.ok(wanted.includes(seen.at(-1)), `a ${kind} wire says ${wanted[0]}; seen: ${[...new Set(seen)]}`);
+    assert.ok(said(seen.at(-1)), `a ${kind} wire says ${wanted[0]}; seen: ${[...new Set(seen)]}`);
   }
 });
 
@@ -1450,7 +1507,7 @@ void test('the quality findings are a numbered list at the right, in the order o
   const canvas = await canvasOf(page).boundingBox();
   const tops = [];
   for await (const { kind, text } of firsts) {
-    const row = shown(page, text).first();
+    const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
     assert.ok(box.x > canvas.x + canvas.width / 2, `${kind} is at the right`);
@@ -1463,14 +1520,14 @@ void test('the quality findings are a numbered list at the right, in the order o
     'fix first, needs work, thinly tested, thin modules, unused exports',
   );
   const structure = findingText(snapshot, 'cycle:');
-  assert.equal(await shown(page, structure).count(), 0, 'no Structure finding');
+  assert.equal(await rowOf(page, structure).count(), 0, 'no Structure finding');
 });
 
 void test('the quality findings have pins with the numbers of the list', OPTIONS, async (t) => {
   const snapshot = qualitySnapshot(DEBT);
   const first = snapshot.lenses.quality.find((one) => one.kind === 'fix-first').text;
   const { page, shapes } = await shapesOf(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
-  await shown(page, first).first().waitFor();
+  await rowOf(page, first).first().waitFor();
   const number = await rowNumber(page, first);
   const pins = Object.keys(shapes.circles).map((at) => Number(shapes.texts[at]));
   assert.ok(pins.includes(number), `a pin ${number} among ${pins}`);
@@ -1570,11 +1627,12 @@ const bluesOf = (drawn) =>
 /** The visible matches of `wanted` in the list at the right of the map. */
 async function atRight(page, wanted) {
   const canvas = await canvasOf(page).boundingBox();
-  await shown(page, wanted).first().waitFor();
+  await rowOf(page, wanted).first().waitFor();
   const found = [];
-  for await (const one of await shown(page, wanted).all()) {
+  for await (const one of await rowOf(page, wanted).all()) {
     const box = await one.boundingBox();
-    if (box.x > canvas.x + canvas.width / 2) found.push(await one.innerText());
+    // The sentence of a row is in it when the row is shut too.
+    if (box.x > canvas.x + canvas.width / 2) found.push(await one.textContent());
   }
   return found;
 }

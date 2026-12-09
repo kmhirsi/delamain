@@ -71,3 +71,128 @@ The checks. Interface: \`core/index.mjs\`. Inside it, \`core/a.mjs\` does the wo
 `;
   assert.deepEqual(readMap(text, TRACKED).parts[0].interfaceFiles, ['core/index.mjs']);
 });
+
+const TIERED = `# Map
+
+## Pages
+
+The page. Surface: the views. Tier: front.
+
+- **Views**: Draws. \`ui/view.mjs\`
+
+## Board
+
+The board library and its command. Surface: app board. Interface: \`core/board.mjs\`. Tier: back.
+
+- **Board**: Reads the board. \`core/board.mjs\`
+
+## Fixtures
+
+The fakes of the tests. Tier: support.
+
+- **Fakes**: Fakes. \`core/fake.mjs\`
+
+## Outside
+
+What the product relies on and the repo does not hold.
+
+- **GitHub**: the issues and the board of a repo, through the gh CLI. Commands: \`gh\`.
+- **Database**: the store of the runs. Packages: \`pg\`, \`pg-pool\`.
+- **Agent CLIs**: the CLIs that run each agent; the command of each is in a config. Used by: Board, Pages.
+`;
+
+test('Tier: names the tier of a part, and a part with none has none', () => {
+  const { parts } = readMap(TIERED, ['ui/view.mjs', 'core/board.mjs', 'core/fake.mjs']);
+  assert.deepEqual(
+    parts.map((one) => [one.name, one.tier]),
+    [
+      ['Pages', 'front'],
+      ['Board', 'back'],
+      ['Fixtures', 'support'],
+    ],
+  );
+  assert.equal(parts[1].purpose, 'The board library and its command.');
+  assert.deepEqual(parts[1].interfaceFiles, ['core/board.mjs']);
+  assert.equal(readMap(MAP, []).parts[0].tier, null);
+});
+
+test('the Outside section is no part: each bullet is a system with its commands, packages and users', () => {
+  const { parts, outside } = readMap(TIERED, ['ui/view.mjs', 'core/board.mjs', 'core/fake.mjs']);
+  assert.ok(!parts.some((one) => one.name === 'Outside'));
+  assert.deepEqual(outside, [
+    {
+      name: 'GitHub',
+      purpose: 'the issues and the board of a repo, through the gh CLI.',
+      commands: ['gh'],
+      packages: [],
+      usedBy: [],
+      operations: [],
+      door: null,
+      brings: null,
+      roles: [],
+      why: null,
+    },
+    {
+      name: 'Database',
+      purpose: 'the store of the runs.',
+      commands: [],
+      packages: ['pg', 'pg-pool'],
+      usedBy: [],
+      operations: [],
+      door: null,
+      brings: null,
+      roles: [],
+      why: null,
+    },
+    {
+      name: 'Agent CLIs',
+      purpose: 'the CLIs that run each agent; the command of each is in a config.',
+      commands: [],
+      packages: [],
+      usedBy: ['Board', 'Pages'],
+      operations: [],
+      door: null,
+      brings: null,
+      roles: [],
+      why: null,
+    },
+  ]);
+  assert.deepEqual(readMap(MAP, []).outside, []);
+});
+
+test('a system outside has its interface: operations by kind, its door and what it brings in', () => {
+  const doc = [
+    '# Map',
+    '',
+    '## Board',
+    '',
+    'Reads the board.',
+    '',
+    '- `core/board.mjs`',
+    '',
+    '## Outside',
+    '',
+    '- **GitHub**: the issues of a repo. Commands: `gh`. Reads: `issue view`, `api`. Changes: `issue edit`.',
+    '  Hard to undo: `pr merge`. Door: Board. Brings in: the text of issues, which anyone can write.',
+    '  Role: Product, storage. Why: the tickets of a run and its results live there.',
+    '',
+  ].join('\n');
+  const [github] = readMap(doc, ['core/board.mjs']).outside;
+  assert.deepEqual(github, {
+    name: 'GitHub',
+    purpose: 'the issues of a repo.',
+    commands: ['gh'],
+    packages: [],
+    usedBy: [],
+    operations: [
+      { name: 'issue view', kind: 'read' },
+      { name: 'api', kind: 'read' },
+      { name: 'issue edit', kind: 'change' },
+      { name: 'pr merge', kind: 'hard' },
+    ],
+    door: 'Board',
+    brings: 'the text of issues, which anyone can write',
+    roles: ['product', 'storage'],
+    why: 'the tickets of a run and its results live there',
+  });
+});

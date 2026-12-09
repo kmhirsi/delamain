@@ -11,7 +11,7 @@ import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.m
 import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
-import { AREA_TOLERANCE, LINE_AREA, layoutWorld } from './codebase-layout.mjs';
+import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../browser.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -60,27 +60,6 @@ function segmentMeets(a, b, rect) {
     }
   }
   return false;
-}
-
-/** The index of the segment of `points` nearest to `point`. */
-function segmentAt(points, point) {
-  const p = pt(point);
-  let best = 0;
-  let bestDistance = Infinity;
-  for (let i = 0; i < points.length - 1; i++) {
-    const a = pt(points[i]);
-    const b = pt(points[i + 1]);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len = dx * dx + dy * dy;
-    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len));
-    const d = Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
-    if (d < bestDistance - 1e-9) {
-      bestDistance = d;
-      best = i;
-    }
-  }
-  return { at: best, distance: bestDistance };
 }
 
 /** The radius of a pin on the page, in world units. */
@@ -487,20 +466,43 @@ test('a story path visits its steps in order and passes the interface tag of a s
       const mark = drawn.marks[at].point ?? drawn.marks[at];
       const file = files.find((one) => one.path === step.file);
       assert.ok(inside(mark, file.rect), `step ${step.n} of ${story.id} is marked on ${step.file}`);
-      const { at: segment, distance } = segmentAt(drawn.path, mark);
-      assert.ok(distance <= EDGE, `the path of ${story.id} passes step ${step.n}`);
-      assert.ok(segment >= before, `the path of ${story.id} reaches step ${step.n} after step ${step.n - 1}`);
+      // The step is a point of the path, after the one before: a later leg may run over an earlier mark.
+      const reached = drawn.path.findIndex((p, i) => i >= before && Math.hypot(p.x - mark.x, p.y - mark.y) <= EDGE);
+      assert.ok(reached >= 0, `the path of ${story.id} reaches step ${step.n} after step ${step.n - 1}`);
       if (step.reach === 'interface' && step.name) {
         const tag = world.parts.find((part) => part.name === step.part).tags.find((one) => tagName(one) === step.name);
         assert.ok(tag, `${step.part} has the tag ${step.name}`);
-        const between = drawn.path.slice(Math.max(0, before), segment + 2);
+        const between = drawn.path.slice(Math.max(0, before), reached + 1);
         assert.ok(
           between.some((point, i) => i > 0 && segmentMeets(between[i - 1], point, tag.rect)),
           `the path of ${story.id} passes the tag ${step.name} on its way to step ${step.n}`,
         );
       }
-      before = segment;
+      before = reached;
     });
+  }
+});
+
+test('a leg of a story path is flat and upright, and runs through no part but those of its ends', async () => {
+  const world = layoutWorld(await withNamedStep());
+  const legs = Object.values(world.storyPaths).flatMap((story) => story.marks);
+  assert.ok(legs.some((mark) => mark.leg.length > 2));
+  for (const mark of legs) {
+    const ends = [mark.leg[0], mark.through, mark.point].filter(Boolean);
+    const others = world.parts.filter((part) => !ends.some((end) => inside(end, part.rect)));
+    for (const [at, b] of mark.leg.slice(1).entries()) {
+      const a = mark.leg[at];
+      assert.ok(a.x === b.x || a.y === b.y, `step ${mark.n} has a slanted segment`);
+      for (const part of others) {
+        const { x, y, width, height } = part.rect;
+        const into =
+          Math.max(a.x, b.x) > x &&
+          Math.min(a.x, b.x) < x + width &&
+          Math.max(a.y, b.y) > y &&
+          Math.min(a.y, b.y) < y + height;
+        assert.ok(!into, `step ${mark.n} runs through ${part.name}`);
+      }
+    }
   }
 });
 
@@ -756,4 +758,270 @@ test('the fixture repo grown past this one by 25% shows each part name at 12 px 
   const snapshot = await grownSnapshot(count, lines);
   assert.ok(filesOf(layoutWorld(structuredClone(snapshot))).length >= count, 'the extra files are laid out');
   await assertNamesReadable(t, snapshot);
+});
+
+// Tiers, what is outside the repo, bundles and tags (SPEC 5.10), on a snapshot written by hand.
+
+const file = (path_, lines, part, area) => ({ path: path_, lines, part, area });
+/** A product of a front, a middle, a back and a support part, with a system outside the repo. */
+function tiered() {
+  const unused = Array.from({ length: 12 }, (_, at) => ({ name: `spare${at}`, file: 'back/api.mjs', used: false }));
+  return {
+    parts: [
+      { name: 'Pages', tier: 'front', surface: 'the views' },
+      { name: 'Tool', tier: 'front', surface: 'app tool' },
+      { name: 'Server', tier: 'middle' },
+      { name: 'Store', tier: 'back' },
+      { name: 'Fakes', tier: 'support' },
+    ],
+    files: [
+      file('pages/view.mjs', 30000, 'Pages', 'Views'),
+      file('pages/shell.mjs', 2500, 'Pages', 'Shell'),
+      file('tool/cli.mjs', 120, 'Tool', 'CLI'),
+      file('server/routes.mjs', 3000, 'Server', 'Routes'),
+      file('back/api.mjs', 200, 'Store', 'API'),
+      file('back/lib.mjs', 150, 'Store', 'API'),
+      file('fakes/fake.mjs', 600, 'Fakes', 'Fakes'),
+    ],
+    interfaces: [
+      {
+        part: 'Store',
+        hasInterface: true,
+        files: ['back/api.mjs', 'back/lib.mjs'],
+        names: [
+          { name: 'read', file: 'back/lib.mjs', used: false },
+          { name: 'read', file: 'back/api.mjs', used: true },
+          { name: 'write', file: 'back/api.mjs', used: true },
+          ...unused,
+        ],
+        reliedOnBy: ['Server', 'Tool'],
+      },
+      { part: 'Server', hasInterface: false, reached: ['server/routes.mjs'] },
+    ],
+    uses: [
+      { user: 'Pages', part: 'Server', file: 'server/routes.mjs', names: ['routes'], uses: 3, noInterface: true },
+      { user: 'Server', part: 'Store', file: 'back/api.mjs', names: ['read', 'write'], uses: 9 },
+      { user: 'Tool', part: 'Store', file: 'back/api.mjs', names: ['read'], uses: 1 },
+    ],
+    stories: [
+      { id: 'see', name: 'See the views', surface: 'The app', steps: [{ n: 1, file: 'pages/view.mjs' }] },
+      { id: 'move', name: 'Move around', surface: 'The app', steps: [{ n: 1, file: 'pages/shell.mjs' }] },
+      { id: 'tool', name: 'Run the tool', surface: 'The tool', steps: [{ n: 1, file: 'tool/cli.mjs' }] },
+    ],
+    outside: [
+      { name: 'Database', purpose: 'the store of the runs.', users: [{ part: 'Store', files: ['back/api.mjs'] }] },
+    ],
+    findings: [],
+  };
+}
+
+const partOf = (world, name) => world.parts.find((part) => part.name === name);
+
+test('the tiers are columns from the user inward, with what is outside last and the support under them', () => {
+  const world = layoutWorld(tiered());
+  assert.deepEqual(
+    world.tiers.map((tier) => tier.name),
+    ['front', 'middle', 'back', 'outside'],
+  );
+  const [pages, server, store, fakes] = ['Pages', 'Server', 'Store', 'Fakes'].map((name) => partOf(world, name));
+  const [database] = world.outside;
+  assert.ok(world.user.x + world.user.width < pages.rect.x, 'the user is before the front');
+  assert.ok(pages.rect.x + pages.rect.width < server.rect.x, 'the front is before the middle');
+  assert.ok(server.rect.x + server.rect.width < store.rect.x, 'the middle is before the back');
+  assert.ok(store.rect.x + store.rect.width < database.rect.x, 'the back is before what is outside');
+  for (const part of [pages, server, store, database]) {
+    assert.ok(part.rect.y + part.rect.height < fakes.rect.y, `${part.name} is over the support row`);
+  }
+  for (const tier of world.tiers.slice(1)) {
+    assert.ok(tier.x < tier.left, `the line of ${tier.name} is before its column`);
+  }
+  assert.equal(database.name, 'Database');
+  assert.ok(!world.parts.some((part) => part.name === 'Database'), 'a system outside is no part');
+});
+
+test('the data of a repo is a shelf of boxes under the map, side by side, and a repo with none has no shelf', () => {
+  const bare = layoutWorld(tiered());
+  assert.deepEqual(bare.data, []);
+  assert.equal(bare.shelf, null);
+  assert.equal(bare.height, bare.mapHeight);
+  const kinds = ['Agent instructions', 'Config', 'Images and fonts'].map((kind) => ({ kind, files: [], readers: [] }));
+  const world = layoutWorld({ ...tiered(), data: kinds });
+  assert.deepEqual(
+    world.data.map((sheet) => sheet.name),
+    kinds.map((one) => one.kind),
+  );
+  assert.equal(world.mapHeight, bare.mapHeight);
+  for (const [at, sheet] of world.data.entries()) {
+    assert.ok(sheet.data, 'a sheet of the shelf is data');
+    assert.ok(sheet.rect.y > world.mapHeight, `${sheet.name} is under the map`);
+    assert.ok(sheet.rect.y + sheet.rect.height <= world.height, `${sheet.name} is inside the world`);
+    assert.ok(sheet.rect.x + sheet.rect.width <= world.width, `${sheet.name} is inside the width`);
+    const before = world.data[at - 1];
+    assert.ok(!before || before.rect.x + before.rect.width < sheet.rect.x, `${sheet.name} is after the one before`);
+  }
+  assert.ok(world.shelf.y > world.mapHeight && world.shelf.y < world.data[0].rect.y, 'the caption is between them');
+  assert.deepEqual(layoutWorld({ ...tiered(), data: kinds }), world);
+});
+
+test('a part reaches a system outside by one wire that ends on the left edge of its sheet', () => {
+  const world = layoutWorld(tiered());
+  const [database] = world.outside;
+  const wires = world.wires.filter((wire) => wire.kind === 'outside');
+  assert.equal(wires.length, 1);
+  assert.deepEqual([wires[0].from, wires[0].to], ['Store', 'Database']);
+  const end = lastOf(wires[0].path);
+  assert.ok(Math.abs(end.x - database.rect.x) <= EDGE, 'on the left edge');
+  assert.ok(end.y > database.rect.y && end.y < database.rect.y + database.rect.height);
+});
+
+test('a name has one tag, those in use first, and the unused ones are one tag when they would stretch the part', () => {
+  const store = partOf(layoutWorld(tiered()), 'Store');
+  assert.deepEqual(
+    store.tags.map((tag) => tag.name),
+    ['read', 'write', '+12 unused'],
+  );
+  assert.equal(store.tags[0].used, true, 'a name that a second interface file exports again is used when one is');
+  assert.equal(store.tags[2].more.length, 12);
+  // With room for each, each unused name has its tag.
+  const roomy = tiered();
+  roomy.files.find((one) => one.path === 'back/api.mjs').lines = 9000;
+  assert.equal(partOf(layoutWorld(roomy), 'Store').tags.length, 14);
+});
+
+test('a part with few lines is narrower than its column', () => {
+  const world = layoutWorld(tiered());
+  const [pages, tool] = [partOf(world, 'Pages'), partOf(world, 'Tool')];
+  assert.equal(pages.column, tool.column);
+  assert.ok(tool.rect.width < pages.rect.width, `${tool.rect.width} < ${pages.rect.width}`);
+});
+
+test('the wire of each story runs on the grid into the left edge of its part, each at a place of its own', () => {
+  const world = layoutWorld(tiered());
+  assert.equal(world.storyWires.length, 3);
+  const ends = new Set();
+  for (const wire of world.storyWires) {
+    const part = partOf(world, wire.to);
+    for (let at = 1; at < wire.path.length; at += 1) {
+      const [a, b] = [wire.path[at - 1], wire.path[at]];
+      assert.ok(a.x === b.x || a.y === b.y, `the wire of ${wire.id} has no slanted segment`);
+    }
+    const end = lastOf(wire.path);
+    assert.ok(Math.abs(end.x - part.rect.x) <= EDGE, 'it ends on the left edge');
+    assert.ok(end.y > part.rect.y && end.y < part.rect.y + part.rect.height);
+    ends.add(`${wire.to} ${Math.round(end.y)}`);
+  }
+  assert.equal(ends.size, 3);
+});
+
+test('the wires of one part to another share one lane, and two pairs never share one', () => {
+  const world = layoutWorld(tiered());
+  const lanes = new Map();
+  for (const wire of world.wires.filter((one) => one.kind !== 'outside')) {
+    const pair = `${wire.from}>${wire.to}`;
+    const lane = wire.path.find((p, at) => at > 0 && p.x === wire.path[at - 1].x)?.x;
+    lanes.set(pair, new Set([...(lanes.get(pair) ?? []), lane]));
+  }
+  assert.equal(lanes.get('Server>Store').size, 1, 'read and write of Server leave on one line');
+  const all = [...lanes.values()].map((set) => [...set][0]);
+  assert.equal(new Set(all).size, all.length, 'each pair has its own lane');
+});
+
+test('the tests of a part are a part of their own under the line, with the support', () => {
+  const snapshot = tiered();
+  snapshot.files.push(
+    { ...file('server/routes.test.mjs', 4000, 'Server', 'Routes'), dev: true },
+    { ...file('back/api.test.mjs', 900, 'Store', 'API'), dev: true },
+  );
+  const world = layoutWorld(snapshot);
+  const [server, store, fakes] = ['Server', 'Store', 'Fakes'].map((name) => partOf(world, name));
+  const [serverTests, storeTests] = ['Server', 'Store'].map((name) => partOf(world, devName(name)));
+  assert.equal(devOwner(serverTests.name), 'Server');
+  assert.equal(devOwner('Server'), null);
+  assert.ok(serverTests.dev && serverTests.support && serverTests.of === 'Server');
+  assert.deepEqual(
+    serverTests.areas.flatMap((area) => area.files.map((one) => one.path)),
+    ['server/routes.test.mjs'],
+  );
+  assert.deepEqual(
+    server.areas.flatMap((area) => area.files.map((one) => one.path)),
+    ['server/routes.mjs'],
+  );
+  assert.equal(server.lines, 3000);
+  assert.ok(world.divide, 'the world has the line');
+  for (const part of [server, store, ...world.outside]) {
+    assert.ok(part.rect.y + part.rect.height < world.divide.y, `${part.name} is over the line`);
+  }
+  for (const part of [fakes, serverTests, storeTests]) {
+    assert.ok(part.rect.y > world.divide.y, `${part.name} is under the line`);
+  }
+  assertNoOverlaps(world);
+  assert.equal(
+    layoutWorld(tiered()).parts.some((part) => part.dev),
+    false,
+  );
+});
+
+test('a system that the front reaches is over the columns, one of the back is beside them', () => {
+  const snapshot = tiered();
+  snapshot.outside.push({
+    name: 'Mail',
+    purpose: 'sends the mails.',
+    users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
+  });
+  const world = layoutWorld(snapshot);
+  const [mail, database] = ['Mail', 'Database'].map((name) => world.outside.find((one) => one.name === name));
+  const [pages, server, store] = ['Pages', 'Server', 'Store'].map((name) => partOf(world, name));
+  assert.ok(world.roof, 'the world has the line under the systems over the columns');
+  assert.ok(mail.rect.y + mail.rect.height < world.roof.y, 'Mail is over the line');
+  for (const part of [pages, server, store, database]) {
+    assert.ok(part.rect.y > world.roof.y, `${part.name} is under the line`);
+  }
+  assert.ok(world.user.y > world.roof.y, 'the user is beside the front');
+  assert.ok(mail.rect.x < store.rect.x + store.rect.width, 'Mail is over a column of the parts');
+  assert.ok(store.rect.x + store.rect.width < database.rect.x, 'Database is right of the back');
+  assertNoOverlaps(world);
+  assert.equal(layoutWorld(tiered()).roof, null);
+});
+
+test('a system over the columns with many pins has half of them on each edge', () => {
+  const snapshot = tiered();
+  const operations = Array.from({ length: 12 }, (_, at) => ({
+    name: `mail send ${at}`,
+    kind: 'change',
+    files: ['pages/view.mjs'],
+  }));
+  snapshot.outside.push({
+    name: 'Mail',
+    purpose: 'sends the mails.',
+    users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
+    operations,
+  });
+  const world = layoutWorld(snapshot);
+  const mail = world.outside.find((one) => one.name === 'Mail');
+  assert.deepEqual(
+    mail.tags.map((tag) => tag.side),
+    [...Array(6).fill('left'), ...Array(6).fill('right')],
+  );
+  assert.equal(mail.tags[0].rect.y, mail.tags[6].rect.y, 'the two halves begin at the same height');
+  assert.ok(mail.tags[5].rect.y + mail.tags[5].rect.height <= mail.rect.y + mail.rect.height);
+  assert.ok(world.caption.y > world.roof.y, 'the captions of the tiers are under the line');
+  assertNoOverlaps(world);
+});
+
+test('the parts of a low column are spread over the height of the highest', () => {
+  const world = layoutWorld(tiered());
+  const [pages, tool, server] = ['Pages', 'Tool', 'Server'].map((name) => partOf(world, name));
+  const [top, bottom] = [pages.rect.y, tool.rect.y + tool.rect.height];
+  const middle = server.rect.y + server.rect.height / 2;
+  assert.ok(
+    Math.abs(middle - (top + bottom) / 2) < 1,
+    'the one part of the middle is at the middle of the front column',
+  );
+});
+
+test('the user is at the middle of the front column', () => {
+  const world = layoutWorld(tiered());
+  const [pages, tool] = ['Pages', 'Tool'].map((name) => partOf(world, name));
+  const front = (pages.rect.y + tool.rect.y + tool.rect.height) / 2;
+  assert.ok(Math.abs(world.user.y + world.user.height / 2 - front) < 1, 'the middles are the same');
 });

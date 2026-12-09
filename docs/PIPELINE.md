@@ -148,20 +148,21 @@ A worker with `skipWhen` is then removed from a ticket whose text or labels matc
 }
 ```
 
-**Example: `ui`.** Adds a UI review after the review. It runs only when the review passes. Its agent is `swarm-ui-reviewer`, fixed to Opus by its entry. A FAIL of the UI review sends the findings back to the coder, and the next round checks again only from the UI review on. A ticket with the line `Unit: ui` gets it.
+**Example: `ui`.** Adds the UI check after the review (SPEC 5.13). It runs only when the review passes. A ticket with a `Mockup:` line gets it through `when`, and a ticket with the line `Unit: ui` gets it too. Before the stage, the runner takes the screenshots with `swarm.shot` in both themes, with the placeholders `{out}`, `{view}`, `{width}`, `{theme}`, `{fixture}` and `{probe}`, and runs the checks of the screen from `checks.json` (SPEC 5.12) against `probe.json` itself: `present`, `absent` and `layout` need no agent. The stage's agent, `swarm-ui-reviewer` on Sonnet, judges only the `look` checks, from the mockup PNG and the screenshots. A failed check of either kind is a finding; a FAIL sends the findings back to the coder or the tester (a missing fixture is the tester's), and the next round checks again only from the UI check on. A ticket with a `Mockup:` line and no screenshots, because `swarm.shot` is missing or fails, gets FAIL kind `blocked`.
 
 ```json
 "ui": {
-  "about": "Adds a UI review of screenshots after the review, on Opus.",
+  "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Sonnet.",
+  "when": "Mockup:",
   "add": [
     {
       "after": "review",
       "stage": {
         "id": "ui-review",
         "kind": "review",
-        "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "opus" }],
+        "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "sonnet" }],
         "fail": "hard",
-        "back": { "who": ["coder"], "recheck": "from-failed" }
+        "back": { "who": ["coder", "tester"], "recheck": "from-failed" }
       }
     }
   ]
