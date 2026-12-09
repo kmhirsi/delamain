@@ -5,8 +5,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
 import { agentFiles } from '../runner/agent-files.mjs';
+import { ASK_SERVER, ASK_SERVER_LAUNCH, PROMPT_TOOL } from '../runner/ask.mjs';
 import { costOf, readStream, readTranscript, turnState } from '../runner/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../runner/usage.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -196,10 +196,6 @@ function workerArgs(ctx = {}) {
 }
 
 const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
-const ASK_SERVER = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
-};
 /**
  * A headless turn cannot show a permission prompt: it goes to the Web UI, whose prompt tool refuses Claude Code's own
  * question tool in favour of the `ask` tool. `--mcp-config` takes many values: keep it last.
@@ -208,7 +204,7 @@ const ASK_FLAGS = [
   '--permission-prompt-tool',
   PROMPT_TOOL,
   '--mcp-config',
-  JSON.stringify({ mcpServers: { [SERVER]: ASK_SERVER } }),
+  JSON.stringify({ mcpServers: { [ASK_SERVER]: ASK_SERVER_LAUNCH } }),
 ];
 /** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
 export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
