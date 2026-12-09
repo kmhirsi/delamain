@@ -16,6 +16,7 @@
     "test": "node --test \"bin/**/*.test.mjs\" \"skills/**/*.test.mjs\"",
     "test:unit": "node bin/test-unit.mjs",
     "webui": "node bin/cli.mjs webui",
+    "bench:webui": "node skills/ticket-swarm/webui/webui-bench.mjs",
     "health": "node bin/cli.mjs health",
     "check": "node skills/setup-coding-standards/check.mjs",
     "check:format": "prettier --check .",

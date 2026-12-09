@@ -11,7 +11,7 @@
 // All the time a probe asks the server for a small static file every 100 ms: its slow answers are the times the
 // server's event loop was blocked. The report is printed and written as JSON.
 // Usage: node webui-bench.mjs [--root <dir>] [--out <file.json>] [--views map,inbox,...] [--skip sources,clicks,...]
-//   [--idle-s 8] [--post-ms 1500] [--max-clicks 30]
+//   [--idle-s 8] [--post-ms 1500] [--max-clicks 30] [--json-only]
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -188,11 +188,11 @@ async function newPage(browser, { holdPosts = 0 } = {}) {
  * Waits until `#view` has content, the server said ready (or `noReady`), no fetch runs and `#view` did not change for
  * a second. Gives the time of the last change in `#view`, or null when it never got quiet.
  */
-async function settle(page, from, { noReady = false } = {}) {
+async function settle(page, from, { noReady = false, readyFrom = null } = {}) {
   const end = Date.now() + SETTLE_MAX_MS;
   for await (const _ of loopWhile(() => Date.now() < end)) {
     const s = await page.evaluate(pageState);
-    const ready = noReady || s.ready !== null;
+    const ready = noReady || (readyFrom === null ? s.ready !== null : s.readies.some((t) => t >= readyFrom));
     const quiet = s.lastView === null || s.now - s.lastView >= QUIET_MS;
     if (s.filled !== null && ready && s.pending.length === 0 && quiet) {
       return { settled: s.lastView === null ? null : round(Math.max(0, s.lastView - from)), timedOut: false };
@@ -258,12 +258,14 @@ async function warm(browser, url, views, parent) {
         },
         hashOf(view, parent),
       );
-      const done = await settle(page, from, { noReady: true });
+      const done = await settle(page, from, { readyFrom: from });
       const filled = await page.evaluate((t) => window.benchState.filled.find((f) => f >= t) ?? null, from);
+      const readyAt = await page.evaluate((t) => window.benchState.readies.find((r) => r >= t) ?? null, from);
       const w = await page.evaluate(windowNumbers, from);
       rows.push({
         view,
         firstContent: round(filled === null ? null : filled - from),
+        ready: round(readyAt === null ? null : readyAt - from),
         ...done,
         fetches: w.fetches,
         longtaskMs: w.longtaskMs,
@@ -276,6 +278,39 @@ async function warm(browser, url, views, parent) {
 }
 
 // --- 5. clicks ---
+
+/**
+ * The first feedback of a press from the changes the page saw after it: `kind` is `dom`, `attribute`, `class`,
+ * `hidden` or `hash` (the first change), `request only` (a request, no change) or `none`; `ms` is its time after
+ * the click. A DOM change from the stream message that came after the click is not feedback.
+ * `changes` is a list of `{ t, kind }` (page times), `clickAt`, `requestAt` and `sseAt` are page times or null.
+ */
+export function classifyClick(changes, { clickAt, requestAt = null, sseAt = null }) {
+  const own = changes
+    .filter((c) => c.t >= clickAt && !(c.kind === 'dom' && sseAt !== null && c.t >= sseAt))
+    .toSorted((a, b) => a.t - b.t);
+  if (own.length === 0) {
+    return { kind: requestAt === null ? 'none' : 'request only', ms: null };
+  }
+  return { kind: own[0].kind, ms: own[0].t - clickAt };
+}
+
+/** The four target numbers of the report: snapshot median, stall p50, cold map ready, slowest other view ready. */
+export function summarize(report) {
+  const ready = (report.cold ?? []).map((c) => ({ view: c.view, ready: c.ready ?? null }));
+  const others = ready.filter((c) => c.view !== 'map' && c.ready !== null);
+  const slowest = others.toSorted((a, b) => b.ready - a.ready)[0];
+  const p50s = Object.values(report.stalls ?? {})
+    .map((s) => s.p50)
+    .filter((n) => typeof n === 'number');
+  return {
+    snapshotMedianMs: report.sources?.snapshot?.medianMs ?? null,
+    stallP50Ms: p50s.length ? Math.max(...p50s) : null,
+    coldMapReadyMs: ready.find((c) => c.view === 'map')?.ready ?? null,
+    slowestOtherReadyMs: slowest?.ready ?? null,
+    slowestOtherView: slowest?.view ?? null,
+  };
+}
 
 /** The kind of a press: how its first change on screen relates to the requests it started. */
 function kindOf(n, postMs) {
@@ -334,11 +369,14 @@ async function clickSweep(browser, url, hash, { postMs, max }) {
       const from = await page.evaluate(() => performance.now());
       await page.click('[data-bench-target]', { timeout: 3000, noWaitAfter: true }).catch(() => {});
       await sleep(postMs + 700);
-      const n = await page.evaluate(inputNumbers, from);
+      const raw = await page.evaluate(inputNumbers, from);
+      const fb = raw ? classifyClick(raw.changes, raw) : null;
+      const n = raw ? { ...raw, firstMs: fb.ms } : null;
       rows.push({
         control: c.key.replace(/\|0$/u, ''),
         zone: c.zone,
         kind: kindOf(n, postMs),
+        feedback: fb?.kind ?? null,
         firstMs: round(n?.firstMs),
         requests: n?.requests.map((r) => `${r.method} ${r.url.split('?')[0]} ${round(r.ms) ?? '…'}ms`) ?? [],
         sseBefore: n?.sseBefore ?? false,
@@ -446,6 +484,7 @@ function printReport(r) {
           control: c.control,
           zone: c.zone,
           kind: c.kind,
+          feedback: c.feedback,
           firstMs: c.firstMs,
           requests: c.requests.join(', '),
           sseBefore: c.sseBefore,
@@ -460,6 +499,14 @@ function printReport(r) {
   log('server event loop (static file answer, ms)', r.stalls);
 }
 
+function printSummary(s) {
+  console.log('\n== summary (the four targets)');
+  console.log(`snapshot median:           ${s.snapshotMedianMs ?? 'n/a'} ms`);
+  console.log(`stall p50 (worst phase):   ${s.stallP50Ms ?? 'n/a'} ms`);
+  console.log(`cold map ready:            ${s.coldMapReadyMs ?? 'n/a'} ms`);
+  console.log(`slowest other view ready:  ${s.slowestOtherReadyMs ?? 'n/a'} ms (${s.slowestOtherView ?? 'n/a'})`);
+}
+
 async function main(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -469,6 +516,7 @@ async function main(argv) {
       views: { type: 'string' },
       skip: { type: 'string', default: '' },
       parent: { type: 'string' },
+      'json-only': { type: 'boolean', default: false },
       'idle-s': { type: 'string', default: '8' },
       'post-ms': { type: 'string', default: '1500' },
       'max-clicks': { type: 'string', default: '30' },
@@ -535,10 +583,16 @@ async function main(argv) {
     report.stalls = await stalls.stop();
     server.child.kill();
   }
-  printReport(report);
+  report.summary = summarize(report);
   const out = values.out ?? path.join(tmpdir(), `webui-bench-${report.at.replaceAll(/[:.]/gu, '-')}.json`);
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`\nwrote ${out}`);
+  if (values['json-only']) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    printReport(report);
+    printSummary(report.summary);
+    console.log(`\nwrote ${out}`);
+  }
   if (report.failed) {
     console.error(`\nA phase failed; the report holds what ran before it:\n${report.failed}`);
   }
@@ -549,4 +603,6 @@ async function gitBranch(root) {
   return (await git(root, 'branch', '--show-current').catch(() => '')).trim();
 }
 
-await main(process.argv.slice(2));
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  await main(process.argv.slice(2));
+}

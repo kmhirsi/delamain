@@ -25,6 +25,7 @@ The commands a person types: the `delamain` CLI and the two entrypoints of the s
 - **Init and setup**: install the skills and agents into a repo, and bootstrap its labels, board, docs and search. Surface: delamain init, delamain setup. `bin/init.mjs`, `bin/setup.mjs`.
 - **Swarm command**: the thin CLI over the Runner (`run`, `ticket`, `catchup`, `watch`, `pause`, `ask`, `lock`, `deps`, `gc` and the manual commands). Surface: delamain swarm. `skills/ticket-swarm/swarm.mjs`.
 - **Web UI launcher**: starts the Web UI server, or takes a screenshot of the page. Surface: delamain webui, npm run webui. `skills/ticket-swarm/webui.mjs`.
+- **Web UI benchmark**: times the Web UI cold loads, warm moves, clicks and server stalls, prints the four target numbers and writes a JSON report; `--json-only` prints the report only. Surface: npm run bench:webui. `skills/ticket-swarm/webui/webui-bench.mjs`, `webui-bench-probe.mjs`.
 - **Unit tests**: every test file that is not end-to-end, plus the files given. Surface: npm run test:unit. `bin/test-unit.mjs`.
 
 ## Skills and agents

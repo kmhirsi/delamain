@@ -8,7 +8,18 @@
  * A change is fresh when its node did not change in the 2 s before: a clock that ticks each second is never fresh.
  */
 export function probe() {
-  const b = { sse: [], muts: [], longtasks: [], fetches: [], inputs: [], filled: [], ready: null, model: null };
+  const b = {
+    sse: [],
+    muts: [],
+    longtasks: [],
+    fetches: [],
+    inputs: [],
+    filled: [],
+    changes: [],
+    readies: [],
+    ready: null,
+    model: null,
+  };
   window.benchState = b;
   const NativeSource = window.EventSource;
   window.EventSource = class extends NativeSource {
@@ -47,6 +58,13 @@ export function probe() {
     let fresh = 0;
     let inView = 0;
     for (const m of records) {
+      if (m.type === 'attributes' && m.target === document.body && m.attributeName === 'data-ready') {
+        b.readies.push(t);
+      }
+      if (m.type === 'attributes' && m.attributeName !== 'data-bench-target' && m.attributeName !== 'data-ready') {
+        const name = m.attributeName;
+        b.changes.push({ t, kind: name === 'class' ? 'class' : name === 'hidden' ? 'hidden' : 'attribute' });
+      }
       const prev = last.get(m.target);
       last.set(m.target, t);
       if (prev === undefined || t - prev > 2000) {
@@ -76,6 +94,7 @@ export function probe() {
   } catch {
     // No long task timing in this browser.
   }
+  addEventListener('hashchange', () => b.changes.push({ t: performance.now(), kind: 'hash' }));
   addEventListener('click', (e) => b.inputs.push({ t: e.timeStamp, kind: 'click' }), true);
   addEventListener('keydown', (e) => b.inputs.push({ t: e.timeStamp, kind: e.key }), true);
 }
@@ -90,6 +109,7 @@ export function pageState() {
     lastView: view.at(-1)?.t ?? null,
     filled: b.filled.at(-1) ?? null,
     ready: b.ready,
+    readies: b.readies,
     sse: b.sse.length,
   };
 }
@@ -154,9 +174,22 @@ export function inputNumbers(from) {
     .filter((f) => f.start >= t0 && f.start - t0 < 300)
     .map((f) => ({ url: f.url, method: f.method, ms: f.end === null ? null : f.end - t0 }));
   const firstMs = first ? first.t - t0 : null;
+  const changes = [...(first ? [{ t: first.t, kind: 'dom' }] : []), ...b.changes.filter((c) => c.t >= t0)];
+  const requestAt = b.fetches.find((f) => f.start >= t0 && f.start - t0 < 300)?.start ?? null;
+  const sseAt = b.sse.find((m) => m.t >= t0)?.t ?? null;
   const sseBefore = b.sse.some((m) => m.t >= t0 && (first === undefined || m.t <= first.t));
   const longtask = b.longtasks.filter((l) => l.t >= t0 - 5 && l.t < t0 + 1000).reduce((s, l) => s + l.ms, 0);
-  return { firstMs, requests, sseBefore, longtaskMs: Math.round(longtask), hash: location.hash };
+  return {
+    firstMs,
+    changes,
+    clickAt: t0,
+    requestAt,
+    sseAt,
+    requests,
+    sseBefore,
+    longtaskMs: Math.round(longtask),
+    hash: location.hash,
+  };
 }
 
 /** The clickable controls in view, as keys that find them again after a new draw: `role|label|index`. */
