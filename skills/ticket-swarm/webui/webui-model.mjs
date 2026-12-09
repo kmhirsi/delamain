@@ -339,7 +339,7 @@ export function snapshot(root, now, opts = {}) {
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
   const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
-  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive });
+  const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime() });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)

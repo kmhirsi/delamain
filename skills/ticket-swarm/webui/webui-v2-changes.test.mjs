@@ -252,7 +252,7 @@ class FakeEl {
     this.tag = tag;
     this.attrs = new Map();
     this.dataset = {};
-    this.style = {};
+    this.style = { setProperty() {} };
     this.children = [];
     this.parent = null;
     this.raw = null;
@@ -267,6 +267,48 @@ class FakeEl {
 
   getAttribute(name) {
     return this.attrs.get(name) ?? null;
+  }
+
+  hasAttribute(name) {
+    return this.attrs.has(name);
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+    if (name.startsWith('data-')) {
+      Reflect.deleteProperty(this.dataset, name.slice(5));
+    }
+  }
+
+  toggleAttribute(name, force = !this.attrs.has(name)) {
+    if (force) {
+      this.setAttribute(name, '');
+    } else {
+      this.removeAttribute(name);
+    }
+    return force;
+  }
+
+  get open() {
+    return this.attrs.has('open');
+  }
+
+  set open(value) {
+    this.toggleAttribute('open', Boolean(value));
+  }
+
+  get classList() {
+    const names = () => (this.attrs.get('class') ?? '').split(' ').filter(Boolean);
+    const set = (list) => this.attrs.set('class', list.join(' '));
+    return {
+      contains: (name) => names().includes(name),
+      add: (...more) => set([...new Set([...names(), ...more])]),
+      remove: (...less) => set(names().filter((n) => !less.includes(n))),
+      toggle: (name, force = !names().includes(name)) => {
+        set(force ? [...new Set([...names(), name])] : names().filter((n) => n !== name));
+        return force;
+      },
+    };
   }
 
   hasClass(name) {
@@ -336,6 +378,15 @@ class FakeEl {
       return this.raw.replaceAll(/<[^>]*>/gu, '');
     }
     return this.children.map((c) => (c instanceof FakeEl ? c.textContent : String(c))).join('');
+  }
+
+  get localName() {
+    return this.tag;
+  }
+
+  querySelectorAll(selector) {
+    const tag = /^:scope > ([\w-]+)$/u.exec(selector)?.[1];
+    return this.children.filter((c) => c instanceof FakeEl && c.tag === tag);
   }
 
   querySelector(selector) {
@@ -492,41 +543,187 @@ const MERGE_LINE = '11:00 #312 catch-up: merge main into parent/312';
 const BOARD_312 = { parent: { n: 312, title: 'Feature 312', state: 'OPEN', status: 'In progress' }, children: [] };
 
 /**
- * The text of the Feature view of parent 312, whose catch-up wrote the log `lines` (none: no catch-up) and beat
- * `age` ms ago; `wait`: it waits on the gates lock for that many minutes.
+ * The Feature view of parent 312, whose catch-up wrote the log `lines` (none: no catch-up) and beat `age` ms ago;
+ * `wait`: it waits on the gates lock for that many minutes; `state`: more of its state file; `progress`: its gate
+ * progress file. `again(lines)` shows the view again after the log gains `lines`.
  */
-async function catchUpText(t, lines, { age = 1000, wait = 0 } = {}) {
+async function catchUpView(t, lines, { age = 1000, wait = 0, state = {}, progress } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-catchup-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(path.join(dir, 'lock-wait'), { recursive: true });
+  mkdirSync(path.join(dir, 'gates'), { recursive: true });
   const now = new Date();
   const ago = (ms) => new Date(now.getTime() - ms).toISOString();
   const write = (name, value) => writeFileSync(path.join(dir, name), value);
   if (lines) {
-    write('p312-catchup.json', JSON.stringify({ base: 'parent/312', tickets: {} }));
+    write('p312-catchup.json', JSON.stringify({ base: 'parent/312', tickets: {}, ...state }));
     write('p312-catchup.log', `${lines.join('\n')}\n`);
     write('p312-catchup.alive', JSON.stringify({ pid: PID, t: ago(age), cmd: 'catchup 312' }));
+  }
+  if (progress) {
+    write(path.join('gates', 'p312-catchup-catchup.json'), JSON.stringify({ ...progress, at: now.getTime() }));
   }
   if (wait) {
     const record = { name: 'gates', ticket: 312, by: 'runner', since: ago(wait * 60e3) };
     write(path.join('lock-wait', `${PID}.json`), JSON.stringify(record));
   }
-  const data = snapshot(root, now, { boards: { 312: BOARD_312 }, pidAlive: (pid) => pid === PID });
   browser(t);
   const { el, show } = await featureView(t);
-  show('312', { ...data, hive: null, webui: { ready: true, repo: 'owner/name' } });
-  return el.textContent;
+  const draw = () => {
+    const data = snapshot(root, now, { boards: { 312: BOARD_312 }, pidAlive: (pid) => pid === PID });
+    show('312', { ...data, hive: null, webui: { ready: true, repo: 'owner/name' } });
+  };
+  draw();
+  const again = (more) => {
+    write('p312-catchup.log', `${[...lines, ...more].join('\n')}\n`);
+    draw();
+  };
+  return { el, again };
 }
+
+async function catchUpText(t, lines, options) {
+  return (await catchUpView(t, lines, options)).el.textContent;
+}
+
+const STEP_NAMES = ['Lock', 'Deps', 'Merge', 'Conflicts', 'Gates', 'Re-sync', 'Land', 'Done'];
+
+const namesEveryStep = (node) => STEP_NAMES.every((name) => node.textContent.includes(name));
+
+/** The stepper of the catch-up in `el`: the smallest element that names every step. */
+function stepperOf(el) {
+  const found = all(el).filter(namesEveryStep).toReversed()[0];
+  assert.ok(found, 'no stepper with every step');
+  return found;
+}
+
+/** The node of the step `name` in `stepper`: the outermost child that holds its name and no other step. */
+function stepNode(stepper, name) {
+  const others = STEP_NAMES.filter((n) => n !== name && !n.includes(name) && !name.includes(n));
+  const alone = (node) => node.textContent.includes(name) && others.every((n) => !node.textContent.includes(n));
+  const found = all(stepper).find(alone);
+  assert.ok(found, `no step ${name}`);
+  return found;
+}
+
+const STATES = [
+  ['skipped', /skip/iu],
+  ['running', /run|active|current|now/iu],
+  ['done', /done|pass|ok\b|complete/iu],
+  ['to come', /todo|to-come|next|pending|future|idle|wait/iu],
+];
+
+const bare = (text) => text.toLowerCase().replaceAll(/[^a-z]/gu, '');
+
+/** The state that the step node `node` (or a node in it) says in its attributes; the step's own name says none. */
+function stateOf(node) {
+  const own = bare(STEP_NAMES.find((name) => node.textContent.includes(name)) ?? '');
+  const said = all(node)
+    .flatMap((n) => [...n.attrs].filter(([attr]) => attr !== 'd' && attr !== 'viewBox').map(([, v]) => v))
+    .filter((v) => bare(v) !== own)
+    .join(' ');
+  return STATES.find(([, re]) => re.test(said))?.[0] ?? `none (${said})`;
+}
+
+/** The open/closed control of the expanded panel in `el`: a details element, or one with aria-expanded. */
+function panelOf(el) {
+  const row = all(el).find((n) => n.hasClass('catch-up'));
+  assert.ok(row, 'no catch-up row');
+  const control = all(row).find((n) => n.tag === 'details' || n.attrs.has('aria-expanded'));
+  assert.ok(control, 'the catch-up row has no panel to open');
+  return control;
+}
+
+const isOpen = (control) =>
+  control.tag === 'details' ? control.attrs.has('open') : control.getAttribute('aria-expanded') === 'true';
+
+function openPanel(control) {
+  if (control.tag === 'details') {
+    control.setAttribute('open', '');
+  } else {
+    control.setAttribute('aria-expanded', 'true');
+  }
+}
+
+const GATES_AT_PASS_2 = {
+  phase: 'running',
+  step: 'gates',
+  pass: 2,
+  steps: [
+    { step: 'merging', at: '2026-11-29T10:00:00.000Z', ms: 2000 },
+    { step: 'gates', at: '2026-11-29T10:00:02.000Z', ms: 161_000 },
+    { step: 'resync', at: '2026-11-29T10:02:43.000Z', ms: 110_000 },
+    { step: 'gates', at: '2026-11-29T10:04:33.000Z' },
+  ],
+};
+
+const GATE_PROGRESS = {
+  cmds: [
+    { cmd: 'npm run check', state: 'pass', ms: 4000 },
+    { cmd: 'node bin/test-unit.mjs', state: 'run', ms: 0 },
+  ],
+  i: 1,
+  mode: 'count',
+  done: 3,
+  total: 10,
+  doneMs: 0,
+  totalMs: 0,
+  recent: [],
+  startedAt: 0,
+  cmdStartedAt: 0,
+  expectMs: 0,
+};
+
+const CHECK_LINE = '11:01 #312 check ok (4.0s): npm run check';
 
 void test('the Feature view with no catch-up has no catch-up row', async (t) => {
   assert.doesNotMatch(await catchUpText(t, null), /catch-?up/iu);
 });
 
-void test('the Feature view shows the phase of a running catch-up', async (t) => {
-  const text = await catchUpText(t, [MERGE_LINE]);
-  assert.match(text, /catch-?up/iu);
-  assert.match(text, /merging/iu);
+void test('the Feature view shows a merging catch-up as a stepper at its Merge step', async (t) => {
+  const { el } = await catchUpView(t, [MERGE_LINE]);
+  assert.match(el.textContent, /catch-?up/iu);
+  const stepper = stepperOf(el);
+  const text = stepper.textContent;
+  const at = STEP_NAMES.map((name) => text.indexOf(name));
+  assert.deepEqual(
+    at.toSorted((a, b) => a - b),
+    at,
+    'the steps come in order',
+  );
+  assert.equal(stateOf(stepNode(stepper, 'Merge')), 'running');
+  assert.equal(stateOf(stepNode(stepper, 'Land')), 'to come');
+});
+
+void test('the stepper shows done steps with their times, a skipped Conflicts and the pass', async (t) => {
+  const { el } = await catchUpView(t, [MERGE_LINE, CHECK_LINE], { state: GATES_AT_PASS_2, progress: GATE_PROGRESS });
+  const stepper = stepperOf(el);
+  const merge = stepNode(stepper, 'Merge');
+  assert.equal(stateOf(merge), 'done');
+  assert.match(merge.textContent, /2\s*s/u, 'the Merge step shows its time');
+  assert.equal(stateOf(stepNode(stepper, 'Conflicts')), 'skipped');
+  assert.equal(stateOf(stepNode(stepper, 'Gates')), 'running');
+  assert.equal(stateOf(stepNode(stepper, 'Land')), 'to come');
+  assert.equal(stateOf(stepNode(stepper, 'Done')), 'to come');
+  assert.match(el.textContent, /pass 2 of 5/u);
+});
+
+void test('the expanded catch-up shows the gate commands and the log lines', async (t) => {
+  const { el } = await catchUpView(t, [MERGE_LINE, CHECK_LINE], { state: GATES_AT_PASS_2, progress: GATE_PROGRESS });
+  const text = el.textContent;
+  assert.match(text, /npm run check/u);
+  assert.match(text, /node bin\/test-unit\.mjs/u);
+  assert.match(text, /merge main into parent\/312/u, 'the log ticker shows the merge line');
+  assert.match(text, /check ok/u, 'the log ticker shows the gate line');
+});
+
+void test('an expanded catch-up stays open across a redraw with new log lines', async (t) => {
+  const lines = [MERGE_LINE, CHECK_LINE];
+  const { el, again } = await catchUpView(t, lines, { state: GATES_AT_PASS_2, progress: GATE_PROGRESS });
+  openPanel(panelOf(el));
+  again(['11:02 #312 check ok (9.0s): node bin/test-unit.mjs']);
+  assert.match(el.textContent, /9\.0s/u, 'the redraw shows the new line');
+  assert.ok(isOpen(panelOf(el)), 'the panel the owner opened closed on a redraw');
 });
 
 void test('the Feature view shows what a catch-up waits for and how long', async (t) => {
