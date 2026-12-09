@@ -4,6 +4,8 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { configOf } from '../health/shared.mjs';
+import { shotPlaceholders } from '../health/ui-check.mjs';
 import { knownUnits } from '../runner/pipeline.mjs';
 import { ownHost } from './webui-chat.mjs';
 import { guard, readBody, reply } from './webui-control.mjs';
@@ -26,23 +28,29 @@ import {
   reopen,
 } from './webui-plan.mjs';
 
-function withScreens(session, home) {
+function withScreens(session, home, root) {
   if (!Array.isArray(session.decisions)) {
     return session;
   }
-  return { ...session, screens: screensFor(session), mockups: mockupsOf({ home, session }) };
+  const shot = shotPlaceholders(configOf(root)?.swarm?.shot);
+  return {
+    ...session,
+    screens: screensFor(session),
+    mockups: mockupsOf({ home, session }),
+    uiCheck: { ready: shot.ready, missing: shot.missing },
+  };
 }
 
 /** The session with its screens and mockups (SPEC 5.12), and the hints of its draft (SPEC 5.5). */
 function hintsOf(session, { root, home }) {
   if (!session.draft) {
-    return withScreens(session, home);
+    return withScreens(session, home, root);
   }
   const lessons = listLessons({ root, home });
   const units = knownUnits(root);
   const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons, units) }));
   const hinted = { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
-  return withScreens(hinted, home);
+  return withScreens(hinted, home, root);
 }
 
 async function post(req, res, run) {

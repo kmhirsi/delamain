@@ -263,11 +263,32 @@ function middle(session, screens, actions) {
   );
 }
 
-/** Warning while a mockup is not approved. */
-function warning(session, screens) {
-  const open = screens.filter(
+/** The screens of `session` whose mockup is not approved. */
+export function unapproved(session) {
+  return (session.screens ?? []).filter(
     (s) => stateOf((session.mockups ?? []).find((m) => m.screen === s.id) ?? { versions: [] }) !== 'approved',
   );
+}
+
+/** The note of a repo whose `swarm.shot` cannot run the UI check. */
+function noUiCheck(session) {
+  if (!session.uiCheck || session.uiCheck.ready) {
+    return null;
+  }
+  const why =
+    session.uiCheck.missing.length === 6
+      ? 'swarm.shot is missing'
+      : `swarm.shot lacks ${session.uiCheck.missing.join(' ')}`;
+  return h(
+    'p',
+    { class: 'plan-note mockup-no-ui-check', role: 'status' },
+    `No UI check in this repo: ${why}. The mockups are committed and linked in the tickets, with no Mockup: line.`,
+  );
+}
+
+/** Warning while a mockup is not approved. */
+function warning(session, screens) {
+  const open = unapproved({ ...session, screens });
   return open.length > 0
     ? h(
         'p',
@@ -295,6 +316,7 @@ export function mockupsStep(session, actions = {}) {
     files(session, screens),
     h('p', { class: 'plan-note' }, `${(session.draft?.tickets ?? []).length} tickets in the preview.`),
     warning(session, screens),
+    noUiCheck(session),
     actions.preview?.() ?? null,
   ];
   const right =

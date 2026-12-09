@@ -289,9 +289,12 @@ function delegate(parent, then = () => {}) {
  * Creates the tickets of session `id`; the swarm does not start. With `andDelegate`, the Delegate dialog of the new
  * parent then opens, and its start moves to the Map.
  */
-const publish = async (id, andDelegate = false) =>
+const publish = async (id, andDelegate = false, withoutMockups = false) =>
   write(async () => {
-    if ((await state.nav.post('/plan/publish', { id, confirm: true })) && andDelegate) {
+    if (
+      (await state.nav.post('/plan/publish', { id, confirm: true, ...(withoutMockups ? { withoutMockups } : {}) })) &&
+      andDelegate
+    ) {
       const { published } = await read(id);
       delegate(published.parent, () => state.nav.go('#map'));
     }
