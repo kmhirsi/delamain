@@ -2,8 +2,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
-import { gh } from '../../update-gh-board/api.mjs';
-import { getIssue } from '../../update-gh-board/board.mjs';
+import { getIssue, gh } from '../../update-gh-board/board.mjs';
 import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
