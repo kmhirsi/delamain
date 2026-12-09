@@ -10,6 +10,7 @@ import { roundHistory } from './webui-history.mjs';
 import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
 import { ladderTier, MODELS } from '../runner/ladder.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { gateFile } from './webui-gate-progress.mjs';
 
 /** @typedef {{ role: string, model: string | null, tool: { name: string, target: string } | null }} Worker */
 /**
@@ -39,7 +40,8 @@ import { webuiPipeline } from '../runner/pipeline-copy.mjs';
  *   tier: { model: string, effort: string } | null, blockedBy: number[], openBlockers: number[],
  *   step: string | null, stepAt: string | null, reason: string | null,
  *   history: import('./webui-history.mjs').Round[], noTests: boolean, agents?: Worker[],
- *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string }} Ticket
+ *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string,
+ *   gate?: import('./webui-gate-progress.mjs').Gate }} Ticket
  */
 /** @typedef {'needs-you' | 'live' | 'pr' | 'planned'} Lane */
 /**
@@ -96,6 +98,7 @@ const runFields = (T) => ({
   history: roundHistory(T),
   noTests: Boolean(T?.noTests),
   ...(T?.lockWait && { lockWait: T.lockWait }),
+  testJobs: T?.testJobs ?? null,
   ...(T?.waited && { waited: T.waited }),
   ...(T?.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
 });
@@ -112,9 +115,11 @@ function workOf(card, T) {
 }
 
 /** The first run holds the ticket: the runs come newest first and the old ones last. */
-function ticketOf(card, { runs, closed }) {
+function ticketOf(card, { root, runs, closed, now }) {
   const run = runs.find((r) => r.tickets[card.n]);
   const T = run?.tickets[card.n];
+  const dir = root ? path.join(root, '.claude', 'swarm') : null;
+  const gate = T ? gateFile(T, card.n, { dir, run: run.key, now }) : undefined;
   const status = card.status ?? null;
   const phase = T?.phase ?? null;
   const optimizer = run?.optimizer.filter((r) => r.ticket === card.n) ?? [];
@@ -134,6 +139,7 @@ function ticketOf(card, { runs, closed }) {
     ...workOf(card, T),
     ...(optimizer.length > 0 && { optimizer }),
     ...(T?.provider && { attempts: attemptsOf(T) }),
+    ...(gate && { gate }),
   };
 }
 
@@ -190,6 +196,21 @@ function providerChoiceOf(root, n) {
   };
 }
 
+/** When the end gates of run `r` started, in ms (0 when unknown). */
+function endSince(r) {
+  const { since } = r.endGates;
+  return (typeof since === 'number' ? since : Date.parse(since ?? '')) || 0;
+}
+
+/**
+ * The end gates of feature `n`: those of its newest run that has them, a run on `parent/<n>` or one that holds a
+ * ticket of the feature (a `ticket` start is keyed `t<n>`). Else null.
+ */
+function endGatesOf(n, cards, runs) {
+  const mine = runs.filter((r) => r.endGates && (r.base === `parent/${n}` || cards.some((t) => t.run === r.key)));
+  return mine.reduce((best, r) => (best === null || endSince(r) > endSince(best) ? r : best), null)?.endGates ?? null;
+}
+
 function featureOf({ parent, children = [] }, context) {
   const cards = children.map((c) => ticketOf(c, context));
   const tickets = withOpen(cards, context.closed);
@@ -204,6 +225,7 @@ function featureOf({ parent, children = [] }, context) {
     behind: parent.behind ?? null,
     warning: parent.warning ?? null,
     landing: readLanding(context.root, parent.n),
+    endGates: endGatesOf(parent.n, cards, context.runs),
     done: tickets.filter((t) => isDone(t, context.closed)).length,
     total: tickets.length,
     costUsd: sum(tickets, 'costUsd') + (context.orch.get(parent.n)?.costUsd ?? 0),
@@ -232,13 +254,13 @@ function shippedOf({ parent, children = [] }, context) {
 /**
  * The features in lane order, the open tickets with no parent, and the closed parents, newest first.
  * @param {{ root: string, runs?: { key: string }[], boards?: FeatureBoard[] | Record<string, FeatureBoard>,
- *   closed?: Set<number> }} input
+ *   closed?: Set<number>, now?: Date | number }} input
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
-export function featuresModel({ root, runs = [], boards = [], closed = new Set() }) {
+export function featuresModel({ root, runs = [], boards = [], closed = new Set(), now = Date.now() }) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
   const [orch, optimizer] = [orchestratorSpend(usage), optimizerSpend(usage)];
-  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer };
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer, now };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);

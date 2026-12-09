@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { SwarmGates, failedTestFiles, gateTail, namedFiles } from './gates.mjs';
+import { SwarmGates, failedTestFiles, gateEnv, gateTail, namedFiles } from './gates.mjs';
 import { SwarmTicket } from './ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {
@@ -248,5 +248,29 @@ void test('this repo runs unit tests and the touched end-to-end files in a ticke
   const e2e = new RegExp(swarm.e2e, 'u');
   assert.match('skills/ticket-swarm/runner/guard.e2e.test.mjs', e2e);
   assert.doesNotMatch('skills/ticket-swarm/runner/gates.test.mjs', e2e);
-  assert.deepEqual(swarm.affected, { [unit]: 'node --test {files} {e2e}' });
+  assert.deepEqual(swarm.affected, { [unit]: 'node bin/test-unit.mjs --only {files} {e2e}' });
+});
+
+void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-gateenv-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, undefined);
+  mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
+  // Slots are capped at the CPU count, so a run on a small machine uses fewer.
+  const slots = Math.min(4, availableParallelism());
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: slots }));
+  assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, String(slots));
+});
+
+void test('gateEnv gives a ticket its own testJobs, and other tickets the run-wide files', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'swarm-gateenv-jobs-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
+  const own = Math.min(2, availableParallelism());
+  assert.equal(gateEnv(root, { testJobs: own }).SWARM_TEST_JOBS, String(own), 'its own value over no run-wide value');
+  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, undefined);
+  const wide = Math.min(4, availableParallelism());
+  writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: wide }));
+  assert.equal(gateEnv(root, { testJobs: 1 }).SWARM_TEST_JOBS, '1', 'its own value over the run-wide one');
+  assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, String(wide), 'another ticket sees the run-wide value');
 });

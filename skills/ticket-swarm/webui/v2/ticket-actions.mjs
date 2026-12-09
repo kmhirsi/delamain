@@ -48,6 +48,23 @@ function retryControl(ticket, act, models) {
   return menu;
 }
 
+/** "Test files at once": Default (the run-wide value), then 1 … CPUs; the summary shows the current value. */
+function testJobsControl(ticket, cpus, act) {
+  const current = ticket.testJobs ?? null;
+  const label = `Test files at once: ${current ?? 'Default'}`;
+  const menu = h('details', { class: 'menu' }, h('summary', { 'data-act': 'Test files at once' }, label));
+  const item = (text, value) =>
+    button(text, {
+      click: () => {
+        menu.open = false;
+        act('testJobs', { n: ticket.n, jobs: value });
+      },
+    });
+  const counts = Array.from({ length: Math.max(1, cpus) }, (_, i) => item(String(i + 1), i + 1));
+  menu.append(h('div', {}, item('Default (run-wide value)', 'default'), ...counts));
+  return menu;
+}
+
 /**
  * A modal form; `submit` runs when the owner presses its main button, which `disabled` turns off. With no
  * `label` it has no main button. `also` ({ label, submit }) is a second choice beside the main one.
@@ -137,5 +154,6 @@ export function ticketActions(ticket, { model, post }) {
     debugControl(ticket, run, act, models),
     button('Ask for a split', { disabled: true, title: 'No command starts the optimizer by hand yet' }),
     holdControl(ticket, model.decisions, act),
+    testJobsControl(ticket, run?.tests?.cpus ?? model.run?.tests?.cpus ?? 1, act),
   );
 }

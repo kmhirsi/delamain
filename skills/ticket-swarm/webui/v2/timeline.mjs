@@ -1,9 +1,11 @@
 // The timeline of the inspector: one card per round of a ticket, newest first. SPEC section 5.3.
 import { h } from './dom.mjs';
 import { roundFlow } from './flow.mjs';
+import { clockText, etaText, gateMark, updateGateMark } from './gate-mark.mjs';
 import { orb, tierBadge } from './marks.mjs';
-import { elapsed } from './node.mjs';
+import { elapsed, gatePlace } from './node.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
+import { placeText, waitedText } from './status.mjs';
 
 const STAGES = ['build', 'merge', 'gates', 'review'];
 
@@ -68,7 +70,220 @@ function mergeRows(round) {
     : [partRow(state, 'merge')];
 }
 
-function gateRows(round) {
+/** The most files the ticker of a gate panel keeps on screen. */
+const TICKER_KEEP = 6;
+/** The files each ticker has shown, so a file never shows twice. */
+const shown = new WeakMap();
+/** The panels on screen, by ticket: a redraw of the inspector takes its panel again. */
+const panels = new Map();
+
+const CHIPS = {
+  pass: { tone: 'green', text: 'passed' },
+  fail: { tone: 'red', text: 'failed' },
+  waiting: { tone: 'amber', text: 'queued' },
+};
+
+/** The state of the row of command `c` at index `at`, while the gate is at command `i` (from 0). */
+function cmdState({ state }, at, i) {
+  if (state === 'ok' || state === 'cached') {
+    return 'done';
+  }
+  if (state === 'fail' || state === 'run') {
+    return state;
+  }
+  return at === i ? 'wait' : 'todo';
+}
+
+/** What the end of a command row says: its time, `cached`, `failed`, its count or time left, `lock`. */
+function cmdEnd(c, state, gate) {
+  if (state === 'done') {
+    return c.state === 'cached' ? 'cached' : duration(c.ms);
+  }
+  if (state === 'fail') {
+    return 'failed';
+  }
+  if (state === 'wait') {
+    return 'lock';
+  }
+  if (state === 'todo') {
+    return '';
+  }
+  if (gate.mode === 'count') {
+    return `${gate.done}/${gate.total}`;
+  }
+  return gate.mode === 'estimate' ? etaText(gate.eta) || 'estimated' : clockText(gate.elapsedMs);
+}
+
+const ORDER = { done: 0, fail: 0, run: 1, wait: 1, todo: 2 };
+
+/** A row of the panel: its dot, its words, its end and its own bar. */
+const cmdRow = (state, words, end, pct) =>
+  h(
+    'li',
+    { 'data-s': state },
+    h('span', { class: 'dot', 'aria-hidden': 'true' }),
+    h('span', { class: 'cmd' }, words),
+    h('span', { class: 't' }, end),
+    h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `--p: ${pct}%` })),
+  );
+
+/** One row per command of `gate`: done and cached first, then the running one, then those to come. */
+function cmdRows(gate) {
+  const i = (Number(gate.i) || 1) - 1;
+  const cmds = Array.isArray(gate.cmds) && gate.cmds.length > 0 ? gate.cmds : [{ cmd: gate.cmd, state: 'run', ms: 0 }];
+  const rows = cmds.map((c, at) => {
+    const state = cmdState(c, at, i);
+    const pct = { done: 100, fail: Math.round(Number(gate.pct) || 0), run: Math.round(Number(gate.pct) || 0) };
+    return { state, row: cmdRow(state, c.cmd, cmdEnd(c, state, gate), pct[state] ?? 0) };
+  });
+  return rows.toSorted((a, b) => ORDER[a.state] - ORDER[b.state]).map(({ row: r }) => r);
+}
+
+/** Who holds the lock a wait is in line for: `#318`, the role, or the runner. */
+function holderText(holder) {
+  if (!holder) {
+    return '';
+  }
+  if (Number.isInteger(holder.ticket)) {
+    return `#${holder.ticket}`;
+  }
+  return holder.role ?? (holder.testing ? 'the runner' : '');
+}
+
+/** `2nd in line behind #318`; `waiting` with no place in line. */
+function lineOf(wait) {
+  if (!Number.isInteger(wait.ahead)) {
+    return 'waiting';
+  }
+  const behind = holderText(wait.holder);
+  return `${placeText(wait.ahead)} in line${behind ? ` behind ${behind}` : ''}`;
+}
+
+const lockOf = (wait) => (wait.name === 'browser' ? 'browser' : 'test');
+
+const waitedMsOf = (wait) =>
+  Number.isFinite(wait.waitedMs) ? wait.waitedMs : Math.max(0, Date.now() - (Date.parse(wait.since) || Date.now()));
+
+/** The gate commands of the last round of `ticket` that ran any, else none. */
+const lastCmds = (ticket) =>
+  (ticket.history ?? [])
+    .map((round) => (Array.isArray(round?.gates) ? round.gates.map((g) => g?.cmd).filter(Boolean) : []))
+    .findLast((cmds) => cmds.length > 0) ?? [];
+
+/** The command that waits for the lock: the wait's own, else the test command of the last gates, else the lock. */
+function waitingCmd(ticket) {
+  const wait = ticket.lockWait;
+  if (typeof wait.cmd === 'string' && wait.cmd) {
+    return wait.cmd;
+  }
+  const cmds = lastCmds(ticket);
+  return cmds.find((cmd) => /\btest\b/u.test(cmd)) ?? cmds[0] ?? `${lockOf(wait)} lock`;
+}
+
+/** The amber dashed row of the command that waits for the lock, `lock` at its end. */
+const waitRow = (ticket) => cmdRow('wait', waitingCmd(ticket), 'lock', 0);
+
+/** The line under the head: the time so far and the time left, or the place in line and how long it has waited. */
+function subOf(ticket) {
+  const { gate, lockWait } = ticket;
+  if (!gate) {
+    return `${lockOf(lockWait)} lock · ${lineOf(lockWait)} · waited ${waitedText(waitedMsOf(lockWait))}`;
+  }
+  const so = `${clockText(gate.sinceMs ?? gate.elapsedMs)} so far`;
+  const left = gate.end ? '' : etaText(gate.eta);
+  return [so, left].filter(Boolean).join(' · ');
+}
+
+/** Adds the files of `recent` the ticker has not shown, in order; the oldest leave past the last few. */
+function tick(ticker, recent) {
+  const seen = shown.get(ticker) ?? new Set();
+  shown.set(ticker, seen);
+  for (const { file, ok } of Array.isArray(recent) ? recent : []) {
+    if (!file || seen.has(file)) {
+      continue;
+    }
+    seen.add(file);
+    const good = ok !== false;
+    ticker.append(h('div', { class: good ? 'ok' : 'ko', 'data-file': file }, `${good ? '✔' : '✖'} ${file}`));
+  }
+  while (ticker.children.length > TICKER_KEEP) {
+    ticker.children[0].remove();
+  }
+}
+
+/** The mark of the panel: the gate, or the waiting ring. */
+const markGate = (ticket) => ticket.gate ?? { mode: 'waiting', ahead: ticket.lockWait?.ahead };
+
+/**
+ * Puts the live gate of `ticket` on panel `el` in place: its mark, head, rows and ticker change; the elements and the
+ * files the ticker showed stay. With neither `gate` nor `lockWait`, the panel hides.
+ */
+export function updateGatePanel(el, ticket) {
+  const live = Boolean(ticket?.gate || ticket?.lockWait);
+  el.toggleAttribute?.('hidden', !live);
+  if (!live) {
+    return el;
+  }
+  const mode = ticket.gate ? 'gate' : 'waiting';
+  el.setAttribute('data-mode', mode);
+  updateGateMark(el.querySelector('.gate'), markGate(ticket));
+  const chip = CHIPS[ticket.gate ? ticket.gate.mode : 'waiting'] ?? { tone: 'blue', text: 'running' };
+  const chipEl = el.querySelector('.chip');
+  chipEl.setAttribute('data-tone', chip.tone);
+  chipEl.textContent = chip.text;
+  el.querySelector('.gp-title').textContent = `Gates · round ${ticket.round ?? 1}`;
+  el.querySelector('.gp-sub').textContent = subOf(ticket);
+  el.querySelector('.cmds').replaceChildren(...(ticket.gate ? cmdRows(ticket.gate) : [waitRow(ticket)]));
+  const ticker = el.querySelector('.ticker');
+  ticker.toggleAttribute?.('hidden', !ticket.gate);
+  if (ticket.gate) {
+    tick(ticker, ticket.gate.recent);
+  }
+  return el;
+}
+
+/** The live gate panel of `ticket` while the runner tests it or it waits for the lock; null with neither. */
+export function gatePanel(ticket) {
+  if (!ticket?.gate && !ticket?.lockWait) {
+    return null;
+  }
+  const el = h(
+    'section',
+    { class: 'gate-panel', 'aria-label': 'Live gate' },
+    gateMark(markGate(ticket), { size: 'big' }),
+    h(
+      'div',
+      { class: 'gp-main' },
+      h('div', { class: 'gp-head' }, h('b', { class: 'gp-title' }), ' ', h('span', { class: 'verdict chip' })),
+      h('p', { class: 'gp-sub' }),
+      h('ul', { class: 'cmds', 'aria-label': 'Gate commands' }),
+    ),
+    h('div', { class: 'ticker', 'aria-label': 'Last files', 'aria-live': 'polite' }),
+  );
+  return updateGatePanel(el, ticket);
+}
+
+/** The panel of `ticket` drawn before, updated, else a new one; null and forgotten with no live gate. */
+function keptPanel(ticket) {
+  const key = gatePlace(ticket);
+  const old = panels.get(key);
+  if (!ticket.gate && !ticket.lockWait) {
+    panels.delete(key);
+    return null;
+  }
+  if (old) {
+    return updateGatePanel(old, ticket);
+  }
+  const el = gatePanel(ticket);
+  panels.set(key, el);
+  return el;
+}
+
+function gateRows(round, ticket) {
+  const panel = round.verdict === 'running' && ticket ? keptPanel(ticket) : null;
+  if (panel) {
+    return [h('li', { class: 'gate-live' }, panel)];
+  }
   if (round.gates.length === 0) {
     return [partRow(partState(round, 'gates'), 'gates')];
   }
@@ -84,12 +299,12 @@ function reviewRows(round) {
 }
 
 /** The rows of a round in the order of the loop. The optimizer works after the verdict. */
-function rowsOf(round) {
+function rowsOf(round, ticket) {
   const after = new Set(['merger', 'reviewer', 'optimizer']);
   return [
     ...round.agents.filter((a) => !after.has(a.role)).map((a) => agentRow('ok', a)),
     ...mergeRows(round),
-    ...gateRows(round),
+    ...gateRows(round, ticket),
     ...reviewRows(round),
     ...round.agents.filter((a) => a.role === 'optimizer').map((a) => agentRow('ok', a)),
   ];
@@ -168,7 +383,7 @@ function card(round, { ticket, next, live, pipeline, models }) {
     ),
     softNote(round, next),
     running ? roundFlow(ticket, { agents: live, pipeline, models }) : null,
-    h('ul', { class: 'events' }, ...rowsOf(round), ...(running ? liveRows(live, stepAt, models) : [])),
+    h('ul', { class: 'events' }, ...rowsOf(round, ticket), ...(running ? liveRows(live, stepAt, models) : [])),
     findingList(round.findings),
   );
 }
