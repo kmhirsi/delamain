@@ -82,7 +82,9 @@ void test('GET / serves the v2 page', async (t) => {
   const page = await rawGet(url, '/');
   assert.equal(page.status, 200);
   assert.match(page.type, /^text\/html/u);
-  assert.equal(page.body, readFileSync(path.join(V2, 'index.html'), 'utf8'));
+  // The server adds generated `modulepreload` links to the head; the rest is the file.
+  const withoutPreloads = page.body.replaceAll(/^[ \t]*<link rel="modulepreload"[^>]*>\r?\n/gmu, '');
+  assert.equal(withoutPreloads, readFileSync(path.join(V2, 'index.html'), 'utf8'));
 });
 
 void test('each module and style of v2/ is served with its type', async (t) => {
