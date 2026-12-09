@@ -2,6 +2,7 @@
 // argument of a request.
 import { DEBUG_ROLES } from '../runner/debug.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
+import { MAX_SLOTS } from '../runner/lockrecord.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
 
@@ -116,6 +117,12 @@ const ACTIONS = {
     }
     return ['slots', key, String(args.k)];
   },
+  testSlots: ({ args }) => {
+    if (!Number.isInteger(args.gates) || args.gates < 1 || args.gates > MAX_SLOTS) {
+      throw new ActionError(`The gates must be a number from 1 to ${MAX_SLOTS}.`);
+    }
+    return ['test-slots', '--gates', String(args.gates)];
+  },
   provider: ({ key, args }) => {
     const { priority, backup } = args;
     if (![undefined, true, false].includes(backup)) {
@@ -216,7 +223,7 @@ export function toArgv(req, run, cfg) {
   if (action === 'health-fix') {
     return healthFix(req.id, run, cfg);
   }
-  const noRun = key === null && action === 'gc';
+  const noRun = key === null && (action === 'gc' || action === 'testSlots');
   if (!noRun && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {
     throw new ActionError('No such run.');
   }

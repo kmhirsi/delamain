@@ -435,3 +435,31 @@ void test('the hive bar shows no usage when there is no reading', () => {
   hiveBar(view, withUsage('p207', null, null));
   assert.doesNotMatch(seenText(view), /%|Codex CLI/u);
 });
+
+/** The model with the gates stepper of the run. */
+const withGates = (key, gates) => ({ ...model(key), run: { ...model(key).run, tests: { gates } } });
+
+void test('the gates stepper shows the value and posts the testSlots action', async (t) => {
+  const sent = fakeFetch(t);
+  const view = new FakeEl('div');
+  hiveBar(view, withGates('p301', { now: 2, pending: null, max: 16 }));
+  assert.match(view.textContent, /Gates at once/u);
+  fire(button(view, 'One gate more'), 'click');
+  await tick();
+  fire(button(view, 'One gate less'), 'click');
+  await tick();
+  assert.deepEqual(sent, [
+    { url: '/action', key: null, action: 'testSlots', args: { gates: 3 } },
+    { url: '/action', key: null, action: 'testSlots', args: { gates: 2 } },
+  ]);
+});
+
+void test('the gates stepper shows a pending change until the next snapshot', () => {
+  const view = new FakeEl('div');
+  hiveBar(view, withGates('p302', { now: 1, pending: null, max: 16 }));
+  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+  hiveBar(view, withGates('p302', { now: 1, pending: 2, max: 16 }));
+  assert.match(view.textContent, /1\s*→\s*2/u);
+  hiveBar(view, withGates('p302', { now: 2, pending: null, max: 16 }));
+  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+});

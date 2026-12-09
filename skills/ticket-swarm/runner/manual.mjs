@@ -8,6 +8,7 @@ import { choiceFile, choiceOf } from './backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from './files.mjs';
 import { MODELS, STOPPED } from './ladder.mjs';
+import { MAX_SLOTS, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from './optimizer-events.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from './pause.mjs';
@@ -145,6 +146,21 @@ function slots(cfg, [key, count]) {
   console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
+/** `test-slots [--gates k]`: print the live test-slot setting, or set `gates` and print the new values. */
+function testSlotsCommand(cfg, a) {
+  const file = path.join(stateDir(cfg.root), 'test-slots.json');
+  const now = { ...readJson(file) };
+  if (a.includes('--gates')) {
+    const k = Number(opt(a, '--gates'));
+    if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
+      throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
+    }
+    mkdirSync(stateDir(cfg.root), { recursive: true });
+    writeFileSync(file, JSON.stringify({ ...now, gates: k }));
+  }
+  console.log(JSON.stringify(testSlots(cfg.root)));
+}
+
 /** The pause file name that `<key>|--all` stands for. */
 function pauseTarget(cmd, target) {
   if (target === '--all') {
@@ -210,6 +226,7 @@ export const MANUAL_COMMANDS = {
   undo,
   drain,
   slots,
+  'test-slots': testSlotsCommand,
   provider,
   pause,
   resume,

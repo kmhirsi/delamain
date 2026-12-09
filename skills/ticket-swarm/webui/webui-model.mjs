@@ -11,7 +11,7 @@ import { orchestratorsModel } from './webui-orch-model.mjs';
 import { allDecisions } from '../runner/decisions.mjs';
 import { openStarts, optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { STOPPED } from '../runner/ladder.mjs';
-import { lockLines, lockWaits, waitTotals } from '../runner/lockrecord.mjs';
+import { MAX_SLOTS, lockLines, lockWaits, testSlots, waitTotals } from '../runner/lockrecord.mjs';
 import {
   alertId,
   events,
@@ -232,6 +232,13 @@ function cachedArchitecture(root) {
   return map;
 }
 
+/** How many gates run at once: the live setting, else `swarm.lockSlots.gates` of the board config, else 1. */
+function gatesNow(root) {
+  const set = testSlots(root).gates;
+  const board = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.lockSlots?.gates;
+  return set ?? (Number.isInteger(board) && board >= 1 && board <= MAX_SLOTS ? board : 1);
+}
+
 function runModel(root, run, { now, board, worktrees, stale }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
@@ -244,6 +251,7 @@ function runModel(root, run, { now, board, worktrees, stale }) {
     restarting,
     pause,
     slots,
+    tests: { gates: { now: gatesNow(root), pending: null, max: MAX_SLOTS } },
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
