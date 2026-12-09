@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { closeBrowser, launchBrowser } from './browser.mjs';
+import { hasHardwareGl } from './webui-shot.mjs';
 import { probePage } from './webui-probe.mjs';
 
 const WEBUI = path.resolve(import.meta.dirname, '..', 'webui.mjs');
@@ -20,6 +21,8 @@ const HTML = `<!doctype html><html><body style="margin:0">
 <button style="width:80px;height:25px">Fine</button></main></body></html>`;
 
 let hasBrowser = false;
+// A screenshot needs a real GPU: the Web UI refuses software GL, and CI runners have none.
+let hasGpu = false;
 
 before(async () => {
   try {
@@ -28,6 +31,7 @@ before(async () => {
   } catch {
     hasBrowser = false;
   }
+  hasGpu = hasBrowser && (await hasHardwareGl());
 });
 
 async function probe(selectors) {
@@ -83,7 +87,7 @@ test('an element clipped by an overflow hidden ancestor is marked', async () => 
 });
 
 test('--probe with --shot writes the image and probe.json', (t) => {
-  if (!hasBrowser) return;
+  if (!hasGpu) return;
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-probe-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const file = path.join(dir, 'selectors.json');
