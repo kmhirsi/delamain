@@ -336,7 +336,8 @@ export function snapshot(root, now, opts = {}) {
     root,
     runs: found,
     boards,
-    stale,
+    // An unread stale list (null) holds no cleanup item yet.
+    stale: stale ?? [],
     now,
     closed,
     decisions,

@@ -13,6 +13,8 @@ import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { demoBadge, openProof } from '../proof-viewer.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
+import { viewReady } from '../../webui-ready.mjs';
+import { pendingNote, sourcePending } from '../pending.mjs';
 
 const MINUTE = 60e3;
 
@@ -175,7 +177,7 @@ function showCatchUp(box, catchUp, minute) {
 
 /** The content for a number with no open feature; before the data has loaded, only that it loads. */
 function missing(el, model, n) {
-  const waits = !model || model.webui?.ready === false;
+  const waits = !model || !viewReady('feature', model.webui);
   const url = waits || !n ? null : issueUrl(model.webui?.repo, n);
   // A shipped feature keeps the feed of its orchestrator.
   const feed = !waits && Boolean(model.webui?.orchestrators?.some((o) => o.parent === n));
@@ -235,6 +237,10 @@ export function render(el, model, nav) {
   const minute = Math.floor(Date.now() / MINUTE);
   const run = model.runs?.find((r) => r.key === `p${n}`);
   const { orchestrator: orch } = feature;
+  // The agents and waiting tickets of the selected run come from its parent board: until it is read, they may be
+  // missing.
+  const keys = featureRuns(feature, model).map((r) => r.key);
+  const boardWaits = keys.includes(model.webui?.selected) && sourcePending('board', model);
   const seen = JSON.stringify([
     // The last action and the tokens change often and are not in the head.
     { ...feature, orchestrator: orch && [orch.state, orch.model, orch.costUsd] },
@@ -244,12 +250,16 @@ export function render(el, model, nav) {
     model.run?.startedAt,
     featureRuns(feature, model).map((r) => r.provider),
     prDemo(n, model),
+    boardWaits,
   ]);
   const head = box.querySelector(':scope > .feature-head');
   // An unchanged head stays: a new one would close the Pause menu.
   if (head.dataset.seen !== seen) {
     head.dataset.seen = seen;
-    head.replaceChildren(...headOf(feature, model, nav));
+    // `replaceChildren` writes a null as the text "null".
+    head.replaceChildren(
+      ...[...headOf(feature, model, nav), boardWaits && pendingNote(['board'], model)].filter(Boolean),
+    );
   }
   showCatchUp(box, model.parents?.[n]?.catchUp, minute);
   const selected = Number(nav.query?.sel) || null;

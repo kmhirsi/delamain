@@ -1313,3 +1313,11 @@ main:has(> .hive) > .map {
   top: 0.25rem;
   right: 0.25rem;
 }
+
+/* A section whose source is not read yet: an unread list is not an empty one. */
+.source-pending {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}

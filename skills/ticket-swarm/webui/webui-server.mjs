@@ -14,6 +14,7 @@ import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { qualityRecords } from './webui-quality.mjs';
+import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { ownHost, pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -27,6 +28,8 @@ const FILES = {
   '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
   // `v2/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports it as `../webui-ready.mjs`: which sources each view needs.
+  '/webui-ready.mjs': ['webui-ready.mjs', 'text/javascript; charset=utf-8'],
 };
 const V2 = path.join(import.meta.dirname, 'v2');
 const V2_TYPES = {
@@ -60,7 +63,8 @@ function message({ root, cache, orch, files }, key) {
   const lists = {
     worktrees: cache.worktrees() ?? [],
     peers: cache.peers(),
-    stale: cache.stale.items() ?? [],
+    // Null while unread: no stale item is not the same as an unread list.
+    stale: cache.stale.items(),
   };
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
@@ -83,9 +87,9 @@ function message({ root, cache, orch, files }, key) {
     ({ b: board, model } = build(parent));
   }
   seenParents.set(key, parent);
-  const lazy = [cache.stale, cache.closed, cache.branches, cache.features].map((c) => c.items());
-  const read = [cache.worktrees(), ...lazy].every((list) => list !== null);
-  const ready = read && (parent === null || Boolean(board && !board.pending));
+  // Each view shows once its own sources are read (`webui-ready.mjs`); `ready` waits for all but health.
+  const read = { ...cache.readState(), sources: sourcesOf(cache, parent, board) };
+  const ready = readyFor(null, read);
   const auto = {
     chats: orch.chats(),
     permissionMode: orch.permissionMode(),
@@ -104,7 +108,7 @@ function message({ root, cache, orch, files }, key) {
     ready,
     head: cache.head.items(),
     originError,
-    read: cache.readState(),
+    read,
   };
   return { ...model, quality: qualityRecords(root), webui };
 }
