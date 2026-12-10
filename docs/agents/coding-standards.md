@@ -20,6 +20,7 @@ Enforced gates for `kmhirsi/delamain`.
 - **Formatter**: Prettier (`.prettierrc.json`, `.prettierignore`), plus `.editorconfig` and `.gitattributes` (`eol=lf`). Formatting is never baselined.
 - **Linter**: `oxlint` (`.oxlintrc.json`), with `correctness`, `suspicious`, and `perf` categories set to `error`.
 - **Git hooks**: `lefthook` (`lefthook.yml`), installed via `npm run prepare`. Pre-commit formats staged files and runs `npm run check:lint`.
+- **Pre-push**: `git push` runs `npm test` on the pushed commit (`bin/pre-push.mjs`), the run CI does. It refuses the push when the branch is behind `origin/main` (merge `origin/main` first) or when a test fails. `DELAMAIN_SKIP_PREPUSH_TESTS=1 git push` skips the run, and the output says so; CI still runs the tests.
 - **CI**: `.github/workflows/ci.yml` runs `npm run check` and `npm test` on pushes to `main` and pull requests.
 
 ## Exceptions
