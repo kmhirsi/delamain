@@ -26,7 +26,7 @@ import {
 import { run } from '../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
-import { RUBRIC } from './v2/rubric.mjs';
+import { RUBRIC } from '../runner/rubric.mjs';
 
 const TEXT_MAX = 8000;
 

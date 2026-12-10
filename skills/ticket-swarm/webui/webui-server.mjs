@@ -23,6 +23,8 @@ const FILES = {
   '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
   // `v2/marks.mjs` imports it as `../../runner/ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
   '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/plan-draft.mjs` and others read the planned-model rubric as the plan session does.
+  '/runner/rubric.mjs': ['../runner/rubric.mjs', 'text/javascript; charset=utf-8'],
   // `v2/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
 };

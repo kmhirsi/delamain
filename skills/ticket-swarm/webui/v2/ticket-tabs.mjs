@@ -5,7 +5,7 @@ import { codeLink } from './branches.mjs';
 import { h } from './dom.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
-import { TICKET_MODELS } from './rubric.mjs';
+import { TICKET_MODELS } from '../../runner/rubric.mjs';
 import { timeline } from './timeline.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
