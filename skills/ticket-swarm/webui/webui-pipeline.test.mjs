@@ -1,10 +1,9 @@
 // The Web UI draws the round flow, and lists the agents of a step, from the pipeline of the run (#355;
 // docs/PIPELINE.md 3.4). The shape of the items of `pipeline.workers` and `pipeline.stages` is free:
 // the tests read their names and hand the whole value to `flowModel`.
-import { after, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -12,7 +11,7 @@ import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
 import { defaultPipeline } from '../runner/pipeline.mjs';
 import { flowModel } from './v2/flow.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { fileBrowser } from '../fixtures/file-browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -146,29 +145,8 @@ for (const roles of [['coder'], ['coder', 'tester'], ['coder', 'tester', 'docs']
   });
 }
 
-let chrome = null;
-
-const HAS_PLAYWRIGHT = (() => {
-  try {
-    createRequire(import.meta.url).resolve('playwright-core');
-    return true;
-  } catch {
-    return false;
-  }
-})();
-
 // The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
-const SKIP = HAS_PLAYWRIGHT
-  ? await (chrome = launchBrowser()).then(
-      () => false,
-      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
-    )
-  : 'playwright-core not installed';
-
-after(async () => {
-  const browser = await chrome?.catch(() => null);
-  await closeBrowser(browser);
-});
+const { chrome, skip: SKIP } = await fileBrowser();
 
 void test('the 3 workers are active side by side, and one that finished is done', (t) => {
   const p = pipelineOf(runWith(t, pipeline(['coder', 'tester', 'docs'])));
@@ -285,7 +263,6 @@ async function inspect(t, copy) {
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t) });
   t.after(() => server.close());
   await server.loaded();
-  chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   t.after(() => context.close());
