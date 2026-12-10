@@ -3,7 +3,7 @@
 import { h } from './dom.mjs';
 import { tierBadge, unitMark } from './marks.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
-import { RUBRIC, TICKET_MODELS } from './rubric.mjs';
+import { RUBRIC, TICKET_MODELS } from '../../runner/rubric.mjs';
 import { ask } from './ticket-actions.mjs';
 
 const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
