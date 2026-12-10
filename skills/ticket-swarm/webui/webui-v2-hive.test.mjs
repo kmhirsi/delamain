@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { setImmediate as tick } from 'node:timers/promises';
+import { FakeElement } from '../fixtures/view-dom-node.mjs';
 
 // The orb engine is served by the Web UI server: here it is an empty module.
 registerHooks({
@@ -13,9 +14,9 @@ registerHooks({
       : next(specifier, context),
 });
 
-class FakeEl {
+class FakeEl extends FakeElement {
   constructor(tag) {
-    this.tagName = tag.toUpperCase();
+    super(tag);
     this.attrs = new Map();
     this.dataset = {};
     this.style = {
@@ -23,8 +24,6 @@ class FakeEl {
         this[k] = v;
       },
     };
-    this.childNodes = [];
-    this.parentElement = null;
     this.listeners = new Map();
     this.className = '';
     this.title = '';
@@ -32,42 +31,6 @@ class FakeEl {
     this.hidden = false;
     /** How many times this element was taken out of its parent. */
     this.detached = 0;
-  }
-
-  get children() {
-    return this.childNodes.filter((c) => c instanceof FakeEl);
-  }
-
-  get firstElementChild() {
-    return this.children[0] ?? null;
-  }
-
-  get lastElementChild() {
-    return this.children.at(-1) ?? null;
-  }
-
-  get classList() {
-    const names = () => this.className.split(/\s+/u).filter(Boolean);
-    const set = (list) => {
-      this.className = list.join(' ');
-    };
-    return {
-      contains: (n) => names().includes(n),
-      add: (...n) => set([...new Set([...names(), ...n])]),
-      remove: (...n) => set(names().filter((x) => !n.includes(x))),
-      toggle: (n, force = !names().includes(n)) => {
-        set(force ? [...new Set([...names(), n])] : names().filter((x) => x !== n));
-        return force;
-      },
-    };
-  }
-
-  get textContent() {
-    return this.childNodes.map((c) => (c instanceof FakeEl ? c.textContent : c)).join('');
-  }
-
-  set textContent(text) {
-    this.replaceChildren(...(text === null || text === undefined || text === '' ? [] : [String(text)]));
   }
 
   setAttribute(name, value) {
@@ -85,103 +48,13 @@ class FakeEl {
     return name === 'class' ? this.className : (this.attrs.get(name) ?? null);
   }
 
-  removeAttribute(name) {
-    this.attrs.delete(name);
-    if (name === 'disabled' || name === 'hidden') {
-      this[name] = false;
-    }
-  }
-
-  toggleAttribute(name, force = !this.attrs.has(name)) {
-    if (force) {
-      this.setAttribute(name, '');
-    } else {
-      this.removeAttribute(name);
-    }
-    return force;
-  }
-
+  /** Takes `child` out of this element, and counts it on the child. */
   detach(child) {
-    const i = this.childNodes.indexOf(child);
-    if (i !== -1) {
-      this.childNodes.splice(i, 1);
-      if (child instanceof FakeEl) {
-        child.parentElement = null;
-        child.detached += 1;
-      }
+    const had = child instanceof FakeEl && this.childNodes.includes(child);
+    super.detach(child);
+    if (had) {
+      child.detached += 1;
     }
-  }
-
-  insert(at, kids) {
-    const nodes = kids.map((kid) => (kid instanceof FakeEl ? kid : String(kid)));
-    for (const kid of nodes) {
-      if (kid instanceof FakeEl) {
-        kid.parentElement?.detach(kid);
-        kid.parentElement = this;
-      }
-    }
-    const i = at === null ? this.childNodes.length : this.childNodes.indexOf(at);
-    this.childNodes.splice(i, 0, ...nodes);
-  }
-
-  append(...kids) {
-    this.insert(null, kids);
-  }
-
-  appendChild(kid) {
-    this.insert(null, [kid]);
-    return kid;
-  }
-
-  prepend(...kids) {
-    this.insert(this.childNodes[0] ?? null, kids);
-  }
-
-  insertBefore(kid, ref) {
-    this.insert(ref ?? null, [kid]);
-    return kid;
-  }
-
-  before(...kids) {
-    this.parentElement.insert(this, kids);
-  }
-
-  after(...kids) {
-    const next = this.parentElement.childNodes[this.parentElement.childNodes.indexOf(this) + 1];
-    this.parentElement.insert(next ?? null, kids);
-  }
-
-  replaceWith(...kids) {
-    if (kids.length === 1 && kids[0] === this) {
-      return;
-    }
-    this.before(...kids);
-    this.remove();
-  }
-
-  replaceChild(kid, old) {
-    old.replaceWith(kid);
-    return old;
-  }
-
-  removeChild(kid) {
-    this.detach(kid);
-    return kid;
-  }
-
-  remove() {
-    this.parentElement?.detach(this);
-  }
-
-  replaceChildren(...kids) {
-    while (this.childNodes.length > 0) {
-      this.detach(this.childNodes[0]);
-    }
-    this.append(...kids);
-  }
-
-  contains(node) {
-    return node === this || this.children.some((c) => c.contains(node));
   }
 
   /** Simple selectors only: `:scope > x`, a tag, `.class`, `[attr="value"]` and `:not(x)`. */
@@ -206,31 +79,6 @@ class FakeEl {
         })
       );
     });
-  }
-
-  querySelectorAll(selector) {
-    const scoped = /^:scope\s*>\s*/u;
-    if (scoped.test(selector)) {
-      return this.children.filter((c) => c.matches(selector.replace(scoped, '')));
-    }
-    // The last step of a descendant selector; a space inside `[...]` is no step.
-    const last = selector
-      .trim()
-      .split(/\s+(?![^[]*\])/u)
-      .at(-1);
-    return this.children.flatMap((c) => [...(c.matches(last) ? [c] : []), ...c.querySelectorAll(last)]);
-  }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] ?? null;
-  }
-
-  closest(selector) {
-    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
-  }
-
-  addEventListener(type, fn) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
 
   removeEventListener(type, fn) {
