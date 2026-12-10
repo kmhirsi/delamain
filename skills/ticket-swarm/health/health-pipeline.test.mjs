@@ -147,3 +147,50 @@ void test('a committed pipeline file edited after the commit: warn', (t) => {
   writeFileSync(path.join(root, PIPELINE), `${json(VALID)}\n`);
   assert.equal(run(root).status, 'warn');
 });
+
+const BOARD = 'docs/agents/board.json';
+const FULL_SHOT =
+  'node shot.mjs --out {out} --view {view} --width {width} --theme {theme} --fixture {fixture} --probe {probe}';
+
+/** The ui-check row of the repo `root`, from the health run. */
+function uiRow(root) {
+  const health = runChecks({ root, exec: exec(root), only: 'ui-check' });
+  assert.equal(health.checks.length, 1, JSON.stringify(health.checks));
+  return health.checks[0];
+}
+
+void test('the ui-check row is Swarm UI check in the runtime group, not blocking, with board.json to open', (t) => {
+  const root = repo({ files: { [BOARD]: json({ swarm: { shot: FULL_SHOT } }) } });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const found = uiRow(root);
+  assert.equal(found.id, 'ui-check');
+  assert.equal(found.group, 'runtime');
+  assert.equal(found.title, 'Swarm UI check');
+  assert.equal(found.blocking, false);
+});
+
+void test('ui-check: pass when swarm.shot has all six placeholders', (t) => {
+  const root = repo({ files: { [BOARD]: json({ swarm: { shot: FULL_SHOT } }) } });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(uiRow(root).status, 'pass');
+});
+
+void test('ui-check: warn naming the missing placeholders, and it does not block', (t) => {
+  const root = repo({ files: { [BOARD]: json({ swarm: { shot: 'node shot.mjs --out {out} --view {view}' } }) } });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const found = uiRow(root);
+  assert.equal(found.status, 'warn', JSON.stringify(found));
+  assert.match(found.detail, /\{width\}/u);
+  assert.match(found.detail, /\{probe\}/u);
+  assert.equal(found.fix?.open, BOARD, JSON.stringify(found));
+  const health = runChecks({ root, exec: exec(root), only: 'ui-check' });
+  assert.equal(health.blocking, 0, JSON.stringify(health));
+});
+
+void test('ui-check: warn when the repo has no swarm.shot at all', (t) => {
+  const root = repo({ files: { [BOARD]: json({ swarm: {} }) } });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const found = uiRow(root);
+  assert.equal(found.status, 'warn', JSON.stringify(found));
+  assert.equal(found.blocking, false);
+});

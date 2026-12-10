@@ -4,6 +4,9 @@ import { register } from 'node:module';
 
 const nothing = () => {};
 
+/** The attribute of a `dataset` key, as in a browser: `tabBody` is `data-tab-body`. */
+const dataAttr = (key) => `data-${String(key).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+
 /** True when the element `el` matches one simple selector: a tag, `.class`, `[name]` or `[name="value"]`, joined. */
 function matches(el, selector) {
   const parts = selector.match(/\[[^\]]+\]|\.[\w-]+|^[\w-]+/gu) ?? [];
@@ -28,9 +31,9 @@ export class FakeEl {
   dataset = new Proxy(
     {},
     {
-      get: (_, key) => this.attrs.get(`data-${String(key)}`),
+      get: (_, key) => this.attrs.get(dataAttr(key)),
       set: (_, key, value) => {
-        this.attrs.set(`data-${String(key)}`, String(value));
+        this.attrs.set(dataAttr(key), String(value));
         return true;
       },
     },

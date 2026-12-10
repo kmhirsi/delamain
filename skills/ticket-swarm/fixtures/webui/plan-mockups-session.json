@@ -1,0 +1,17 @@
+{
+  "id": "mock-0001",
+  "idea": "An inbox tray in the header",
+  "state": "done",
+  "decisions": [
+    {
+      "id": "screens",
+      "question": "Screens",
+      "status": "settled",
+      "answer": "[{\"id\":\"inbox-tray\",\"title\":\"Inbox tray\",\"view\":\"inbox\",\"width\":1440,\"theme\":\"dark\",\"fixture\":\"skills/ticket-swarm/fixtures/webui/inbox-tray\",\"exists\":true},{\"id\":\"inbox-phone\",\"title\":\"Inbox on a phone\",\"view\":\"inbox\",\"width\":390,\"theme\":\"light\",\"fixture\":\"skills/ticket-swarm/fixtures/webui/inbox-tray\",\"exists\":false}]"
+    }
+  ],
+  "mockups": [
+    { "screen": "inbox-tray", "state": "to approve", "version": 2, "versions": [{ "version": 1 }, { "version": 2 }] },
+    { "screen": "inbox-phone", "state": "approved", "version": 1, "versions": [{ "version": 1 }] }
+  ]
+}

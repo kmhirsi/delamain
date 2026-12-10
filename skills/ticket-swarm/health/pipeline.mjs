@@ -5,6 +5,7 @@ import path from 'node:path';
 import { agentFile } from '../runner/agent-files.mjs';
 import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
 import { configOf, result, tryExec } from './shared.mjs';
+import { uiCheckRow } from './ui-check.mjs';
 
 /** The pipeline file is not there: the swarm runs the default pipeline. */
 const hasFile = (root) => existsSync(path.join(root, ...PIPELINE_FILE.split('/')));
@@ -138,9 +139,16 @@ function shotRow(root, pipeline) {
  */
 export function pipelineChecks(ctx = {}) {
   const file = { id: 'pipeline-file', group: 'runtime', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
+  const uiCheck = {
+    id: 'ui-check',
+    group: 'runtime',
+    title: 'Swarm UI check',
+    blocking: false,
+    run: (root) => uiCheckRow(root),
+  };
   const pipeline = ctx.root ? fileOf(ctx.root) : null;
   if (!pipeline) {
-    return [file];
+    return [file, uiCheck];
   }
   const units = unitsOf(pipeline).map((name) => ({
     id: `pipeline-unit-${name}`,
@@ -156,5 +164,5 @@ export function pipelineChecks(ctx = {}) {
     blocking: false,
     run: (root) => shotRow(root, fileOf(root) ?? pipeline),
   };
-  return [file, ...units, shot];
+  return [file, ...units, shot, uiCheck];
 }

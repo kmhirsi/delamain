@@ -1,0 +1,34 @@
+{
+  "n": 7,
+  "screens": [
+    {
+      "id": "board",
+      "mockup": "docs/mockups/p5/board/v2.html",
+      "png": "docs/mockups/p5/board/v2.png",
+      "width": 1440,
+      "theme": "dark",
+      "shots": {
+        "dark": { "image": ".claude/swarm/shots/p5/7/1/board/dark/board-1440-dark.png" },
+        "light": { "image": ".claude/swarm/shots/p5/7/1/board/light/board-1440-light.png" }
+      },
+      "checks": [
+        { "id": "c1", "kind": "present", "text": "The board lists the tickets", "state": "pass", "judge": "DOM" },
+        {
+          "id": "c2",
+          "kind": "layout",
+          "text": "The title sits above the list",
+          "state": "fail",
+          "found": "The title is 12 px below the list",
+          "judge": "DOM boxes"
+        },
+        {
+          "id": "c3",
+          "kind": "look",
+          "text": "The tones match the mockup",
+          "state": "waived",
+          "reason": "The mockup tones are a draft"
+        }
+      ]
+    }
+  ]
+}
