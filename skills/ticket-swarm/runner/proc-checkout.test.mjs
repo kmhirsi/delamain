@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkoutOf, git, gitOk, syncMovedCheckout } from './proc.mjs';
 
 /** A repo with branch `base` checked out in a second worktree, then moved by update-ref from the main one. */
 function movedCheckout(t) {
-  const root = mkdtempSync(path.join(tmpdir(), 'sync-checkout-'));
+  // git reports worktrees by their real path (macOS /var is /private/var, Windows 8.3 names are expanded).
+  const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'sync-checkout-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repo = path.join(root, 'repo');
   git(root, 'init', '-q', '-b', 'main', repo);

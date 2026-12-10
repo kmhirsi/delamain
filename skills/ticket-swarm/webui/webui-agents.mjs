@@ -29,10 +29,10 @@ function maxSlots(root) {
 }
 
 /** The slot count the runner has, the one an untaken request asks for, and the limit. */
-export function slotsModel(root, dir, { key, lines }) {
+export function slotsModel(root, dir, { key, lines }, cfg = undefined) {
   const asked = readJson(path.join(dir, `${key}.slots.json`))?.slots;
   const pending = Number.isInteger(asked) && asked > 0 ? asked : null;
-  return { now: slotCount(lines), pending, max: maxSlots(root) };
+  return { now: slotCount(lines), pending, max: cfg === undefined ? maxSlots(root) : slotsMax(cfg) };
 }
 
 /** The names of a work step that are no role names. */

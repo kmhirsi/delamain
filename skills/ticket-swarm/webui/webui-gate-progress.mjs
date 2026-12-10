@@ -90,9 +90,9 @@ export function gateOf(progress, { step, now = Date.now() } = {}) {
 }
 
 /** The gate of ticket `n` of run `run` from its progress file under swarm dir `dir`; undefined with none. */
-export function gateFile(T, n, { dir, run, now }) {
+export function gateFile(T, n, { dir, run, now, read = readJson }) {
   if (!dir || !run || T.step !== 'gates') {
     return undefined;
   }
-  return gateOf(readJson(path.join(dir, 'gates', `${run}-${n}.json`)), { step: T.step, now });
+  return gateOf(read(path.join(dir, 'gates', `${run}-${n}.json`)), { step: T.step, now });
 }

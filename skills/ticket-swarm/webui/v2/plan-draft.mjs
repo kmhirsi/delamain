@@ -2,6 +2,7 @@
 // form. Each tracker write comes after a dialog that shows what it makes.
 import { h } from './dom.mjs';
 import { tierBadge, unitMark } from './marks.mjs';
+import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from '../../runner/rubric.mjs';
 import { ask } from './ticket-actions.mjs';
@@ -271,6 +272,12 @@ function bound({ quick }, name, control) {
   return control;
 }
 
+/** Marks the select as waiting for its confirmation. */
+function markPending(select, { pending }) {
+  select.dataset.pending = pending ? 'true' : 'false';
+  select.setAttribute('aria-busy', String(pending));
+}
+
 /** One form: title, text and planned model, with the rubric beside it. */
 export function quickForm(ui) {
   const { state } = ui;
@@ -284,7 +291,14 @@ export function quickForm(ui) {
   // Typing asks the warnings again, once it stops; the warnings never block the ticket.
   title.addEventListener('input', () => ui.warnQuick());
   text.addEventListener('input', () => ui.warnQuick());
-  model.addEventListener('change', () => ui.warnQuick());
+  model.addEventListener('change', () => {
+    // The choice stays and shows as pending until the reply of the warnings confirms it.
+    state.modelState = pendingModel(state.modelState, model.value);
+    state.modelError = '';
+    markPending(model, state.modelState);
+    ui.warnQuick();
+  });
+  markPending(model, state.modelState);
   const fields = h(
     'div',
     { class: 'quick-fields' },
@@ -295,6 +309,7 @@ export function quickForm(ui) {
     quickWarned(state.quickWarnings ?? []),
     h('label', { for: 'quick-model' }, 'Planned model'),
     bound(state, 'model', model),
+    state.modelError ? h('p', { class: 'edit-error', role: 'alert' }, state.modelError) : null,
     unitPicker(pipelineUnits(ui.redraw), state.quick.unit, { item: 'quick-unit' }, (unit) => {
       state.quick.unit = unit;
       ui.warnQuick();

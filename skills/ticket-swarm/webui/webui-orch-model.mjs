@@ -95,9 +95,9 @@ function tierOf(choice = 'opus') {
  *   pidAlive: (pid: number) => boolean }} input
  * @returns {Orchestrator[]}
  */
-export function orchestratorsModel({ root, features, decisions, pidAlive }) {
+export function orchestratorsModel({ root, features, decisions, pidAlive, cfg: given }) {
   const dir = path.join(root, '.claude', 'swarm');
-  const cfg = configOf(root);
+  const cfg = given ?? configOf(root);
   const spend = orchestratorSpend(readLines(path.join(dir, 'usage.jsonl')));
   const found = [];
   for (const feature of features) {

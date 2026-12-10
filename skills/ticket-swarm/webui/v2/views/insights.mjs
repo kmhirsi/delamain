@@ -4,6 +4,7 @@
 import { h } from '../dom.mjs';
 import { charts, planBlock } from '../insights-charts.mjs';
 import { tileBlock } from '../insights-tiles.mjs';
+import { markSelected, pendingRange } from '../insights-range.mjs';
 import { retroCard, retroSeen } from '../retro.mjs';
 import { providerNameOf } from '../status.mjs';
 import { emptyText, listenTips } from '../viz.mjs';
@@ -24,7 +25,7 @@ const MAX_AGE = 30_000;
 
 /** The read numbers of each `range scope`: `{ data, error, at, pending }`. */
 const cache = new Map();
-const page = { tables: false, stack: 'provider' };
+const page = { tables: false, stack: 'provider', shown: null };
 
 async function read(entry, query, redraw) {
   entry.pending = true;
@@ -57,7 +58,13 @@ const hrefOf = (query) => `#insights?${new URLSearchParams(query)}`;
 function filter(label, options, { query, key }) {
   const links = options.map(({ id, name }) => {
     const current = id === query[key] ? 'true' : null;
-    return h('a', { href: hrefOf({ ...query, [key]: id }), 'aria-current': current }, name);
+    const link = h('a', { href: hrefOf({ ...query, [key]: id }), 'aria-current': current }, name);
+    // The press shows at once; the route and the numbers follow.
+    link.addEventListener('click', () => {
+      markSelected(links, link);
+      page.shown = pendingRange(query, { [key]: id });
+    });
+    return link;
   });
   return h('nav', { class: 'seg', 'aria-label': label }, ...links);
 }
@@ -98,18 +105,30 @@ export function render(el, model, nav) {
   const range = RANGES.find(({ id }) => id === nav.query.range) ?? RANGES[1];
   const scope = SCOPES.some(({ id }) => id === nav.query.scope) ? nav.query.scope : 'repo';
   const query = { range: range.id, scope };
-  const { data, error } = entryOf(query, nav.redraw);
-  const seen = JSON.stringify([query, page, error, data, model?.providers, retroSeen()]);
+  const { data, error, pending } = entryOf(query, nav.redraw);
+  const loading = Boolean(pending || (page.shown?.loading && !data));
+  const seen = JSON.stringify([query, page.tables, page.stack, loading, error, data, model?.providers, retroSeen()]);
   // An unchanged view stays, so that a mark keeps its focus and its tooltip.
   if (el.querySelector(':scope > .insights')?.dataset.seen === seen) {
     return;
   }
+  page.shown = loading ? page.shown : null;
   const parts = data
     ? blocksOf(data, { model, span: range.span, redraw: nav.redraw })
     : [emptyText(error ?? 'Reading the numbers.')];
   const main = h('div', { class: 'insights-main' }, ...parts);
   const retro = retroCard({ range: range.id, redraw: nav.redraw });
-  const body = h('div', { class: 'insights', 'data-seen': seen }, main, retro);
+  const body = h(
+    'div',
+    {
+      class: 'insights',
+      'data-seen': seen,
+      'aria-busy': String(Boolean(loading)),
+      'data-loading': loading ? 'true' : null,
+    },
+    main,
+    retro,
+  );
   const tip = h('div', { class: 'viz-tip', role: 'tooltip', hidden: true });
   listenTips(body, tip);
   el.replaceChildren(headOf(query, nav.redraw), body, tip);
