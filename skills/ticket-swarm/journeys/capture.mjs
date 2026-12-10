@@ -11,7 +11,9 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { COVERAGE } from './coverage.mjs';
 import { writeRepo, writeScene } from './demo.mjs';
+import { reportOf } from './interactions.mjs';
 import { thin } from './reel.mjs';
+import { watchOf } from './watch.mjs';
 
 const HERE = import.meta.dirname;
 /** The screen of a story that names none: one desktop window. */
@@ -235,9 +237,13 @@ async function build(browser, journey, { out, theme: fallback }) {
   try {
     const context = await browser.newContext(options);
     const page = await context.newPage();
+    // Each use of the app, the controls on the screen and the code that ran, for the interactions report.
+    const watch = await watchOf(page);
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
-    const steps = await walk(page, journey, { out, hands: handsOf(page, root), size, scale });
+    const hands = watch.hands(handsOf(page, root));
+    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale });
+    writeFileSync(path.join(out, 'interactions.json'), JSON.stringify(await watch.finish()));
     await context.close();
     const data = { id: journey.id, story: journey.story, about: journey.about, theme, size, scale, steps };
     writeFileSync(path.join(out, 'journey.json'), `${JSON.stringify(data, null, 2)}\n`);
@@ -313,7 +319,12 @@ export async function main(argv) {
     .map((entry) => built.find((b) => b.id === entry.name) ?? readJourney(path.join(out, entry.name)))
     .filter(Boolean)
     .toSorted((a, b) => all.indexOf(a.id) - all.indexOf(b.id));
-  const index = fill('index.html', '__JOURNEYS__', { journeys: listed, coverage: COVERAGE });
+  const interactions = await reportOf(
+    out,
+    listed.map((j) => j.id),
+  );
+  writeFileSync(path.join(out, 'interactions.json'), `${JSON.stringify(interactions, null, 2)}\n`);
+  const index = fill('index.html', '__JOURNEYS__', { journeys: listed, coverage: COVERAGE, interactions });
   writeFileSync(path.join(out, 'index.html'), index);
   console.log(`wrote ${path.join(out, 'index.html')}`);
   if (values.open) {
