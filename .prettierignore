@@ -6,3 +6,4 @@ skills/ticket-swarm/fixtures/
 # Prettier reads a `{{key}}` in the frontmatter as YAML and breaks the placeholder.
 skills/ticket-swarm/webui/agent-templates/
 package-lock.json
+.agents/
