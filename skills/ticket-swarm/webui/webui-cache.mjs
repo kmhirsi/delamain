@@ -222,11 +222,24 @@ function boardCache(source, changed, done) {
 
 /** The git and board data of `source`. `changed` runs after each read. */
 export function dataCache(source, changed, readHead = () => null) {
+  // A read of HEAD runs git in the repo, outside the source: `close` waits for it as the source waits for its own, since
+  // on Windows a folder that a git process is in cannot be removed.
+  const heads = new Set();
+  const head = () => {
+    const read = Promise.resolve().then(readHead);
+    const ended = read.then(
+      () => {},
+      () => {},
+    );
+    heads.add(ended);
+    void ended.then(() => heads.delete(ended));
+    return read;
+  };
   let tracker = null;
   const done = () => tracker.partRead();
   const trees = worktreeCache(source, changed);
   const boards = boardCache(source, changed, done);
-  const timed = timedCaches(source, changed, done, readHead);
+  const timed = timedCaches(source, changed, done, head);
   const { closed, branches, features } = timed;
   const origin = originCache(source, timed, changed, done);
   tracker = readTracker({
@@ -248,6 +261,8 @@ export function dataCache(source, changed, readHead = () => null) {
     worktrees: trees.worktrees,
     peers: trees.peers,
     board: boards.get,
-    close: () => source.close?.(),
+    close: async () => {
+      await Promise.all([source.close?.(), ...heads]);
+    },
   };
 }
