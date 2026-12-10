@@ -1,7 +1,7 @@
 // The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './v2/agent-test-dom.mjs';
+import '../fixtures/agent-test-dom.mjs';
 import { coinState, gatesOf, phaseOf, started, ticketNode } from './v2/node.mjs';
 
 /** A ticket of the view model that is Ready, with the fields in `over`. */

@@ -1,7 +1,7 @@
 // The agent inspector edits the run settings of one agent in the pipeline draft and saves its definition file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buttonOf, fakeFetch, fieldOf, find, settle, typeIn } from './agent-test-dom.mjs';
+import { buttonOf, fakeFetch, fieldOf, find, settle, typeIn } from '../../fixtures/agent-test-dom.mjs';
 
 const { agentEditor, markAgentFields } = await import('./agent-editor.mjs');
 

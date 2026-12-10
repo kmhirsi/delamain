@@ -1,7 +1,7 @@
 // The assistant canvas talks to `POST /agents/assist`, shows each proposal as a draft, and writes on Keep only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buttonOf, fakeFetch, find, settle, typeIn } from './agent-test-dom.mjs';
+import { buttonOf, fakeFetch, find, settle, typeIn } from '../../fixtures/agent-test-dom.mjs';
 
 const { agentCanvas, withName } = await import('./agent-canvas.mjs');
 

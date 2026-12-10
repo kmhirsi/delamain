@@ -2,7 +2,7 @@
 // its numbers from a mocked `fetch` that answers `/insights` with the given data.
 import { setImmediate as tick } from 'node:timers/promises';
 import { loopWhile } from '../runner/loop-while.mjs';
-import { AttrElement } from '../webui/v2/attr-test-dom.mjs';
+import { AttrElement } from './attr-test-dom.mjs';
 
 const dataName = (name) => `data-${String(name).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 

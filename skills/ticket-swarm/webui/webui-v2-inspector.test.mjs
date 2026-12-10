@@ -559,7 +559,7 @@ void test('the Test files at once menu shows Default when the ticket has no valu
 });
 
 // The live gate panel in the running round of the Timeline (#317, SPEC 5.3). A fake DOM, no browser.
-await import('./v2/agent-test-dom.mjs');
+await import('../fixtures/agent-test-dom.mjs');
 const { gatePanel, updateGatePanel } = await import('./v2/timeline.mjs');
 const { showTicket } = await import('./v2/inspector.mjs');
 

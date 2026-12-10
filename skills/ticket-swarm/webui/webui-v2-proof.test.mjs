@@ -1,5 +1,5 @@
 // The Proof viewer pop-up: the rows it draws, what it shows, its buttons and how it closes.
-import { FakeEl, buttonOf } from './v2/agent-test-dom.mjs';
+import { FakeEl, buttonOf } from '../fixtures/agent-test-dom.mjs';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
