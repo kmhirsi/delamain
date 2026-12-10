@@ -67,7 +67,6 @@ export { execFile };
 
 // The names the Web UI server takes from the checks, so it reaches them through this registry.
 export { configOf };
-export { cachedModels };
 export { lensesOf } from './architecture-findings.mjs';
 export { STANDARDS } from './cheating.mjs';
 export { adrFiles } from './context.mjs';
