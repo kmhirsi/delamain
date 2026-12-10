@@ -311,7 +311,10 @@ void test(
     for await (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
       const node = flow.getByLabel(new RegExp(`^${id}: `, 'u'));
       assert.equal(await node.count(), 1, id);
+      // A box exists only once the node is laid out and visible; read it then, not at the first sample.
+      await node.waitFor({ state: 'visible' });
       boxes[id] = await node.boundingBox();
+      assert.ok(boxes[id], `${id} has a box`);
     }
     const frame = await flow.boundingBox();
     const all = Object.entries(boxes);
