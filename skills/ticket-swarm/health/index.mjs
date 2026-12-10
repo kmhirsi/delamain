@@ -5,20 +5,15 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { cachedModels } from '../providers/model-list.mjs';
 import { listExec } from '../runner/proc.mjs';
-import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
-import { contextChecks } from './context.mjs';
 import { customChecks } from './custom.mjs';
-import { demonstratorChecks } from './demonstrator.mjs';
 import { hygieneWarnings } from './hygiene.mjs';
 import { modelsListed } from './models-listed.mjs';
 import { pipelineChecks } from './pipeline.mjs';
+import { CHECKS, summarize, WORTH } from './registry.mjs';
 import { withReviews } from './review.mjs';
-import { defaultProvider, providerSet, runtimeChecks } from './runtime.mjs';
-import { searchChecks } from './search.mjs';
+import { defaultProvider, providerSet } from './runtime.mjs';
 import { configOf, execFile } from './shared.mjs';
-import { standardsChecks } from './standards.mjs';
-import { trackerChecks } from './tracker.mjs';
 
 /**
  * @typedef {(cmd: string, args: string[], options?: object) => string} Exec runs a program and throws when it
@@ -37,22 +32,6 @@ import { trackerChecks } from './tracker.mjs';
  */
 
 /**
- * The built-in fast checks; `schedule.mjs` adds the slow ones, the repo gates and the
- * test count. A repo adds its own in
- * `swarm.health` of its board config.
- */
-export const CHECKS = [
-  ...contextChecks,
-  ...searchChecks,
-  ...standardsChecks,
-  ...cheatingChecks,
-  ...trackerChecks,
-  ...runtimeChecks,
-  ...pipelineChecks(),
-  ...demonstratorChecks,
-];
-
-/**
  * The checks that block a start on a named Provider: its CLI and its skills. A per-Provider check blocks only for
  * the lead Provider: the named one, else the default.
  */
@@ -60,9 +39,6 @@ export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
 
 /** The cached model list of a Provider, never waiting on its CLI. */
 const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
-
-/** What each status adds to the score. A skipped check does not count. */
-const WORTH = { pass: 1, warn: 0.5, fail: 0 };
 
 export { execFile };
 
@@ -90,23 +66,6 @@ function checked({ id, group, title, blocking, run: runCheck }, root, tools, ext
     const detail = String(error.stderr || error.message || error).trim();
     return { ...head, status: 'fail', detail };
   }
-}
-
-/**
- * The result of `checks`. `score` is 0 to 100: a pass counts 1 and a warning half, a skipped,
- * pending or unknown check nothing.
- * `blocking` counts the blocking checks that fail.
- * @param {Checked[]} checks
- * @returns {Health}
- */
-export function summarize(checks) {
-  const counted = checks.filter((c) => Object.hasOwn(WORTH, c.status));
-  const sum = counted.reduce((total, c) => total + WORTH[c.status], 0);
-  return {
-    checks,
-    score: counted.length > 0 ? Math.round((100 * sum) / counted.length) : 100,
-    blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
-  };
 }
 
 /**

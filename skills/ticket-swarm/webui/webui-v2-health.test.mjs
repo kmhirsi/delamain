@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runChecks } from '../health/index.mjs';
-import { SKILLS } from '../health/runtime.mjs';
+import { SKILLS } from '../health/coverage-record.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { providerInfo } from './webui-providers.mjs';
 import { render } from './v2/views/health.mjs';

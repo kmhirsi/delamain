@@ -34,7 +34,7 @@ import {
 } from '../runner/runlog.mjs';
 import { stampTime } from '../runner/decisions.mjs';
 import { statSync } from 'node:fs';
-import { architectureFile, readArchitecture } from '../health/architecture.mjs';
+import { architectureFile, readArchitecture } from '../health/architecture-record.mjs';
 import { placesOf } from './webui-places.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';

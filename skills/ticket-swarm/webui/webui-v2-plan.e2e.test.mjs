@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { SKILLS } from '../health/runtime.mjs';
+import { SKILLS } from '../health/coverage-record.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';

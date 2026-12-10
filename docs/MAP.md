@@ -93,10 +93,10 @@ The readers of what an agent CLI writes: its stream of events and transcript, it
 
 ## Health checks
 
-The readiness checks of a repo for agents, and the code quality record of main. Interface: `skills/ticket-swarm/health/index.mjs`. Tier: middle.
+The readiness checks of a repo for agents, and the code quality record of main. Interface: `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/architecture-record.mjs`, `skills/ticket-swarm/health/review-record.mjs`, `skills/ticket-swarm/health/coverage-record.mjs`. Tier: middle.
 
-- **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/shared.mjs`, `skills/ticket-swarm/health/schedule.mjs`, `skills/ticket-swarm/health/custom.mjs`, `skills/ticket-swarm/health/config-notes.mjs`.
-- **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context.mjs`, `skills/ticket-swarm/health/review.mjs`, `skills/ticket-swarm/health/probe.mjs`, `skills/ticket-swarm/health/search.mjs`, `skills/ticket-swarm/health/search-reachable.mjs`.
+- **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/shared.mjs`, `skills/ticket-swarm/health/registry.mjs`, `skills/ticket-swarm/health/architecture-record.mjs`, `skills/ticket-swarm/health/review-record.mjs`, `skills/ticket-swarm/health/coverage-record.mjs`, `skills/ticket-swarm/health/schedule.mjs`, `skills/ticket-swarm/health/custom.mjs`, `skills/ticket-swarm/health/config-notes.mjs`.
+- **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context.mjs`, `skills/ticket-swarm/health/review.mjs`, `skills/ticket-swarm/health/probe.mjs`, `skills/ticket-swarm/health/ui-check.mjs`, `skills/ticket-swarm/health/search.mjs`, `skills/ticket-swarm/health/search-reachable.mjs`.
 - **Standards and suppressions**: CI, the git hooks, the no-cheating checks and the suppression scanner. `skills/ticket-swarm/health/standards.mjs`, `skills/ticket-swarm/health/cheating.mjs`, `skills/ticket-swarm/health/suppressions.mjs`, `skills/ticket-swarm/health/ci-state.mjs`.
 - **Demonstrator checks**: the agent definition and the browser of the demonstrator, skipped while its switch is off. `skills/ticket-swarm/health/demonstrator.mjs`.
 - **Runtime, tracker and pipeline**: the agent CLI, the models, the board and the pipeline file. `skills/ticket-swarm/health/runtime.mjs`, `skills/ticket-swarm/health/tracker.mjs`, `skills/ticket-swarm/health/pipeline.mjs`, `skills/ticket-swarm/health/model-check.mjs`, `skills/ticket-swarm/health/models-listed.mjs`.

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { scheduleChecks } from '../health/schedule.mjs';
+import { scheduleChecks } from '../health/coverage-record.mjs';
 import { execFile } from '../health/index.mjs';
 
 export const GATES = ['npm run check', 'npm test'];
