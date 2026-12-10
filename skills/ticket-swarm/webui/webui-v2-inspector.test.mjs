@@ -67,10 +67,8 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-function tempDir(t, prefix) {
-  const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
-  return dir;
+function tempDir(prefix) {
+  return mkdtempSync(path.join(tmpdir(), prefix));
 }
 
 // The files that the branch of ticket 316 changes, and their places on the map.
@@ -111,7 +109,16 @@ function changeFiles(root) {
  * with `changed`, its branch changed the files of `CHANGED`.
  */
 async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
-  const root = tempDir(t, 'webui-inspector-');
+  const root = tempDir('webui-inspector-');
+  const home = tempDir('webui-inspector-home-');
+  // The server ends first: on Windows a folder that a read of the server holds cannot be removed.
+  let server = null;
+  t.after(async () => {
+    await server?.close();
+    for (const dir of [root, home]) {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
+  });
   cpSync(FIXTURE, root, { recursive: true });
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(swarm, { recursive: true });
@@ -131,8 +138,7 @@ async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
   if (changed) {
     changeFiles(root);
   }
-  const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-inspector-home-') });
-  t.after(() => server.close());
+  server = await startServer({ root, port: 0, exec, spawn, home });
   await server.loaded();
   return server.url.replace(/\/$/u, '');
 }
@@ -167,11 +173,12 @@ after(async () => {
  * before the page loads: the tab bar reads `GET /ticket` as soon as the inspector is drawn, so a route is set here.
  */
 async function open(t, run, before = null) {
-  const url = await webui(t, run);
   chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Registered before the server's cleanup: the page closes first, then the server ends and its folder is removed.
   t.after(() => context.close());
+  const url = await webui(t, run);
   const page = await context.newPage();
   page.setDefaultTimeout(8e3);
   const errors = [];
