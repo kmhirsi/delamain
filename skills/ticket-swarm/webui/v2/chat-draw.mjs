@@ -1,12 +1,13 @@
 // What the orchestrator chat shows: the picker, the state, the notes and the messages.
+import { mergePending } from './chat-pending.mjs';
 import { h, icon } from './dom.mjs';
 import { providerTag } from './provider-mark.mjs';
 import { TURBO_WARNING } from './provider-pick.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
-function message(chat, { t, kind, text, tool }) {
+function message(chat, { t, kind, text, tool, pending }) {
   if (kind === 'user' || kind === 'assistant') {
-    return h('p', { class: `msg ${kind}` }, text);
+    return h('p', { class: `msg ${kind}${pending ? ' pending' : ''}`, title: pending ? 'Sending…' : '' }, text);
   }
   const id = `${t}|${kind}|${text}`;
   const [first] = text.trim().split('\n');
@@ -25,7 +26,7 @@ function message(chat, { t, kind, text, tool }) {
 
 function drawLog(chat, off) {
   const { log } = chat.parts;
-  const messages = off ? [] : (chat.data?.messages ?? []);
+  const messages = off ? [] : mergePending(chat.data?.messages ?? [], chat.pending ?? []);
   const seen = JSON.stringify([off, messages]);
   if (chat.seen === seen) {
     return;

@@ -112,11 +112,11 @@ const stepsOf = (state) =>
   (Array.isArray(state?.steps) ? state.steps : []).filter((s) => s && typeof s.step === 'string');
 
 /** The live gate of the catch-up from its progress file (label `catchup`), with the commands it runs. */
-function gateFileOf({ root, run, phase, now }) {
+function gateFileOf({ root, run, phase, now, read = readJson }) {
   if (phase !== 'gates') {
     return {};
   }
-  const progress = readJson(path.join(root, '.claude', 'swarm', 'gates', `${run.key}-catchup.json`));
+  const progress = read(path.join(root, '.claude', 'swarm', 'gates', `${run.key}-catchup.json`));
   const gate = gateOf(progress, { step: 'gates', now });
   return gate ? { gate, cmds: progress.cmds.map((c) => String(c?.cmd ?? '')) } : {};
 }
@@ -138,7 +138,15 @@ function tickerOf(lines) {
  * carries the `steps` of the state file, the `pass` of the merge (1 to 5), and while its phase is `gates` the live
  * `gate` of its progress file with its `cmds`.
  */
-export function catchUpOf({ root, n, run, waits = new Map(), pidAlive = processAlive, now = Date.now() }) {
+export function catchUpOf({
+  root,
+  n,
+  run,
+  waits = new Map(),
+  pidAlive = processAlive,
+  now = Date.now(),
+  read = readJson,
+}) {
   const file = (ext) => path.join(root, '.claude', 'swarm', `${run.key}.${ext}`);
   const state = readJson(file('json'));
   const log = logged(run.lines);
@@ -146,11 +154,11 @@ export function catchUpOf({ root, n, run, waits = new Map(), pidAlive = processA
   const wait = end ? undefined : waits.get(n);
   const merger = end ? null : mergerOf({ root, run, n, state });
   const phase = phaseOf({ end, merger, wait, state, log });
-  const ahead = wait && waitsAhead(root, wait, pidAlive);
+  const ahead = wait && waitsAhead(root, wait, pidAlive, read);
   const written = changedMs(file('log')) || changedMs(file('json')) || changedMs(file('alive'));
   const since = phase === 'waiting' ? wait.since : (!end && state?.stepAt) || new Date(written).toISOString();
   const ref = state?.ref ?? log.ref;
-  const { gate, cmds } = gateFileOf({ root, run, phase, now });
+  const { gate, cmds } = gateFileOf({ root, run, phase, now, read });
   return {
     phase,
     since,
@@ -177,14 +185,21 @@ export function catchUpOf({ root, n, run, waits = new Map(), pidAlive = processA
  * @param {{ root: string, runs: { key: string, base: string | null, live: boolean, lines: object[] }[],
  *   features?: { n: number }[], pidAlive?: (pid: number) => boolean, now?: number }} input
  */
-export function parentsModel({ root, runs, features = [], pidAlive = processAlive, now = Date.now() }) {
-  const waits = lockWaits(root, pidAlive);
+export function parentsModel({
+  root,
+  runs,
+  features = [],
+  pidAlive = processAlive,
+  now = Date.now(),
+  read = readJson,
+}) {
+  const waits = lockWaits(root, pidAlive, read);
   const parents = Object.fromEntries(features.map((f) => [f.n, { catchUp: undefined }]));
   for (const run of runs) {
     const found = /^p(?<n>\d+)(?<catchup>-catchup)?$/u.exec(run.key)?.groups;
     if (found?.catchup) {
       const n = Number(found.n);
-      parents[n] = { catchUp: catchUpOf({ root, n, run, waits, pidAlive, now }) };
+      parents[n] = { catchUp: catchUpOf({ root, n, run, waits, pidAlive, now, read }) };
     } else if (found) {
       parents[found.n] ??= { catchUp: undefined };
     }

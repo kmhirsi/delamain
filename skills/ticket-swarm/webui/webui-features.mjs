@@ -115,11 +115,11 @@ function workOf(card, T) {
 }
 
 /** The first run holds the ticket: the runs come newest first and the old ones last. */
-function ticketOf(card, { root, runs, closed, now }) {
+function ticketOf(card, { root, runs, closed, now, read }) {
   const run = runs.find((r) => r.tickets[card.n]);
   const T = run?.tickets[card.n];
   const dir = root ? path.join(root, '.claude', 'swarm') : null;
-  const gate = T ? gateFile(T, card.n, { dir, run: run.key, now }) : undefined;
+  const gate = T ? gateFile(T, card.n, { dir, run: run.key, now, read }) : undefined;
   const status = card.status ?? null;
   const phase = T?.phase ?? null;
   const optimizer = run?.optimizer.filter((r) => r.ticket === card.n) ?? [];
@@ -257,10 +257,10 @@ function shippedOf({ parent, children = [] }, context) {
  *   closed?: Set<number>, now?: Date | number }} input
  * @returns {{ features: Feature[], loose: Ticket[], shipped: Shipped[] }}
  */
-export function featuresModel({ root, runs = [], boards = [], closed = new Set(), now = Date.now() }) {
+export function featuresModel({ root, runs = [], boards = [], closed = new Set(), now = Date.now(), read }) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
   const [orch, optimizer] = [orchestratorSpend(usage), optimizerSpend(usage)];
-  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer, now };
+  const context = { root, runs: runs.map((r) => withContent(root, r)), closed, orch, optimizer, now, read };
   const all = Object.values(boards ?? {}).filter(Boolean);
   const parents = all.filter((b) => b.parent);
   const shut = (b) => isClosed(b.parent, closed);

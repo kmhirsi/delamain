@@ -11,6 +11,8 @@ import { showOrchestrator } from '../inspector.mjs';
 import { providerPicker } from '../provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { targetWarning } from '../status.mjs';
+import { viewReady } from '../../webui-ready.mjs';
+import { pendingNote } from '../pending.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
@@ -201,6 +203,7 @@ function laneHead(feature, info, { model }) {
 function lane(feature, info, { model, nav }) {
   const due = info.action ? [actionOf(feature, info.action)].flat() : [];
   const action = info.terminal ? [lockedDelegate(), ...due] : due;
+  const keys = keysOf(feature, model);
   const props = {
     class: 'lane',
     'data-n': feature.n,
@@ -214,7 +217,9 @@ function lane(feature, info, { model, nav }) {
     laneHead(feature, info, { model }),
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`), model),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
-    laneHive(model, keysOf(feature, model), feature.n),
+    laneHive(model, keys, feature.n),
+    // The agents and waiting tickets of the selected run come from its parent board.
+    keys.has(model.webui?.selected) ? pendingNote(['board'], model) : null,
   );
   el.addEventListener('click', (event) => {
     if (!event.target.closest('a, button, .provider-pick, .q, .lane-hive')) {
@@ -376,13 +381,14 @@ function draw(el, model, nav) {
   view.blocker = blockingFailOf(model);
   const { providers, defaultProvider, defaultBackup } = model ?? {};
   view.providers = { providers, defaultProvider, defaultBackup };
-  // Before the first read of the server, an empty list means nothing.
-  const waits = !model || (model.webui?.ready === false && !model.features?.length);
+  // Before the runs and features are read, an empty list means nothing. The leftover worktrees (the cleanup items
+  // of the Inbox) and the board of the selected run show their own placeholder; health has its own in the bar.
+  const waits = !model || (!viewReady('map', model.webui) && !model.features?.length);
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);
   const body = waits ? h('p', { class: 'no-feature' }, 'Loading') : trunk(model, lanes, nav);
-  const map = h('div', { class: 'map' }, header(counts), body);
+  const map = h('div', { class: 'map' }, header(counts), waits ? null : pendingNote(['stale'], model), body);
   // The hive bar stays in place: a moved or new one would drop the focus of its stepper.
   const old = el.querySelector(':scope > .map');
   if (old) {
