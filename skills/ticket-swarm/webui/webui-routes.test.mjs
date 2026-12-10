@@ -1,4 +1,4 @@
-// `POST /health-run` (#199): the optional `check` of the run.
+// `POST /health-run` (#199): the optional `check` of the run. And `close`, which waits for the reads in progress.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -7,13 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { pageRoutes } from './webui-routes.mjs';
 
-async function serve(t) {
+async function serve(t, { health } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'health-run-route-'));
   const started = [];
   const runHealth = async (...args) => {
     started.push(args);
   };
-  const routes = pageRoutes({ root, orch: {}, changed() {}, saved: async () => {}, runHealth });
+  const routes = pageRoutes({ root, orch: {}, changed() {}, saved: async () => {}, runHealth, health });
   const server = createServer((req, res) => routes(req, res, new URL(req.url, 'http://127.0.0.1')));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   t.after(() => {
@@ -31,7 +31,7 @@ async function serve(t) {
     await response.arrayBuffer();
     return response.status;
   };
-  return { post, started };
+  return { post, started, routes, origin };
 }
 
 test('POST /health-run starts the named check of the Provider', async (t) => {
@@ -61,4 +61,30 @@ test('POST /health-run with an unknown check gives 400 and starts nothing', asyn
   const statuses = await Promise.all(unknown.map((check) => post({ provider: 'claude', check })));
   assert.deepEqual(statuses, [400, 400, 400, 400]);
   assert.deepEqual(started, []);
+});
+
+test('close waits for a read in progress, which may run a program in the repo', async (t) => {
+  const asked = Promise.withResolvers();
+  const found = Promise.withResolvers();
+  const health = () => {
+    asked.resolve();
+    return found.promise;
+  };
+  const { routes, origin } = await serve(t, { health });
+  const read = fetch(`${origin}/health-file?id=none`).then((response) => response.arrayBuffer());
+  await asked.promise;
+  let closed = false;
+  const closing = routes.close().then(() => {
+    closed = true;
+  });
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal(closed, false);
+  found.resolve(null);
+  await closing;
+  await read;
+});
+
+test('close with no read in progress ends at once', async (t) => {
+  const { routes } = await serve(t);
+  await routes.close();
 });

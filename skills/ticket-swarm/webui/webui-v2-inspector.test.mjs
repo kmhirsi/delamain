@@ -67,13 +67,9 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-function makeTempDir(prefix) {
+function tempDir(prefix) {
   return mkdtempSync(path.join(tmpdir(), prefix));
 }
-
-/** Remove `dir` once its users are closed: `t.after` hooks run in the order they were added. */
-const removeDir = (t, dir) =>
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 
 // The files that the branch of ticket 316 changes, and their places on the map.
 const CHANGED = [
@@ -113,8 +109,16 @@ function changeFiles(root) {
  * with `changed`, its branch changed the files of `CHANGED`.
  */
 async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
-  const root = makeTempDir('webui-inspector-');
-  const home = makeTempDir('webui-inspector-home-');
+  const root = tempDir('webui-inspector-');
+  const home = tempDir('webui-inspector-home-');
+  // The server ends first: on Windows a folder that a read of the server holds cannot be removed.
+  let server = null;
+  t.after(async () => {
+    await server?.close();
+    for (const dir of [root, home]) {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
+  });
   cpSync(FIXTURE, root, { recursive: true });
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(swarm, { recursive: true });
@@ -134,10 +138,7 @@ async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
   if (changed) {
     changeFiles(root);
   }
-  const server = await startServer({ root, port: 0, exec, spawn, home });
-  t.after(() => server.close());
-  removeDir(t, root);
-  removeDir(t, home);
+  server = await startServer({ root, port: 0, exec, spawn, home });
   await server.loaded();
   return server.url.replace(/\/$/u, '');
 }
@@ -168,46 +169,17 @@ after(async () => {
 });
 
 /**
- * Keep in `requests` each request of `page` that has not ended. The `/events` stream never ends: it is left out.
- * A request that ended has its answer, so the server no longer runs its git commands in the folder of the test.
- */
-function trackRequests(page, requests) {
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname !== '/events') {
-      requests.add(request);
-    }
-  });
-  for (const ended of ['requestfinished', 'requestfailed']) {
-    page.on(ended, (request) => requests.delete(request));
-  }
-}
-
-/**
- * Wait until `requests` is empty, at most `ms`. A request still answered when the test ends would run git in the
- * folder of the test, and on Windows a program that runs there keeps the folder from being removed.
- */
-async function settled(requests, ms = 15e3) {
-  if (requests.size > 0 && ms > 0) {
-    await sleep(50);
-    await settled(requests, ms - 50);
-  }
-}
-
-/**
  * The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. `before(page)` runs
  * before the page loads: the tab bar reads `GET /ticket` as soon as the inspector is drawn, so a route is set here.
  */
 async function open(t, run, before = null) {
-  // The context is added before the server and the directories, so it closes before they are removed.
   chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const requests = new Set();
-  t.after(() => settled(requests));
+  // Registered before the server's cleanup: the page closes first, then the server ends and its folder is removed.
   t.after(() => context.close());
   const url = await webui(t, run);
   const page = await context.newPage();
-  trackRequests(page, requests);
   page.setDefaultTimeout(8e3);
   const errors = [];
   const sent = [];

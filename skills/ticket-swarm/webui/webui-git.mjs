@@ -227,32 +227,51 @@ async function readBranches(root) {
 /** A source that reads git and GitHub. */
 function liveSource(root) {
   const health = healthSource(root);
-  // A program that runs in `root` holds the folder on Windows: `close` ends the reads that still run there.
+  // A program that runs in `root` holds the folder on Windows: `close` ends the reads that still run there, and waits
+  // until they have ended, so the caller may remove the folder after it.
   const closing = new AbortController();
   // One listener for each read that runs: more than ten is no leak.
   setMaxListeners(0, closing.signal);
+  const running = new Set();
+  const track = (task) => {
+    const done = task.then(
+      () => {},
+      () => {},
+    );
+    running.add(done);
+    void done.then(() => running.delete(done));
+    return task;
+  };
+  // Each read the source starts is tracked, with the reads it starts in turn: `close` waits for all of them.
+  const tracked =
+    (read) =>
+    (...args) =>
+      track(read(...args));
   const run = async (file, args, options) => {
     closing.signal.throwIfAborted();
-    return output(file, args, { ...options, signal: closing.signal });
+    return track(output(file, args, { ...options, signal: closing.signal }));
+  };
+  const fetch = async () => {
+    const remotes = await git(root, 'remote');
+    if (remotes.split(/\r?\n/u).includes('origin')) {
+      await fetchOrigin(root);
+    }
   };
   return {
-    worktrees: readWorktrees.bind(null, root),
-    peers: readPeers.bind(null, root, run),
-    stale: readStale.bind(null, root, run),
-    board: readBoard.bind(null, root, run),
-    closed: readClosed.bind(null, root, run),
-    branches: readBranches.bind(null, root),
-    features: async () => readFeatures(root, { output: run, git, base: await defaultRef(root) }),
-    fetch: async () => {
-      const remotes = await git(root, 'remote');
-      if (remotes.split(/\r?\n/u).includes('origin')) {
-        await fetchOrigin(root);
-      }
-    },
+    worktrees: tracked(readWorktrees.bind(null, root)),
+    peers: tracked(readPeers.bind(null, root, run)),
+    stale: tracked(readStale.bind(null, root, run)),
+    board: tracked(readBoard.bind(null, root, run)),
+    closed: tracked(readClosed.bind(null, root, run)),
+    branches: tracked(readBranches.bind(null, root)),
+    features: tracked(async () => readFeatures(root, { output: run, git, base: await defaultRef(root) })),
+    fetch: tracked(fetch),
     ...health,
-    close: () => {
+    health: tracked(health.health),
+    recheck: tracked(health.recheck),
+    close: async () => {
       closing.abort();
-      health.close();
+      await Promise.all([health.close(), ...running]);
     },
   };
 }
