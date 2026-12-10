@@ -3,8 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
-
-const nothing = () => {};
+import { TreeElement, installPage, nothing } from '../attr-test-dom.mjs';
 
 /** One part of a selector: `tag`, `.class`, `[attr]` and `[attr="value"]`, in any mix. */
 function matches(el, part) {
@@ -19,63 +18,7 @@ function matches(el, part) {
 }
 
 /** The part of the DOM that the view uses. */
-class FakeEl {
-  childNodes = [];
-  attrs = new Map();
-  listeners = new Map();
-  parentElement = null;
-  style = { setProperty: nothing };
-  dataset = new Proxy(
-    {},
-    {
-      get: (_, key) => this.attrs.get(`data-${String(key)}`),
-      set: (_, key, value) => {
-        this.attrs.set(`data-${String(key)}`, String(value));
-        return true;
-      },
-    },
-  );
-
-  constructor(tag) {
-    this.tagName = tag.toUpperCase();
-  }
-
-  get className() {
-    return this.attrs.get('class') ?? '';
-  }
-
-  set className(value) {
-    this.attrs.set('class', String(value));
-  }
-
-  get title() {
-    return this.attrs.get('title') ?? '';
-  }
-
-  set title(value) {
-    this.attrs.set('title', String(value));
-  }
-
-  get hidden() {
-    return this.attrs.has('hidden');
-  }
-
-  set hidden(value) {
-    this.toggleAttribute('hidden', Boolean(value));
-  }
-
-  get children() {
-    return this.childNodes.filter((c) => c instanceof FakeEl);
-  }
-
-  get textContent() {
-    return this.childNodes.map((c) => (c instanceof FakeEl ? c.textContent : c)).join('');
-  }
-
-  set textContent(text) {
-    this.replaceChildren(String(text ?? ''));
-  }
-
+class FakeEl extends TreeElement {
   get classList() {
     return {
       contains: (n) => this.className.split(/\s+/u).includes(n),
@@ -83,26 +26,6 @@ class FakeEl {
       remove: nothing,
       toggle: nothing,
     };
-  }
-
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attrs.get(name) ?? null;
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-  }
-
-  toggleAttribute(name, on = !this.attrs.has(name)) {
-    if (on) {
-      this.attrs.set(name, '');
-    } else {
-      this.attrs.delete(name);
-    }
   }
 
   append(...kids) {
@@ -127,11 +50,6 @@ class FakeEl {
     this.append(...kids);
   }
 
-  /** This element's descendants, in document order. */
-  all() {
-    return this.children.flatMap((c) => [c, ...c.all()]);
-  }
-
   contains(other) {
     return other === this || this.all().includes(other);
   }
@@ -144,22 +62,6 @@ class FakeEl {
     });
   }
 
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] ?? null;
-  }
-
-  getContext() {
-    return new Proxy({}, { get: () => nothing, set: () => true });
-  }
-
-  addEventListener(type, listener) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  removeEventListener() {}
-
-  focus() {}
-
   click() {
     for (const listener of this.listeners.get('click') ?? []) {
       listener({ preventDefault: nothing, stopPropagation: nothing });
@@ -167,30 +69,7 @@ class FakeEl {
   }
 }
 
-globalThis.document = {
-  visibilityState: 'visible',
-  documentElement: new FakeEl('html'),
-  activeElement: null,
-  createElement: (tag) => new FakeEl(tag),
-  createElementNS: (_ns, tag) => new FakeEl(tag),
-  createTextNode: String,
-  querySelector: () => null,
-  querySelectorAll: () => [],
-  addEventListener: nothing,
-  removeEventListener: nothing,
-};
-globalThis.window = globalThis.document;
-globalThis.location = { hash: '' };
-globalThis.devicePixelRatio = 1;
-globalThis.getComputedStyle = () => ({ color: '#000', fontSize: '16px', getPropertyValue: () => '' });
-globalThis.matchMedia = () => ({ matches: false, addEventListener: nothing });
-globalThis.MutationObserver = class {
-  observe() {}
-  disconnect() {}
-};
-globalThis.ResizeObserver = globalThis.MutationObserver;
-globalThis.requestAnimationFrame = () => 0;
-globalThis.cancelAnimationFrame = nothing;
+installPage((tag) => new FakeEl(tag));
 
 /** The pipeline file that the server gives to the editor. */
 const PIPELINE = {

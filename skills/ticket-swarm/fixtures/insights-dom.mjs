@@ -2,16 +2,19 @@
 // its numbers from a mocked `fetch` that answers `/insights` with the given data.
 import { setImmediate as tick } from 'node:timers/promises';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { AttrElement } from '../webui/v2/attr-test-dom.mjs';
 
 const dataName = (name) => `data-${String(name).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 
-export class El {
+export class El extends AttrElement {
+  /** A plain field: setting it adds no attribute. */
+  hidden;
+
   constructor(tag) {
+    super();
     this.tagName = tag.toUpperCase();
-    this.attrs = new Map();
     this.childNodes = [];
     this.parentElement = null;
-    this.listeners = new Map();
     this.style = {};
     this.dataset = new Proxy(
       {},
@@ -45,24 +48,8 @@ export class El {
     this.replaceChildren(String(text));
   }
 
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attrs.get(name) ?? null;
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-  }
-
   toggleAttribute(name, force = !this.attrs.has(name)) {
-    if (force) {
-      this.attrs.set(name, '');
-    } else {
-      this.attrs.delete(name);
-    }
+    super.toggleAttribute(name, force);
     return force;
   }
 
@@ -95,10 +82,6 @@ export class El {
   querySelector(selector) {
     const name = selector.split('.').at(-1);
     return this.children.find((c) => c.className.split(' ').includes(name)) ?? null;
-  }
-
-  addEventListener(type, fn) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
 }
 

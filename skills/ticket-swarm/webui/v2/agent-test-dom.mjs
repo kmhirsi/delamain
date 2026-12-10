@@ -1,8 +1,7 @@
 // The part of the DOM that the tests of the agent inspector and of the assistant canvas use, for Node. A test
 // imports it before the module it tests. It also holds the fake `fetch` of those tests.
 import { register } from 'node:module';
-
-const nothing = () => {};
+import { TreeElement, installPage, nothing } from './attr-test-dom.mjs';
 
 /** True when the element `el` matches one simple selector: a tag, `.class`, `[name]` or `[name="value"]`, joined. */
 function matches(el, selector) {
@@ -19,43 +18,7 @@ function matches(el, selector) {
   });
 }
 
-export class FakeEl {
-  childNodes = [];
-  attrs = new Map();
-  listeners = new Map();
-  parentElement = null;
-  style = { setProperty: nothing };
-  dataset = new Proxy(
-    {},
-    {
-      get: (_, key) => this.attrs.get(`data-${String(key)}`),
-      set: (_, key, value) => {
-        this.attrs.set(`data-${String(key)}`, String(value));
-        return true;
-      },
-    },
-  );
-
-  constructor(tag) {
-    this.tagName = tag.toUpperCase();
-  }
-
-  get className() {
-    return this.attrs.get('class') ?? '';
-  }
-
-  set className(value) {
-    this.attrs.set('class', String(value));
-  }
-
-  get title() {
-    return this.attrs.get('title') ?? '';
-  }
-
-  set title(value) {
-    this.attrs.set('title', String(value));
-  }
-
+export class FakeEl extends TreeElement {
   get value() {
     return this.held ?? this.attrs.get('value') ?? '';
   }
@@ -80,56 +43,12 @@ export class FakeEl {
     this.toggleAttribute('disabled', Boolean(value));
   }
 
-  get hidden() {
-    return this.attrs.has('hidden');
-  }
-
-  set hidden(value) {
-    this.toggleAttribute('hidden', Boolean(value));
-  }
-
   get isConnected() {
     return true;
   }
 
-  get children() {
-    return this.childNodes.filter((c) => c instanceof FakeEl);
-  }
-
-  get textContent() {
-    return this.childNodes.map((c) => (c instanceof FakeEl ? c.textContent : c)).join('');
-  }
-
-  set textContent(text) {
-    this.replaceChildren(String(text ?? ''));
-  }
-
   get classList() {
     return { contains: (name) => this.className.split(/\s+/u).includes(name) };
-  }
-
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attrs.get(name) ?? null;
-  }
-
-  hasAttribute(name) {
-    return this.attrs.has(name);
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-  }
-
-  toggleAttribute(name, on = !this.attrs.has(name)) {
-    if (on) {
-      this.attrs.set(name, '');
-    } else {
-      this.attrs.delete(name);
-    }
   }
 
   append(...kids) {
@@ -154,30 +73,9 @@ export class FakeEl {
     }
   }
 
-  /** The descendants of this element, in document order. */
-  all() {
-    return this.children.flatMap((c) => [c, ...c.all()]);
-  }
-
   querySelectorAll(selector) {
     return this.all().filter((c) => matches(c, selector));
   }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] ?? null;
-  }
-
-  getContext() {
-    return new Proxy({}, { get: () => nothing, set: () => true });
-  }
-
-  addEventListener(type, listener) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  removeEventListener() {}
-
-  focus() {}
 
   /** Calls the listeners of `type` with an event that has the fields of `more`. */
   fire(type, more = {}) {
@@ -188,32 +86,7 @@ export class FakeEl {
   }
 }
 
-globalThis.document = {
-  visibilityState: 'visible',
-  documentElement: new FakeEl('html'),
-  body: new FakeEl('body'),
-  activeElement: null,
-  createElement: (tag) => new FakeEl(tag),
-  createElementNS: (_ns, tag) => new FakeEl(tag),
-  createTextNode: String,
-  querySelector: () => null,
-  querySelectorAll: () => [],
-  addEventListener: nothing,
-  removeEventListener: nothing,
-};
-globalThis.window = globalThis.document;
-globalThis.location = { hash: '' };
-globalThis.devicePixelRatio = 1;
-globalThis.getComputedStyle = () => ({ color: '#000', fontSize: '16px', getPropertyValue: () => '' });
-globalThis.matchMedia = () => ({ matches: false, addEventListener: nothing });
-globalThis.MutationObserver = class {
-  observe() {}
-
-  disconnect() {}
-};
-globalThis.ResizeObserver = globalThis.MutationObserver;
-globalThis.requestAnimationFrame = () => 0;
-globalThis.cancelAnimationFrame = nothing;
+installPage((tag) => new FakeEl(tag), { body: new FakeEl('body') });
 
 // The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
