@@ -5,9 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, promises, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { AGENT_ALLOW, AGENT_DENY, SELF } from '../providers/claude.mjs';
 import { autoMerge, automergeCommand, proofGate, setAutoMerge, withAutoMerge } from './automerge.mjs';
 import { openDecisions } from './decisions.mjs';
+import { AGENT_ALLOW, AGENT_DENY, SELF } from '../providers/index.mjs';
 
 const PARENT = 45;
 const HEAD = 'parent/45';

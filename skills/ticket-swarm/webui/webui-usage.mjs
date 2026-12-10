@@ -1,9 +1,9 @@
 // The spend figures of the Web UI, from the records of `usage.jsonl`.
 import path from 'node:path';
 import { readLines } from '../runner/files.mjs';
-import { DEFAULT_PROVIDER } from '../providers/overrides.mjs';
 import { configOf } from '../health/index.mjs';
 import { roster, roundsOf, ticketsOf } from './webui-roster.mjs';
+import { DEFAULT_PROVIDER } from '../providers/index.mjs';
 
 const HOUR = 3600e3;
 const BUCKET = 10 * 60e3;

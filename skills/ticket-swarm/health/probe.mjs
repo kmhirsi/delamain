@@ -2,8 +2,7 @@
 // one `usage.jsonl` record, and a verdict cache keyed by what was judged.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { getProvider, providerEnv } from '../providers/index.mjs';
-import { stdinLine } from '../providers/antigravity.mjs';
+import { getProvider, providerEnv, stdinLine } from '../providers/index.mjs';
 import { sh } from '../runner/proc.mjs';
 import { usageRecord } from '../agent-streams/stream.mjs';
 import { configOf } from './shared.mjs';

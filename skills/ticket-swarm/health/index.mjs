@@ -3,7 +3,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { cachedModels } from '../providers/model-list.mjs';
 import { listExec } from '../runner/proc.mjs';
 import { configNotes } from './config-notes.mjs';
 import { customChecks } from './custom.mjs';
@@ -14,6 +13,7 @@ import { CHECKS, summarize, WORTH } from './registry.mjs';
 import { withReviews } from './review.mjs';
 import { defaultProvider, providerSet } from './runtime.mjs';
 import { configOf, execFile } from './shared.mjs';
+import { cachedModels } from '../providers/index.mjs';
 
 /**
  * @typedef {(cmd: string, args: string[], options?: object) => string} Exec runs a program and throws when it

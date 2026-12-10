@@ -6,7 +6,6 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SERVER, TOOL } from '../mcp/agent-mcp.mjs';
-import { DEFAULT_PROVIDER } from '../providers/overrides.mjs';
 import { readLines } from '../runner/files.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
 import { defErrors, isObject } from '../runner/pipeline-schema.mjs';
@@ -16,6 +15,7 @@ import { definitionErrors, definitionFile, TEXT_MAX } from './webui-agent-file.m
 import { guard, readBody, reply } from './webui-http.mjs';
 import { ID, readBoardConfig, runTurn } from './webui-plan-turn.mjs';
 import { roster } from './webui-roster.mjs';
+import { DEFAULT_PROVIDER } from '../providers/index.mjs';
 
 /** The longest an assistant turn may run. */
 const TURN_MS = 10 * 60e3;

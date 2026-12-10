@@ -482,16 +482,14 @@ const REPO = path.join(import.meta.dirname, '..', '..', '..');
 let ownSnapshot;
 const thisRepo = () => (ownSnapshot ??= architectureOf(REPO, { exec, sha: git(REPO, 'rev-parse', 'HEAD') }));
 
-test('this repo: the parts with an Interface: line have interface files and names, Runner and Providers none', async () => {
+test('this repo: the parts with an Interface: line have interface files and names, Runner none', async () => {
   const snapshot = await thisRepo();
   const face = (name) => snapshot.interfaces.find((one) => one.part === name);
-  for (const name of ['Web UI pages', 'Board', 'Health checks']) {
+  for (const name of ['Web UI pages', 'Board', 'Health checks', 'Providers']) {
     assert.ok(face(name).files.length > 0, `the interface files of ${name}`);
     assert.ok(face(name).names.length > 0, `the interface names of ${name}`);
   }
-  for (const name of ['Runner', 'Providers']) {
-    assert.deepEqual(face(name).files, [], name);
-  }
+  assert.deepEqual(face('Runner').files, [], 'Runner');
 });
 
 test('this repo: uses go both through and around an interface', async () => {
