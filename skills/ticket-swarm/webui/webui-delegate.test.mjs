@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { AttrElement } from './v2/attr-test-dom.mjs';
+import { AttrElement } from '../fixtures/attr-test-dom.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { startServer } from './webui-server.mjs';
 import { matchCommands } from './v2/commands.mjs';

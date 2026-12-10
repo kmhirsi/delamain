@@ -1,7 +1,7 @@
 // The gate mark of a ticket at the runner's gates: a ring around a flask (#314, SPEC 4.5 and 4.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './v2/agent-test-dom.mjs';
+import '../fixtures/agent-test-dom.mjs';
 
 const { gateMark, updateGateMark } = await import('./v2/gate-mark.mjs').catch(() => ({}));
 

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
-import { TreeElement, installPage, nothing } from '../attr-test-dom.mjs';
+import { TreeElement, installPage, nothing } from '../../../fixtures/attr-test-dom.mjs';
 
 /** One part of a selector: `tag`, `.class`, `[attr]` and `[attr="value"]`, in any mix. */
 function matches(el, part) {
