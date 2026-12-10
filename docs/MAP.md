@@ -1,15 +1,15 @@
 # Delamain Codebase Map
 
-The product's parts and areas, from the user inward, in the words of [GLOSSARY.md](../GLOSSARY.md) and the format of `docs/SPEC.md` 5.10; the `map-codebase` skill keeps it. [ADR-0002](adr/0002-ticket-swarm-domain-layout.md) sets the layout of `skills/ticket-swarm/`, which a path writes as `**/`: the Web UI server may import from the Runner, Providers, Health checks and MCP servers; the Runner never imports from the Web UI. Tests sit beside their file as `skills/**/*.test.mjs`. Tier is front, middle, back, or support (no part of the running product); Outside names what it relies on beyond the repo.
+The product's parts and areas, from the user inward, in the words of [GLOSSARY.md](../GLOSSARY.md); the `map-codebase` skill keeps it. [ADR-0002](adr/0002-ticket-swarm-domain-layout.md) sets the layout of `skills/ticket-swarm/`, which a path writes as `**/`: the Web UI server may import from the Runner, Providers, Health checks and MCP servers; the Runner never imports from the Web UI. Tests sit beside their file as `skills/**/*.test.mjs`. Tier is front, middle, back, or support (no part of the running product); Outside names what it relies on beyond the repo.
 
 ## Web UI pages
 
 The Swarm Web UI page: a shell with eight views over the view model the Web UI server streams. Surface: the views (#map, #feature, #inbox, #plan, #agents, #insights, #codebase, #health). Interface: `**/v2/stages.mjs`, `**/v2/landing.mjs`, `**/v2/fix.mjs`, `**/v2/orch-feed.mjs`. Contract: event stream, `skills/ticket-swarm/webui/v2/`, for Web UI server. Tier: front.
 
 - **Shell**: the routes, view model stream, title and status bars, command box and Inbox tray. Surface: the bars and the command box (Ctrl K). `**/v2/shell.mjs`, `**/v2/index.html`, `**/v2/command*.mjs`, `**/v2/actions.mjs`, `**/v2/keys.mjs`, `**/v2/inbox-tray.mjs`, `**/v2/provider-menu.mjs`, `**/v2/usage-panel*.mjs`, `**/v2/logos/**`, `**/v2/shell.css`, `**/v2/phone.css`.
-- **Page toolkit**: the elements, marks, markdown, stages, status words, routes and alarm every view draws with. `**/v2/dom.mjs`, `**/v2/marks.mjs`, `**/v2/markdown.mjs`, `**/v2/stages.mjs`, `**/v2/status.mjs`, `**/v2/router.mjs`, `**/v2/alarm.mjs`, `**/v2/provider-mark.mjs`, `**/v2/provider-pick.mjs`.
+- **Page toolkit**: the elements, marks and words every view draws with. `**/v2/dom.mjs`, `**/v2/marks.mjs`, `**/v2/markdown.mjs`, `**/v2/stages.mjs`, `**/v2/status.mjs`, `**/v2/router.mjs`, `**/v2/alarm.mjs`, `**/v2/provider-mark.mjs`, `**/v2/provider-pick.mjs`.
 - **Ticket widgets**: the ticket node, graph, lanes, landing, actions, proof viewer and Delegate dialog the views share. `**/v2/node.mjs`, `**/v2/graph.mjs`, `**/v2/gate-mark.mjs`, `**/v2/catch-up.mjs`, `**/v2/delegate.mjs`, `**/v2/provider-picker.mjs`, `**/v2/lanes.mjs`, `**/v2/landing.mjs`, `**/v2/ticket-actions.mjs`, `**/v2/ticket-markdown.mjs`, `**/v2/proof*`, `**/v2/agent-diff.mjs`.
-- **Map view**: `main` as a trunk with a lane per feature, the hive and orchestrator cells, and the choreography of changes. Surface: #map. `**/v2/views/map.mjs`, `**/v2/mini-graph.mjs`, `**/v2/changes.mjs`, `**/v2/choreography.mjs`, `**/v2/effects.mjs`, `**/v2/stamps.mjs`, `**/v2/hive.mjs`, `**/v2/orch-cell.mjs`, `**/v2/map.css`.
+- **Map view**: `main` as a trunk with a lane per feature and the hive and orchestrator cells. Surface: #map. `**/v2/views/map.mjs`, `**/v2/mini-graph.mjs`, `**/v2/changes.mjs`, `**/v2/choreography.mjs`, `**/v2/effects.mjs`, `**/v2/stamps.mjs`, `**/v2/hive.mjs`, `**/v2/orch-cell.mjs`, `**/v2/map.css`.
 - **Feature view**: one feature's ticket graph, run controls and catch-up row. Surface: #feature/<n>. `**/v2/views/feature.mjs`, `**/v2/canvas.mjs`, `**/v2/feature.css`.
 - **Ticket inspector**: one ticket with its ladder rail, tabs, branches and orchestrator chat and feed. Surface: a ticket in #feature/<n>. `**/v2/inspector.*`, `**/v2/ladder-rail.mjs`, `**/v2/ticket-*.mjs`, `**/v2/timeline.mjs`, `**/v2/branches.mjs`, `**/v2/flow*`, `**/v2/chat*.mjs`, `**/v2/orch-*.mjs`, `**/v2/question-card.mjs`, `**/v2/optimizer-row.mjs`.
 - **Inbox view**: what waits for the owner, and one item with its answers. Surface: #inbox. `**/v2/views/inbox.mjs`, `**/v2/question-popup.mjs`, `**/v2/inbox.css`.
@@ -25,8 +25,8 @@ The Swarm Web UI page: a shell with eight views over the view model the Web UI s
 The commands a person types: the `delamain` CLI and the two swarm skill entrypoints. No part imports them. Surface: delamain. Contract: commands, `skills/ticket-swarm/swarm.mjs`, for Skills and agents. Tier: front.
 
 - **delamain CLI**: one command with subcommands. Surface: delamain health, delamain webui, npm run webui, delamain swarm, delamain board, delamain check, delamain init, delamain setup. `bin/cli.mjs`.
-- **Init and setup**: install the skills and agents in a repo and bootstrap its labels, board, docs and search. `bin/init.mjs`, `bin/setup.mjs`.
-- **Swarm command**: the CLI over the Runner (`run`, `ticket`, `catchup`, `watch`, `pause`, `ask`, `lock`, `deps`, `gc` and the manual commands). `**/swarm.mjs`.
+- **Init and setup**: install the skills and agents in a repo and bootstrap it. `bin/init.mjs`, `bin/setup.mjs`.
+- **Swarm command**: the CLI over the Runner (`run`, `ticket`, `catchup`, `watch`, `pause` and the rest). `**/swarm.mjs`.
 - **Web UI launcher**: starts the Web UI server or screenshots the page. `**/webui.mjs`.
 - **Unit tests**: every non-end-to-end test, plus the files given. Surface: npm run test:unit. `bin/test-unit.mjs`.
 
@@ -57,8 +57,9 @@ The formatting and lint gates, which `delamain check` runs, and the skill that s
 
 The local server behind the page: it streams the view model from run files, git and the board, and serves the routes that start, steer and answer runs. Interface: `**/webui-server.mjs`, `**/webui-shot.mjs`, `**/webui-plan.mjs`, `**/webui-git.mjs`, `**/webui/off-thread.mjs`. Contract: HTTP routes, `skills/ticket-swarm/webui/`, for Web UI pages. Contract: run files, `skills/ticket-swarm/webui/webui-server.mjs`, for Runner. Contract: run files, `skills/ticket-swarm/webui/webui-inbox.mjs`, for Runner. Tier: middle.
 
-- **Server and actions**: the page, event stream, control and answer routes. `**/webui-server.mjs`, `**/webui-routes.mjs`, `**/webui-control.mjs`, `**/webui-actions.mjs`, `**/webui-answer.mjs`, `**/webui-shot.mjs`, `**/webui-proof*.mjs`, `**/webui/off-thread*.mjs`, `**/webui/browser.mjs`.
-- **View state**: features, tickets, agents, hive, roster and spend, from run files, git and GitHub. `**/webui-model.mjs`, `**/webui-features.mjs`, `**/webui-github.mjs`, `**/webui-git.mjs`, `**/webui-cache.mjs`, `**/webui-ticket.mjs`, `**/webui-gate-progress.mjs`, `**/webui-history.mjs`, `**/webui-hive.mjs`, `**/webui-agents.mjs`, `**/webui-roster.mjs`, `**/webui-catchup.mjs`, `**/webui-leftovers.mjs`, `**/webui-providers.mjs`, `**/webui-transcripts.mjs`, `**/webui-usage.mjs`.
+- **Server and actions**: the page, event stream, control and answer routes. `**/webui-server.mjs`, `**/webui-routes.mjs`, `**/webui-control.mjs`, `**/webui-actions.mjs`, `**/webui-answer.mjs`, `**/webui-shot.mjs`, `**/webui-proof-routes.mjs`, `**/webui/off-thread*.mjs`, `**/webui/browser.mjs`.
+- **View model**: the streamed snapshot built from the other areas, and one ticket's detail. `**/webui-model.mjs`, `**/webui-ticket.mjs`.
+- **View state**: features, agents, hive, roster and spend, from run files, git and GitHub. `**/webui-features.mjs`, `**/webui-github.mjs`, `**/webui-git.mjs`, `**/webui-cache.mjs`, `**/webui-gate-progress.mjs`, `**/webui-history.mjs`, `**/webui-hive.mjs`, `**/webui-agents.mjs`, `**/webui-roster.mjs`, `**/webui-catchup.mjs`, `**/webui-leftovers.mjs`, `**/webui-providers.mjs`, `**/webui-transcripts.mjs`, `**/webui-usage.mjs`, `**/webui-proofs.mjs`.
 - **Inbox**: every item that waits for the owner, newest first. `**/webui-inbox.mjs`.
 - **Plan session and draft**: the headless grill session, its draft, direct edits and publish to the Board. `**/webui-plan*.mjs`, `**/webui-draft*.mjs`.
 - **Orchestrators**: the orchestrator of a delegated feature, its processes, chat, feed and spend. `**/webui-orch*.mjs`, `**/webui-procs.mjs`, `**/webui-chat.mjs`.
@@ -67,6 +68,7 @@ The local server behind the page: it streams the view model from run files, git 
 - **Health and docs**: the health result, quality history and context docs. `**/webui-health.mjs`, `**/webui-quality.mjs`, `**/webui-docs.mjs`.
 - **Codebase**: main's architecture snapshot, the map's Write and Update, a place's review, and an open ticket's places. `**/webui-codebase*.mjs`, `**/webui-places.mjs`.
 - **Benchmark**: a dev tool timing the view model build. `**/webui-bench*.mjs`.
+- **Route plumbing**: the host checks, body reader, reply and errors every route shares. `**/webui-http.mjs`.
 
 ## Runner
 
@@ -75,7 +77,7 @@ The swarm runner: it fills the slots of a run and takes each ticket through its 
 - **Run commands**: start, steer and watch a run. `**/runner/start.mjs`, `**/runner/commands.mjs`, `**/runner/options.mjs`, `**/runner/manual.mjs`, `**/runner/restart.mjs`, `**/runner/watch.mjs`, `**/runner/debug.mjs`, `**/runner/automerge.mjs`, `**/runner/ask.mjs`, `**/runner/lock*.mjs`.
 - **Run loop and rounds**: the slot loop, one ticket's rounds and one agent run. `**/runner/loop*.mjs`, `**/runner/ticket.mjs`, `**/runner/agentrun.mjs`, `**/runner/agents.mjs`, `**/runner/findings.mjs`, `**/runner/schemas.mjs`, `**/runner/errors.mjs`, `**/runner/signal.mjs`, `**/runner/history.mjs`, `**/runner/base.mjs`, `**/runner/agent-gate.mjs`, `**/runner/agent-files.mjs`, `**/runner/queue-*.mjs`, `**/runner/run-graph.mjs`.
 - **Merge, gates and landing**: the round merge, ticket gates and their progress, review, and the land of a ticket or feature. `**/runner/merge.mjs`, `**/runner/gates.mjs`, `**/runner/gate-progress.mjs`, `**/runner/affected.mjs`, `**/runner/review.mjs`, `**/runner/verdict.mjs`, `**/runner/land.mjs`, `**/runner/landing.mjs`, `**/runner/catchup.mjs`, `**/runner/gate-cache.mjs`.
-- **Demonstrator**: a milestone's demo (a ready Human ticket or the PR), its proof, and the `swarm.demonstrator` switch. `**/runner/demo*.mjs`, `**/runner/proof.mjs`.
+- **Demonstrator**: a milestone's demo, its proof, and the `swarm.demonstrator` switch. `**/runner/demo*.mjs`, `**/runner/proof.mjs`.
 - **Ladder and usage**: the model and effort ladder, ticket model rubric, backup Provider and plan usage. `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`, `**/runner/usage.mjs`.
 - **Pipeline**: the pipeline file, schema, units and run copy, and what the base branch of a run adds. `**/runner/pipeline*`, `**/runner/base-defs.mjs`.
 - **Optimizer**: when the optimizer runs, and applying its answer. `**/runner/optimizer*.mjs`.
@@ -127,7 +129,7 @@ Specs, decisions and per-repo config for agents and the Web UI. Contract: files 
 
 - **Specifications**: the Web UI v2 spec, pipeline format, map, stories and mockups. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/MAP.md`, `docs/STORIES.md`, `docs/mock*/**`, `docs/mock.html`.
 - **Decisions and words**: the ADRs and the glossary. `docs/adr/`, `GLOSSARY.md`.
-- **Agent config**: this repo's board, tracker, labels, domain, standards and swarm decisions. `docs/agents/`, `CLAUDE.md`.
+- **Agent config**: this repo's board, tracker, labels and swarm decisions. `docs/agents/`, `CLAUDE.md`.
 
 ## Outside
 
