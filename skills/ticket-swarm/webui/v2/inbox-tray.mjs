@@ -2,6 +2,7 @@
 // plain answer takes it here; each item opens in the Inbox view.
 import { h, icon } from './dom.mjs';
 import { elapsed } from './node.mjs';
+import { pendingNote, sourcePending } from './pending.mjs';
 import { demoBadge, openProof } from './proof-viewer.mjs';
 import { ageOf, KINDS, place, timerText } from './views/inbox.mjs';
 
@@ -170,7 +171,8 @@ export function drawInboxTray(tray, model, { post }) {
     state.seen = null;
     drawInboxTray(tray, model, { post });
   };
-  const seen = JSON.stringify([items, notices, [...state.pending], Math.floor(Date.now() / MINUTE)]);
+  const reading = sourcePending('stale', model);
+  const seen = JSON.stringify([items, notices, [...state.pending], Math.floor(Date.now() / MINUTE), reading]);
   if (state.seen === seen) {
     return;
   }
@@ -180,6 +182,8 @@ export function drawInboxTray(tray, model, { post }) {
   const counts = `${items.length} need${items.length === 1 ? 's' : ''} you · ${notices.length} for information`;
   const head = h('header', {}, h('h2', {}, 'Inbox'), h('span', { class: 'tray-counts' }, counts), all);
   const empty = items.length === 0 && notices.length === 0 ? h('p', {}, 'Nothing needs you') : null;
+  // The cleanup items come from the stale list: until it is read, the tray says so.
+  const pending = reading ? pendingNote(['stale'], model) : null;
   const read = h('button', { type: 'button', class: 'ghost', disabled: notices.length === 0 }, 'Mark all read');
   read.addEventListener('click', markRead);
   const foot = h('footer', {}, h('span', {}, 'A question also shows on its lane in the Map'), read);
@@ -187,8 +191,13 @@ export function drawInboxTray(tray, model, { post }) {
   const info = notices.map((item) => notice(item, tray));
   // `replaceChildren` writes a null as the text "null".
   tray.replaceChildren(
-    ...[head, section('Needs you', 'amber', needs), section('For information', 'grey', info), empty, foot].filter(
-      Boolean,
-    ),
+    ...[
+      head,
+      section('Needs you', 'amber', needs),
+      section('For information', 'grey', info),
+      empty,
+      pending,
+      foot,
+    ].filter(Boolean),
   );
 }

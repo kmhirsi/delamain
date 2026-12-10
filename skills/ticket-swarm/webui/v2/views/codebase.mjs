@@ -16,7 +16,7 @@ import {
   seedOf,
   titleOf,
 } from '../codebase-findings.mjs';
-import { layoutWorld, pinsFor } from '../codebase-layout.mjs';
+import { layoutPins, layoutWorld } from '../codebase-layout.mjs';
 import { legendOf } from '../codebase-legend.mjs';
 import { MARKS } from '../codebase-marks.mjs';
 import { mapButton, mapPanel } from '../codebase-map.mjs';
@@ -24,12 +24,15 @@ import {
   filesIn,
   findingsOf,
   healthShares,
+  lensWorld,
   modularSentence,
   pathCamera,
   qualityBar,
   qualityHead,
+  repinned,
   securitySentence,
   withWork,
+  worldFor,
 } from '../codebase-lens.mjs';
 import { outlineOf } from '../codebase-outline.mjs';
 import { drawPanel, panelOf } from '../codebase-panel.mjs';
@@ -82,14 +85,8 @@ globalThis.addEventListener?.('hashchange', () => {
   }
 });
 
-/** The layout of the snapshot. It is the same in each lens; only its pins are those of the lens. */
-function worldFor(snapshot) {
-  const world = layoutWorld({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
-  // The pins of the other lens are placed on the same world: the map is laid out once.
-  world.qualityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'quality') }, world);
-  world.securityPins = pinsFor({ ...snapshot, findings: findingsOf(snapshot, 'security') }, world);
-  return world;
-}
+/** The layout functions: the snapshot is laid out once, and each lens only takes its pins. */
+const LAYING = { layout: layoutWorld, pins: layoutPins };
 
 async function load(head, redraw) {
   Object.assign(read, { asked: head, pending: true, error: null });
@@ -99,7 +96,7 @@ async function load(head, redraw) {
     if (!response.ok) {
       throw new Error(body.error);
     }
-    Object.assign(read, { snapshot: body, world: worldFor(body) });
+    Object.assign(read, { snapshot: body, world: worldFor(body, LAYING) });
   } catch (error) {
     read.error = error.message;
   }
@@ -168,6 +165,15 @@ function lensOf(query) {
   return ['quality', 'security'].includes(query.lens) ? query.lens : null;
 }
 
+/**
+ * Shows `el` pressed and the other buttons of its group not, at once: the route and the body follow on the next draw.
+ */
+function pressNow(el) {
+  for (const one of el.parentElement?.querySelectorAll(':scope > button') ?? []) {
+    one.setAttribute('aria-pressed', String(one === el));
+  }
+}
+
 /** What a lens has to show, as the count on its button: its findings with the tone of the worst, or the stories. */
 function lensCount(value) {
   const snapshot = read.snapshot;
@@ -197,6 +203,7 @@ function lensSwitch() {
         : null,
     );
     el.addEventListener('click', () => {
+      pressNow(el);
       const route = parseHash(location.hash);
       location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
     });
@@ -723,6 +730,7 @@ function listItems(snapshot, place, lens) {
 function layerButton(label, layer) {
   const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
   el.addEventListener('click', () => {
+    pressNow(el);
     const route = parseHash(location.hash);
     location.hash = hashOf(placeOf(route.arg), { ...route.query, layer });
   });
@@ -793,11 +801,11 @@ function stage(base, laid, changed) {
     Object.assign(view, { camera, fitted });
     apply();
   };
-  /** The world with the pins of the lens. */
-  const lensWorld = () => (lens ? { ...world, pins: world[`${lens}Pins`] } : world);
+  /** The world with the pins of the lens: a lens change lays nothing out. */
+  const shownWorld = () => lensWorld(world, lens);
   const redraw = () => {
     const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang };
-    items = drawWorld(lensWorld(), snapshot, focus);
+    items = drawWorld(shownWorld(), snapshot, focus);
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -906,7 +914,7 @@ function stage(base, laid, changed) {
       return;
     }
     const { x, y, scale } = view.camera;
-    const hit = hitAt(lensWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const hit = hitAt(shownWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
     if (hit?.file) {
       location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
     } else if (hit) {
@@ -979,7 +987,8 @@ ${lang}`;
     }
     work = next;
     snapshot = withWork(base, work);
-    world = worldFor(snapshot);
+    // The findings on the work move no part: only the pins change.
+    world = repinned(world, snapshot, layoutPins);
     drawnFor = null;
     row.show(work);
     changed(snapshot);

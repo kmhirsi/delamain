@@ -140,10 +140,10 @@ export function usageModel(records, key, now) {
  * The agent roster of the repo at `root`, from `usage.jsonl` and the rounds and tickets of the runs `runs`, counted
  * for the active Provider (`swarm.provider`, else the default).
  */
-export function rosterModel(root, runs, now) {
+export function rosterModel(root, runs, now, { read, cfg } = {}) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
-  const provider = configOf(root)?.swarm?.provider || DEFAULT_PROVIDER;
-  return roster({ root, usage, history: roundsOf(runs), tickets: ticketsOf(runs), now, provider });
+  const provider = (cfg ?? configOf(root))?.swarm?.provider || DEFAULT_PROVIDER;
+  return roster({ root, usage, history: roundsOf(runs), tickets: ticketsOf(runs), now, provider, read });
 }
 
 /** The names of the 5-hour window: in an agent stream, and in the `/usage` text. */

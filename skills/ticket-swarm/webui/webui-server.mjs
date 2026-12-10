@@ -1,18 +1,21 @@
 // The Web UI server: the page (the `v2/` folder), the orb engine and a Server-Sent Events stream of the view model, on
 // 127.0.0.1.
-import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { mkdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { allDecisions, repoOf } from '../runner/decisions.mjs';
+import { repoOf } from '../runner/decisions.mjs';
+import { fileCache } from '../runner/file-cache.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';
 import { dataSource } from './webui-git.mjs';
+import { importGraph, staticFiles } from './webui-static.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
-import { ownHost } from './webui-http.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { qualityRecords } from './webui-quality.mjs';
+import { readyFor, sourcesOf } from './webui-ready.mjs';
+import { ownHost } from './webui-http.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -28,6 +31,8 @@ const FILES = {
   '/runner/rubric.mjs': ['../runner/rubric.mjs', 'text/javascript; charset=utf-8'],
   // `v2/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports it as `../webui-ready.mjs`: which sources each view needs.
+  '/webui-ready.mjs': ['webui-ready.mjs', 'text/javascript; charset=utf-8'],
 };
 const V2 = path.join(import.meta.dirname, 'v2');
 const V2_TYPES = {
@@ -53,17 +58,20 @@ async function rereadAfter(cache, event) {
   }
 }
 
+const seenParents = new Map();
+
 /**
  * The message for a page that shows run `key`: the snapshot, and what the page needs besides it. `clock` is the
  * recorded time of a fixture scene; null reads the real clock.
  */
-function message({ root, cache, orch, clock }, key) {
+function message({ root, cache, orch, files, clock }, key) {
   const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
     worktrees: cache.worktrees() ?? [],
     peers: cache.peers(),
-    stale: cache.stale.items() ?? [],
+    // Null while unread: no stale item is not the same as an unread list.
+    stale: cache.stale.items(),
   };
   const features = { boards: cache.features.items() ?? [], boardsError: cache.features.error() };
   const health = cache.health.items();
@@ -72,14 +80,25 @@ function message({ root, cache, orch, clock }, key) {
   const git = { ...lists, ...features, health, closed, branches: cache.branches.items() ?? [], pidAlive };
   const listed = orch.list();
   git.orchestrators = listed;
-  const first = snapshot(root, now, { key, ...git });
-  const selected = key ?? first.runs[0]?.key ?? null;
-  const parent = parentOf(first.runs.find((r) => r.key === selected)?.base);
-  const board = parent === null ? null : cache.board(parent);
-  const model = board?.data ? snapshot(root, now, { key, ...git, board: board.data }) : first;
-  const lazy = [cache.stale, cache.closed, cache.branches, cache.features].map((c) => c.items());
-  const read = [cache.worktrees(), ...lazy].every((list) => list !== null);
-  const ready = read && (parent === null || Boolean(board && !board.pending));
+  // The parent board comes from the previous message for this key; a wrong guess is built again.
+  const guess = seenParents.get(key) ?? null;
+  const build = (n) => {
+    const b = n === null ? null : cache.board(n);
+    return { b, model: snapshot(root, now, { key, ...git, cache: files, ...(b?.data ? { board: b.data } : {}) }) };
+  };
+  let { b: board, model } = build(guess);
+  const pick = (m) => {
+    const sel = key ?? m.runs[0]?.key ?? null;
+    return { selected: sel, parent: parentOf(m.runs.find((r) => r.key === sel)?.base) };
+  };
+  let { selected, parent } = pick(model);
+  if (parent !== guess) {
+    ({ b: board, model } = build(parent));
+  }
+  seenParents.set(key, parent);
+  // Each view shows once its own sources are read (`webui-ready.mjs`); `ready` waits for all but health.
+  const read = { ...cache.readState(), sources: sourcesOf(cache, parent, board) };
+  const ready = readyFor(null, read);
   const auto = {
     chats: orch.chats(),
     permissionMode: orch.permissionMode(),
@@ -88,7 +107,6 @@ function message({ root, cache, orch, clock }, key) {
     orchestrators: listed,
   };
   const dir = path.join(root, '.claude', 'swarm');
-  const decisions = allDecisions(dir, now, closed);
   const originError = cache.origin.error();
   const webui = {
     selected,
@@ -99,9 +117,20 @@ function message({ root, cache, orch, clock }, key) {
     ready,
     head: cache.head.items(),
     originError,
-    read: cache.readState(),
+    read,
   };
-  return { ...model, decisions, quality: qualityRecords(root), webui };
+  return { ...model, quality: qualityRecords(root), webui };
+}
+
+/** One message text per distinct key among `clients`: `build(key)` runs, and is serialized, once per key. */
+export function buildMessages(clients, build) {
+  const texts = new Map();
+  for (const { key } of clients) {
+    if (!texts.has(key)) {
+      texts.set(key, JSON.stringify(build(key)));
+    }
+  }
+  return texts;
 }
 
 /** The followed chat of `client` as a `chat` event, while the chats are on. */
@@ -148,23 +177,32 @@ function streams(root, makeCache, orch, clock = null) {
   let timer = null;
   let last = 0;
   let cache = null;
-  const send = (client) => {
-    const model = message({ root, cache, orch, clock }, client.key);
-    const text = JSON.stringify(model);
+  const parents = new Map();
+  // The run logs and ask files read once and kept until they change, for the life of the server.
+  const files = fileCache();
+  const build = (key) => {
+    const model = message({ root, cache, orch, files, clock }, key);
+    parents.set(key, model.webui.parent);
+    return model;
+  };
+  const send = (client, texts = buildMessages([client], build)) => {
+    const text = texts.get(client.key);
     if (text !== client.sent) {
       client.sent = text;
       client.res.write(`data: ${text}\n\n`);
     }
     sendChat(orch, client);
-    if (model.webui.parent !== null) {
-      void cache.refreshBoard(model.webui.parent, false);
+    const parent = parents.get(client.key) ?? null;
+    if (parent !== null) {
+      void cache.refreshBoard(parent, false);
     }
   };
   const flush = () => {
     timer = null;
     last = Date.now();
+    const texts = buildMessages(clients, build);
     for (const client of clients) {
-      send(client);
+      send(client, texts);
     }
   };
   const schedule = () => {
@@ -184,9 +222,53 @@ function streams(root, makeCache, orch, clock = null) {
   return { add, schedule, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
 }
 
-function serveFile(res, [file, type]) {
-  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-  res.end(readFileSync(path.resolve(import.meta.dirname, file)));
+const STATIC = staticFiles(import.meta.dirname);
+let preloads = null;
+
+/** The URL a browser asks for a file of the page, or null for a file the server does not serve. */
+function urlOf(file) {
+  if (file.startsWith(`${V2}${path.sep}`)) {
+    return `/v2/${path.relative(V2, file).split(path.sep).join('/')}`;
+  }
+  const hit = Object.entries(FILES).find(([, [name]]) => path.resolve(import.meta.dirname, name) === file);
+  return hit ? hit[0] : null;
+}
+
+/** The `modulepreload` links for the module graph of the entry, generated once from the import graph. */
+function preloadLinks() {
+  preloads ??= importGraph(path.join(V2, 'shell.mjs'), (file) => STATIC.get(file)?.body.toString('utf8'))
+    .map(urlOf)
+    .filter(Boolean)
+    .map((url) => `    <link rel="modulepreload" href="${url}" />\n`)
+    .join('');
+  return preloads;
+}
+
+function withPreloads(entry) {
+  const html = entry.body
+    .toString('utf8')
+    .replace('    <script type="module"', `${preloadLinks()}    <script type="module"`);
+  const body = Buffer.from(html);
+  return { ...entry, body, etag: `${entry.etag.slice(0, -1)}-p"` };
+}
+
+function serveFile(req, res, [file, type]) {
+  const full = path.resolve(import.meta.dirname, file);
+  let entry = STATIC.get(full);
+  if (!entry) {
+    res.writeHead(404).end();
+    return;
+  }
+  if (path.basename(full) === 'index.html') {
+    entry = withPreloads(entry);
+  }
+  const headers = { 'content-type': type, 'cache-control': 'no-cache', etag: entry.etag };
+  if (req.headers['if-none-match']?.split(/\s*,\s*/u).includes(entry.etag)) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(entry.body);
 }
 
 /**
@@ -204,10 +286,10 @@ function v2File(pathname) {
   return inside && type && statSync(file, { throwIfNoEntry: false })?.isFile() ? [file, type] : null;
 }
 
-function serveAsset(res, pathname) {
+function serveAsset(req, res, pathname) {
   const found = Object.hasOwn(FILES, pathname) ? FILES[pathname] : v2File(pathname);
   if (found) {
-    serveFile(res, found);
+    serveFile(req, res, found);
   } else {
     res.writeHead(404).end();
   }
@@ -231,7 +313,7 @@ function route({ hub, act, chat }, req, res) {
   } else if (url.pathname === '/events') {
     hub.add(res, url.searchParams.get('key') || undefined, url.searchParams.get('chat') || undefined);
   } else {
-    serveAsset(res, url.pathname);
+    serveAsset(req, res, url.pathname);
   }
 }
 

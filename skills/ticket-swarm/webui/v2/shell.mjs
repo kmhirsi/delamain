@@ -14,6 +14,7 @@ import { TURBO_WARNING } from './provider-pick.mjs';
 import { popQuestions } from './question-popup.mjs';
 import { parseHash } from './router.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
+import { sourceRead, viewReady } from '../webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
@@ -61,7 +62,8 @@ async function renderView() {
   } else if (mark) {
     view.querySelector(mark)?.focus({ preventScroll: true });
   }
-  if (state.model?.webui.ready) {
+  // The page is ready once the sources of its view are read; the others show their own placeholder.
+  if (state.model && viewReady(route.view, state.model.webui)) {
     document.body.dataset.ready = '';
   }
 }
@@ -94,12 +96,14 @@ function inboxBadges(count) {
   byId('inbox-bell').setAttribute('aria-label', count > 0 ? `Inbox, ${count} need you` : 'Inbox');
 }
 
-function renderHealth(mark) {
+/** The health score; `…` while the checks are not read yet, nothing once read with no result. */
+function renderHealth(mark, pending) {
   const count = byId('health-count');
-  count.hidden = !mark;
-  count.textContent = mark?.score ?? '';
+  count.hidden = !mark && !pending;
+  count.textContent = mark?.score ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
-  count.parentElement.title = mark ? `Health ${mark.score}: ${mark.text}` : 'Health';
+  const title = pending ? 'Health: not checked yet' : 'Health';
+  count.parentElement.title = mark ? `Health ${mark.score}: ${mark.text}` : title;
 }
 
 function renderRefresh() {
@@ -127,7 +131,8 @@ function renderBars() {
   byId('repo-name').textContent = model?.webui.repo ?? '';
   inboxBadges(inboxCount(model));
   drawInboxTray(byId('inbox-tray'), model, { post });
-  renderHealth(healthMark(model));
+  const read = model?.webui.read;
+  renderHealth(healthMark(model), Boolean(read?.sources) && !sourceRead('health', read));
   byId('status-pipeline').hidden = !pipelineDirty(model);
   const originError = model?.webui.originError ?? null;
   byId('status-origin').hidden = !originError;

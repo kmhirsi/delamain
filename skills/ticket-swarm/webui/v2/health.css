@@ -413,3 +413,28 @@ button.solid {
   padding: 0.5rem 0;
   border-top: 1px solid var(--line-soft);
 }
+
+/* A button whose action runs shows it: disabled, with a spinner. */
+.health button[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: health-spin 0.8s linear infinite;
+}
+
+@keyframes health-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health button[aria-busy='true']::before {
+    animation: none;
+  }
+}
