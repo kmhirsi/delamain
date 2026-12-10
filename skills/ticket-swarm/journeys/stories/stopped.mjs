@@ -1,0 +1,142 @@
+// A ticket that stops, on the demo repo: the owner delegates the feature from the command box (scene `planned`),
+// and later #15 stops (scene `stopped`). The Inbox item, the retry menu, the Debug dialog and the retry command are
+// shown and none is used: no agent runs. The shape of a step is in `idea-to-merge.mjs`.
+import { FEATURE } from '../demo.mjs';
+
+const lane = `.lane[data-n="${FEATURE}"]`;
+const retry = '#inspector summary[data-act="Retry"]';
+const debug = '#inspector [data-act="Debug…"]';
+
+export default {
+  id: 'stopped',
+  order: 32,
+  story: 'Help a ticket that stopped',
+  about:
+    'A ticket fails review until its ladder is used up, and the runner stops it. The owner decides what comes next.',
+  scene: 'planned',
+  start: 'map',
+  steps: [
+    {
+      id: 'delegate',
+      action: 'The owner types "delegate" in the command box',
+      go: async ({ tap, type }) => {
+        await tap('#command');
+        await type('dialog[open] input', 'delegate');
+      },
+      settle: `[data-id="start:${FEATURE}"]`,
+      clip: true,
+      caption: 'The command box delegates a feature whose tickets are ready.',
+      anchors: { delegate: `[data-id="start:${FEATURE}"]` },
+      notes: [{ on: 'delegate', text: 'Opens the Delegate dialog of #12, as the button on its lane does.' }],
+    },
+    {
+      id: 'stopped',
+      action: 'delegates, and comes back later',
+      trigger: `[data-id="start:${FEATURE}"]`,
+      go: async ({ page, press, scene, open }) => {
+        await press(`[data-id="start:${FEATURE}"]`);
+        await page.keyboard.press('Escape');
+        await scene('stopped');
+        await open('map');
+      },
+      settle: `${lane} .mini[data-n="15"][data-state="stopped"]`,
+      clip: true,
+      caption: 'Two tickets landed. The last one stopped, and the run ended.',
+      anchors: { ticket: `${lane} .mini[data-n="15"]`, lead: '#lead', bell: '#inbox-bell' },
+      notes: [
+        { on: 'ticket', text: 'Red: the runner stopped this ticket.' },
+        { on: 'lead', text: 'The status bar says it on every view. A click goes to the Inbox.' },
+        { on: 'bell', text: 'A stop waits for the owner, like a question.' },
+      ],
+    },
+    {
+      id: 'inbox',
+      action: 'clicks the status bar',
+      trigger: '#lead',
+      go: ({ tap }) => tap('#lead'),
+      settle: '[data-answer="A"]',
+      clip: true,
+      caption: 'The stop in the Inbox, with what the owner can do about it.',
+      anchors: {
+        retry: '[data-answer="A"]',
+        model: '[data-answer="D"]',
+        split: '[data-answer="E"]',
+        hold: '[data-answer="F"]',
+        where: 'main .node',
+      },
+      notes: [
+        { on: 'retry', text: 'Retry from the branches the stop kept.' },
+        { on: 'model', text: 'Or retry on a model the owner picks.' },
+        { on: 'split', text: 'Ask the optimizer to split the ticket.' },
+        { on: 'hold', text: 'Leave it stopped, and take it out of the Inbox.' },
+        { on: 'where', text: 'The reviewer sent back both rounds, and the ladder allowed no more.' },
+      ],
+    },
+    {
+      id: 'inspector',
+      action: 'presses Open the ticket',
+      trigger: '[data-answer="O"]',
+      go: ({ tap }) => tap('[data-answer="O"]'),
+      settle: retry,
+      clip: true,
+      caption: 'The ticket in its feature: the inspector has the same actions.',
+      anchors: { ladder: '#inspector .ladder', actions: '#inspector .insp-actions' },
+      notes: [
+        { on: 'ladder', text: 'The rungs of the ladder the ticket used. None is left before a stop.' },
+        { on: 'actions', text: 'Retry, Debug and Hold work here. Ask for a split is in the Inbox.' },
+      ],
+    },
+    {
+      id: 'retry',
+      action: 'opens the Retry menu',
+      trigger: retry,
+      go: ({ tap }) => tap(retry),
+      settle: '#inspector details[open] [data-act="Retry on Opus"]',
+      clip: true,
+      caption: 'Retry now, or retry on a model.',
+      anchors: { now: '#inspector [data-act="Retry now"]', opus: '#inspector [data-act="Retry on Opus"]' },
+      notes: [
+        { on: 'now', text: 'The ticket gets one more round on its last model.' },
+        { on: 'opus', text: 'Starts the ladder again from the model picked here.' },
+      ],
+    },
+    {
+      id: 'debug',
+      action: 'closes the menu, presses Debug and writes a prompt',
+      trigger: debug,
+      go: async ({ tap, type }) => {
+        await tap(retry);
+        await tap(debug);
+        await type('dialog.ask[open] textarea', 'Find why the theme is lost in a private window');
+      },
+      settle: 'dialog.ask[open]',
+      clip: true,
+      caption: 'Debug: one agent, with a prompt of the owner, in the worktree of the ticket.',
+      anchors: {
+        fields: 'dialog.ask[open] .fields',
+        prompt: 'dialog.ask[open] textarea',
+        next: 'dialog.ask[open] button[type="submit"]',
+      },
+      notes: [
+        { on: 'fields', text: 'The role of the agent, its model and its effort. Ladder keeps those of the ticket.' },
+        { on: 'prompt', text: 'What the agent must do.' },
+        { on: 'next', text: 'Asks once more before the agent runs. It costs money.' },
+      ],
+    },
+    {
+      id: 'command',
+      action: 'cancels, and types "retry" in the command box',
+      trigger: 'dialog.ask[open] button:has-text("Cancel")',
+      go: async ({ tap, type }) => {
+        await tap('dialog.ask[open] button:has-text("Cancel")');
+        await tap('#command');
+        await type('dialog[open] input', 'retry');
+      },
+      settle: '[data-id="retry:15"]',
+      clip: true,
+      caption: 'Every stopped ticket has a Retry in the command box.',
+      anchors: { retry: '[data-id="retry:15"]' },
+      notes: [{ on: 'retry', text: 'Retry #15 from any view, with no pointer.' }],
+    },
+  ],
+};

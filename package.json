@@ -21,6 +21,7 @@
     "webui": "node bin/cli.mjs webui",
     "bench:webui": "node skills/ticket-swarm/webui/webui-bench.mjs",
     "health": "node bin/cli.mjs health",
+    "journeys": "node bin/cli.mjs journeys",
     "check": "node skills/setup-coding-standards/check.mjs",
     "check:format": "prettier --check .",
     "check:lint": "oxlint --deny-warnings bin skills agents",
