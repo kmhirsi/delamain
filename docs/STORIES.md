@@ -163,29 +163,26 @@ The owner runs the health checks and reads the result in the terminal.
 
 The owner starts a run of a feature.
 
-1. The owner runs delamain swarm run. `bin/cli.mjs`
-2. The swarm command reads its arguments. `skills/ticket-swarm/swarm.mjs`
-3. The run starts. `skills/ticket-swarm/runner/start.mjs`
-4. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop.mjs`
-5. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/ticket.mjs`
-6. The round merges and the gates run. `skills/ticket-swarm/runner/gates.mjs`
+1. The owner runs delamain swarm run, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
+2. The run starts. `skills/ticket-swarm/runner/start.mjs`
+3. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop.mjs`
+4. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/ticket.mjs`
+5. The round merges and the gates run. `skills/ticket-swarm/runner/gates.mjs`
 
 ### Follow a run in the terminal
 
 The owner follows the event log of a run.
 
-1. The owner runs delamain swarm watch. `bin/cli.mjs`
-2. The swarm command reads its arguments. `skills/ticket-swarm/swarm.mjs`
-3. The command of the runner is found. `skills/ticket-swarm/runner/commands.mjs`
-4. The events of the run print as they come. `skills/ticket-swarm/runner/watch.mjs` Frame: the events of the run, one per line.
+1. The owner runs delamain swarm watch, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
+2. The command of the runner is found. `skills/ticket-swarm/runner/commands.mjs`
+3. The events of the run print as they come. `skills/ticket-swarm/runner/watch.mjs` Frame: the events of the run, one per line.
 
 ### Open the Web UI
 
 The owner starts the server and opens the page.
 
-1. The owner runs delamain webui. `bin/cli.mjs`
-2. The launcher starts the server. `skills/ticket-swarm/webui.mjs` Frame: the address of the page.
-3. The server serves the page and streams the view model. `skills/ticket-swarm/webui/webui-server.mjs` Frame: the Map view with its bars.
+1. The owner runs delamain webui, and the launcher starts the server. `skills/ticket-swarm/webui.mjs` Frame: the address of the page.
+2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/webui-server.mjs` Frame: the Map view with its bars.
 
 ### Run the unit tests
 
