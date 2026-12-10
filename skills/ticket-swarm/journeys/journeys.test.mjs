@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { stories } from './capture.mjs';
+import { validateProof } from '../runner/proof.mjs';
+import { THEMES, cardOf, contextOf, stories } from './capture.mjs';
 import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
@@ -48,6 +49,34 @@ test('the tour has a second feature, already merged', () => {
   const { features } = scene('tour').data;
   assert.equal(features.length, 2);
   assert.equal(features[1].parent.pr.state, 'MERGED');
+});
+
+test('the question scene asks the owner with options, an hour after a feature merged', () => {
+  const { data, swarm } = scene('question');
+  const asks = Object.keys(swarm).filter((file) => path.dirname(file) === 'ask');
+  assert.equal(asks.length, 1);
+  const request = JSON.parse(swarm[asks[0]]);
+  assert.equal(request.source, 'ask');
+  assert.ok(request.options.includes(request.default));
+  assert.equal(data.features.length, 2);
+  assert.equal(data.features[1].parent.pr.state, 'MERGED');
+  assert.ok(Date.parse(data.now) - Date.parse(data.features[1].parent.closedAt) < 24 * 3600 * 1000);
+});
+
+test('the paused scene has a pause file, and the running one none', () => {
+  const pause = `p${FEATURE}.pause.json`;
+  assert.equal(JSON.parse(scene('paused').swarm[pause]).by, 'user');
+  assert.equal(scene('running').swarm[pause], undefined);
+});
+
+test('in the stopped scene the last ticket stopped, and the log says so before the run ended', () => {
+  const { swarm } = scene('stopped');
+  const run = JSON.parse(swarm[`p${FEATURE}.json`]);
+  assert.equal(run.tickets[15].phase, 'exhausted');
+  const log = swarm[`p${FEATURE}.log`];
+  assert.match(log, /#15 STOP exhausted: /u);
+  assert.ok(log.indexOf('STOP') < log.indexOf('FINISHED'));
+  assert.equal(swarm[`p${FEATURE}.alive`], undefined);
 });
 
 test('the repo of the unhealthy scene fails one blocking check, and names the command that fixes it', () => {
@@ -102,6 +131,49 @@ test('the scenes before the tickets have an empty board', () => {
   assert.equal(scene('draft').sessions[SESSION].draft.tickets.length, 3);
 });
 
+test('the loose scene has one ticket of no feature, and no feature', () => {
+  const { data } = scene('loose');
+  assert.deepEqual(data.boards, {});
+  assert.equal(data.features.length, 1);
+  assert.equal(data.features[0].parent, null);
+  assert.equal(data.features[0].children.length, 1);
+});
+
+/** The last ticket of the draft of a scene. */
+const last = (name) => scene(name).sessions[SESSION].draft.tickets.at(-1);
+
+test('the warned draft has a ticket with no test seam, and the fixed one a suggestion that has it', () => {
+  assert.match(last('draft').body, /## Test seam/u);
+  assert.doesNotMatch(last('warned').body, /## Test seam/u);
+  assert.doesNotMatch(last('fixed').body, /## Test seam/u);
+  assert.match(last('fixed').suggestion.ticket.body, /## Test seam/u);
+});
+
+test('the pr scene has a valid proof with a picture of each side', () => {
+  const { swarm } = scene('pr');
+  const dir = path.join('proofs', `p${FEATURE}`, 'pr-1');
+  const proof = JSON.parse(swarm[path.join(dir, 'proof.json')]);
+  assert.deepEqual(validateProof(proof), []);
+  for (const file of proof.scenarios.flatMap((s) => s.before.files.concat(s.after.files))) {
+    assert.equal(swarm[path.join(dir, file)].subarray(1, 4).toString(), 'PNG', file);
+  }
+});
+
+test('writeScene points the app at a worktree of each ticket at work, and drops the pointers after', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
+  try {
+    writeScene(root, 'running');
+    const pointers = path.join(root, '.git', 'worktrees');
+    assert.deepEqual(readdirSync(pointers).toSorted(), ['t13-coder', 't14-coder']);
+    const tree = path.dirname(readFileSync(path.join(pointers, 't14-coder', 'gitdir'), 'utf8').trim());
+    assert.ok(existsSync(path.join(tree, 'src', 'settings.js')));
+    writeScene(root, 'shipped');
+    assert.equal(existsSync(pointers), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a ticket is blocked only by tickets of the feature', () => {
   const { children } = scene('planned').data.boards[FEATURE];
   const numbers = new Set(children.map((c) => c.n));
@@ -149,4 +221,64 @@ test('each story starts on a scene of the demo repo, and each note points at an 
       }
     }
   }
+});
+
+test('each story has a theme and a screen the capture can open', async () => {
+  for (const story of await stories()) {
+    assert.ok(story.theme === undefined || THEMES.includes(story.theme), `${story.id}: theme ${story.theme}`);
+    const { theme, size, scale, options } = contextOf(story, 'dark');
+    assert.ok(THEMES.includes(theme), story.id);
+    assert.ok(Number.isInteger(size.width) && Number.isInteger(size.height), `${story.id}: size`);
+    assert.ok(scale >= 1, `${story.id}: scale`);
+    assert.deepEqual(options.viewport, size, story.id);
+    assert.equal(options.colorScheme, theme, story.id);
+  }
+});
+
+test('a story with no theme or screen takes the theme of the flag and the desktop window', () => {
+  const { theme, size, scale, options } = contextOf({ id: 'plain' }, 'light');
+  assert.equal(theme, 'light');
+  assert.deepEqual(size, { width: 1280, height: 800 });
+  assert.equal(scale, 1);
+  assert.equal(options.isMobile, false);
+});
+
+test('the theme and the screen a story names win over the flag', () => {
+  const phone = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const { theme, size, scale, options } = contextOf({ id: 'p', theme: 'dark', viewport: phone }, 'light');
+  assert.equal(theme, 'dark');
+  assert.deepEqual(size, { width: 390, height: 844 });
+  assert.equal(scale, 2);
+  assert.equal(options.hasTouch, true);
+  assert.equal(options.isMobile, true);
+});
+
+test('contextOf refuses a theme or a screen it cannot open', () => {
+  assert.throws(() => contextOf({ id: 'x', theme: 'sepia' }), /no theme "sepia"/u);
+  assert.throws(() => contextOf({ id: 'x' }, 'blue'), /no theme "blue"/u);
+  assert.throws(() => contextOf({ id: 'x', viewport: { width: 390 } }), /no height/u);
+  assert.throws(() => contextOf({ id: 'x', viewport: { width: 0, height: 9 } }), /no width/u);
+});
+
+test('the default build has a light journey and a phone journey', async () => {
+  const all = await stories();
+  assert.ok(all.some((story) => story.theme === 'light'));
+  assert.ok(all.some((story) => story.viewport && story.viewport.height > story.viewport.width));
+});
+
+test('the card of a phone journey shows its first three shots, a desktop one its first', () => {
+  const steps = ['a', 'b', 'c', 'd'].map((id) => ({ id, shot: `${id}.png`, notes: [], anchors: {} }));
+  const phone = cardOf({ id: 'p', story: 'P', size: { width: 390, height: 844 }, steps });
+  assert.deepEqual(phone.covers, ['p/a.png', 'p/b.png', 'p/c.png']);
+  assert.equal(phone.cover, 'p/a.png');
+  const desk = cardOf({ id: 'd', story: 'D', steps });
+  assert.deepEqual(desk.covers, ['d/a.png']);
+  assert.deepEqual(desk.size, { width: 1280, height: 800 });
+  assert.equal(desk.theme, 'dark');
+  assert.equal(desk.steps, 4);
+});
+
+test('the card counts the notes whose element is gone', () => {
+  const steps = [{ id: 'a', shot: 'a.png', notes: [{ on: 'x' }, { on: 'y' }], anchors: { x: {}, y: null } }];
+  assert.equal(cardOf({ id: 'j', story: 'J', steps }).stale, 1);
 });

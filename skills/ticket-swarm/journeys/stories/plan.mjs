@@ -1,5 +1,6 @@
 // The Plan view past the questions, on the demo repo with a draft (`../demo.mjs`, scene `draft`): the quick
-// ticket, the saved sessions, the design tree, and the edit of a draft ticket before it goes to the board.
+// ticket and where it lands (scene `loose`), the saved sessions, the design tree, the edit of a draft ticket, and a
+// warning of the draft with its fix (scenes `warned` and `fixed`: the scene stands in for the agent turn).
 // The shape of a step is in `idea-to-merge.mjs`.
 import { SESSION } from '../demo.mjs';
 
@@ -43,10 +44,31 @@ export default {
       ],
     },
     {
+      id: 'created',
+      action: 'creates it, and opens the Map',
+      trigger: '[data-item="quick"]',
+      go: async ({ press, scene, open }) => {
+        await press('[data-item="quick"]');
+        await scene('loose');
+        await open('map');
+      },
+      settle: '.lane[data-kind="loose"]',
+      clip: true,
+      caption: 'The Map: a ticket of no feature waits under Loose tickets.',
+      anchors: { lane: '.lane[data-kind="loose"] .lane-head', ticket: '.lane[data-kind="loose"] .mini[data-n="17"]' },
+      notes: [
+        { on: 'lane', text: 'Tickets with no parent feature. They branch from main.' },
+        { on: 'ticket', text: 'The quick ticket, ready for an agent.' },
+      ],
+    },
+    {
       id: 'session',
-      action: 'opens the saved session',
+      action: 'goes back to Plan and opens the saved session',
       trigger: saved,
-      go: ({ tap }) => tap(saved),
+      go: async ({ open, tap }) => {
+        await open('plan');
+        await tap(saved);
+      },
       settle: '[data-item="create"]',
       clip: true,
       caption: 'The session with its draft: the spec, the tickets, and one ticket in full.',
@@ -125,6 +147,65 @@ export default {
         { on: 'reply', text: 'Enter sends it. The agent answers with a new draft.' },
         { on: 'target', text: 'The target of the request: here the open ticket.' },
       ],
+    },
+    {
+      id: 'warning',
+      action: 'opens a ticket of a draft with a warning',
+      trigger: '[data-item="ticket:c"]',
+      go: async ({ page, scene, tap }) => {
+        await page.locator('#plan-reply').fill('');
+        await scene('warned');
+        await tap('[data-item="ticket:c"]');
+      },
+      settle: '[data-item="fix"]',
+      clip: true,
+      caption: 'A warning: this ticket says what to build, but not how to test it.',
+      anchors: {
+        warning: 'p.draft-warn',
+        fix: '[data-item="fix"]',
+        write: '[data-item="write"]',
+        count: '[data-item="warning-count"]',
+        all: '[data-item="fix-all"]',
+      },
+      notes: [
+        { on: 'warning', text: 'The app checks each ticket of the draft: here it has no Test seam section.' },
+        { on: 'fix', text: 'The agent rewrites the ticket to answer the warning.' },
+        { on: 'write', text: 'Opens the editor at the Test seam section.' },
+        { on: 'count', text: 'The warnings of the whole draft. A warning never blocks Create.' },
+        { on: 'all', text: 'The agent answers every warning in one turn.' },
+      ],
+    },
+    {
+      id: 'fix',
+      action: 'presses Fix',
+      trigger: '[data-item="fix"]',
+      go: async ({ press, scene }) => {
+        await press('[data-item="fix"]');
+        await scene('fixed');
+      },
+      settle: '[data-item="keep"]',
+      clip: true,
+      caption: 'The fix of the agent is only a suggestion: the ticket keeps its text until the owner keeps it.',
+      anchors: {
+        rewrite: '.draft-suggestion >> nth=0',
+        keep: '[data-item="keep"]',
+        discard: '[data-item="discard"]',
+      },
+      notes: [
+        { on: 'rewrite', text: 'The suggested rewrite, with a Test seam section.' },
+        { on: 'keep', text: 'Keeps the rewrite as an edit of the owner.' },
+        { on: 'discard', text: 'Drops it. The ticket stays as it was.' },
+      ],
+    },
+    {
+      id: 'keep',
+      action: 'presses Keep',
+      trigger: '[data-item="keep"]',
+      go: ({ tap }) => tap('[data-item="keep"]'),
+      clip: true,
+      caption: 'The ticket has its test seam, and the warning is gone.',
+      anchors: { create: '[data-item="create"]' },
+      notes: [{ on: 'create', text: 'No warning is left: the draft is ready for the board.' }],
     },
   ],
 };

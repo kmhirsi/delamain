@@ -14,7 +14,42 @@ import { writeRepo, writeScene } from './demo.mjs';
 import { thin } from './reel.mjs';
 
 const HERE = import.meta.dirname;
-const SIZE = { width: 1280, height: 800 };
+/** The screen of a story that names none: one desktop window. */
+const DESKTOP = { width: 1280, height: 800 };
+export const THEMES = ['dark', 'light'];
+
+/**
+ * The browser context of `story`: its own `theme` and `viewport`, or `theme` and the desktop window. A
+ * `viewport` is `{ width, height }` in CSS px, with `deviceScaleFactor`, `isMobile` and `hasTouch` for a phone.
+ * Gives the size the boxes of the anchors are measured against, and the options of `browser.newContext`.
+ */
+export function contextOf(story, theme = 'dark') {
+  const scheme = story.theme ?? theme;
+  if (!THEMES.includes(scheme)) {
+    throw new Error(`${story.id}: no theme "${scheme}" (${THEMES.join(' or ')}).`);
+  }
+  const { width, height, deviceScaleFactor = 1, isMobile = false, hasTouch = false } = story.viewport ?? DESKTOP;
+  for (const [name, value] of Object.entries({ width, height, deviceScaleFactor })) {
+    if (!(Number.isFinite(value) && value > 0)) {
+      throw new Error(`${story.id}: the viewport has no ${name}.`);
+    }
+  }
+  const size = { width, height };
+  return {
+    theme: scheme,
+    size,
+    scale: deviceScaleFactor,
+    options: {
+      viewport: size,
+      deviceScaleFactor,
+      isMobile,
+      hasTouch,
+      colorScheme: scheme,
+      reducedMotion: 'no-preference',
+    },
+  };
+}
+
 /** The real GPU on Windows: the page draws with WebGL, which the software renderer shows wrong. */
 const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'].concat(
   process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
@@ -25,7 +60,7 @@ const REST_MS = 900;
 const HELP = `delamain journeys: build the journeys of the Web UI, as shots and clips of the app on a demo repo
   [story...]            the stories to build (default: all of ${path.join('journeys', 'stories')})
   --out <dir>           where to write (default: .claude/journeys of the current folder)
-  --theme dark|light    color theme (default: dark)
+  --theme dark|light    color theme of a story that names none (default: dark)
   --open                open the board in a browser when it is built
   -h, --help            show this help`;
 
@@ -70,17 +105,21 @@ async function ringOn(page, selector) {
   return true;
 }
 
-/** The box of each anchor as fractions of the viewport; `null` for an anchor that is not on the page. */
+/**
+ * The box of each anchor as fractions of the viewport, which is `size` CSS px whatever the scale of the screen;
+ * `null` for an anchor that is not on the page.
+ */
 async function boxesOf(page, anchors) {
+  const size = page.viewportSize();
   const boxes = {};
   for await (const [name, selector] of Object.entries(anchors ?? {})) {
     const target = page.locator(selector).first();
     const box = (await target.count()) > 0 ? await target.boundingBox() : null;
     boxes[name] = box && {
-      x: box.x / SIZE.width,
-      y: box.y / SIZE.height,
-      w: box.width / SIZE.width,
-      h: box.height / SIZE.height,
+      x: box.x / size.width,
+      y: box.y / size.height,
+      w: box.width / size.width,
+      h: box.height / size.height,
     };
   }
   return boxes;
@@ -129,7 +168,7 @@ function handsOf(page, root) {
   };
 }
 
-async function walk(page, journey, { out, hands }) {
+async function walk(page, journey, { out, hands, size, scale }) {
   const steps = [];
   for await (const step of journey.steps) {
     // The element the owner acts on is measured on the screen before the step: it belongs to the frame before.
@@ -139,7 +178,7 @@ async function walk(page, journey, { out, hands }) {
     if (step.clip) {
       const began = Date.now();
       await page.screencast.start({
-        size: SIZE,
+        size: { width: size.width * scale, height: size.height * scale },
         quality: 92,
         fps: 30,
         onFrame: ({ data }) => reel.push({ data, at: Date.now() - began }),
@@ -185,7 +224,8 @@ function fill(file, mark, data) {
 }
 
 /** Build one journey into `out`. Gives what the index says of it. */
-async function build(browser, journey, { out, theme }) {
+async function build(browser, journey, { out, theme: fallback }) {
+  const { theme, size, scale, options } = contextOf(journey, fallback);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const home = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
@@ -193,20 +233,19 @@ async function build(browser, journey, { out, theme }) {
   writeScene(root, journey.scene);
   const { url, child } = await startWebui(root);
   try {
-    const context = await browser.newContext({ viewport: SIZE, colorScheme: theme, reducedMotion: 'no-preference' });
+    const context = await browser.newContext(options);
     const page = await context.newPage();
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
-    const steps = await walk(page, journey, { out, hands: handsOf(page, root) });
+    const steps = await walk(page, journey, { out, hands: handsOf(page, root), size, scale });
     await context.close();
-    const data = { id: journey.id, story: journey.story, about: journey.about, theme, size: SIZE, steps };
+    const data = { id: journey.id, story: journey.story, about: journey.about, theme, size, scale, steps };
     writeFileSync(path.join(out, 'journey.json'), `${JSON.stringify(data, null, 2)}\n`);
     const board = fill('board.html', '__JOURNEY__', data);
     writeFileSync(path.join(out, 'index.html'), board);
     const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on]).map((n) => `${s.id}: ${n.on}`));
     console.log(stale.length > 0 ? `  stale pins: ${stale.join(', ')}` : '  no stale pin');
-    const { id, story, about } = journey;
-    return { id, story, about, steps: steps.length, cover: `${id}/${steps[0].shot}`, stale: stale.length };
+    return cardOf(data);
   } finally {
     child.kill();
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -282,12 +321,20 @@ export async function main(argv) {
   }
 }
 
+/**
+ * What the index says of a built journey (its `journey.json`): a card with its first shot, and for a screen
+ * taller than wide the first three, side by side.
+ */
+export function cardOf({ id, story, about, theme = 'dark', size = DESKTOP, steps }) {
+  const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on])).length;
+  const covers = steps.slice(0, size.height > size.width ? 3 : 1).map((s) => `${id}/${s.shot}`);
+  return { id, story, about, theme, size, steps: steps.length, cover: covers[0], covers, stale };
+}
+
 /** What the index says of a journey built by an earlier run; null when the folder holds none. */
 function readJourney(dir) {
   try {
-    const { id, story, about, steps } = JSON.parse(readFileSync(path.join(dir, 'journey.json'), 'utf8'));
-    const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on])).length;
-    return { id, story, about, steps: steps.length, cover: `${id}/${steps[0].shot}`, stale };
+    return cardOf(JSON.parse(readFileSync(path.join(dir, 'journey.json'), 'utf8')));
   } catch {
     return null;
   }
