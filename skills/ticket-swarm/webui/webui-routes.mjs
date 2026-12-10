@@ -22,7 +22,8 @@ import { pipelineRoutes } from './webui-pipeline-routes.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from './webui-roster.mjs';
-import { editTicket, fixTicket, ticketDetail } from './webui-ticket.mjs';
+import { editTicket, fixTicket, ticketDetail, uiCheckOf } from './webui-ticket.mjs';
+import { acceptShot, lastShotOf, waiveCheck } from './webui-ui-accept.mjs';
 
 const SCOPES = new Set(['repo', 'all']);
 
@@ -64,6 +65,49 @@ async function ticket({ root, exec, home }, { req, res, url }) {
     reply(res, 200, await ticketDetail({ root, key, n, exec, home }));
   } catch (error) {
     reply(res, error.name === 'ActionError' ? 400 : 500, { error: error.message });
+  }
+}
+
+/** `GET /ticket/ui-check?key=&n=[&round=]`: the last UI check of a ticket, or null before the first. */
+function uiCheckRoute({ root }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the Web UI address can read a UI check.' });
+    return;
+  }
+  const [key, n, round] = ['key', 'n', 'round'].map((name) => url.searchParams.get(name));
+  if (
+    (key !== null && !/^\w[\w-]*$/u.test(key)) ||
+    !/^[1-9]\d{0,8}$/u.test(n ?? '') ||
+    (round !== null && !/^[1-9]\d{0,5}$/u.test(round))
+  ) {
+    reply(res, 400, { error: 'The UI check needs a ticket number and a round number.' });
+    return;
+  }
+  reply(
+    res,
+    200,
+    uiCheckOf({ root, key: key ?? undefined, n: Number(n), round: round === null ? undefined : Number(round) }),
+  );
+}
+
+/** `GET /ticket/ui-image?path=`: a PNG of the UI check, from the shots or the mockups folder only. */
+async function uiImageRoute({ root }, { req, res, url }) {
+  const rel = url.searchParams.get('path') ?? '';
+  const file = path.resolve(root, rel);
+  const inside = ['.claude/swarm/shots', 'docs/mockups'].some((dir) => {
+    const from = path.relative(path.resolve(root, dir), file);
+    return from !== '' && !from.startsWith('..') && !path.isAbsolute(from);
+  });
+  if (!ownHost(req) || !inside || !file.endsWith('.png')) {
+    reply(res, 404, { error: 'No such image.' });
+    return;
+  }
+  try {
+    const bytes = await readFile(file);
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+    res.end(bytes);
+  } catch {
+    reply(res, 404, { error: 'No such image.' });
   }
 }
 
@@ -111,6 +155,27 @@ function ticketEdit({ root, exec, changed, saved }) {
     return done;
   };
   return confirmed({ what: 'edit', run, after: () => void saved?.() });
+}
+
+/** `POST /ticket/ui-check/accept` takes `{ n, screen, confirm }`; `POST /ticket/ui-check/waive` adds `check`, `reason`. */
+function uiAccept({ root, changed }) {
+  const run = ({ n, screen }) => {
+    const { parent, png } = lastShotOf({ root, n, screen });
+    const done = acceptShot({ root, parent, screen, png });
+    changed?.();
+    return done;
+  };
+  return confirmed({ what: 'accept', run });
+}
+
+function uiWaive({ root, changed }) {
+  const run = ({ n, screen, check, reason }) => {
+    const { parent } = lastShotOf({ root, n, screen });
+    const done = waiveCheck({ root, parent, screen, check, reason });
+    changed?.();
+    return done;
+  };
+  return confirmed({ what: 'waiver', run });
 }
 
 /** `POST /ticket/fix` takes `{ key, n, confirm }` and gives `{ body }`, a proposed ticket text. It saves nothing. */
@@ -285,6 +350,8 @@ export function pageRoutes(options) {
   const proofs = proofRoutes({ root, spawn, changed });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
+    '/ticket/ui-check/accept': uiAccept({ root, changed }),
+    '/ticket/ui-check/waive': uiWaive({ root, changed }),
     '/ticket/fix': ticketFix({ root, exec, spawn, home }),
     '/agents/new': agentNewRoute({ root, changed }),
     '/agents/assist': assistRoute({ root, spawn }),
@@ -295,6 +362,8 @@ export function pageRoutes(options) {
   };
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
+    '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
+    '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
     '/health-file': async (request) => healthFile({ root, health }, request),
     '/context-docs': (request) => docsRoute({ root }, request),
     '/agent-file': async (request) => agentFile({ root }, request),

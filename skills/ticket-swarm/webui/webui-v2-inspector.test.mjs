@@ -162,8 +162,11 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. */
-async function open(t, run) {
+/**
+ * The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. `before(page)` runs
+ * before the page loads: the tab bar reads `GET /ticket` as soon as the inspector is drawn, so a route is set here.
+ */
+async function open(t, run, before = null) {
   const url = await webui(t, run);
   chrome ??= launchBrowser();
   const browser = await chrome;
@@ -180,6 +183,7 @@ async function open(t, run) {
   });
   // The confirm of the page, if it is a native one.
   page.on('dialog', (dialog) => void dialog.accept('Look at the edges'));
+  await before?.(page);
   await page.goto(`${url}/#feature/312?sel=316`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   const inspector = page.locator('#inspector');
@@ -366,19 +370,20 @@ const ticketData = (editable) => ({
 
 /** The Brief tab of ticket 316. `posted` holds the body of each `POST /ticket/edit`. */
 async function openBrief(t, editable) {
-  const view = await open(t);
   const posted = [];
-  await view.page.route(
-    (url) => url.pathname === '/ticket',
-    async (route) => route.fulfill({ json: ticketData(editable) }),
-  );
-  await view.page.route(
-    (url) => url.pathname === '/ticket/edit',
-    async (route) => {
-      posted.push(route.request().postDataJSON());
-      await route.fulfill({ json: {} });
-    },
-  );
+  const view = await open(t, undefined, async (page) => {
+    await page.route(
+      (url) => url.pathname === '/ticket',
+      async (route) => route.fulfill({ json: ticketData(editable) }),
+    );
+    await page.route(
+      (url) => url.pathname === '/ticket/edit',
+      async (route) => {
+        posted.push(route.request().postDataJSON());
+        await route.fulfill({ json: {} });
+      },
+    );
+  });
   await view.inspector.getByRole('tab', { name: 'Brief' }).click();
   await view.inspector.getByText('The old text.').waitFor();
   return { ...view, posted };
@@ -538,6 +543,134 @@ void test('a done ticket has no places in the inspector', OPTIONS, async (t) => 
   assert.deepEqual(errors, []);
 });
 
+// --- the UI check tab ---
+
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+const UI_CHECKS = [
+  { id: 'a', kind: 'present', text: 'The title is shown', state: 'pass', judge: 'DOM' },
+  {
+    id: 'b',
+    kind: 'layout',
+    text: 'The title sits above the list',
+    state: 'fail',
+    found: 'The title is 12 px below the list',
+    judge: 'DOM boxes',
+  },
+  { id: 'c', kind: 'look', text: 'The tones match', state: 'waived', reason: 'The tones are a draft', judge: 'vision' },
+];
+
+/** What `GET /ticket/ui-check` gives for ticket 316: one screen, shot in both themes. */
+const UI_CHECK = {
+  round: 1,
+  verdict: 'FAIL',
+  reviewer: { name: 'ui-reviewer', model: 'opus', costUsd: 0.42 },
+  screens: [
+    {
+      id: 'board',
+      mockup: { path: 'docs/mockups/p5/board/v2.html', version: '2', png: '/ui-image.png?m' },
+      width: 1440,
+      theme: 'dark',
+      shots: { dark: '/ui-image.png?dark', light: '/ui-image.png?light' },
+      checks: UI_CHECKS,
+    },
+  ],
+};
+
+/**
+ * The tabs of ticket 316 once `GET /ticket` said `uiTab`, and `GET /ticket/ui-check` gave `check`. The Brief tab is
+ * opened and the Timeline tab again, so the tab bar is drawn from the detail.
+ */
+async function openTabs(t, uiTab, check = null) {
+  const view = await open(t, undefined, async (page) => {
+    await page.route(
+      (url) => url.pathname === '/ticket',
+      async (route) => route.fulfill({ json: { ...ticketData(false), uiTab } }),
+    );
+    await page.route(
+      (url) => url.pathname === '/ticket/ui-check',
+      async (route) => route.fulfill({ json: check }),
+    );
+    await page.route(
+      (url) => url.pathname === '/ui-image.png',
+      async (route) => route.fulfill({ contentType: 'image/png', body: PNG }),
+    );
+  });
+  await view.inspector.getByRole('tab', { name: 'Brief' }).click();
+  await view.inspector.getByText('The old text.').waitFor();
+  await view.inspector.getByRole('tab', { name: 'Timeline' }).click();
+  return view;
+}
+
+const tabNames = async (inspector) => (await inspector.getByRole('tab').allInnerTexts()).map((name) => name.trim());
+
+void test('the tabs of a ticket with no Mockup: line have no UI check tab', OPTIONS, async (t) => {
+  const { inspector, errors } = await openTabs(t, { mockup: false, failed: 0 });
+  const names = await tabNames(inspector);
+  assert.deepEqual(names.slice(0, 4), ['Timeline', 'Brief', 'Diff', 'Transcripts']);
+  assert.ok(!names.some((name) => /ui check/iu.test(name)), names.join(', '));
+  assert.equal(await inspector.getByRole('tab', { name: /ui check/iu }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test(
+  'the tabs of a ticket with a Mockup: line have the UI check tab, and its badge counts the failed checks',
+  OPTIONS,
+  async (t) => {
+    const { inspector, errors } = await openTabs(t, { mockup: true, failed: 2 }, UI_CHECK);
+    const tab = inspector.getByRole('tab', { name: /^UI check/u });
+    await tab.waitFor();
+    assert.equal((await tab.innerText()).replaceAll(/\s+/gu, ' ').trim(), 'UI check 2');
+    assert.ok((await tabNames(inspector)).includes('Orchestrator #312'), 'the feed tab stays');
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test('the UI check tab shows the head, the checks and the views of the last round', OPTIONS, async (t) => {
+  const { inspector, errors } = await openTabs(t, { mockup: true, failed: 1 }, UI_CHECK);
+  await inspector.getByRole('tab', { name: /^UI check/u }).click();
+  await inspector.getByText('UI review · round 1 · FAIL').waitFor();
+  const shown = await textOf(inspector);
+  assert.match(shown, /opus/u);
+  assert.match(shown, /\$0\.42/u);
+  assert.match(shown, /1 of 3 checks pass/u);
+  assert.match(shown, /The title is 12 px below the list/u);
+  assert.match(shown, /The tones are a draft/u);
+  assert.match(shown, /DOM boxes/u);
+  assert.match(shown, /docs\/mockups\/p5\/board\/v2\.html/u);
+  const views = ['Side by side', 'Overlay', 'Changed pixels'];
+  await Promise.all(views.map(async (view) => inspector.getByRole('button', { name: view }).waitFor()));
+  assert.equal(await inspector.locator('img[src^="/ui-image.png"]').count(), 2, 'the mockup and the built shot');
+  await inspector.getByRole('button', { name: 'Overlay' }).click();
+  await inspector.locator('input[type=range]').waitFor();
+  await inspector.getByRole('button', { name: 'Side by side' }).click();
+  assert.equal(await inspector.locator('input[type=range]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('the UI check tab has the theme switch when both themes were shot', OPTIONS, async (t) => {
+  const { inspector } = await openTabs(t, { mockup: true, failed: 1 }, UI_CHECK);
+  await inspector.getByRole('tab', { name: /^UI check/u }).click();
+  const light = inspector.getByRole('button', { name: /^light$/iu });
+  await light.click();
+  assert.equal(await inspector.locator('img[src$="light"]').count(), 1);
+  assert.equal(await inspector.locator('img[src$="dark"]').count(), 0);
+});
+
+void test('the UI check tab has no theme switch when one theme was shot', OPTIONS, async (t) => {
+  const [screen] = UI_CHECK.screens;
+  const one = { ...UI_CHECK, screens: [{ ...screen, shots: { dark: screen.shots.dark } }] };
+  const { inspector } = await openTabs(t, { mockup: true, failed: 1 }, one);
+  await inspector.getByRole('tab', { name: /^UI check/u }).click();
+  await inspector.getByText('1 of 3 checks pass').waitFor();
+  assert.equal(await inspector.getByRole('button', { name: /^(?:light|dark)$/iu }).count(), 0);
+});
+
+void test('the UI check tab before the first UI check says so', OPTIONS, async (t) => {
+  const { inspector, errors } = await openTabs(t, { mockup: true, failed: 0 }, null);
+  await inspector.getByRole('tab', { name: /^UI check/u }).click();
+  await inspector.getByText('No UI check yet.').waitFor();
+  assert.deepEqual(errors, []);
+});
 void test('the Test files at once menu shows the current value and posts the testJobs action', OPTIONS, async (t) => {
   const { page, inspector, sent } = await open(t, { testJobs: 2 });
   const menu = control(inspector, /test files at once/iu);
@@ -559,7 +692,7 @@ void test('the Test files at once menu shows Default when the ticket has no valu
 });
 
 // The live gate panel in the running round of the Timeline (#317, SPEC 5.3). A fake DOM, no browser.
-await import('../fixtures/agent-test-dom.mjs');
+await import('./v2/agent-test-dom.mjs');
 const { gatePanel, updateGatePanel } = await import('./v2/timeline.mjs');
 const { showTicket } = await import('./v2/inspector.mjs');
 

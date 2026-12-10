@@ -27,16 +27,17 @@
   ],
   "profiles": {
     "ui": {
-      "about": "Adds a UI review of screenshots after the review, on Opus.",
+      "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Sonnet.",
+      "when": "Mockup:",
       "add": [
         {
           "after": "review",
           "stage": {
             "id": "ui-review",
             "kind": "review",
-            "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "opus" }],
+            "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "sonnet" }],
             "fail": "hard",
-            "back": { "who": ["coder"], "recheck": "from-failed" }
+            "back": { "who": ["coder", "tester"], "recheck": "from-failed" }
           }
         }
       ]

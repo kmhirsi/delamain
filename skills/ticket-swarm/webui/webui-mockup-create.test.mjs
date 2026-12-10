@@ -1,0 +1,124 @@
+// Create with mockups (SPEC 5.12): the commit to parent/<n> in a temp git repo, and the ticket text.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { checksFile, commitMockups, mockupText } from './webui-mockup-create.mjs';
+
+const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+
+function repo() {
+  const root = mkdtempSync(path.join(tmpdir(), 'mockup-create-'));
+  git(root, 'init', '-q', '-b', 'main');
+  git(root, 'config', 'user.email', 't@example.com');
+  git(root, 'config', 'user.name', 'T');
+  writeFileSync(path.join(root, 'a.txt'), 'a');
+  git(root, 'add', 'a.txt');
+  git(root, 'commit', '-qm', 'first');
+  return root;
+}
+
+const CHECK = { id: 'bell', kind: 'present', text: 'A bell button', a: { role: 'button', name: 'Inbox*' } };
+const screens = () => [
+  {
+    id: 'inbox-tray',
+    title: 'Inbox tray',
+    view: 'inbox',
+    width: 480,
+    theme: 'dark',
+    fixture: 'f/inbox-tray',
+    version: 2,
+    html: '<!doctype html><p>tray</p>',
+    png: Buffer.from([137, 80, 78, 71]),
+    checks: [CHECK],
+  },
+];
+
+test('checksFile has the parent and per screen the SPEC fields', () => {
+  const file = checksFile(210, screens());
+  assert.equal(file.parent, 210);
+  const [s] = file.screens;
+  assert.deepEqual(
+    { ...s, checks: undefined },
+    {
+      id: 'inbox-tray',
+      title: 'Inbox tray',
+      view: 'inbox',
+      width: 480,
+      theme: 'dark',
+      fixture: 'f/inbox-tray',
+      html: 'inbox-tray.html',
+      png: 'inbox-tray.png',
+      version: 2,
+      outdated: false,
+      checks: undefined,
+    },
+  );
+  assert.deepEqual(s.checks, [CHECK]);
+});
+
+test('commitMockups creates parent/<n> from the default head and leaves main and the tree alone', async () => {
+  const root = repo();
+  const head = git(root, 'rev-parse', 'main');
+  const got = await commitMockups({ root, parent: 7, screens: screens() });
+  assert.equal(got.branch, 'parent/7');
+  assert.equal(git(root, 'rev-parse', 'main'), head);
+  assert.equal(git(root, 'rev-parse', 'parent/7~1'), head);
+  assert.equal(git(root, 'status', '--porcelain'), '');
+  assert.equal(git(root, 'branch', '--show-current'), 'main');
+  const files = git(root, 'ls-tree', '-r', '--name-only', 'parent/7', 'docs/mockups/p7').split('\n').toSorted();
+  assert.deepEqual(files, [
+    'docs/mockups/p7/checks.json',
+    'docs/mockups/p7/inbox-tray.html',
+    'docs/mockups/p7/inbox-tray.png',
+  ]);
+  assert.equal(got.files.length, 3);
+  assert.ok(!existsSync(path.join(root, 'docs', 'mockups')));
+  const checks = JSON.parse(git(root, 'show', 'parent/7:docs/mockups/p7/checks.json'));
+  assert.equal(checks.parent, 7);
+  assert.equal(git(root, 'show', 'parent/7:docs/mockups/p7/inbox-tray.html'), '<!doctype html><p>tray</p>');
+});
+
+test('an existing parent/<n> gets the commit on top of its head', async () => {
+  const root = repo();
+  git(root, 'branch', 'parent/9');
+  git(root, 'checkout', '-q', 'parent/9');
+  writeFileSync(path.join(root, 'b.txt'), 'b');
+  git(root, 'add', 'b.txt');
+  git(root, 'commit', '-qm', 'second');
+  git(root, 'checkout', '-q', 'main');
+  const before = git(root, 'rev-parse', 'parent/9');
+  await commitMockups({ root, parent: 9, screens: screens() });
+  assert.equal(git(root, 'rev-parse', 'parent/9~1'), before);
+  assert.equal(git(root, 'show', 'parent/9:b.txt'), 'b');
+  assert.equal(git(root, 'status', '--porcelain'), '');
+});
+
+const ticket = {
+  id: 'a',
+  title: 'Tray',
+  body: 'Build the tray.',
+  model: 'Sonnet',
+  blockedBy: [],
+  screens: ['inbox-tray'],
+};
+
+test('mockupText adds the Mockup line and the checks as acceptance items', () => {
+  const text = mockupText(ticket, screens(), { parent: 210, uiCheck: true });
+  assert.ok(text.startsWith('Build the tray.'));
+  assert.match(text, /^Mockup: docs\/mockups\/p210\/inbox-tray\.html$/mu);
+  assert.match(text, /- \[ \] .*A bell button/u);
+});
+
+test('mockupText leaves a ticket that changes no screen unchanged', () => {
+  const other = { ...ticket, screens: [] };
+  assert.equal(mockupText(other, screens(), { parent: 210, uiCheck: true }), other.body);
+});
+
+test('without a UI check the ticket links the mockup and has no Mockup line', () => {
+  const text = mockupText(ticket, screens(), { parent: 210, uiCheck: false });
+  assert.doesNotMatch(text, /^Mockup:/mu);
+  assert.match(text, /docs\/mockups\/p210\/inbox-tray\.html/u);
+});

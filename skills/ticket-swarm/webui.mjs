@@ -22,9 +22,10 @@ const HELP = `webui.mjs: local server and live page for ticket swarm runs
   --root <dir>          repository root (default: current git repo)
   --no-open             do not open the Web UI URL in a browser
   --shot <out.png|dir>  render a screenshot and exit; a folder gets <view>-<width>-<theme>.png
-  --view <name>         view hash to capture with --shot (e.g. plan)
+  --view <name>         view hash to capture with --shot (e.g. plan); ui-check/<n> is the UI check tab of ticket <n>
   --width <n>           viewport width for --shot (default: 1280)
   --theme light|dark    color theme for --shot (default: light)
+  --probe <file>        with --shot: measure the selectors of <file>; writes probe.json beside the image
   -h, --help            show this help`;
 
 /** `swarm.webuiPort` of the board config of `root`; the default when there is none. */
@@ -43,6 +44,15 @@ function hashOf(view, { root, home }) {
   }
   const [newest] = listSessions({ home, root });
   return newest ? `plan/${newest.id}` : view;
+}
+
+/** The page of `--view`: `ui-check/<n>` is the UI check tab of ticket `n`; any other view is a hash of the app. */
+function pageOf(view, { url, root, home }) {
+  const ticket = /^ui-check\/(?<n>[1-9]\d*)$/u.exec(view ?? '')?.groups.n;
+  if (ticket) {
+    return `${url}v2/ui-check-shot.html?n=${ticket}`;
+  }
+  return view ? `${url}v2#${hashOf(view, { root, home })}` : url;
 }
 
 /** The image file of `--shot`: `out` itself when it names an image, else a file in the folder `out`. */
@@ -75,6 +85,7 @@ export async function main(argv) {
       view: { type: 'string' },
       width: { type: 'string', default: '1280' },
       theme: { type: 'string', default: 'light' },
+      probe: { type: 'string' },
     },
   });
   if (values.help) {
@@ -92,8 +103,12 @@ export async function main(argv) {
     try {
       await server.loaded();
       // With no view, `/` shows the Map.
-      const page = values.view ? `${server.url}v2#${hashOf(values.view, { root, home })}` : server.url;
-      await shoot(page, shotFile(values.shot, values), { width: Number(values.width), theme: values.theme });
+      const page = pageOf(values.view, { url: server.url, root, home });
+      await shoot(page, shotFile(values.shot, values), {
+        width: Number(values.width),
+        theme: values.theme,
+        probe: values.probe,
+      });
     } finally {
       server.close();
     }

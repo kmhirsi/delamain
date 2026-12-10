@@ -287,6 +287,56 @@ function failure(ui, session) {
   );
 }
 
+/** The steps of the session (SPEC 5.5): Mockups only with a screen; the numbers follow the steps that show. */
+export function stepsOf(session) {
+  const names = [
+    ['grill', 'Grill'],
+    ['spec', 'Spec'],
+    (session.screens ?? []).length > 0 ? ['mockups', 'Mockups'] : null,
+    ['tickets', 'Tickets'],
+    ['start', 'Start'],
+  ].filter(Boolean);
+  return names.map(([key, name], i) => ({ key, name, n: i + 1 }));
+}
+
+/** The step that the session is in, unless the owner picked another one. */
+export function currentStep(ui, session) {
+  const steps = new Set(stepsOf(session).map((x) => x.key));
+  if (steps.has(ui.state.step)) {
+    return ui.state.step;
+  }
+  if (session.published) {
+    return 'start';
+  }
+  if (session.decisions.some((d) => d.status !== 'settled')) {
+    return 'grill';
+  }
+  const open = (session.mockups ?? []).some((m) => m.approved === null || m.approved === undefined);
+  if (steps.has('mockups') && (session.mockups ?? []).length > 0 && open) {
+    return 'mockups';
+  }
+  return session.draft ? 'tickets' : 'spec';
+}
+
+/** The step bar: `1 Grill`, `2 Spec`, `3 Mockups`, `4 Tickets`, `5 Start`; the current one is marked. */
+export function stepBar(ui, session) {
+  const now = currentStep(ui, session);
+  const items = stepsOf(session).map(({ key, name, n }) => {
+    const el = h(
+      'button',
+      { type: 'button', 'data-step': key, 'aria-current': key === now ? 'step' : null },
+      h('span', { class: 'step-n' }, String(n)),
+      name,
+    );
+    el.addEventListener('click', () => {
+      ui.state.step = key;
+      ui.redraw();
+    });
+    return h('li', {}, el);
+  });
+  return h('ol', { class: 'plan-steps', 'aria-label': 'Steps' }, ...items);
+}
+
 export function conversation(ui, session) {
   const waiting = thinking(session);
   const round = Math.max(1, ...session.decisions.map((d) => d.round ?? 1));
@@ -298,6 +348,7 @@ export function conversation(ui, session) {
     { class: 'plan-session' },
     h('a', { class: 'back', href: '#plan' }, 'All sessions'),
     head,
+    stepBar(ui, session),
     h('p', { class: 'idea' }, session.idea ?? `Grill issue #${session.issue}`),
     ...rounds(ui, session),
     waiting

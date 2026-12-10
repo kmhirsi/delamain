@@ -1,0 +1,69 @@
+{
+  "id": "a0b1c2d3-1111-4222-8333-444455556666",
+  "root": "fixture",
+  "idea": "Group the inbox by ticket, on a desktop tray and on a phone",
+  "state": "done",
+  "provider": "claude",
+  "decisions": [
+    {
+      "id": "scope",
+      "question": "What does the inbox change?",
+      "recommended": "Group by ticket",
+      "options": [
+        "Group by ticket"
+      ],
+      "answer": "Group by ticket",
+      "status": "settled",
+      "round": 1,
+      "after": []
+    },
+    {
+      "id": "screens",
+      "question": "Screens",
+      "recommended": null,
+      "options": [],
+      "answer": "[{\"id\":\"inbox-tray\",\"title\":\"Inbox tray\",\"view\":\"inbox\",\"width\":480,\"theme\":\"dark\",\"fixture\":\"skills/ticket-swarm/fixtures/inbox\",\"exists\":true},{\"id\":\"inbox-phone\",\"title\":\"Inbox on a phone\",\"view\":\"inbox\",\"width\":390,\"theme\":\"light\",\"fixture\":\"\",\"exists\":false}]",
+      "status": "settled",
+      "round": 1,
+      "after": [
+        "scope"
+      ]
+    }
+  ],
+  "rounds": [],
+  "costUsd": 1.37,
+  "outline": [
+    {
+      "title": "Inbox grouping",
+      "status": "done"
+    },
+    {
+      "title": "Phone layout",
+      "status": "done"
+    }
+  ],
+  "approved": {
+    "inbox-tray": 2
+  },
+  "mockupChat": [
+    {
+      "screen": "inbox-tray",
+      "version": 1,
+      "ask": null,
+      "answer": "Drew the tray with three items."
+    },
+    {
+      "screen": "inbox-tray",
+      "version": 2,
+      "ask": "Group the items under their ticket",
+      "answer": "Grouped them under the ticket title."
+    },
+    {
+      "screen": "inbox-phone",
+      "version": 1,
+      "ask": null,
+      "answer": "Drew the phone layout in light."
+    }
+  ],
+  "updatedAt": "2026-12-01T10:00:00.000Z"
+}

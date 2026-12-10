@@ -1,7 +1,9 @@
 // The tracker writes of the Plan view (SPEC 5.5): publish the draft of a session as a parent with its tickets,
 // or make one quick ticket. Each step that ran goes to `done`, so that a retry makes only what is missing.
 import { loadConfig } from '../../update-gh-board/board.mjs';
+import { swarmExec } from './webui-control.mjs';
 import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
+import { mockupText } from './webui-mockup-create.mjs';
 import { PlanError } from './webui-plan.mjs';
 import { setUnitLine } from '../runner/text.mjs';
 
@@ -64,7 +66,8 @@ function checkDraft(draft) {
     }
     const blockedBy = Array.isArray(raw.blockedBy) ? raw.blockedBy.map(String) : [];
     const { title, body } = withUnit(fieldsOf(raw, id), raw.unit, id);
-    return { id, title, body, model: modelField(raw.model, id), blockedBy };
+    const screens = Array.isArray(raw.screens) ? raw.screens.map(String) : [];
+    return { id, title, body, model: modelField(raw.model, id), blockedBy, screens };
   });
   const ids = new Set(tickets.map((t) => t.id));
   if (ids.size !== tickets.length) {
@@ -170,18 +173,49 @@ async function publishTicket(run, done, ticket) {
   await run.once(`planned ${n}`, ['board.mjs', 'planned', n, ticket.model]);
 }
 
+const WITHOUT = 'Mockups: the owner chose Create without mockups.';
+
+/**
+ * Commit the mockups to `parent/<n>` once; resolves to the function that gives the body of a ticket with its
+ * mockup lines and checks.
+ */
+async function commitStep(done, parent, { screens, uiCheck, commit }) {
+  if (!done.steps.includes(`mockups ${parent}`)) {
+    await commit(parent);
+    done.steps.push(`mockups ${parent}`);
+  }
+  return (ticket) => mockupText(ticket, screens, { parent, uiCheck });
+}
+
 /**
  * Make the parent of `draft`, then its tickets in blocker order, each as a sub-issue with its blocked-by links and
  * its planned model. `done` holds what an earlier try made; it grows while this one runs. A failure throws an error
  * with `parent`, `created` and `done`.
- * @param {{ root: string, exec: import('./webui-control.mjs').Exec,
+ * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   draft: { title: string, body: string, tickets: { id: string, title: string, body: string, model: string,
  *   blockedBy: string[], unit?: string }[] },
- *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] } }} input
+ *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] },
+ *   mockups?: { screens: object[], uiCheck: boolean, commit: (parent: number) => unknown } | null,
+ *   withoutMockups?: boolean }} input
  * @returns {Promise<{ parent: number, created: { draftId: string, number: number }[] }>}
  */
-export async function publishDraft({ root, draft, exec, done = {} }) {
+export async function publishDraft({
+  root,
+  draft,
+  exec = swarmExec(root),
+  done = {},
+  mockups = null,
+  withoutMockups = false,
+}) {
   const checked = checkDraft(draft);
+  if (withoutMockups) {
+    checked.body = bodyField(
+      `${checked.body}
+
+${WITHOUT}`,
+      'the parent',
+    );
+  }
   const state = progress(done);
   const run = stepper({ root, exec, done: state });
   if (!state.parent) {
@@ -191,8 +225,9 @@ export async function publishDraft({ root, draft, exec, done = {} }) {
   }
   const parent = String(state.parent);
   await run.once(`planned ${parent}`, ['board.mjs', 'planned', parent, 'Parent']);
+  const shown = mockups ? await commitStep(state, parent, mockups) : null;
   for await (const ticket of checked.tickets) {
-    await publishTicket(run, state, ticket);
+    await publishTicket(run, state, shown ? { ...ticket, body: shown(ticket) } : ticket);
   }
   await run.once(`sync ${parent}`, ['board.mjs', 'sync', parent]);
   return { parent: state.parent, created: structuredClone(state.created) };
@@ -206,11 +241,11 @@ export function checkQuick(raw) {
 
 /**
  * Make one ticket with its planned model and its board status. `done` works as in `publishDraft`.
- * @param {{ root: string, exec: import('./webui-control.mjs').Exec, ticket: { title: string, body: string,
+ * @param {{ root: string, exec?: import('./webui-control.mjs').Exec, ticket: { title: string, body: string,
  *   model: string, unit?: string }, done?: { created?: { draftId: null, number: number }[], steps?: string[] } }} input
  * @returns {Promise<{ number: number }>}
  */
-export async function quickTicket({ root, exec, ticket, done = {} }) {
+export async function quickTicket({ root, exec = swarmExec(root), ticket, done = {} }) {
   const checked = checkQuick(ticket);
   const state = progress(done);
   const run = stepper({ root, exec, done: state });

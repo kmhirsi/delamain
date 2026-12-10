@@ -1,0 +1,29 @@
+{
+  "key": "p5",
+  "base": "parent/5",
+  "tickets": {
+    "7": {
+      "phase": "blocked",
+      "failures": 1,
+      "rounds": 1,
+      "rows": [],
+      "findings": [],
+      "history": [
+        {
+          "round": 1,
+          "tier": { "model": "opus", "effort": "high" },
+          "verdict": "fail",
+          "stage": "review",
+          "startedAt": "2026-11-29T10:00:00.000Z",
+          "endedAt": "2026-11-29T10:20:00.000Z",
+          "agents": [
+            { "role": "coder", "model": "opus", "effort": "high", "ms": 420000, "costUsd": 0.61 },
+            { "role": "swarm-ui-reviewer", "model": "opus", "effort": "high", "ms": 180000, "costUsd": 0.42 }
+          ],
+          "gates": [],
+          "findings": []
+        }
+      ]
+    }
+  }
+}
