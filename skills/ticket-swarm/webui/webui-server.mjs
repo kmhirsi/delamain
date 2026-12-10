@@ -15,7 +15,8 @@ import { providerChecks } from './webui-health.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { qualityRecords } from './webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { ownHost, pageRoutes } from './webui-routes.mjs';
+import { ownHost } from './webui-http.mjs';
+import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;

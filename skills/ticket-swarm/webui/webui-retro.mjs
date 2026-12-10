@@ -10,7 +10,7 @@ import { roundHistory } from './webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';
 import { logLines } from '../runner/runlog.mjs';
-import { claudeBin } from './webui-procs.mjs';
+import { claudeBin } from './webui-providers.mjs';
 
 const RETRO_MODEL = 'sonnet';
 /** The longest a retro may run. */

@@ -13,7 +13,7 @@ import { defErrors, isObject } from '../runner/pipeline-schema.mjs';
 import { pipelineText } from '../runner/pipeline-text.mjs';
 import { loadPipeline, validatePipeline } from '../runner/pipeline.mjs';
 import { definitionErrors, definitionFile, TEXT_MAX } from './webui-agent-file.mjs';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, readBody, reply } from './webui-http.mjs';
 import { ID, readBoardConfig, runTurn } from './webui-plan-turn.mjs';
 import { roster } from './webui-roster.mjs';
 

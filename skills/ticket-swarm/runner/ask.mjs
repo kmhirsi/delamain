@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { configPath } from '../../update-gh-board/api.mjs';
+import { configPath } from '../../update-gh-board/board.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile, writeAnswer } from './decisions.mjs';
 import { readJson } from './files.mjs';
 import { opt } from './options.mjs';

@@ -11,7 +11,14 @@ import {
   loadConfig,
   readWaits,
 } from '../../update-gh-board/board.mjs';
-import { ITEMS_Q } from '../webui/webui-github.mjs';
+
+/** What the planned-model check reads of each item: its single-select values and the issue behind it. */
+const PLANNED_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
+  pageInfo{hasNextPage endCursor}
+  nodes{
+    fieldValues(first:30){nodes{
+      ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}}}
+    content{... on Issue{number state repository{nameWithOwner} subIssues{totalCount}}}}}}}}`;
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
 const ROLES = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
@@ -93,7 +100,7 @@ function boardItems(cfg, exec) {
   const items = [];
   let after = null;
   do {
-    const args = ['api', 'graphql', '-f', `query=${ITEMS_Q}`, '-f', `id=${cfg.projectId}`];
+    const args = ['api', 'graphql', '-f', `query=${PLANNED_Q}`, '-f', `id=${cfg.projectId}`];
     const cursor = after ? ['-f', `after=${after}`] : [];
     const page = JSON.parse(exec('gh', [...args, ...cursor])).data.node.items;
     items.push(...page.nodes);

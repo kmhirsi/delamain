@@ -3,18 +3,19 @@
 // of the Agents view.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pipelineSteps } from '../health/pipeline.mjs';
+import { pipelineSteps } from '../health/index.mjs';
 import { probeRunner } from '../health/probe.mjs';
 import { reviewDoc } from '../health/review.mjs';
 import { agentFileRoute } from './webui-agent-file.mjs';
 import { agentNewRoute } from './webui-agent-new.mjs';
 import { assistRoute } from './webui-assist.mjs';
-import { chatRoutes, ownHost } from './webui-chat.mjs';
+import { chatRoutes } from './webui-chat.mjs';
 import { codebaseRoute, coverageRoute } from './webui-codebase.mjs';
 import { codebaseMapRoute } from './webui-codebase-map.mjs';
 import { codebaseReviewRoute } from './webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from './webui-docs.mjs';
-import { guard, readBody, reply, swarmExec } from './webui-control.mjs';
+import { swarmExec } from './webui-control.mjs';
+import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { lessonRoutes } from './webui-lesson-routes.mjs';
 import { pipelineRoutes } from './webui-pipeline-routes.mjs';
@@ -23,8 +24,6 @@ import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from './webui-roster.mjs';
 import { editTicket, fixTicket, ticketDetail, uiCheckOf } from './webui-ticket.mjs';
 import { acceptShot, lastShotOf, waiveCheck } from './webui-ui-accept.mjs';
-
-export { ownHost } from './webui-chat.mjs';
 
 const SCOPES = new Set(['repo', 'all']);
 

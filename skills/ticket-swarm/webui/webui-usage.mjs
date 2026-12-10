@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { readLines } from '../runner/files.mjs';
 import { DEFAULT_PROVIDER } from '../providers/overrides.mjs';
-import { configOf } from '../health/shared.mjs';
+import { configOf } from '../health/index.mjs';
 import { roster, roundsOf, ticketsOf } from './webui-roster.mjs';
 
 const HOUR = 3600e3;

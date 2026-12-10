@@ -3,11 +3,11 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { agentFile } from '../runner/agent-files.mjs';
+import { agentFile } from '../agent-streams/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps } from '../runner/deps.mjs';
 import { backupOf } from '../runner/backup.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../providers/index.mjs';
-import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../runner/usage.mjs';
+import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../agent-streams/usage.mjs';
 import { configOf, result } from './shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);

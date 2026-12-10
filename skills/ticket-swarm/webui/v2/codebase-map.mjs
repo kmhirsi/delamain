@@ -1,6 +1,5 @@
 // Write the map and Update the map in the Codebase view (SPEC 5.10). A click asks for a dry run; its cost and the
 // diff of `docs/MAP.md` show, and the owner accepts or discards it. Nothing runs without a click.
-import { request } from './agent-form.mjs';
 import { h } from './dom.mjs';
 
 /** The findings that Update the map repairs, by their kind or the prefix of their id. */
@@ -11,10 +10,25 @@ const state = { mode: null, busy: false, diff: null, cost: 0, note: '' };
 /** Draws the panel on screen again. */
 let paint = () => {};
 
+/** The answer of the server to a run; a refusal and a failure are `{ error }`. */
+async function ask(body) {
+  try {
+    const response = await fetch('/codebase/map', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const answer = await response.json();
+    return response.ok ? answer : { error: answer?.error ?? `The server answered ${response.status}.` };
+  } catch (error) {
+    return { error: error.message };
+  }
+}
+
 async function send(dryRun) {
   Object.assign(state, { busy: true, note: dryRun ? 'The agent is reading the code…' : 'Writing the map…' });
   paint();
-  const answer = await request('/codebase/map', { mode: state.mode, dryRun });
+  const answer = await ask({ mode: state.mode, dryRun });
   state.busy = false;
   if (answer.error) {
     state.note = answer.error;

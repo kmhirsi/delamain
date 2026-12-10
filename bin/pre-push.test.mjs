@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SKIP_ENV, prePush } from './pre-push.mjs';
+import { SKIP_ENV, prePush, testEnv } from './pre-push.mjs';
 
 const ok = { status: 0 };
 const fake = (results) => (args) => results[args.join(' ')] ?? ok;
@@ -45,6 +45,13 @@ test('a failed fetch refuses the push, because the tree CI tests is unknown', ()
   const { status, tests } = run({ git: fake({ 'fetch --quiet origin main': { status: 128, stderr: 'no network' } }) });
   assert.equal(status, 1);
   assert.equal(tests, 0);
+});
+
+// Git sets GIT_DIR, GIT_INDEX_FILE and others for a hook. Left in, every fixture test that runs `git` in its own
+// temp repo acts on this repo instead: commits, branches, config and the index.
+test("the tests run without git's hook variables, so fixture repos stay their own", () => {
+  const env = testEnv({ GIT_DIR: '.git', GIT_INDEX_FILE: 'index', GIT_WORK_TREE: '.', PATH: '/bin', HOME: '/h' });
+  assert.deepEqual(env, { PATH: '/bin', HOME: '/h' });
 });
 
 test('the opt-out skips the run and says so', () => {

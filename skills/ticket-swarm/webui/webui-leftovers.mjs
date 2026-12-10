@@ -1,10 +1,10 @@
 // The warnings of the Web UI about worktrees and branches that finished work left behind. Pure: git and GitHub
 // data come in as arguments.
+import { leftBehind } from '../runner/stale.mjs';
+
 const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
 /** A name that is safe to paste in a shell. */
 const PLAIN = /^[\w./-]+$/u;
-/** `gc` and its own warning cover the ticket branches. */
-const SKIPPED = /^(?:main$|master$|ticket\/)/u;
 const SHOWN = 6;
 
 /**
@@ -25,15 +25,6 @@ function staleWarning(stale) {
   }
   const text = `Stale worktrees and ticket branches (${names.length}): ${listed(names)}`;
   return { id: 'stale', text, command: `${SWARM} gc` };
-}
-
-/**
- * A new parent branch holds nothing of its own yet, so one counts only when its issue is closed. The base of
- * a live run is in use.
- */
-export function leftBehind({ name }, { closed, liveBases }) {
-  const parent = /^parent\/(?<n>\d+)$/u.exec(name)?.groups.n;
-  return !SKIPPED.test(name) && !liveBases.has(name) && (!parent || closed.has(Number(parent)));
 }
 
 /** The commands that delete the branches. `git branch -d` refuses one that holds unmerged work. */

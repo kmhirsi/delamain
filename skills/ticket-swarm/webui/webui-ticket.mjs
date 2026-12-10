@@ -3,7 +3,7 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { ActionError } from './webui-actions.mjs';
+import { ActionError } from './webui-http.mjs';
 import { repoArgs } from './webui-draft.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { BODY_MAX, bodyField, modelField, textOf, titleField, unitField } from './webui-plan-fields.mjs';

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
-import { PROMPT_TOOL, SERVER } from '../mcp/ask-mcp.mjs';
+import { ASK_SERVER, PROMPT_TOOL } from '../agent-streams/ask-server.mjs';
 import { antigravityProvider } from '../providers/antigravity.mjs';
 import { claudeProvider } from '../providers/claude.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
@@ -118,7 +118,7 @@ function claudeOrchExpected({ head, model, cfg }) {
   const allow = cfg?.swarm?.allow ?? [];
   const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
   const mode = cfg?.swarm?.permissionMode ?? 'auto';
-  const mcp = JSON.stringify({ mcpServers: { [SERVER]: { command: process.execPath, args: [ASK_MCP] } } });
+  const mcp = JSON.stringify({ mcpServers: { [ASK_SERVER]: { command: process.execPath, args: [ASK_MCP] } } });
   return [
     ...head,
     '--output-format',

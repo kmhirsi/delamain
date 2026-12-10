@@ -1,6 +1,6 @@
 // The entries of the command box and the keys of Web UI v2. SPEC section 8. No DOM.
 import { laneInfo, ticketState } from './lanes.mjs';
-import { VIEWS } from './router.mjs';
+import { issueUrl, VIEWS } from './router.mjs';
 
 /**
  * What a command does its work with.
@@ -30,11 +30,6 @@ const entry = ({ t, hash, url }) => {
 };
 
 const action = (id, label, body) => ({ id, label, run: (app) => app.post('/action', body) });
-
-/** The GitHub issue `n` of `repo`; null with no repo. */
-export function issueUrl(repo, n) {
-  return repo ? `https://github.com/${repo}/issues/${n}` : null;
-}
 
 /** Each ticket of the model once, with its place: a feature, a ticket of one, a loose or a shipped one. */
 function ticketsOf({ features = [], loose = [], shipped = [], webui }) {

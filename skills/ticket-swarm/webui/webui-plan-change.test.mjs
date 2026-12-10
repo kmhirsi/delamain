@@ -1,57 +1,21 @@
 // A change asked of the plan session (SPEC 5.5): `POST /plan/change` runs one more turn of the same Claude session.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import { cpSync, mkdtempSync, promises } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loopWhile } from '../runner/loop-while.mjs';
-import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import {
+  CLAUDE_SESSION,
+  asks,
+  fakeClaude,
+  init,
+  places,
+  result,
+  startedPlan,
+  valuesOf,
+} from '../fixtures/plan-session.mjs';
 import * as planModule from './webui-plan.mjs';
-import { startServer } from './webui-server.mjs';
 
-const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
-const CLAUDE_SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
-
-const IDEA = 'idea-marker: save the board layout per room';
-
-function tempDir(t, prefix) {
-  const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(async () => {
-    await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  });
-  return dir;
-}
-
-function places(t) {
-  const root = tempDir(t, 'webui-change-root-');
-  cpSync(FIXTURE, root, { recursive: true });
-  return { root, home: tempDir(t, 'webui-change-home-') };
-}
-
-const line = (value) => `${JSON.stringify(value)}\n`;
-const init = line({ type: 'system', subtype: 'init', session_id: CLAUDE_SESSION });
-const result = (extra = {}) =>
-  line({
-    type: 'result',
-    subtype: 'success',
-    is_error: false,
-    session_id: CLAUDE_SESSION,
-    total_cost_usd: 0.01,
-    ...extra,
-  });
-const asks = (input) =>
-  line({
-    type: 'assistant',
-    session_id: CLAUDE_SESSION,
-    message: {
-      role: 'assistant',
-      content: [{ type: 'tool_use', id: 'call-1', name: PLAN_TOOL, input }],
-    },
-  });
 
 const STORAGE = {
   id: 'storage',
@@ -96,101 +60,10 @@ const REWRITE = drafted([
   draftTicket('two', { title: 'Session rewrite of two', blockedBy: ['one'] }),
 ]);
 
-/**
- * A `spawn` that starts no process. Each plan turn plays the next recorded stream and records its call. A stream
- * may be `{ wait, output }`: the turn ends after `wait` resolves.
- */
-function fakeClaude(streams) {
-  const calls = [];
-  const queue = [...streams];
-  const spawn = (command, argv, options = {}) => {
-    const child = new EventEmitter();
-    child.pid = process.pid;
-    child.stdout = new PassThrough();
-    child.stderr = new PassThrough();
-    child.stdin = new PassThrough();
-    child.kill = () => true;
-    const plan = Array.isArray(argv) && argv.includes('--mcp-config');
-    const call = { command, argv, options, stdin: '' };
-    child.stdin.on('data', (chunk) => {
-      call.stdin += String(chunk);
-    });
-    if (plan) {
-      calls.push(call);
-    }
-    const next = plan ? (queue.shift() ?? DRAFT) : '';
-    const { wait, output } = typeof next === 'string' ? { wait: null, output: next } : next;
-    const finish = () => {
-      child.stdout.end(output);
-      child.stderr.end();
-      setImmediate(() => {
-        child.exitCode = 0;
-        child.emit('exit', 0, null);
-        child.emit('close', 0, null);
-      });
-    };
-    if (wait) {
-      void wait.then(finish);
-    } else {
-      setImmediate(finish);
-    }
-    return child;
-  };
-  return { calls, spawn };
-}
-
-const exec = async () => {
-  await sleep(0);
-  return { code: 0, out: '' };
-};
-
-async function webui(t, { root, home }, streams) {
-  const claude = fakeClaude(streams);
-  const server = await startServer({ root, port: 0, exec, spawn: claude.spawn, home });
-  t.after(() => server.close());
-  await server.loaded?.();
-  const url = server.url.replace(/\/$/u, '');
-  const call = async (route, options) => {
-    const response = await fetch(`${url}${route}`, { ...options, signal: AbortSignal.timeout(10e3) });
-    const text = await response.text();
-    let body = null;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = text;
-    }
-    return { status: response.status, body };
-  };
-  const headers = { origin: url, 'content-type': 'application/json' };
-  return {
-    url,
-    calls: claude.calls,
-    get: async (route) => call(route, {}),
-    post: async (route, body) => call(route, { method: 'POST', headers, body: JSON.stringify(body) }),
-  };
-}
-
 const byId = (session, id) => session.decisions.find((d) => d.id === id);
 const ticketOf = (session, id) => session.draft.tickets.find((x) => x.id === id);
 
-/** The values after `flag` up to the next flag. */
-function valuesOf(argv, flag) {
-  const at = argv.indexOf(flag);
-  if (at === -1) {
-    return [];
-  }
-  const rest = argv.slice(at + 1);
-  const end = rest.findIndex((a) => a.startsWith('--'));
-  return end === -1 ? rest : rest.slice(0, end);
-}
-
-async function started(t, streams) {
-  const where = places(t);
-  const server = await webui(t, where, streams);
-  const created = await server.post('/plan', { idea: IDEA });
-  assert.equal(created.status, 200, JSON.stringify(created.body));
-  return { ...where, server, session: created.body };
-}
+const started = (t, streams) => startedPlan(t, 'change', streams, DRAFT);
 
 /** A session that has its draft after one answered round; `rest` plays after the draft turn. */
 async function withDraft(t, rest = []) {
@@ -389,8 +262,8 @@ void test('a change on a session with no draft is refused with 400', async (t) =
 });
 
 void test('change() throws a PlanError for an unknown session', async (t) => {
-  const { home } = places(t);
-  const { spawn, calls } = fakeClaude([]);
+  const { home } = places(t, 'change');
+  const { spawn, calls } = fakeClaude([], DRAFT);
   await assert.rejects(
     planModule.change({ home, id: 'nope-none', comment: 'merge 1 and 2', ticket: null, spawn }),
     (error) => {

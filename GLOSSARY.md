@@ -38,7 +38,10 @@ _Avoid_: Test plan, test hook
 
 **Provider**:
 The agent CLI that runs a swarm's agents (Claude Code or Antigravity CLI).
-_Avoid_: Backend, engine, model
+_Avoid_: Backend, engine
+
+**Model**:
+The language model an agent runs on (such as Opus), named by a ticket's `Planned model` and by the tiers of the ladder. Not the Provider.
 
 **Priority Provider**:
 The Provider a swarm uses whenever it has usage left.
@@ -74,7 +77,11 @@ _Avoid_: Retry policy, fallback chain
 
 **Board**:
 The GitHub Projects v2 board configured in `docs/agents/board.json` that holds ticket `Status`, `Planned model`, `Rounds`, and `Cost`.
-_Avoid_: Kanban, tracker
+_Avoid_: Kanban
+
+**Tracker**:
+Where tickets live as issues: GitHub Issues, named in `docs/agents/issue-tracker.md`. The board shows them; it is not the tracker.
+_Avoid_: Issue list
 
 **Inbox**:
 The Web UI queue of pending human decisions: permission prompts, agent questions, and stopped tickets.
@@ -102,7 +109,11 @@ _Avoid_: Domain, section
 
 **Surface**:
 Where a user meets a part or an area: a view, a route, a command.
-_Avoid_: Entry point, UI
+_Avoid_: Entry point, user interface
+
+**Web UI**:
+The local page of Delamain in the browser and the server behind it, which `delamain webui` starts.
+_Avoid_: Dashboard, frontend
 
 **Entry**:
 The file of an area that the surface calls first.

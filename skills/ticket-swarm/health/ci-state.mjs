@@ -1,8 +1,7 @@
 // The repo gates as CI saw them: the state of the latest run of `ci.yml` on main.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { execFile } from './index.mjs';
-import { configOf, mainBranch, result, tryExec } from './shared.mjs';
+import { configOf, execFile, mainBranch, result, tryExec } from './shared.mjs';
 
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 const FIELDS = 'conclusion,headSha,status,url,databaseId';

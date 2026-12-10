@@ -1,14 +1,13 @@
-// What the Web UI says of each Provider: its name, models and capabilities, and whether a swarm can start on it.
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { configPath } from '../../update-gh-board/api.mjs';
-import { installCommand, missingSkills } from '../health/runtime.mjs';
+// What the Web UI says of each Provider: its name, models and capabilities, whether a swarm can start on it, its
+// `claude` program and the model choices it takes.
+import { loadConfig } from '../../update-gh-board/board.mjs';
+import { installCommand, missingSkills } from '../health/index.mjs';
 import { ANTIGRAVITY_ID, capEffort } from '../providers/antigravity.mjs';
-import { DEFAULT_PROVIDER, getProvider, listProviders } from '../providers/index.mjs';
+import { getProvider, listProviders } from '../providers/index.mjs';
 import { cachedModels, tierModels } from '../providers/model-list.mjs';
-import { listFiles, readJson } from '../runner/files.mjs';
-import { EFFORTS } from '../runner/ladder.mjs';
-import { pinSessions } from './webui-plan.mjs';
+import { findClaude } from '../runner/agents.mjs';
+import { EFFORTS, MODELS } from '../runner/ladder.mjs';
+import { listExec } from '../runner/proc.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
 const FOUND_MS = 30e3;
@@ -46,7 +45,7 @@ function maxEffortOf(provider, model) {
  * The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. A model that the Provider
  * runs under the highest effort of the ladder has that cap as its `maxEffort`.
  */
-export function providerInfo(provider, cfg, models = cachedModels(provider, cfg).models) {
+export function providerInfo(provider, cfg, models = cachedModels(provider, cfg, { exec: listExec }).models) {
   const { models: tiers, modelsSource } = tierModels(provider, cfg, models);
   const hasList = typeof provider.listModels === 'function';
   return {
@@ -94,45 +93,33 @@ export function providerStatus(root, cfg, { findBin = cachedBin, models } = {}) 
   });
 }
 
-/** Move the flat `swarm.modelMap` and `swarm.coAuthor` to Provider `old`; its own keys win. */
-function scopeOverrides(swarm, old) {
-  for (const kind of ['modelMap', 'coAuthor']) {
-    if (swarm[kind] !== undefined) {
-      const own = Object.entries(swarm.providers?.[old]?.[kind] ?? {}).filter(([, value]) => value !== null);
-      const merged = { ...swarm[kind], ...Object.fromEntries(own) };
-      swarm.providers = { ...swarm.providers, [old]: { ...swarm.providers?.[old], [kind]: merged } };
-      delete swarm[kind];
-    }
+/** The `claude` program of the repo `root`. */
+export function claudeBin(root) {
+  try {
+    return findClaude(loadConfig(root));
+  } catch {
+    // The start then fails with the error of the system.
+    return 'claude';
   }
 }
 
-/** A run or Orchestrator record saved with no Provider ran on the default `old`: it keeps it. */
-function pinRecords(root, old) {
-  const runs = path.join(root, '.claude', 'swarm');
-  for (const dir of [runs, path.join(runs, 'orch')]) {
-    for (const name of listFiles(dir).filter((f) => /^(?:p\d+(?:-catchup)?|t\d+(?:-\d+)*)\.json$/u.test(f))) {
-      const file = path.join(dir, name);
-      const record = readJson(file);
-      if (record && !record.provider) {
-        writeFileSync(file, JSON.stringify({ ...record, provider: old }, null, 2));
-      }
-    }
-  }
+/** Allowed model names for Provider `id` (else the active one): canonical tiers plus mapped model IDs. */
+export function allowedModels(cfg, id) {
+  const provider = getProvider(cfg, id);
+  const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
+  return [...new Set([...MODELS, ...mapped])];
 }
 
-/** Make `id` the `swarm.provider` of the board config of repo `root`; throws on an unknown id. */
-export function setDefaultProvider(root, id, { home } = {}) {
-  if (!listProviders().includes(id)) {
-    throw new Error(`The provider must be one of ${listProviders().join(', ')}.`);
+/** Canonical tier for a model choice (tier name or a mapped model ID of Provider `id`); null if invalid. */
+export function resolveModelChoice(value, cfg, id) {
+  if (MODELS.includes(value)) {
+    return value;
   }
-  const file = configPath(root);
-  const cfg = JSON.parse(readFileSync(file, 'utf8'));
-  const swarm = { ...cfg.swarm };
-  const old = swarm.provider || DEFAULT_PROVIDER;
-  if (old !== id) {
-    scopeOverrides(swarm, old);
-    pinRecords(root, old);
-    pinSessions({ home, root, provider: old });
+  const provider = getProvider(cfg, id);
+  for (const tier of MODELS) {
+    if (provider.mapModel(tier, cfg) === value) {
+      return tier;
+    }
   }
-  writeFileSync(file, `${JSON.stringify({ ...cfg, swarm: { ...swarm, provider: id } }, null, 2)}\n`);
+  return null;
 }

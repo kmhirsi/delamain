@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { readLines } from '../runner/files.mjs';
-import { searchCalls } from '../runner/stream.mjs';
+import { searchCalls } from '../agent-streams/stream.mjs';
 import { result, tryExec } from './shared.mjs';
 
 const TIMEOUT_MS = 30e3;

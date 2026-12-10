@@ -45,8 +45,21 @@ function gitStatus(args) {
   return { status: result.status ?? 1, stderr: result.stderr };
 }
 
+/**
+ * The environment `npm test` runs with: this one without git's `GIT_*` variables. Git sets GIT_DIR, GIT_INDEX_FILE
+ * and others for a hook; a fixture test that runs `git` in its own temp repo would act on this repo with them.
+ * @param {object} env
+ */
+export function testEnv(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')));
+}
+
 function runNpmTest() {
-  const result = spawnSync('npm', ['test'], { stdio: 'inherit', shell: process.platform === 'win32' });
+  const result = spawnSync('npm', ['test'], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: testEnv(process.env),
+  });
   return result.status ?? 1;
 }
 

@@ -1,7 +1,7 @@
 // The lesson routes of the Web UI (SPEC 5.7): `GET /lessons`, `POST /retro` and `POST /lesson`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, readBody, reply } from './webui-http.mjs';
 import { insightsOf } from './webui-insights.mjs';
 import { applyLesson, previewChange } from './webui-lesson-apply.mjs';
 import { LessonError, setStatus, verify } from './webui-lessons.mjs';

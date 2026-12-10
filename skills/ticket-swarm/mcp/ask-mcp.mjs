@@ -6,18 +6,21 @@ import { realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { configPath, repoRoot } from '../../update-gh-board/board.mjs';
+import {
+  APPROVE_TOOL,
+  ASK_SERVER as SERVER,
+  ASK_TOOL,
+  PROMPT_TOOL,
+  QUESTION_TOOL,
+} from '../agent-streams/ask-server.mjs';
 import { createRequest, interactiveSession, waitForAnswer } from '../runner/ask.mjs';
 import { askDir, DEFAULT_TIMEOUT_MIN } from '../runner/decisions.mjs';
 import { readJson } from '../runner/files.mjs';
 
-export const SERVER = 'swarm-ask';
-export const TOOL = 'approve';
-export const PROMPT_TOOL = `mcp__${SERVER}__${TOOL}`;
+/** The name and tools of this server live with the Runner, so a Provider can start it without importing it. */
+export { SERVER, PROMPT_TOOL };
 export const PROMPT_OPTIONS = ['Allow once', 'Always allow', 'Deny'];
 
-/** The question tool: the Orchestrator and the chats ask the owner through it, never in text. */
-export const ASK_TOOL = 'ask';
-export const QUESTION_TOOL = `mcp__${SERVER}__${ASK_TOOL}`;
 /** Claude Code's own question tool: a headless turn cannot show it, so its permission prompt refuses it. */
 export const BUILTIN_QUESTION_TOOL = 'AskUserQuestion';
 /** An Orchestrator question takes its safe default after this many minutes; a chat question waits. */
@@ -209,7 +212,7 @@ function questionViaWebui(root, key, mode) {
 
 const TOOLS = [
   {
-    name: TOOL,
+    name: APPROVE_TOOL,
     description: 'Ask the owner to allow a tool call.',
     inputSchema: {
       type: 'object',
