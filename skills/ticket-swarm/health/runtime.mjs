@@ -26,8 +26,8 @@ const TIMEOUT_MS = 60e3;
 const UNLINK = path.join(import.meta.dirname, 'unlink-deps.mjs');
 
 /** The Provider `id` of the repo `root`; its default with none. */
-function providerOf(root, id) {
-  return getProvider(configOf(root) ?? {}, id);
+function providerOf(root, id, cfg = undefined) {
+  return getProvider((cfg === undefined ? configOf(root) : cfg) ?? {}, id);
 }
 
 /** What differs between the agent CLIs: its program, its skills folder, its install and its sign-in. */
@@ -106,8 +106,8 @@ export function providerSet(root, { provider } = {}) {
 export const installCommand = (id) => CLIS[id]?.install ?? null;
 
 /** The skills of `SKILLS` that Provider `providerId` finds neither in the repo `root` nor in the home folder. */
-export function missingSkills(root, providerId) {
-  const folder = cliOf(providerOf(root, providerId).id).skills;
+export function missingSkills(root, providerId, cfg = undefined) {
+  const folder = cliOf(providerOf(root, providerId, cfg).id).skills;
   const homes = [root, homedir()].map((dir) => path.join(dir, folder, 'skills'));
   return SKILLS.filter((name) => !homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
 }

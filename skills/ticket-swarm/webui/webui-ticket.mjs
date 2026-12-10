@@ -61,9 +61,9 @@ function ticketTier(logged, T, planned) {
 }
 
 /** The ticket `key` of a run; with `dir`, `run` and `now`, its live gate from the progress file. */
-export function ticketModel(lines, [key, T], cards, { dir, run, now = Date.now() } = {}) {
+export function ticketModel(lines, [key, T], cards, { dir, run, now = Date.now(), read } = {}) {
   const n = Number(key);
-  const gate = gateFile(T, n, { dir, run, now });
+  const gate = gateFile(T, n, { dir, run, now, read });
   const card = cards.get(n);
   const tier = ticketTier(loggedTier(lines, n), T, card?.planned);
   return {

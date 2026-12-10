@@ -44,8 +44,8 @@ export function lockSlots(cwd, name) {
 }
 
 /** The live test-slot setting `.claude/swarm/test-slots.json` of the checkout `root`: only its valid values. */
-export function testSlots(root) {
-  const file = readJson(path.join(swarmDir(root), 'test-slots.json'));
+export function testSlots(root, read = readJson) {
+  const file = read(path.join(swarmDir(root), 'test-slots.json'));
   const out = {};
   if (valid(file?.gates)) {
     out.gates = file.gates;
@@ -173,11 +173,11 @@ export function waitTotals(lines, n) {
 }
 
 /** The oldest wait of each ticket of the repo at `root` whose process runs: ticket to `{ name, since }`. */
-export function lockWaits(root, pidAlive = processAlive) {
+export function lockWaits(root, pidAlive = processAlive, read = readJson) {
   const dir = path.join(swarmDir(root), 'lock-wait');
   const waits = new Map();
   for (const file of listFiles(dir)) {
-    const wait = readJson(path.join(dir, file));
+    const wait = read(path.join(dir, file));
     const pid = Number(path.parse(file).name);
     if (wait?.ticket && pidAlive(pid) && !(waits.get(wait.ticket)?.since <= wait.since)) {
       waits.set(wait.ticket, { name: wait.name, since: wait.since });
@@ -187,10 +187,10 @@ export function lockWaits(root, pidAlive = processAlive) {
 }
 
 /** The records in `lock-<kind>/` of the repo at `root` for lock `name` whose process runs, oldest first. */
-function liveRecords(root, kind, name, pidAlive) {
+function liveRecords(root, kind, name, pidAlive, read = readJson) {
   const dir = path.join(swarmDir(root), `lock-${kind}`);
   return listFiles(dir)
-    .map((file) => ({ record: readJson(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
+    .map((file) => ({ record: read(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
     .filter(({ record, pid }) => record?.name === name && typeof record.since === 'string' && pidAlive(pid))
     .map(({ record }) => record)
     .toSorted((a, b) => a.since.localeCompare(b.since));
@@ -200,20 +200,21 @@ function liveRecords(root, kind, name, pidAlive) {
  * Who is ahead of a wait for lock `name` of the repo at `root` that began at `since`: the holders of the lock,
  * then the waits that began before it, of live processes. Their tickets (null for one with none), in that order.
  */
-export function waitsAhead(root, { name, since }, pidAlive = processAlive) {
-  const held = liveRecords(root, 'held', name, pidAlive);
-  const waits = liveRecords(root, 'wait', name, pidAlive).filter((wait) => wait.since < since);
+export function waitsAhead(root, { name, since }, pidAlive = processAlive, read = readJson) {
+  const held = liveRecords(root, 'held', name, pidAlive, read);
+  const waits = liveRecords(root, 'wait', name, pidAlive, read).filter((wait) => wait.since < since);
   return [...held, ...waits].map((record) => record.ticket ?? null);
 }
 
 /** The holds of lock `name` of the repo at `root` whose process runs, oldest first: `{ ticket, by, role, since }`. */
-export const lockHolds = (root, name, pidAlive = processAlive) => liveRecords(root, 'held', name, pidAlive);
+export const lockHolds = (root, name, pidAlive = processAlive, read = readJson) =>
+  liveRecords(root, 'held', name, pidAlive, read);
 
 /** The waits of the repo at `root` whose process runs and that are no runner's, oldest first. */
-export const agentLockWaits = (root, pidAlive = processAlive) => {
+export const agentLockWaits = (root, pidAlive = processAlive, read = readJson) => {
   const dir = path.join(swarmDir(root), 'lock-wait');
   return listFiles(dir)
-    .map((file) => ({ record: readJson(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
+    .map((file) => ({ record: read(path.join(dir, file)), pid: Number.parseInt(path.parse(file).name, 10) }))
     .filter(({ record, pid }) => record?.by !== 'runner' && typeof record?.since === 'string' && pidAlive(pid))
     .map(({ record }) => record)
     .toSorted((a, b) => a.since.localeCompare(b.since));

@@ -516,3 +516,51 @@ export function qualityBar(snapshot, place = null) {
       : 'No file needs work.';
   return { issues: `${plural(issues, 'issue')} in ${plural(files.length, 'file')}.`, work };
 }
+
+/**
+ * The world of the snapshot, laid out once for every lens: `pins` are those of Structure, `qualityPins` those of Code
+ * quality, `securityPins` those of Security. The layout functions are given: `layout` is `layoutWorld` and `pins` is
+ * `layoutPins` (`codebase-layout.mjs`).
+ * @param {object} snapshot the answer of `GET /codebase`
+ * @param {{ layout: (snapshot: object) => object, pins: (world: object, findings: object[]) => object[] }} laying
+ */
+export function worldFor(snapshot, { layout, pins }) {
+  const world = layout({ ...snapshot, findings: findingsOf(snapshot, 'structure') });
+  return {
+    ...world,
+    qualityPins: pins(world, findingsOf(snapshot, 'quality')),
+    securityPins: pins(world, findingsOf(snapshot, 'security')),
+  };
+}
+
+/**
+ * `world` with the pins of the findings of `snapshot` and no new layout: for new findings on the work in progress,
+ * which move no part and no wire.
+ * @param {object} world a world of `worldFor`
+ * @param {object} snapshot
+ * @param {(world: object, findings: object[]) => object[]} pins `layoutPins`
+ */
+export function repinned(world, snapshot, pins) {
+  return {
+    ...world,
+    pins: pins(world, findingsOf(snapshot, 'structure')),
+    qualityPins: pins(world, findingsOf(snapshot, 'quality')),
+    securityPins: pins(world, findingsOf(snapshot, 'security')),
+  };
+}
+
+/**
+ * The world as `lens` shows it: the same layout, with the pins of the lens. A lens change only recolors: it lays
+ * nothing out.
+ * @param {object} world a world of `worldFor`
+ * @param {'structure' | 'stories' | 'quality' | 'security' | null} lens
+ */
+export function lensWorld(world, lens) {
+  if (lens === 'quality') {
+    return { ...world, pins: world.qualityPins };
+  }
+  if (lens === 'security') {
+    return { ...world, pins: world.securityPins };
+  }
+  return world;
+}

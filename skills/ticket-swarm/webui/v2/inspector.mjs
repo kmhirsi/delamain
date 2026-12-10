@@ -1,6 +1,7 @@
 // The ticket inspector: state, title, ladder rail, round count and cost, actions, branches and the tabs. SPEC
 // section 5.3.
 import { branchBox, branchesOf } from './branches.mjs';
+import { sourcePending } from './pending.mjs';
 import { openChat } from './chat.mjs';
 import { h } from './dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
@@ -113,7 +114,8 @@ function branchesFor(branches, { model, nav, key }) {
     const text = h('p', {}, 'It removes the stale worktree and its ticket branch.');
     ask(`Clean up ${name}?`, [text], { label: 'Clean up', submit });
   };
-  return branchBox(branches, { root: model.webui?.root ?? '', clean });
+  const staleRead = !sourcePending('stale', model);
+  return branchBox(branches, { root: model.webui?.root ?? '', clean, staleRead });
 }
 
 /**

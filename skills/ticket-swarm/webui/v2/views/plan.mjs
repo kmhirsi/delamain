@@ -6,6 +6,7 @@ import { seedIdea } from '../health-quality.mjs';
 import { preview } from '../plan-draft.mjs';
 import { editForm } from '../plan-edit.mjs';
 import { index } from '../plan-index.mjs';
+import { confirmModel, modelState, revertModel } from '../plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from '../plan-ticket.mjs';
 import { mockupsStep } from '../plan-mockups.mjs';
 import { conversation, currentStep, outline, stepBar, thinking, titleOf } from '../plan-session.mjs';
@@ -66,6 +67,9 @@ const state = {
   started: new Set(),
   /** The fields of the quick ticket; a new draw keeps them. */
   quick: { title: '', body: '', model: 'Sonnet', unit: '' },
+  /** The pending state of the planned model select of the quick ticket. */
+  modelState: modelState('Sonnet'),
+  modelError: '',
   /** What the last quick ticket made. */
   quickMade: '',
   /** The warnings of the quick ticket, as `POST /ticket/warnings` replied them; empty for none. */
@@ -315,6 +319,16 @@ const QUICK_WARN_MS = 400;
 let quickTimer = 0;
 let quickAsked = 0;
 
+/** The reply came: the planned model is confirmed, or the old one is back with the error. */
+function settleQuickModel(failed) {
+  if (!state.modelState.pending) {
+    return;
+  }
+  state.modelState = failed ? revertModel(state.modelState, failed) : confirmModel(state.modelState);
+  state.quick.model = state.modelState.value;
+  state.modelError = failed ?? '';
+}
+
 /** Asks the warnings of the quick ticket once typing stops. A reply to an older ask is replaced by the newer one. */
 function warnQuick() {
   clearTimeout(quickTimer);
@@ -322,6 +336,7 @@ function warnQuick() {
     const asked = ++quickAsked;
     const { title, body, model, unit } = state.quick;
     let warnings = [];
+    let failed = null;
     try {
       const headers = { 'content-type': 'application/json' };
       const response = await fetch('/ticket/warnings', {
@@ -330,10 +345,13 @@ function warnQuick() {
         body: JSON.stringify({ title, body, model, unit }),
       });
       warnings = response.ok ? ((await response.json()).warnings ?? []) : [];
-    } catch {
+      failed = response.ok ? null : `The planned model was not accepted (${response.status}).`;
+    } catch (error) {
       warnings = [];
+      failed = error.message;
     }
     if (asked === quickAsked) {
+      settleQuickModel(failed);
       state.quickWarnings = warnings;
       redraw();
     }
@@ -544,6 +562,8 @@ export function render(el, model, nav) {
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding],
     edits,
     state.quickWarnings,
+    state.modelState,
+    state.modelError,
     // A late read of the units draws the selects again.
     pipelineUnits(redraw),
   ]);
