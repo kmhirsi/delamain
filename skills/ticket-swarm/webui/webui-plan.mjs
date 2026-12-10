@@ -24,6 +24,7 @@ import {
   withStatus,
 } from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
+import { screensFor } from './webui-mockups.mjs';
 import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
@@ -73,6 +74,43 @@ function save(home, session) {
   writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
   renameSync(`${file}.tmp`, file);
   return next;
+}
+
+/** Add `usd` (the cost of a designer turn) to the cost of the session. */
+export function addCost({ home = homedir(), id, usd }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, costUsd: (session.costUsd ?? 0) + (Number(usd) || 0) });
+}
+
+/** Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer. */
+export function addMockupChat({ home = homedir(), id, entry }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, mockupChat: [...(session.mockupChat ?? []), entry] });
+}
+
+/** Merge the fields that `patch(session)` returns into the saved session. */
+export function patchSession({ home = homedir(), id, patch }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  return save(home, { ...session, ...patch(session) });
+}
+
+/** Keep `screen` (a screen the owner added) in the session. */
+export function addScreen({ home = homedir(), id, screen }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  const others = (session.addedScreens ?? []).filter((s) => s.id !== screen.id);
+  return save(home, { ...session, addedScreens: [...others, screen] });
 }
 
 /**
@@ -270,9 +308,10 @@ function mustChange(home, id) {
 
 /**
  * The session `id` ready to publish: its tree has no open node and it has a draft. The draft is the merged one.
- * @param {{ home?: string, id: string }} input
+ * It refuses while a screen of the session has no approved mockup, unless `withoutMockups`.
+ * @param {{ home?: string, id: string, withoutMockups?: boolean }} input
  */
-export function publishable({ home = homedir(), id }) {
+export function publishable({ home = homedir(), id, withoutMockups = false }) {
   const session = mustLoad(home, id);
   const open = session.decisions.filter((d) => d.status !== 'settled');
   if (session.state !== 'done' || open.length > 0) {
@@ -280,6 +319,10 @@ export function publishable({ home = homedir(), id }) {
   }
   if (!session.draft) {
     throw new PlanError(409, 'The session has no ticket draft.');
+  }
+  const unapproved = withoutMockups ? [] : screensFor(session).filter((s) => !session.approved?.[s.id]);
+  if (unapproved.length > 0) {
+    throw new PlanError(409, `A mockup is not approved: ${unapproved.map((s) => s.id).join(', ')}.`);
   }
   return { ...session, draft: mergedDraft(session) };
 }

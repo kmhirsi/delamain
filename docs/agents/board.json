@@ -51,7 +51,7 @@
     "retest": "node bin/test-unit.mjs --only",
     "allow": ["Bash(npx oxlint:*)"],
     "install": "npm ci",
-    "shot": "node skills/ticket-swarm/webui.mjs --shot {out}",
+    "shot": "node skills/ticket-swarm/webui.mjs --root {fixture} --view {view} --width {width} --theme {theme} --probe {probe} --shot {out}",
     "shareDeps": {
       "keys": ["package-lock.json"],
       "dirs": ["node_modules"]

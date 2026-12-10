@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { warnings } from './webui-draft-hints.mjs';
 import { startServer } from './webui-server.mjs';
-import { editTicket, fixTicket, ticketDetail } from './webui-ticket.mjs';
+import { editTicket, fixTicket, ticketDetail, uiCheckOf } from './webui-ticket.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 
@@ -730,6 +730,271 @@ void test('POST /ticket/fix without a confirmation or from another origin makes 
   assert.deepEqual(fake.writes, []);
 });
 
+// --- the UI check of a ticket: uiCheckOf, GET /ticket/ui-check and the tab flag of GET /ticket ---
+
+const UI_DIR = path.join(FIXTURE, 'ui-check');
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+const MOCKUP_PNG = 'docs/mockups/p5/board/v2.png';
+const shotPath = (round, theme) => `.claude/swarm/shots/p5/7/${round}/board/${theme}/board-1440-${theme}.png`;
+const FIXTURE_TICKET = 'Show the board.\n\nMockup: docs/mockups/p5/board/v2.html\n';
+
+/** Round 1 of the UI check of ticket 7: one failed and one waived check, both themes shot. */
+const ROUND_ONE = {
+  n: 7,
+  screens: [
+    {
+      id: 'board',
+      mockup: 'docs/mockups/p5/board/v2.html',
+      png: MOCKUP_PNG,
+      width: 1440,
+      theme: 'dark',
+      shots: { dark: { image: shotPath(1, 'dark') }, light: { image: shotPath(1, 'light') } },
+      checks: [
+        { id: 'c1', kind: 'present', text: 'The board lists the tickets', state: 'pass', judge: 'DOM' },
+        {
+          id: 'c2',
+          kind: 'layout',
+          text: 'The title sits above the list',
+          state: 'fail',
+          found: 'The title is 12 px below the list',
+          judge: 'DOM boxes',
+        },
+        { id: 'c3', kind: 'look', text: 'The tones match', state: 'waived', reason: 'The mockup tones are a draft' },
+      ],
+    },
+  ],
+};
+
+const uiAgent = (role, model, costUsd) => ({ role, model, effort: 'medium', ms: 60e3, costUsd });
+const uiHistory = (round, agents) => ({
+  round,
+  tier: { model: 'haiku', effort: 'medium' },
+  verdict: round === 1 ? 'fail' : 'pass',
+  stage: 'ui-review',
+  startedAt: `2026-11-29T10:${round}0:00Z`,
+  endedAt: `2026-11-29T10:${round}5:00Z`,
+  agents,
+  gates: [],
+  findings: [],
+});
+
+/**
+ * A copy of the fixture with the run p5 and the UI check of ticket 7. Round 1 is `ROUND_ONE`. With `last` 2, round 2 passes every check and shot the dark theme only.
+ */
+function uiRoot(t, { last = 2 } = {}) {
+  const root = tempDir(t, 'webui-ui-check-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const put = (file, bytes) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), bytes);
+  };
+  const first = ROUND_ONE;
+  const second = {
+    ...first,
+    screens: first.screens.map((s) => ({
+      ...s,
+      shots: { dark: { image: shotPath(2, 'dark') } },
+      checks: s.checks.map(({ id, kind, text, judge }) => ({ id, kind, text, judge, state: 'pass' })),
+    })),
+  };
+  put(MOCKUP_PNG, PNG);
+  const rounds = last === 2 ? [first, second] : [first];
+  for (const [i, data] of rounds.entries()) {
+    put(`.claude/swarm/shots/p5/7/${i + 1}/ui-check.json`, JSON.stringify(data));
+    for (const s of data.screens) {
+      for (const shot of Object.values(s.shots)) {
+        put(shot.image, PNG);
+      }
+    }
+  }
+  const history = [
+    uiHistory(1, [uiAgent('coder', 'haiku', 0.1), uiAgent('ui-reviewer', 'opus', 0.42)]),
+    ...(last === 2 ? [uiHistory(2, [uiAgent('coder', 'haiku', 0.2), uiAgent('ui-reviewer', 'sonnet', 0.1)])] : []),
+  ];
+  const state = { key: 'p5', base: 'parent/5', tickets: { 7: { phase: 'done', rounds: last, failures: 0, history } } };
+  put('.claude/swarm/p5.json', JSON.stringify(state));
+  return root;
+}
+
+/** `board.mjs issue 7` gives a ticket with `body`. Any other command answers with a board. */
+const uiExec = (body) => async (argv) => {
+  await sleep(0);
+  const issue = { n: 7, title: 'Show the board', body, blockedBy: [], blocks: [], updatedAt: UPDATED };
+  return { code: 0, out: JSON.stringify(argv[1] === 'issue' ? issue : BOARD) };
+};
+
+async function serveUi(t, root, exec = fakeExec()) {
+  const home = tempDir(t, 'webui-ticket-home-');
+  const server = await startServer({ root, port: 0, exec, spawn, home });
+  t.after(() => server.close());
+  await server.loaded();
+  return server.url.replace(/\/$/u, '');
+}
+
+const getUi = async (url, query) => fetch(`${url}/ticket/ui-check${query}`, { signal: AbortSignal.timeout(30e3) });
+
+void test('uiCheckOf gives the last round with its verdict, reviewer and screens', async (t) => {
+  const root = uiRoot(t);
+  const last = await uiCheckOf({ root, key: 'p5', n: 7 });
+  assert.equal(last.round, 2);
+  assert.equal(last.verdict, 'PASS');
+  assert.match(last.reviewer.name, /ui-reviewer/u);
+  assert.equal(last.reviewer.model, 'sonnet');
+  assert.equal(last.reviewer.costUsd, 0.1);
+  assert.equal(last.screens.length, 1);
+  assert.equal(last.screens[0].id, 'board');
+  assert.deepEqual(
+    last.screens[0].checks.map((c) => c.state),
+    ['pass', 'pass', 'pass'],
+  );
+});
+
+void test('uiCheckOf with a round gives that earlier round: FAIL, its reviewer and its failed and waived checks', async (t) => {
+  const first = await uiCheckOf({ root: uiRoot(t), key: 'p5', n: 7, round: 1 });
+  assert.equal(first.round, 1);
+  assert.equal(first.verdict, 'FAIL');
+  assert.equal(first.reviewer.model, 'opus');
+  assert.equal(first.reviewer.costUsd, 0.42);
+  const [screen] = first.screens;
+  assert.deepEqual(
+    screen.checks.map((c) => c.state),
+    ['pass', 'fail', 'waived'],
+  );
+  assert.match(screen.checks[1].found, /12 px below the list/u);
+  assert.match(screen.checks[2].reason, /mockup tones are a draft/u);
+  assert.equal(screen.checks[1].judge, 'DOM boxes');
+});
+
+void test('uiCheckOf gives each screen the mockup and a URL for each shot, one for each theme shot', async (t) => {
+  const root = uiRoot(t);
+  const first = await uiCheckOf({ root, key: 'p5', n: 7, round: 1 });
+  const [screen] = first.screens;
+  assert.equal(screen.mockup.path, 'docs/mockups/p5/board/v2.html');
+  assert.equal(String(screen.mockup.version), '2');
+  assert.equal(typeof screen.mockup.png, 'string');
+  assert.deepEqual(Object.keys(screen.shots).toSorted(), ['dark', 'light']);
+  for (const url of Object.values(screen.shots)) {
+    assert.equal(typeof url, 'string');
+  }
+  const last = await uiCheckOf({ root, key: 'p5', n: 7 });
+  assert.deepEqual(Object.keys(last.screens[0].shots), ['dark'], 'one theme shot, one shot');
+});
+
+void test('uiCheckOf gives null before the first UI check, for a round that has none and for another ticket', async (t) => {
+  assert.equal(await uiCheckOf({ root: recordedRoot(t), key: 'p312', n: 316 }), null);
+  const root = uiRoot(t);
+  assert.equal(await uiCheckOf({ root, key: 'p5', n: 7, round: 3 }), null);
+  assert.equal(await uiCheckOf({ root, key: 'p5', n: 8 }), null);
+});
+
+void test('GET /ticket/ui-check gives the last round, and the round that round= picks', async (t) => {
+  const root = uiRoot(t);
+  const url = await serveUi(t, root);
+  const last = await getUi(url, '?key=p5&n=7');
+  assert.equal(last.status, 200);
+  assert.match(last.headers.get('content-type'), /^application\/json/u);
+  const body = await last.json();
+  assert.equal(body.round, 2);
+  assert.equal(body.verdict, 'PASS');
+  assert.equal(JSON.stringify(body), JSON.stringify(await uiCheckOf({ root, key: 'p5', n: 7 })));
+  const first = await getUi(url, '?key=p5&n=7&round=1');
+  assert.equal(first.status, 200);
+  const earlier = await first.json();
+  assert.equal(earlier.round, 1);
+  assert.equal(earlier.verdict, 'FAIL');
+  assert.deepEqual(
+    earlier.screens[0].checks.map((c) => c.state),
+    ['pass', 'fail', 'waived'],
+  );
+});
+
+void test('GET /ticket/ui-check with no run key reads the run that has the shots of the ticket', async (t) => {
+  const res = await getUi(await serveUi(t, uiRoot(t)), '?n=7');
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).round, 2);
+});
+
+void test('the image URLs of GET /ticket/ui-check serve the PNG of each shot and of the mockup', async (t) => {
+  const url = await serveUi(t, uiRoot(t, { last: 1 }));
+  const body = await (await getUi(url, '?key=p5&n=7')).json();
+  const [screen] = body.screens;
+  const images = [screen.mockup.png, ...Object.values(screen.shots)];
+  assert.equal(images.length, 3);
+  for await (const image of images) {
+    const res = await fetch(new URL(image, `${url}/`), { signal: AbortSignal.timeout(30e3) });
+    assert.equal(res.status, 200, image);
+    assert.match(res.headers.get('content-type'), /^image\/png/u);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), PNG);
+  }
+});
+
+void test('GET /ticket/ui-check with no UI check yet is no error and gives no results', async (t) => {
+  const url = await serveUi(t, uiRoot(t));
+  for await (const query of ['?key=p5&n=8', '?key=p5&n=7&round=3']) {
+    const res = await getUi(url, query);
+    assert.ok(res.status === 200 || res.status === 404, `${query} ${res.status}`);
+    if (res.status === 200) {
+      assert.equal(await res.json(), null, query);
+    } else {
+      await res.arrayBuffer();
+    }
+  }
+});
+
+void test('GET /ticket/ui-check refuses a ticket or a round that is no number', async (t) => {
+  const url = await serveUi(t, uiRoot(t));
+  const outside = `?key=${encodeURIComponent('../swarm/p5')}&n=7`;
+  const bad = ['?key=p5', '?key=p5&n=abc', '?key=p5&n=-7', '?key=p5&n=7;ls', '?key=p5&n=7&round=abc', outside];
+  for await (const query of [...bad, '?key=p5&n=7&round=0', '?key=p5&n=7&round=-1']) {
+    const res = await getUi(url, query);
+    assert.equal(res.status, 400, query);
+    await res.arrayBuffer();
+  }
+});
+
+void test('GET /ticket says the UI check tab shows on a ticket with a Mockup: line, and counts its failed checks', async (t) => {
+  const root = uiRoot(t, { last: 1 });
+  const url = await serveUi(t, root, uiExec(FIXTURE_TICKET));
+  const res = await get(url, '?key=p5&n=7');
+  assert.equal(res.status, 200);
+  const { uiTab } = await res.json();
+  assert.equal(uiTab.mockup, true);
+  assert.equal(uiTab.failed, 1);
+});
+
+void test('GET /ticket says the UI check tab is absent on a ticket with no Mockup: line', async (t) => {
+  const url = await serveUi(t, uiRoot(t, { last: 1 }), uiExec('Show the board.\n'));
+  const { uiTab } = await (await get(url, '?key=p5&n=7')).json();
+  assert.equal(uiTab.mockup, false);
+});
+
+void test('ticketDetail counts the failed checks of the last round only', async (t) => {
+  const exec = uiExec(FIXTURE_TICKET);
+  const failing = await ticketDetail({ root: uiRoot(t, { last: 1 }), key: 'p5', n: 7, exec });
+  assert.equal(failing.uiTab.failed, 1);
+  const fixed = await ticketDetail({ root: uiRoot(t, { last: 2 }), key: 'p5', n: 7, exec });
+  assert.equal(fixed.uiTab.mockup, true);
+  assert.equal(fixed.uiTab.failed, 0, 'round 2 passes every check');
+});
+
+void test('ticketDetail of a ticket with a Mockup: line and no UI check yet has the tab and no failed check', async (t) => {
+  const detailOf = await ticketDetail({ root: recordedRoot(t), key: 'p312', n: 316, exec: uiExec(FIXTURE_TICKET) });
+  assert.equal(detailOf.uiTab.mockup, true);
+  assert.equal(detailOf.uiTab.failed, 0);
+});
+
+void test('the ui-check fixture is a ticket with a Mockup: line and a UI check of one failed and one waived check', () => {
+  assert.match(readFileSync(path.join(UI_DIR, 'ticket.md'), 'utf8'), /^Mockup: \S+/mu);
+  const file = path.join(UI_DIR, '.claude', 'swarm', 'shots', 'p5', '7', '1', 'ui-check.json');
+  const { screens } = JSON.parse(readFileSync(file, 'utf8'));
+  const states = screens.flatMap((s) => s.checks).map((c) => c.state);
+  assert.equal(states.filter((state) => state === 'fail').length, 1);
+  assert.equal(states.filter((state) => state === 'waived').length, 1);
+  for (const s of screens) {
+    assert.equal(s.width, 1440);
+    assert.deepEqual(Object.keys(s.shots).toSorted(), ['dark', 'light']);
+  }
+});
 // The gate of a ticket at the runner's gates (#314): `gateOf` reads the progress file of #313.
 const T0 = Date.parse('2026-12-09T12:00:00.000Z');
 const CMDS = ['npm run check', 'npm run test:unit', 'node skills/ticket-swarm/health/suppressions.mjs'];

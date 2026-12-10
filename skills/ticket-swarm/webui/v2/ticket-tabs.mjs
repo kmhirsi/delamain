@@ -7,8 +7,12 @@ import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { TICKET_MODELS } from './rubric.mjs';
 import { timeline } from './timeline.mjs';
+import { uiCheckTab } from './ui-check-tab.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
+const UI_TAB = 'UI check';
+/** The UI check of each ticket: the last round read by `GET /ticket/ui-check`; `null` before the first. */
+const uiChecks = new Map();
 /** The detail of each ticket: `{ stamp, data, draw }`; `data` is null while the first read runs. */
 const cache = new Map();
 /** The open edit of each ticket: `{ was, fields, updatedAt, saving, error }`. */
@@ -19,6 +23,14 @@ let chosen = 'Timeline';
 
 /** The tab the inspector shows. */
 export const chosenTab = () => chosen;
+
+/** What the detail of each ticket says of the UI check tab: `{ mockup, failed }`. */
+const uiTabs = new Map();
+/** The stamp at which the detail of each ticket was last read for the tab bar. */
+const probed = new Map();
+
+/** What the detail of ticket `n` of run `key` says of the UI check tab, `{ mockup, failed }`; undefined before it is read. */
+export const uiTabOf = (key, n) => uiTabs.get(`${key}/${n}`);
 
 async function read({ key, n }) {
   try {
@@ -32,7 +44,30 @@ async function read({ key, n }) {
 
 async function refresh(entry, ticket) {
   entry.data = await read(ticket);
+  if (entry.data?.uiTab) {
+    uiTabs.set(`${ticket.key}/${ticket.n}`, entry.data.uiTab);
+  }
   entry.draw(entry.data);
+}
+
+/**
+ * Reads the detail of ticket `n` for the tab bar alone when `stamp` is new: the tab bar needs the `Mockup:` line and the
+ * failed checks before a tab that reads the detail is open. The tab draws the tab bar again when they changed.
+ */
+function probe({ id, key, n, stamp }, redraw) {
+  if (probed.get(id) === stamp) {
+    return;
+  }
+  probed.set(id, stamp);
+  const before = uiTabs.get(id);
+  void read({ key, n }).then((data) => {
+    const now = data?.uiTab;
+    // A read of the detail in the meantime is newer.
+    if (now && uiTabs.get(id) === before && JSON.stringify(now) !== JSON.stringify(before)) {
+      uiTabs.set(id, now);
+      redraw();
+    }
+  });
 }
 
 /** Calls `draw` with the detail of the ticket: what was read before, and again when its `stamp` changed. */
@@ -271,7 +306,45 @@ function transcripts({ transcripts: list }, { root }) {
   });
 }
 
-const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts };
+/** The UI check tab: read on first draw, then kept. */
+function uiCheck(_detail, at) {
+  const body = h('div', { class: 'ui-check-body' }, note('Loading…'));
+  const post = async (path, payload) => {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ n: Number(at.n), confirm: true, ...payload }),
+    });
+    const done = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      globalThis.alert?.(done.error ?? 'The request failed.');
+      throw new Error(done.error ?? 'The request failed.');
+    }
+    return done;
+  };
+  const actions = {
+    accept: (screen) => post('/ticket/ui-check/accept', { screen }),
+    waive: (screen, check, reason) => post('/ticket/ui-check/waive', { screen, check, reason }),
+  };
+  const show = (data) => body.replaceChildren(uiCheckTab(data, actions));
+  if (uiChecks.has(at.id)) {
+    show(uiChecks.get(at.id));
+  } else {
+    void (async () => {
+      try {
+        const response = await fetch(`/ticket/ui-check?${new URLSearchParams({ key: at.key, n: at.n })}`);
+        const data = response.ok ? await response.json() : null;
+        uiChecks.set(at.id, data);
+        show(data);
+      } catch (error) {
+        body.replaceChildren(note(error.message));
+      }
+    })();
+  }
+  return [body];
+}
+
+const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts, [UI_TAB]: uiCheck };
 
 /** Picks the tab that the next inspector shows. */
 export const chooseTab = (name) => {
@@ -279,16 +352,20 @@ export const chooseTab = (name) => {
 };
 
 /** The tab bar; the last tab is the feed of the orchestrator of parent `feature`. */
-function tabBar(redraw, feature) {
-  const tabs = [...TABS.map((name) => [name, name]), ['Orchestrator', `Orchestrator #${feature}`]];
-  const buttons = tabs.map(([name, label]) => {
+function tabBar(redraw, feature, ui) {
+  const names = ui?.mockup ? [...TABS, UI_TAB] : TABS;
+  const tabs = [...names.map((name) => [name, name]), ['Orchestrator', `Orchestrator #${feature}`]];
+  const buttons = tabs.map(([name, text]) => {
     const props = {
       type: 'button',
       role: 'tab',
       'data-act': `tab:${name}`,
       'aria-selected': String(name === chosen),
     };
-    const button = h('button', props, label);
+    const button = h('button', props, text);
+    if (name === UI_TAB && ui.failed > 0) {
+      button.replaceChildren(name, ' ', h('span', { class: 'badge', 'data-badge': 'ui-check' }, String(ui.failed)));
+    }
     button.addEventListener('click', () => {
       chosen = name;
       redraw();
@@ -311,16 +388,20 @@ function content(data, at) {
  * ticket, the repo `root`, the parent number (`feature`), `redraw` and `orch`, which gives the feed element.
  */
 export function ticketTabs(ticket, at) {
-  const bar = tabBar(at.redraw, at.feature);
-  if (chosen === 'Orchestrator') {
-    return [bar, at.orch()];
-  }
-  if (chosen === 'Timeline') {
-    return [bar, timeline(ticket, at.live, at.pipeline, at.models, at.post)];
-  }
-  const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
-  const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);
   const id = `${at.key}/${ticket.n}`;
+  const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);
+  const ui = uiTabs.get(id);
+  if (chosen === UI_TAB && ui && !ui.mockup) {
+    chosen = 'Timeline';
+  }
+  const bar = tabBar(at.redraw, at.feature, ui);
+  if (chosen === 'Orchestrator' || chosen === 'Timeline') {
+    // The tab bar needs the detail (the `Mockup:` line and the failed checks) before a tab that reads it is open.
+    probe({ id, key: at.key, n: ticket.n, stamp }, at.redraw);
+    return [bar, chosen === 'Orchestrator' ? at.orch() : timeline(ticket, at.live, at.pipeline, at.models, at.post)];
+  }
+  probed.set(id, stamp);
+  const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
   const again = () => {
     const entry = cache.get(id);
     entry.draw(entry.data);
@@ -329,7 +410,14 @@ export function ticketTabs(ticket, at) {
   withDetail({ key: at.key, n: ticket.n, stamp }, (data) => {
     // A later tab has its own body.
     if (body.dataset.tabBody === chosen) {
+      if (chosen === UI_TAB) {
+        uiChecks.delete(id);
+      }
       body.replaceChildren(...content(data, here));
+      // The read can change the tab bar.
+      if (JSON.stringify(uiTabs.get(id)) !== JSON.stringify(ui)) {
+        at.redraw();
+      }
     }
   });
   return [bar, body];

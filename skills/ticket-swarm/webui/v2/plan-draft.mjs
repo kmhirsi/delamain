@@ -5,6 +5,7 @@ import { tierBadge, unitMark } from './marks.mjs';
 import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from './rubric.mjs';
+import { unapproved } from './plan-mockups.mjs';
 import { ask } from './ticket-actions.mjs';
 
 const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
@@ -97,7 +98,7 @@ function choice(ui, { draft, published }, ticket, { selected, status }) {
 }
 
 /** The dialog that lists the issues to make; it publishes, or publishes and then opens the Delegate dialog. */
-function confirm(ui, session) {
+function confirm(ui, session, withoutMockups = false) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
   const note = published
@@ -112,8 +113,8 @@ function confirm(ui, session) {
     ],
     {
       label: 'Create on the board',
-      submit: () => void ui.publish(session.id),
-      also: { label: 'Publish and delegate', submit: () => void ui.publish(session.id, true) },
+      submit: () => void ui.publish(session.id, false, withoutMockups),
+      also: { label: 'Publish and delegate', submit: () => void ui.publish(session.id, true, withoutMockups) },
     },
   );
 }
@@ -123,7 +124,7 @@ function createButton(ui, session) {
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
   const total = draft?.tickets.length ?? 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const disabled = open || total === 0 || ui.state.publishing;
+  const disabled = open || total === 0 || ui.state.publishing || unapproved(session).length > 0;
   const create = h(
     'button',
     { type: 'button', class: 'solid', 'data-item': 'create', disabled },
@@ -131,6 +132,22 @@ function createButton(ui, session) {
   );
   create.addEventListener('click', () => confirm(ui, session));
   return create;
+}
+
+/** Create without mockups: shown while a mockup is not approved; the tickets get no mockup and no check. */
+function withoutButton(ui, session) {
+  if (session.published || unapproved(session).length === 0) {
+    return null;
+  }
+  const total = session.draft?.tickets.length ?? 0;
+  const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
+  const el = h(
+    'button',
+    { type: 'button', 'data-item': 'create-without-mockups', disabled: open || total === 0 || ui.state.publishing },
+    'Create without mockups',
+  );
+  el.addEventListener('click', () => confirm(ui, session, true));
+  return el;
 }
 
 /** Delegate: off until the draft is fully on the board, and after this page started it. */
@@ -170,6 +187,7 @@ function actions(ui, session) {
     'div',
     { class: 'plan-actions' },
     done ? null : createButton(ui, session),
+    done ? null : withoutButton(ui, session),
     delegateButton(ui, session),
     done ? h('a', { href: '#map' }, 'Open the Map') : null,
     ...openWarnings(ui, session),

@@ -1,4 +1,4 @@
-// The `swarm-ui-reviewer` agent: an Opus, read-only reviewer whose verdict examples the runner can read.
+// The `swarm-ui-reviewer` agent: a read-only reviewer whose verdict examples the runner can read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,9 +28,14 @@ const examples = () =>
     .map((match) => match[1])
     .filter((block) => block.includes('"verdict"'));
 
-void test('swarm-ui-reviewer is an Opus agent named after its file', () => {
+void test('swarm-ui-reviewer is an agent named after its file', () => {
   assert.equal(field('name'), 'swarm-ui-reviewer');
-  assert.equal(field('model'), 'opus');
+});
+
+void test('swarm-ui-reviewer judges only the look checks it is given and ignores the data text', () => {
+  const text = read();
+  assert.match(text, /only[^.\n]*`?look`? checks/iu);
+  assert.match(text, /ignore[^.\n]*\b(text|data)\b/iu);
 });
 
 void test('swarm-ui-reviewer can run commands and read images but has no edit tool', () => {
