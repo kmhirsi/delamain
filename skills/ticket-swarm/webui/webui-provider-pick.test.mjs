@@ -562,7 +562,7 @@ void test('an installed Antigravity can be picked, with no repair command', asyn
 
 void test('Antigravity can be set as the default Provider', async (t) => {
   const { root, cfg } = makeAgyRepo(t);
-  const { setDefaultProvider } = await import('./webui-providers.mjs');
+  const { setDefaultProvider } = await import('./webui-orch-default.mjs');
   setDefaultProvider(root, 'antigravity', { home: process.env.HOME });
   const saved = JSON.parse(readFileSync(path.join(root, 'docs', 'agents', 'board.json'), 'utf8'));
   assert.equal(saved.swarm.provider, 'antigravity');

@@ -36,8 +36,10 @@ import { stampTime } from '../runner/decisions.mjs';
 import { statSync } from 'node:fs';
 import { architectureFile, readArchitecture } from '../health/architecture.mjs';
 import { placesOf } from './webui-places.mjs';
+import { featuresModel } from './webui-features.mjs';
 import { featuresAndInbox } from './webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';
+import { listProofs } from './webui-proofs.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
 import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
@@ -405,7 +407,19 @@ export function snapshot(root, now, opts = {}) {
   const selected = key ? found.find((r) => r.key === key) : found[0];
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
-  const tracked = featuresAndInbox({ root, runs: found, boards, stale, now, closed, orchestrators, pidAlive });
+  const features = featuresModel({ root, runs: found, boards, closed, now });
+  const proofs = Object.fromEntries((features.features ?? []).map((f) => [f.n, listProofs(root, f.n)]));
+  const tracked = featuresAndInbox({
+    root,
+    runs: found,
+    features,
+    proofs,
+    stale,
+    now,
+    closed,
+    orchestrators,
+    pidAlive,
+  });
   const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime() });
   // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found

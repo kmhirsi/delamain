@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getProvider } from '../providers/index.mjs';
 import { readJson } from '../runner/files.mjs';
 import { usageRecord } from '../runner/stream.mjs';
-import { resolveModelChoice } from './webui-actions.mjs';
+import { resolveModelChoice } from './webui-providers.mjs';
 
 /** A difference of two running totals, without the noise of floating point; all of `now` after a restart at zero. */
 const since = (now, before) => Math.round((now >= before ? now - before : now) * 1e9) / 1e9;

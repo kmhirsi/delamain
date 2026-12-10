@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { leavesRepo, NAME } from './webui-agent-new.mjs';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, readBody, reply } from './webui-http.mjs';
 import { frontmatter } from './webui-roster.mjs';
 import { writeAtomic } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';

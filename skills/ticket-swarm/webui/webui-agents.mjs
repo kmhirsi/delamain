@@ -2,7 +2,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { slotsMax } from './webui-actions.mjs';
 import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
 import { slotCount } from '../runner/runlog.mjs';
 import { overlap } from '../runner/peers.mjs';
@@ -11,6 +10,14 @@ import { readStream, streamEvents } from '../runner/stream.mjs';
 import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/stages.mjs';
 
 export { pauseModel } from '../runner/pause.mjs';
+
+const DEFAULT_SLOTS_MAX = 8;
+
+/**
+ * The highest slot count the Web UI sets: `swarm.slotsMax` of the board config.
+ * @param {{ swarm?: { slotsMax?: number } } | null | undefined} cfg
+ */
+export const slotsMax = (cfg) => cfg?.swarm?.slotsMax ?? DEFAULT_SLOTS_MAX;
 
 /** The slot limit of the board config; a root with no config has the default one. */
 function maxSlots(root) {

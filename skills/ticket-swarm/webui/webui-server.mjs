@@ -10,9 +10,10 @@ import { headOf } from './webui-codebase.mjs';
 import { dataSource } from './webui-git.mjs';
 import { snapshot } from './webui-model.mjs';
 import { providerChecks } from './webui-health.mjs';
+import { ownHost } from './webui-http.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { qualityRecords } from './webui-quality.mjs';
-import { ownHost, pageRoutes } from './webui-routes.mjs';
+import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;

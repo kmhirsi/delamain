@@ -3,11 +3,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { mainSha, recordArchitecture } from '../health/architecture.mjs';
-import { lensesOf } from '../health/architecture-findings.mjs';
 import { runCoverage } from '../health/coverage-run.mjs';
-import { lastQualityRecord } from '../health/quality-history.mjs';
-import { execFile } from '../health/index.mjs';
-import { guard, reply } from './webui-control.mjs';
+import { execFile, lastQualityRecord, lensesOf } from '../health/index.mjs';
+import { guard, reply } from './webui-http.mjs';
 import { git } from './webui-git.mjs';
 
 /** The last snapshot of each repo root. */

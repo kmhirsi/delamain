@@ -2,9 +2,7 @@
 // the features and the stale items come in as arguments.
 import path from 'node:path';
 import { landingView } from './v2/landing.mjs';
-import { featuresModel } from './webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from './webui-orch-life.mjs';
-import { listProofs } from './webui-proofs.mjs';
 import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/files.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { alertId, holdId, ticketAlerts } from '../runner/runlog.mjs';
@@ -232,7 +230,7 @@ function cleanupItem(stale) {
  *   stale?: (import('../runner/stale.mjs').StaleItem & { at?: string })[], now: Date,
  *   asks?: import('../runner/decisions.mjs').Decision[], answered?: Set<string>,
  *   closed?: Set<number>, orchestrators?: import('./webui-orch-life.mjs').OrchInfo[],
- *   proofs?: Record<number, ReturnType<typeof listProofs>> }} input
+ *   proofs?: Record<number, Record<string, import('./webui-proofs.mjs').ProofSummary[]>> }} input
  */
 export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
   const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [], proofs = {} } = known;
@@ -297,18 +295,16 @@ function markAsking({ features = [], loose = [] }, inbox) {
 }
 
 /**
- * `featuresModel` of the root, its `inbox` (the open decisions with the rest of `inboxModel`) and `answeredAt`,
- * the time of the last answer.
+ * The `features` (`featuresModel` of the root) with its `inbox` (the open decisions with the rest of `inboxModel`)
+ * and `answeredAt`, the time of the last answer. `proofs` holds the proofs of each parent by number.
  */
-export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, ...live }) {
-  const features = featuresModel({ root, runs, boards, closed, now });
+export function featuresAndInbox({ root, runs, features, proofs = {}, stale = [], now, closed, ...live }) {
   const dir = path.join(root, '.claude', 'swarm');
   const asks = allDecisions(dir, now, closed);
   const answered = answeredIds(dir);
   const aged = stale.map((item) => dated(root, item));
   const { pidAlive = processAlive } = live;
   const orchestrators = live.orchestrators ?? storedOrchestrators(root, pidAlive);
-  const proofs = Object.fromEntries((features.features ?? []).map((f) => [f.n, listProofs(root, f.n)]));
   const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered, orchestrators, proofs });
   markAsking(features, inbox);
   markOrchestration(features, { dir, runs, orchestrators, now, pidAlive });

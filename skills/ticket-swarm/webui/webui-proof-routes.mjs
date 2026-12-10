@@ -1,7 +1,6 @@
 // The routes of the proofs: `GET /proofs`, `GET /proof/...` and `POST /demo`. Only the own address reads them.
 import { createReadStream, statSync } from 'node:fs';
-import { ownHost } from './webui-chat.mjs';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { listProofs, proofFile, startDemo } from './webui-proofs.mjs';
 
 const PREFIX = '/proof/';
