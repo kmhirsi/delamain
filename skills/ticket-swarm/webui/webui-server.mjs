@@ -407,7 +407,7 @@ export async function startServer({ root, port, ...options }) {
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await cache.close();
+    await Promise.all([cache.close(), chat.close()]);
   };
   const done = async () => {
     await loaded;
