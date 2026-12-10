@@ -57,7 +57,7 @@ The formatting and lint gates, which `delamain check` runs, and the skill that s
 
 The local server behind the page: it streams the view model from run files, git and the board, and serves the routes that start, steer and answer runs. Interface: `**/webui-server.mjs`, `**/webui-shot.mjs`, `**/webui-plan.mjs`, `**/webui-git.mjs`, `**/webui/off-thread.mjs`. Contract: HTTP routes, `skills/ticket-swarm/webui/`, for Web UI pages. Contract: run files, `skills/ticket-swarm/webui/webui-server.mjs`, for Runner. Contract: run files, `skills/ticket-swarm/webui/webui-inbox.mjs`, for Runner. Tier: middle.
 
-- **Server and actions**: the page, event stream, control and answer routes. `**/webui-server.mjs`, `**/webui-routes.mjs`, `**/webui-control.mjs`, `**/webui-actions.mjs`, `**/webui-answer.mjs`, `**/webui-shot.mjs`, `**/webui-proof-routes.mjs`, `**/webui/off-thread*.mjs`, `**/webui/browser.mjs`.
+- **Server and actions**: the page, event stream, control and answer routes. `**/webui-server.mjs`, `**/webui-routes.mjs`, `**/webui-control.mjs`, `**/webui-actions.mjs`, `**/webui-answer.mjs`, `**/webui-shot.mjs`, `**/webui-proof-routes.mjs`, `**/webui/off-thread*.mjs`.
 - **View model**: the streamed snapshot built from the other areas, and one ticket's detail. `**/webui-model.mjs`, `**/webui-ticket.mjs`.
 - **View state**: features, agents, hive, roster and spend, from run files, git and GitHub. `**/webui-features.mjs`, `**/webui-github.mjs`, `**/webui-git.mjs`, `**/webui-cache.mjs`, `**/webui-gate-progress.mjs`, `**/webui-history.mjs`, `**/webui-hive.mjs`, `**/webui-agents.mjs`, `**/webui-roster.mjs`, `**/webui-catchup.mjs`, `**/webui-leftovers.mjs`, `**/webui-providers.mjs`, `**/webui-transcripts.mjs`, `**/webui-usage.mjs`, `**/webui-proofs.mjs`.
 - **Inbox**: every item that waits for the owner, newest first. `**/webui-inbox.mjs`.
@@ -121,7 +121,7 @@ Stdio MCP servers an agent CLI starts, to ask the owner or return a result. Inte
 
 The fakes, repos and harnesses the tests share. Tier: support.
 
-- **Fixtures**: harnesses shared by split end-to-end suites, and test repos and streams. `**/fixtures/**`.
+- **Fixtures**: harnesses, test repos, streams, page DOMs, the browser. `**/fixtures/**`, `**/v2/attr-test-dom.mjs`, `**/webui/browser.mjs`.
 
 ## Docs and config
 

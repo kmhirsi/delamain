@@ -12,6 +12,7 @@ import { dataCache } from './webui-cache.mjs';
 import * as webuiGit from './webui-git.mjs';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { modelWhere } from '../fixtures/event-stream.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'GIT_SSH_COMMAND', 'GIT_SSH']) {
@@ -257,35 +258,18 @@ async function webui(t, root) {
   return server.url.replace(/\/$/u, '');
 }
 
-/** The first model of the event stream that passes `ok`, within `ms`. */
-async function modelWhere(url, ok, ms) {
-  const response = await fetch(`${url}/events`, { signal: AbortSignal.timeout(ms) });
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let last = null;
-  try {
-    for await (const chunk of response.body) {
-      buffer += decoder.decode(chunk, { stream: true });
-      const blocks = buffer.split('\n\n');
-      buffer = blocks.pop();
-      for (const block of blocks.filter((b) => b.startsWith('data: '))) {
-        last = JSON.parse(block.slice('data: '.length));
-        if (ok(last)) {
-          return last;
-        }
-      }
-    }
-  } catch (error) {
-    const seen = JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings });
-    assert.fail(`no matching model (${error.name}): ${seen}`);
-  }
-  return assert.fail('the event stream ended');
+/** The origin error and warnings of the last model read, for a failed wait. */
+const seen = (last) => JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings });
+
+/** The first model of the event stream at `url` that passes `ok`, within `ms`. */
+function modelAt(url, ok, ms) {
+  return modelWhere(`${url}/events`, ok, ms, seen);
 }
 
 void test('the server shows no origin warning for recorded data', async (t) => {
   const root = tempDir(t);
   cpSync(FIXTURE, root, { recursive: true });
   const url = await webui(t, root);
-  const model = await modelWhere(url, () => true, 20e3);
+  const model = await modelAt(url, () => true, 20e3);
   assert.equal(model.webui.originError, null);
 });
