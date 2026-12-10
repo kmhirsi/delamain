@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { AttrElement } from './v2/attr-test-dom.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { startServer } from './webui-server.mjs';
 import { matchCommands } from './v2/commands.mjs';
@@ -258,14 +259,13 @@ function classListOf(el) {
   return { add, remove, toggle, contains: (n) => names().has(n) };
 }
 
-class El {
+class El extends AttrElement {
   constructor(tag) {
+    super();
     this.tag = tag.toLowerCase();
-    this.attrs = new Map();
     this.style = { setProperty: () => {} };
     this.kids = [];
     this.parent = null;
-    this.listeners = new Map();
     this.state = {};
   }
 
@@ -289,40 +289,8 @@ class El {
     return this.parent;
   }
 
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attrs.get(name) ?? null;
-  }
-
-  hasAttribute(name) {
-    return this.attrs.has(name);
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-  }
-
-  toggleAttribute(name, on = !this.attrs.has(name)) {
-    if (on) {
-      this.attrs.set(name, '');
-    } else {
-      this.attrs.delete(name);
-    }
-  }
-
   hasClass(name) {
     return (this.attrs.get('class') ?? '').split(' ').includes(name);
-  }
-
-  get className() {
-    return this.attrs.get('class') ?? '';
-  }
-
-  set className(value) {
-    this.setAttribute('class', value);
   }
 
   get classList() {
@@ -363,14 +331,6 @@ class El {
 
   set disabled(on) {
     this.toggleAttribute('disabled', Boolean(on));
-  }
-
-  get hidden() {
-    return this.attrs.has('hidden');
-  }
-
-  set hidden(on) {
-    this.toggleAttribute('hidden', Boolean(on));
   }
 
   get checked() {
@@ -500,10 +460,6 @@ class El {
 
   contains(other) {
     return this.all().includes(other);
-  }
-
-  addEventListener(type, run) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), run]);
   }
 
   removeEventListener(type, run) {
