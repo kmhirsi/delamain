@@ -72,18 +72,18 @@ The local server behind the page: it streams the view model from run files, git 
 
 ## Runner
 
-The swarm runner: it fills the slots of a run and takes each ticket through its pipeline rounds in worktrees, then merges, gates and lands it. Interface: `**/runner/start.mjs`, `**/runner/commands.mjs`, `**/runner/options.mjs`, `**/runner/manual.mjs`, `**/runner/debug.mjs`, `**/runner/automerge.mjs`, `**/runner/ask.mjs`, `**/runner/lock*.mjs`, `**/runner/loop*.mjs`, `**/runner/agents.mjs`, `**/runner/agent-files.mjs`, `**/runner/landing.mjs`, `**/runner/demo*.mjs`, `**/runner/proof.mjs`, `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`, `**/runner/usage.mjs`, `**/runner/pipeline*.mjs`, `**/runner/optimizer-events.mjs`, `**/runner/pause.mjs`, `**/runner/peers.mjs`, `**/runner/decisions.mjs`, `**/runner/guard.mjs`, `**/runner/deps.mjs`, `**/runner/stale.mjs`, `**/runner/gc.mjs`, `**/runner/files.mjs`, `**/runner/runlog.mjs`, `**/runner/stream.mjs`, `**/runner/gitparse.mjs`, `**/runner/proc.mjs`, `**/runner/hidden.mjs`, `**/runner/text.mjs`. Tier: back.
+The swarm runner: it takes each ticket of a run through its pipeline rounds in worktrees, then merges, gates and lands it. Interface: `**/runner/start.mjs`, `**/runner/commands.mjs`, `**/runner/options.mjs`, `**/runner/manual.mjs`, `**/runner/debug.mjs`, `**/runner/automerge.mjs`, `**/runner/ask.mjs`, `**/runner/lock*.mjs`, `**/runner/loop*.mjs`, `**/runner/agents.mjs`, `**/runner/landing.mjs`, `**/runner/demo*.mjs`, `**/runner/proof.mjs`, `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`, `**/runner/pipeline*.mjs`, `**/runner/optimizer-events.mjs`, `**/runner/pause.mjs`, `**/runner/peers.mjs`, `**/runner/decisions.mjs`, `**/runner/guard.mjs`, `**/runner/deps.mjs`, `**/runner/stale.mjs`, `**/runner/gc.mjs`, `**/runner/files.mjs`, `**/runner/runlog.mjs`, `**/runner/gitparse.mjs`, `**/runner/proc.mjs`, `**/runner/hidden.mjs`, `**/runner/text.mjs`. Tier: back.
 
 - **Run commands**: start, steer and watch a run. `**/runner/start.mjs`, `**/runner/commands.mjs`, `**/runner/options.mjs`, `**/runner/manual.mjs`, `**/runner/restart.mjs`, `**/runner/watch.mjs`, `**/runner/debug.mjs`, `**/runner/automerge.mjs`, `**/runner/ask.mjs`, `**/runner/lock*.mjs`.
-- **Run loop and rounds**: the slot loop, one ticket's rounds and one agent run. `**/runner/loop*.mjs`, `**/runner/ticket.mjs`, `**/runner/agentrun.mjs`, `**/runner/agents.mjs`, `**/runner/findings.mjs`, `**/runner/schemas.mjs`, `**/runner/errors.mjs`, `**/runner/signal.mjs`, `**/runner/history.mjs`, `**/runner/base.mjs`, `**/runner/agent-gate.mjs`, `**/runner/agent-files.mjs`, `**/runner/queue-*.mjs`, `**/runner/run-graph.mjs`.
+- **Run loop and rounds**: the slot loop, one ticket's rounds and one agent run. `**/runner/loop*.mjs`, `**/runner/ticket.mjs`, `**/runner/agentrun.mjs`, `**/runner/agents.mjs`, `**/runner/findings.mjs`, `**/runner/schemas.mjs`, `**/runner/errors.mjs`, `**/runner/signal.mjs`, `**/runner/history.mjs`, `**/runner/base.mjs`, `**/runner/agent-gate.mjs`, `**/runner/queue-*.mjs`, `**/runner/run-graph.mjs`.
 - **Merge, gates and landing**: the round merge, ticket gates and their progress, review, and the land of a ticket or feature. `**/runner/merge.mjs`, `**/runner/gates.mjs`, `**/runner/gate-progress.mjs`, `**/runner/affected.mjs`, `**/runner/review.mjs`, `**/runner/verdict.mjs`, `**/runner/land.mjs`, `**/runner/landing.mjs`, `**/runner/catchup.mjs`, `**/runner/gate-cache.mjs`.
 - **Demonstrator**: a milestone's demo, its proof, and the `swarm.demonstrator` switch. `**/runner/demo*.mjs`, `**/runner/proof.mjs`.
-- **Ladder and usage**: the model and effort ladder, ticket model rubric, backup Provider and plan usage. `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`, `**/runner/usage.mjs`.
+- **Ladder**: the model and effort ladder, ticket model rubric and backup Provider. `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`.
 - **Pipeline**: the pipeline file, schema, units and run copy, and what the base branch of a run adds. `**/runner/pipeline*`, `**/runner/base-defs.mjs`.
 - **Optimizer**: when the optimizer runs, and applying its answer. `**/runner/optimizer*.mjs`.
 - **Pause, peers and decisions**: pause requests, other live runs, owner decisions and what an agent must leave alone. `**/runner/pause.mjs`, `**/runner/pause-gate.mjs`, `**/runner/peers.mjs`, `**/runner/decisions.mjs`, `**/runner/guard.mjs`.
 - **Worktrees and installs**: ticket worktrees, the shared install, and clean-up of finished work. `**/runner/worktrees.mjs`, `**/runner/deps.mjs`, `**/runner/sharedinstall.mjs`, `**/runner/stale.mjs`, `**/runner/gc.mjs`, `**/runner/leftovers.mjs`.
-- **Run files and processes**: reading run files, streams and git output, and child processes. `**/runner/files.mjs`, `**/runner/runlog.mjs`, `**/runner/stream.mjs`, `**/runner/gitparse.mjs`, `**/runner/proc.mjs`, `**/runner/hidden*.mjs`, `**/runner/text.mjs`.
+- **Run files and processes**: reading run files and git output, and child processes. `**/runner/files.mjs`, `**/runner/runlog.mjs`, `**/runner/gitparse.mjs`, `**/runner/proc.mjs`, `**/runner/hidden*.mjs`, `**/runner/text.mjs`.
 
 ## Health checks
 
@@ -107,6 +107,12 @@ The CLIs that run agents: Claude Code and Antigravity CLI. Interface: `**/provid
 - **Provider registry**: the active Provider from the board config, its overrides and model list. `**/providers/index.mjs`, `**/providers/overrides.mjs`, `**/providers/model-list.mjs`.
 - **Claude Code**: CLI arguments, permissions and stream parsing for `claude`. `**/providers/claude.mjs`.
 - **Antigravity CLI**: the same for `agy`, and its read-only Plan session. `**/providers/antigravity*.mjs`.
+
+## Agent streams
+
+What Providers and the Runner read of an agent CLI; it imports neither ([ADR-0008](adr/0008-agent-streams.md)). Interface: `**/agent-streams/*.mjs`. Tier: back.
+
+- **Readers**: streams, usage, agent files, ask names. `**/agent-streams/**`.
 
 ## MCP servers
 

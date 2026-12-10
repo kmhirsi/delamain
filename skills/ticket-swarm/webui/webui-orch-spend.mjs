@@ -3,7 +3,7 @@ import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getProvider } from '../providers/index.mjs';
 import { readJson } from '../runner/files.mjs';
-import { usageRecord } from '../runner/stream.mjs';
+import { usageRecord } from '../agent-streams/stream.mjs';
 import { resolveModelChoice } from './webui-providers.mjs';
 
 /** A difference of two running totals, without the noise of floating point; all of `now` after a restart at zero. */

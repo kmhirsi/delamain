@@ -9,7 +9,7 @@ import { StopError } from './errors.mjs';
 import { hostFreeEnv } from './hidden.mjs';
 import { RUN_ENV, killLeftovers } from './leftovers.mjs';
 import { OptimizeSignalError } from './signal.mjs';
-import { PROBE_ARGS, parseUsageText, usageText } from './usage.mjs';
+import { PROBE_ARGS, parseUsageText, usageText } from '../agent-streams/usage.mjs';
 
 /** Wait for every worker before a stop, so none is cut off mid-commit. */
 export async function settleWorkers(jobs, blockers) {
@@ -217,6 +217,10 @@ export function sh(
   p.stdin.end(input ?? undefined);
   return promise;
 }
+
+/** `sh` for a background listing, such as a Provider's models: it holds no caller's folder and keeps no process alive. */
+export const listExec = (cmd, args, opts = {}) =>
+  sh(cmd, args, { cwd: tmpdir(), unref: true, ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
 
 /** The plan usage from the provider's usage probe (e.g. `claude -p /usage`), or null when it gives none. */
 export async function probeUsage(bin, args = PROBE_ARGS, parse = parseUsageText, env = undefined) {

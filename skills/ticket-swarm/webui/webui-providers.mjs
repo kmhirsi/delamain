@@ -7,6 +7,7 @@ import { getProvider, listProviders } from '../providers/index.mjs';
 import { cachedModels, tierModels } from '../providers/model-list.mjs';
 import { findClaude } from '../runner/agents.mjs';
 import { EFFORTS, MODELS } from '../runner/ladder.mjs';
+import { listExec } from '../runner/proc.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
 const FOUND_MS = 30e3;
@@ -44,7 +45,7 @@ function maxEffortOf(provider, model) {
  * The mode, model choices and capabilities of `provider`, respecting `swarm.modelMap`. A model that the Provider
  * runs under the highest effort of the ladder has that cap as its `maxEffort`.
  */
-export function providerInfo(provider, cfg, models = cachedModels(provider, cfg).models) {
+export function providerInfo(provider, cfg, models = cachedModels(provider, cfg, { exec: listExec }).models) {
   const { models: tiers, modelsSource } = tierModels(provider, cfg, models);
   const hasList = typeof provider.listModels === 'function';
   return {

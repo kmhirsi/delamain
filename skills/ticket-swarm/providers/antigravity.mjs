@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { ASK_SERVER, ASK_SERVER_LAUNCH } from '../runner/ask.mjs';
-import { clip, streamEvents } from '../runner/stream.mjs';
+import { ASK_SERVER, ASK_SERVER_LAUNCH } from '../agent-streams/ask-server.mjs';
+import { clip, streamEvents } from '../agent-streams/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
 import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './claude.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -244,7 +244,7 @@ const SHORT_WINDOW_RE = /five.?hour|\b5.?h|session/iu;
 /**
  * The `agy usage` text as rate-limit info: each window of the Gemini group; null when it has none.
  * The 5-hour window is named `five_hour`, so it pauses at the configured percent like the Claude one.
- * @returns {import('../runner/usage.mjs').RateLimitInfo | null}
+ * @returns {import('../agent-streams/usage.mjs').RateLimitInfo | null}
  */
 function parseUsage(text) {
   const unifiedWindows = {};

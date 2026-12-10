@@ -2,7 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { agentFile } from '../runner/agent-files.mjs';
+import { agentFile } from '../agent-streams/agent-files.mjs';
 import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
 import { configOf, result, tryExec } from './shared.mjs';
 

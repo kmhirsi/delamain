@@ -4,6 +4,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { cachedModels } from '../providers/model-list.mjs';
+import { listExec } from '../runner/proc.mjs';
 import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';
@@ -58,7 +59,7 @@ export const CHECKS = [
 export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
 
 /** The cached model list of a Provider, never waiting on its CLI. */
-const cachedList = (adapter, cfg) => cachedModels(adapter, cfg).models;
+const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
 
 /** What each status adds to the score. A skipped check does not count. */
 const WORTH = { pass: 1, warn: 0.5, fail: 0 };

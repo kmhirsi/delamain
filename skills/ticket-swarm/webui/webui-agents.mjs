@@ -6,7 +6,7 @@ import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
 import { slotCount } from '../runner/runlog.mjs';
 import { overlap } from '../runner/peers.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
-import { readStream, streamEvents } from '../runner/stream.mjs';
+import { readStream, streamEvents } from '../agent-streams/stream.mjs';
 import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/stages.mjs';
 
 export { pauseModel } from '../runner/pause.mjs';

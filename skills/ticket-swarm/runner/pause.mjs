@@ -2,7 +2,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readJson } from './files.mjs';
-import { limitPercent } from './usage.mjs';
+import { limitPercent } from '../agent-streams/usage.mjs';
 
 /**
  * @typedef {{ mode: 'soft' | 'hard', until: string | null, reason: string, by: 'user' | 'auto' }} Pause

@@ -9,7 +9,7 @@ import { closeLine, inputLine, interruptLine, modeLine, ORCH_MODES } from '../pr
 import { getProvider, providerEnv } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
 import { INBOX_ENV } from '../runner/hidden.mjs';
-import { turnState } from '../runner/stream.mjs';
+import { turnState } from '../agent-streams/stream.mjs';
 import { readPart } from './webui-transcripts.mjs';
 
 /** @typedef {{ sessionId: string | null, stream: string, startedAt: string, provider?: string }} Session */
