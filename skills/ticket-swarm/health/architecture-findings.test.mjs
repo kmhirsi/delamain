@@ -275,3 +275,28 @@ test('the runner imports nothing from the Web UI', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+const scatteredSnapshot = (area) => ({
+  parts: [],
+  files: [],
+  terms: [],
+  areas: [{ part: 'Skills', name: 'Planning', ...area }],
+});
+const scatteredOf = (snapshot) => structureFindings(snapshot, [], []).filter((f) => /folders/u.test(f.text));
+
+test('an area whose files sit in sibling folders under its declared root is not scattered', () => {
+  const files = ['skills/a/SKILL.md', 'skills/b/SKILL.md', 'skills/c/SKILL.md', 'skills/d/SKILL.md'];
+  assert.equal(scatteredOf(scatteredSnapshot({ files, root: 'skills' })).length, 0);
+});
+
+test('an area with files in 3 folders and no root is still found as scattered', () => {
+  const files = ['one/a.mjs', 'two/b.mjs', 'three/c.mjs'];
+  const found = scatteredOf(scatteredSnapshot({ files }));
+  assert.equal(found.length, 1);
+  assert.match(found[0].text, /Planning/u);
+});
+
+test('an area with a root is still scattered when files lie outside the root in 3 folders', () => {
+  const files = ['skills/a/x.md', 'one/a.mjs', 'two/b.mjs', 'three/c.mjs'];
+  assert.equal(scatteredOf(scatteredSnapshot({ files, root: 'skills' })).length, 1);
+});

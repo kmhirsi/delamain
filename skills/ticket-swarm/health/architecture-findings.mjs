@@ -40,6 +40,18 @@ function holds(spec, file) {
 }
 
 const folderOf = (file) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.');
+
+/**
+ * The place a folder counts as for a scattered area. A skill must stay at `skills/<name>/`, and a fixture tree is a copy of a
+ * whole repo: neither can move, so each such root counts as one place (`skills/` and the `fixtures` folder).
+ */
+const placeOf = (folder) => {
+  if (/^skills\/[^/]+(\/|$)/u.test(folder) && !folder.includes('/fixtures')) {
+    return folder.startsWith('skills/ticket-swarm') ? folder : 'skills/*';
+  }
+  const at = folder.indexOf('/fixtures');
+  return at === -1 ? folder : folder.slice(0, at + '/fixtures'.length);
+};
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const list = (items) => items.join(', ');
 
@@ -278,7 +290,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     if (area.part === NOT_ON_THE_MAP) {
       continue;
     }
-    const folders = new Set(area.files.map(folderOf));
+    const folders = new Set(area.files.map((file) => placeOf(folderOf(file))));
     if (folders.size >= 3) {
       add(
         `scattered:${area.part}/${area.name}`,
