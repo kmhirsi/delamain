@@ -22,13 +22,10 @@ The page of the Swarm Web UI in the browser: one shell with eight views over the
 
 The commands a person types: the `delamain` CLI and the two entrypoints of the swarm skill. No part imports them. Surface: delamain. Tier: front.
 
-- **delamain CLI**: one command with the subcommands `health`, `webui`, `swarm`, `board`, `check`, `journeys`, `init` and `setup`. Surface: delamain health, delamain webui, delamain swarm, delamain board, delamain check. `bin/cli.mjs`.
-- **Init and setup**: install the skills and agents into a repo, and bootstrap its labels, board, docs and search. Surface: delamain init, delamain setup. `bin/init.mjs`, `bin/setup.mjs`.
-- **Swarm command**: the thin CLI over the Runner (`run`, `ticket`, `catchup`, `watch`, `pause`, `ask`, `lock`, `deps`, `gc` and the manual commands). Surface: delamain swarm. `skills/ticket-swarm/swarm.mjs`.
-- **Web UI launcher**: starts the Web UI server, or takes a screenshot of the page. Surface: delamain webui, npm run webui. `skills/ticket-swarm/webui.mjs`.
+- **delamain CLI**: one command with the subcommands `health`, `webui`, `swarm`, `board`, `check`, `journeys`, `init` and `setup`. It also installs the skills and agents into a repo and bootstraps its labels, board, docs and search, and it runs the unit tests: every test file that is not end-to-end, plus the files given. Surface: delamain health, delamain webui, delamain swarm, delamain board, delamain check, delamain init, delamain setup, npm run test:unit. `bin/cli.mjs`, `bin/init.mjs`, `bin/setup.mjs`, `bin/test-unit.mjs`.
+- **Swarm and Web UI commands**: the thin CLI over the Runner (`run`, `ticket`, `catchup`, `watch`, `pause`, `ask`, `lock`, `deps`, `gc` and the manual commands), and the Web UI launcher, which starts the Web UI server or takes a screenshot of the page. Surface: delamain swarm, delamain webui, npm run webui. `skills/ticket-swarm/swarm.mjs`, `skills/ticket-swarm/webui.mjs`.
 - **Web UI benchmark**: times the Web UI cold loads, warm moves, clicks and server stalls, prints the four target numbers and writes a JSON report; `--json-only` prints the report only. Surface: npm run bench:webui. `skills/ticket-swarm/webui/webui-bench.mjs`, `webui-bench-probe.mjs`.
 - **Journeys**: builds the journeys of the Web UI from story files: it starts the app on a demo repo, walks each story in a browser, and writes a shot per step, the frames of each transition and a board page to read them. Its index page carries the coverage map: each feature of the Web UI with the step that shows it, or why no journey shows it yet. It also carries the interactions report (`interactions.json`): the views, commands, keys and endpoints the app declares that no journey reached, the controls on screen nobody used, the effects reached by several ways or named by the same words, the uses with no visible effect, and the front-end functions that never ran. `watch.mjs` records each use and its effect in the browser, with `probe.js` describing the page from inside; `interactions.mjs` builds the report. Nothing it writes is committed. Surface: delamain journeys, npm run journeys. `skills/ticket-swarm/journeys/capture.mjs`, `skills/ticket-swarm/journeys/demo.mjs`, `skills/ticket-swarm/journeys/coverage.mjs`, `skills/ticket-swarm/journeys/interactions.mjs`, `skills/ticket-swarm/journeys/watch.mjs`, `skills/ticket-swarm/journeys/probe.js`, `skills/ticket-swarm/journeys/reel.mjs`, `skills/ticket-swarm/journeys/stories/`, `skills/ticket-swarm/journeys/board.html`, `skills/ticket-swarm/journeys/index.html`.
-- **Unit tests**: every test file that is not end-to-end, plus the files given. Surface: npm run test:unit. `bin/test-unit.mjs`.
 
 ## Skills and agents
 
@@ -108,17 +105,13 @@ The readiness checks of a repo for agents, and the code quality record of main. 
 
 The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts import most of its files, so it has no interface. Tier: back.
 
-- **Provider registry**: the active Provider from the board config, its overrides and its model list. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/model-list.mjs`.
-- **Claude Code**: CLI arguments, permissions and stream parsing for `claude`. `skills/ticket-swarm/providers/claude.mjs`.
-- **Antigravity CLI**: the same for `agy`, and its read-only Plan session. `skills/ticket-swarm/providers/antigravity.mjs`, `skills/ticket-swarm/providers/antigravity-plan.mjs`.
+- **Provider adapters**: the active Provider from the board config, its overrides and its model list; the CLI arguments, permissions and stream parsing for `claude` (Claude Code); and the same for `agy` (Antigravity CLI), with its read-only Plan session. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/model-list.mjs`, `skills/ticket-swarm/providers/claude.mjs`, `skills/ticket-swarm/providers/antigravity.mjs`, `skills/ticket-swarm/providers/antigravity-plan.mjs`.
 
 ## MCP servers
 
 The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or return a result. Contract: commands, `skills/ticket-swarm/mcp/`, for Providers. Tier: back.
 
-- **Ask**: each permission prompt of an agent becomes a decision of the owner. `skills/ticket-swarm/mcp/ask-mcp.mjs`.
-- **Plan**: the `ask` tool of a plan session. `skills/ticket-swarm/mcp/plan-mcp.mjs`.
-- **Agent assistant**: the agent definition or unit the assistant of the Agents view returns. `skills/ticket-swarm/mcp/agent-mcp.mjs`.
+- **MCP tools**: each permission prompt of an agent becomes a decision of the owner (ask); the `ask` tool of a plan session; and the agent definition or unit that the assistant of the Agents view returns. `skills/ticket-swarm/mcp/ask-mcp.mjs`, `skills/ticket-swarm/mcp/plan-mcp.mjs`, `skills/ticket-swarm/mcp/agent-mcp.mjs`.
 
 ## Test support
 
