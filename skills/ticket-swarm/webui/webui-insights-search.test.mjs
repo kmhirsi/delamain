@@ -32,7 +32,12 @@ const USAGE = [
 
 /** Draws the Insights view on the numbers of USAGE from `from`; returns the root element. */
 const draw = (t, range, from) =>
-  drawInsights(t, { ...insights({ usage: USAGE, from, to: NOON2 + DAY }), previous: null }, range);
+  drawInsights(
+    t,
+    () => import('./v2/views/insights.mjs'),
+    { ...insights({ usage: USAGE, from, to: NOON2 + DAY }), previous: null },
+    range,
+  );
 
 const headingOf = (el) => all(el).find((e) => TITLE.test(e.textContent));
 
