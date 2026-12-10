@@ -475,6 +475,50 @@ void test('workFindings: one ticket per area and no interface file is no finding
   );
 });
 
+// #310: a lens change only recolors. `worldFor(snapshot, { layout, pins })` lays the snapshot out once;
+// `lensWorld(world, lens)` gives the world of a lens and calls no layout function.
+const countingLaying = () => {
+  const calls = { layout: 0, pins: 0 };
+  const layout = (snapshot) => {
+    calls.layout += 1;
+    return { width: 1, height: 1, parts: [], wires: [], stories: [], storyPaths: {}, pins: [snapshot] };
+  };
+  const pins = () => {
+    calls.pins += 1;
+    return [];
+  };
+  return { calls, laying: { layout, pins } };
+};
+
+void test('lensWorld: a lens change calls no layout function', () => {
+  const { calls, laying } = countingLaying();
+  const world = lensModule.worldFor(SNAPSHOT, laying);
+  assert.ok(world, 'a world for the snapshot');
+  assert.equal(calls.layout, 1, 'the snapshot is laid out once');
+  const before = { ...calls };
+  for (const lens of ['quality', 'stories', 'structure', 'quality', null]) {
+    const shown = lensModule.lensWorld(world, lens);
+    assert.ok(shown, `a world for ${lens}`);
+    assert.equal(shown.parts, world.parts, `${lens} keeps the parts`);
+    assert.equal(shown.wires, world.wires, `${lens} keeps the wires`);
+  }
+  assert.deepEqual(calls, before, 'no layout call on a lens change');
+});
+
+void test('lensWorld: Code quality shows its own pins, Structure the structure pins', () => {
+  const { laying } = countingLaying();
+  const world = lensModule.worldFor(SNAPSHOT, laying);
+  assert.equal(lensModule.lensWorld(world, 'quality').pins, world.qualityPins);
+  assert.equal(lensModule.lensWorld(world, 'structure').pins, world.pins);
+});
+
+void test('worldFor: a new snapshot is laid out again', () => {
+  const { calls, laying } = countingLaying();
+  lensModule.worldFor({ ...SNAPSHOT }, laying);
+  lensModule.worldFor({ ...SNAPSHOT }, laying);
+  assert.equal(calls.layout, 2, 'each snapshot calls the layout');
+});
+
 void test('the Security lens has its own findings and one sentence of their counts', () => {
   const security = [
     { id: 'security:brings:GitHub', kind: 'security-brings', lens: 'security', severity: 'warning', parts: ['A', 'B'] },

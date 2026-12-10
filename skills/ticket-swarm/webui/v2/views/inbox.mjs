@@ -3,6 +3,7 @@
 import { permission, askPermission } from '../alarm.mjs';
 import { h, icon } from '../dom.mjs';
 import { elapsed, ticketNode } from '../node.mjs';
+import { pendingNote } from '../pending.mjs';
 import { demoBadge, openProof } from '../proof-viewer.mjs';
 import { eventTime } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
@@ -182,10 +183,11 @@ function detail(item, model) {
   );
 }
 
-function nothing(answeredAt) {
+/** The page with no item; `reading` is the placeholder of a source still pending, or null. */
+function nothing(answeredAt, reading) {
   const ago = elapsed(answeredAt);
   const last = answeredAt ? `Last answer at ${eventTime(answeredAt)}${ago ? ` (${ago} ago)` : ''}` : 'No answer yet';
-  const words = [h('h1', {}, 'Nothing needs you'), h('p', {}, last)];
+  const words = [h('h1', {}, 'Nothing needs you'), h('p', {}, last), reading];
   return h('div', { class: 'empty' }, h('div', {}, ...words));
 }
 
@@ -239,7 +241,18 @@ export function render(el, model, nav) {
   const item = current(items, nav.query);
   const found = item?.ticket ? ticketOf(item, model) : null;
   const minute = Math.floor(Date.now() / MINUTE);
-  const seen = JSON.stringify([items, item?.id, [...state.pending], model.answeredAt, minute, found, model.hive]);
+  // The cleanup items come from the stale list: until it is read, the Inbox says so.
+  const reading = pendingNote(['stale'], model);
+  const seen = JSON.stringify([
+    items,
+    item?.id,
+    [...state.pending],
+    model.answeredAt,
+    minute,
+    found,
+    model.hive,
+    !reading,
+  ]);
   const old = el.firstElementChild;
   // An unchanged view stays: a new one would lose the scroll of the output.
   if (old?.dataset.seen === seen) {
@@ -248,8 +261,8 @@ export function render(el, model, nav) {
   const rows = items.map((i) => row(i, i === item));
   const head = h('header', {}, h('h2', {}, 'Inbox'), h('span', { class: 'chip' }, `Open ${items.length}`), notices());
   const box = item
-    ? h('div', { class: 'inbox' }, h('div', { class: 'inbox-list' }, head, ...rows), detail(item, model))
-    : nothing(model.answeredAt);
+    ? h('div', { class: 'inbox' }, h('div', { class: 'inbox-list' }, head, reading, ...rows), detail(item, model))
+    : nothing(model.answeredAt, reading);
   box.dataset.seen = seen;
   el.replaceChildren(box);
   box.querySelector('[aria-current="true"].inbox-row')?.scrollIntoView({ block: 'nearest' });

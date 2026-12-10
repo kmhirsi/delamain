@@ -210,7 +210,9 @@ void test('a PR merged on GitHub shows as merged when POST /refresh answers', { 
   assert.equal(new Date(body.at).toISOString(), body.at);
   const model = await modelWhere(url);
   assert.equal(prState(model), 'MERGED');
-  assert.deepEqual(model.webui.read, body);
+  const { sources, ...read } = model.webui.read;
+  assert.equal(typeof sources, 'object');
+  assert.deepEqual(read, body);
 });
 
 void test('requests during a refresh join it, and the page sees it run', { timeout: 180e3 }, async (t) => {
