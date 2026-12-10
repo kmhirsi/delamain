@@ -1,4 +1,6 @@
-// The tree of the elements of fixtures/view-dom.mjs: their children, their text, and the moves of the nodes.
+// The fake elements the tests of the v2 views share, with no globals: the tree of the nodes (their children,
+// their text and their moves), and the class names, attributes, queries and listeners an element adds to it. Each
+// test DOM extends FakeElement with its own attributes and selectors, which set `attrs`, `className` and `listeners`.
 export class FakeNode {
   constructor(tag) {
     this.tagName = tag.toUpperCase();
@@ -102,5 +104,67 @@ export class FakeNode {
       this.detach(this.childNodes[0]);
     }
     this.append(...kids);
+  }
+}
+
+export class FakeElement extends FakeNode {
+  get classList() {
+    const names = () => this.className.split(/\s+/u).filter(Boolean);
+    const set = (list) => {
+      this.className = list.join(' ');
+    };
+    return {
+      contains: (n) => names().includes(n),
+      add: (...n) => set([...new Set([...names(), ...n])]),
+      remove: (...n) => set(names().filter((x) => !n.includes(x))),
+      toggle: (n, force = !names().includes(n)) => {
+        set(force ? [...new Set([...names(), n])] : names().filter((x) => x !== n));
+        return force;
+      },
+    };
+  }
+
+  removeAttribute(name) {
+    this.attrs.delete(name);
+    if (name === 'disabled' || name === 'hidden') {
+      this[name] = false;
+    }
+  }
+
+  toggleAttribute(name, force = !this.attrs.has(name)) {
+    if (force) {
+      this.setAttribute(name, '');
+    } else {
+      this.removeAttribute(name);
+    }
+    return force;
+  }
+
+  contains(node) {
+    return node === this || this.children.some((c) => c.contains(node));
+  }
+
+  querySelectorAll(selector) {
+    const scoped = /^:scope\s*>\s*/u;
+    if (scoped.test(selector)) {
+      return this.children.filter((c) => c.matches(selector.replace(scoped, '')));
+    }
+    const last = selector
+      .trim()
+      .split(/\s+(?![^[]*\])/u)
+      .at(-1);
+    return this.children.flatMap((c) => [...(c.matches(last) ? [c] : []), ...c.querySelectorAll(last)]);
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  closest(selector) {
+    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
+  }
+
+  addEventListener(type, fn) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
 }

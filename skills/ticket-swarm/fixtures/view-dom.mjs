@@ -1,7 +1,7 @@
 // The DOM, for Node, that the tests of the v2 views draw the Map, the Feature view and the hive on: the elements,
 // the document and the window globals, and an orb engine that draws nothing. A test imports it before the views.
 import { registerHooks } from 'node:module';
-import { FakeNode } from './view-dom-node.mjs';
+import { FakeElement } from './view-dom-node.mjs';
 // The orb engine is served by the Web UI server: here it draws nothing.
 const ENGINE = `export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };
 export const resolvePreset = () => ({ mode: 'm', speed: 1, opts: {} });`;
@@ -14,7 +14,7 @@ registerHooks({
 
 const nothing = () => {};
 
-export class FakeEl extends FakeNode {
+export class FakeEl extends FakeElement {
   constructor(tag) {
     super(tag);
     this.attrs = new Map();
@@ -48,22 +48,6 @@ export class FakeEl extends FakeNode {
     };
   }
 
-  get classList() {
-    const names = () => this.className.split(/\s+/u).filter(Boolean);
-    const set = (list) => {
-      this.className = list.join(' ');
-    };
-    return {
-      contains: (n) => names().includes(n),
-      add: (...n) => set([...new Set([...names(), ...n])]),
-      remove: (...n) => set(names().filter((x) => !n.includes(x))),
-      toggle: (n, force = !names().includes(n)) => {
-        set(force ? [...new Set([...names(), n])] : names().filter((x) => x !== n));
-        return force;
-      },
-    };
-  }
-
   setAttribute(name, value) {
     this.attrs.set(name, String(value));
     if (name === 'class') {
@@ -82,26 +66,6 @@ export class FakeEl extends FakeNode {
       return this.className;
     }
     return name === 'title' ? this.title || null : (this.attrs.get(name) ?? null);
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-    if (name === 'disabled' || name === 'hidden') {
-      this[name] = false;
-    }
-  }
-
-  toggleAttribute(name, force = !this.attrs.has(name)) {
-    if (force) {
-      this.setAttribute(name, '');
-    } else {
-      this.removeAttribute(name);
-    }
-    return force;
-  }
-
-  contains(node) {
-    return node === this || this.children.some((c) => c.contains(node));
   }
 
   /** Simple selectors only: `:scope > x`, a tag, `.class`, `[attr="value"]` and `:not(x)`. */
@@ -126,30 +90,6 @@ export class FakeEl extends FakeNode {
         })
       );
     });
-  }
-
-  querySelectorAll(selector) {
-    const scoped = /^:scope\s*>\s*/u;
-    if (scoped.test(selector)) {
-      return this.children.filter((c) => c.matches(selector.replace(scoped, '')));
-    }
-    const last = selector
-      .trim()
-      .split(/\s+(?![^[]*\])/u)
-      .at(-1);
-    return this.children.flatMap((c) => [...(c.matches(last) ? [c] : []), ...c.querySelectorAll(last)]);
-  }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] ?? null;
-  }
-
-  closest(selector) {
-    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
-  }
-
-  addEventListener(type, fn) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
 
   removeEventListener() {}
