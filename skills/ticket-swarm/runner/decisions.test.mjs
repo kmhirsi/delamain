@@ -2,13 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { check, format, resolveConfig } from 'prettier';
-import { openDecisions, unitOptions, writeAnswer } from './decisions.mjs';
+import { allDecisions, openDecisions, unitOptions, writeAnswer } from './decisions.mjs';
+import { fileCache } from './file-cache.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
@@ -321,4 +323,138 @@ void test('NEED unit is one open decision with the units of the run pipeline cop
   assert.match(open[0].text, /nope/u);
   assert.deepEqual(labels(open[0]).toSorted(), ['default', 'light', 'ui']);
   assert.match(actionText(option(open[0], /^ui$/u)), /206/u);
+});
+
+/** The instant the fixture decisions are read at. */
+const NOW = new Date(2026, 11, 9, 12, 0);
+const minutesAgo = (min) => new Date(NOW.getTime() - min * 60e3).toISOString();
+
+/** Writes the ask request `<id>.json` of ticket `n`, asked `min` minutes before NOW. */
+function askRequest(dir, id, n, min) {
+  mkdirSync(path.join(dir, 'ask'), { recursive: true });
+  const request = {
+    text: `question ${id}`,
+    ticket: n,
+    options: ['Yes', 'No'],
+    since: minutesAgo(min),
+    timeoutMin: 120,
+  };
+  writeFileSync(path.join(dir, 'ask', `${id}.json`), JSON.stringify(request));
+}
+
+void test('allDecisions: a decision in two logs shows once; answered and closed ones are left out', (t) => {
+  const { dir } = repo(t);
+  writeFileSync(path.join(dir, 'p200.log'), LOG.join('\n'));
+  writeFileSync(path.join(dir, 'p201.log'), LOG.join('\n'));
+  askRequest(dir, 'q1', 7, 30);
+  askRequest(dir, 'q2', 8, 20);
+  askRequest(dir, 'q3', 9, 15);
+  const answeredRunner = openDecisions(dir, LOG, NOW).find((d) => d.ticket === 202);
+  assert.ok(answeredRunner, 'the runner decision of #202');
+  writeFileSync(path.join(dir, 'ask', `${answeredRunner.id}.answer.json`), JSON.stringify({ label: 'Retry' }));
+  writeFileSync(path.join(dir, 'ask', 'q2.answer.json'), JSON.stringify({ label: 'Yes' }));
+
+  const found = allDecisions(dir, NOW, new Set([203]));
+
+  // 202 is answered, 203 is closed, q2 is answered; the rest come oldest first.
+  assert.deepEqual(
+    found.map((d) => d.ticket),
+    [204, 205, 7, 9],
+  );
+  assert.equal(new Set(found.map((d) => d.id)).size, found.length);
+});
+
+void test('allDecisions reads each file in ask/ at most once, whatever the number of logs', (t) => {
+  const { dir } = repo(t);
+  for (const name of ['p200', 'p201', 'p202']) {
+    writeFileSync(path.join(dir, `${name}.log`), LOG.join('\n'));
+  }
+  const ask = path.join(dir, 'ask');
+  askRequest(dir, 'q1', 7, 30);
+  askRequest(dir, 'q3', 9, 15);
+
+  const readCounts = new Map();
+  const askListings = [];
+  const realReadFile = fs.readFileSync;
+  const realReadDir = fs.readdirSync;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => {
+    if (path.dirname(String(file)) === ask) {
+      readCounts.set(String(file), (readCounts.get(String(file)) ?? 0) + 1);
+    }
+    return realReadFile(file, ...rest);
+  });
+  t.mock.method(fs, 'readdirSync', (dirPath, ...rest) => {
+    if (path.resolve(String(dirPath)) === path.resolve(ask)) {
+      askListings.push(String(dirPath));
+    }
+    return realReadDir(dirPath, ...rest);
+  });
+  let found;
+  try {
+    syncBuiltinESMExports();
+    found = allDecisions(dir, NOW, new Set());
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+
+  assert.ok(
+    found.some((d) => d.id === 'q1'),
+    'q1 is open',
+  );
+  assert.ok(
+    found.some((d) => d.id === 'q3'),
+    'q3 is open',
+  );
+  assert.equal(readCounts.get(path.join(ask, 'q1.json')), 1);
+  assert.equal(readCounts.get(path.join(ask, 'q3.json')), 1);
+  for (const [file, count] of readCounts) {
+    assert.equal(count, 1, `${file} read ${count} times`);
+  }
+  assert.ok(askListings.length <= 1, `ask/ listed ${askListings.length} times`);
+});
+
+void test('allDecisions with a cache reads an unchanged log or ask file once, and a changed one again', (t) => {
+  const { dir } = repo(t);
+  const log = path.join(dir, 'p200.log');
+  writeFileSync(log, LOG.join('\n'));
+  askRequest(dir, 'q1', 7, 30);
+  const cache = fileCache();
+  const first = allDecisions(dir, NOW, new Set(), cache);
+  assert.ok(first.some((d) => d.id === 'q1'));
+  assert.ok(first.some((d) => d.ticket === 202));
+
+  const read = [];
+  for (const name of ['readFileSync', 'openSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (file, ...rest) => {
+      const p = path.resolve(String(file));
+      if (p === path.resolve(log) || path.dirname(p) === path.resolve(dir, 'ask')) {
+        read.push(path.basename(p));
+      }
+      return real(file, ...rest);
+    });
+  }
+  let second;
+  try {
+    syncBuiltinESMExports();
+    second = allDecisions(dir, NOW, new Set(), cache);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(read, [], 'unchanged files were read again');
+  assert.deepEqual(second, first);
+
+  writeFileSync(log, [...LOG, '11:10 #206 NEED planned model (board.mjs planned 206 <Haiku|Sonnet|Opus>)'].join('\n'));
+  askRequest(dir, 'q1', 19, 30);
+  const third = allDecisions(dir, NOW, new Set(), cache);
+  assert.ok(
+    third.some((d) => d.ticket === 206),
+    'the new log line shows',
+  );
+  assert.equal(third.find((d) => d.id === 'q1')?.ticket, 19, 'the changed ask file shows');
+
+  rmSync(path.join(dir, 'ask', 'q1.json'));
+  assert.ok(!allDecisions(dir, NOW, new Set(), cache).some((d) => d.id === 'q1'), 'a deleted ask file still shows');
 });

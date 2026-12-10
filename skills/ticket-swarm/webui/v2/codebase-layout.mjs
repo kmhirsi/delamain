@@ -1688,6 +1688,14 @@ export function layoutWorld(snapshot) {
   };
 }
 
+/**
+ * The pins of `findings` on `world`, a world of `layoutWorld`, placed as it places them. A lens with other findings
+ * takes its pins from here: they move no part, so they need no new layout.
+ * @param {ReturnType<typeof layoutWorld>} world
+ * @param {object[]} findings
+ */
+export const layoutPins = (world, findings) => pinsOf({ findings }, world.parts);
+
 /** The room between the map and the shelf of its data, with the caption of the shelf, and the gap between two kinds. */
 const SHELF_LEAD = 56;
 const SHELF_GAP = 16;

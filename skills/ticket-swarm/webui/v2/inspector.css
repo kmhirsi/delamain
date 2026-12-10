@@ -492,6 +492,10 @@
   color: var(--amber);
 }
 
+.branch-state[data-state='pending'] {
+  font-style: italic;
+}
+
 .branch-actions {
   display: flex;
   grid-column: 1 / -1;

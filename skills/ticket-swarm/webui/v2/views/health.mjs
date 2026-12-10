@@ -3,6 +3,8 @@
 import { renderDocs } from '../docs.mjs';
 import { h, icon, s } from '../dom.mjs';
 import { fixLine, needsValue } from '../fix.mjs';
+import { isBusy, labelOf, pendingAction, settleAction } from '../health-actions.mjs';
+import { pendingNote, sourcePending } from '../pending.mjs';
 import { healthSentence, providerNameOf } from '../status.mjs';
 import { ask } from '../ticket-actions.mjs';
 
@@ -44,7 +46,19 @@ const DOC_PAGES = {
 };
 
 /** The view's navigation of the last draw (a dialog posts through it), and whether the trend shows as its table. */
-const state = { nav: null };
+const state = { nav: null, busy: new Set() };
+
+/** Posts at once with a busy button: the mark stays until the request ends. */
+async function runBusy(mark, path, body) {
+  state.busy = pendingAction(state.busy, mark);
+  state.nav.redraw?.();
+  try {
+    await state.nav.post(path, body);
+  } finally {
+    state.busy = settleAction(state.busy, mark);
+    state.nav.redraw?.();
+  }
+}
 
 /** Shows the exact command; it runs only after the owner confirms it. */
 function confirmFix({ id, title, fix }) {
@@ -78,11 +92,12 @@ async function openFile({ id, title }) {
  */
 function actionOf(check) {
   if (check.id === 'search-reachable') {
-    return { word: 'Run', run: () => void state.nav.post('/health-run', { provider: check.provider }) };
+    const body = { provider: check.provider };
+    return { word: 'Run', run: () => void runBusy(markOf(check), '/health-run', body) };
   }
   if (check.id === 'model-check') {
     const body = { provider: check.provider, check: check.id };
-    return { word: 'Run', run: () => void state.nav.post('/health-run', body) };
+    return { word: 'Run', run: () => void runBusy(markOf(check), '/health-run', body) };
   }
   if (fixLine(check.fix)) {
     return { word: 'Fix', run: () => confirmFix(check) };
@@ -93,8 +108,9 @@ function actionOf(check) {
 
 /** The Review button of a row with a doc to judge; null with none. */
 function reviewButton({ id, review }) {
-  const click = () => void state.nav.post('/health-review', { id });
-  return review ? button('Review', `review:${id}`, { click }) : null;
+  const mark = `review:${id}`;
+  const click = () => void runBusy(mark, '/health-review', { id });
+  return review ? button('Review', mark, { click }) : null;
 }
 
 /** The findings of the cached review under their row, each line linked into the docs reader; null with none. */
@@ -127,8 +143,12 @@ function buttonsOf(check, blocks) {
 }
 
 function button(text, mark, { primary = false, click }) {
+  const running = isBusy(state.busy, mark);
   const props = { type: 'button', class: primary ? 'solid' : null, 'data-item': mark };
-  const el = h('button', props, text);
+  if (running) {
+    Object.assign(props, { disabled: true, 'aria-busy': 'true' });
+  }
+  const el = h('button', props, labelOf(text, running));
   el.addEventListener('click', click);
   return el;
 }
@@ -377,15 +397,23 @@ function hero(health) {
 function readiness(model) {
   const health = model?.health;
   const left = leftovers(model?.warnings ?? []);
+  // The leftover warnings come from the stale list: until it is read, no warning is not the same as an unread list.
+  const reading = pendingNote(['stale'], model);
   return health
-    ? [hero(health), left, groups(health, model)]
-    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left];
+    ? [hero(health), left, reading, groups(health, model)]
+    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left, reading];
 }
 
 /** What the view shows, as text: a draw with the same text changes nothing. */
 function seenOf(model) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
-  return JSON.stringify([model?.health ?? null, model?.warnings ?? [], names]);
+  return JSON.stringify([
+    model?.health ?? null,
+    model?.warnings ?? [],
+    names,
+    [...state.busy],
+    sourcePending('stale', model),
+  ]);
 }
 
 export function render(el, model, nav) {

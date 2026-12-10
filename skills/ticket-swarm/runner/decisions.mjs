@@ -3,7 +3,7 @@
 // `.claude/swarm/`.
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { loadConfig } from '../../update-gh-board/board.mjs';
+import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { listFiles, readJson, readText } from './files.mjs';
 import { logLines } from './runlog.mjs';
 import { MODELS } from './ladder.mjs';
@@ -125,13 +125,16 @@ function openLines(lines) {
 
 const hasTicket = (dir, file, n) => Boolean(readJson(path.join(dir, file))?.tickets?.[n]);
 
+/** The reads of files: through `cache` when there is one. */
+const reader = (cache) => cache ?? { text: readText, json: readJson };
+
 /** The run key of the log `lines`: the log file that holds them, a state with the ticket, or the START line. */
-function runKey(dir, lines, { ticket, t, text }) {
+function runKey({ dir, lines, read }, { ticket, t, text }) {
   const files = listFiles(dir);
   const line = `${t} #${ticket}`;
   const logs = files.filter((f) => f.endsWith('.log'));
   const log = logs.find((f) => {
-    const content = readText(path.join(dir, f));
+    const content = read.text(path.join(dir, f));
     return content.includes(line) && content.includes(text);
   });
   if (log) {
@@ -162,18 +165,32 @@ export function stampTime(t, now) {
 }
 
 /** `owner/name` of the repo of the swarm folder `dir`; null with no board config. */
-export function repoOf(dir) {
-  try {
-    return loadConfig(path.resolve(dir, '..', '..')).repo ?? null;
-  } catch {
-    return null;
+export function repoOf(dir, cache = undefined) {
+  const root = path.resolve(dir, '..', '..');
+  const load = () => {
+    try {
+      return loadConfig(root).repo ?? null;
+    } catch {
+      return null;
+    }
+  };
+  if (!cache) {
+    return load();
   }
+  if (!repoLoaders.has(root)) {
+    repoLoaders.set(root, load);
+  }
+  // An unchanged `board.json` is only stat'ed; a missing one is loaded again.
+  return cache.parsed(configPath(root), repoLoaders.get(root));
 }
 
+const repoLoaders = new Map();
+
 /** The decision of one open line; null when its ticket is finished or its run is unknown. */
-function runnerDecision({ dir, lines, now, repo }, line) {
+function runnerDecision(context, line) {
+  const { dir, now, repo } = context;
   const { ticket, kind, count, t, text } = line;
-  const key = runKey(dir, lines, line);
+  const key = runKey(context, line);
   const state = key ? readJson(path.join(dir, `${key}.json`)) : null;
   const phase = state?.tickets?.[ticket]?.phase;
   if (!key || phase === 'done' || phase === 'closed') {
@@ -185,17 +202,16 @@ function runnerDecision({ dir, lines, now, repo }, line) {
   return { id, source: 'runner', key, ticket, text, options, since: stampTime(t, now) };
 }
 
-function runnerDecisions(dir, text, now) {
-  const lines = logLines(text.join('\n'));
-  const context = { dir, lines, now, repo: repoOf(dir) };
+function runnerDecisions(dir, lines, now, read = reader()) {
+  const context = { dir, lines, now, repo: repoOf(dir, read.parsed ? read : undefined), read };
   return openLines(lines)
     .map((line) => runnerDecision(context, line))
     .filter(Boolean);
 }
 
 /** The decision of request file `<id>.json`; null when it is no request or its time ran out. */
-function requested(dir, id, now) {
-  const request = readJson(requestFile(dir, id));
+function requested(dir, id, now, read = reader()) {
+  const request = read.json(requestFile(dir, id));
   if (!request || typeof request.text !== 'string') {
     return null;
   }
@@ -223,6 +239,33 @@ export function answeredIds(dir) {
 }
 
 /**
+ * The ask part of the decisions: the open requests in `<dir>/ask/` and the ids that have an answer.
+ * Each file of `ask/` is read once.
+ * @param {string} dir `.claude/swarm/`
+ * @param {Date} now
+ * @param {import('./file-cache.mjs').FileCache} [cache] reads unchanged request files from memory
+ * @returns {{ requests: Decision[], answered: Set<string> }}
+ */
+export function openRequests(dir, now, cache) {
+  const files = listFiles(askDir(dir));
+  const answered = new Set(
+    files.filter((f) => f.endsWith('.answer.json')).map((f) => f.slice(0, -'.answer.json'.length)),
+  );
+  const requests = files
+    .filter((f) => f.endsWith('.json') && !f.endsWith('.answer.json'))
+    .map((f) => requested(dir, f.slice(0, -'.json'.length), now, reader(cache)))
+    .filter(Boolean);
+  return { requests, answered };
+}
+
+/** The open decisions of one run's parsed log lines, given the ask part of `dir`. The oldest comes first. */
+function logDecisions(dir, { requests, answered }, lines, now, read = reader()) {
+  return [...runnerDecisions(dir, lines, now, read), ...requests]
+    .filter((d) => !answered.has(d.id))
+    .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+}
+
+/**
  * The open decisions: those of the log lines of one run, and every open request in `<dir>/ask/`.
  * The oldest comes first.
  * @param {string} dir `.claude/swarm/`
@@ -231,21 +274,24 @@ export function answeredIds(dir) {
  * @returns {Decision[]}
  */
 export function openDecisions(dir, lines, now) {
-  const answered = answeredIds(dir);
-  const requests = listFiles(askDir(dir))
-    .filter((f) => f.endsWith('.json') && !f.endsWith('.answer.json'))
-    .map((f) => requested(dir, f.slice(0, -'.json'.length), now))
-    .filter(Boolean);
-  return [...runnerDecisions(dir, lines, now), ...requests]
-    .filter((d) => !answered.has(d.id))
-    .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));
+  return logDecisions(dir, openRequests(dir, now), logLines(lines.join('\n')), now);
 }
 
-/** The open decisions of every run in `dir`. A stop of a `closed` issue needs nobody. */
-export function allDecisions(dir, now, closed = new Set()) {
+/**
+ * The open decisions of every run in `dir`. A stop of a `closed` issue needs nobody. With a `cache`, an unchanged
+ * log or request file is only stat'ed.
+ * @param {string} dir
+ * @param {Date} now
+ * @param {Set<number>} [closed]
+ * @param {import('./file-cache.mjs').FileCache} [cache]
+ */
+export function allDecisions(dir, now, closed = new Set(), cache = undefined) {
+  const read = reader(cache);
   const logs = listFiles(dir).filter((f) => f.endsWith('.log'));
-  const lists = [[], ...logs.map((f) => readText(path.join(dir, f)).split(/\r?\n/u))];
-  const found = new Map(lists.flatMap((lines) => openDecisions(dir, lines, now)).map((d) => [d.id, d]));
+  const ask = openRequests(dir, now, cache);
+  const parse = (f) => (cache ? cache.parsed(path.join(dir, f), logLines) : logLines(readText(path.join(dir, f))));
+  const lists = [[], ...logs.map(parse)];
+  const found = new Map(lists.flatMap((lines) => logDecisions(dir, ask, lines, now, read)).map((d) => [d.id, d]));
   return [...found.values()]
     .filter((d) => d.source !== 'runner' || !closed.has(d.ticket))
     .toSorted((a, b) => String(a.since).localeCompare(String(b.since)));

@@ -1,6 +1,5 @@
 // The hive bar and the status bar of Web UI v2: the agents and free slots of every live run, and the global state.
 import path from 'node:path';
-import { allDecisions } from '../runner/decisions.mjs';
 import { changedMs, listFiles, readJson, readLines } from '../runner/files.mjs';
 import { events, ticketAlerts } from '../runner/runlog.mjs';
 import { spendModel } from './webui-usage.mjs';
@@ -45,7 +44,7 @@ const parentOf = (key) => {
  * `{ key, parent, ticket, label, gate }`. `label` is `gates` for a ticket, else `catchup` or `end`, whose ticket
  * is the parent. A gate that ended over 15 s ago is gone (`gateOf`).
  */
-function runnersOf(dir, runs, now) {
+function runnersOf(dir, runs, now, read = readJson) {
   const files = listFiles(path.join(dir, 'gates'));
   return runs
     .filter((r) => r.live)
@@ -59,7 +58,7 @@ function runnersOf(dir, runs, now) {
         if (!(ticket || (LABELS.has(label) && parent))) {
           return [];
         }
-        const progress = readJson(path.join(dir, 'gates', file));
+        const progress = read(path.join(dir, 'gates', file));
         const step = ticket && own?.step !== 'gates' && !progress?.end ? own?.step : 'gates';
         const gate = gateOf(progress, { step, now: Number(now) });
         return gate ? [{ key: r.key, parent, ticket: ticket ?? parent, label: ticket ? 'gates' : label, gate }] : [];
@@ -116,13 +115,13 @@ function lead(runs, decisions) {
  * last; `lists` holds the agents and free slots of each live one; `dir` is the swarm folder.
  * `orchestrators` are those of the delegated features, `optimizers` the optimizer runs with no answer yet: neither
  * takes a slot.
- * @param {{ dir: string, runs: object[], lists: Parameters<typeof hiveModel>[0], closed: Set<number>,
- *   now: Date, orchestrators?: import('./webui-orch-model.mjs').Orchestrator[],
+ * @param {{ dir: string, runs: object[], lists: Parameters<typeof hiveModel>[0], closed?: Set<number>,
+ *   now: Date, decisions?: import('../runner/decisions.mjs').Decision[], orchestrators?: import('./webui-orch-model.mjs').Orchestrator[],
  *   optimizers?: { key: string, ticket: number, trigger: string, reason: string, since: string }[] }} input
  */
-export function barsModel({ dir, runs, lists, closed, now, orchestrators = [], optimizers = [] }) {
+export function barsModel({ dir, runs, lists, now, decisions = [], orchestrators = [], optimizers = [], read }) {
   const agents = hiveModel(lists);
-  const runners = runnersOf(dir, runs, now);
+  const runners = runnersOf(dir, runs, now, read);
   const waits = waitsOf(runs, agents.agents);
   const hive = {
     ...agents,
@@ -135,7 +134,7 @@ export function barsModel({ dir, runs, lists, closed, now, orchestrators = [], o
   const logged = (r) => changedMs(path.join(dir, `${r.key}.log`));
   const [latest] = runs.filter((r) => r.lines.length > 0).toSorted((a, b) => logged(b) - logged(a));
   const status = {
-    lead: lead(runs, allDecisions(dir, now, closed).length),
+    lead: lead(runs, decisions.length),
     live: runs.filter((r) => r.live).length,
     agents: hive.agents.length,
     free: hive.free.length,
