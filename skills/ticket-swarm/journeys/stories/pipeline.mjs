@@ -1,0 +1,136 @@
+// The story `Change the pipeline` of docs/STORIES.md, on the demo repo (`../demo.mjs`, scene `tour`): the ladder,
+// the pipeline editor, the units and the assistant that drafts a unit or an agent. Nothing is saved.
+// The shape of a step is in `idea-to-merge.mjs`.
+const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
+const newUnit = 'button[aria-label="Ask an agent for a new unit"]';
+const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
+
+export default {
+  id: 'pipeline',
+  order: 8,
+  story: 'Change the pipeline',
+  about: 'Who works in a round and in what order: the ladder, the stages, the units and the agents.',
+  scene: 'tour',
+  start: 'agents',
+  steps: [
+    {
+      id: 'agents',
+      action: 'The owner opens Agents',
+      caption: 'Agents: the ladder of the models over the pipeline of a round.',
+      anchors: {
+        ladder: '.ladder-card',
+        provider: '[data-item="provider-antigravity"]',
+        pipeline: '.pipe-editor',
+        unit: newUnit,
+        agent: newAgent,
+      },
+      notes: [
+        {
+          on: 'ladder',
+          text: 'Nine steps. Each shows how many tickets started there, landed there, and at what cost.',
+        },
+        { on: 'provider', text: 'The ladder of each Provider.' },
+        {
+          on: 'pipeline',
+          text: 'A round: build, merge, gates, review, land. The dashed lines are where a FAIL goes back.',
+        },
+        { on: 'unit', text: 'Ask an agent to draft a new unit.' },
+        { on: 'agent', text: 'Ask an agent to draft a new agent.' },
+      ],
+    },
+    {
+      id: 'stage',
+      action: 'clicks the review stage',
+      trigger: stage('review'),
+      go: ({ tap }) => tap(stage('review')),
+      settle: 'text=Review stage',
+      clip: true,
+      caption: 'The settings of a stage: its agents, and what a FAIL does.',
+      anchors: {
+        stage: stage('review'),
+        role: 'text=Agent definition',
+        fail: 'text=A FAIL is',
+        add: 'button:has-text("Add agent")',
+        move: 'button:has-text("Move earlier")',
+        remove: 'button:has-text("Remove stage")',
+      },
+      notes: [
+        { on: 'stage', text: 'The stage that is open.' },
+        { on: 'role', text: 'The agent of the stage: its definition, and a model and effort, or those of the ladder.' },
+        { on: 'fail', text: 'Hard: the ticket climbs one step. Soft: the output goes back, and two in a row climb.' },
+        { on: 'add', text: 'A second reviewer, such as one for the UI.' },
+        { on: 'move', text: 'Where the stage sits in the round.' },
+        { on: 'remove', text: 'Takes the stage out of the draft.' },
+      ],
+    },
+    {
+      id: 'add',
+      action: 'presses Add gates stage',
+      trigger: '[data-act="add-gates"]',
+      go: async ({ page, tap }) => {
+        await page.keyboard.press('Escape');
+        await tap('[data-act="add-gates"]');
+      },
+      clip: true,
+      caption: 'A draft of the pipeline with one more stage. The file changes only on Save.',
+      anchors: { flow: '.pipe-flow', file: '.pipe-file', ask: '[data-act="ask"]' },
+      notes: [
+        { on: 'flow', text: 'The new stage is in the flow. The plus signs between two stages add one there.' },
+        { on: 'file', text: 'The state of the pipeline file: the default, saved, or a draft with changes.' },
+        { on: 'ask', text: 'Or say the change in words, and an agent edits the draft.' },
+      ],
+    },
+    {
+      id: 'unit',
+      action: 'picks the unit no-tests',
+      trigger: '[data-item="unit-no-tests"]',
+      go: ({ tap }) => tap('[data-item="unit-no-tests"]'),
+      clip: true,
+      caption: 'A unit: another pipeline for one kind of ticket. This one has no tester.',
+      anchors: { picker: '.pipe-picker', flow: '.pipe-flow' },
+      notes: [
+        { on: 'picker', text: 'The units of the repo. A ticket names its unit, or runs on the default.' },
+        { on: 'flow', text: 'The stages of this unit.' },
+      ],
+    },
+    {
+      id: 'tables',
+      action: 'scrolls to the agents and the units',
+      go: ({ show }) => show('main h2:has-text("Units")'),
+      clip: true,
+      caption: 'Every agent with what it may touch, and every unit with when it applies.',
+      anchors: { agents: 'main h2:has-text("Agents")', units: 'main h2:has-text("Units")' },
+      notes: [
+        {
+          on: 'agents',
+          text: 'The agents: where each runs, its access, its context and its numbers. A row opens the agent.',
+        },
+        { on: 'units', text: 'The units: their name, what they are for, and when a ticket takes them.' },
+      ],
+    },
+    {
+      id: 'new-unit',
+      action: 'presses New unit',
+      trigger: newUnit,
+      go: async ({ show, tap }) => {
+        await show(newUnit);
+        await tap(newUnit);
+      },
+      settle: 'button:has-text("Discard")',
+      clip: true,
+      caption: 'The assistant: say what the unit is for, and it writes a draft.',
+      anchors: {
+        ask: 'main textarea',
+        send: 'button:has-text("Send")',
+        keep: 'button:has-text("Keep")',
+        discard: 'button:has-text("Discard")',
+      },
+      notes: [
+        { on: 'ask', text: 'What the unit is for, in words. Each answer is a new draft on the right.' },
+        { on: 'send', text: 'A turn of the agent. The cost of the turns shows beside it.' },
+        { on: 'keep', text: 'Writes the draft to the repo. Nothing is written before.' },
+        { on: 'discard', text: 'Leaves with no change.' },
+      ],
+    },
+  ],
+};
