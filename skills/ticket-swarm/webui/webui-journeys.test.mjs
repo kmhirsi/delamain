@@ -1,0 +1,89 @@
+// `/journeys...`: the journeys report of the repo, its status, and the run button of the Design view.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { createServer } from 'node:http';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { journeyFile, journeyRoutes } from './webui-journeys.mjs';
+
+function repo(t, { report = true } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'journeys-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  mkdirSync(path.join(root, '.claude', 'journeys'), { recursive: true });
+  if (report) {
+    writeFileSync(path.join(root, '.claude', 'journeys', 'index.html'), '<h1>report</h1>');
+  }
+  writeFileSync(path.join(root, 'secret.html'), 'nope');
+  return root;
+}
+
+/** A server of the journey routes of `root`; `spawned` lists the processes they start. */
+async function serve(t, root) {
+  const spawned = [];
+  const spawn = (command, args, options) => {
+    const child = new EventEmitter();
+    spawned.push({ command, args, options, child });
+    return child;
+  };
+  const routes = journeyRoutes({ root, spawn });
+  const server = createServer((req, res) => {
+    if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+      res.writeHead(418);
+      res.end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return { base, spawned };
+}
+
+void test('journeyFile names files inside the journeys folder only', (t) => {
+  const root = repo(t);
+  assert.equal(journeyFile(root, '/journeys/')?.file, path.resolve(root, '.claude/journeys/index.html'));
+  assert.equal(journeyFile(root, '/journeys/a/shot.png')?.type, 'image/png');
+  assert.equal(journeyFile(root, '/journeys/../../secret.html'), null);
+  assert.equal(journeyFile(root, '/journeys/%2e%2e/%2e%2e/secret.html'), null);
+  assert.equal(journeyFile(root, '/journeys/run.sh'), null);
+});
+
+void test('GET /journeys/index.html serves the report, and a missing file is a 404', async (t) => {
+  const { base } = await serve(t, repo(t));
+  const report = await fetch(`${base}/journeys/index.html`);
+  assert.equal(report.status, 200);
+  assert.match(report.headers.get('content-type'), /^text\/html/u);
+  assert.equal(await report.text(), '<h1>report</h1>');
+  assert.equal((await fetch(`${base}/journeys/missing.html`)).status, 404);
+  // The URL parser drops `..` before the route sees it: the request leaves `/journeys`.
+  assert.equal((await fetch(`${base}/journeys/%2e%2e/%2e%2e/secret.html`)).status, 418);
+  assert.equal((await fetch(`${base}/other`)).status, 418);
+});
+
+void test('POST /journeys/run starts one capture, and the status says it runs until it ends', async (t) => {
+  const root = repo(t, { report: false });
+  const { base, spawned } = await serve(t, root);
+  assert.deepEqual(await (await fetch(`${base}/journeys/status`)).json(), { report: false, at: null, running: false });
+  const post = () =>
+    fetch(`${base}/journeys/run`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: '{}',
+    });
+  assert.equal((await post()).status, 202);
+  assert.equal(spawned.length, 1);
+  assert.match(spawned[0].args[0], /capture\.mjs$/u);
+  assert.equal(spawned[0].options.cwd, root);
+  assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, true);
+  assert.equal((await post()).status, 409, 'a second run waits for the first');
+  spawned[0].child.emit('exit', 0);
+  assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, false);
+  const foreign = await fetch(`${base}/journeys/run`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'http://evil.example' },
+    body: '{}',
+  });
+  assert.equal(foreign.status, 403);
+  assert.equal(spawned.length, 1);
+});
