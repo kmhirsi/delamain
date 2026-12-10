@@ -106,7 +106,7 @@ The readiness checks of a repo for agents, and the code quality record of main. 
 
 ## Providers
 
-The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts import most of its files, so it has no interface. Tier: back.
+The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts take what they need from the registry. Interface: `skills/ticket-swarm/providers/index.mjs`. Tier: back.
 
 - **Provider registry**: the active Provider from the board config, its overrides and its model list. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/model-list.mjs`.
 - **Claude Code**: CLI arguments, permissions and stream parsing for `claude`. `skills/ticket-swarm/providers/claude.mjs`.
@@ -114,7 +114,7 @@ The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts
 
 ## MCP servers
 
-The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or return a result. Contract: commands, `skills/ticket-swarm/mcp/`, for Providers. Tier: back.
+The stdio MCP servers that an agent CLI starts, so an agent can ask the owner or return a result. Contract: commands, `skills/ticket-swarm/mcp/`, for Providers. Interface: `skills/ticket-swarm/mcp/ask-mcp.mjs`, `skills/ticket-swarm/mcp/plan-mcp.mjs`, `skills/ticket-swarm/mcp/agent-mcp.mjs`. Tier: back.
 
 - **Ask**: each permission prompt of an agent becomes a decision of the owner. `skills/ticket-swarm/mcp/ask-mcp.mjs`.
 - **Plan**: the `ask` tool of a plan session. `skills/ticket-swarm/mcp/plan-mcp.mjs`.

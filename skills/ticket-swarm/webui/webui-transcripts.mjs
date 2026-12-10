@@ -1,8 +1,7 @@
 // The chats that the Web UI can show: the orchestrator streams and the transcripts of interactive sessions.
 import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { claudeProvider } from '../providers/claude.mjs';
-import { listProviders } from '../providers/index.mjs';
+import { claudeProvider, listProviders } from '../providers/index.mjs';
 import { changedMs, listFiles, readText } from '../runner/files.mjs';
 
 /** Only the end of a long transcript is read and shown. */

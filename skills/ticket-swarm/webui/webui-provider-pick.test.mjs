@@ -8,8 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
-import { getProvider, listProviders } from '../providers/index.mjs';
-import { cachedModels } from '../providers/model-list.mjs';
+import { cachedModels, getProvider, listProviders } from '../providers/index.mjs';
 import { startServer } from './webui-server.mjs';
 
 registerStandInProvider();

@@ -7,4 +7,4 @@ export {
   agentsJson,
   findClaude,
   permissionSettings,
-} from '../providers/claude.mjs';
+} from '../providers/index.mjs';
