@@ -13,6 +13,7 @@ const node = (n) => `.node[data-n="${n}"]`;
 
 export default {
   id: 'idea-to-merge',
+  order: 2,
   story: 'From an idea to a merged feature',
   about:
     'The whole life of one feature: the owner writes an idea, answers the questions, and hands the tickets to the agents.',
