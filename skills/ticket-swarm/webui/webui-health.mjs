@@ -10,6 +10,8 @@ import { PROVIDER_CHECKS } from '../health/index.mjs';
 const HEALTH = path.join(import.meta.dirname, '..', 'health', 'schedule.mjs');
 const INDEX = path.join(import.meta.dirname, '..', 'health', 'index.mjs');
 const CHECK_MS = 3 * 60e3;
+// How long `close` waits for the child to end on its own before it is killed.
+const CLOSE_MS = 5e3;
 
 /** The CLI and skill checks of Provider `id`, run now in a child process. */
 export async function providerChecks(root, id) {
@@ -21,10 +23,10 @@ export async function providerChecks(root, id) {
 /**
  * `health` gives the last result the child printed, and waits for the first one. A child that ended starts
  * again. `recheck` runs the fast checks now and waits for their result, and `run` first starts the search probe of
- * one Provider. `close` ends the child.
+ * one Provider. `close` ends the child and resolves when it has ended.
  * @returns {{ health: () => Promise<import('../health/index.mjs').Health | null>,
  *   recheck: () => Promise<void>,
- *   run: (provider: string) => Promise<void>, providerChecks: (id: string) => Promise<object[]>, close: () => void }}
+ *   run: (provider: string) => Promise<void>, providerChecks: (id: string) => Promise<object[]>, close: () => Promise<void> }}
  */
 export function healthSource(root) {
   let child = null;
@@ -32,9 +34,12 @@ export function healthSource(root) {
   let latest = null;
   let first = null;
   let closed = false;
+  // Resolves when the current child has ended: the folder it runs in is free after that.
+  let exited = Promise.resolve();
   const start = () => {
     first = Promise.withResolvers();
     child = spawn(process.execPath, [HEALTH, root], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
+    exited = once(child, 'close').then(() => {});
     child.stdin.on('error', () => {
       // A write to a child that ended fails; its `close` tells the reader.
     });
@@ -72,10 +77,14 @@ export function healthSource(root) {
     },
     recheck: async () => ask(''),
     run: async (provider, check) => ask(['run', provider, check].filter(Boolean).join(' ')),
-    close: () => {
+    close: async () => {
       closed = true;
-      // Not `kill`: the child exits by itself, so it ends its gate processes first.
-      child?.stdin.end();
+      const current = child;
+      // Not `kill` at first: the child exits by itself, so it ends its gate processes first.
+      current?.stdin.end();
+      const timer = setTimeout(() => current?.kill(), CLOSE_MS);
+      await exited;
+      clearTimeout(timer);
     },
   };
 }

@@ -373,7 +373,7 @@ async function parts({ root, exec, spawn, kill, home }) {
  * `spawn` and `kill` run and end the orchestrator processes; `home` holds the Claude Code projects folder.
  * @param {{ root: string, port: number, exec?: import('./webui-control.mjs').Exec,
  *   spawn?: typeof import('node:child_process').spawn, kill?: (pid: number) => void, home?: string }} options
- * @returns {Promise<{ url: string, loaded: () => Promise<void>, close: () => void }>}
+ * @returns {Promise<{ url: string, loaded: () => Promise<void>, close: () => Promise<void> }>}
  */
 export async function startServer({ root, port, ...options }) {
   const { hub, act, chat } = await parts({ root, ...options });
@@ -399,14 +399,15 @@ export async function startServer({ root, port, ...options }) {
     hub.schedule();
   }, GIT_MS);
   const follow = setInterval(hub.follow, FOLLOW_MS);
-  const close = () => {
+  // Resolves when the reads that the server started have ended, so the folder may be removed after it.
+  const close = async () => {
     clearInterval(timer);
     clearInterval(follow);
     hub.close();
-    cache.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
+    await cache.close();
   };
   const done = async () => {
     await loaded;
