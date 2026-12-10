@@ -12,7 +12,7 @@ import { architectureOf } from '../../health/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
 import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
-import { closeBrowser, launchBrowser } from '../browser.mjs';
+import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {

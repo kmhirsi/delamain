@@ -112,18 +112,18 @@ test(
 );
 
 test('the browser test files launch through the helper only', () => {
-  const dir = import.meta.dirname;
-  const own = path.basename(import.meta.filename);
+  const dir = path.join(import.meta.dirname, '..');
+  const own = path.relative(dir, import.meta.filename).replaceAll('\\', '/');
   const files = readdirSync(dir, { recursive: true })
     .map((f) => f.replaceAll('\\', '/'))
-    .filter((f) => f.endsWith('.test.mjs') && f !== own);
+    .filter((f) => f.endsWith('.test.mjs') && f !== own && !f.split('/').includes('node_modules'));
   const sources = files.map((f) => [f, readFileSync(path.join(dir, f), 'utf8')]);
 
   const launching = sources.filter(([, src]) => /chromium\s*\.\s*launch/u.test(src)).map(([f]) => f);
   assert.deepEqual(launching, [], 'these files keep their own launch');
 
   const using = sources.filter(([, src]) =>
-    /from '(?:\.\.?\/)+browser\.mjs'|import\('(?:\.\.?\/)+browser\.mjs'\)/u.test(src),
+    /from '(?:\.\.?\/)+(?:fixtures\/)?(?:file-)?browser\.mjs'|import\('(?:\.\.?\/)+(?:fixtures\/)?browser\.mjs'\)/u.test(src),
   );
   assert.ok(using.length >= 17, `only ${using.length} test files use the helper`);
 });

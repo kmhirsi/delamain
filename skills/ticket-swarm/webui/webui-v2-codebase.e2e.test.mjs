@@ -16,7 +16,7 @@ import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
 import { wireLines } from './v2/codebase-draw.mjs';
 import { layoutWorld } from './v2/codebase-layout.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {

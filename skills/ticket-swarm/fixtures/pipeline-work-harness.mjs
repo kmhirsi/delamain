@@ -1,11 +1,13 @@
 // The fake agents and repo of the pipeline-work end-to-end tests, shared by their files.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { BODY, DEFAULT_PIPELINE, PASS, ROLES, addWorker, commitWork, runTicket, stageOf } from './pipeline-harness.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { BODY, PASS, ROLES, addWorker, commitWork, runTicket, stageOf } from './pipeline-harness.mjs';
 import { git, makeRepo as baseRepo } from './runner-harness.mjs';
 
 export { OPTIONS, REAL, git } from './runner-harness.mjs';
-export { BODY, DEFAULT_PIPELINE, FIELDS, N, work } from './pipeline-harness.mjs';
+export { BODY, FIELDS, N, work } from './pipeline-harness.mjs';
+export { DEFAULT_PIPELINE };
 export const pass = PASS;
 
 /** Each worker commits one file of its role; the reviewer passes. */

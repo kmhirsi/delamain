@@ -9,7 +9,7 @@ import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
 import { flowModel } from './v2/flow.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const IDS = ['coder', 'tester', 'merge', 'gates', 'review', 'land'];
 const STAGE_OF = { code: 'build', 'code+test': 'build', merger: 'merge', squash: null };

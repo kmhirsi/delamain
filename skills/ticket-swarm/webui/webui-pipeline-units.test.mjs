@@ -11,7 +11,7 @@ import { startServer } from './webui-server.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 // A namespace import: a missing export then fails its own test, not the whole file.
 import * as draftModule from './v2/pipeline-draft.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer', 'ui-reviewer'];

@@ -1,7 +1,7 @@
 // The browser of a test file: one browser serves the whole file and closes after its tests.
 import { createRequire } from 'node:module';
 import { after } from 'node:test';
-import { closeBrowser, launchBrowser } from '../webui/browser.mjs';
+import { closeBrowser, launchBrowser } from './browser.mjs';
 
 /** Whether playwright-core can be loaded. */
 function hasPlaywright() {

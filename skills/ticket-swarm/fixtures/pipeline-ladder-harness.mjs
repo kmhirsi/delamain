@@ -1,9 +1,11 @@
 // The fake agents and repo of the pipeline-ladder end-to-end tests, shared by their files.
 import assert from 'node:assert/strict';
-import { BODY, DEFAULT_PIPELINE, PASS, addWorker, commitWork, of, runTicket, stageOf } from './pipeline-harness.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { BODY, PASS, addWorker, commitWork, of, runTicket, stageOf } from './pipeline-harness.mjs';
 
 export { OPTIONS, git } from './runner-harness.mjs';
-export { BODY, DEFAULT_PIPELINE, N, PASS, of, stageOf, work } from './pipeline-harness.mjs';
+export { BODY, N, PASS, of, stageOf, work } from './pipeline-harness.mjs';
+export { DEFAULT_PIPELINE };
 
 /** A hard review FAIL: one large finding for each role in `roles`. */
 export const fail = (round, ...roles) => ({

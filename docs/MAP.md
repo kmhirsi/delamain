@@ -121,7 +121,7 @@ Stdio MCP servers an agent CLI starts, to ask the owner or return a result. Inte
 
 The fakes, repos and harnesses the tests share. Tier: support.
 
-- **Fixtures**: harnesses, test repos, streams, page DOMs, the browser. `**/fixtures/**`, `**/v2/attr-test-dom.mjs`, `**/webui/browser.mjs`.
+- **Fixtures**: harnesses, test repos, streams, page DOMs, the browser. `**/fixtures/**`, `**/v2/*-test-dom.mjs`.
 
 ## Docs and config
 
