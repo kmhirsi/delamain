@@ -851,6 +851,207 @@
   align-items: center;
 }
 
+/* The step bar and the Mockups step (SPEC 5.5, 5.12). */
+.plan-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.plan .plan-steps button {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-size: 0.75rem;
+}
+
+.plan .plan-steps button[aria-current='step'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+}
+
+.plan .plan-steps .step-n {
+  opacity: 0.7;
+}
+
+.mockups-step {
+  display: contents;
+}
+
+.mockups-step > section {
+  min-width: 0;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.mockups-step > .plan-mockups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-left: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.mockup-chat-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mockup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mockup-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.mockup-chat li {
+  overflow-wrap: anywhere;
+}
+
+.mockup-change {
+  flex-wrap: wrap;
+}
+
+.mockup-change input {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.mockup-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.mockup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.mockup-card[aria-current='true'] {
+  border-color: var(--blue);
+}
+
+.mockup-png {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  object-fit: contain;
+  object-position: top;
+  max-height: 12rem;
+}
+
+.mockup-meta,
+.mockup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.mockup-meta h3 {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.mockup-version {
+  font-size: 0.75rem;
+}
+
+.mockup-state[data-state='approved'] {
+  color: var(--green);
+}
+
+.mockup-state[data-state='to approve'],
+.mockup-state[data-state='change asked'] {
+  color: var(--amber);
+}
+
+.mockup-open,
+.mockup-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mockup-open header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mockup-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+
+.mockup-frame {
+  display: block;
+  max-width: none;
+  height: 36rem;
+  border: 0;
+  background: #fff;
+}
+
+.mockup-versions li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.screen-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem;
+}
+
+.screen-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.screen-form label.check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.mockup-files code {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+
+.mockups-step > .plan-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 @media (width <= 48rem) {
   .edit-model,
   .plan-quick {
@@ -871,5 +1072,11 @@
 
   .plan.session > .plan-tree {
     padding: 1rem;
+  }
+
+  .mockups-step > .plan-mockups,
+  .mockups-step > .plan-outline {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }

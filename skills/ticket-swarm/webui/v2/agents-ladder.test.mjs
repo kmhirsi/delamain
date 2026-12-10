@@ -1,7 +1,7 @@
 // The steps of the ladder card: one per rung, with the numbers of the roster when it has them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import '../../fixtures/agent-test-dom.mjs';
+import './agent-test-dom.mjs';
 
 const { ladderCard, ladderSteps } = await import('./agents-ladder.mjs');
 

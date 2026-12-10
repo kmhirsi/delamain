@@ -1,5 +1,5 @@
 // The Inbox tray: which answers of an item it sends itself, and how the Inbox shows the proof of an item.
-import { FakeEl } from '../fixtures/agent-test-dom.mjs';
+import { FakeEl } from './v2/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

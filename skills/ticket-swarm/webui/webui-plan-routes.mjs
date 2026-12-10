@@ -2,14 +2,20 @@
 // `POST /plan/fix`, `GET /plan?id=` and the tracker
 // writes of `webui-draft-routes.mjs`.
 import { spawn as nodeSpawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { configOf } from '../health/shared.mjs';
+import { shotPlaceholders } from '../health/ui-check.mjs';
 import { knownUnits } from '../runner/pipeline.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
+import { approve, saveChecks } from './webui-checks.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from './webui-insights.mjs';
 import { listLessons } from './webui-lessons.mjs';
+import { mockupFile, mockupsOf, mockupTurn, screenOf, screensFor } from './webui-mockups.mjs';
 import {
+  addScreen,
   answer,
   change,
   createSession,
@@ -21,15 +27,29 @@ import {
   reopen,
 } from './webui-plan.mjs';
 
-/** The session with the hints of its draft (SPEC 5.5): the warnings of each ticket and the estimate of the draft. */
+function withScreens(session, home, root) {
+  if (!Array.isArray(session.decisions)) {
+    return session;
+  }
+  const shot = shotPlaceholders(configOf(root)?.swarm?.shot);
+  return {
+    ...session,
+    screens: screensFor(session),
+    mockups: mockupsOf({ home, session }),
+    uiCheck: { ready: shot.ready, missing: shot.missing },
+  };
+}
+
+/** The session with its screens and mockups (SPEC 5.12), and the hints of its draft (SPEC 5.5). */
 function hintsOf(session, { root, home }) {
   if (!session.draft) {
-    return session;
+    return withScreens(session, home, root);
   }
   const lessons = listLessons({ root, home });
   const units = knownUnits(root);
   const tickets = (session.draft.tickets ?? []).map((t) => Object.assign(t, { warnings: warnings(t, lessons, units) }));
-  return { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
+  const hinted = { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
+  return withScreens(hinted, home, root);
 }
 
 async function post(req, res, run) {
@@ -37,8 +57,8 @@ async function post(req, res, run) {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
     reply(res, 200, await run(await readBody(req)));
   } catch (error) {
-    const { parent, created } = error;
-    reply(res, error.status ?? 500, { error: error.message, parent, created });
+    const { parent, created, errors } = error;
+    reply(res, error.status ?? 500, { error: error.message, parent, created, errors });
   }
 }
 
@@ -65,12 +85,51 @@ function read({ root, home }, { req, res, url }) {
   }
 }
 
+const MOCKUP_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
+
+/** `GET /plan/mockup?id=&screen=&v=` (the HTML, under a CSP with no network) and `GET /plan/mockup.png`. */
+function serveMockup({ home }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the Web UI address can read a mockup.' });
+    return;
+  }
+  const png = url.pathname.endsWith('.png');
+  try {
+    const q = url.searchParams;
+    const file = mockupFile({
+      home,
+      id: q.get('id'),
+      screen: q.get('screen'),
+      v: q.get('v'),
+      kind: png ? 'png' : 'html',
+    });
+    if (!file) {
+      reply(res, 404, { error: 'No such mockup.' });
+      return;
+    }
+    const headers = { 'content-type': png ? 'image/png' : 'text/html; charset=utf-8', 'cache-control': 'no-store' };
+    if (!png) {
+      headers['content-security-policy'] = MOCKUP_CSP;
+    }
+    res.writeHead(200, headers);
+    res.end(readFileSync(file));
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 /**
  * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
  * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
  * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true, keep?: true, discard?: true }`; it runs no
  * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
  * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
+ * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all.
+ * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
+ * one designer turn.
+ * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
+ * `POST /plan/checks` takes `{ id, screen, checks }`: it saves the list when it validates, else replies 422 with `errors`.
+ * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
  * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
  * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
@@ -111,7 +170,59 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       ),
     }),
   };
+  const mockupPosts = {
+    '/plan/mockup': async (body) => {
+      const session = loadSession({ home, id: body?.id });
+      if (!session) {
+        throw Object.assign(new Error('No such session.'), { status: 404 });
+      }
+      const all = screensFor(session);
+      const screens = body?.screen ? all.filter((s) => (s.name ?? s.id) === body.screen) : all;
+      if (body?.screen && screens.length === 0) {
+        screens.push({ name: body.screen, ...body });
+      }
+      const mockups = await Promise.all(
+        screens.map((screen) => mockupTurn({ home, root, spawn }, { id: body.id, screen, ask: body?.ask })),
+      );
+      return { mockups };
+    },
+  };
+  mockupPosts['/plan/approve'] = async (body) => {
+    const out = await approve({ home, root, id: body?.id, screen: body?.screen, version: body?.version, spawn });
+    return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+  };
+  mockupPosts['/plan/checks'] = async (body) => {
+    const out = saveChecks({ home, id: body?.id, screen: body?.screen, checks: body?.checks });
+    if (out.errors) {
+      throw Object.assign(new Error(`The checks do not validate: ${out.errors.join('; ')}.`), {
+        status: 422,
+        errors: out.errors,
+      });
+    }
+    return out;
+  };
+  mockupPosts['/plan/screen'] = async (body) => {
+    const screen = screenOf(body?.screen);
+    if (!screen || !body?.screen?.title) {
+      throw Object.assign(new Error('Name the screen with a title.'), { status: 400 });
+    }
+    addScreen({ home, id: body?.id, screen });
+    const mockup = await mockupTurn({ home, root, spawn }, { id: body.id, screen });
+    return { mockup, screen };
+  };
   return (req, res, url) => {
+    if (req.method === 'POST' && Object.hasOwn(mockupPosts, url.pathname)) {
+      void post(req, res, async (body) => {
+        const out = await mockupPosts[url.pathname](body);
+        changed?.();
+        return out;
+      });
+      return true;
+    }
+    if (req.method === 'GET' && (url.pathname === '/plan/mockup' || url.pathname === '/plan/mockup.png')) {
+      serveMockup({ home }, { req, res, url });
+      return true;
+    }
     if (req.method === 'POST' && Object.hasOwn(reads, url.pathname)) {
       void post(req, res, async (body) => reads[url.pathname](body));
       return true;
