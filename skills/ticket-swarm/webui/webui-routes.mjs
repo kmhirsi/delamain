@@ -370,9 +370,17 @@ export function pageRoutes(options) {
     '/insights': own((request) => insightsRoute({ root }, request)),
     '/codebase': own(codebaseRoute({ root })),
   };
-  return (req, res, url) => {
+  // A read may run git in `root` (the diff of `/ticket`, the snapshot of `/codebase`): `close` waits until the reads in
+  // progress have ended, since on Windows a folder that a program runs in cannot be removed.
+  const reading = new Set();
+  const handle = (req, res, url) => {
     if (req.method === 'GET' && Object.hasOwn(reads, url.pathname)) {
-      void reads[url.pathname]({ req, res, url });
+      const ended = Promise.resolve(reads[url.pathname]({ req, res, url })).then(
+        () => {},
+        () => {},
+      );
+      reading.add(ended);
+      void ended.then(() => reading.delete(ended));
       return true;
     }
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
@@ -392,6 +400,11 @@ export function pageRoutes(options) {
       return true;
     }
     const rest = [proofs, pipelines, plans, lessons, chat];
-    return rest.some((handle) => handle(req, res, url));
+    return rest.some((next) => next(req, res, url));
   };
+  return Object.assign(handle, {
+    close: async () => {
+      await Promise.all(reading);
+    },
+  });
 }
