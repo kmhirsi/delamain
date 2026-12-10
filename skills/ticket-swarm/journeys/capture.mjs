@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { writeScene } from './demo.mjs';
+import { COVERAGE } from './coverage.mjs';
+import { writeRepo, writeScene } from './demo.mjs';
 import { thin } from './reel.mjs';
 
 const HERE = import.meta.dirname;
@@ -85,13 +86,34 @@ async function boxesOf(page, anchors) {
   return boxes;
 }
 
+/** Press `keys` one after the other, and show each as a key cap: the clip has no keyboard of its own. */
+async function keysOn(page, keys) {
+  for await (const key of keys) {
+    await page.evaluate((name) => {
+      const cap = document.createElement('kbd');
+      cap.textContent = name.replace('Control+', 'Ctrl ').replace('Arrow', '');
+      cap.style.cssText = `position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:8px 16px;
+        border-radius:8px;border:1px solid #58a6ff;background:#0d1117ee;color:#e6edf3;font:600 20px system-ui;
+        z-index:99999;pointer-events:none;transition:opacity .4s;`;
+      document.body.append(cap);
+      setTimeout(() => (cap.style.opacity = '0'), 600);
+      setTimeout(() => cap.remove(), 1000);
+    }, key);
+    await page.waitForTimeout(250);
+    await page.keyboard.press(key);
+    await page.waitForTimeout(450);
+  }
+}
+
 /**
- * What a step can do. `tap` clicks for real. `press` only shows the click: the story then moves the demo repo
- * to the `scene` that the click leads to, so no agent runs and nothing is sent to GitHub.
+ * What a step can do. `tap` clicks for real, and `keys` presses keys. `press` only shows the click: the story
+ * then moves the demo repo to the `scene` that the click leads to, so no agent runs and nothing is sent to GitHub.
  */
 function handsOf(page, root) {
   return {
     page,
+    keys: (...keys) => keysOn(page, keys),
+    show: (selector) => page.locator(selector).first().scrollIntoViewIfNeeded(),
     tap: async (selector) => {
       await ringOn(page, selector);
       await page.locator(selector).first().click();
@@ -127,7 +149,7 @@ async function walk(page, journey, { out, hands }) {
     if (step.settle) {
       await page.waitForSelector(step.settle, { timeout: 15_000 });
     }
-    await page.waitForTimeout(REST_MS);
+    await page.waitForTimeout(step.rest ?? REST_MS);
     let clip = null;
     if (step.clip) {
       await page.screencast.stop();
@@ -166,7 +188,8 @@ function fill(file, mark, data) {
 async function build(browser, journey, { out, theme }) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const root = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
+  const home = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
+  const root = writeRepo(home);
   writeScene(root, journey.scene);
   const { url, child } = await startWebui(root);
   try {
@@ -186,7 +209,7 @@ async function build(browser, journey, { out, theme }) {
     return { id, story, about, steps: steps.length, cover: `${id}/${steps[0].shot}`, stale: stale.length };
   } finally {
     child.kill();
-    rmSync(root, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
@@ -196,6 +219,13 @@ function openInBrowser(file) {
     process.platform
   ] ?? ['xdg-open', target];
   spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref();
+}
+
+/** Every story of `stories/`, in the order the index shows them. */
+export async function stories() {
+  const files = readdirSync(path.join(HERE, 'stories')).filter((file) => file.endsWith('.mjs'));
+  const loaded = await Promise.all(files.map((file) => import(pathToFileURL(path.join(HERE, 'stories', file)).href)));
+  return loaded.map((module) => module.default).toSorted((a, b) => a.order - b.order);
 }
 
 export async function main(argv) {
@@ -213,7 +243,7 @@ export async function main(argv) {
     console.log(HELP);
     return;
   }
-  const all = readdirSync(path.join(HERE, 'stories')).map((file) => path.basename(file, '.mjs'));
+  const all = (await stories()).map((story) => story.id);
   const names = positionals.length > 0 ? positionals : all;
   const out = path.resolve(values.out ?? path.join(process.cwd(), '.claude', 'journeys'));
   let chromium;
@@ -244,7 +274,7 @@ export async function main(argv) {
     .map((entry) => built.find((b) => b.id === entry.name) ?? readJourney(path.join(out, entry.name)))
     .filter(Boolean)
     .toSorted((a, b) => all.indexOf(a.id) - all.indexOf(b.id));
-  const index = fill('index.html', '__JOURNEYS__', listed);
+  const index = fill('index.html', '__JOURNEYS__', { journeys: listed, coverage: COVERAGE });
   writeFileSync(path.join(out, 'index.html'), index);
   console.log(`wrote ${path.join(out, 'index.html')}`);
   if (values.open) {

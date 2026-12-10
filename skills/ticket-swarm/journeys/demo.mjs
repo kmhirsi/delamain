@@ -1,6 +1,7 @@
 // The demo repo of the journeys: one small feature with three tickets, at each moment of its life. A scene is the
 // recorded data the Web UI reads (`webui-data.json`) and the saved plan sessions, so a journey shows the app on
 // simple data that says the same at every capture.
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { SKILLS } from '../health/runtime.mjs';
@@ -80,16 +81,36 @@ const HEALTH = {
   ],
 };
 
+/** The checks when the repo lost its check command: a blocking check fails, and it has a fix. */
+const UNHEALTHY = {
+  score: 70,
+  blocking: 1,
+  checks: HEALTH.checks.map((check) =>
+    check.id === 'gates'
+      ? Object.assign({}, check, {
+          status: 'fail',
+          detail: 'package.json has no "check" script',
+          fix: { command: 'npm pkg set scripts.check="node --test"' },
+        })
+      : check,
+  ),
+};
+
 const agent = (role, model, minutes, costUsd) => ({ role, model, effort: 'medium', ms: minutes * 60e3, costUsd });
 const gate = (ok) => ({ cmd: 'npm run check', ok, ms: 21e3 });
 const tier = (model) => ({ model: model.toLowerCase(), effort: 'medium' });
 
-/** One round that passed: the coder and the tester, the gates, then the reviewer. */
-const passed = (round, model) => ({
+/** How long a round takes, in minutes. */
+const ROUND_MIN = 12;
+
+/** One round that passed and ended `end` minutes ago: the coder and the tester, the gates, then the reviewer. */
+const passed = (round, model, end = 20) => ({
   round,
   tier: tier(model),
   verdict: 'pass',
   stage: null,
+  startedAt: ago(end + ROUND_MIN),
+  endedAt: ago(end),
   agents: [
     agent('coder', model.toLowerCase(), 6, 0.14),
     agent('tester', model.toLowerCase(), 4, 0.07),
@@ -100,8 +121,8 @@ const passed = (round, model) => ({
 });
 
 /** The reviewer sent round 1 back with one finding. */
-const sentBack = (model) => ({
-  ...passed(1, model),
+const sentBack = (model, end = 35) => ({
+  ...passed(1, model, end),
   verdict: 'fail',
   stage: 'review',
   findings: [
@@ -110,13 +131,17 @@ const sentBack = (model) => ({
 });
 
 const ready = (t, status = 'Ready') => ({ ...shape(t), state: 'OPEN', status, rounds: null, cost: null });
-const done = (t, rounds = 1) => ({
+/** A ticket that landed `end` minutes ago in `rounds` rounds: each round before the last was sent back. */
+const done = (t, rounds = 1, end = 20) => ({
   ...shape(t),
   state: 'CLOSED',
   status: 'Done',
   rounds,
   cost: 0.26 * rounds,
-  history: Array.from({ length: rounds }, (_, i) => (i + 1 < rounds ? sentBack(t.planned) : passed(i + 1, t.planned))),
+  history: Array.from({ length: rounds }, (_, i) => {
+    const ended = end + (rounds - 1 - i) * (ROUND_MIN + 3);
+    return i + 1 < rounds ? sentBack(t.planned, ended) : passed(i + 1, t.planned, ended);
+  }),
 });
 const building = (t) => ({
   ...shape(t),
@@ -130,7 +155,9 @@ const building = (t) => ({
     { role: 'coder', model: t.planned.toLowerCase(), tool: { name: 'Edit', target: 'src/theme.css' } },
     { role: 'tester', model: t.planned.toLowerCase(), tool: { name: 'Write', target: 'src/theme.test.js' } },
   ],
-  history: [{ ...passed(1, t.planned), verdict: 'running', stage: 'code+test', agents: [], gates: [] }],
+  history: [
+    { ...passed(1, t.planned, 0), endedAt: null, verdict: 'running', stage: 'code+test', agents: [], gates: [] },
+  ],
 });
 const inReview = (t) => ({
   ...shape(t),
@@ -145,7 +172,8 @@ const inReview = (t) => ({
   history: [
     sentBack(t.planned),
     {
-      ...passed(2, t.planned),
+      ...passed(2, t.planned, 0),
+      endedAt: null,
       verdict: 'running',
       stage: 'review',
       agents: [agent('coder', 'sonnet', 5, 0.11), agent('tester', 'sonnet', 3, 0.06)],
@@ -170,6 +198,24 @@ const parent = (status, more = {}) => ({
 
 const [tokens, toggle, remember] = TICKETS;
 
+/** An earlier feature, merged two days ago: with it the views that count runs have something to show. */
+const EARLIER = 5;
+const DAY = 24 * 60;
+const SEARCH = {
+  parent: parent('Done', {
+    n: EARLIER,
+    title: 'Search the notes',
+    base: `parent/${EARLIER}`,
+    state: 'CLOSED',
+    closedAt: ago(2 * DAY),
+    pr: { n: 8, url: 'https://github.com/example/notes/pull/8', state: 'MERGED' },
+  }),
+  children: [
+    done({ n: 6, title: 'Index the notes', planned: 'Sonnet', blockedBy: [] }, 2, 3 * DAY),
+    done({ n: 7, title: 'Search box', planned: 'Haiku', blockedBy: [6] }, 1, 2 * DAY + 60),
+  ],
+};
+
 /** The feature on the board at each moment after the tickets exist. */
 const BOARDS = {
   planned: { parent: parent('Ready'), children: [ready(tokens), ready(toggle), ready(remember, 'Backlog')] },
@@ -178,6 +224,9 @@ const BOARDS = {
     children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
   },
   review: { parent: parent('In progress'), children: [done(tokens), inReview(toggle), ready(remember, 'Backlog')] },
+  asks: { parent: parent('In progress'), children: [done(tokens), inReview(toggle), ready(remember, 'Backlog')] },
+  tour: { parent: parent('In progress'), children: [done(tokens), inReview(toggle), ready(remember, 'Backlog')] },
+  unhealthy: { parent: parent('Ready'), children: [ready(tokens), ready(toggle), ready(remember, 'Backlog')] },
   pr: {
     parent: parent('In review', { pr: { ...PR, state: 'OPEN' } }),
     children: [done(tokens), done(toggle, 2), done(remember)],
@@ -283,15 +332,129 @@ function session(root, state) {
   };
 }
 
-/** The moments of the demo repo, in order. */
-export const SCENES = ['empty', 'asking', 'draft', 'planned', 'running', 'review', 'pr', 'shipped'];
+/** What an agent of #14 asks the owner: it shows in the Inbox. */
+const ASK = {
+  id: 'allow-install',
+  request: {
+    source: 'permission',
+    key: `p${FEATURE}`,
+    ticket: toggle.n,
+    text: 'Allow Bash?\n{\n  "command": "npm install --save-dev color-contrast-checker"\n}',
+    options: ['Allow', 'Deny'],
+    timeoutMin: 30,
+    default: 'Deny',
+  },
+};
 
-/** What the app reads in scene `name`: the recorded data, and the plan sessions by id. */
+const TOKENS = { coder: 61_000, tester: 38_000, reviewer: 22_000 };
+
+/** The record of each agent run of the rounds of `board`, as the runner writes them to `usage.jsonl`. */
+function usageOf(board) {
+  return board.children.flatMap((child) =>
+    (child.history ?? []).flatMap((round) =>
+      round.agents.map((a) => ({
+        t: round.endedAt ?? round.startedAt,
+        key: `p${board.parent.n}`,
+        ticket: child.n,
+        role: a.role,
+        model: a.model,
+        effort: a.effort,
+        costUsd: a.costUsd,
+        costEstimate: false,
+        usage: { input_tokens: TOKENS[a.role] ?? 30_000, output_tokens: 4000 },
+        durationMs: a.ms,
+        limitWaitMs: 0,
+        compactions: 0,
+        tools: a.role === 'tester' ? { Grep: 2 } : { 'mcp__cocoindex-code__search': 3, Grep: 1 },
+        provider: 'claude',
+      })),
+    ),
+  );
+}
+
+/** The input of a tool call that the app names by `target`. */
+const inputOf = ({ name, target }) => (name === 'Bash' ? { command: target } : { file_path: target });
+
+/** The state file of the run of `board`: each ticket that started, with its rounds. */
+function runOf(board) {
+  const started = board.children.filter((child) => child.history);
+  const tickets = started.map((child) => [
+    child.n,
+    {
+      phase: child.state === 'CLOSED' ? 'done' : 'running',
+      failures: child.history.filter((round) => round.verdict === 'fail').length,
+      rounds: child.rounds,
+      rows: [],
+      findings: [],
+      history: child.history,
+      // A ticket at work: its step, and the model of its round.
+      ...(child.agents ? { step: child.step, stepAt: child.stepAt, tier: child.history.at(-1).tier } : {}),
+    },
+  ]);
+  return { key: `p${board.parent.n}`, base: board.parent.base, tickets: Object.fromEntries(tickets) };
+}
+
+/**
+ * The files of `.claude/swarm/` in a scene with `boards`: the state, the log and the spend of each run, the
+ * heartbeat of a run that is at work, and what an agent asks.
+ */
+function swarmOf(name, boards) {
+  const files = {};
+  const runs = boards.filter((board) => board.children.some((child) => child.history));
+  for (const board of runs) {
+    const { key } = runOf(board);
+    const at = new Date(Date.now() - 50 * 60e3).toTimeString().slice(0, 5);
+    files[`${key}.json`] = JSON.stringify(runOf(board));
+    const start = `${at} START parent #${board.parent.n} base ${board.parent.base} slots 2\n`;
+    const working = board.children.filter((child) => child.agents);
+    files[`${key}.log`] =
+      working.length > 0 ? start : `${start}${at} FINISHED: ${Object.keys(runOf(board).tickets).join(', ')}\n`;
+    if (working.length > 0) {
+      // The process that makes the scene stands in for the runner: the run counts as live while it runs.
+      files[`${key}.alive`] = JSON.stringify({ pid: process.pid, t: ago(0), webui: true });
+    }
+    for (const child of working) {
+      for (const worker of child.agents) {
+        // The stream of an agent that is in a tool call: the app shows the agent with that call.
+        const call = { type: 'tool_use', id: 'call-1', name: worker.tool.name, input: inputOf(worker.tool) };
+        const line = { type: 'assistant', message: { role: 'assistant', content: [call] } };
+        files[path.join(key, `${child.n}-${worker.role}.jsonl`)] = `${JSON.stringify(line)}\n`;
+      }
+    }
+  }
+  if (runs.length > 0) {
+    files['usage.jsonl'] = runs.flatMap((board) => usageOf(board).map((line) => `${JSON.stringify(line)}\n`)).join('');
+  }
+  if (['asks', 'tour'].includes(name)) {
+    files[path.join('ask', `${ASK.id}.json`)] = JSON.stringify({ ...ASK.request, since: ago(2) });
+  }
+  return files;
+}
+
+/**
+ * The moments of the demo repo, in order. After `shipped` come the scenes off that line: `tour` is `asks` in a
+ * repo that shipped a feature before, and `unhealthy` is `planned` with a blocking health check that fails.
+ */
+export const SCENES = [
+  'empty',
+  'asking',
+  'draft',
+  'planned',
+  'running',
+  'review',
+  'asks',
+  'pr',
+  'shipped',
+  'tour',
+  'unhealthy',
+];
+
+/** What the app reads in scene `name`: the recorded data, the plan sessions by id, and the files of the runs. */
 export function scene(name, root = '/demo') {
   if (!SCENES.includes(name)) {
     throw new Error(`No scene "${name}". The scenes: ${SCENES.join(', ')}.`);
   }
-  const board = BOARDS[name] ?? null;
+  const boards = [BOARDS[name], name === 'tour' ? SEARCH : null].filter(Boolean);
   const plan = { empty: null, asking: 'asking' }[name];
   return {
     data: {
@@ -299,22 +462,161 @@ export function scene(name, root = '/demo') {
       worktrees: [],
       stale: [],
       peers: [],
-      boards: board ? { [FEATURE]: board } : {},
-      features: board ? [board] : [],
-      health: HEALTH,
+      boards: Object.fromEntries(boards.map((board) => [board.parent.n, board])),
+      features: boards,
+      health: name === 'unhealthy' ? UNHEALTHY : HEALTH,
     },
     sessions: plan === null ? {} : { [SESSION]: session(root, plan ?? 'done') },
+    swarm: swarmOf(name, boards),
   };
+}
+
+const MAP = `# Notes Codebase Map
+
+The product, its parts and their areas, from the user inward.
+
+## Pages
+
+The screens of the app in the browser. Surface: the Notes page and the Settings page. Interface: \`src/app.js\`. Tier: front.
+
+- **Notes page**: the list of the notes and the search box. Surface: the Notes page. \`src/app.js\`, \`src/search.js\`.
+- **Settings page**: the switch of the theme. Surface: the Settings page. \`src/settings.js\`.
+
+## Theme
+
+The colours of the app as tokens, with a light and a dark value. Interface: \`src/theme.js\`. Tier: middle.
+
+- **Tokens**: each colour of the app by name. \`src/theme.js\`.
+
+## Store
+
+What the app keeps between two loads: the notes and the choices of the owner. Interface: \`src/store.js\`. Tier: back.
+
+- **Notes**: read, add and remove a note. \`src/notes.js\`.
+- **Storage**: one value by key in the browser. \`src/store.js\`.
+`;
+
+const STORIES = `# Notes Stories
+
+What a person can do with Notes, as they see it.
+
+## The app
+
+The pages of the Pages part.
+
+### Find a note
+
+The owner types a word and reads the notes that hold it.
+
+1. The owner types in the search box. \`src/app.js\` Frame: the list of the notes under the search box.
+2. The search reads the notes. \`src/search.js\`
+3. The notes come from the store. \`src/notes.js\`
+
+### Switch to the dark theme
+
+The owner picks the dark theme, and the app keeps it.
+
+1. The owner flips the switch in Settings. \`src/settings.js\` Frame: the Settings page with the switch.
+2. The tokens of the theme change. \`src/theme.js\`
+3. The choice is saved. \`src/store.js\`
+`;
+
+/** The source of the demo repo: a small notes app, with the map and the stories that the Codebase view reads. */
+const REPO = {
+  'package.json': `${JSON.stringify({ name: 'notes', version: '1.0.0', type: 'module', scripts: { check: 'node --test' } }, null, 2)}\n`,
+  'CLAUDE.md': '# Notes\n\nA small notes app. `npm run check` runs the tests.\n',
+  'docs/MAP.md': MAP,
+  'docs/STORIES.md': STORIES,
+  'src/app.js': [
+    "import { allNotes } from './notes.js';",
+    "import { find } from './search.js';",
+    "import { savedTheme, setTheme } from './settings.js';",
+    '',
+    '/** The notes that the page shows for what the owner typed. */',
+    'export function shown(query) {',
+    '  setTheme(savedTheme());',
+    '  return query ? find(query) : allNotes();',
+    '}',
+    '',
+  ].join('\n'),
+  'src/search.js': [
+    "import { allNotes } from './notes.js';",
+    '',
+    '/** The notes whose text holds `word`. */',
+    'export const find = (word) => allNotes().filter((note) => note.text.toLowerCase().includes(word.toLowerCase()));',
+    '',
+  ].join('\n'),
+  'src/settings.js': [
+    "import { read, write } from './store.js';",
+    "import { tokens } from './theme.js';",
+    '',
+    "export const savedTheme = () => read('theme') ?? 'light';",
+    '',
+    '/** Use the theme `name`, and keep the choice. */',
+    'export function setTheme(name) {',
+    "  write('theme', name);",
+    '  return tokens(name);',
+    '}',
+    '',
+  ].join('\n'),
+  'src/theme.js': [
+    "const LIGHT = { page: '#ffffff', text: '#1f2328' };",
+    "const DARK = { page: '#0d1117', text: '#e6edf3' };",
+    '',
+    '/** The colours of the theme `name`. */',
+    "export const tokens = (name) => (name === 'dark' ? DARK : LIGHT);",
+    '',
+  ].join('\n'),
+  'src/notes.js': [
+    "import { read, write } from './store.js';",
+    '',
+    "export const allNotes = () => read('notes') ?? [];",
+    '',
+    "export const addNote = (text) => write('notes', [...allNotes(), { text }]);",
+    '',
+  ].join('\n'),
+  'src/store.js': [
+    'const kept = new Map();',
+    '',
+    'export const read = (key) => kept.get(key) ?? null;',
+    '',
+    'export const write = (key, value) => kept.set(key, value);',
+    '',
+  ].join('\n'),
+};
+
+/**
+ * Make the demo repo in the folder `home`, which holds nothing else: its source, its map and its stories, in git.
+ * Gives the root to start the app on. The root is a folder of the checkout and not its top, so the app reads the
+ * recorded data of a scene, and the Codebase view still finds the files in git.
+ */
+export function writeRepo(home) {
+  const root = path.join(home, 'notes');
+  for (const [file, text] of Object.entries(REPO)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
+  git('init', '--quiet', '--initial-branch', 'main');
+  git('add', ...Object.keys(REPO).map((file) => `notes/${file}`));
+  git('-c', 'user.name=Demo', '-c', 'user.email=demo@example.com', 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
+  return root;
 }
 
 /** Put scene `name` in the folder `root`: the app shows it at its next read. */
 export function writeScene(root, name) {
-  const { data, sessions } = scene(name, path.resolve(root));
+  const { data, sessions, swarm } = scene(name, path.resolve(root));
   const plans = path.join(root, '.claude', 'swarm-plan');
   rmSync(plans, { recursive: true, force: true });
   mkdirSync(plans, { recursive: true });
   for (const [id, saved] of Object.entries(sessions)) {
     writeFileSync(path.join(plans, `${id}.json`), `${JSON.stringify(saved, null, 2)}\n`);
+  }
+  const runs = path.join(root, '.claude', 'swarm');
+  rmSync(runs, { recursive: true, force: true });
+  for (const [file, text] of Object.entries(swarm)) {
+    mkdirSync(path.dirname(path.join(runs, file)), { recursive: true });
+    writeFileSync(path.join(runs, file), text);
   }
   // The skills count as installed: the Delegate dialog then shows a Provider that can start.
   for (const folder of ['.claude', '.agents']) {

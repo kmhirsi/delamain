@@ -30,7 +30,45 @@
         gap: 24px;
         margin-top: 32px;
       }
-      a {
+      #coverage {
+        margin-top: 56px;
+        max-width: 1100px;
+      }
+      h3 {
+        margin: 28px 0 8px;
+        font-size: 15px;
+      }
+      h3 small {
+        display: inline;
+        margin-left: 10px;
+        font-weight: 400;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td {
+        padding: 6px 10px 6px 0;
+        border-top: 1px solid #1f2530;
+        vertical-align: top;
+      }
+      td:first-child {
+        width: 18px;
+        color: #3fb950;
+      }
+      td:nth-child(2) {
+        width: 52%;
+      }
+      tr.gap td {
+        color: #8b949e;
+      }
+      tr.gap td:first-child {
+        color: #d29922;
+      }
+      td a {
+        color: #58a6ff;
+      }
+      main a {
         display: block;
         color: inherit;
         text-decoration: none;
@@ -39,8 +77,8 @@
         overflow: hidden;
         background: #141821;
       }
-      a:hover,
-      a:focus-visible {
+      main a:hover,
+      main a:focus-visible {
         border-color: #58a6ff;
         outline: none;
       }
@@ -72,11 +110,15 @@
     <h1>Journeys</h1>
     <p>What a person does with the app, step by step. Built from the app itself on a demo repo.</p>
     <main id="list"></main>
+    <section id="coverage">
+      <h1>Coverage map</h1>
+      <p id="count"></p>
+    </section>
     <script type="application/json" id="data">
       __JOURNEYS__
     </script>
     <script>
-      const journeys = JSON.parse(document.getElementById('data').textContent);
+      const { journeys, coverage } = JSON.parse(document.getElementById('data').textContent);
       const el = (tag, props = {}, ...kids) => {
         const node = Object.assign(document.createElement(tag), props);
         node.append(...kids.filter(Boolean));
@@ -99,6 +141,34 @@
                 el('small', {}, `${j.steps} steps`, stale),
               ),
             ),
+          );
+      }
+      // The coverage map: each feature of the app, with the step that shows it or why none does.
+      const built = new Map(journeys.map((j) => [j.id, j]));
+      const all = coverage.flatMap((part) => part.features);
+      const done = all.filter((f) => f.at).length;
+      document.getElementById('count').textContent =
+        `${done} of ${all.length} features have a step. The others say why not.`;
+      for (const part of coverage) {
+        const rows = part.features.map((f) => {
+          const [id, step] = (f.at ?? '').split('/');
+          const where = f.at
+            ? el('a', { href: `${id}/index.html#${step}`, textContent: `${built.get(id)?.story ?? id} · ${step}` })
+            : el('span', { textContent: f.gap });
+          return el(
+            'tr',
+            { className: f.at ? 'shown' : 'gap' },
+            el('td', { textContent: f.at ? '●' : '○' }),
+            el('td', { textContent: f.feature }),
+            el('td', {}, where),
+          );
+        });
+        const shown = part.features.filter((f) => f.at).length;
+        document
+          .getElementById('coverage')
+          .append(
+            el('h3', {}, part.area, el('small', { textContent: `${shown} of ${part.features.length}` })),
+            el('table', {}, ...rows),
           );
       }
     </script>

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { FEATURE, SCENES, SESSION, scene, writeScene } from './demo.mjs';
+import { stories } from './capture.mjs';
+import { COVERAGE } from './coverage.mjs';
+import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
 
 const frame = (at, byte) => ({ at, data: Buffer.from([byte]) });
@@ -34,8 +37,60 @@ test('a scene with the feature on the board has it under its number, with three 
     const { data } = scene(name);
     assert.equal(data.boards[FEATURE].parent.n, FEATURE, name);
     assert.equal(data.boards[FEATURE].children.length, 3, name);
-    assert.deepEqual(data.features, [data.boards[FEATURE]], name);
+    assert.equal(data.features[0], data.boards[FEATURE], name);
+    assert.deepEqual(new Set(data.features), new Set(Object.values(data.boards)), name);
   }
+});
+
+const failing = (name) => scene(name).data.health.checks.filter((check) => check.status !== 'pass');
+
+test('the tour has a second feature, already merged', () => {
+  const { features } = scene('tour').data;
+  assert.equal(features.length, 2);
+  assert.equal(features[1].parent.pr.state, 'MERGED');
+});
+
+test('the repo of the unhealthy scene fails one blocking check, and names the command that fixes it', () => {
+  assert.deepEqual(failing('planned'), []);
+  const [check, ...rest] = failing('unhealthy');
+  assert.deepEqual(rest, []);
+  assert.equal(typeof check.fix.command, 'string');
+});
+
+test('writeRepo makes a checkout with the app in a subfolder, so the Web UI reads the recorded data', () => {
+  const home = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
+  try {
+    const root = writeRepo(home);
+    assert.equal(path.dirname(root), home);
+    assert.ok(existsSync(path.join(home, '.git')));
+    assert.ok(existsSync(path.join(root, 'docs', 'MAP.md')));
+    const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).trim().split('\n');
+    assert.ok(files.includes('src/app.js'));
+    for (const file of files) {
+      assert.ok(existsSync(path.join(root, file)), file);
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
+test('each line of the coverage map names a step that exists, or says why no journey shows it', async () => {
+  const steps = new Set((await stories()).flatMap((story) => story.steps.map((step) => `${story.id}/${step.id}`)));
+  for (const { area, features } of COVERAGE) {
+    for (const item of features) {
+      if (item.at === null) {
+        assert.ok(item.gap, `${area}: ${item.feature}: gap`);
+      } else {
+        assert.ok(steps.has(item.at), `${area}: ${item.feature}: no step ${item.at}`);
+      }
+    }
+  }
+});
+
+test('the journeys have an order, each its own', async () => {
+  const orders = (await stories()).map((story) => story.order);
+  assert.ok(orders.every(Number.isInteger));
+  assert.equal(new Set(orders).size, orders.length);
 });
 
 test('the scenes before the tickets have an empty board', () => {
@@ -82,9 +137,9 @@ test('writeScene writes what the Web UI reads, and a later scene replaces the pl
 });
 
 test('each story starts on a scene of the demo repo, and each note points at an anchor of its step', async () => {
-  const stories = path.join(import.meta.dirname, 'stories');
-  for await (const file of readdirSync(stories)) {
-    const { default: story } = await import(pathToFileURL(path.join(stories, file)).href);
+  const folder = path.join(import.meta.dirname, 'stories');
+  for await (const file of readdirSync(folder)) {
+    const { default: story } = await import(pathToFileURL(path.join(folder, file)).href);
     assert.equal(story.id, path.basename(file, '.mjs'));
     assert.ok(SCENES.includes(story.scene), `${story.id}: scene`);
     assert.equal(new Set(story.steps.map((s) => s.id)).size, story.steps.length, `${story.id}: step ids`);
