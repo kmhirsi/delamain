@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Journey board</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0d12;
+        --panel: #141821;
+        --line: #2a3140;
+        --text: #e6edf3;
+        --dim: #8b949e;
+        --blue: #58a6ff;
+        --amber: #d29922;
+        --red: #f85149;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      header {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 5;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 10px 16px;
+        background: #0b0d12ee;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+      header .dim,
+      .dim {
+        color: var(--dim);
+      }
+      header .stale {
+        color: var(--red);
+      }
+      header button {
+        margin-left: auto;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--blue);
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        cursor: grab;
+        background-image: radial-gradient(#1c2230 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      #world {
+        position: absolute;
+        transform-origin: 0 0;
+        display: flex;
+        align-items: flex-start;
+      }
+      .frame {
+        width: 960px;
+        flex: none;
+      }
+      .frame h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+      .frame h2 span {
+        color: var(--dim);
+        font-weight: 400;
+        margin-right: 8px;
+      }
+      .shot {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px #0008;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+      }
+      .box {
+        position: absolute;
+        border: 2px solid var(--blue);
+        border-radius: 6px;
+        background: #58a6ff14;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s;
+      }
+      .box.on {
+        opacity: 1;
+      }
+      .pin {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        background: var(--blue);
+        color: #04101f;
+        font-weight: 700;
+        font-size: 13px;
+        display: grid;
+        place-items: center;
+        cursor: default;
+        box-shadow: 0 2px 8px #000a;
+      }
+      .caption {
+        margin: 10px 0 6px;
+        color: var(--dim);
+      }
+      ol.notes {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      ol.notes li {
+        display: flex;
+        gap: 8px;
+        padding: 5px 8px;
+        border-radius: 6px;
+      }
+      ol.notes li.on {
+        background: var(--panel);
+      }
+      ol.notes b {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: #04101f;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      ol.notes li.stale b {
+        background: var(--red);
+        color: #fff;
+      }
+      ol.notes li.stale {
+        color: var(--red);
+      }
+      .edge {
+        flex: none;
+        width: 260px;
+        margin-top: 300px;
+        padding: 0 14px;
+        text-align: center;
+      }
+      .shot {
+        aspect-ratio: 16 / 10;
+      }
+      #wires {
+        position: absolute;
+        left: 0;
+        top: 0;
+        overflow: visible;
+        pointer-events: none;
+      }
+      #wires path {
+        fill: none;
+        stroke: var(--blue);
+        stroke-width: 2.5;
+      }
+      #wires g {
+        opacity: 0.14;
+        transition: opacity 0.15s;
+      }
+      #wires g.on,
+      #wires g.live {
+        opacity: 1;
+      }
+      #wires #pointer {
+        stroke-width: 2;
+        stroke-dasharray: 5 4;
+      }
+      #world:has(.shot.playing) #wires g:not(.live) {
+        opacity: 0.15;
+      }
+      #wires .live path {
+        stroke-width: 4;
+        filter: drop-shadow(0 0 6px var(--blue));
+      }
+      .hot {
+        position: absolute;
+        border: 2px solid var(--blue);
+        border-radius: 6px;
+        background: #58a6ff30;
+        opacity: 0.3;
+        transition: opacity 0.15s;
+      }
+      .hot.on {
+        opacity: 1;
+      }
+      .edge .label.on {
+        box-shadow: 0 0 0 2px var(--blue);
+      }
+      .hot.to {
+        border-style: dashed;
+        background: none;
+      }
+      .shot.playing .hot {
+        display: none;
+      }
+      .edge .label {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--blue);
+        border-radius: 10px;
+      }
+      .edge.first .label {
+        display: none;
+      }
+      .edge .arrow {
+        display: none;
+        height: 2px;
+        background: var(--blue);
+        margin: 10px 0;
+        position: relative;
+      }
+      .edge .arrow::after {
+        content: '';
+        position: absolute;
+        right: -2px;
+        top: -5px;
+        border: 6px solid transparent;
+        border-left-color: var(--blue);
+      }
+      .entry {
+        flex: none;
+        margin: 290px 0 0;
+        padding: 8px 14px;
+        border: 1px dashed var(--line);
+        border-radius: 20px;
+        color: var(--dim);
+        font-family: ui-monospace, monospace;
+      }
+      .edge.first {
+        width: 140px;
+      }
+      .shot .reel {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: none;
+      }
+      .shot .bar {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 0;
+        background: var(--blue);
+        display: none;
+      }
+      .shot.playing .reel,
+      .shot.playing .bar {
+        display: block;
+      }
+      .shot.playing .pin,
+      .shot.playing .box {
+        display: none;
+      }
+      .frame.at .shot {
+        border-color: var(--blue);
+        box-shadow:
+          0 0 0 2px var(--blue),
+          0 12px 40px #0008;
+      }
+      .frame h2 {
+        cursor: pointer;
+      }
+      .edge button {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 15px;
+        padding: 0;
+      }
+      .edge.live .arrow {
+        box-shadow: 0 0 10px var(--blue);
+      }
+      header .keys {
+        margin-left: auto;
+      }
+      header button {
+        margin-left: 0;
+      }
+      kbd {
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0 5px;
+        font:
+          12px ui-monospace,
+          monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="dim" href="../index.html" style="text-decoration: none">Journeys /</a>
+      <h1 id="title"></h1>
+      <span class="dim" id="count"></span>
+      <span class="stale" id="stale"></span>
+      <span class="dim keys"><kbd>→</kbd> next step · <kbd>←</kbd> back · <kbd>Esc</kbd> whole journey</span>
+      <button id="play-all">▶ Play the journey</button>
+      <button id="fit">Fit</button>
+    </header>
+    <div id="stage"><div id="world"></div></div>
+    <script type="application/json" id="data">
+      __JOURNEY__
+    </script>
+    <script>
+      const journey = JSON.parse(document.getElementById('data').textContent);
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, props = {}, ...kids) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...kids.filter(Boolean));
+        return node;
+      };
+      const world = $('world');
+
+      function frame(step, i) {
+        const shot = el('div', { className: 'shot' }, el('img', { src: step.shot, draggable: false }));
+        const notes = el('ol', { className: 'notes' });
+        step.notes.forEach((note, k) => {
+          const box = step.anchors[note.on];
+          const row = el('li', {}, el('b', { textContent: box ? k + 1 : '!' }), el('span', { textContent: note.text }));
+          notes.append(row);
+          if (!box) {
+            row.className = 'stale';
+            row.lastChild.textContent += ` (the element "${note.on}" is no longer on this screen)`;
+            return;
+          }
+          const pct = (v) => `${v * 100}%`;
+          const mark = el('div', { className: 'box' });
+          Object.assign(mark.style, { left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) });
+          const pin = el('div', { className: 'pin', textContent: k + 1 });
+          Object.assign(pin.style, {
+            left: pct(Math.max(0.016, box.x)),
+            top: pct(Math.min(0.975, Math.max(0.02, box.y))),
+          });
+          shot.append(mark, pin);
+          const show = (on) => {
+            [mark, row].forEach((n) => n.classList.toggle('on', on));
+            point(on ? { row, shot, box } : null);
+          };
+          for (const n of [pin, row]) {
+            n.onmouseenter = () => show(true);
+            n.onmouseleave = () => show(false);
+          }
+        });
+        const title = el('h2', { onclick: () => run(() => focus(i)) }, el('span', { textContent: i + 1 }), step.id);
+        const caption = el('p', { className: 'caption', textContent: step.caption });
+        return el('section', { className: 'frame' }, title, shot, caption, notes);
+      }
+
+      function edge(step, i) {
+        const play = step.clip ? el('button', { textContent: '▶', title: 'Play this step' }) : null;
+        if (play) {
+          play.onclick = () => run((live) => transition(i, live));
+        }
+        const label = el('div', { className: 'label' }, el('div', { textContent: step.action }), play);
+        return el('div', { className: i === 0 ? 'edge first' : 'edge' }, label);
+      }
+
+      // The camera: the wheel zooms at the pointer, a drag moves the world.
+      const cam = { x: 0, y: 0, k: 1 };
+      const apply = () => (world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`);
+      function fit() {
+        mark(null);
+        cam.k = Math.min((innerWidth - 80) / world.offsetWidth, (innerHeight - 140) / world.offsetHeight);
+        cam.x = (innerWidth - world.offsetWidth * cam.k) / 2;
+        cam.y = 80;
+        return glide();
+      }
+
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      /** Move the camera to `cam` in one glide. */
+      async function glide(ms = still ? 0 : 700) {
+        world.style.transition = `transform ${ms}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+        apply();
+        await wait(ms);
+        world.style.transition = '';
+      }
+
+      // The walk: one frame is in focus; a step plays its clip in the frame it starts from, then the camera
+      // glides to the frame it ends on. Any move of the owner stops a walk that plays.
+      const frames = () => [...world.querySelectorAll('.frame')];
+      const reel = el('img', { className: 'reel', draggable: false });
+      const bar = el('div', { className: 'bar' });
+      let at = null;
+      let turn = 0;
+
+      function mark(i) {
+        at = i;
+        frames().forEach((f, k) => f.classList.toggle('at', k === i));
+      }
+
+      function focus(i) {
+        const f = frames()[i];
+        mark(i);
+        cam.k = Math.min((innerWidth - 120) / f.offsetWidth, (innerHeight - 110) / f.offsetHeight, 1.5);
+        cam.x = (innerWidth - f.offsetWidth * cam.k) / 2 - f.offsetLeft * cam.k;
+        cam.y = 70 - f.offsetTop * cam.k;
+        return glide();
+      }
+
+      function stop() {
+        turn += 1;
+        world.style.transition = '';
+        world.querySelectorAll('.playing, .live').forEach((n) => n.classList.remove('playing', 'live'));
+      }
+
+      /** Run `walk` as the one walk that plays. It ends early when another starts or the owner moves. */
+      async function run(walk) {
+        stop();
+        const mine = turn;
+        try {
+          await walk(() => {
+            if (mine !== turn) {
+              throw new Error('stopped');
+            }
+          });
+        } catch (error) {
+          if (error.message !== 'stopped') {
+            throw error;
+          }
+        }
+      }
+
+      /** Play the step into frame `i`: its clip in frame `i - 1`, then the glide to frame `i`. */
+      async function transition(i, live) {
+        const step = journey.steps[i];
+        if (!step || i === 0) {
+          return;
+        }
+        if (at !== i - 1) {
+          await focus(i - 1);
+          live();
+          await wait(400);
+          live();
+        }
+        const shot = frames()[i - 1].querySelector('.shot');
+        const edge = world.querySelectorAll('.edge')[i];
+        if (step.clip && !still) {
+          // Every frame is loaded and decoded before the first shows, so the clip never waits on one.
+          const images = await Promise.all(
+            step.clip.map(async ({ file }) => {
+              const image = new Image();
+              image.src = file;
+              await image.decode();
+              return image;
+            }),
+          );
+          live();
+          shot.append(reel, bar);
+          bar.style.width = '0';
+          reel.src = images[0].src;
+          shot.classList.add('playing');
+          edge.classList.add('live');
+          world.querySelector(`#wires [data-step="${i}"]`)?.classList.add('live');
+          const total = step.clip.at(-1).at + 250;
+          const began = performance.now();
+          let shown = 0;
+          for (let now = 0; now < total; now = performance.now() - began) {
+            while (shown + 1 < images.length && step.clip[shown + 1].at <= now) {
+              shown += 1;
+            }
+            reel.src = images[shown].src;
+            bar.style.width = `${(now / total) * 100}%`;
+            await new Promise(requestAnimationFrame);
+            live();
+          }
+        }
+        await focus(i);
+        live();
+        shot.classList.remove('playing');
+        world.querySelectorAll('.live').forEach((n) => n.classList.remove('live'));
+      }
+
+      async function playAll(live) {
+        const from = at === null || at === journey.steps.length - 1 ? 0 : at;
+        await focus(from);
+        for (let i = from + 1; i < journey.steps.length; i += 1) {
+          live();
+          await wait(1400);
+          live();
+          await transition(i, live);
+        }
+      }
+
+      $('play-all').onclick = () => run(playAll);
+      addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') {
+          run((live) => (at === null ? focus(0) : transition(at + 1, live)));
+        } else if (event.key === 'ArrowLeft') {
+          run(() => focus(Math.max(0, (at ?? 1) - 1)));
+        } else if (event.key === 'Escape') {
+          run(fit);
+        }
+      });
+
+      $('stage').onwheel = (event) => {
+        event.preventDefault();
+        stop();
+        const k = Math.min(3, Math.max(0.1, cam.k * Math.exp(-event.deltaY * 0.0015)));
+        cam.x = event.clientX - ((event.clientX - cam.x) * k) / cam.k;
+        cam.y = event.clientY - ((event.clientY - cam.y) * k) / cam.k;
+        cam.k = k;
+        apply();
+      };
+      $('stage').onpointerdown = (down) => {
+        if (down.target.closest('button, .pin, li, h2')) {
+          return;
+        }
+        stop();
+        const from = { x: cam.x - down.clientX, y: cam.y - down.clientY };
+        const move = (event) => {
+          cam.x = from.x + event.clientX;
+          cam.y = from.y + event.clientY;
+          apply();
+        };
+        addEventListener('pointermove', move);
+        addEventListener('pointerup', () => removeEventListener('pointermove', move), { once: true });
+      };
+      $('fit').onclick = () => run(fit);
+
+      $('title').textContent = journey.story;
+      const notes = journey.steps.flatMap((s) => s.notes.map((n) => Boolean(s.anchors[n.on])));
+      $('count').textContent = `${journey.steps.length} frames · ${notes.length} notes · captured from the app`;
+      const gone = notes.filter((ok) => !ok).length;
+      $('stale').textContent = gone > 0 ? `${gone} stale pin` : '';
+      world.append(el('div', { className: 'entry', textContent: 'delamain webui' }));
+      journey.steps.forEach((step, i) => world.append(edge(step, i), frame(step, i)));
+
+      // The wires: from the element the owner acts on, through the action, to what it opens in the next frame.
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = (tag, attrs) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        return node;
+      };
+      /** The place of `box` (fractions of a shot) in the world. With no box, the whole shot. */
+      function place(shot, box = { x: 0, y: 0, w: 1, h: 1 }) {
+        const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = shot;
+        return { x: l + box.x * w, y: t + box.y * h, w: box.w * w, h: box.h * h };
+      }
+      /** The arrow from the note in a list to its element on the shot. With nothing, no arrow. */
+      function point(target) {
+        document.getElementById('pointer')?.remove();
+        const wires = document.getElementById('wires');
+        if (!target || !wires) {
+          return;
+        }
+        const { row, shot, box } = target;
+        const to = place(shot, box);
+        const start = { x: row.offsetLeft + 19, y: row.offsetTop + 4 };
+        const end = { x: Math.min(Math.max(start.x, to.x + 8), to.x + to.w - 8), y: to.y + to.h };
+        const bend = Math.max(30, (start.y - end.y) / 2);
+        const d = `M${start.x},${start.y} C${start.x},${start.y - bend} ${end.x},${end.y + bend} ${end.x},${end.y}`;
+        wires.append(svg('path', { id: 'pointer', d, 'marker-end': 'url(#head)' }));
+      }
+
+      /** Show the wire of a step in full while the pointer is on one of `nodes`. */
+      function lights(nodes, group) {
+        const set = (on) => [group, ...nodes].forEach((n) => n.classList.toggle('on', on));
+        for (const node of nodes) {
+          node.onmouseenter = () => set(true);
+          node.onmouseleave = () => set(false);
+        }
+      }
+
+      function hot(shot, box, to) {
+        const pct = (v) => `${v * 100}%`;
+        const mark = el('div', { className: to ? 'hot to' : 'hot' });
+        Object.assign(mark.style, { left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) });
+        shot.prepend(mark);
+        shot.prepend(shot.querySelector('img'));
+        return mark;
+      }
+      const curve = (a, b) => {
+        const bend = Math.max(60, (b.x - a.x) / 2);
+        return `M${a.x},${a.y} C${a.x + bend},${a.y} ${b.x - bend},${b.y} ${b.x},${b.y}`;
+      };
+      function wire() {
+        document.getElementById('wires')?.remove();
+        world.querySelectorAll('.hot').forEach((n) => n.remove());
+        const wires = svg('svg', { id: 'wires', width: 1, height: 1 });
+        const head = svg('marker', {
+          id: 'head',
+          viewBox: '0 0 10 10',
+          refX: 9,
+          refY: 5,
+          markerWidth: 7,
+          markerHeight: 7,
+          orient: 'auto',
+        });
+        head.append(svg('path', { d: 'M0,0 L10,5 L0,10 z', style: 'fill: var(--blue); stroke: none' }));
+        wires.append(head);
+        const shots = frames().map((f) => f.querySelector('.shot'));
+        const labels = [...world.querySelectorAll('.edge .label')];
+        journey.steps.forEach((step, i) => {
+          if (i === 0) {
+            return;
+          }
+          const from = place(shots[i - 1], step.trigger ?? undefined);
+          const to = place(shots[i], step.lands ?? undefined);
+          const label = labels[i];
+          const mid = { x: label.offsetLeft, y: label.offsetTop + label.offsetHeight / 2, w: label.offsetWidth };
+          const group = svg('g', { 'data-step': i });
+          // The wire leaves the element on its right side, and ends on the left side of what it opens.
+          const start = { x: from.x + from.w, y: from.y + from.h / 2 };
+          const end = { x: to.x, y: step.lands ? to.y + Math.min(to.h / 2, 60) : to.y + to.h / 2 };
+          group.append(svg('path', { d: curve(start, mid) }));
+          group.append(svg('path', { d: curve({ x: mid.x + mid.w, y: mid.y }, end), 'marker-end': 'url(#head)' }));
+          wires.append(group);
+          const ends = [
+            step.trigger ? hot(shots[i - 1], step.trigger, false) : null,
+            step.lands ? hot(shots[i], step.lands, true) : null,
+          ];
+          lights([label, ...ends.filter(Boolean)], group);
+        });
+        // Over the frames: a wire ends on an element inside a shot.
+        world.append(wires);
+      }
+      addEventListener('load', wire);
+      addEventListener('load', fit);
+      addEventListener('resize', fit);
+    </script>
+  </body>
+</html>

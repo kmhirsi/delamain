@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Journeys</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        padding: 48px;
+        background: #0b0d12;
+        color: #e6edf3;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+      p {
+        margin: 0;
+        color: #8b949e;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+        gap: 24px;
+        margin-top: 32px;
+      }
+      a {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        border: 1px solid #2a3140;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #141821;
+      }
+      a:hover,
+      a:focus-visible {
+        border-color: #58a6ff;
+        outline: none;
+      }
+      img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border-bottom: 1px solid #2a3140;
+      }
+      div {
+        padding: 14px 16px 16px;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      small {
+        display: block;
+        margin-top: 8px;
+        color: #8b949e;
+      }
+      small b {
+        color: #f85149;
+        font-weight: 400;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Journeys</h1>
+    <p>What a person does with the app, step by step. Built from the app itself on a demo repo.</p>
+    <main id="list"></main>
+    <script type="application/json" id="data">
+      __JOURNEYS__
+    </script>
+    <script>
+      const journeys = JSON.parse(document.getElementById('data').textContent);
+      const el = (tag, props = {}, ...kids) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...kids.filter(Boolean));
+        return node;
+      };
+      for (const j of journeys) {
+        const stale = j.stale > 0 ? el('b', { textContent: ` · ${j.stale} stale pin` }) : null;
+        document
+          .getElementById('list')
+          .append(
+            el(
+              'a',
+              { href: `${j.id}/index.html` },
+              el('img', { src: j.cover, alt: '' }),
+              el(
+                'div',
+                {},
+                el('h2', { textContent: j.story }),
+                el('p', { textContent: j.about ?? '' }),
+                el('small', {}, `${j.steps} steps`, stale),
+              ),
+            ),
+          );
+      }
+    </script>
+  </body>
+</html>

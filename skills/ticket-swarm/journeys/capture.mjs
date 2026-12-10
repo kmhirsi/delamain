@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+// Capture the journeys of the Web UI on the demo repo: a shot per step, the boxes of its anchors, the frames of
+// each transition that asks for a clip, and a board page to read them. Nothing it writes is committed: the
+// journeys are built again from the code, so they follow the app.
+// Usage: node capture.mjs [story...] [--out <dir>] [--theme dark|light] [--open]
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
+import { writeScene } from './demo.mjs';
+import { thin } from './reel.mjs';
+
+const HERE = import.meta.dirname;
+const SIZE = { width: 1280, height: 800 };
+/** The real GPU on Windows: the page draws with WebGL, which the software renderer shows wrong. */
+const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'].concat(
+  process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
+);
+/** How long the page rests after a step, so its animation ends before the shot. */
+const REST_MS = 900;
+
+const HELP = `delamain journeys: build the journeys of the Web UI, as shots and clips of the app on a demo repo
+  [story...]            the stories to build (default: all of ${path.join('journeys', 'stories')})
+  --out <dir>           where to write (default: .claude/journeys of the current folder)
+  --theme dark|light    color theme (default: dark)
+  --open                open the board in a browser when it is built
+  -h, --help            show this help`;
+
+/** Start the Web UI on `root` in a process of its own. Gives its address and the process. */
+function startWebui(root) {
+  const child = spawn(
+    process.execPath,
+    [path.join(HERE, '..', 'webui.mjs'), '--root', root, '--no-open', '--port', '0'],
+    { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true },
+  );
+  return new Promise((resolve, reject) => {
+    let text = '';
+    child.stdout.on('data', (chunk) => {
+      text += chunk;
+      const url = /Web UI: (\S+)/u.exec(text)?.[1];
+      if (url) {
+        resolve({ url, child });
+      }
+    });
+    child.on('exit', (code) => reject(new Error(`The Web UI ended with code ${code}.`)));
+  });
+}
+
+/** Draw a ring at the middle of `selector`: the clip has no pointer of its own. False when it is not there. */
+async function ringOn(page, selector) {
+  const box = await page.locator(selector).first().boundingBox();
+  if (!box) {
+    return false;
+  }
+  await page.evaluate(
+    ([x, y]) => {
+      const ring = document.createElement('i');
+      ring.style.cssText = `position:fixed;left:${x - 14}px;top:${y - 14}px;width:28px;height:28px;border-radius:50%;
+        border:3px solid #58a6ff;background:#58a6ff44;z-index:99999;pointer-events:none;transition:all .5s;`;
+      document.body.append(ring);
+      setTimeout(() => Object.assign(ring.style, { transform: 'scale(1.8)', opacity: '0' }), 250);
+      setTimeout(() => ring.remove(), 800);
+    },
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  await page.waitForTimeout(300);
+  return true;
+}
+
+/** The box of each anchor as fractions of the viewport; `null` for an anchor that is not on the page. */
+async function boxesOf(page, anchors) {
+  const boxes = {};
+  for await (const [name, selector] of Object.entries(anchors ?? {})) {
+    const target = page.locator(selector).first();
+    const box = (await target.count()) > 0 ? await target.boundingBox() : null;
+    boxes[name] = box && {
+      x: box.x / SIZE.width,
+      y: box.y / SIZE.height,
+      w: box.width / SIZE.width,
+      h: box.height / SIZE.height,
+    };
+  }
+  return boxes;
+}
+
+/**
+ * What a step can do. `tap` clicks for real. `press` only shows the click: the story then moves the demo repo
+ * to the `scene` that the click leads to, so no agent runs and nothing is sent to GitHub.
+ */
+function handsOf(page, root) {
+  return {
+    page,
+    tap: async (selector) => {
+      await ringOn(page, selector);
+      await page.locator(selector).first().click();
+    },
+    press: (selector) => ringOn(page, selector),
+    type: (selector, text) => page.locator(selector).first().pressSequentially(text, { delay: 35 }),
+    open: (hash) => page.evaluate((to) => (location.hash = to), hash),
+    scene: async (name) => {
+      writeScene(root, name);
+      // The page reads the recorded data again: its own Refresh, with no pointer shown.
+      await page.evaluate(() => document.getElementById('refresh')?.click());
+    },
+  };
+}
+
+async function walk(page, journey, { out, hands }) {
+  const steps = [];
+  for await (const step of journey.steps) {
+    // The element the owner acts on is measured on the screen before the step: it belongs to the frame before.
+    const { trigger } = await boxesOf(page, step.trigger ? { trigger: step.trigger } : {});
+    // A clip is the frames of the transition as images: they stay sharp where a compressed video does not.
+    const reel = [];
+    if (step.clip) {
+      const began = Date.now();
+      await page.screencast.start({
+        size: SIZE,
+        quality: 92,
+        fps: 30,
+        onFrame: ({ data }) => reel.push({ data, at: Date.now() - began }),
+      });
+    }
+    await step.go?.(hands);
+    if (step.settle) {
+      await page.waitForSelector(step.settle, { timeout: 15_000 });
+    }
+    await page.waitForTimeout(REST_MS);
+    let clip = null;
+    if (step.clip) {
+      await page.screencast.stop();
+      mkdirSync(path.join(out, step.id), { recursive: true });
+      clip = thin(reel).map(({ data, at }, n) => {
+        const file = `${step.id}/${String(n).padStart(3, '0')}.jpg`;
+        writeFileSync(path.join(out, file), data);
+        return { file, at };
+      });
+    }
+    const shot = `${step.id}.png`;
+    await page.screenshot({ path: path.join(out, shot) });
+    steps.push({
+      id: step.id,
+      action: step.action,
+      caption: step.caption,
+      shot,
+      clip,
+      trigger: trigger ?? null,
+      lands: (await boxesOf(page, step.lands ? { lands: step.lands } : {})).lands ?? null,
+      anchors: await boxesOf(page, step.anchors),
+      notes: step.notes ?? [],
+    });
+    console.log(`  step ${step.id}`);
+  }
+  return steps;
+}
+
+/** The page `file` with `data` in the place of `mark`, as JSON that cannot end the script it sits in. */
+function fill(file, mark, data) {
+  const json = JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
+  return readFileSync(path.join(HERE, file), 'utf8').replace(mark, () => json);
+}
+
+/** Build one journey into `out`. Gives what the index says of it. */
+async function build(browser, journey, { out, theme }) {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  const root = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
+  writeScene(root, journey.scene);
+  const { url, child } = await startWebui(root);
+  try {
+    const context = await browser.newContext({ viewport: SIZE, colorScheme: theme, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto(`${url}v2#${journey.start}`);
+    await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
+    const steps = await walk(page, journey, { out, hands: handsOf(page, root) });
+    await context.close();
+    const data = { id: journey.id, story: journey.story, about: journey.about, theme, size: SIZE, steps };
+    writeFileSync(path.join(out, 'journey.json'), `${JSON.stringify(data, null, 2)}\n`);
+    const board = fill('board.html', '__JOURNEY__', data);
+    writeFileSync(path.join(out, 'index.html'), board);
+    const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on]).map((n) => `${s.id}: ${n.on}`));
+    console.log(stale.length > 0 ? `  stale pins: ${stale.join(', ')}` : '  no stale pin');
+    const { id, story, about } = journey;
+    return { id, story, about, steps: steps.length, cover: `${id}/${steps[0].shot}`, stale: stale.length };
+  } finally {
+    child.kill();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function openInBrowser(file) {
+  const target = pathToFileURL(file).href;
+  const [command, ...args] = { win32: ['cmd', '/c', 'start', '', target], darwin: ['open', target] }[
+    process.platform
+  ] ?? ['xdg-open', target];
+  spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref();
+}
+
+export async function main(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      help: { type: 'boolean', short: 'h' },
+      out: { type: 'string' },
+      theme: { type: 'string', default: 'dark' },
+      open: { type: 'boolean' },
+    },
+  });
+  if (values.help) {
+    console.log(HELP);
+    return;
+  }
+  const all = readdirSync(path.join(HERE, 'stories')).map((file) => path.basename(file, '.mjs'));
+  const names = positionals.length > 0 ? positionals : all;
+  const out = path.resolve(values.out ?? path.join(process.cwd(), '.claude', 'journeys'));
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright-core'));
+  } catch {
+    throw new Error('The journeys need `playwright-core` (npm install -D playwright-core).');
+  }
+  const chrome = process.env.CHROME_PATH;
+  const browser = await chromium.launch({
+    headless: true,
+    ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
+    args: GPU,
+  });
+  const built = [];
+  try {
+    for await (const name of names) {
+      const { default: journey } = await import(pathToFileURL(path.join(HERE, 'stories', `${name}.mjs`)).href);
+      console.log(journey.story);
+      built.push(await build(browser, journey, { out: path.join(out, journey.id), theme: values.theme }));
+    }
+  } finally {
+    await browser.close();
+  }
+  // The index lists every journey that is built in the folder, also those of an earlier run.
+  const listed = readdirSync(out, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => built.find((b) => b.id === entry.name) ?? readJourney(path.join(out, entry.name)))
+    .filter(Boolean)
+    .toSorted((a, b) => all.indexOf(a.id) - all.indexOf(b.id));
+  const index = fill('index.html', '__JOURNEYS__', listed);
+  writeFileSync(path.join(out, 'index.html'), index);
+  console.log(`wrote ${path.join(out, 'index.html')}`);
+  if (values.open) {
+    openInBrowser(path.join(out, 'index.html'));
+  }
+}
+
+/** What the index says of a journey built by an earlier run; null when the folder holds none. */
+function readJourney(dir) {
+  try {
+    const { id, story, about, steps } = JSON.parse(readFileSync(path.join(dir, 'journey.json'), 'utf8'));
+    const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on])).length;
+    return { id, story, about, steps: steps.length, cover: `${id}/${steps[0].shot}`, stale };
+  } catch {
+    return null;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(String(error.message ?? error));
+    process.exit(1);
+  }
+}
