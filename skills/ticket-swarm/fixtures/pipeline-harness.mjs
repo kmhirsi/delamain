@@ -6,9 +6,6 @@ import { Swarm } from '../runner/loop.mjs';
 import { issueTracker } from './fake-tracker.mjs';
 import { boardOf, commitFile, fakeAgents, fieldsWith, makeRepo } from './runner-harness.mjs';
 
-// A dynamic import: the file keeps to the dependency limit.
-export const { DEFAULT_PIPELINE } = await import('../runner/pipeline.mjs');
-
 export const N = 100;
 export const FIELDS = fieldsWith('Opus', 'Sonnet', 'Haiku', 'Human', 'Parent');
 export const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');

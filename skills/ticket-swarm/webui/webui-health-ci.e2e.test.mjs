@@ -9,7 +9,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { scheduleChecks } from '../health/schedule.mjs';
 import { startServer } from './webui-server.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const SHA = 'a1b2c3d4'.repeat(5);
 const RUN_URL = 'https://github.com/acme/widget/actions/runs/4242';

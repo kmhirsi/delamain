@@ -11,7 +11,7 @@ import { STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provi
 import { runChecks } from '../health/index.mjs';
 import { scheduleChecks } from '../health/schedule.mjs';
 import { startServer } from './webui-server.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'coding-standards-doc'];

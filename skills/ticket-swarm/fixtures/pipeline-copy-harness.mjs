@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Swarm } from '../runner/loop.mjs';
 import { issueTracker } from './fake-tracker.mjs';
-import { BODY, DEFAULT_PIPELINE, FIELDS, N, PASS, ROLES, addWorker, commitWork, stageOf, work } from './pipeline-harness.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { BODY, FIELDS, N, PASS, ROLES, addWorker, commitWork, stageOf, work } from './pipeline-harness.mjs';
 import { boardOf, fakeAgents, makeRepo } from './runner-harness.mjs';
 
 export { OPTIONS, commitFile, git } from './runner-harness.mjs';
-export { BODY, DEFAULT_PIPELINE, N, PASS, stageOf, work, writePipeline } from './pipeline-harness.mjs';
+export { BODY, N, PASS, stageOf, work, writePipeline } from './pipeline-harness.mjs';
+export { DEFAULT_PIPELINE };
 
 export const KEY = `t${N}`;
 

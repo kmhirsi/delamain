@@ -482,24 +482,18 @@ const REPO = path.join(import.meta.dirname, '..', '..', '..');
 let ownSnapshot;
 const thisRepo = () => (ownSnapshot ??= architectureOf(REPO, { exec, sha: git(REPO, 'rev-parse', 'HEAD') }));
 
-test('this repo: the parts with an Interface: line have interface files and names, Runner and Providers none', async () => {
+test('this repo: the parts with an Interface: line have interface files and names', async () => {
   const snapshot = await thisRepo();
   const face = (name) => snapshot.interfaces.find((one) => one.part === name);
-  for (const name of ['Web UI pages', 'Board', 'Health checks']) {
+  for (const name of ['Web UI pages', 'Board', 'Health checks', 'Runner', 'Providers']) {
     assert.ok(face(name).files.length > 0, `the interface files of ${name}`);
     assert.ok(face(name).names.length > 0, `the interface names of ${name}`);
   }
-  for (const name of ['Runner', 'Providers']) {
-    assert.deepEqual(face(name).files, [], name);
-  }
 });
 
-test('this repo: uses go both through and around an interface', async () => {
+// A use around an interface is tested on the fixture repo (architecture-findings.test.mjs): this repo has none.
+test('this repo: uses go through an interface', async () => {
   const { uses } = await thisRepo();
-  assert.ok(
-    uses.some((use) => use.around),
-    'a use around',
-  );
   assert.ok(
     uses.some((use) => !use.around && !use.noInterface),
     'a use through',
