@@ -74,8 +74,11 @@ export function healthSource(root) {
     run: async (provider, check) => ask(['run', provider, check].filter(Boolean).join(' ')),
     close: () => {
       closed = true;
-      // Not `kill`: the child exits by itself, so it ends its gate processes first.
+      // Not `kill`: the child exits by itself, so it ends its gate processes first. It sees its input close only
+      // after the checks that run, which block it for many seconds: the server does not wait for it.
       child?.stdin.end();
+      child?.stdout.unref();
+      child?.unref();
     },
   };
 }
