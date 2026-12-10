@@ -125,6 +125,65 @@
         color: #f85149;
         font-weight: 400;
       }
+      /* The interactions report: collapsed tables of what no journey reached, used or saw change. */
+      #interactions {
+        margin-top: 56px;
+        max-width: 1100px;
+      }
+      #interactions ul {
+        margin: 12px 0 0;
+        padding-left: 18px;
+        color: #8b949e;
+        font-size: 13px;
+      }
+      #interactions details {
+        margin-top: 12px;
+        border-top: 1px solid #1f2530;
+      }
+      #interactions summary {
+        padding: 10px 0;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #interactions summary small,
+      #interactions h4 small {
+        display: inline;
+        margin-left: 10px;
+        font-weight: 400;
+      }
+      #interactions h4 {
+        margin: 16px 0 6px;
+        font-size: 14px;
+      }
+      #interactions details > p {
+        margin: 0 0 8px;
+        font-size: 13px;
+      }
+      table.ix td:first-child,
+      table.ix td:nth-child(2) {
+        width: auto;
+        color: inherit;
+      }
+      table.ix td {
+        font-size: 13px;
+      }
+      table.ix code {
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        color: #c9d1d9;
+        word-break: break-word;
+      }
+      table.ix td.muted,
+      table.ix .muted {
+        color: #8b949e;
+      }
+      table.ix .warn {
+        color: #d29922;
+      }
+      table.ix .way {
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -135,11 +194,15 @@
       <h1>Coverage map</h1>
       <p id="count"></p>
     </section>
+    <section id="interactions" hidden>
+      <h1>Interactions</h1>
+      <p id="ix-count"></p>
+    </section>
     <script type="application/json" id="data">
       __JOURNEYS__
     </script>
     <script>
-      const { journeys, coverage } = JSON.parse(document.getElementById('data').textContent);
+      const { journeys, coverage, interactions } = JSON.parse(document.getElementById('data').textContent);
       const el = (tag, props = {}, ...kids) => {
         const node = Object.assign(document.createElement(tag), props);
         node.append(...kids.filter(Boolean));
@@ -196,6 +259,177 @@
             el('h3', {}, part.area, el('small', { textContent: `${shown} of ${part.features.length}` })),
             el('table', {}, ...rows),
           );
+      }
+      // The interactions report: what the app offers that no journey reached, the controls nobody used, the
+      // effects with several ways or several names, the uses that showed nothing, and the code that never ran.
+      if (interactions) {
+        const ix = interactions;
+        const section = document.getElementById('interactions');
+        section.hidden = false;
+        const s = ix.summary;
+        const of = ({ reached, all: n }, what) => `${reached} of ${n} ${what}`;
+        const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        document.getElementById('ix-count').textContent =
+          `In ${ix.journeys.length} journeys: ${of(s.routes, 'views')}, ${of(s.commands, 'command kinds')}, ` +
+          `${of(s.keys, 'keys')} and ${of(s.endpoints, 'endpoints')} reached; ${s.controls.used} of ` +
+          `${s.controls.all} controls used; ${s.never} of ${s.functions} functions never ran. ` +
+          `${counted(s.ways, 'effect', 'effects')} with several ways, ` +
+          `${counted(s.words, 'label', 'labels')} with several meanings, ` +
+          `${counted(s.silent, 'use', 'uses')} with no visible effect.`;
+        section.append(el('ul', {}, ...ix.limits.map((text) => el('li', { textContent: text }))));
+        const link = (at) => {
+          const [id, step] = at.split('/');
+          return el('a', { href: `${id}/index.html#${step}`, textContent: at });
+        };
+        const links = (list) => {
+          const span = el('span');
+          list.forEach((at, n) => span.append(n > 0 ? ', ' : '', link(at)));
+          return span;
+        };
+        const code = (text) => el('code', { textContent: text });
+        const row = (...cells) =>
+          el('tr', {}, ...cells.map((c) => (c instanceof Node ? el('td', {}, c) : el('td', { textContent: c ?? '' }))));
+        const muted = (text) => el('span', { className: 'muted', textContent: text });
+        const part = (title, count, about, ...body) =>
+          section.append(
+            el(
+              'details',
+              {},
+              el('summary', {}, title, el('small', { textContent: count })),
+              about ? el('p', { textContent: about }) : null,
+              ...body,
+            ),
+          );
+        // Entry points that no journey reached.
+        const e = ix.entries;
+        const missed = [
+          ...e.routes.filter((r) => !r.reached).map((r) => row('view', code(`#${r.name}`), '')),
+          ...e.commands
+            .filter((c) => !c.reached)
+            .map((c) => row('command', code(c.id), c.label ?? muted('made for a ticket or a repo'))),
+          ...e.keys
+            .filter((k) => !k.reached)
+            .map((k) => row('key', code(k.label), muted(`${k.action} · in ${k.views.join(', ')}`))),
+          ...e.endpoints.filter((p) => !p.reached).map((p) => row('endpoint', code(`${p.method} ${p.path}`), '')),
+          ...e.unknown.map((q) =>
+            el(
+              'tr',
+              {},
+              el('td', { className: 'warn', textContent: 'request' }),
+              el('td', {}, code(`${q.method} ${q.path}`)),
+              el('td', {}, muted('no endpoint declares it · '), link(q.at)),
+            ),
+          ),
+        ];
+        part(
+          'Entry points not reached',
+          `${missed.length}`,
+          'Views, commands of the command box, keys and server endpoints that no journey used. A request no declared endpoint serves is marked.',
+          el('table', { className: 'ix' }, ...missed),
+        );
+        // Controls on a screen that nobody pressed or typed in, by place.
+        part(
+          'Controls nobody used',
+          `${s.unused} in ${ix.unused.length} places`,
+          'Each control seen on a screen after a step settled that no step pressed, typed in or ran.',
+          ...ix.unused.flatMap((a) => [
+            el('h4', {}, a.area, el('small', { textContent: `${a.controls.length}` })),
+            el('table', { className: 'ix' }, ...a.controls.map((c) => row(code(c.key), c.label, link(c.at)))),
+          ]),
+        );
+        // Effects reached by more than one way.
+        const wayCell = (ways) => {
+          const cell = el('span');
+          for (const w of ways) {
+            cell.append(
+              el(
+                'span',
+                { className: 'way' },
+                `${w.kind} `,
+                code(w.label || w.id),
+                muted(` in ${w.view} · `),
+                links(w.at.slice(0, 3)),
+              ),
+            );
+          }
+          return cell;
+        };
+        part(
+          'Several ways to the same effect',
+          `${ix.ways.length}`,
+          'Effects that more than one control, key or command reached. Amber: their words differ.',
+          el(
+            'table',
+            { className: 'ix' },
+            ...ix.ways.map((g) =>
+              el(
+                'tr',
+                {},
+                el('td', { className: g.words ? 'warn' : '' }, code(g.effects.join(' + '))),
+                el('td', {}, wayCell(g.ways)),
+              ),
+            ),
+          ),
+        );
+        // The same label, different effects or controls.
+        part(
+          'Same words, different effects',
+          `${ix.sameWords.length}`,
+          'A label that used controls give to different effects, or that links nobody used give to different places.',
+          el(
+            'table',
+            { className: 'ix' },
+            ...ix.sameWords.map((w) => {
+              const items = el('span');
+              for (const i of w.items) {
+                items.append(
+                  el(
+                    'span',
+                    { className: 'way' },
+                    code(i.key),
+                    muted(` in ${i.view ?? i.area}${i.effect ? ` → ${i.effect}` : ''} · `),
+                    link(i.at),
+                  ),
+                );
+              }
+              return el(
+                'tr',
+                {},
+                el('td', {}, `“${w.items[0].label}”`, muted(w.used ? ' used' : ' not used')),
+                el('td', {}, items),
+              );
+            }),
+          ),
+        );
+        // Uses that changed nothing the report can see.
+        part(
+          'No visible effect',
+          `${ix.silent.length}`,
+          'Uses after which no request, route, dialog, menu, focus or DOM change was seen.',
+          el(
+            'table',
+            { className: 'ix' },
+            ...ix.silent.map((w) => row(`${w.kind} “${w.label}”`, code(w.id), link(w.at))),
+          ),
+        );
+        // Functions of the front end that no journey ran.
+        part(
+          'Code that never ran',
+          `${s.never} of ${s.functions} functions, ${ix.code.unloaded.length} files never loaded`,
+          'Chrome JS coverage of the front end, merged over the journeys: a function ran when it ran in any of them.',
+          el(
+            'table',
+            { className: 'ix' },
+            ...ix.code.files.map((f) =>
+              row(
+                code(f.file),
+                `${f.never} of ${f.total}`,
+                muted([f.names.join(', '), f.anonymous ? `${f.anonymous} anonymous` : ''].filter(Boolean).join(' · ')),
+              ),
+            ),
+            ...ix.code.unloaded.map((file) => row(code(file), 'never loaded', '')),
+          ),
+        );
       }
     </script>
   </body>
