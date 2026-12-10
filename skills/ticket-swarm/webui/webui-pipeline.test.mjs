@@ -300,6 +300,19 @@ async function inspect(t, copy) {
   return { inspector, errors };
 }
 
+/**
+ * The box of a visible node. The flow is laid out again as the page settles, so a box that reads null at one
+ * moment exists a moment later: sample again, up to a bound, rather than fail at the first null.
+ */
+async function boxWhenLaidOut(node, tries = 100) {
+  const box = await node.boundingBox();
+  if (box || tries === 0) {
+    return box;
+  }
+  await new Promise((done) => setTimeout(done, 50));
+  return boxWhenLaidOut(node, tries - 1);
+}
+
 void test(
   'the inspector draws 3 workers apart and the check stages in file order',
   { timeout: 60e3, skip: SKIP },
@@ -313,7 +326,7 @@ void test(
       assert.equal(await node.count(), 1, id);
       // A box exists only once the node is laid out and visible; read it then, not at the first sample.
       await node.waitFor({ state: 'visible' });
-      boxes[id] = await node.boundingBox();
+      boxes[id] = await boxWhenLaidOut(node);
       assert.ok(boxes[id], `${id} has a box`);
     }
     const frame = await flow.boundingBox();
