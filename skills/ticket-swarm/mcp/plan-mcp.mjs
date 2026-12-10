@@ -3,8 +3,8 @@
 // text. The Web UI reads the tool input from the stream of the turn; the tool only checks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { createInterface } from 'node:readline';
 import { TICKET_MODELS } from '../runner/rubric.mjs';
+import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-plan';
 export const TOOL = 'ask';
@@ -108,59 +108,18 @@ export function checkAsk(args) {
 
 const TOOLS = [{ name: TOOL, description: 'Ask the owner one round of questions.', inputSchema: ASK_SCHEMA }];
 
-const METHODS = {
-  initialize: ({ protocolVersion }) => ({
-    protocolVersion: protocolVersion ?? '2025-06-18',
-    capabilities: { tools: {} },
-    serverInfo: { name: SERVER, version: '1.0.0' },
-  }),
-  ping: () => ({}),
-  'tools/list': () => ({ tools: TOOLS }),
-  'tools/call': ({ arguments: args = {} }) => {
-    const { isError, text } = checkAsk(args);
-    return { content: [{ type: 'text', text }], isError };
-  },
-};
-
 /** The JSON-RPC answer to one line; null for a notification or a line that is not JSON. */
-export function answerLine(line) {
-  let message = null;
-  try {
-    message = JSON.parse(line);
-  } catch {
-    return null;
-  }
-  const { id, method, params = {} } = message ?? {};
-  if (id === undefined || id === null) {
-    return null;
-  }
-  if (!Object.hasOwn(METHODS, method)) {
-    return { jsonrpc: '2.0', id, error: { code: -32_601, message: `No method ${method}` } };
-  }
-  return { jsonrpc: '2.0', id, result: METHODS[method](params) };
-}
+export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check: checkAsk });
 
-function serve() {
-  createInterface({ input: process.stdin }).on('line', (line) => {
-    const reply = answerLine(line);
-    if (reply) {
-      process.stdout.write(`${JSON.stringify(reply)}\n`);
-    }
-  });
-  process.stdin.on('end', () => process.exit(0));
-}
-
+/** Whether this file is the script that node runs, through any link. */
 function isMain() {
-  if (!process.argv[1]) {
-    return false;
-  }
   try {
     return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
   } catch {
-    return false;
+    return false; // No script, or one that does not resolve.
   }
 }
 
 if (isMain()) {
-  serve();
+  serveLines(answerLine);
 }
