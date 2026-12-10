@@ -1,10 +1,12 @@
 // The inspector of a ticket, on the demo repo while a ticket is in review (`../demo.mjs`, scene `review`): the
-// ladder rail, the actions and the tabs. The shape of a step is in `idea-to-merge.mjs`.
+// ladder rail, the actions and the tabs. Then the zoom of the graph, and once the pull request is
+// open (scene `pr`), the proof of the demonstrator. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const node = (n) => `.node[data-n="${n}"]`;
 const insp = '#inspector';
 const tab = (name) => `${insp} [data-act="tab:${name}"]`;
+const proof = '.feature-head button:has-text("See proof")';
 
 export default {
   id: 'inspect',
@@ -129,6 +131,50 @@ export default {
       caption: 'Esc closes the inspector. The graph is whole again.',
       anchors: { graph: '.graph' },
       notes: [{ on: 'graph', text: 'The arrow keys move between the tickets, and Enter opens one.' }],
+    },
+    {
+      id: 'zoom',
+      action: 'holds Ctrl and turns the wheel on the graph',
+      go: async ({ page }) => {
+        await page.mouse.move(640, 420);
+        await page.keyboard.down('Control');
+        await page.mouse.wheel(0, 400);
+        await page.keyboard.up('Control');
+      },
+      settle: '.canvas .mini',
+      clip: true,
+      caption: 'Ctrl and the wheel zoom the graph. Below 70%, each ticket is a small card.',
+      anchors: { mini: '.canvas .mini[data-n="14"]' },
+      notes: [{ on: 'mini', text: 'A small card: the number, the title and the state of the ticket. 0 fits again.' }],
+    },
+    {
+      id: 'proof',
+      action: 'presses 0, and clicks See proof once the pull request is open',
+      trigger: proof,
+      go: async ({ keys, scene, tap }) => {
+        await keys('0');
+        await scene('pr');
+        await tap(proof);
+      },
+      settle: 'dialog.proof .proof-row',
+      clip: true,
+      caption: 'The proof of the demonstrator: the story of the feature, before and after it.',
+      anchors: {
+        attempt: 'dialog.proof select',
+        verdict: 'dialog.proof .proof-badge',
+        again: 'dialog.proof button.primary',
+        before: 'dialog.proof figure.proof-side[data-side="before"]',
+        after: 'dialog.proof figure.proof-side[data-side="after"]',
+        diff: 'dialog.proof pre.proof-diff',
+      },
+      notes: [
+        { on: 'attempt', text: 'Each attempt of the demonstrator, with its verdict.' },
+        { on: 'verdict', text: 'PASS, GAPS or BLOCKED, for the commit beside it.' },
+        { on: 'again', text: 'Runs the demonstrator again.' },
+        { on: 'before', text: 'Before: the base branch. The story was not there yet.' },
+        { on: 'after', text: 'After: the branch of the feature. A click on a picture shows it large.' },
+        { on: 'diff', text: 'What the page said before and after, as a diff.' },
+      ],
     },
   ],
 };

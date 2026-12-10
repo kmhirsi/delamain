@@ -70,10 +70,30 @@ export default {
       ],
     },
     {
+      id: 'other',
+      action: 'presses Other and writes an answer of their own',
+      trigger: '[data-item="other:default"]',
+      lands: '#plan-reply',
+      go: async ({ tap, type }) => {
+        await tap('[data-item="other:default"]');
+        await type('#plan-reply', 'Light, unless the device is dark');
+      },
+      settle: '#plan-reply',
+      clip: true,
+      caption: 'None of the options fits: the owner answers in their own words.',
+      anchors: { other: '[data-item="other:default"]', reply: '#plan-reply' },
+      notes: [
+        { on: 'other', text: 'Other opens the answer box on this question.' },
+        { on: 'reply', text: 'Enter sends the answer to the agent, which asks again or settles the decision.' },
+      ],
+    },
+    {
       id: 'draft',
-      action: 'accepts the recommended answers',
+      action: 'thinks again, and accepts the recommended answers',
       trigger: '[data-accept]',
-      go: async ({ press, scene, open }) => {
+      go: async ({ page, press, scene, open }) => {
+        // The answer of the step before is not sent: an agent would read it.
+        await page.fill('#plan-reply', '');
         await press('[data-accept]');
         await scene('draft');
         await open('plan');

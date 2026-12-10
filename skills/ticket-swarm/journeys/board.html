@@ -78,8 +78,9 @@
         display: flex;
         align-items: flex-start;
       }
+      /* The size of a shot: 960 px wide for a desktop screen, 800 px high for a phone (set from the journey). */
       .frame {
-        width: 960px;
+        width: var(--shot-w, 960px);
         flex: none;
       }
       .frame h2 {
@@ -169,12 +170,12 @@
       .edge {
         flex: none;
         width: 260px;
-        margin-top: 300px;
+        margin-top: calc(var(--shot-h, 600px) / 2);
         padding: 0 14px;
         text-align: center;
       }
       .shot {
-        aspect-ratio: 16 / 10;
+        aspect-ratio: var(--ratio, 16 / 10);
       }
       #wires {
         position: absolute;
@@ -258,7 +259,7 @@
       }
       .entry {
         flex: none;
-        margin: 290px 0 0;
+        margin: calc(var(--shot-h, 600px) / 2 - 10px) 0 0;
         padding: 8px 14px;
         border: 1px dashed var(--line);
         border-radius: 20px;
@@ -350,6 +351,16 @@
         return node;
       };
       const world = $('world');
+
+      // The shots keep the shape of the screen: a desktop one is 960 px wide, a phone one 800 px high. The boxes
+      // of the anchors are fractions of the screen, so they hold at any size and any scale of the screen.
+      const screen = journey.size ?? { width: 1280, height: 800 };
+      const tall = screen.height > screen.width;
+      const shotH = tall ? 800 : (960 * screen.height) / screen.width;
+      const css = document.documentElement.style;
+      css.setProperty('--ratio', `${screen.width} / ${screen.height}`);
+      css.setProperty('--shot-h', `${shotH}px`);
+      css.setProperty('--shot-w', `${(shotH * screen.width) / screen.height}px`);
 
       function frame(step, i) {
         const shot = el('div', { className: 'shot' }, el('img', { src: step.shot, draggable: false }));
@@ -560,7 +571,9 @@
 
       $('title').textContent = journey.story;
       const notes = journey.steps.flatMap((s) => s.notes.map((n) => Boolean(s.anchors[n.on])));
-      $('count').textContent = `${journey.steps.length} frames · ${notes.length} notes · captured from the app`;
+      const screenText = `${journey.theme ?? 'dark'} theme · ${screen.width}×${screen.height}${tall ? ' (phone)' : ''}`;
+      $('count').textContent =
+        `${journey.steps.length} frames · ${notes.length} notes · ${screenText} · captured from the app`;
       const gone = notes.filter((ok) => !ok).length;
       $('stale').textContent = gone > 0 ? `${gone} stale pin` : '';
       world.append(el('div', { className: 'entry', textContent: 'delamain webui' }));
@@ -656,9 +669,16 @@
         // Over the frames: a wire ends on an element inside a shot.
         world.append(wires);
       }
+      /** The frame of the step named in the hash (`#<step>`, as the coverage map links), or the whole journey. */
+      function arrive() {
+        const named = decodeURIComponent(location.hash.slice(1));
+        const i = journey.steps.findIndex((step) => step.id === named);
+        return run(() => (i === -1 ? fit() : focus(i)));
+      }
       addEventListener('load', wire);
-      addEventListener('load', fit);
-      addEventListener('resize', fit);
+      addEventListener('load', arrive);
+      addEventListener('hashchange', arrive);
+      addEventListener('resize', () => run(() => (at === null ? fit() : focus(at))));
     </script>
   </body>
 </html>

@@ -26,8 +26,13 @@ export default {
         zoom: 'button[aria-label="Fit"]',
         detail: 'main button:has-text("Interfaces only")',
         legend: 'main button:has-text("Legend")',
+        work: 'section.cb-work',
       },
       notes: [
+        {
+          on: 'work',
+          text: 'Agents at work: each ticket in progress, its agent, and the area it changes. On the map, the blue #14 tag marks that area.',
+        },
         { on: 'lenses', text: 'The lens, with the count of what it found.' },
         { on: 'list', text: 'To look at: the findings by kind, the most important first.' },
         { on: 'finding', text: 'A finding. A click flies the camera to it.' },

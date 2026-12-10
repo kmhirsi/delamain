@@ -88,6 +88,27 @@
         aspect-ratio: 16 / 10;
         border-bottom: 1px solid #2a3140;
       }
+      /* A phone journey: its first shots whole, side by side, in the room of one desktop shot. */
+      figure {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 12px 0;
+        aspect-ratio: 16 / 10;
+        border-bottom: 1px solid #2a3140;
+        background: radial-gradient(#1c2230 1px, transparent 1px) 0 0 / 16px 16px;
+      }
+      figure img {
+        width: auto;
+        height: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+        aspect-ratio: auto;
+        border: 1px solid #2a3140;
+        border-radius: 6px;
+      }
       div {
         padding: 14px 16px 16px;
       }
@@ -126,19 +147,24 @@
       };
       for (const j of journeys) {
         const stale = j.stale > 0 ? el('b', { textContent: ` · ${j.stale} stale pin` }) : null;
+        const tall = j.size && j.size.height > j.size.width;
+        const cover = tall
+          ? el('figure', {}, ...(j.covers ?? [j.cover]).map((src) => el('img', { src, alt: '' })))
+          : el('img', { src: j.cover, alt: '' });
+        const screen = [j.theme === 'light' ? 'light theme' : null, tall ? 'phone' : null].filter(Boolean);
         document
           .getElementById('list')
           .append(
             el(
               'a',
               { href: `${j.id}/index.html` },
-              el('img', { src: j.cover, alt: '' }),
+              cover,
               el(
                 'div',
                 {},
                 el('h2', { textContent: j.story }),
                 el('p', { textContent: j.about ?? '' }),
-                el('small', {}, `${j.steps} steps`, stale),
+                el('small', {}, [`${j.steps} steps`, ...screen].join(' · '), stale),
               ),
             ),
           );
