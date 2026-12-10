@@ -13,19 +13,19 @@ const WEBUI_DIR = path.join(SKILL_DIR, 'webui');
 const SWARM = path.join(SKILL_DIR, 'swarm.mjs');
 
 const TOP_FILES = ['SKILL.md', 'swarm.mjs', 'webui.mjs'];
-const TOP_DIRS = ['fixtures', 'health', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
+const TOP_DIRS = ['agent-streams', 'fixtures', 'health', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
 
 const MOVED = [
   ...`agentrun agents ask backup base catchup commands debug decisions deps errors findings gates gc guard history ladder
   land lock loop manual merge optimizer optimizer-apply optimizer-gate optimizer-run options pause pause-gate
   peers pipeline pipeline-copy pipeline-profiles pipeline-schema pipeline-text proc restart review schemas
-  sharedinstall signal stale start stream text ticket usage verdict watch worktrees`
+  sharedinstall signal stale start text ticket verdict watch worktrees`
     .split(/\s+/u)
     .map((name) => `${name}.mjs`),
   'pipeline.schema.json',
   ...`backup decisions deps drain gates guard.e2e history.e2e land merge optimizer-apply optimizer-loop.e2e optimizer
   pause peers pipeline-copy.e2e pipeline-ladder.e2e pipeline-profiles.e2e pipeline-stages.e2e pipeline-work.e2e pipeline
-  review run-provider.e2e stale stream-transcript stream usage`
+  review run-provider.e2e stale`
     .split(/\s+/u)
     .map((name) => `${name}.test.mjs`),
 ];
