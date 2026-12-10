@@ -16,6 +16,7 @@ const SCRIPTS = {
   swarm: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'swarm.mjs'),
   board: path.join(PKG_ROOT, 'skills', 'update-gh-board', 'board.mjs'),
   check: path.join(PKG_ROOT, 'skills', 'setup-coding-standards', 'check.mjs'),
+  journeys: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'capture.mjs'),
 };
 
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
@@ -29,6 +30,7 @@ Usage:
   delamain swarm <args...>     Run or manage a ticket swarm
   delamain board <args...>     Read or update the GitHub Projects board
   delamain check [args...]     Run repo coding-standards gates
+  delamain journeys [story...] Build the journeys of the Web UI: shots and clips on a demo repo
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 

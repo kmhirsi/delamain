@@ -13,7 +13,7 @@ const WEBUI_DIR = path.join(SKILL_DIR, 'webui');
 const SWARM = path.join(SKILL_DIR, 'swarm.mjs');
 
 const TOP_FILES = ['SKILL.md', 'swarm.mjs', 'webui.mjs'];
-const TOP_DIRS = ['fixtures', 'health', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
+const TOP_DIRS = ['fixtures', 'health', 'journeys', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
 
 const MOVED = [
   ...`agentrun agents ask backup base catchup commands debug decisions deps errors findings gates gc guard history ladder
