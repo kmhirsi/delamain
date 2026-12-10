@@ -2,7 +2,7 @@
 // template of `agent-templates/`. It never overwrites a file and does not commit.
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, readBody, reply } from './webui-http.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 
 export const NAME = /^swarm-[a-z][a-z0-9-]*$/u;

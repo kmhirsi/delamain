@@ -6,27 +6,19 @@ import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { claudeProvider } from '../providers/claude.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
 import { SELF } from '../runner/agents.mjs';
-import { ActionError, toArgv } from './webui-actions.mjs';
+import { toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
 import { clearBoardItems } from './webui-github.mjs';
-import { agentBin, claudeBin } from './webui-procs.mjs';
+import { ActionError, guard, readBody, RefusalError, reply } from './webui-http.mjs';
+import { agentBin } from './webui-procs.mjs';
+import { claudeBin } from './webui-providers.mjs';
 
 /** @typedef {(argv: string[], onOut?: (text: string) => void) => Promise<{ code: number, out: string }>} Exec */
 
-const BODY_MAX = 64 * 1024;
 const OUT_MAX = 20_000;
 const BOARD_READS = new Set(['show', 'json', 'issue']);
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
-
-/** A request that runs nothing, with its HTTP status. */
-class RefusalError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.name = 'RefusalError';
-    this.status = status;
-  }
-}
 
 /** A new terminal window that runs the CLI of Provider `id` with `args`. Its output is not read. */
 function terminalProgram(root, [id, ...args]) {
@@ -95,33 +87,6 @@ export const swarmExec = (root) => async (argv, onOut) =>
       resolve({ code: code ?? 1, out });
     });
   });
-
-export async function readBody(req, max = BODY_MAX) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > max) {
-      throw new RefusalError(413, 'The request is too long.');
-    }
-    chunks.push(chunk);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new RefusalError(400, 'The request is no JSON.');
-  }
-}
-
-/** Only the page of this server may act: a browser sends the origin of the page, and a page cannot fake it. */
-export function guard(req, origin) {
-  if (req.headers.origin !== origin) {
-    throw new RefusalError(403, 'Only the Web UI page can run an action.');
-  }
-  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    throw new RefusalError(415, 'The request must be JSON.');
-  }
-}
 
 function boardConfig(root) {
   try {
@@ -268,11 +233,6 @@ async function parse(root, req, tools) {
   const { action } = body;
   const n = ['retry', 'split', 'undo', 'debug'].includes(action) ? Number(argv[2]) : null;
   return { key, action, kind: `${key}/${action}`, n, runs: [argv], log: { argv } };
-}
-
-export function reply(res, status, value) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-  res.end(JSON.stringify(value));
 }
 
 /**

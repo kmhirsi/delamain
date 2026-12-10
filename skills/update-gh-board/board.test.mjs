@@ -14,7 +14,8 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, ensureItem, init } from './board.mjs';
+import { ensureItem } from './api.mjs';
+import { PLANNED, STATUSES, boardJson, detectSwarmDefaults, init } from './board.mjs';
 
 // An Issue as getIssue returns it. Only the fields boardJson reads are set.
 function issue({ n, title = `Ticket ${n}`, state = 'OPEN', item = null, openBlockers = [] } = {}) {

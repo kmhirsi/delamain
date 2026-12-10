@@ -2,7 +2,7 @@
 // planned and the passed model, the tokens of each agent run, and the code search calls. `insights` is pure; `insightsOf` reads the repo.
 import path from 'node:path';
 import { readJson, readLines, runKeys } from '../runner/files.mjs';
-import { searchCalls } from '../runner/stream.mjs';
+import { searchCalls } from '../agent-streams/stream.mjs';
 import { lockLines } from '../runner/lockrecord.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { byProvider, providerOf, totals } from './webui-usage.mjs';

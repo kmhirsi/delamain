@@ -2,7 +2,6 @@
 import { graphCanvas } from '../canvas.mjs';
 import { catchUpRow, updateCatchUpRow } from '../catch-up.mjs';
 import { dismissChat, restoreChat } from '../chat.mjs';
-import { issueUrl } from '../commands.mjs';
 import { featureRuns, modelsOf, providerTags } from '../provider-mark.mjs';
 import { h } from '../dom.mjs';
 import { hiveBar } from '../hive.mjs';
@@ -11,6 +10,7 @@ import { landingOf, laneInfo } from '../lanes.mjs';
 import { money, orchOrb } from '../orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from '../node.mjs';
 import { demoBadge, openProof } from '../proof-viewer.mjs';
+import { issueUrl } from '../router.mjs';
 import { chooseTab } from '../ticket-tabs.mjs';
 import { targetWarning } from '../status.mjs';
 import { viewReady } from '../../webui-ready.mjs';

@@ -19,7 +19,7 @@ const SKILL_NAMES = readdirSync(path.join(import.meta.dirname, '..', '..'), { wi
   .map((entry) => entry.name);
 
 // Loaded in each test, so a missing export fails each test that needs it and not the whole file.
-const setDefault = async (root, id) => (await import('./webui-providers.mjs')).setDefaultProvider(root, id);
+const setDefault = async (root, id) => (await import('./webui-orch-default.mjs')).setDefaultProvider(root, id);
 
 const cleanups = new WeakMap();
 /** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
@@ -82,7 +82,7 @@ void test('setDefaultProvider writes swarm.provider and keeps every other settin
 
 void test('setDefaultProvider throws on an unknown id and writes nothing', async (t) => {
   const repo = makeRepo(t, { modelMap: { opus: 'm' } });
-  const { setDefaultProvider } = await import('./webui-providers.mjs');
+  const { setDefaultProvider } = await import('./webui-orch-default.mjs');
   const before = repo.text();
   assert.equal(typeof setDefaultProvider, 'function');
   for (const id of ['nope', '', undefined, 42]) {

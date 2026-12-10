@@ -14,7 +14,7 @@ import { loopWhile } from '../runner/loop-while.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 import { RUBRIC } from './v2/rubric.mjs';
 import { startServer } from './webui-server.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');
 const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json');

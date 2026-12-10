@@ -1,9 +1,6 @@
 // The chat API of the Web UI: the orchestrators (`POST /orch`), their settings and the transcripts.
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { OrchError } from './webui-procs.mjs';
-
-/** A page of another site can reach this server by a name that it points here: only the own address reads. */
-export const ownHost = (req) => req.headers.host === `127.0.0.1:${req.socket.localPort}`;
 
 /** An owner message may carry up to 5 images of 5 MB: 5 x 5 MB as base64, and room for the text. */
 const BODY_MAX_IMAGES = 36 * 1024 * 1024;

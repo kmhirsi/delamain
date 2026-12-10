@@ -6,8 +6,7 @@ import { repoRoot } from '../../update-gh-board/board.mjs';
 import { withLock } from '../runner/lock.mjs';
 import { mainSha } from './architecture.mjs';
 import { measureCoverage, recordQuality } from './quality-history.mjs';
-import { execAll } from './schedule.mjs';
-import { configOf } from './shared.mjs';
+import { configOf, execAll } from './shared.mjs';
 
 /**
  * One coverage run of the HEAD of main of `root`; gives the quality record with it.

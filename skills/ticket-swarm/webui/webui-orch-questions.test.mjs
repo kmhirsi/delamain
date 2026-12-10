@@ -14,7 +14,7 @@ import { allDecisions } from '../runner/decisions.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { startServer } from './webui-server.mjs';
-import { closeBrowser, launchBrowser } from './browser.mjs';
+import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 registerStandInProvider({ mapModel: OWN_CHOICES.mapModel });
 

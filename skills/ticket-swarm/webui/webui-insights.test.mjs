@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setImmediate as tick } from 'node:timers/promises';
 import { insights } from './webui-insights.mjs';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
+import { all, drawInsights, settle } from '../fixtures/insights-dom.mjs';
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
@@ -412,134 +412,20 @@ void test('the spend per day carries each Provider and each model', () => {
 
 // The render of the view, on a small fake DOM.
 
-const dataName = (name) => `data-${String(name).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
-
-class El {
-  constructor(tag) {
-    this.tagName = tag.toUpperCase();
-    this.attrs = new Map();
-    this.childNodes = [];
-    this.parentElement = null;
-    this.listeners = new Map();
-    this.style = {};
-    this.dataset = new Proxy(
-      {},
-      {
-        get: (_, name) => this.attrs.get(dataName(name)),
-        set: (_, name, value) => {
-          this.attrs.set(dataName(name), String(value));
-          return true;
-        },
-      },
-    );
-  }
-
-  get children() {
-    return this.childNodes.filter((c) => c instanceof El);
-  }
-
-  get className() {
-    return this.attrs.get('class') ?? '';
-  }
-
-  set className(value) {
-    this.attrs.set('class', value);
-  }
-
-  get textContent() {
-    return this.childNodes.map((c) => (c instanceof El ? c.textContent : c)).join(' ');
-  }
-
-  set textContent(text) {
-    this.replaceChildren(String(text));
-  }
-
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attrs.get(name) ?? null;
-  }
-
-  removeAttribute(name) {
-    this.attrs.delete(name);
-  }
-
-  toggleAttribute(name, force = !this.attrs.has(name)) {
-    if (force) {
-      this.attrs.set(name, '');
-    } else {
-      this.attrs.delete(name);
-    }
-    return force;
-  }
-
-  append(...kids) {
-    for (const kid of kids) {
-      if (kid instanceof El) {
-        kid.parentElement = this;
-      }
-      this.childNodes.push(kid instanceof El ? kid : String(kid));
-    }
-  }
-
-  appendChild(kid) {
-    this.append(kid);
-    return kid;
-  }
-
-  prepend(...kids) {
-    const rest = this.childNodes.splice(0);
-    this.append(...kids);
-    this.childNodes.push(...rest);
-  }
-
-  replaceChildren(...kids) {
-    this.childNodes = [];
-    this.append(...kids);
-  }
-
-  /** Only `:scope > .class`, which the view uses to find its drawn body. */
-  querySelector(selector) {
-    const name = selector.split('.').at(-1);
-    return this.children.find((c) => c.className.split(' ').includes(name)) ?? null;
-  }
-
-  addEventListener(type, fn) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
-  }
-}
-
-const all = (el) => [el, ...el.children.flatMap((c) => all(c))];
 /** The texts and the attribute values (tooltips, labels) of an element and all it holds. */
 const wordsOf = (el) =>
   `${el.textContent} ${all(el)
     .flatMap((e) => Array.from(e.attrs.values()))
     .join(' ')}`;
 
-/** Waits until the reads and the redraws of the view are done. */
-async function settle() {
-  for await (const _ of loopWhile((i) => i < 5)) {
-    await tick();
-  }
-}
-
 /** Draw the Insights view on `usageRecords` for `range`; returns the root element. */
-async function draw(t, usageRecords, range, locks = []) {
-  globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_, tag) => new El(tag) };
-  const data = { ...insights({ usage: usageRecords, locks, from: NOON1, to: NOON2 + DAY }), previous: null };
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    const body = String(url).startsWith('/insights') ? data : { lessons: [], retro: null };
-    return { ok: true, status: 200, json: async () => structuredClone(body) };
-  });
-  const { render } = await import('./v2/views/insights.mjs');
-  const el = new El('div');
-  const nav = { query: { range, scope: 'repo' }, redraw: () => render(el, {}, nav) };
-  render(el, {}, nav);
-  await settle();
-  return el;
-}
+const draw = (t, usageRecords, range, locks = []) =>
+  drawInsights(
+    t,
+    () => import('./v2/views/insights.mjs'),
+    { ...insights({ usage: usageRecords, locks, from: NOON1, to: NOON2 + DAY }), previous: null },
+    range,
+  );
 
 /** The smallest element that is headed 'Plan usage' and names both Providers. */
 function planBlock(el) {

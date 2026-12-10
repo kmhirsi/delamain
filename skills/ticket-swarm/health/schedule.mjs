@@ -8,19 +8,17 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { sh } from '../runner/proc.mjs';
 import { ciWatch, gatesMode, warnIgnoredLocal } from './ci-state.mjs';
-import { execFile, runChecks, summarize } from './index.mjs';
+import { runChecks, summarize } from './index.mjs';
 import { modelCheck } from './model-check.mjs';
 import { recordQuality } from './quality-history.mjs';
 import { searchReachable } from './search-reachable.mjs';
-import { mainBranch, result, tryExec } from './shared.mjs';
+import { execAll, mainBranch, result, tryExec } from './shared.mjs';
 
 export { ciState } from './ci-state.mjs';
 
 const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
-const GATE_MS = 60 * 60e3;
 const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
 const TESTS = { id: 'tests-ran', group: 'standards', title: 'Tests ran on main', blocking: false };
 /** The gates check and the tests check: the CI state of main, or skipped in a repo with no CI. Runs no test. */
@@ -106,27 +104,6 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }
   const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks(), ...models.checks()] : []);
   const outcome = () => ({ ...summarize(all()), warnings });
   return { tick, run, result: outcome };
-}
-
-/** The output and error output of a program that runs beside the others. Rejects when it fails. */
-async function besides(cmd, args, options) {
-  const { code, out, err } = await sh(cmd, args, options);
-  if (code !== 0) {
-    throw new Error(`${out}${err}`.trim() || `exit ${code}`);
-  }
-  // jest prints its summary on stderr.
-  return `${out}
-${err}`;
-}
-
-/**
- * The real `exec`. With `async` the program runs beside the others, and the result is a promise.
- * @returns {string | Promise<string>}
- */
-export function execAll(cmd, args, { async: beside, timeout, ...options } = {}) {
-  return beside
-    ? besides(cmd, args, { ...options, timeoutMs: timeout ?? GATE_MS })
-    : execFile(cmd, args, { ...(timeout && { timeout }), ...options });
 }
 
 function isMain() {

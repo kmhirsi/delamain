@@ -10,7 +10,7 @@ import { opt, REQUEST_FILE } from './options.mjs';
 import { pipelineCommand } from './pipeline.mjs';
 import { probeUsage } from './proc.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
-import { usageLine } from './usage.mjs';
+import { usageLine } from '../agent-streams/usage.mjs';
 import { watch, WATCH_MATCH } from './watch.mjs';
 
 const stateDir = (cfg) => path.join(cfg.root, '.claude', 'swarm');

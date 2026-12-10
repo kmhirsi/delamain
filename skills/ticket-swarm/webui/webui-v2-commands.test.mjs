@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import * as commands from './v2/commands.mjs';
+import { issueUrl } from './v2/router.mjs';
 import { keyAction, matchCommands } from './v2/commands.mjs';
 import { nodeLabel } from './v2/graph.mjs';
 
@@ -197,10 +197,10 @@ function recorder() {
 }
 
 void test('issueUrl is the GitHub issue of the repo, and null with no repo', () => {
-  assert.equal(commands.issueUrl('owner/name', 92), 'https://github.com/owner/name/issues/92');
-  assert.equal(commands.issueUrl(null, 92), null);
-  assert.equal(commands.issueUrl(undefined, 92), null);
-  assert.equal(commands.issueUrl('', 92), null);
+  assert.equal(issueUrl('owner/name', 92), 'https://github.com/owner/name/issues/92');
+  assert.equal(issueUrl(null, 92), null);
+  assert.equal(issueUrl(undefined, 92), null);
+  assert.equal(issueUrl('', 92), null);
 });
 
 void test('the entry of a shipped feature opens its issue and does not leave the view', () => {

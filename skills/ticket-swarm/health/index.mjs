@@ -3,8 +3,8 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { run } from '../../update-gh-board/board.mjs';
 import { cachedModels } from '../providers/model-list.mjs';
+import { listExec } from '../runner/proc.mjs';
 import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';
@@ -16,7 +16,7 @@ import { pipelineChecks } from './pipeline.mjs';
 import { withReviews } from './review.mjs';
 import { defaultProvider, providerSet, runtimeChecks } from './runtime.mjs';
 import { searchChecks } from './search.mjs';
-import { configOf } from './shared.mjs';
+import { configOf, execFile } from './shared.mjs';
 import { standardsChecks } from './standards.mjs';
 import { trackerChecks } from './tracker.mjs';
 
@@ -59,14 +59,22 @@ export const CHECKS = [
 export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
 
 /** The cached model list of a Provider, never waiting on its CLI. */
-const cachedList = (adapter, cfg) => cachedModels(adapter, cfg).models;
+const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
 
-const TIMEOUT_MS = 60e3;
 /** What each status adds to the score. A skipped check does not count. */
 const WORTH = { pass: 1, warn: 0.5, fail: 0 };
 
-/** The real `Exec`. */
-export const execFile = (cmd, args, options) => run(cmd, args, { timeout: TIMEOUT_MS, ...options });
+export { execFile };
+
+// The names the Web UI server takes from the checks, so it reaches them through this registry.
+export { configOf };
+export { lensesOf } from './architecture-findings.mjs';
+export { STANDARDS } from './cheating.mjs';
+export { adrFiles } from './context.mjs';
+export { goneOf, readMap } from './map-reader.mjs';
+export { pipelineSteps } from './pipeline.mjs';
+export { lastQualityRecord } from './quality-history.mjs';
+export { installCommand, missingSkills } from './runtime.mjs';
 
 /** @returns {Checked} */
 function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {

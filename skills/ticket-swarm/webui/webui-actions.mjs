@@ -2,55 +2,22 @@
 // argument of a request.
 import { availableParallelism } from 'node:os';
 import { DEBUG_ROLES } from '../runner/debug.mjs';
-import { EFFORTS, MODELS } from '../runner/ladder.mjs';
+import { EFFORTS } from '../runner/ladder.mjs';
 import { MAX_SLOTS } from '../runner/lockrecord.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
+import { slotsMax } from './webui-agents.mjs';
+import { ActionError } from './webui-http.mjs';
+import { allowedModels, resolveModelChoice } from './webui-providers.mjs';
 
-const DEFAULT_SLOTS_MAX = 8;
 /** Keeps a command line under the limit of Windows. */
 const TEXT_MAX = 8000;
-
-/**
- * The highest slot count the Web UI sets: `swarm.slotsMax` of the board config.
- * @param {{ swarm?: { slotsMax?: number } } | null | undefined} cfg
- */
-export const slotsMax = (cfg) => cfg?.swarm?.slotsMax ?? DEFAULT_SLOTS_MAX;
-
-/** Bad input; the message is for the owner. */
-export class ActionError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'ActionError';
-  }
-}
 
 function ticketArg({ n }, run) {
   if (!Number.isInteger(n) || !run.tickets.includes(n)) {
     throw new ActionError(`Ticket ${String(n)} is not in the run.`);
   }
   return String(n);
-}
-
-/** Allowed model names for Provider `id` (else the active one): canonical tiers plus mapped model IDs. */
-export function allowedModels(cfg, id) {
-  const provider = getProvider(cfg, id);
-  const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
-  return [...new Set([...MODELS, ...mapped])];
-}
-
-/** Canonical tier for a model choice (tier name or a mapped model ID of Provider `id`); null if invalid. */
-export function resolveModelChoice(value, cfg, id) {
-  if (MODELS.includes(value)) {
-    return value;
-  }
-  const provider = getProvider(cfg, id);
-  for (const tier of MODELS) {
-    if (provider.mapModel(tier, cfg) === value) {
-      return tier;
-    }
-  }
-  return null;
 }
 
 /** `['--model', tier]` for an optional model tier or provider model name; nothing when omitted. */

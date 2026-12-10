@@ -5,7 +5,7 @@ import { SELF } from './agents.mjs';
 import { aliveHeld, readJson, readText, runKeys, writeAtomic } from './files.mjs';
 import { hiddenSpawn } from './hidden.mjs';
 import { logLines, rerunArgv } from './runlog.mjs';
-import { heartbeat } from './stream.mjs';
+import { heartbeat } from '../agent-streams/stream.mjs';
 
 /** Run `swarm.mjs <argv>` in `root`, detached, with its output appended to `file`. Returns its pid. */
 function launch(root, argv, file) {

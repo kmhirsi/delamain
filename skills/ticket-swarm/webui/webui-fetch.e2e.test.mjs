@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import * as webuiGit from './webui-git.mjs';
 import { startServer } from './webui-server.mjs';
+import { modelWhere as streamWhere } from '../fixtures/event-stream.mjs';
 for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'GIT_SSH_COMMAND', 'GIT_SSH']) {
   Reflect.deleteProperty(process.env, key);
 }
@@ -162,29 +163,10 @@ async function webui(t, root) {
 }
 
 /** The first model of the event stream that passes `ok`, within `ms`. */
-async function modelWhere(url, ok, ms) {
-  const response = await fetch(`${url}/events`, { signal: AbortSignal.timeout(ms) });
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let last = null;
-  try {
-    for await (const chunk of response.body) {
-      buffer += decoder.decode(chunk, { stream: true });
-      const blocks = buffer.split('\n\n');
-      buffer = blocks.pop();
-      for (const block of blocks.filter((b) => b.startsWith('data: '))) {
-        last = JSON.parse(block.slice('data: '.length));
-        if (ok(last)) {
-          return last;
-        }
-      }
-    }
-  } catch (error) {
-    const seen = JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings });
-    assert.fail(`no matching model (${error.name}): ${seen}`);
-  }
-  return assert.fail('the event stream ended');
-}
+const modelWhere = (url, ok, ms) =>
+  streamWhere(`${url}/events`, ok, ms, (last) =>
+    JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings }),
+  );
 
 const showsMerged = (m) => m.warnings.some((w) => /^Merged branches left behind.*\bfix\/a\b/u.test(w.text));
 

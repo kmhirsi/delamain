@@ -1,7 +1,7 @@
 // `swarm.demonstrator` of the board config: whether a finished ticket is shown by the swarm-demonstrator agent.
 // On by default: a config with no `swarm.demonstrator` key reads as on.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { configPath } from '../../update-gh-board/api.mjs';
+import { configPath } from '../../update-gh-board/board.mjs';
 
 /** True unless the board config turns `swarm.demonstrator` off; a missing key reads as on. */
 export const demonstratorOn = (cfg) => cfg?.swarm?.demonstrator !== false;
