@@ -65,6 +65,17 @@ const WORTH = { pass: 1, warn: 0.5, fail: 0 };
 
 export { execFile };
 
+// The names the Web UI server takes from the checks, so it reaches them through this registry.
+export { configOf };
+export { cachedModels };
+export { lensesOf } from './architecture-findings.mjs';
+export { STANDARDS } from './cheating.mjs';
+export { adrFiles } from './context.mjs';
+export { goneOf, readMap } from './map-reader.mjs';
+export { pipelineSteps } from './pipeline.mjs';
+export { lastQualityRecord } from './quality-history.mjs';
+export { installCommand, missingSkills } from './runtime.mjs';
+
 /** @returns {Checked} */
 function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {
   const named = Boolean(tools.named ?? tools.provider) && PROVIDER_CHECKS.includes(id);
