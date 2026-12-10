@@ -16,7 +16,7 @@ The Swarm Web UI page: a shell with eight views over the view model the Web UI s
 - **Plan view**: a plan session from idea to draft, its design tree, and the quick ticket. Surface: #plan. `**/v2/views/plan.mjs`, `**/v2/plan*`, `**/v2/tree.mjs`.
 - **Agents view**: the hive mark, ladder, pipeline editor, agent inspector and assistant canvas. Surface: #agents. `**/v2/views/agents.mjs`, `**/v2/agent*`, `**/v2/pipeline*`.
 - **Insights view**: the tiles, charts and Retro card with its lessons. Surface: #insights. `**/v2/views/insights.mjs`, `**/v2/insights*`, `**/v2/viz.mjs`, `**/v2/retro.mjs`.
-- **Codebase view**: the repo as one world on a canvas, with camera and detail levels. Surface: #codebase. `**/v2/views/codebase.mjs`, `**/v2/codebase*`, `**/v2/health-quality.mjs` (the seed of Plan a fix), `**/webui-codebase-layout-page.mjs` (a dev script).
+- **Codebase view**: the repo as one world on a canvas. Surface: #codebase. `**/v2/views/codebase.mjs`, `**/v2/codebase*`, `**/v2/health-quality.mjs` (the seed of Plan a fix), `**/webui-codebase-layout-page.mjs` (a dev script).
 - **Health view**: the readiness checks, the fix of one, and the docs reader. Surface: #health, #health/docs. `**/v2/views/health.mjs`, `**/v2/fix.mjs`, `**/v2/docs.mjs`, `**/v2/health.css`.
 - **Vendor**: the third-party orb engine the page loads. `**/vendor/thinking-orbs/**`.
 
@@ -32,7 +32,7 @@ The commands a person types: the `delamain` CLI and the two swarm skill entrypoi
 
 ## Skills and agents
 
-The engineering skills and swarm agent definitions: text the runner hands to an agent CLI and the Agents view shows. A person reaches them through an agent; init copies or links them in. Surface: the slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/`, for Command line. Contract: files on disk, `agents/`, for Command line. Tier: back.
+The engineering skills and swarm agent definitions: text the runner hands to an agent CLI and the Agents view shows; init copies or links them in. Surface: the slash commands of the agent CLI (/ticket-swarm, /to-tickets). Contract: files on disk, `skills/`, for Command line. Contract: files on disk, `agents/`, for Command line. Tier: back.
 
 - **Swarm skill**: how to run, pause and steer a ticket swarm. Surface: /ticket-swarm. `skills/ticket-swarm/SKILL.md`.
 - **Planning skills**: from an idea to a spec and tickets. `skills/to-*/**`, `skills/grill*/**`, `skills/wizard/`, `skills/wayfinder/`, `skills/research/`, `skills/prototype/`, `skills/triage/`.
@@ -49,13 +49,13 @@ The GitHub Projects v2 board: the `Status`, `Planned model`, `Rounds` and `Cost`
 
 ## Coding standards
 
-The formatting and lint gates and the skill that sets them up: an asset the package ships and `delamain check` runs. Surface: delamain check. Contract: commands, `skills/setup-coding-standards/check.mjs`, for Command line. Tier: back.
+The formatting and lint gates, which `delamain check` runs, and the skill that sets them up. Surface: delamain check. Contract: commands, `skills/setup-coding-standards/check.mjs`, for Command line. Tier: back.
 
 - **Gates**: runs the gates of the repo. `skills/setup-coding-standards/check.mjs`, `skills/setup-coding-standards/SKILL.md`, `skills/setup-coding-standards/TOOLS.md`.
 
 ## Web UI server
 
-The local server behind the page: it builds and streams the view model from run files, git and the board, and serves the routes that start, steer and answer runs. Interface: `**/webui-server.mjs`, `**/webui-shot.mjs`, `**/webui-plan.mjs`, `**/webui-git.mjs`, `**/webui/off-thread.mjs`. Contract: HTTP routes, `skills/ticket-swarm/webui/`, for Web UI pages. Contract: run files, `skills/ticket-swarm/webui/webui-server.mjs`, for Runner. Contract: run files, `skills/ticket-swarm/webui/webui-inbox.mjs`, for Runner. Tier: middle.
+The local server behind the page: it streams the view model from run files, git and the board, and serves the routes that start, steer and answer runs. Interface: `**/webui-server.mjs`, `**/webui-shot.mjs`, `**/webui-plan.mjs`, `**/webui-git.mjs`, `**/webui/off-thread.mjs`. Contract: HTTP routes, `skills/ticket-swarm/webui/`, for Web UI pages. Contract: run files, `skills/ticket-swarm/webui/webui-server.mjs`, for Runner. Contract: run files, `skills/ticket-swarm/webui/webui-inbox.mjs`, for Runner. Tier: middle.
 
 - **Server and actions**: the page, event stream, control and answer routes. `**/webui-server.mjs`, `**/webui-routes.mjs`, `**/webui-control.mjs`, `**/webui-actions.mjs`, `**/webui-answer.mjs`, `**/webui-shot.mjs`, `**/webui-proof*.mjs`, `**/webui/off-thread*.mjs`, `**/webui/browser.mjs`.
 - **View state**: features, tickets, agents, hive, roster and spend, from run files, git and GitHub. `**/webui-model.mjs`, `**/webui-features.mjs`, `**/webui-github.mjs`, `**/webui-git.mjs`, `**/webui-cache.mjs`, `**/webui-ticket.mjs`, `**/webui-gate-progress.mjs`, `**/webui-history.mjs`, `**/webui-hive.mjs`, `**/webui-agents.mjs`, `**/webui-roster.mjs`, `**/webui-catchup.mjs`, `**/webui-leftovers.mjs`, `**/webui-providers.mjs`, `**/webui-transcripts.mjs`, `**/webui-usage.mjs`.
@@ -75,7 +75,7 @@ The swarm runner: it fills the slots of a run and takes each ticket through its 
 - **Run commands**: start, steer and watch a run. `**/runner/start.mjs`, `**/runner/commands.mjs`, `**/runner/options.mjs`, `**/runner/manual.mjs`, `**/runner/restart.mjs`, `**/runner/watch.mjs`, `**/runner/debug.mjs`, `**/runner/automerge.mjs`, `**/runner/ask.mjs`, `**/runner/lock*.mjs`.
 - **Run loop and rounds**: the slot loop, one ticket's rounds and one agent run. `**/runner/loop*.mjs`, `**/runner/ticket.mjs`, `**/runner/agentrun.mjs`, `**/runner/agents.mjs`, `**/runner/findings.mjs`, `**/runner/schemas.mjs`, `**/runner/errors.mjs`, `**/runner/signal.mjs`, `**/runner/history.mjs`, `**/runner/base.mjs`, `**/runner/agent-gate.mjs`, `**/runner/agent-files.mjs`, `**/runner/queue-*.mjs`, `**/runner/run-graph.mjs`.
 - **Merge, gates and landing**: the round merge, ticket gates and their progress, review, and the land of a ticket or feature. `**/runner/merge.mjs`, `**/runner/gates.mjs`, `**/runner/gate-progress.mjs`, `**/runner/affected.mjs`, `**/runner/review.mjs`, `**/runner/verdict.mjs`, `**/runner/land.mjs`, `**/runner/landing.mjs`, `**/runner/catchup.mjs`, `**/runner/gate-cache.mjs`.
-- **Demonstrator**: a milestone's demo (a ready Human ticket or the PR), its proof, the gap tickets and loop cap after it (not yet wired), and the `swarm.demonstrator` switch. `**/runner/demo*.mjs`, `**/runner/proof.mjs`.
+- **Demonstrator**: a milestone's demo (a ready Human ticket or the PR), its proof, and the `swarm.demonstrator` switch. `**/runner/demo*.mjs`, `**/runner/proof.mjs`.
 - **Ladder and usage**: the model and effort ladder, ticket model rubric, backup Provider and plan usage. `**/runner/ladder.mjs`, `**/runner/rubric.mjs`, `**/runner/backup.mjs`, `**/runner/usage.mjs`.
 - **Pipeline**: the pipeline file, schema, units and run copy, and what the base branch of a run adds. `**/runner/pipeline*`, `**/runner/base-defs.mjs`.
 - **Optimizer**: when the optimizer runs, and applying its answer. `**/runner/optimizer*.mjs`.
@@ -87,12 +87,14 @@ The swarm runner: it fills the slots of a run and takes each ticket through its 
 
 The readiness checks of a repo for agents, and the code quality record of main. Interface: `**/health/index.mjs`, `**/health/schedule.mjs`, `**/health/architecture.mjs`, `**/health/probe.mjs`, `**/health/review.mjs`, `**/health/coverage-run.mjs`. Tier: middle.
 
-- **Check registry**: the checks, when each runs, and a repo's own. `**/health/index.mjs`, `**/health/shared.mjs`, `**/health/schedule.mjs`, `**/health/custom.mjs`, `**/health/config-notes.mjs`.
-- **Context and search**: the context docs, their review by a cheap agent, and code search. `**/health/context.mjs`, `**/health/review.mjs`, `**/health/probe.mjs`, `**/health/search*.mjs`.
+- **Check registry**: the checks, when each runs, and a repo's own. `**/health/index.mjs`, `**/health/schedule.mjs`, `**/health/custom.mjs`, `**/health/config-notes.mjs`.
+- **Check toolkit**: the result, config, exec and cheap agent run every check uses. `**/health/shared.mjs`, `**/health/probe.mjs`.
+- **Context and search**: the context docs, their review, and code search. `**/health/context.mjs`, `**/health/review.mjs`, `**/health/search*.mjs`.
 - **Standards and suppressions**: CI, git hooks, no-cheating checks and the suppression scanner. `**/health/standards.mjs`, `**/health/cheating.mjs`, `**/health/suppressions.mjs`, `**/health/ci-state.mjs`.
 - **Demonstrator checks**: the demonstrator agent and browser, skipped while its switch is off. `**/health/demonstrator.mjs`.
 - **Runtime, Board and pipeline**: the agent CLI, models, board and pipeline file. `**/health/runtime.mjs`, `**/health/tracker.mjs`, `**/health/pipeline.mjs`, `**/health/model*.mjs`.
-- **Code quality**: the A-F grade per file and one record per HEAD of main, with no test run; coverage only on demand. `**/health/quality*.mjs`, `**/health/coverage*.mjs`.
+- **Code quality**: the A-F grade per file and the coverage store. `**/health/quality.mjs`, `**/health/coverage.mjs`.
+- **Quality record**: one record per HEAD of main, no test run; coverage on demand. `**/health/quality-history.mjs`, `**/health/coverage-run.mjs`.
 - **Architecture record**: the snapshot of a main HEAD the Codebase view draws: map, stories, part uses and findings. `**/health/architecture*.mjs`, `**/health/map-reader.mjs`, `**/health/stories-reader.mjs`.
 - **Hygiene**: leftovers, disk space and the shared-install fix. `**/health/hygiene.mjs`, `**/health/stale-list.mjs`, `**/health/unlink-deps.mjs`.
 
