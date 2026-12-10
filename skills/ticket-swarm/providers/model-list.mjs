@@ -1,6 +1,4 @@
 // The models each Provider's CLI offers, cached, and the tier labels the Web UI shows.
-import { tmpdir } from 'node:os';
-import { sh } from '../runner/proc.mjs';
 
 export const MODEL_LABELS = {
   claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
@@ -18,21 +16,20 @@ function keyOf(adapter, cfg) {
   return JSON.stringify([adapter.id, cfg?.swarm?.claudeBin, process.env.CLAUDE_BIN, process.env.PATH]);
 }
 
-// A background listing must not hold the working folder of its caller, nor keep its process alive.
-const exec = (cmd, args, opts = {}) =>
-  sh(cmd, args, { cwd: tmpdir(), unref: true, ...opts, env: opts.env ? { ...process.env, ...opts.env } : undefined });
-
-/** Ask the CLI of `adapter` for its models; null when it cannot. */
-async function defaultList(adapter, cfg) {
+/** Ask the CLI of `adapter` for its models through `exec`; null when it cannot, or when no `exec` is given. */
+async function defaultList(adapter, cfg, exec) {
+  if (!exec) {
+    return null;
+  }
   const bin = adapter.findBin(cfg);
   return (await adapter.listModels({ bin, exec })) ?? null;
 }
 
 /**
  * The cached `{ models, at }` of `adapter` at once; `{ models: null, at: null }` before the first answer.
- * A missing or stale entry starts one background refresh per Provider.
+ * A missing or stale entry starts one background refresh per Provider, which runs the CLI through `exec`.
  */
-export function cachedModels(adapter, cfg, { now = Date.now, list = defaultList } = {}) {
+export function cachedModels(adapter, cfg, { now = Date.now, exec, list = (a, c) => defaultList(a, c, exec) } = {}) {
   if (typeof adapter?.listModels !== 'function') {
     return { models: null, at: null };
   }

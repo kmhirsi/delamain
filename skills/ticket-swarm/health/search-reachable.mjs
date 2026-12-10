@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { getProvider } from '../providers/index.mjs';
-import { streamEvents } from '../runner/stream.mjs';
+import { streamEvents } from '../agent-streams/stream.mjs';
 import { cheapRun } from './probe.mjs';
 import { providerSet } from './runtime.mjs';
 import { cocoindexServers } from './search.mjs';

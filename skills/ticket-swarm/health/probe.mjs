@@ -5,7 +5,7 @@ import path from 'node:path';
 import { getProvider, providerEnv } from '../providers/index.mjs';
 import { stdinLine } from '../providers/antigravity.mjs';
 import { sh } from '../runner/proc.mjs';
-import { usageRecord } from '../runner/stream.mjs';
+import { usageRecord } from '../agent-streams/stream.mjs';
 import { configOf } from './shared.mjs';
 
 /** The tools of a Claude-like probe run: it reads, it never edits. */

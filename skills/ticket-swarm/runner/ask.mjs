@@ -11,18 +11,6 @@ import { loopWhile } from './loop-while.mjs';
 
 const POLL_MS = 500;
 
-/** The MCP server of the owner's decisions (`mcp/ask-mcp.mjs`): its name, and how a Provider starts it. */
-export const ASK_SERVER = 'swarm-ask';
-export const ASK_SERVER_LAUNCH = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs')],
-};
-/** Its permission prompt tool, and its question tool: the Orchestrator and the chats ask the owner through it. */
-export const APPROVE_TOOL = 'approve';
-export const ASK_TOOL = 'ask';
-export const PROMPT_TOOL = `mcp__${ASK_SERVER}__${APPROVE_TOOL}`;
-export const QUESTION_TOOL = `mcp__${ASK_SERVER}__${ASK_TOOL}`;
-
 /**
  * True for a session that a person watches: Claude Code names its entry point, and `-p` runs are `sdk-*`.
  * The Web UI marks the orchestrators it starts.
