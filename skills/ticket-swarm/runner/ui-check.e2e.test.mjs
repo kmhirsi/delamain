@@ -5,21 +5,8 @@ import childProcess from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
-import {
-  DEFAULT_PIPELINE,
-  FIELDS,
-  N,
-  OPTIONS,
-  PASS,
-  REAL,
-  commitFile,
-  fakeProcess,
-  fakeTracker,
-  flag,
-  git,
-  makeRepo,
-  work,
-} from '../fixtures/pipeline-stages-harness.mjs';
+import { DEFAULT_PIPELINE, FIELDS, N, OPTIONS, PASS, git, work } from '../fixtures/pipeline-stages-harness.mjs';
+import { REAL, commitFile, fakeProcess, fakeTracker, flag, makeRepo } from '../fixtures/ui-check-harness.mjs';
 import { Swarm } from './loop.mjs';
 import { judgeChecks } from './ui-checks.mjs';
 

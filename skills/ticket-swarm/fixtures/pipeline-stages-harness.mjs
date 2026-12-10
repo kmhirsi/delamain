@@ -3,7 +3,7 @@ import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
 import { PASS, ROLES, commitWork, runTicket, stageOf } from './pipeline-harness.mjs';
 
 export { OPTIONS, git } from './runner-harness.mjs';
-export { BODY, N, PASS, of, stageOf, work } from './pipeline-harness.mjs';
+export { BODY, FIELDS, N, PASS, of, stageOf, work } from './pipeline-harness.mjs';
 export { DEFAULT_PIPELINE };
 
 export const fail = (problem) => ({
