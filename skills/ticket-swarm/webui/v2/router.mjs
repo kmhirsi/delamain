@@ -1,7 +1,7 @@
 // The hash routes of Web UI v2: `#[/]<view>[/<arg>][?<query>]`. A view `v` is the module `views/<v>.mjs`. Also the
 // address of a ticket outside the page, its GitHub issue.
 
-export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health'];
+export const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health', 'design'];
 
 /** The GitHub issue `n` of `repo`; null with no repo. */
 export function issueUrl(repo, n) {
