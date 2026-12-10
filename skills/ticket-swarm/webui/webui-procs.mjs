@@ -5,7 +5,6 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, writeFileSy
 import { uptime } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
-import { findClaude } from '../runner/agents.mjs';
 import { closeLine, inputLine, interruptLine, modeLine, ORCH_MODES } from '../providers/claude.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
 import { changedMs, listFiles, readJson } from '../runner/files.mjs';
@@ -59,16 +58,6 @@ function providerOf(root, id) {
 function userLine(text, sessionId) {
   const line = { type: 'user', message: { role: 'user', content: text }, timestamp: new Date().toISOString() };
   return `\n${JSON.stringify(sessionId ? { ...line, session_id: sessionId } : line)}\n`;
-}
-
-/** The `claude` program of the repo `root`. */
-export function claudeBin(root) {
-  try {
-    return findClaude(loadConfig(root));
-  } catch {
-    // The start then fails with the error of the system.
-    return 'claude';
-  }
 }
 
 /** The CLI binary of Provider `id` (else the repo default) for the repo `root`. */

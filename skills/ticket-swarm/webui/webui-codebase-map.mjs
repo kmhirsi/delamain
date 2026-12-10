@@ -4,13 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isSource, MAP_DOC } from '../health/architecture.mjs';
-import { goneOf, readMap } from '../health/map-reader.mjs';
+import { configOf, goneOf, readMap } from '../health/index.mjs';
 import { cheapestModel, cheapRun, skillText } from '../health/probe.mjs';
 import { ownSkills } from '../health/review.mjs';
-import { configOf } from '../health/shared.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { sh } from '../runner/proc.mjs';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, readBody, reply } from './webui-http.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);

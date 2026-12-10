@@ -1,7 +1,6 @@
 // The tracker writes of the Plan view (SPEC 5.5): publish the draft of a session as a parent with its tickets,
 // or make one quick ticket. Each step that ran goes to `done`, so that a retry makes only what is missing.
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { swarmExec } from './webui-control.mjs';
 import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
 import { PlanError } from './webui-plan.mjs';
 import { setUnitLine } from '../runner/text.mjs';
@@ -175,13 +174,13 @@ async function publishTicket(run, done, ticket) {
  * Make the parent of `draft`, then its tickets in blocker order, each as a sub-issue with its blocked-by links and
  * its planned model. `done` holds what an earlier try made; it grows while this one runs. A failure throws an error
  * with `parent`, `created` and `done`.
- * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
+ * @param {{ root: string, exec: import('./webui-control.mjs').Exec,
  *   draft: { title: string, body: string, tickets: { id: string, title: string, body: string, model: string,
  *   blockedBy: string[], unit?: string }[] },
  *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] } }} input
  * @returns {Promise<{ parent: number, created: { draftId: string, number: number }[] }>}
  */
-export async function publishDraft({ root, draft, exec = swarmExec(root), done = {} }) {
+export async function publishDraft({ root, draft, exec, done = {} }) {
   const checked = checkDraft(draft);
   const state = progress(done);
   const run = stepper({ root, exec, done: state });
@@ -207,11 +206,11 @@ export function checkQuick(raw) {
 
 /**
  * Make one ticket with its planned model and its board status. `done` works as in `publishDraft`.
- * @param {{ root: string, exec?: import('./webui-control.mjs').Exec, ticket: { title: string, body: string,
+ * @param {{ root: string, exec: import('./webui-control.mjs').Exec, ticket: { title: string, body: string,
  *   model: string, unit?: string }, done?: { created?: { draftId: null, number: number }[], steps?: string[] } }} input
  * @returns {Promise<{ number: number }>}
  */
-export async function quickTicket({ root, exec = swarmExec(root), ticket, done = {} }) {
+export async function quickTicket({ root, exec, ticket, done = {} }) {
   const checked = checkQuick(ticket);
   const state = progress(done);
   const run = stepper({ root, exec, done: state });

@@ -4,8 +4,7 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { knownUnits } from '../runner/pipeline.mjs';
-import { ownHost } from './webui-chat.mjs';
-import { guard, readBody, reply } from './webui-control.mjs';
+import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from './webui-insights.mjs';

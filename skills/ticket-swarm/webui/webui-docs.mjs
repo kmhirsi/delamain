@@ -2,8 +2,7 @@
 // Only these paths are read.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { STANDARDS } from '../health/cheating.mjs';
-import { adrFiles } from '../health/context.mjs';
+import { adrFiles, STANDARDS } from '../health/index.mjs';
 
 /** The most characters of a doc the page gets. */
 const DOC_MAX = 500_000;
