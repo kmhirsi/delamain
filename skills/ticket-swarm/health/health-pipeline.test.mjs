@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
-import { CHECKS, runChecks, summarize } from './index.mjs';
+import { runChecks } from './index.mjs';
+import { CHECKS, summarize } from './registry.mjs';
 
 // The check of the pipeline file is found by its id: it must contain "pipeline".
 const check = CHECKS.find((c) => c.id.includes('pipeline'));

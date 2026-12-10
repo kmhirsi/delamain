@@ -5,8 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { adrFiles, lastQualityRecord, lensesOf } from '../health/index.mjs';
-import { cacheKey, probeRunner, readCache, skillText, writeCache } from '../health/probe.mjs';
-import { reviewSkills } from '../health/review.mjs';
+import { cacheKey, probeRunner, readCache, reviewSkills, skillText, writeCache } from '../health/review-record.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 import { guard, readBody, reply } from './webui-http.mjs';
 

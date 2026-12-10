@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
-import { architectureOf } from '../../health/architecture.mjs';
+import { architectureOf } from '../../health/architecture-record.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from '../webui-codebase-layout-page.mjs';
 import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
