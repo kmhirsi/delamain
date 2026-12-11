@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readStream, readTranscript, turnState } from '../agent-streams/stream.mjs';
+import { readStream, readTranscript, turnState } from '../agent-streams/stream/stream.mjs';
 import { ORCH_MODES, claudeProvider, closeLine, inputLine, interruptLine, modeLine, modelLine } from './claude.mjs';
 import { antigravityProvider } from './antigravity.mjs';
 
