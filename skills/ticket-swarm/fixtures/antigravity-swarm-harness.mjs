@@ -7,9 +7,9 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
-import { ALL, clearPause, readPauseFile } from '../runner/pause.mjs';
-import { STARTS } from '../runner/start.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { ALL, clearPause, readPauseFile } from '../runner/interface-decisions.mjs';
+import { STARTS } from '../runner/interface-commands.mjs';
+import { loopWhile } from '../runner/interface-processes.mjs';
 import { boardWrite } from './board-write.mjs';
 
 // A test run under Delamain inherits it: it must come from the code under test.

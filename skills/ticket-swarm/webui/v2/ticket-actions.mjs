@@ -1,5 +1,5 @@
 // The actions of a ticket in the inspector. Each one sends a `POST /action` request.
-import { EFFORTS, MODELS, STOPPED } from '../../runner/ladder.mjs';
+import { EFFORTS, MODELS, STOPPED } from '../../runner/interface-ladder.mjs';
 import { h } from './dom.mjs';
 
 const ROLES = ['coder', 'tester', 'merger'];

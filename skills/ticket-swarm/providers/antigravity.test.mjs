@@ -7,7 +7,7 @@ import path from 'node:path';
 import { antigravityProvider, agyPermissions, findAgy, parseModelList } from './antigravity.mjs';
 import { AGENT_DENY, SELF, claudeProvider } from './claude.mjs';
 import { getProvider, listProviders } from './index.mjs';
-import { probeUsage } from '../runner/proc.mjs';
+import { probeUsage } from '../runner/interface-processes.mjs';
 import { overLimit } from '../agent-streams/usage.mjs';
 import { usageRecord } from '../agent-streams/stream.mjs';
 

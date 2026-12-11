@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { agentFile } from '../agent-streams/agent-files.mjs';
-import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/pipeline.mjs';
+import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../runner/interface-files.mjs';
 import { configOf, result, tryExec } from './shared.mjs';
 import { uiCheckRow } from './ui-check.mjs';
 

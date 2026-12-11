@@ -2,9 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { COMMANDS } from '../runner/commands.mjs';
-import { hostFreeEnv } from '../runner/hidden.mjs';
-import { STARTS } from '../runner/start.mjs';
+import { COMMANDS, STARTS } from '../runner/interface-commands.mjs';
+import { hostFreeEnv } from '../runner/interface-processes.mjs';
 import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
 import {

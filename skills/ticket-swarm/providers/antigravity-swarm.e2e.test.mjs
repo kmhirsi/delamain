@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { Swarm } from '../runner/loop.mjs';
+import { Swarm } from '../runner/interface-commands.mjs';
 import { agyPermissions } from './antigravity.mjs';
 import {
   N,

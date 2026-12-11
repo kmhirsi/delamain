@@ -1,7 +1,7 @@
 // The flow of a pipeline: its stages as cards from left to right, the wires between them, the land pill, and under
 // them the way back of each stage that can FAIL. `flowLayout` gives the places and has no DOM access; `pipeFlow`
 // draws them. The styles are in `pipeline.css`.
-import { MODELS } from '../../runner/ladder.mjs';
+import { MODELS } from '../../runner/interface-ladder.mjs';
 import { h, s } from './dom.mjs';
 import { chip, glyph, pill } from './agents-marks.mjs';
 import { orb } from './marks.mjs';

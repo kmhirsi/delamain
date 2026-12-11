@@ -4,7 +4,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { cachedModels } from '../providers/model-list.mjs';
-import { listExec } from '../runner/proc.mjs';
+import { listExec } from '../runner/interface-processes.mjs';
 import { cheatingChecks } from './cheating.mjs';
 import { configNotes } from './config-notes.mjs';
 import { contextChecks } from './context.mjs';

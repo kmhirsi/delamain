@@ -9,7 +9,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseWorktrees } from '../webui.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/interface-processes.mjs';
 
 const WEBUI = fileURLToPath(new URL('../webui.mjs', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));

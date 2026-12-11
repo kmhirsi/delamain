@@ -1,9 +1,9 @@
 // The fake agents and repo of the pipeline-copy end-to-end tests, shared by their files.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Swarm } from '../runner/loop.mjs';
+import { Swarm } from '../runner/interface-commands.mjs';
 import { issueTracker } from './fake-tracker.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/interface-files.mjs';
 import { BODY, FIELDS, N, PASS, ROLES, addWorker, commitWork, stageOf, work } from './pipeline-harness.mjs';
 import { boardOf, fakeAgents, makeRepo } from './runner-harness.mjs';
 
