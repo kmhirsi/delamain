@@ -250,7 +250,8 @@ export class Swarm extends SwarmTicket {
     if (issue.openBlockers?.length) {
       return false;
     }
-    if (this.blockerCodeAway(n, issue, T?.base ?? this.base)) {
+    // Only a ticket that has not started: one in flight already works without that code.
+    if ((!T || T.phase === 'new') && this.blockerCodeAway(n, issue, T?.base ?? this.base)) {
       return false;
     }
     // A split ticket waits for its sub-tickets and runs no ladder.
