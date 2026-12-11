@@ -189,7 +189,7 @@ void test('a failed gate records tests failed with the reason', OPTIONS, async (
 
 void test('a failed catch-up merge records catchup failed with the reason', OPTIONS, async (t) => {
   const root = makeRepo(t);
-  await assert.rejects(async () => catchUp(root, [], 'no-such-ref'), /did not start/u);
+  await assert.rejects(async () => catchUp(root, [], 'no-such-ref'), /no-such-ref is no commit/u);
   const end = readLanding(root, PARENT);
   assert.deepEqual([end.step, end.state], ['catchup', 'failed']);
   assert.equal(typeof end.reason, 'string');
