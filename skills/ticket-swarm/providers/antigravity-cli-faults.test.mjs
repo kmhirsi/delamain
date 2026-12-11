@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { antigravityProvider } from './antigravity.mjs';
-import { orchArgv, resumeArgv } from '../webui/webui-orch.mjs';
+import { orchArgv, resumeArgv } from '../webui/orchestrators/webui-orch.mjs';
 
 const WRITING_ROLES = ['swarm-coder', 'swarm-tester', 'swarm-merger'];
 const READ_ONLY_ROLES = ['swarm-reviewer', 'swarm-optimizer'];

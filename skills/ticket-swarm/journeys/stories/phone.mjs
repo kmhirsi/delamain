@@ -1,6 +1,6 @@
 // The app on a phone, on the demo repo while its feature runs (`../demo.mjs`, scene `tour`): below 900 px the
 // activity bar is at the bottom with the Inbox first, the Map is a list of lane heads, and the inspector is a
-// full sheet (`../../webui/v2/phone.css`, SPEC section 9). The shape of a step is in `idea-to-merge.mjs`; the
+// full sheet (`../../webui/v2/shell/phone.css`, SPEC section 9). The shape of a step is in `idea-to-merge.mjs`; the
 // screen of a story is in `../capture.mjs` (`contextOf`).
 import { FEATURE } from '../demo.mjs';
 

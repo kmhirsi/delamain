@@ -18,6 +18,7 @@ import {
   expectedMs,
   fileLimitMs,
   filesNote,
+  marginMs,
   recordTimes,
   runFiles,
   unitFiles,
@@ -73,6 +74,16 @@ void test('a file is expected to take its longest recorded passing run of its co
   assert.equal(expectedMs('skills\\a\\lib.test.mjs', times, 'h1'), 9000, 'a Windows path finds the same record');
   assert.equal(fileLimitMs('skills/a/lib.test.mjs', times, 'h1'), 9000 + MARGIN_MS);
   assert.equal(MARGIN_MS, 30e3);
+});
+
+// A long end-to-end file slows with the load of the full suite in proportion to its time: a flat 30 s stopped files of
+// 200 s that ran 15 % over in every full run.
+void test('a long file may take half its expected time more, a short one 30 s', () => {
+  const times = { 'skills/a/flow.e2e.test.mjs': [{ hash: 'h1', ms: 214e3 }] };
+  assert.equal(fileLimitMs('skills/a/flow.e2e.test.mjs', times, 'h1'), 214e3 + 107e3);
+  assert.equal(marginMs(214e3), 107e3);
+  assert.equal(marginMs(9000), MARGIN_MS);
+  assert.equal(marginMs(500, 500), 500, 'a floor given by the caller stays the floor');
 });
 
 // The worktrees of every branch share one record: a branch with an older, shorter copy of a file recorded 1 s for it,
@@ -165,7 +176,8 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
   assert.ok(Date.now() - start < 30e3, `it took ${Date.now() - start} ms`);
   assert.equal(failed, true, `a file over its limit fails the run:\n${report}`);
   assert.match(report, /^test at hung\.test\.mjs:1:1$/mu, 'the gate reruns the files of these lines');
-  assert.match(report, /✖ hung\.test\.mjs timed out after 2s \(expected 1s \+ 1s\)/u);
+  assert.match(report, /^↻ hung\.test\.mjs timed out after 2s \(expected 1s \+ 1s\); it runs again alone/mu);
+  assert.match(report, /✖ hung\.test\.mjs timed out again after 4s, alone; it was stopped/u);
   assert.match(report, /✔ passes/u);
   assert.deepEqual(results.map((x) => [x.file, x.passed]).toSorted(), [
     ['fine.test.mjs', true],
@@ -174,55 +186,55 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
 });
 
 const END_TO_END = [
-  'runner/run-provider',
-  'runner/run-provider-backup',
-  'runner/run-provider-reset',
-  'runner/run-provider-command',
-  'runner/pipeline-ladder',
-  'runner/pipeline-ladder-climb',
-  'runner/pipeline-ladder-tiers',
-  'runner/optimizer-loop',
-  'runner/optimizer-loop-first',
-  'runner/optimizer-loop-split',
+  'runner/ladder/run-provider',
+  'runner/ladder/run-provider-backup',
+  'runner/ladder/run-provider-reset',
+  'runner/ladder/run-provider-command',
+  'runner/pipeline/pipeline-ladder',
+  'runner/pipeline/pipeline-ladder-climb',
+  'runner/pipeline/pipeline-ladder-tiers',
+  'runner/optimizer/optimizer-loop',
+  'runner/optimizer/optimizer-loop-first',
+  'runner/optimizer/optimizer-loop-split',
   'providers/antigravity-swarm',
   'providers/antigravity-swarm-refusal',
   'providers/antigravity-swarm-usage',
-  'webui/agent-end',
-  'runner/pipeline-stages',
-  'runner/pipeline-stages-gates',
-  'runner/guard',
-  'runner/guard-remote',
-  'runner/guard-github',
-  'runner/pipeline-copy',
-  'runner/pipeline-copy-later',
-  'runner/history',
-  'runner/history-stages',
-  'runner/pipeline-work',
-  'runner/pipeline-work-merge',
-  'runner/landing',
-  'health/quality-history',
-  'runner/single-runner',
-  'runner/pipeline-profiles',
-  'webui/webui-v2-codebase',
-  'webui/webui-v2-plan',
-  'runner/catchup',
-  'health/health',
-  'health/architecture-uses',
-  'runner/gates',
-  'webui/webui-fetch',
-  'webui/webui-codebase-review',
-  'webui/webui-refresh',
+  'webui/model/agent-end',
+  'runner/pipeline/pipeline-stages',
+  'runner/pipeline/pipeline-stages-gates',
+  'runner/pause/guard',
+  'runner/pause/guard-remote',
+  'runner/pause/guard-github',
+  'runner/pipeline/pipeline-copy',
+  'runner/pipeline/pipeline-copy-later',
+  'runner/loop/history',
+  'runner/loop/history-stages',
+  'runner/pipeline/pipeline-work',
+  'runner/pipeline/pipeline-work-merge',
+  'runner/merge/landing',
+  'health/quality/quality-history',
+  'runner/commands/single-runner',
+  'runner/pipeline/pipeline-profiles',
+  'webui/server/webui-v2-codebase',
+  'webui/server/webui-v2-plan',
+  'runner/merge/catchup',
+  'health/registry/health',
+  'health/architecture/architecture-uses',
+  'runner/merge/gates',
+  'webui/server/webui-fetch',
+  'webui/codebase/webui-codebase-review',
+  'webui/server/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 // These keep their fast tests in a unit file of the same name.
 const SPLIT = new Set(
   [
-    'health/health',
-    'health/architecture-uses',
-    'runner/gates',
-    'webui/webui-fetch',
-    'webui/webui-codebase-review',
-    'webui/webui-refresh',
+    'health/registry/health',
+    'health/architecture/architecture-uses',
+    'runner/merge/gates',
+    'webui/server/webui-fetch',
+    'webui/codebase/webui-codebase-review',
+    'webui/server/webui-refresh',
   ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
 );
 
@@ -320,6 +332,45 @@ void test('runFiles prints the total line before any file output, then one done 
       ['c.test.mjs', true],
     ],
   );
+});
+
+// The load of two swarms on the machine slowed whole files 2 to 3 times over their recorded time: the push of a
+// passing branch was refused for files that pass alone.
+void test('runFiles runs a timed-out file again alone with twice its limit, and it passes then', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const mark = JSON.stringify(path.join(dir, 'ran-once'));
+  writeFileSync(
+    path.join(dir, 'slow.test.mjs'),
+    `import { test } from 'node:test';
+import { existsSync, writeFileSync } from 'node:fs';
+test('slow the first time', async () => {
+  if (!existsSync(${mark})) {
+    writeFileSync(${mark}, '');
+    await new Promise((r) => setTimeout(r, 20e3));
+  }
+});
+`,
+  );
+  let report = '';
+  const { failed, results } = await runFiles(['slow.test.mjs'], {
+    root: dir,
+    out: { write: (text) => (report += text) },
+    expectedOf: () => 1000,
+    margin: 1000,
+  });
+  assert.equal(failed, false, report);
+  assert.deepEqual(
+    results.map((r) => [r.file, r.passed, r.alone]),
+    [['slow.test.mjs', true, true]],
+  );
+  assert.doesNotMatch(report, /^\s*(?:✖|test at )/mu, 'a gate finds no failed test in it');
+  assert.deepEqual(progressOf(report).slice(1), [{ done: 1, doneMs: 1000, file: 'slow.test.mjs', ok: true }]);
+});
+
+void test('a run alone records no time: a file alone runs faster than in the full suite', () => {
+  const next = recordTimes({}, [{ file: 'a.test.mjs', ms: 900, passed: true, alone: true }], () => 'h1');
+  assert.deepEqual(next, {});
 });
 
 void test('runFiles gives ok:false to a timed-out file', async (t) => {

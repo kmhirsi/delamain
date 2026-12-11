@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { startServer } from '../webui/webui-server.mjs';
+import { startServer } from '../webui/server/webui-server.mjs';
 
 export const noSpawn = () => {
   throw new Error('no process is spawned for a setting');

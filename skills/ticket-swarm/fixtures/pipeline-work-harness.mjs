@@ -1,7 +1,7 @@
 // The fake agents and repo of the pipeline-work end-to-end tests, shared by their files.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/interface-files.mjs';
 import { BODY, PASS, ROLES, addWorker, commitWork, runTicket, stageOf } from './pipeline-harness.mjs';
 import { git, makeRepo as baseRepo } from './runner-harness.mjs';
 

@@ -5,18 +5,20 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
-import { coverageCommandLine } from './health/coverage-run.mjs';
-import { allow, ask } from './runner/ask.mjs';
-import { automergeCommand } from './runner/automerge.mjs';
-import { COMMANDS } from './runner/commands.mjs';
-import { lock, shellJoin } from './runner/lock.mjs';
-import { MANUAL_COMMANDS } from './runner/manual.mjs';
-import { opt } from './runner/options.mjs';
-import { showPeers } from './runner/peers.mjs';
-import { git } from './runner/proc.mjs';
-import { STARTS } from './runner/start.mjs';
+import { coverageCommandLine } from './health/quality/coverage-run.mjs';
+import { allow, ask, showPeers } from './runner/interface-decisions.mjs';
+import {
+  automergeCommand,
+  COMMANDS,
+  lock,
+  shellJoin,
+  MANUAL_COMMANDS,
+  opt,
+  STARTS,
+} from './runner/interface-commands.mjs';
+import { git } from './runner/interface-processes.mjs';
 
-export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/manual.mjs';
+export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/interface-commands.mjs';
 
 const ALL_COMMANDS = {
   ...COMMANDS,
