@@ -1,6 +1,6 @@
 // The units (profiles) of the pipeline editor: what a unit makes of the pipeline, and an edit as the diff of its
 // unit. The base stages never change. No DOM and no Node, so a test can import it. `docs/PIPELINE.md` 3.4.
-import { replaced, shaped, without } from '../../../../runner/pipeline/pipeline-shape.mjs';
+import { replaced, shaped, without } from '../../../../runner/interface-ladder.mjs';
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);

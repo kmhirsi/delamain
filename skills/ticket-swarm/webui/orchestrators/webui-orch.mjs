@@ -6,18 +6,25 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { ORCH_MODES, permissionModeOf } from '../../providers/claude.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
-import { choiceFile, choiceOf } from '../../runner/ladder/backup.mjs';
-import { writePause } from '../../runner/pause/pause.mjs';
-import { requestProvider } from '../../runner/commands/manual.mjs';
+import {
+  choiceFile,
+  choiceOf,
+  autoMergeOn,
+  setAutoMerge,
+  demonstratorOn,
+  setDemonstrator,
+  processAlive,
+  readJson,
+  unfinished,
+} from '../../runner/interface-files.mjs';
+import { writePause } from '../../runner/interface-decisions.mjs';
+import { requestProvider } from '../../runner/interface-commands.mjs';
 import { allowedModels, resolveModelChoice } from '../model/webui-providers.mjs';
 import { deliverAnswers } from './webui-orch-answers.mjs';
 import { parentCost } from './webui-orch-cost.mjs';
 import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
-import { autoMergeOn, setAutoMerge } from '../../runner/commands/automerge.mjs';
-import { demonstratorOn, setDemonstrator } from '../../runner/demo/demo-setting.mjs';
-import { processAlive, readJson, unfinished } from '../../runner/files.mjs';
-import { hiddenSpawn, hostedSpawn } from '../../runner/run-files/hidden.mjs';
+import { hiddenSpawn, hostedSpawn } from '../../runner/interface-processes.mjs';
 import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-orch-default.mjs';

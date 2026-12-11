@@ -1,6 +1,6 @@
 // The marks all views of Web UI v2 share: the thinking orb, the tier badge, the round pips and the state mark.
 // SPEC sections 2 and 4; the styles are in `shell.css`. The import has no DOM access, so Node can test it.
-import { EFFORTS, MODELS, tierAt } from '../../../runner/ladder/ladder.mjs';
+import { EFFORTS, MODELS, tierAt } from '../../../runner/interface-ladder.mjs';
 
 /** The pattern of an orb is the role of the agent. */
 export const PATTERNS = {

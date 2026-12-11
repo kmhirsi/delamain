@@ -3,7 +3,7 @@
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { defaultBranch, git as procGit, gitOk } from '../../runner/run-files/proc.mjs';
+import { defaultBranch, git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 
 /** The folder of the mockups of parent `n` in the repo. */
 export const mockupDir = (parent) => `docs/mockups/p${parent}`;

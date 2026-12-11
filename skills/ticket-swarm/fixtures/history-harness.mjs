@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Swarm } from '../runner/loop/loop.mjs';
+import { Swarm } from '../runner/interface-commands.mjs';
 import { ticketTracker } from './fake-tracker.mjs';
 import { boardOf, commitFile, fakeAgents, fieldsWith, makeRepo } from './runner-harness.mjs';
 
