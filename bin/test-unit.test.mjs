@@ -176,7 +176,8 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
   assert.ok(Date.now() - start < 30e3, `it took ${Date.now() - start} ms`);
   assert.equal(failed, true, `a file over its limit fails the run:\n${report}`);
   assert.match(report, /^test at hung\.test\.mjs:1:1$/mu, 'the gate reruns the files of these lines');
-  assert.match(report, /✖ hung\.test\.mjs timed out after 2s \(expected 1s \+ 1s\)/u);
+  assert.match(report, /^↻ hung\.test\.mjs timed out after 2s \(expected 1s \+ 1s\); it runs again alone/mu);
+  assert.match(report, /✖ hung\.test\.mjs timed out again after 4s, alone; it was stopped/u);
   assert.match(report, /✔ passes/u);
   assert.deepEqual(results.map((x) => [x.file, x.passed]).toSorted(), [
     ['fine.test.mjs', true],
@@ -331,6 +332,45 @@ void test('runFiles prints the total line before any file output, then one done 
       ['c.test.mjs', true],
     ],
   );
+});
+
+// The load of two swarms on the machine slowed whole files 2 to 3 times over their recorded time: the push of a
+// passing branch was refused for files that pass alone.
+void test('runFiles runs a timed-out file again alone with twice its limit, and it passes then', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const mark = JSON.stringify(path.join(dir, 'ran-once'));
+  writeFileSync(
+    path.join(dir, 'slow.test.mjs'),
+    `import { test } from 'node:test';
+import { existsSync, writeFileSync } from 'node:fs';
+test('slow the first time', async () => {
+  if (!existsSync(${mark})) {
+    writeFileSync(${mark}, '');
+    await new Promise((r) => setTimeout(r, 20e3));
+  }
+});
+`,
+  );
+  let report = '';
+  const { failed, results } = await runFiles(['slow.test.mjs'], {
+    root: dir,
+    out: { write: (text) => (report += text) },
+    expectedOf: () => 1000,
+    margin: 1000,
+  });
+  assert.equal(failed, false, report);
+  assert.deepEqual(
+    results.map((r) => [r.file, r.passed, r.alone]),
+    [['slow.test.mjs', true, true]],
+  );
+  assert.doesNotMatch(report, /^\s*(?:✖|test at )/mu, 'a gate finds no failed test in it');
+  assert.deepEqual(progressOf(report).slice(1), [{ done: 1, doneMs: 1000, file: 'slow.test.mjs', ok: true }]);
+});
+
+void test('a run alone records no time: a file alone runs faster than in the full suite', () => {
+  const next = recordTimes({}, [{ file: 'a.test.mjs', ms: 900, passed: true, alone: true }], () => 'h1');
+  assert.deepEqual(next, {});
 });
 
 void test('runFiles gives ok:false to a timed-out file', async (t) => {
