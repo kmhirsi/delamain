@@ -237,3 +237,44 @@ The owner asks the agent to write or update the map and the stories of the repo.
 
 1. The agent reads the skill. `skills/map-codebase/SKILL.md` Frame: the agent names the surfaces it found.
 2. The agent writes the map and the stories. `docs/MAP.md` Frame: the diff of the map and the stories.
+
+## Init and setup (Command line)
+
+The commands that install Delamain into a repo.
+
+### Install the skills into a repo
+
+The owner installs the skills and agents for Claude Code or Antigravity.
+
+1. The owner runs delamain init. `bin/init.mjs` Frame: the list of the skills and agents that were copied or linked.
+2. Init finds the Claude Code command to register the search server. `skills/ticket-swarm/runner/agents.mjs`
+
+### Bootstrap a repo
+
+The owner runs the whole setup in one command.
+
+1. The owner runs delamain setup. `bin/setup.mjs` Frame: the progress of each step of the setup.
+2. Setup makes the project board. `skills/update-gh-board/board.mjs`
+3. The checks read the board settings the board step wrote to docs/agents/board.json. `skills/ticket-swarm/health/index.mjs` Frame: the checks by group with PASS, WARN and FAIL.
+
+## The Web UI benchmark (Web UI benchmark)
+
+The timing of the Web UI, printed in the terminal.
+
+### Time the Web UI
+
+The owner runs the benchmark and reads the four target numbers.
+
+1. The owner runs npm run bench:webui. `skills/ticket-swarm/webui/webui-bench.mjs` Frame: the four target numbers of the cold loads, warm moves, clicks and server stalls.
+2. The benchmark reads the page from inside with a probe. `skills/ticket-swarm/webui/webui-bench-probe.mjs`
+
+## The journeys (Journeys)
+
+The shots and clips of the Web UI on a demo repo.
+
+### Build the journeys
+
+The owner builds the shots of each story and reads them on a board page.
+
+1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step.
+2. The demo repo is written for the app to run on. `skills/ticket-swarm/journeys/demo.mjs`
