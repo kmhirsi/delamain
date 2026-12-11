@@ -11,7 +11,7 @@ import { issueUrl } from '../../shell/router.mjs';
 import { providerPicker } from '../feature/provider-picker.mjs';
 import { featureRuns, modelsOf, providerTags } from '../../shell/provider-mark.mjs';
 import { targetWarning } from '../../shell/status.mjs';
-import { viewReady } from '../../../webui-ready.mjs';
+import { viewReady } from '../../../server/webui-ready.mjs';
 import { pendingNote } from '../../shell/pending.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];

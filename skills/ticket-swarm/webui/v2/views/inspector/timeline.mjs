@@ -400,7 +400,7 @@ function waitedNote(waited) {
 
 /**
  * The cards of the rounds of `ticket`, newest first.
- * @param {import('../../../webui-features.mjs').Ticket} ticket
+ * @param {import('../../../model/webui-features.mjs').Ticket} ticket
  * @param {{ role: string, model: string | null, tool: { name: string, target: string } | null }[]} live the
  * agents that work on the ticket now
  * @param {import('../../shell/stages.mjs').WebuiPipeline | null} [pipeline] that of the ticket

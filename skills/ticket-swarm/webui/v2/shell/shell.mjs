@@ -14,7 +14,7 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { parseHash } from './router.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
-import { sourceRead, viewReady } from '../../webui-ready.mjs';
+import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);

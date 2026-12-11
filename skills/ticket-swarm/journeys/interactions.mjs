@@ -726,9 +726,11 @@ export async function declared() {
     load('shell/router.mjs'),
     load('shell/commands.mjs'),
   ]);
-  const server = readdirSync(WEBUI)
-    .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
-    .map((name) => ({ name, text: read(path.join(WEBUI, name)) }));
+  const server = readdirSync(WEBUI, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.mjs') && !e.name.includes('.test.'))
+    .map((e) => path.join(e.parentPath, e.name))
+    .filter((file) => !path.relative(WEBUI, file).startsWith(`v2${path.sep}`))
+    .map((file) => ({ name: path.basename(file), text: read(file) }));
   return {
     routes: VIEWS,
     commands: declaredCommands(matchCommands, read(path.join(V2, 'shell/commands.mjs'))),

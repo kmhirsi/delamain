@@ -2,7 +2,7 @@
 // a sent message in the feed, and the fields of the feed that the conversation needs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partialOf } from '../../../webui-orch-feed.mjs';
+import { partialOf } from '../../../orchestrators/webui-orch-feed.mjs';
 import {
   composerOf,
   countBefore,

@@ -85,7 +85,7 @@ function backsOf(round, { workers, stages }) {
 /**
  * The nodes of the loop of `ticket` with their states (`skip`: not run in this round), and the arrows of its
  * failed rounds.
- * @param {import('../../../webui-features.mjs').Ticket} ticket
+ * @param {import('../../../model/webui-features.mjs').Ticket} ticket
  * @param {import('../../shell/stages.mjs').WebuiPipeline | null} [pipeline] that of the run; the default with none
  * @returns {{ nodes: { id: string, state: 'done' | 'active' | 'skip' | 'todo' }[],
  *   backs: { from: string, to: string, round: number, soft: boolean }[] }}
@@ -228,7 +228,7 @@ function nodeOf(ticket, { state, place }, { width, agents, models }) {
 
 /**
  * The round flow of `ticket` as an element.
- * @param {import('../../../webui-features.mjs').Ticket} ticket
+ * @param {import('../../../model/webui-features.mjs').Ticket} ticket
  * @param {{ wide?: boolean, agents?: { role: string, model: string | null }[] | null,
  *   pipeline?: import('../../shell/stages.mjs').WebuiPipeline | null,
  *   models?: { tier: string, label: string }[] }} [options] `wide` fills the width of its place;

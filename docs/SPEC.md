@@ -637,7 +637,7 @@ Six rules:
 - `Surface: <text>` in the paragraph of a part or in the bullet of an area names what the user touches: `Surface: the Plan view (#plan)`, `Surface: delamain health`.
 - `Interface: <paths>` in the paragraph of a part names its interface files: the files that other parts may import. A part with no such line has no interface.
 - `Tier: front|middle|back|support` in the paragraph of a part names its tier. With none, a part with a surface is of the front and the others are the plumbing. `support` is for what is only for the developers of the repo: it is under the line of the map.
-- `Contract: <kind>, <where>, for <part>` in the paragraph of a part names what it offers by another way than an import: `Contract: HTTP routes, webui/webui-routes.mjs, for Pages`. The kinds are `HTTP routes`, `commands` and `files on disk`.
+- `Contract: <kind>, <where>, for <part>` in the paragraph of a part names what it offers by another way than an import: `Contract: HTTP routes, webui/server/webui-routes.mjs, for Pages`. The kinds are `HTTP routes`, `commands` and `files on disk`.
 - The order of the doc is the order of the view, with the parts and areas that have a surface first. So the doc is written from the user inward.
 - A file with no purpose in the doc takes the first sentence of its top comment.
 - A source file in no area is in the part `Not on the map`, by folder, and is a finding. With no `docs/MAP.md` the parts are the top folders, and the first finding says to write the map.

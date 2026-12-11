@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { MAP, makeArchitectureRepo } from '../../../../fixtures/architecture-harness.mjs';
 import { architectureOf } from '../../../../health/architecture/architecture.mjs';
 import { execFile } from '../../../../health/index.mjs';
-import { layoutPage } from '../../../webui-codebase-layout-page.mjs';
+import { layoutPage } from '../../../codebase/webui-codebase-layout-page.mjs';
 import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 
@@ -22,7 +22,7 @@ for (const name of Object.keys(process.env)) {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..', '..', '..', '..');
-const PAGE = path.join(HERE, '..', '..', '..', 'webui-codebase-layout-page.mjs');
+const PAGE = path.join(HERE, '..', '..', '..', 'codebase', 'webui-codebase-layout-page.mjs');
 
 /** The slack of a point on an edge, in world units. */
 const EDGE = 1;

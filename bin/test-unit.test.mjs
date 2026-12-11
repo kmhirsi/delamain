@@ -187,7 +187,7 @@ const END_TO_END = [
   'providers/antigravity-swarm',
   'providers/antigravity-swarm-refusal',
   'providers/antigravity-swarm-usage',
-  'webui/agent-end',
+  'webui/model/agent-end',
   'runner/pipeline/pipeline-stages',
   'runner/pipeline/pipeline-stages-gates',
   'runner/pause/guard',
@@ -203,15 +203,15 @@ const END_TO_END = [
   'health/quality/quality-history',
   'runner/commands/single-runner',
   'runner/pipeline/pipeline-profiles',
-  'webui/webui-v2-codebase',
-  'webui/webui-v2-plan',
+  'webui/server/webui-v2-codebase',
+  'webui/server/webui-v2-plan',
   'runner/merge/catchup',
   'health/registry/health',
   'health/architecture/architecture-uses',
   'runner/merge/gates',
-  'webui/webui-fetch',
-  'webui/webui-codebase-review',
-  'webui/webui-refresh',
+  'webui/server/webui-fetch',
+  'webui/codebase/webui-codebase-review',
+  'webui/server/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 // These keep their fast tests in a unit file of the same name.
@@ -220,9 +220,9 @@ const SPLIT = new Set(
     'health/registry/health',
     'health/architecture/architecture-uses',
     'runner/merge/gates',
-    'webui/webui-fetch',
-    'webui/webui-codebase-review',
-    'webui/webui-refresh',
+    'webui/server/webui-fetch',
+    'webui/codebase/webui-codebase-review',
+    'webui/server/webui-refresh',
   ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
 );
 

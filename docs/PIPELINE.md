@@ -12,7 +12,7 @@ The swarm runs each ticket through one loop: coder and tester in parallel, round
 | The roles that work in parallel    | `runner/loop/ticket.mjs`, `runner/worktrees/worktrees.mjs` (coder, tester) |
 | Who works again after a FAIL       | `runner/loop/findings.mjs` (`routed`)                                      |
 | The tiers and when a FAIL climbs   | `runner/ladder/ladder.mjs`                                                 |
-| The step-to-role map of the Web UI | `webui/webui-agents.mjs` (`STEP_ROLES`), a copy of the above               |
+| The step-to-role map of the Web UI | `webui/model/webui-agents.mjs` (`STEP_ROLES`), a copy of the above         |
 
 A user can change parameters only: the `swarm` block of `docs/agents/board.json`, the agent definitions in `.claude/agents/`, and the ticket line `Tests: none`. A user cannot add a second reviewer, add a worker, change the order of the checks, or see the loop as data.
 

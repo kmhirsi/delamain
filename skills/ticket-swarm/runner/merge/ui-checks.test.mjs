@@ -1,5 +1,5 @@
 // The runner's checks of the UI check (SPEC 5.13): `judgeChecks` decides present, absent and layout checks from probe.json.
-// Probe keys are `<check id>.a` and `<check id>.b` (see probeSelectors in webui/webui-probe.mjs); each value is `{ boxes, overflow }`.
+// Probe keys are `<check id>.a` and `<check id>.b` (see probeSelectors in webui/server/webui-probe.mjs); each value is `{ boxes, overflow }`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { judgeChecks } from './ui-checks.mjs';

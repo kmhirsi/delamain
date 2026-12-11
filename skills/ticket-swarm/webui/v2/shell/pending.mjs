@@ -1,7 +1,7 @@
 // The placeholder of a section whose source the server has not read yet (`webui.read.sources`): an unread list
 // is not an empty one.
 import { h } from './dom.mjs';
-import { sourceRead } from '../../webui-ready.mjs';
+import { sourceRead } from '../../server/webui-ready.mjs';
 
 /** What each section waits for, in words. */
 const WORDS = {

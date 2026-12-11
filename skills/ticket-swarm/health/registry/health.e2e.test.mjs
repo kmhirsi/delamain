@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, runChecks } from '../index.mjs';
-import { snapshot } from '../../webui/webui-model.mjs';
+import { snapshot } from '../../webui/model/webui-model.mjs';
 
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];

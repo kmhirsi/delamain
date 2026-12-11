@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { makeArchitectureRepo } from '../../../../fixtures/architecture-harness.mjs';
-import { pageRoutes } from '../../../webui-routes.mjs';
+import { pageRoutes } from '../../../server/webui-routes.mjs';
 import { panelOf } from './codebase-panel.mjs';
 
 for (const name of Object.keys(process.env)) {

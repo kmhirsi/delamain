@@ -13,7 +13,7 @@ import { demoBadge, openProof } from '../inbox/proof-viewer.mjs';
 import { issueUrl } from '../../shell/router.mjs';
 import { chooseTab } from '../inspector/ticket-tabs.mjs';
 import { targetWarning } from '../../shell/status.mjs';
-import { viewReady } from '../../../webui-ready.mjs';
+import { viewReady } from '../../../server/webui-ready.mjs';
 import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 
 const MINUTE = 60e3;

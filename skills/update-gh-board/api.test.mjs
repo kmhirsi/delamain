@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { trackerChecks } from '../ticket-swarm/health/runtime/tracker.mjs';
-import { boardTotals, readFeatures } from '../ticket-swarm/webui/webui-github.mjs';
+import { boardTotals, readFeatures } from '../ticket-swarm/webui/model/webui-github.mjs';
 import { historyPath } from './board.mjs';
 import * as api from './api.mjs';
 import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './api.mjs';
