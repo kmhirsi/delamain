@@ -5,7 +5,7 @@ description: Build tracker tickets with a swarm of headless subagents (coder and
 
 # Ticket swarm
 
-`swarm.mjs` (this folder) runs the whole loop. You start it, watch its events, and act only on the events listed below. Config: `docs/agents/board.json` (see `update-gh-board`); `swarm.orchestrator.model` is the default model of a Web UI orchestrator (Opus).
+`swarm.mjs` (this folder) runs the whole loop. You start it, watch its events, and act only on the events listed below. Config: `docs/agents/board.json` (see `update-gh-board`); `swarm.orchestrator.model` is the default model of a Web UI orchestrator (Opus). The skill `skills/orchestrate-parent/SKILL.md` drives a whole parent through this one.
 
 ```text
 node .claude/skills/ticket-swarm/swarm.mjs ticket <n>[,<n>...] [--base <branch>] [--provider <claude>] [--[no-]backup]
