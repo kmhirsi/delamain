@@ -81,6 +81,11 @@ export class SwarmCatchUp extends SwarmMerge {
   }
 
   async runCatchUp(parent, ref, { tier, note, landFailed }) {
+    if (!gitOk(this.root, 'rev-parse', '-q', '--verify', `${ref}^{commit}`)) {
+      throw critical(
+        `catch-up: ${ref} is no commit or branch here (a merged PR deletes its branch: use --from <default>)`,
+      );
+    }
     const p = path.join(this.root, '.claude', 'worktrees', `p${parent}-catchup`);
     if (!existsSync(path.join(p, '.git'))) {
       gitOk(this.root, 'worktree', 'prune');

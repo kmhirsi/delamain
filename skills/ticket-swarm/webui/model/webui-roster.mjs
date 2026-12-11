@@ -5,8 +5,7 @@ import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
 import { listFiles, readJson, readText } from '../../runner/interface-files.mjs';
 import { EFFORTS } from '../../runner/interface-ladder.mjs';
-import { AGENT_DENY, AGENT_TOOLS } from '../../providers/claude.mjs';
-import { DEFAULT_PROVIDER } from '../../providers/overrides.mjs';
+import { AGENT_DENY, AGENT_TOOLS, DEFAULT_PROVIDER } from '../../providers/index.mjs';
 
 const DAY = 24 * 3600e3;
 const WINDOW = 30 * DAY;

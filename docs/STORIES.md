@@ -200,14 +200,14 @@ The owner sets the Status of a ticket.
 
 1. The owner runs delamain board with a status. `bin/cli.mjs`
 2. The command updates the board. `skills/update-gh-board/board.mjs` Frame: the ticket and its new Status.
-3. The library sets the field through gh. `skills/update-gh-board/api.mjs`
+3. The library sets the field through gh. `skills/update-gh-board/github.mjs`
 
 ### Set the planned model of a ticket
 
 An agent gives a ticket its Planned model with the rubric of the `update-gh-board` skill.
 
 1. The agent runs board.mjs planned. `skills/update-gh-board/board.mjs` Frame: the ticket and its Planned model.
-2. The library sets the field through gh. `skills/update-gh-board/api.mjs`
+2. The library sets the field through gh. `skills/update-gh-board/github.mjs`
 
 ## The check command (Coding standards)
 

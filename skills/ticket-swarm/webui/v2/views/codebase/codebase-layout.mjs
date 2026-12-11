@@ -615,11 +615,29 @@ function kindOf(use, ruleFindings) {
   return use.noInterface ? 'no-interface' : 'through';
 }
 
+/** What `architecture-uses.mjs` names a use of a whole file: no one name of it. */
+const ALL_NAMES = 'all names';
+
 /** The place of `name` among the interface names of a part: the one of `file` first. */
 const nameAt = (names, name, file) => {
   const at = names.findIndex((one) => one.name === name && one.file === file);
   return at >= 0 ? at : names.findIndex((one) => one.name === name);
 };
+
+/**
+ * The tags a use of `names` of `file` ends on. A use of all names, as a fetched route or a spawned script is, takes
+ * the first tag of the file; each other name takes its own, once.
+ */
+function tagsOf(to, names, file) {
+  const tags = [];
+  for (const name of names) {
+    const at = name === ALL_NAMES ? to.names.findIndex((one) => one.file === file) : nameAt(to.names, name, file);
+    if (at >= 0 && !tags.some((one) => one.tag === at)) {
+      tags.push({ name: to.names[at].name, tag: at });
+    }
+  }
+  return tags;
+}
 
 /** The ends of the wires of the uses between parts, with no wire to the base: a name tag, or else the file. */
 function endsOf(snapshot, parts) {
@@ -634,10 +652,9 @@ function endsOf(snapshot, parts) {
     }
     const kind = kindOf(use, rules);
     const names = use.names ?? [];
-    const tagged =
-      kind === 'through' || kind === 'forbidden' ? names.filter((name) => nameAt(to.names, name, use.file) >= 0) : [];
-    for (const name of tagged) {
-      ends.push({ use, from: from.name, to: to.name, kind, name, tag: nameAt(to.names, name, use.file) });
+    const tagged = kind === 'through' || kind === 'forbidden' ? tagsOf(to, names, use.file) : [];
+    for (const { name, tag } of tagged) {
+      ends.push({ use, from: from.name, to: to.name, kind, name, tag });
     }
     if (tagged.length === 0) {
       ends.push({ use, from: from.name, to: to.name, kind, name: null, tag: -1 });

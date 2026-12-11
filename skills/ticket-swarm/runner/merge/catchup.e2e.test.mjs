@@ -117,6 +117,12 @@ void test('a catch-up whose gate fails does not land the merge', OPTIONS, async 
   assert.ok(!onBranch(root, 'main'), 'main is not merged into the parent branch');
 });
 
+void test('a catch-up from a branch that is gone names the missing ref and runs no gate', OPTIONS, async (t) => {
+  const root = makeRepo(t);
+  await assert.rejects(async () => runCatchUp(root, { args: ['--from', 'parent/gone'] }), /parent\/gone is no commit/u);
+  assert.ok(!existsSync(path.join(root, '.claude', 'gate.log')), 'no gate ran');
+});
+
 void test(
   'with --land-failed, a catch-up whose gate fails lands the merge and logs the failure',
   OPTIONS,

@@ -7,7 +7,7 @@
 // and only `git status` of the ticket's worktrees runs again when the status is old.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { NOT_ON_THE_MAP, TOP_LEVEL } from '../../health/architecture/architecture.mjs';
+import { NOT_ON_THE_MAP, TOP_LEVEL } from '../../health/architecture-record.mjs';
 import { execFile } from '../../health/index.mjs';
 
 const lines = (text) =>

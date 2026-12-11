@@ -6,7 +6,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SERVER, TOOL } from '../../mcp/agent-mcp.mjs';
-import { DEFAULT_PROVIDER } from '../../providers/overrides.mjs';
+import { DEFAULT_PROVIDER } from '../../providers/index.mjs';
 import {
   readLines,
   defErrors,
