@@ -13,8 +13,13 @@ import {
   PROMPT_TOOL,
   QUESTION_TOOL,
 } from '../agent-streams/ask-server.mjs';
-import { createRequest, interactiveSession, waitForAnswer } from '../runner/ask.mjs';
-import { askDir, DEFAULT_TIMEOUT_MIN } from '../runner/decisions.mjs';
+import {
+  createRequest,
+  DEFAULT_TIMEOUT_MIN,
+  interactiveSession,
+  takenFile,
+  waitForAnswer,
+} from '../runner/decisions.mjs';
 import { readJson } from '../runner/files.mjs';
 
 /** The name and tools of this server live with the Runner, so a Provider can start it without importing it. */
@@ -25,13 +30,10 @@ export const PROMPT_OPTIONS = ['Allow once', 'Always allow', 'Deny'];
 export const BUILTIN_QUESTION_TOOL = 'AskUserQuestion';
 /** An Orchestrator question takes its safe default after this many minutes; a chat question waits. */
 export const ORCH_TIMEOUT_MIN = DEFAULT_TIMEOUT_MIN;
+/** The marks of a taken and of a delivered answer live with the decisions; kept here for importers of this server. */
+export { deliveredFile, takenFile } from '../runner/decisions.mjs';
 /** `SWARM_ASK_MODE` of a turn: `orch` (the safe default after 30 min) or `chat` (no timeout); else an agent. */
 export const ASK_MODES = ['orch', 'chat'];
-
-/** The mark that the question tool gave answer `id` to its call: the Web UI then does not send it again. */
-export const takenFile = (dir, id) => path.join(askDir(dir), `${id}.taken`);
-/** The mark that the Web UI sent answer `id` to the conversation in a new turn. */
-export const deliveredFile = (dir, id) => path.join(askDir(dir), `${id}.delivered`);
 
 /**
  * The ask mode of the turn of `env`: `SWARM_ASK_MODE` when set, else `orch` for a headless turn of the Web UI and

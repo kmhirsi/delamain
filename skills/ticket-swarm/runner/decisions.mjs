@@ -1,11 +1,14 @@
 // The decisions that wait for the owner: stops of a runner, questions of an orchestrator and permission
 // prompts. A request is `<dir>/ask/<id>.json`; its answer is `<dir>/ask/<id>.answer.json`. `dir` is
 // `.claude/swarm/`.
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { listFiles, readJson, readText } from './files.mjs';
 import { logLines } from './runlog.mjs';
+import { loopWhile } from './loop-while.mjs';
 import { MODELS } from './ladder.mjs';
 
 /** @typedef {{ run?: string[][], url?: string }} Action */
@@ -22,6 +25,55 @@ const ID = /^[\w-]+$/u;
 export const askDir = (dir) => path.join(dir, 'ask');
 export const requestFile = (dir, id) => path.join(askDir(dir), `${id}.json`);
 export const answerFile = (dir, id) => path.join(askDir(dir), `${id}.answer.json`);
+
+export const takenFile = (dir, id) => path.join(askDir(dir), `${id}.taken`);
+export const deliveredFile = (dir, id) => path.join(askDir(dir), `${id}.delivered`);
+
+const POLL_MS = 500;
+
+/**
+ * True for a session that a person watches: Claude Code names its entry point, and `-p` runs are `sdk-*`.
+ * The Web UI marks the orchestrators it starts.
+ */
+export function interactiveSession(env = process.env) {
+  const entry = env.CLAUDE_CODE_ENTRYPOINT ?? '';
+  return !env.SWARM_HEADLESS && entry !== '' && !entry.startsWith('sdk');
+}
+
+/** Write a request for the Web UI. Returns its id. */
+export function createRequest(dir, fields) {
+  mkdirSync(askDir(dir), { recursive: true });
+  const id = `${fields.source}-${Date.now()}-${randomBytes(3).toString('hex')}`;
+  writeFileSync(requestFile(dir, id), JSON.stringify({ ...fields, since: new Date().toISOString() }, null, 2));
+  return id;
+}
+
+/**
+ * Wait for the answer of request `id`. When its time ends, `fallback` becomes the answer and goes to the
+ * action log of run `key`; the Web UI logs the answers it writes. A `timeoutMin` of `Infinity` never ends; an
+ * aborted `signal` stops the wait with null and no answer.
+ */
+export async function waitForAnswer(dir, { id, key, timeoutMin, fallback, signal }) {
+  const end = Date.now() + timeoutMin * 60e3;
+  for await (const _ of loopWhile()) {
+    const answer = readJson(answerFile(dir, id));
+    if (typeof answer?.label === 'string') {
+      return answer.label;
+    }
+    if (signal?.aborted) {
+      return null;
+    }
+    if (Date.now() >= end) {
+      break;
+    }
+    const left = Math.max(10, end - Date.now());
+    await sleep(Math.min(POLL_MS, left));
+  }
+  writeAnswer(dir, id, fallback);
+  const line = { t: new Date().toISOString(), action: 'answer', id, label: fallback, timedOut: true };
+  appendFileSync(path.join(dir, `${key}.actions.jsonl`), `${JSON.stringify(line)}\n`);
+  return fallback;
+}
 
 /** Write the answer `label` of decision `id`; the one who asked reads it. */
 export function writeAnswer(dir, id, label) {
