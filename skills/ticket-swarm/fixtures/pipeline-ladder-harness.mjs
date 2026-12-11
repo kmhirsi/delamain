@@ -1,6 +1,6 @@
 // The fake agents and repo of the pipeline-ladder end-to-end tests, shared by their files.
 import assert from 'node:assert/strict';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline/pipeline.mjs';
 import { BODY, PASS, addWorker, commitWork, of, runTicket, stageOf } from './pipeline-harness.mjs';
 
 export { OPTIONS, git } from './runner-harness.mjs';

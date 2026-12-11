@@ -1,12 +1,12 @@
 // The built-in fast checks and the score of a list of checks. `schedule.mjs` adds the slow ones.
-import { cheatingChecks } from './cheating.mjs';
-import { contextChecks } from './context.mjs';
-import { demonstratorChecks } from './demonstrator.mjs';
-import { pipelineChecks } from './pipeline.mjs';
-import { runtimeChecks } from './runtime.mjs';
-import { searchChecks } from './search.mjs';
-import { standardsChecks } from './standards.mjs';
-import { trackerChecks } from './tracker.mjs';
+import { cheatingChecks } from './standards/cheating.mjs';
+import { contextChecks } from './context/context.mjs';
+import { demonstratorChecks } from './demonstrator/demonstrator.mjs';
+import { pipelineChecks } from './runtime/pipeline.mjs';
+import { runtimeChecks } from './runtime/runtime.mjs';
+import { searchChecks } from './context/search.mjs';
+import { standardsChecks } from './standards/standards.mjs';
+import { trackerChecks } from './runtime/tracker.mjs';
 
 /**
  * The built-in fast checks; `schedule.mjs` adds the slow ones, the repo gates and the
