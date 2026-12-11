@@ -14,7 +14,7 @@ import {
   outsideOf,
   securityFindings,
 } from './architecture-outside.mjs';
-import { pairsOf } from './architecture-pairs.mjs';
+import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
 import { goneOf, readMap } from './map-reader.mjs';
@@ -328,7 +328,9 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   const read = await usesAt({ root, sha, tree, exec, places, parser, notes });
   const stories = storiesOf(storiesText);
   const stepFiles = new Set(stories.flatMap((story) => story.steps.map((step) => step.file)));
-  const imports = read.imports
+  const docTexts = new Map([...tree.texts].filter(([file]) => isLinkDoc(file)));
+  const docLinks = docLinksOf(docTexts, tree.tracked).map(({ file, target }) => ({ file, target, names: [] }));
+  const imports = [...read.imports, ...docLinks]
     .filter((one) => one.target && (stepFiles.has(one.file) || stepFiles.has(one.target)))
     .map(({ file, target, names }) => ({ file, target, names }));
   const checked = checkStories({ ...places, files: read.files, uses: read.uses, imports, stories });
@@ -358,7 +360,7 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     data: dataOf(tree, places.files),
     imports,
     links: read.links,
-    pairs: await hiddenPairs({ root, sha, exec, uses: read.links }),
+    pairs: await hiddenPairs({ root, sha, exec, uses: read.links, docs: docTexts }),
     stories: merged,
     terms,
     findings: [...map.findings, ...checked.findings],
