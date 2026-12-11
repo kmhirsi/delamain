@@ -254,7 +254,8 @@ ${facts.join('\n')}
     this.setStep(n, 'gates');
     const failed = await this.runChecks(n, merge);
     if (failed) {
-      throw critical(`gate failed after the sub-tickets: ${failed.cmd}\n${failed.tail.slice(-800)}`);
+      // The start of the tail names the failed tests (`gateTail`); its end is only the summary.
+      throw critical(`gate failed after the sub-tickets: ${failed.cmd}\n${failed.tail.slice(0, 1600)}`);
     }
     await this.pauseGate();
     return this.land(n, issue, tier);

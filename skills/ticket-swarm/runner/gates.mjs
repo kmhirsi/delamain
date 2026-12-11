@@ -289,9 +289,9 @@ export class SwarmGates extends SwarmWorktrees {
     const who = ticket ? `--ticket ${ticket} --by runner` : '--by runner';
     // With progress, the lock prints a line once it is held: the test time of the gate starts there.
     const announce = progress ? ' --announce' : '';
-    const line = lockName
-      ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who}${announce} -- ${run}`
-      : run;
+    const locked = (cmdLine) =>
+      lockName ? `node "${SELF}" lock --name ${lockName} --timeout ${limit} ${who}${announce} -- ${cmdLine}` : cmdLine;
+    const line = locked(run);
     // A command that passed on this tree already is not run again; failures and flaky passes are never kept.
     let key = null;
     let tree = '';
@@ -327,9 +327,10 @@ export class SwarmGates extends SwarmWorktrees {
       if (files.length) {
         // Only the failed files run again: a test that fails alone is a real failure, one that passes alone is
         // flaky (often a test the ticket never touched). Either way no round waits on the full suite twice.
-        const again = await sh(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`, [], {
+        // Under the same lock: outside it, the next holder's full suite loads every core and the files time out again.
+        const again = await sh(locked(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`), [], {
           ...opts,
-          timeoutMs: limit * 60e3,
+          timeoutMs: opts.timeoutMs, // the lock's own --timeout limits the run once it is held
           ...watch(),
         });
         if (again.code === 0) {
