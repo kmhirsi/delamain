@@ -18,6 +18,7 @@ import {
   expectedMs,
   fileLimitMs,
   filesNote,
+  marginMs,
   recordTimes,
   runFiles,
   unitFiles,
@@ -73,6 +74,16 @@ void test('a file is expected to take its longest recorded passing run of its co
   assert.equal(expectedMs('skills\\a\\lib.test.mjs', times, 'h1'), 9000, 'a Windows path finds the same record');
   assert.equal(fileLimitMs('skills/a/lib.test.mjs', times, 'h1'), 9000 + MARGIN_MS);
   assert.equal(MARGIN_MS, 30e3);
+});
+
+// A long end-to-end file slows with the load of the full suite in proportion to its time: a flat 30 s stopped files of
+// 200 s that ran 15 % over in every full run.
+void test('a long file may take half its expected time more, a short one 30 s', () => {
+  const times = { 'skills/a/flow.e2e.test.mjs': [{ hash: 'h1', ms: 214e3 }] };
+  assert.equal(fileLimitMs('skills/a/flow.e2e.test.mjs', times, 'h1'), 214e3 + 107e3);
+  assert.equal(marginMs(214e3), 107e3);
+  assert.equal(marginMs(9000), MARGIN_MS);
+  assert.equal(marginMs(500, 500), 500, 'a floor given by the caller stays the floor');
 });
 
 // The worktrees of every branch share one record: a branch with an older, shorter copy of a file recorded 1 s for it,
@@ -174,55 +185,55 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
 });
 
 const END_TO_END = [
-  'runner/run-provider',
-  'runner/run-provider-backup',
-  'runner/run-provider-reset',
-  'runner/run-provider-command',
-  'runner/pipeline-ladder',
-  'runner/pipeline-ladder-climb',
-  'runner/pipeline-ladder-tiers',
-  'runner/optimizer-loop',
-  'runner/optimizer-loop-first',
-  'runner/optimizer-loop-split',
+  'runner/ladder/run-provider',
+  'runner/ladder/run-provider-backup',
+  'runner/ladder/run-provider-reset',
+  'runner/ladder/run-provider-command',
+  'runner/pipeline/pipeline-ladder',
+  'runner/pipeline/pipeline-ladder-climb',
+  'runner/pipeline/pipeline-ladder-tiers',
+  'runner/optimizer/optimizer-loop',
+  'runner/optimizer/optimizer-loop-first',
+  'runner/optimizer/optimizer-loop-split',
   'providers/antigravity-swarm',
   'providers/antigravity-swarm-refusal',
   'providers/antigravity-swarm-usage',
-  'webui/agent-end',
-  'runner/pipeline-stages',
-  'runner/pipeline-stages-gates',
-  'runner/guard',
-  'runner/guard-remote',
-  'runner/guard-github',
-  'runner/pipeline-copy',
-  'runner/pipeline-copy-later',
-  'runner/history',
-  'runner/history-stages',
-  'runner/pipeline-work',
-  'runner/pipeline-work-merge',
-  'runner/landing',
-  'health/quality-history',
-  'runner/single-runner',
-  'runner/pipeline-profiles',
-  'webui/webui-v2-codebase',
-  'webui/webui-v2-plan',
-  'runner/catchup',
-  'health/health',
-  'health/architecture-uses',
-  'runner/gates',
-  'webui/webui-fetch',
-  'webui/webui-codebase-review',
-  'webui/webui-refresh',
+  'webui/model/agent-end',
+  'runner/pipeline/pipeline-stages',
+  'runner/pipeline/pipeline-stages-gates',
+  'runner/pause/guard',
+  'runner/pause/guard-remote',
+  'runner/pause/guard-github',
+  'runner/pipeline/pipeline-copy',
+  'runner/pipeline/pipeline-copy-later',
+  'runner/loop/history',
+  'runner/loop/history-stages',
+  'runner/pipeline/pipeline-work',
+  'runner/pipeline/pipeline-work-merge',
+  'runner/merge/landing',
+  'health/quality/quality-history',
+  'runner/commands/single-runner',
+  'runner/pipeline/pipeline-profiles',
+  'webui/server/webui-v2-codebase',
+  'webui/server/webui-v2-plan',
+  'runner/merge/catchup',
+  'health/registry/health',
+  'health/architecture/architecture-uses',
+  'runner/merge/gates',
+  'webui/server/webui-fetch',
+  'webui/codebase/webui-codebase-review',
+  'webui/server/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 // These keep their fast tests in a unit file of the same name.
 const SPLIT = new Set(
   [
-    'health/health',
-    'health/architecture-uses',
-    'runner/gates',
-    'webui/webui-fetch',
-    'webui/webui-codebase-review',
-    'webui/webui-refresh',
+    'health/registry/health',
+    'health/architecture/architecture-uses',
+    'runner/merge/gates',
+    'webui/server/webui-fetch',
+    'webui/codebase/webui-codebase-review',
+    'webui/server/webui-refresh',
   ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
 );
 

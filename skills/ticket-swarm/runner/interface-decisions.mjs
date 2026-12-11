@@ -1,5 +1,5 @@
 // Interface of the Runner: the asks and decisions that wait for the owner, pause requests, peers and the guard of what an agent must leave alone.
-export { createRequest, interactiveSession, waitForAnswer, allow, ask } from './ask.mjs';
+export { createRequest, interactiveSession, waitForAnswer, allow, ask } from './commands/ask.mjs';
 export {
   askDir,
   DEFAULT_TIMEOUT_MIN,
@@ -11,10 +11,10 @@ export {
   answerFile,
   requestFile,
   repoOf,
-} from './decisions.mjs';
-export { ALL, clearPause, readPauseFile, pauseModel, writePause } from './pause.mjs';
-export { showPeers, overlap, liveKeys } from './peers.mjs';
-export { changedSince, snapshotRepo, withoutOthersMoves } from './guard.mjs';
+} from './pause/decisions.mjs';
+export { ALL, clearPause, readPauseFile, pauseModel, writePause } from './pause/pause.mjs';
+export { showPeers, overlap, liveKeys } from './pause/peers.mjs';
+export { changedSince, snapshotRepo, withoutOthersMoves } from './pause/guard.mjs';
 
-/** @typedef {import('./decisions.mjs').Decision} Decision */
-/** @typedef {import('./peers.mjs').Peer} Peer */
+/** @typedef {import('./pause/decisions.mjs').Decision} Decision */
+/** @typedef {import('./pause/peers.mjs').Peer} Peer */

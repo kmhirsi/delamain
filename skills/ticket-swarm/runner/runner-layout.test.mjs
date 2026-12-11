@@ -31,12 +31,12 @@ const MOVED = [
 ];
 
 /** All .mjs files under `dir`, recursively, without vendored code and fixtures. */
-function sources(dir, out = []) {
+function sources(dir, out = [], all = false) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (['node_modules', 'vendor', 'fixtures'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) sources(full, out);
-    else if (entry.name.endsWith('.mjs')) out.push(full);
+    if (entry.isDirectory()) sources(full, out, all);
+    else if (all || entry.name.endsWith('.mjs')) out.push(full);
   }
   return out;
 }
@@ -65,7 +65,7 @@ test('the skill root holds only the entrypoints and the domain folders', () => {
 });
 
 test('the runner modules and their tests live under runner/', () => {
-  const missing = MOVED.filter((name) => !existsSync(path.join(RUNNER_DIR, name)));
+  const missing = MOVED.filter((name) => !sources(RUNNER_DIR, [], true).some((file) => path.basename(file) === name));
   assert.deepEqual(missing, []);
 });
 

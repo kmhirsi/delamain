@@ -5,15 +5,15 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
-import { coverageCommandLine } from './health/coverage-run.mjs';
+import { coverageCommandLine } from './health/quality/coverage-run.mjs';
 import { allow, ask, showPeers } from './runner/interface-decisions.mjs';
 import {
   automergeCommand,
   COMMANDS,
   lock,
+  shellJoin,
   MANUAL_COMMANDS,
   opt,
-  shellJoin,
   STARTS,
 } from './runner/interface-commands.mjs';
 import { git } from './runner/interface-processes.mjs';
