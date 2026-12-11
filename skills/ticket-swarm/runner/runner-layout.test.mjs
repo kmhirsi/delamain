@@ -12,7 +12,16 @@ const REPO = path.resolve(SKILL_DIR, '..', '..');
 const WEBUI_DIR = path.join(SKILL_DIR, 'webui');
 const SWARM = path.join(SKILL_DIR, 'swarm.mjs');
 
-const TOP_FILES = ['SKILL.md', 'swarm.mjs', 'webui.mjs'];
+// The Command line part (ADR 0009) sits at the root: its entrypoints and the tests that import them.
+const TOP_FILES = [
+  'SKILL.md',
+  'codebase-layout.test.mjs',
+  'drain.test.mjs',
+  'swarm.mjs',
+  'webui-slots.test.mjs',
+  'webui.mjs',
+  'webui.test.mjs',
+];
 const TOP_DIRS = ['agent-streams', 'fixtures', 'health', 'journeys', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
 
 const MOVED = [
@@ -23,7 +32,7 @@ const MOVED = [
     .split(/\s+/u)
     .map((name) => `${name}.mjs`),
   'pipeline.schema.json',
-  ...`backup decisions deps drain gates guard.e2e history.e2e land merge optimizer-apply optimizer-loop.e2e optimizer
+  ...`backup decisions deps gates guard.e2e history.e2e land merge optimizer-apply optimizer-loop.e2e optimizer
   pause peers pipeline-copy.e2e pipeline-ladder.e2e pipeline-profiles.e2e pipeline-stages.e2e pipeline-work.e2e pipeline
   review run-provider.e2e stale`
     .split(/\s+/u)
@@ -53,7 +62,7 @@ function imports(file) {
   );
 }
 
-test('the skill root holds only the entrypoints and the domain folders', () => {
+test('the skill root holds only the entrypoints, their tests and the domain folders', () => {
   const entries = readdirSync(SKILL_DIR, { withFileTypes: true }).filter((e) => e.name !== 'node_modules');
   const names = (isDir) =>
     entries

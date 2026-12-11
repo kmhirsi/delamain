@@ -27,7 +27,7 @@ const help = (...args) =>
   execFileSync(process.execPath, [...args, '--help'], { cwd: REPO, encoding: 'utf8', timeout: 30_000 });
 
 test('only the thin entrypoint stays at the skill root', () => {
-  const left = readdirSync(SKILL_DIR).filter((name) => /^webui(-.*\.mjs|.*\.test\.mjs)$/u.test(name));
+  const left = readdirSync(SKILL_DIR).filter((name) => /^webui-(?!slots\.test\.mjs$).*\.mjs$/u.test(name));
   assert.deepEqual(left, [], 'Web UI files still at the skill root');
   assert.ok(!existsSync(path.join(SKILL_DIR, 'v2')), 'v2/ still at the skill root');
   assert.ok(existsSync(ENTRY), 'webui.mjs entrypoint is gone');
@@ -38,8 +38,7 @@ test('the backend modules, v2 client and test suites live under webui/', () => {
     'webui-server.mjs',
     'webui-shot.mjs',
     'webui-routes.mjs',
-    'webui.test.mjs',
-    'webui-v2.test.mjs',
+    'v2/webui-v2.test.mjs',
     'webui-v2-page.test.mjs',
     'webui-model.test.mjs',
     'v2/index.html',
