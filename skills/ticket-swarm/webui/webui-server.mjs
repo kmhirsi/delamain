@@ -25,7 +25,9 @@ const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/index.html', 'text/html; charset=utf-8'],
   '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
-  // `v2/marks.mjs` imports it as `../../runner/ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
+  // `v2/` imports `../../runner/interface-ladder.mjs`, which a browser resolves to `/runner/interface-ladder.mjs`.
+  '/runner/interface-ladder.mjs': ['../runner/interface-ladder.mjs', 'text/javascript; charset=utf-8'],
+  // It imports `./ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
   '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
   // `v2/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/interface-files.mjs';
 import { CHECKS, runChecks, summarize } from './index.mjs';
 
 // The check of the pipeline file is found by its id: it must contain "pipeline".

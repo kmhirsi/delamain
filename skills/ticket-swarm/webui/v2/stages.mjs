@@ -2,8 +2,8 @@
 // view model and the page both import it.
 
 /**
- * @typedef {import('../../runner/pipeline-copy.mjs').Stage} Stage
- * @typedef {import('../../runner/pipeline-copy.mjs').WebuiPipeline} WebuiPipeline
+ * @typedef {import('../../runner/interface-files.mjs').Stage} Stage
+ * @typedef {import('../../runner/interface-files.mjs').WebuiPipeline} WebuiPipeline
  */
 
 /** The loop of today, for a ticket with no pipeline. */

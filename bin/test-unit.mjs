@@ -8,9 +8,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { readJson, writeAtomic } from '../skills/ticket-swarm/runner/files.mjs';
-import { commonDir } from '../skills/ticket-swarm/runner/lockrecord.mjs';
-import { killTree } from '../skills/ticket-swarm/runner/proc.mjs';
+import { commonDir, readJson, writeAtomic } from '../skills/ticket-swarm/runner/interface-files.mjs';
+import { killTree } from '../skills/ticket-swarm/runner/interface-processes.mjs';
 
 // The test files of `npm test`.
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;

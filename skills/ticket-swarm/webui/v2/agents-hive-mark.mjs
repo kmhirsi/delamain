@@ -2,7 +2,7 @@
 // border is lit in the colour of the model while the orchestrator thinks), a cell around it stands for each agent
 // role (lit in the colour of the model while that agent thinks), a dashed cell for each free slot. The styles are
 // in `agents.css`. The import has no DOM access.
-import { MODELS } from '../../runner/ladder.mjs';
+import { MODELS } from '../../runner/interface-ladder.mjs';
 import { s } from './dom.mjs';
 import { capital } from './agents-marks.mjs';
 import { modelName } from './marks.mjs';

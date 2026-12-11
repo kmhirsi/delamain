@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { validateProof } from '../runner/proof.mjs';
+import { validateProof } from '../runner/interface-files.mjs';
 import { THEMES, cardOf, contextOf, stories } from './capture.mjs';
 import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';

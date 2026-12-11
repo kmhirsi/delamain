@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { demonstratorOn } from '../runner/demo-setting.mjs';
+import { demonstratorOn } from '../runner/interface-files.mjs';
 import { configOf, result } from './shared.mjs';
 
 const AGENT = 'swarm-demonstrator';

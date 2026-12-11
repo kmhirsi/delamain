@@ -1,7 +1,7 @@
 // The Prompt tab of the agent inspector: the definition file with Write and Preview, its save through
 // `POST /agent-file` (a dry run with the diff first, then the write), and the model, effort and Provider of the
 // agent. The view `v` is that of `agent-editor.mjs`.
-import { EFFORTS, MODELS } from '../../runner/ladder.mjs';
+import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
 import { h, icon } from './dom.mjs';
 import { action, choice, field, request, segments } from './agent-form.mjs';
 import { PROVIDER_NAMES, setStageKey, stageEntries, thousands, tokenGuess } from './agent-settings.mjs';

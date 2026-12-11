@@ -1,6 +1,6 @@
 // The rows of the Agents view: one per agent with how it runs and its numbers of 30 days, and one per unit. The
 // styles are in `agents.css`. The import has no DOM access.
-import { MODELS } from '../../runner/ladder.mjs';
+import { MODELS } from '../../runner/interface-ladder.mjs';
 import { h } from './dom.mjs';
 import { perRun } from './agent-settings.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';

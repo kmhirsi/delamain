@@ -1,7 +1,7 @@
 // The health checks of code search: the cocoindex MCP server, its index, and whether the agents use it.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { readLines } from '../runner/files.mjs';
+import { readLines } from '../runner/interface-files.mjs';
 import { searchCalls } from '../agent-streams/stream.mjs';
 import { result, tryExec } from './shared.mjs';
 

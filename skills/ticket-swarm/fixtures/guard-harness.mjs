@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { changedSince, snapshotRepo, withoutOthersMoves } from '../runner/guard.mjs';
+import { changedSince, snapshotRepo, withoutOthersMoves } from '../runner/interface-decisions.mjs';
 
 export const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
