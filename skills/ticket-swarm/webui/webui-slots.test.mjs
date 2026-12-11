@@ -19,7 +19,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './webui-server.mjs';
 import { requestSlots } from '../swarm.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/webui', import.meta.url));
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));

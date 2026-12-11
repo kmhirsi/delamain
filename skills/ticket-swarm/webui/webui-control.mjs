@@ -5,7 +5,7 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { claudeProvider } from '../providers/claude.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
-import { SELF } from '../runner/agents.mjs';
+import { SELF } from '../runner/loop/agents.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../runner/files.mjs';

@@ -1,6 +1,6 @@
 // The ladder card of the Agents view: the Provider switch, the stairs with one step per rung, and the facts of each
 // model under them. The styles are in `agents.css`. The import has no DOM access.
-import { EFFORTS, MODELS } from '../../../../runner/ladder.mjs';
+import { EFFORTS, MODELS } from '../../../../runner/ladder/ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
 import { modelName, orb, tierBadge } from '../../shell/marks.mjs';

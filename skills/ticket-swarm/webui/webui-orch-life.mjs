@@ -2,8 +2,8 @@
 // lane and the Inbox say of it.
 import path from 'node:path';
 import { changedMs, processAlive, readJson } from '../runner/files.mjs';
-import { landingFile, readLanding } from '../runner/landing.mjs';
-import { liveKeys } from '../runner/peers.mjs';
+import { landingFile, readLanding } from '../runner/merge/landing.mjs';
+import { liveKeys } from '../runner/pause/peers.mjs';
 import { NOTICE, records, storedState } from './webui-procs.mjs';
 
 /**

@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { SwarmAgents } from '../runner/agentrun.mjs';
-import { SwarmBase } from '../runner/base.mjs';
+import { SwarmAgents } from '../runner/loop/agentrun.mjs';
+import { SwarmBase } from '../runner/loop/base.mjs';
 import { claudeProvider } from './claude.mjs';
 import { getProvider, listProviders, registerProvider } from './index.mjs';
 

@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { runChecks } from '../health/index.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { startServer } from './webui-server.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 
 const COMMAND = 'gh auth refresh -s project';
 const SKILL = '/domain-modeling';

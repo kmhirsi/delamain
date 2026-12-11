@@ -21,14 +21,14 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { handlePrompt } from '../mcp/ask-mcp.mjs';
-import { openDecisions } from '../runner/decisions.mjs';
+import { openDecisions } from '../runner/pause/decisions.mjs';
 import { antigravityProvider } from '../providers/antigravity.mjs';
 import { inputLine } from '../providers/claude.mjs';
 import { liveArgv, orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { orchPrompt } from './webui-procs.mjs';
 import { startServer } from './webui-server.mjs';
 import { sessionList } from './webui-transcripts.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 
 // A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');

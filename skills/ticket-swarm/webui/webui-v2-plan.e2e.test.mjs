@@ -1,4 +1,5 @@
 // A draft ticket read in the Plan view (SPEC 5.5): the preview row, the middle column and "From the spec".
+// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -10,8 +11,8 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SKILLS } from '../health/runtime/runtime.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline/pipeline.mjs';
 import { RUBRIC } from './v2/views/plan/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';

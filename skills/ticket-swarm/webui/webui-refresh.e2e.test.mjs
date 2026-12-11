@@ -1,4 +1,5 @@
 // The Refresh button of the Web UI: `refreshAll()` of the cache, `POST /refresh` and what the button shows.
+// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 // The slow tests; the fast ones are in webui-refresh.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 for (const key of ['GH_TOKEN', 'GITHUB_TOKEN']) {
   Reflect.deleteProperty(process.env, key);
 }

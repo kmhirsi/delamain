@@ -13,8 +13,8 @@ import {
   PROMPT_TOOL,
   QUESTION_TOOL,
 } from '../agent-streams/ask-server/ask-server.mjs';
-import { createRequest, interactiveSession, waitForAnswer } from '../runner/ask.mjs';
-import { askDir, DEFAULT_TIMEOUT_MIN } from '../runner/decisions.mjs';
+import { createRequest, interactiveSession, waitForAnswer } from '../runner/commands/ask.mjs';
+import { askDir, DEFAULT_TIMEOUT_MIN } from '../runner/pause/decisions.mjs';
 import { readJson } from '../runner/files.mjs';
 
 /** The name and tools of this server live with the Runner, so a Provider can start it without importing it. */

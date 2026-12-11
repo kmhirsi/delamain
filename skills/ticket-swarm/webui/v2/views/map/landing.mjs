@@ -1,4 +1,4 @@
-// What the PR node and the lane chip say about the landing record of a feature (`runner/landing.mjs`). No DOM.
+// What the PR node and the lane chip say about the landing record of a feature (`runner/merge/landing.mjs`). No DOM.
 
 /** The steps of a landing, in the order of the bars. */
 const STEPS = ['catchup', 'tests', 'ci', 'merged'];

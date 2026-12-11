@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { allDecisions } from '../runner/decisions.mjs';
+import { allDecisions } from '../runner/pause/decisions.mjs';
 import { snapshot } from './webui-model.mjs';
 
 const ROOT = fileURLToPath(new URL('../fixtures/webui', import.meta.url));

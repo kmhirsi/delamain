@@ -1,5 +1,5 @@
 // The live gate of a ticket: what the runner's progress file `.claude/swarm/gates/<run>-<n>.json` says while the
-// runner tests it (`runner/gate-progress.mjs`). SPEC section 4.5.
+// runner tests it (`runner/merge/gate-progress.mjs`). SPEC section 4.5.
 import path from 'node:path';
 import { readJson } from '../runner/files.mjs';
 
@@ -41,7 +41,7 @@ function etaOf(mode, { doneMs = 0, totalMs = 0, done = 0, total = 0, expectMs = 
 }
 
 /**
- * The gate of a ticket from its progress file `progress` (`runner/gate-progress.mjs`), while its step `step` is
+ * The gate of a ticket from its progress file `progress` (`runner/merge/gate-progress.mjs`), while its step `step` is
  * `gates`; undefined for another step, no file, or a file that ended over 15 s before `now`. `i` counts from 1.
  * @returns {Gate | undefined}
  */

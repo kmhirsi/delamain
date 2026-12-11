@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { REQUEST_FILE } from './options.mjs';
+import { REQUEST_FILE } from './commands/options.mjs';
 import { streamEvents } from '../agent-streams/stream/stream.mjs';
 
 /**

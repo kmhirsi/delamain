@@ -9,7 +9,7 @@ import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
-import { defaultPipeline } from '../runner/pipeline.mjs';
+import { defaultPipeline } from '../runner/pipeline/pipeline.mjs';
 import { flowModel } from './v2/views/inspector/flow.mjs';
 import { fileBrowser } from '../fixtures/file-browser.mjs';
 

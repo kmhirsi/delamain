@@ -1,10 +1,11 @@
 // The usage and the quota of agy in a run: the real runner and git, a fake agy and tracker.
+// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { COMMANDS } from '../runner/commands.mjs';
-import { hostFreeEnv } from '../runner/hidden.mjs';
-import { STARTS } from '../runner/start.mjs';
+import { COMMANDS } from '../runner/commands/commands.mjs';
+import { hostFreeEnv } from '../runner/run-files/hidden.mjs';
+import { STARTS } from '../runner/commands/start.mjs';
 import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
 import {

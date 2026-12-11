@@ -9,9 +9,9 @@ import { changedMs, processAlive, readJson, readLines, readText, runKeys, runner
 import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
 import { barsModel } from './webui-hive.mjs';
 import { orchestratorsModel } from './webui-orch-model.mjs';
-import { allDecisions } from '../runner/decisions.mjs';
-import { openStarts, optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
-import { STOPPED } from '../runner/ladder.mjs';
+import { allDecisions } from '../runner/pause/decisions.mjs';
+import { openStarts, optimizerRows, readEvents } from '../runner/optimizer/optimizer-events.mjs';
+import { STOPPED } from '../runner/ladder/ladder.mjs';
 import {
   MAX_SLOTS,
   agentLockWaits,
@@ -21,7 +21,7 @@ import {
   testSlots,
   waitTotals,
   waitsAhead,
-} from '../runner/lockrecord.mjs';
+} from '../runner/commands/lockrecord.mjs';
 import {
   alertId,
   events,
@@ -31,8 +31,8 @@ import {
   startedAt,
   ticketAlerts,
   unfinished,
-} from '../runner/runlog.mjs';
-import { stampTime } from '../runner/decisions.mjs';
+} from '../runner/run-files/runlog.mjs';
+import { stampTime } from '../runner/pause/decisions.mjs';
 import { statSync } from 'node:fs';
 import { architectureFile, readArchitecture } from '../health/architecture/architecture.mjs';
 import { placesOf } from './webui-places.mjs';
@@ -41,12 +41,12 @@ import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
 import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
-import { backupOf } from '../runner/backup.mjs';
+import { backupOf } from '../runner/ladder/backup.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
-/** @typedef {import('../runner/peers.mjs').Peer} Peer */
+/** @typedef {import('../runner/pause/peers.mjs').Peer} Peer */
 
-/** @typedef {import('../runner/gitparse.mjs').Worktree} Worktree */
+/** @typedef {import('../runner/run-files/gitparse.mjs').Worktree} Worktree */
 
 /**
  * True when nobody waits for this run: no runner, and its parent issue is closed. A run with no parent is old
@@ -399,11 +399,11 @@ function providerModel(root, cfg) {
  * @param {string} root the repo root
  * @param {Date} now
  * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
- *   stale?: import('../runner/stale.mjs').StaleItem[], closed?: Set<number>,
+ *   stale?: import('../runner/worktrees/stale.mjs').StaleItem[], closed?: Set<number>,
  *   branches?: import('./webui-leftovers.mjs').MergedBranch[], pidAlive?: (pid: number) => boolean,
  *   boards?: import('./webui-features.mjs').FeatureBoard[], boardsError?: string | null,
  *   health?: import('../health/index.mjs').Health | null,
- *   cache?: import('../runner/file-cache.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
+ *   cache?: import('../runner/run-files/file-cache.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
  *   from memory
  */
 export function snapshot(root, now, opts = {}) {

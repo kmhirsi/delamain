@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { insights } from './webui-insights.mjs';
 import { startServer } from './webui-server.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 import { all, drawInsights, settle } from '../fixtures/insights-dom.mjs';
 
 const HOUR = 3600e3;

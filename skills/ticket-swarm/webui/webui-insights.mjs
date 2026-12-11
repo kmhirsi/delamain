@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { readJson, readLines, runKeys } from '../runner/files.mjs';
 import { searchCalls } from '../agent-streams/stream/stream.mjs';
-import { lockLines } from '../runner/lockrecord.mjs';
+import { lockLines } from '../runner/commands/lockrecord.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { byProvider, providerOf, totals } from './webui-usage.mjs';
 

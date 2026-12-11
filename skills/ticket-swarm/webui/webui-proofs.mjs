@@ -1,13 +1,13 @@
 // The proofs of the demos for the Web UI: the list of a parent, one file of a proof folder, and the start of a
-// demo. The records are those of `../runner/proof.mjs`.
+// demo. The records are those of `../runner/demo/proof.mjs`.
 import { spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { demoDir, demoRunning, milestoneName } from '../runner/demo.mjs';
-import { readState } from '../runner/demo-gaps.mjs';
+import { demoDir, demoRunning, milestoneName } from '../runner/demo/demo.mjs';
+import { readState } from '../runner/demo/demo-gaps.mjs';
 import { listFiles, readJson } from '../runner/files.mjs';
-import { hiddenSpawn } from '../runner/hidden.mjs';
-import { proofDir, readProof, validateProof } from '../runner/proof.mjs';
+import { hiddenSpawn } from '../runner/run-files/hidden.mjs';
+import { proofDir, readProof, validateProof } from '../runner/demo/proof.mjs';
 
 const SWARM = path.resolve(import.meta.dirname, '../swarm.mjs');
 const FOLDER = /^(?<milestone>pr|human-\d+)-(?<attempt>\d+)$/u;

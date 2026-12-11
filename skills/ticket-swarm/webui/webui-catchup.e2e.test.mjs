@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { OPTIONS, PARENT, configOf, makeRepo as catchupRepo } from '../fixtures/catchup-harness.mjs';
-import { STARTS } from '../runner/start.mjs';
+import { STARTS } from '../runner/commands/start.mjs';
 import { snapshot } from './webui-model.mjs';
 
 /** The gate: fails with one failing test when `.claude/fail` exists. */

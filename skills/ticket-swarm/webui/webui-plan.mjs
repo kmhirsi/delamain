@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson } from '../runner/files.mjs';
-import { knownUnits } from '../runner/pipeline.mjs';
+import { knownUnits } from '../runner/pipeline/pipeline.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from './webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';

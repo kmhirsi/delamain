@@ -1,7 +1,7 @@
 // What the health check modules share: the result of a check, the board config, and the real `Exec`.
 import { existsSync, readFileSync } from 'node:fs';
 import { configPath, loadConfig, run } from '../../../update-gh-board/board.mjs';
-import { sh } from '../../runner/proc.mjs';
+import { sh } from '../../runner/run-files/proc.mjs';
 
 export const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
 

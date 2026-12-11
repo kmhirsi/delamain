@@ -74,7 +74,7 @@ An agent needs a permission or an answer; the bell sounds, the owner answers it 
 2. The server takes the answer as an action. `skills/ticket-swarm/webui/webui-server.mjs`
 3. The server checks the action. `skills/ticket-swarm/webui/webui-control.mjs`
 4. The server writes the answer file. `skills/ticket-swarm/webui/webui-answer.mjs`
-5. The decision has its answer, and the ask tool of the agent returns it. `skills/ticket-swarm/runner/decisions.mjs`
+5. The decision has its answer, and the ask tool of the agent returns it. `skills/ticket-swarm/runner/pause/decisions.mjs`
 
 ### Run a command from the command box
 
@@ -103,7 +103,7 @@ The owner edits the stages of the pipeline and saves the file.
 2. The owner changes a stage in the pipeline editor and saves. `skills/ticket-swarm/webui/v2/views/agents/pipeline-editor.mjs` Frame: the flow of the draft and the settings of the stage.
 3. The server takes the draft. `skills/ticket-swarm/webui/webui-routes.mjs`
 4. The server checks the draft and writes the file. `skills/ticket-swarm/webui/webui-pipeline-routes.mjs`
-5. The file is checked against its schema. `skills/ticket-swarm/runner/pipeline.mjs`
+5. The file is checked against its schema. `skills/ticket-swarm/runner/pipeline/pipeline.mjs`
 
 ### Read what the runs cost
 
@@ -164,18 +164,18 @@ The owner runs the health checks and reads the result in the terminal.
 The owner starts a run of a feature.
 
 1. The owner runs delamain swarm run, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
-2. The run starts. `skills/ticket-swarm/runner/start.mjs`
-3. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop.mjs`
-4. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/ticket.mjs`
-5. The round merges and the gates run. `skills/ticket-swarm/runner/gates.mjs`
+2. The run starts. `skills/ticket-swarm/runner/commands/start.mjs`
+3. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop/loop.mjs`
+4. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/loop/ticket.mjs`
+5. The round merges and the gates run. `skills/ticket-swarm/runner/merge/gates.mjs`
 
 ### Follow a run in the terminal
 
 The owner follows the event log of a run.
 
 1. The owner runs delamain swarm watch, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
-2. The command of the runner is found. `skills/ticket-swarm/runner/commands.mjs`
-3. The events of the run print as they come. `skills/ticket-swarm/runner/watch.mjs` Frame: the events of the run, one per line.
+2. The command of the runner is found. `skills/ticket-swarm/runner/commands/commands.mjs`
+3. The events of the run print as they come. `skills/ticket-swarm/runner/commands/watch.mjs` Frame: the events of the run, one per line.
 
 ### Open the Web UI
 
@@ -229,7 +229,7 @@ The owner asks the agent to run the swarm of a feature.
 
 1. The agent reads the skill. `skills/ticket-swarm/SKILL.md` Frame: the agent says what it will run.
 2. The agent runs the swarm command. `skills/ticket-swarm/swarm.mjs`
-3. The run starts. `skills/ticket-swarm/runner/start.mjs`
+3. The run starts. `skills/ticket-swarm/runner/commands/start.mjs`
 
 ### Map the codebase
 

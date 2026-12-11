@@ -6,7 +6,7 @@ import { rm } from 'node:fs/promises';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { proofDir, writeProof } from '../runner/proof.mjs';
+import { proofDir, writeProof } from '../runner/demo/proof.mjs';
 import { listProofs, proofFile, startDemo } from './webui-proofs.mjs';
 import { startServer } from './webui-server.mjs';
 

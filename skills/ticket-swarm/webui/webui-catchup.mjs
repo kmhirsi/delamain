@@ -2,7 +2,7 @@
 // It is no ticket: it counts in no total of the parent.
 import path from 'node:path';
 import { changedMs, processAlive, readJson } from '../runner/files.mjs';
-import { lockWaits, waitsAhead } from '../runner/lockrecord.mjs';
+import { lockWaits, waitsAhead } from '../runner/commands/lockrecord.mjs';
 import { catchUpMerger } from './webui-agents.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
 
@@ -12,7 +12,7 @@ import { gateOf } from './webui-gate-progress.mjs';
  *   } CatchUpPhase
  */
 
-/** The steps the runner marks (`runner/catchup.mjs`); a state with another step has the phase of its log. */
+/** The steps the runner marks (`runner/merge/catchup.mjs`); a state with another step has the phase of its log. */
 const PHASES = new Set(['deps', 'merging', 'merger', 'gates', 'resync', 'land']);
 
 /** The log lines of the catch-up the row's ticker shows. */

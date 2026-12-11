@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline/pipeline.mjs';
 // A namespace import: a missing export then fails its own test, not the whole file.
 import * as draftModule from './v2/views/agents/pipeline-draft.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';

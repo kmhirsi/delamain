@@ -13,7 +13,7 @@ import { publishDraft, quickTicket } from './webui-draft.mjs';
 import { publishable } from './webui-plan.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { saveLessons, setStatus } from './webui-lessons.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 import { planRoutes } from './webui-plan-routes.mjs';
 import { startServer } from './webui-server.mjs';
 

@@ -14,14 +14,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gh, repoRoot, run } from '../../update-gh-board/board.mjs';
 import { execFile as healthExec } from '../health/index.mjs';
 import { processAlive, readText } from '../runner/files.mjs';
-import { hiddenSpawn } from '../runner/hidden.mjs';
-import { git, sh } from '../runner/proc.mjs';
+import { hiddenSpawn } from '../runner/run-files/hidden.mjs';
+import { git, sh } from '../runner/run-files/proc.mjs';
 import { swarmExec } from './webui-control.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../swarm.mjs', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../webui.mjs', import.meta.url));
-const HOST = fileURLToPath(new URL('../runner/hidden-host.mjs', import.meta.url));
+const HOST = fileURLToPath(new URL('../runner/run-files/hidden-host.mjs', import.meta.url));
 const CHECK = fileURLToPath(new URL('../../setup-coding-standards/check.mjs', import.meta.url));
 const CLI = fileURLToPath(new URL('../../../bin/cli.mjs', import.meta.url));
 const real = { spawnSync: cp.spawnSync, execFileSync: cp.execFileSync };

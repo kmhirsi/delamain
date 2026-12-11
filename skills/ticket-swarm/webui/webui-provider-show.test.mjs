@@ -16,7 +16,7 @@ import { providerTag, providerTags } from './v2/shell/provider-mark.mjs';
 import { providerPicker } from './v2/views/feature/provider-picker.mjs';
 import { drawProviderMenu } from './v2/shell/provider-menu.mjs';
 import { providerModels } from './v2/views/inspector/ticket-actions.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 

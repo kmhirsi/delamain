@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { dataCache } from './webui-cache.mjs';
 import * as webuiGit from './webui-git.mjs';
 import { startServer } from './webui-server.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
+import { loopWhile } from '../runner/loop/loop-while.mjs';
 import { modelWhere } from '../fixtures/event-stream.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');

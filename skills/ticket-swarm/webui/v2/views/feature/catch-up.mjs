@@ -1,5 +1,5 @@
 // The catch-up row of the Feature view: the merge of the default branch into the parent. It is no ticket.
-// A stepper of the runner's steps (`runner/catchup.mjs`), and a panel that opens on a click with the running step.
+// A stepper of the runner's steps (`runner/merge/catchup.mjs`), and a panel that opens on a click with the running step.
 import { h } from '../../shell/dom.mjs';
 import { keptGateMark } from './gate-mark.mjs';
 

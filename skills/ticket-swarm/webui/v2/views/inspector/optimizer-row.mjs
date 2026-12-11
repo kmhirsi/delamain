@@ -2,7 +2,7 @@
 import { h } from '../../shell/dom.mjs';
 
 /**
- * A row of `runner/optimizer-events.mjs` (`optimizerRows`): `undo` is the `POST /action` request, or null.
+ * A row of `runner/optimizer/optimizer-events.mjs` (`optimizerRows`): `undo` is the `POST /action` request, or null.
  * @typedef {{ type: 'optimizer', t: string | null, id: string, ticket: number, trigger: string | null,
  *   reason: string | null, answer: 'split' | 'replan' | 'keep', reasons: string, children: number[],
  *   model: string | null, costUsd: number, applied: boolean, undone: boolean,

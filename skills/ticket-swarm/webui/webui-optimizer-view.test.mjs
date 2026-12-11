@@ -10,7 +10,7 @@ import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Swarm } from '../runner/loop.mjs';
+import { Swarm } from '../runner/loop/loop.mjs';
 import { snapshot } from './webui-model.mjs';
 import { orchestrators } from './webui-orch.mjs';
 import { spendModel } from './webui-usage.mjs';
