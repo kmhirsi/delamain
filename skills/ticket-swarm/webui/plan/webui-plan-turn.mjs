@@ -4,8 +4,7 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
-import { readJson } from '../../runner/files.mjs';
-import { knownUnits } from '../../runner/pipeline/pipeline.mjs';
+import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 
 const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */

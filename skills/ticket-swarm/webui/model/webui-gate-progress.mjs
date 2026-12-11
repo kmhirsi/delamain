@@ -1,7 +1,7 @@
 // The live gate of a ticket: what the runner's progress file `.claude/swarm/gates/<run>-<n>.json` says while the
 // runner tests it (`runner/merge/gate-progress.mjs`). SPEC section 4.5.
 import path from 'node:path';
-import { readJson } from '../../runner/files.mjs';
+import { readJson } from '../../runner/interface-files.mjs';
 
 /**
  * The gate of a ticket. `i` counts from 1, of `of` commands; `eta` is the remaining ms when known; `cmds` are the

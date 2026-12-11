@@ -7,11 +7,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SERVER, TOOL } from '../../mcp/agent-mcp.mjs';
 import { DEFAULT_PROVIDER } from '../../providers/overrides.mjs';
-import { readLines } from '../../runner/files.mjs';
-import { EFFORTS, MODELS } from '../../runner/ladder/ladder.mjs';
-import { defErrors, isObject } from '../../runner/pipeline/pipeline-schema.mjs';
-import { pipelineText } from '../../runner/pipeline/pipeline-text.mjs';
-import { loadPipeline, validatePipeline } from '../../runner/pipeline/pipeline.mjs';
+import {
+  readLines,
+  defErrors,
+  isObject,
+  pipelineText,
+  loadPipeline,
+  validatePipeline,
+} from '../../runner/interface-files.mjs';
+import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
 import { definitionErrors, definitionFile, TEXT_MAX } from './webui-agent-file.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { ID, readBoardConfig, runTurn } from '../plan/webui-plan-turn.mjs';

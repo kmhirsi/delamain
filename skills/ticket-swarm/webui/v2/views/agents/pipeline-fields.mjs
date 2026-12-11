@@ -1,6 +1,6 @@
 // The settings of one stage or of one unit, in the inspector. Each control has the path of its field in
 // `data-field`, so an error of the server can mark it.
-import { EFFORTS, MODELS } from '../../../../runner/ladder/ladder.mjs';
+import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { canMove, moveStage } from './pipeline-draft.mjs';
 import { baseTarget, unitTarget } from './pipeline-target.mjs';

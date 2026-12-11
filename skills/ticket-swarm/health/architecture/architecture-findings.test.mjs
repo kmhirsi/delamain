@@ -276,6 +276,92 @@ test('the runner imports nothing from the Web UI', () => {
   assert.deepEqual(bad, []);
 });
 
+/** A small record: a Web UI file that imports two Runner files, one on the interface and one not. */
+const EXCEPT_SNAPSHOT = {
+  files: [
+    { path: 'webui/play.mjs', part: 'Web UI', area: 'Play' },
+    { path: 'runner/interface-run.mjs', part: 'Runner', area: 'Interface' },
+    { path: 'runner/loop.mjs', part: 'Runner', area: 'Loop' },
+  ],
+  links: [
+    { file: 'webui/play.mjs', target: 'runner/interface-run.mjs', names: ['run'] },
+    { file: 'webui/play.mjs', target: 'runner/loop.mjs', names: ['tick'] },
+  ],
+};
+
+test('a rule with except: an import whose target matches except is no rule break', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', except: 'runner/interface-*.mjs', why: 'ADR-0002' };
+  const list = structureFindings(EXCEPT_SNAPSHOT, [rule], []);
+  const breaks = list.filter((f) => f.id.startsWith('rule:'));
+  assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
+  assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/loop.mjs'), breaks[0].text);
+  assert.ok(!breaks[0].files.includes('runner/interface-run.mjs'), breaks[0].files.join(', '));
+  assert.equal(breaks[0].text.includes('interface-run'), false, 'the excepted import is not named in the finding');
+});
+
+test('a rule with except whose target matches except alone gives no finding', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', except: 'runner/**' };
+  const list = structureFindings(EXCEPT_SNAPSHOT, [rule], []);
+  assert.equal(list.filter((f) => f.id.startsWith('rule:')).length, 0);
+});
+
+test('a rule without except still breaks on every import of the denied part', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', why: 'ADR-0002' };
+  const list = structureFindings(EXCEPT_SNAPSHOT, [rule], []);
+  const breaks = list.filter((f) => f.id.startsWith('rule:'));
+  assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
+  assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/interface-run.mjs'), breaks[0].text);
+  assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/loop.mjs'), breaks[0].text);
+});
+
+/** A record: a Web UI file and its test both import a Runner file that is not on the interface. */
+const EXCEPT_FROM_SNAPSHOT = {
+  files: [
+    { path: 'webui/play.mjs', part: 'Web UI', area: 'Play' },
+    { path: 'webui/play.test.mjs', part: 'Web UI', area: 'Play' },
+    { path: 'runner/loop.mjs', part: 'Runner', area: 'Loop' },
+  ],
+  links: [
+    { file: 'webui/play.mjs', target: 'runner/loop.mjs', names: ['tick'] },
+    { file: 'webui/play.test.mjs', target: 'runner/loop.mjs', names: ['tick'] },
+  ],
+};
+
+test('a rule with exceptFrom: an import whose importing file matches exceptFrom is no rule break', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', exceptFrom: '**/*.test.mjs', why: 'ADR-0002' };
+  const list = structureFindings(EXCEPT_FROM_SNAPSHOT, [rule], []);
+  const breaks = list.filter((f) => f.id.startsWith('rule:'));
+  assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
+  assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/loop.mjs'), breaks[0].text);
+  assert.equal(breaks[0].files.includes('webui/play.test.mjs'), false, breaks[0].files.join(', '));
+});
+
+test('a rule with except and exceptFrom given as lists applies every spec in each list', () => {
+  const rule = {
+    from: 'webui/**',
+    deny: 'runner/**',
+    except: ['runner/interface-*.mjs', 'runner/loop.mjs'],
+    exceptFrom: ['**/*.test.mjs', 'webui/other/**'],
+  };
+  assert.equal(structureFindings(EXCEPT_SNAPSHOT, [rule], []).filter((f) => f.id.startsWith('rule:')).length, 0);
+  const onlyTests = { from: 'webui/**', deny: 'runner/**', exceptFrom: ['**/*.test.mjs', 'webui/other/**'] };
+  const breaks = structureFindings(EXCEPT_FROM_SNAPSHOT, [onlyTests], []).filter((f) => f.id.startsWith('rule:'));
+  assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
+  assert.equal(breaks[0].files.includes('webui/play.test.mjs'), false, breaks[0].files.join(', '));
+});
+
+test('board.json has a Runner rule that uses except for the Runner interface files', () => {
+  const config = JSON.parse(readFileSync(path.join(repoRoot, 'docs', 'agents', 'board.json'), 'utf8'));
+  const rules = config.health?.architecture?.rules ?? [];
+  const rule = rules.find(
+    (r) =>
+      [r.except].flat().some((spec) => typeof spec === 'string' && /interface/u.test(spec)) &&
+      /runner/u.test(r.deny ?? ''),
+  );
+  assert.ok(rule, 'Runner rule with except for interface files');
+  assert.match(rule.why ?? '', /\S/u);
+});
+
 const scatteredSnapshot = (area) => ({
   parts: [],
   files: [],

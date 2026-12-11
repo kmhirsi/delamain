@@ -3,7 +3,7 @@
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { git as procGit, gitOk } from '../../runner/run-files/proc.mjs';
+import { git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 import { mockupDir } from '../plan/webui-mockup-create.mjs';
 
 /** Error with an HTTP status for the route. */
