@@ -267,3 +267,56 @@ test('a step whose file is gone is broken, and a finding names the story, the st
   assert.equal(step.broken, true);
   assert.ok(findingsAbout(snapshot.findings, 'Print an entry', 'web/print.mjs').length > 0);
 });
+
+// --- a doc that names a file is linked to it (#374) ---
+
+const DOC_MAP = `# Map
+
+## Guide
+
+Tells the user how to run the tool.
+Surface: the skill
+
+- **Skill**: The skill doc. \`skill/SKILL.md\`, \`skill/other.md\`
+
+## Tool
+
+Runs things.
+
+- **Run**: Runs. \`tool/run.mjs\`, \`tool/lone.mjs\`
+`;
+
+const DOC_STORIES = `# Stories
+
+## With the skill
+
+Part: Guide
+
+### Run with the skill
+
+1. The user reads the skill. \`skill/SKILL.md\`
+2. The tool runs. \`tool/run.mjs\`
+
+### Run with a silent doc
+
+1. The user reads the other doc. \`skill/other.md\`
+2. The tool runs. \`tool/lone.mjs\`
+`;
+
+test('a step whose doc names the next step file is not a gap; a doc that does not name it still is', async () => {
+  const root = repoOf({
+    'docs/MAP.md': DOC_MAP,
+    'docs/STORIES.md': DOC_STORIES,
+    'skill/SKILL.md': '# Skill\n\nRun it with `tool/run.mjs`.\n',
+    'skill/other.md': '# Other\n\nNothing about files here.\n',
+    'tool/run.mjs': 'export const run = () => 1;\n',
+    'tool/lone.mjs': 'export const lone = () => 2;\n',
+  });
+  const snapshot = await architectureOf(root, { exec });
+  const named = storyOf(snapshot, 'run-with-the-skill');
+  assert.equal(named.steps[0].broken, false);
+  assert.equal(findingsAbout(snapshot.findings, 'Run with the skill').length, 0);
+  const silent = storyOf(snapshot, 'run-with-a-silent-doc');
+  assert.equal(silent.steps[0].broken, true);
+  assert.ok(findingsAbout(snapshot.findings, 'Run with a silent doc', 'skill/other.md').length > 0);
+});
