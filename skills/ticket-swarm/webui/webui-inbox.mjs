@@ -5,10 +5,9 @@ import { landingView } from './v2/api.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from './webui-orch-life.mjs';
 import { listProofs } from './webui-proofs.mjs';
-import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/files.mjs';
+import { answeredIds, changedMs, listFiles, processAlive, readJson, readText, stampTime } from '../runner/index.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { alertId, holdId, ticketAlerts } from '../runner/runlog.mjs';
-import { answeredIds, stampTime } from '../runner/decisions.mjs';
 
 // The page keeps `G` (go to a view), `J` and `K` (move) and `O` (open the ticket).
 const LETTERS = 'ABCDEFHILMNPQRSTUVWXYZ';

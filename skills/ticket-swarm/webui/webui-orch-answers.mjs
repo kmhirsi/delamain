@@ -3,8 +3,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deliveredFile, takenFile } from '../mcp/ask-mcp.mjs';
-import { answerFile, askDir, requestFile, writeAnswer } from '../runner/decisions.mjs';
-import { listFiles, readJson } from '../runner/files.mjs';
+import { answerFile, askDir, listFiles, readJson, requestFile, writeAnswer } from '../runner/index.mjs';
 
 const QUESTION = /^(?<id>question-[\w-]+)\.json$/u;
 

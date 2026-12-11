@@ -4,5 +4,5 @@ export { CHAR_W, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld 
 export { needsValue, skillArgs } from './fix.mjs';
 export { landingView } from './landing.mjs';
 export { actionText, isRead, ticketOfAction } from './orch-feed.mjs';
-export { RUBRIC, TICKET_MODELS } from './rubric.mjs';
+export { RUBRIC, TICKET_MODELS } from '../../mcp/rubric.mjs';
 export { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './stages.mjs';

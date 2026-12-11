@@ -4,9 +4,8 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { configOf } from '../health/index.mjs';
-import { shotPlaceholders } from '../health/review-record.mjs';
-import { knownUnits } from '../runner/pipeline.mjs';
+import { configOf, shotPlaceholders } from '../health/index.mjs';
+import { knownUnits } from '../runner/index.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
 import { approve, saveChecks } from './webui-checks.mjs';

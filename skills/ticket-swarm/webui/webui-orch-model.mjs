@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
-import { readJson, readLines } from '../runner/files.mjs';
+import { readJson, readLines } from '../runner/index.mjs';
 import { MODELS } from '../runner/ladder.mjs';
 import { processLive } from './webui-procs.mjs';
 import { actionText, isRead, ticketOfAction } from './v2/api.mjs';

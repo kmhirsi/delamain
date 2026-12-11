@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
+import { changedMs, listFiles, readJson, readText } from '../runner/index.mjs';
 import { slotCount } from '../runner/runlog.mjs';
 import { overlap } from '../runner/peers.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';

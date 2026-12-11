@@ -1,7 +1,7 @@
 // The catch-up of each parent (run `p<n>-catchup`) for the Web UI, from its state, log, stream and lock wait files.
 // It is no ticket: it counts in no total of the parent.
 import path from 'node:path';
-import { changedMs, processAlive, readJson } from '../runner/files.mjs';
+import { changedMs, processAlive, readJson } from '../runner/index.mjs';
 import { lockWaits, waitsAhead } from '../runner/lockrecord.mjs';
 import { catchUpMerger } from './webui-agents.mjs';
 import { gateOf } from './webui-gate-progress.mjs';

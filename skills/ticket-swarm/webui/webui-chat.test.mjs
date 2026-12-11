@@ -21,7 +21,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { handlePrompt } from '../mcp/ask-mcp.mjs';
-import { openDecisions } from '../runner/decisions.mjs';
+import { openDecisions } from '../runner/index.mjs';
 import { liveArgv, orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { orchPrompt } from './webui-procs.mjs';
 import { startServer } from './webui-server.mjs';

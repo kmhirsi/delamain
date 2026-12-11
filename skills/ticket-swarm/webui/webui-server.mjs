@@ -3,8 +3,7 @@
 import { mkdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { repoOf } from '../runner/decisions.mjs';
-import { fileCache } from '../runner/file-cache.mjs';
+import { fileCache, repoOf } from '../runner/index.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';
@@ -29,6 +28,8 @@ const FILES = {
   '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
   // `v2/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports the rubric as `../../mcp/rubric.mjs`.
+  '/mcp/rubric.mjs': ['../mcp/rubric.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../webui-ready.mjs`: which sources each view needs.
   '/webui-ready.mjs': ['webui-ready.mjs', 'text/javascript; charset=utf-8'],
 };

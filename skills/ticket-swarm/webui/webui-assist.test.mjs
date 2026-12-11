@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { answerLine, checkPropose, SERVER, TOOL } from '../mcp/agent-mcp.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/index.mjs';
 import { assist, assistMessage, assistRoute, proposalErrors, SETTINGS, settingsErrors } from './webui-assist.mjs';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');

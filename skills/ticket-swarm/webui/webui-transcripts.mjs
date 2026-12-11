@@ -2,7 +2,7 @@
 import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { claudeProvider, listProviders } from '../providers/index.mjs';
-import { changedMs, listFiles, readText } from '../runner/files.mjs';
+import { changedMs, listFiles, readText } from '../runner/index.mjs';
 
 /** Only the end of a long transcript is read and shown. */
 const TAIL_BYTES = 2 * 1024 * 1024;

@@ -4,7 +4,7 @@ import { once, setMaxListeners } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
-import { listFiles, readJson, realDir } from '../runner/files.mjs';
+import { listFiles, readJson, realDir } from '../runner/index.mjs';
 import { diffTotals, parseWorktrees } from '../runner/gitparse.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { healthSource } from './webui-health.mjs';

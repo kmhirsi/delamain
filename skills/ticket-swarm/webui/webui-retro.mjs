@@ -4,7 +4,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { claudeProvider, providerEnv } from '../providers/index.mjs';
-import { readJson, readLines, readText, runKeys } from '../runner/files.mjs';
+import { readJson, readLines, readText, runKeys } from '../runner/index.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';

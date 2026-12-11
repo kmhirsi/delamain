@@ -29,7 +29,7 @@ import {
   probe,
   windowNumbers,
 } from './webui-bench-probe.mjs';
-import { fileCache } from '../runner/file-cache.mjs';
+import { fileCache } from '../runner/index.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 
 const LAUNCHER = path.join(import.meta.dirname, '..', 'webui.mjs');
