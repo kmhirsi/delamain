@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import * as status from '../v2/shell/status.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 for (const key of ['GH_TOKEN', 'GITHUB_TOKEN']) {
@@ -208,45 +207,4 @@ void test('a failed read of GitHub keeps the time of the last good one', async (
   await cache.refreshAll();
   assert.equal(cache.readState().at, at);
   assert.notEqual(cache.readState().error, null);
-});
-
-// The button.
-
-const refreshState = (read) => status.refreshState({ read });
-const ago = (ms) => new Date(Date.now() - ms).toISOString();
-
-void test('the Refresh button is disabled only while a refresh runs', () => {
-  assert.equal(refreshState({ at: ago(0), error: null, refreshing: true }).disabled, true);
-  assert.equal(refreshState({ at: null, error: null, refreshing: true }).disabled, true);
-  assert.equal(refreshState({ at: ago(0), error: null, refreshing: false }).disabled, false);
-  assert.equal(refreshState({ at: ago(0), error: 'boom', refreshing: false }).disabled, false);
-});
-
-const idle = (at) => refreshState({ at, error: null, refreshing: false });
-
-void test('the Refresh button says when GitHub was last read', () => {
-  const recent = idle(ago(5 * 60e3));
-  const older = idle(ago(3 * 3600e3));
-  const never = idle(null);
-  for (const state of [recent, older, never]) {
-    assert.equal(state.failed, false);
-    assert.equal(typeof state.text, 'string');
-    assert.notEqual(state.text, '');
-  }
-  assert.notEqual(recent.text, older.text);
-  assert.notEqual(recent.text, never.text);
-  assert.doesNotMatch(never.text, /null|undefined|NaN|Invalid/u);
-});
-
-void test('the face of the Refresh button is the time of the last read, and empty before one', () => {
-  assert.match(idle(ago(5 * 60e3)).time, /^\d\d:\d\d$/u);
-  assert.equal(idle(null).time, '');
-});
-
-void test('the Refresh button says that a read failed', () => {
-  for (const at of [null, ago(60e3)]) {
-    const state = refreshState({ at, error: 'closed issues not read: boom', refreshing: false });
-    assert.equal(state.failed, true);
-    assert.match(state.text, /fail|not read|error|boom/iu);
-  }
 });

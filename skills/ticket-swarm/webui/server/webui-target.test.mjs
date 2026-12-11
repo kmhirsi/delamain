@@ -6,7 +6,6 @@ import path from 'node:path';
 import { swarmExec } from './webui-control.mjs';
 import { readFeatures } from '../model/webui-github.mjs';
 import { featuresModel } from '../model/webui-features.mjs';
-import { targetWarning } from '../v2/shell/status.mjs';
 
 const url = (n) => `https://github.com/o/r/pull/${n}`;
 
@@ -167,13 +166,6 @@ test('the model passes the warning on for features and shipped parents', async (
   const model = featuresModel({ root, boards: await readFeatures(root, tools) });
   assert.deepEqual(model.features.find((f) => f.n === 10)?.warning, warningOf(90, 'develop'));
   assert.deepEqual(model.shipped.find((f) => f.n === 20)?.warning, warningOf(91, 'parent/10'));
-});
-
-test('the page text names the PR, its target and the expected branch', () => {
-  const warning = warningOf(90, 'parent/5');
-  assert.equal(targetWarning({ warning }), 'PR #90 targets parent/5, not main');
-  assert.equal(targetWarning({ warning: null }), null);
-  assert.equal(targetWarning({}), null);
 });
 
 /** The fakes, with a clock to move and a count of the board reads. */

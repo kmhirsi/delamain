@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requestDrain } from '../../swarm.mjs';
+import { requestDrain } from '../commands/manual.mjs';
 
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 
