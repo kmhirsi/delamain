@@ -15,7 +15,7 @@ import { lensesOf } from '../health/index.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
 import { wireLines } from './v2/codebase-draw.mjs';
-import { layoutWorld } from './v2/codebase-layout.mjs';
+import { layoutWorld } from './v2/api.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {

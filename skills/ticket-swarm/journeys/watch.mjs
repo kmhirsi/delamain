@@ -14,7 +14,7 @@ import {
   viewOf,
 } from './interactions.mjs';
 import path from 'node:path';
-import { keyAction } from '../webui/v2/commands.mjs';
+import { keyAction } from '../webui/v2/api.mjs';
 
 /** How long a use that showed nothing yet gets to show something. */
 const LATE_MS = 150;

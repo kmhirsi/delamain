@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureOf } from '../health/architecture-record.mjs';
 import { execFile } from '../health/index.mjs';
-import { CHAR_W, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld } from './v2/codebase-layout.mjs';
+import { CHAR_W, NAME_SIZE, PIN_R, PURPOSE_SIZE, STATE_SIZE, TAG_W, layoutWorld } from './v2/api.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');

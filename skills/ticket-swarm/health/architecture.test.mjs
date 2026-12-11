@@ -492,12 +492,8 @@ test('this repo: the parts with an Interface: line have interface files and name
   assert.deepEqual(face('Runner').files, [], 'Runner');
 });
 
-test('this repo: uses go both through and around an interface', async () => {
+test('this repo: uses go through an interface', async () => {
   const { uses } = await thisRepo();
-  assert.ok(
-    uses.some((use) => use.around),
-    'a use around',
-  );
   assert.ok(
     uses.some((use) => !use.around && !use.noInterface),
     'a use through',

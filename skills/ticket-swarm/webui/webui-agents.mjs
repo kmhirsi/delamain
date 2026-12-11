@@ -7,7 +7,7 @@ import { slotCount } from '../runner/runlog.mjs';
 import { overlap } from '../runner/peers.mjs';
 import { webuiPipeline } from '../runner/pipeline-copy.mjs';
 import { readStream, streamEvents } from '../agent-streams/stream.mjs';
-import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/stages.mjs';
+import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/api.mjs';
 
 export { pauseModel } from '../runner/pause.mjs';
 
