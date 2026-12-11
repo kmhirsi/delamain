@@ -3,11 +3,11 @@
 import { spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { demoDir, demoRunning, milestoneName } from '../runner/demo.mjs';
-import { readState } from '../runner/demo-gaps.mjs';
-import { listFiles, readJson } from '../runner/files.mjs';
-import { hiddenSpawn } from '../runner/hidden.mjs';
-import { proofDir, readProof, validateProof } from '../runner/proof.mjs';
+import { demoDir, demoRunning, milestoneName } from '../runner/interface-files.mjs';
+import { readState } from '../runner/interface-files.mjs';
+import { listFiles, readJson } from '../runner/interface-files.mjs';
+import { hiddenSpawn } from '../runner/interface-processes.mjs';
+import { proofDir, readProof, validateProof } from '../runner/interface-files.mjs';
 
 const SWARM = path.resolve(import.meta.dirname, '../swarm.mjs');
 const FOLDER = /^(?<milestone>pr|human-\d+)-(?<attempt>\d+)$/u;

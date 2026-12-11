@@ -2,10 +2,10 @@
 // writes it. It does not commit the file. `GET /pipeline/units` lists the units. Design: `docs/PIPELINE.md` 3.4.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson } from '../runner/files.mjs';
-import { isObject } from '../runner/pipeline-schema.mjs';
-import { pipelineText, textDiff } from '../runner/pipeline-text.mjs';
-import { completed, listUnits, loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/pipeline.mjs';
+import { readJson } from '../runner/interface-files.mjs';
+import { isObject } from '../runner/interface-files.mjs';
+import { pipelineText, textDiff } from '../runner/interface-files.mjs';
+import { completed, listUnits, loadPipeline, PIPELINE_FILE, validatePipeline } from '../runner/interface-files.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 
 const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));

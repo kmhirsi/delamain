@@ -5,9 +5,9 @@ import path from 'node:path';
 import { leavesRepo, NAME } from './webui-agent-new.mjs';
 import { guard, readBody, reply } from './webui-http.mjs';
 import { frontmatter } from './webui-roster.mjs';
-import { writeAtomic } from '../runner/files.mjs';
-import { MODELS } from '../runner/ladder.mjs';
-import { textDiff } from '../runner/pipeline-text.mjs';
+import { writeAtomic } from '../runner/interface-files.mjs';
+import { MODELS } from '../runner/interface-ladder.mjs';
+import { textDiff } from '../runner/interface-files.mjs';
 
 /** The most characters of a definition file: what `GET /agent-file` gives the page. */
 export const TEXT_MAX = 100_000;

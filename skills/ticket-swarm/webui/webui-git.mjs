@@ -4,14 +4,14 @@ import { once, setMaxListeners } from 'node:events';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
-import { listFiles, readJson, realDir } from '../runner/files.mjs';
-import { diffTotals, parseWorktrees } from '../runner/gitparse.mjs';
+import { listFiles, readJson, realDir } from '../runner/interface-files.mjs';
+import { diffTotals, parseWorktrees } from '../runner/interface-processes.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { healthSource } from './webui-health.mjs';
 
-/** @typedef {import('../runner/gitparse.mjs').Worktree} Worktree */
+/** @typedef {import('../runner/interface-files.mjs').Worktree} Worktree */
 
-export { parseWorktrees } from '../runner/gitparse.mjs';
+export { parseWorktrees } from '../runner/interface-processes.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', 'update-gh-board', 'board.mjs');
 const SWARM = path.join(import.meta.dirname, '..', 'swarm.mjs');
@@ -325,8 +325,8 @@ function recordedSource(root) {
 
 /**
  * Where the worktrees, live runs, boards and closed issues of `root` come from.
- * @returns {Promise<{ worktrees: () => Promise<Worktree[]>, peers: () => Promise<import('../runner/peers.mjs').Peer[]>,
- *   stale: () => Promise<import('../runner/stale.mjs').StaleItem[]>, board: (n: number) => Promise<object | null>,
+ * @returns {Promise<{ worktrees: () => Promise<Worktree[]>, peers: () => Promise<import('../runner/interface-decisions.mjs').Peer[]>,
+ *   stale: () => Promise<import('../runner/interface-files.mjs').StaleItem[]>, board: (n: number) => Promise<object | null>,
  *   closed: () => Promise<number[]>, branches: () => Promise<import('./webui-leftovers.mjs').MergedBranch[]>,
  *   features: () => Promise<import('./webui-features.mjs').FeatureBoard[]>, fetch?: () => Promise<void>,
  *   health: () => Promise<import('../health/index.mjs').Health | null>, recheck?: () => Promise<void>,

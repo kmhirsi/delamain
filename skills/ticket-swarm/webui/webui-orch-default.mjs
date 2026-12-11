@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configPath } from '../../update-gh-board/board.mjs';
 import { DEFAULT_PROVIDER, listProviders } from '../providers/index.mjs';
-import { listFiles, readJson } from '../runner/files.mjs';
+import { listFiles, readJson } from '../runner/interface-files.mjs';
 import { pinSessions } from './webui-plan.mjs';
 
 /** Move the flat `swarm.modelMap` and `swarm.coAuthor` to Provider `old`; its own keys win. */

@@ -1,6 +1,6 @@
 // The board Cost of a delegated parent: its children's Cost plus the spend of its orchestrator.
 import path from 'node:path';
-import { readLines } from '../runner/files.mjs';
+import { readLines } from '../runner/interface-files.mjs';
 import { orchestratorSpend } from './webui-usage.mjs';
 
 /** The JSON document in the output of a command; null with none. */

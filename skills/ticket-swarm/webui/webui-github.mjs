@@ -2,8 +2,8 @@
 // its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
 import { configPath, historyPath, loadConfig, readHistory } from '../../update-gh-board/board.mjs';
-import { loopWhile } from '../runner/loop-while.mjs';
-import { unitOf } from '../runner/pipeline-profiles.mjs';
+import { loopWhile } from '../runner/interface-processes.mjs';
+import { unitOf } from '../runner/interface-files.mjs';
 
 /** @typedef {import('./webui-features.mjs').FeatureBoard} FeatureBoard */
 /**

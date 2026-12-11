@@ -8,7 +8,7 @@ import { configOf, goneOf, readMap } from '../health/index.mjs';
 import { cheapestModel, cheapRun, skillText } from '../health/probe.mjs';
 import { ownSkills } from '../health/review.mjs';
 import { getProvider } from '../providers/index.mjs';
-import { sh } from '../runner/proc.mjs';
+import { sh } from '../runner/interface-processes.mjs';
 import { guard, readBody, reply } from './webui-http.mjs';
 
 const SKILL = 'map-codebase';

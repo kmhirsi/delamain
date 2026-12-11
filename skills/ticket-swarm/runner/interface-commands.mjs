@@ -8,4 +8,4 @@ export { lock, shellJoin, withLock } from './lock.mjs';
 export { Swarm } from './loop.mjs';
 export { SwarmAgents } from './agentrun.mjs';
 export { SwarmBase } from './base.mjs';
-export { findClaude } from './agents.mjs';
+export { findClaude, SELF } from './agents.mjs';

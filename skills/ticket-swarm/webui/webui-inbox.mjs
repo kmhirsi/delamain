@@ -5,10 +5,10 @@ import { landingView } from './v2/landing.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from './webui-orch-life.mjs';
 import { listProofs } from './webui-proofs.mjs';
-import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/files.mjs';
-import { MODELS } from '../runner/ladder.mjs';
-import { alertId, holdId, ticketAlerts } from '../runner/runlog.mjs';
-import { answeredIds, stampTime } from '../runner/decisions.mjs';
+import { changedMs, listFiles, processAlive, readJson, readText } from '../runner/interface-files.mjs';
+import { MODELS } from '../runner/interface-ladder.mjs';
+import { alertId, holdId, ticketAlerts } from '../runner/interface-files.mjs';
+import { answeredIds, stampTime } from '../runner/interface-decisions.mjs';
 
 // The page keeps `G` (go to a view), `J` and `K` (move) and `O` (open the ticket).
 const LETTERS = 'ABCDEFHILMNPQRSTUVWXYZ';
@@ -229,8 +229,8 @@ function cleanupItem(stale) {
  * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready, the Human tickets with a proof,
  * the dead `orchestrators` and the clean up, newest first. `proofs` holds `listProofs` of each parent by number. A stop of a `closed` issue needs nobody.
  * @param {{ runs?: object[], features?: { features?: object[], loose?: object[] } | null,
- *   stale?: (import('../runner/stale.mjs').StaleItem & { at?: string })[], now: Date,
- *   asks?: import('../runner/decisions.mjs').Decision[], answered?: Set<string>,
+ *   stale?: (import('../runner/interface-files.mjs').StaleItem & { at?: string })[], now: Date,
+ *   asks?: import('../runner/interface-decisions.mjs').Decision[], answered?: Set<string>,
  *   closed?: Set<number>, orchestrators?: import('./webui-orch-life.mjs').OrchInfo[],
  *   proofs?: Record<number, ReturnType<typeof listProofs>> }} input
  */
