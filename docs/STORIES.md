@@ -10,135 +10,135 @@ The views of the Web UI pages, served by the Web UI server.
 
 The owner writes an idea, and an agent asks the first questions of a plan session.
 
-1. The owner writes the idea and presses Start. `skills/ticket-swarm/webui/v2/views/plan.mjs` Frame: the form of a new feature over the saved sessions.
-2. The server takes the idea. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The server opens a plan session. `skills/ticket-swarm/webui/webui-plan-routes.mjs`
-4. The session is saved and its first turn starts. `skills/ticket-swarm/webui/webui-plan.mjs`
-5. One turn of the agent runs and asks its questions through the ask tool. `skills/ticket-swarm/webui/webui-plan-turn.mjs`
+1. The owner writes the idea and presses Start. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the form of a new feature over the saved sessions.
+2. The server takes the idea. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server opens a plan session. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+4. The session is saved and its first turn starts. `skills/ticket-swarm/webui/plan/webui-plan.mjs`
+5. One turn of the agent runs and asks its questions through the ask tool. `skills/ticket-swarm/webui/plan/webui-plan-turn.mjs`
 6. The questions wait as a round of the session. `skills/ticket-swarm/mcp/plan-mcp.mjs`
 
 ### Answer the questions of a plan session
 
 The owner answers a round, and the agent asks the next one or writes the draft.
 
-1. The owner answers the question cards. `skills/ticket-swarm/webui/v2/views/plan.mjs` Frame: the rounds as question cards, with the design tree beside them.
-2. The server takes the answers. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The server finds the session. `skills/ticket-swarm/webui/webui-plan-routes.mjs`
-4. The answers are saved and the next turn starts. `skills/ticket-swarm/webui/webui-plan.mjs`
-5. One turn of the agent runs. `skills/ticket-swarm/webui/webui-plan-turn.mjs`
+1. The owner answers the question cards. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the rounds as question cards, with the design tree beside them.
+2. The server takes the answers. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server finds the session. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+4. The answers are saved and the next turn starts. `skills/ticket-swarm/webui/plan/webui-plan.mjs`
+5. One turn of the agent runs. `skills/ticket-swarm/webui/plan/webui-plan-turn.mjs`
 
 ### Publish the draft as a feature
 
 The owner reads the draft and puts it on the board as a feature with its tickets.
 
-1. The owner reads and edits the draft tickets and presses Create. `skills/ticket-swarm/webui/v2/views/plan.mjs` Frame: the draft with its warnings, estimate and the Create button.
-2. The server takes the draft. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The server finds the session. `skills/ticket-swarm/webui/webui-plan-routes.mjs`
-4. The publish route checks the draft. `skills/ticket-swarm/webui/webui-draft-routes.mjs`
-5. The server publishes the draft as a parent with its child tickets. `skills/ticket-swarm/webui/webui-draft.mjs`
+1. The owner reads and edits the draft tickets and presses Create. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the draft with its warnings, estimate and the Create button.
+2. The server takes the draft. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server finds the session. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+4. The publish route checks the draft. `skills/ticket-swarm/webui/plan/webui-draft-routes.mjs`
+5. The server publishes the draft as a parent with its child tickets. `skills/ticket-swarm/webui/plan/webui-draft.mjs`
 6. The board gets each ticket with its Status and Planned model. `skills/update-gh-board/board.mjs`
 
 ### Delegate a feature
 
 The owner hands a feature to an orchestrator.
 
-1. The owner opens a feature from its lane on the Map. `skills/ticket-swarm/webui/v2/views/map.mjs` Frame: the trunk with one lane per feature.
-2. The owner presses Delegate and picks the Provider. `skills/ticket-swarm/webui/v2/delegate.mjs` Frame: the Delegate dialog with the Provider picker.
-3. The server takes the action. `skills/ticket-swarm/webui/webui-server.mjs`
-4. The server checks the blocking health checks and starts the orchestrator of the feature. `skills/ticket-swarm/webui/webui-control.mjs`
+1. The owner opens a feature from its lane on the Map. `skills/ticket-swarm/webui/v2/views/map/map.mjs` Frame: the trunk with one lane per feature.
+2. The owner presses Delegate and picks the Provider. `skills/ticket-swarm/webui/v2/views/feature/delegate.mjs` Frame: the Delegate dialog with the Provider picker.
+3. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
+4. The server checks the blocking health checks and starts the orchestrator of the feature. `skills/ticket-swarm/webui/server/webui-control.mjs`
 
 ### Talk to the orchestrator of a feature
 
 The owner follows a feature on its graph and steers its orchestrator in the chat.
 
-1. The owner opens the feature and its chat. `skills/ticket-swarm/webui/v2/views/feature.mjs` Frame: the graph of the tickets, with the hive bar of the agents at work.
-2. The owner writes to the orchestrator and sends. `skills/ticket-swarm/webui/v2/chat.mjs` Frame: the chat with the messages of the orchestrator.
-3. The server takes the message. `skills/ticket-swarm/webui/webui-routes.mjs`
-4. The message goes to the orchestrator of the feature. `skills/ticket-swarm/webui/webui-chat.mjs`
+1. The owner opens the feature and its chat. `skills/ticket-swarm/webui/v2/views/feature/feature.mjs` Frame: the graph of the tickets, with the hive bar of the agents at work.
+2. The owner writes to the orchestrator and sends. `skills/ticket-swarm/webui/v2/views/inspector/chat.mjs` Frame: the chat with the messages of the orchestrator.
+3. The server takes the message. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+4. The message goes to the orchestrator of the feature. `skills/ticket-swarm/webui/orchestrators/webui-chat.mjs`
 
 ### Read the rounds of a ticket
 
 The owner opens a ticket of the graph and reads what each round did.
 
-1. The owner clicks a node. `skills/ticket-swarm/webui/v2/inspector.mjs` Frame: the inspector with the ladder rail.
-2. The owner opens the Timeline tab. `skills/ticket-swarm/webui/v2/ticket-tabs.mjs` Frame: the rounds of the ticket on the Timeline tab.
-3. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
-4. The server reads the ticket, its rounds and its gates. `skills/ticket-swarm/webui/webui-ticket.mjs`
+1. The owner clicks a node. `skills/ticket-swarm/webui/v2/views/inspector/inspector.mjs` Frame: the inspector with the ladder rail.
+2. The owner opens the Timeline tab. `skills/ticket-swarm/webui/v2/views/inspector/ticket-tabs.mjs` Frame: the rounds of the ticket on the Timeline tab.
+3. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+4. The server reads the ticket, its rounds and its gates. `skills/ticket-swarm/webui/model/webui-ticket.mjs`
 5. The rounds come from the run files. `skills/ticket-swarm/runner/files.mjs`
 
 ### Answer what an agent asks
 
 An agent needs a permission or an answer; the bell sounds, the owner answers it in the Inbox and the run goes on.
 
-1. The owner opens the item and picks an answer. `skills/ticket-swarm/webui/v2/views/inbox.mjs` Frame: the detail of the item with its answers.
-2. The server takes the answer as an action. `skills/ticket-swarm/webui/webui-server.mjs`
-3. The server checks the action. `skills/ticket-swarm/webui/webui-control.mjs`
-4. The server writes the answer file. `skills/ticket-swarm/webui/webui-answer.mjs`
-5. The decision has its answer, and the ask tool of the agent returns it. `skills/ticket-swarm/runner/decisions.mjs`
+1. The owner opens the item and picks an answer. `skills/ticket-swarm/webui/v2/views/inbox/inbox.mjs` Frame: the detail of the item with its answers.
+2. The server takes the answer as an action. `skills/ticket-swarm/webui/server/webui-server.mjs`
+3. The server checks the action. `skills/ticket-swarm/webui/server/webui-control.mjs`
+4. The server writes the answer file. `skills/ticket-swarm/webui/server/webui-answer.mjs`
+5. The decision has its answer, and the ask tool of the agent returns it. `skills/ticket-swarm/runner/pause/decisions.mjs`
 
 ### Run a command from the command box
 
 The owner runs a command, such as Pause, from any view.
 
-1. The owner presses Ctrl K. `skills/ticket-swarm/webui/v2/shell.mjs`
-2. The owner types, and the box lists the commands that match. `skills/ticket-swarm/webui/v2/command-box.mjs` Frame: the command box over the view.
-3. The owner picks a command, and the page sends it. `skills/ticket-swarm/webui/v2/commands.mjs`
-4. The server takes the action. `skills/ticket-swarm/webui/webui-server.mjs`
-5. The server runs the swarm command. `skills/ticket-swarm/webui/webui-control.mjs`
+1. The owner presses Ctrl K. `skills/ticket-swarm/webui/v2/shell/shell.mjs`
+2. The owner types, and the box lists the commands that match. `skills/ticket-swarm/webui/v2/shell/command-box.mjs` Frame: the command box over the view.
+3. The owner picks a command, and the page sends it. `skills/ticket-swarm/webui/v2/shell/commands.mjs`
+4. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
+5. The server runs the swarm command. `skills/ticket-swarm/webui/server/webui-control.mjs`
 
 ### Check whether the repo is ready for agents
 
 The owner reads the readiness checks and fixes one that fails.
 
-1. The owner opens the Health view and presses Fix on a check that fails. `skills/ticket-swarm/webui/v2/views/health.mjs` Frame: the score, one sentence and the checks by group.
-2. The server runs the fix, then the checks again. `skills/ticket-swarm/webui/webui-server.mjs`
-3. The checks run in a child process. `skills/ticket-swarm/webui/webui-health.mjs`
+1. The owner opens the Health view and presses Fix on a check that fails. `skills/ticket-swarm/webui/v2/views/health/health.mjs` Frame: the score, one sentence and the checks by group.
+2. The server runs the fix, then the checks again. `skills/ticket-swarm/webui/server/webui-server.mjs`
+3. The checks run in a child process. `skills/ticket-swarm/webui/health/webui-health.mjs`
 4. The checks run. `skills/ticket-swarm/health/index.mjs`
 
 ### Change the pipeline
 
 The owner edits the stages of the pipeline and saves the file.
 
-1. The owner opens the Agents view. `skills/ticket-swarm/webui/v2/views/agents.mjs` Frame: the hive mark, the ladder and the Pipeline card.
-2. The owner changes a stage in the pipeline editor and saves. `skills/ticket-swarm/webui/v2/pipeline-editor.mjs` Frame: the flow of the draft and the settings of the stage.
-3. The server takes the draft. `skills/ticket-swarm/webui/webui-routes.mjs`
-4. The server checks the draft and writes the file. `skills/ticket-swarm/webui/webui-pipeline-routes.mjs`
-5. The file is checked against its schema. `skills/ticket-swarm/runner/pipeline.mjs`
+1. The owner opens the Agents view. `skills/ticket-swarm/webui/v2/views/agents/agents.mjs` Frame: the hive mark, the ladder and the Pipeline card.
+2. The owner changes a stage in the pipeline editor and saves. `skills/ticket-swarm/webui/v2/views/agents/pipeline-editor.mjs` Frame: the flow of the draft and the settings of the stage.
+3. The server takes the draft. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+4. The server checks the draft and writes the file. `skills/ticket-swarm/webui/agents/webui-pipeline-routes.mjs`
+5. The file is checked against its schema. `skills/ticket-swarm/runner/pipeline/pipeline.mjs`
 
 ### Read what the runs cost
 
 The owner reads the spend and the results of the runs.
 
-1. The owner opens the Insights view. `skills/ticket-swarm/webui/v2/views/insights.mjs` Frame: the tiles and the charts.
-2. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The server sums the spend and the rounds. `skills/ticket-swarm/webui/webui-insights.mjs`
+1. The owner opens the Insights view. `skills/ticket-swarm/webui/v2/views/insights/insights.mjs` Frame: the tiles and the charts.
+2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server sums the spend and the rounds. `skills/ticket-swarm/webui/insights/webui-insights.mjs`
 
 ### Learn from the runs with the retro
 
 The owner runs the retro and reads its lessons.
 
-1. The owner runs the retro. `skills/ticket-swarm/webui/v2/retro.mjs` Frame: the Retro card with its lessons.
-2. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The lesson routes start the retro. `skills/ticket-swarm/webui/webui-lesson-routes.mjs`
-4. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/webui-retro.mjs`
+1. The owner runs the retro. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the Retro card with its lessons.
+2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The lesson routes start the retro. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
+4. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/insights/webui-retro.mjs`
 
 ### Apply a lesson of the retro
 
 The owner applies a lesson, and its note goes into the file it names.
 
-1. The owner presses Apply on a lesson, reads the change and presses it again. `skills/ticket-swarm/webui/v2/retro.mjs` Frame: the change of the lesson.
-2. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The lesson routes apply the lesson. `skills/ticket-swarm/webui/webui-lesson-routes.mjs`
-4. The note is written into its file. `skills/ticket-swarm/webui/webui-lesson-apply.mjs`
+1. The owner presses Apply on a lesson, reads the change and presses it again. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the change of the lesson.
+2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The lesson routes apply the lesson. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
+4. The note is written into its file. `skills/ticket-swarm/webui/insights/webui-lesson-apply.mjs`
 
 ### See the repo as one world
 
 The owner looks at the parts, the stories and the findings of the codebase.
 
-1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
-2. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
-3. The server makes the architecture snapshot of HEAD, once for each HEAD. `skills/ticket-swarm/webui/webui-codebase.mjs`
-4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture.mjs`
+1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
+2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server makes the architecture snapshot of HEAD, once for each HEAD. `skills/ticket-swarm/webui/codebase/webui-codebase.mjs`
+4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture/architecture.mjs`
 
 ## The command line (Command line)
 
@@ -164,25 +164,25 @@ The owner runs the health checks and reads the result in the terminal.
 The owner starts a run of a feature.
 
 1. The owner runs delamain swarm run, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
-2. The run starts. `skills/ticket-swarm/runner/start.mjs`
-3. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop.mjs`
-4. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/ticket.mjs`
-5. The round merges and the gates run. `skills/ticket-swarm/runner/gates.mjs`
+2. The run starts. `skills/ticket-swarm/runner/commands/start.mjs`
+3. The loop keeps the slots filled. `skills/ticket-swarm/runner/loop/loop.mjs`
+4. A ticket runs its rounds in its worktrees, and lands on the base. `skills/ticket-swarm/runner/loop/ticket.mjs`
+5. The round merges and the gates run. `skills/ticket-swarm/runner/merge/gates.mjs`
 
 ### Follow a run in the terminal
 
 The owner follows the event log of a run.
 
 1. The owner runs delamain swarm watch, which runs the swarm command with its arguments. `skills/ticket-swarm/swarm.mjs`
-2. The command of the runner is found. `skills/ticket-swarm/runner/commands.mjs`
-3. The events of the run print as they come. `skills/ticket-swarm/runner/watch.mjs` Frame: the events of the run, one per line.
+2. The command of the runner is found. `skills/ticket-swarm/runner/commands/commands.mjs`
+3. The events of the run print as they come. `skills/ticket-swarm/runner/commands/watch.mjs` Frame: the events of the run, one per line.
 
 ### Open the Web UI
 
 The owner starts the server and opens the page.
 
 1. The owner runs delamain webui, and the launcher starts the server. `skills/ticket-swarm/webui.mjs` Frame: the address of the page.
-2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/webui-server.mjs` Frame: the Map view with its bars.
+2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/server/webui-server.mjs` Frame: the Map view with its bars.
 
 ### Run the unit tests
 
@@ -229,7 +229,7 @@ The owner asks the agent to run the swarm of a feature.
 
 1. The agent reads the skill. `skills/ticket-swarm/SKILL.md` Frame: the agent says what it will run.
 2. The agent runs the swarm command. `skills/ticket-swarm/swarm.mjs`
-3. The run starts. `skills/ticket-swarm/runner/start.mjs`
+3. The run starts. `skills/ticket-swarm/runner/commands/start.mjs`
 
 ### Map the codebase
 

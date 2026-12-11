@@ -5,10 +5,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../update-gh-board/board.mjs';
-import { agentFiles } from '../agent-streams/agent-files.mjs';
-import { ASK_SERVER, ASK_SERVER_LAUNCH, PROMPT_TOOL } from '../agent-streams/ask-server.mjs';
-import { costOf, readStream, readTranscript, turnState } from '../agent-streams/stream.mjs';
-import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage.mjs';
+import { agentFiles } from '../agent-streams/agent-files/agent-files.mjs';
+import { ASK_SERVER, ASK_SERVER_LAUNCH, PROMPT_TOOL } from '../agent-streams/ask-server/ask-server.mjs';
+import { costOf, readStream, readTranscript, turnState } from '../agent-streams/stream/stream.mjs';
+import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage/usage.mjs';
 import { providerOverride } from './overrides.mjs';
 
 export const SELF = path.resolve(import.meta.dirname, '..', 'swarm.mjs');

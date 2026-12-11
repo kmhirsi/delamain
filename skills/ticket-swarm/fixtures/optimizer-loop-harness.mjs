@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import timers from 'node:timers/promises';
-import { Swarm } from '../runner/loop.mjs';
+import { Swarm } from '../runner/loop/loop.mjs';
 import { boardWrite } from './board-write.mjs';
 
 export const REAL = {

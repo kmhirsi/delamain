@@ -9,8 +9,8 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, writeAtomic } from '../skills/ticket-swarm/runner/files.mjs';
-import { commonDir } from '../skills/ticket-swarm/runner/lockrecord.mjs';
-import { killTree } from '../skills/ticket-swarm/runner/proc.mjs';
+import { commonDir } from '../skills/ticket-swarm/runner/commands/lockrecord.mjs';
+import { killTree } from '../skills/ticket-swarm/runner/run-files/proc.mjs';
 
 // The test files of `npm test`.
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
-import { startServer } from '../webui/webui-server.mjs';
+import { startServer } from '../webui/server/webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, 'webui');
 export const CLAUDE_SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
