@@ -1,7 +1,6 @@
 // The menu of the status bar badge: it changes the default Provider of the repo.
 import { h, icon } from './dom.mjs';
-import { pickerState } from './provider-pick.mjs';
-import { modelLines, modelsNoteOf } from './provider-picker.mjs';
+import { modelLines, modelsNoteOf, pickerState } from './provider-pick.mjs';
 
 const NOTE =
   'A change edits docs/agents/board.json, a file in git: it applies to everyone once committed. ' +
