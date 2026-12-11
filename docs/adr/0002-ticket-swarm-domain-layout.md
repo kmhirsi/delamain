@@ -33,7 +33,7 @@ Each refactor ticket checks these rules against the import graph before it merge
 
 ## Test co-location
 
-Tests sit next to the code they cover, inside the same domain folder, named `<module>.test.mjs`. Example: `runner/loop.test.mjs` tests `runner/loop.mjs`. No top-level `test/` folder is added for ticket-swarm.
+Tests sit next to the code they cover, inside the same domain folder, named `<module>.test.mjs`. Example: `runner/loop.test.mjs` tests `runner/loop/loop.mjs`. No top-level `test/` folder is added for ticket-swarm.
 
 The existing test command already discovers these files without change:
 

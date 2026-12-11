@@ -1,7 +1,7 @@
 // Parts the Provider adapters share: the swarm permission rules and the agent definitions they run with.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { agentFiles } from '../agent-streams/agent-files.mjs';
+import { agentFiles } from '../agent-streams/agent-files/agent-files.mjs';
 
 export const SELF = path.resolve(import.meta.dirname, '..', 'swarm.mjs');
 

@@ -1,5 +1,5 @@
 // The fake agents and repo of the pipeline-stages end-to-end tests, shared by their files.
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/pipeline/pipeline.mjs';
 import { PASS, ROLES, commitWork, runTicket, stageOf } from './pipeline-harness.mjs';
 
 export { OPTIONS, git } from './runner-harness.mjs';
