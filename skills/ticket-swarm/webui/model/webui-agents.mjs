@@ -5,7 +5,7 @@ import { loadConfig } from '../../../update-gh-board/board.mjs';
 import { changedMs, listFiles, readJson, readText, slotCount, webuiPipeline } from '../../runner/interface-files.mjs';
 import { overlap } from '../../runner/interface-decisions.mjs';
 import { readStream, streamEvents } from '../../agent-streams/stream/stream.mjs';
-import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from '../v2/shell/stages.mjs';
+import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from '../agents/webui-stages.mjs';
 
 export { pauseModel } from '../../runner/interface-decisions.mjs';
 

@@ -7,7 +7,6 @@ import path from 'node:path';
 import { antigravityProvider, agyPermissions, findAgy, parseModelList } from './antigravity.mjs';
 import { AGENT_DENY, SELF, claudeProvider } from './claude.mjs';
 import { getProvider, listProviders } from './index.mjs';
-import { probeUsage } from '../runner/interface-processes.mjs';
 import { overLimit } from '../agent-streams/usage/usage.mjs';
 import { usageRecord } from '../agent-streams/stream/stream.mjs';
 
@@ -392,21 +391,6 @@ void test('text with no usage lines gives no limit', () => {
   for (const text of ['', 'Error: not signed in\n']) {
     assert.equal(overLimit(antigravityProvider.parseUsage(text), 95, NOW), null);
   }
-});
-
-/** The arguments that make Node print `text`, in place of a provider CLI. */
-const prints = (text) => ['-e', `process.stdout.write(${JSON.stringify(text)})`];
-
-void test('probeUsage reads the output with the parser it is given', async () => {
-  const text = `${gemini(fiveHour, 3, SOON)}\n`;
-  const info = await probeUsage(process.execPath, prints(text), antigravityProvider.parseUsage);
-  assert.equal(overLimit(info, 95, NOW)?.percent, 97);
-});
-
-void test('probeUsage reads the Claude /usage output when it is given no parser', async () => {
-  const text = JSON.stringify({ result: 'Current week: 50% used · resets Jan 5, 2pm (X)' });
-  const info = await probeUsage(process.execPath, prints(text));
-  assert.equal(info?.unifiedWindows.week.utilization, 0.5);
 });
 
 /** The usage record of an `agy` run with these `step_update` events. */

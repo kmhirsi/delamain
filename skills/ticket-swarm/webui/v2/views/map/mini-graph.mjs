@@ -6,7 +6,7 @@ import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { dropGateMark, etaText, keptGateMark } from '../feature/gate-mark.mjs';
 import { agentsOf, coinOf, gatePlace, gating, haltOf, lookOf, phaseBar, phaseOf, started } from '../feature/node.mjs';
-import { pipelineOf } from '../../shell/stages.mjs';
+import { pipelineOf } from '../../../agents/webui-stages.mjs';
 
 // The sizes of the mock, in px of a 16 px rem.
 const MINI = { node: { w: 160, h: 56, gx: 32, gy: 8 }, land: { w: 120, h: 40 } };

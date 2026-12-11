@@ -26,7 +26,7 @@ import { run } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { getProvider } from '../../providers/index.mjs';
-import { RUBRIC } from '../v2/views/plan/rubric.mjs';
+import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 
 const TEXT_MAX = 8000;
 

@@ -4,7 +4,7 @@ import { availableParallelism } from 'node:os';
 import { DEBUG_ROLES, MAX_SLOTS } from '../../runner/interface-files.mjs';
 import { EFFORTS } from '../../runner/interface-ladder.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
-import { needsValue, skillArgs } from '../v2/views/health/fix.mjs';
+import { needsValue, skillArgs } from './webui-fix.mjs';
 import { slotsMax } from '../model/webui-agents.mjs';
 import { ActionError } from './webui-http.mjs';
 import { allowedModels, resolveModelChoice } from '../model/webui-providers.mjs';

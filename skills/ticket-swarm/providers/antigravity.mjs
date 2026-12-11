@@ -7,7 +7,7 @@ import { run } from '../../update-gh-board/board.mjs';
 import { ASK_SERVER, ASK_SERVER_LAUNCH } from '../agent-streams/ask-server/ask-server.mjs';
 import { clip, streamEvents } from '../agent-streams/stream/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
-import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './claude.mjs';
+import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './shared.mjs';
 import { providerOverride } from './overrides.mjs';
 
 export const ANTIGRAVITY_ID = 'antigravity';

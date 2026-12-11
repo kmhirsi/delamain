@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath, done, getIssue } from '../../../update-gh-board/board.mjs';
-import { createRequest } from './ask.mjs';
+import { createRequest } from '../pause/decisions.mjs';
 import { acceptedHead, readState } from '../demo/demo-gaps.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
 import { demoDir, demoRunning } from '../demo/demo.mjs';

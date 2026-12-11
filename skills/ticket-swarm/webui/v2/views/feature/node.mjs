@@ -7,7 +7,7 @@ import { humanProof, openProof } from '../inbox/proof-viewer.mjs';
 import { isDone, ticketState } from '../map/lanes.mjs';
 import { dropGateMark, etaText, gateText, keptGateMark } from './gate-mark.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from '../../shell/marks.mjs';
-import { checkStages, pipelineOf, stageIndex, stageKindOf } from '../../shell/stages.mjs';
+import { checkStages, pipelineOf, stageIndex, stageKindOf } from '../../../agents/webui-stages.mjs';
 import { lockWaitText, placeText, waitedText } from '../../shell/status.mjs';
 
 /** The width of the segment of a stage kind, in shares; 1 for the rest. */
@@ -158,7 +158,7 @@ function workLine(ticket, name, now) {
  * The phase track of a ticket and the line below it: the active phase and its time, or why nothing runs.
  * @param {{ state?: string | null, status?: string | null, phase?: string | null, step?: string | null,
  *   stepAt?: string | null, round?: number, planned?: string | null, blockedBy?: number[],
- *   openBlockers?: number[], lockWait?: { name: string, since: string } | null, pipeline?: import('../../shell/stages.mjs').WebuiPipeline | null }} ticket the phases come
+ *   openBlockers?: number[], lockWait?: { name: string, since: string } | null, pipeline?: import('../../../agents/webui-stages.mjs').WebuiPipeline | null }} ticket the phases come
  * from its `pipeline`; the default with none
  * @param {number} [now] the time the line counts to
  * @param {string | null} [halt] why the run cannot work on the ticket, from `haltOf`

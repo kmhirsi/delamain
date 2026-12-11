@@ -6,7 +6,7 @@ import { getProvider, listProviders } from '../../providers/index.mjs';
 import { readJson, readLines } from '../../runner/interface-files.mjs';
 import { MODELS } from '../../runner/interface-ladder.mjs';
 import { processLive } from './webui-procs.mjs';
-import { actionText, isRead, ticketOfAction } from '../v2/views/inspector/orch-feed.mjs';
+import { actionText, isRead, ticketOfAction } from './webui-orch-feed-text.mjs';
 import { transcriptOf } from '../model/webui-transcripts.mjs';
 import { orchestratorSpend } from '../model/webui-usage.mjs';
 

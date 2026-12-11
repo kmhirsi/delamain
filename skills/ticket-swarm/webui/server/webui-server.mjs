@@ -33,6 +33,17 @@ const FILES = {
   '/runner/pipeline/pipeline-shape.mjs': ['../runner/pipeline/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../../server/webui-ready.mjs`: which sources each view needs.
   '/server/webui-ready.mjs': ['server/webui-ready.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/views/health/health.mjs` imports it as `../../../server/webui-fix.mjs`: the fix line and skill arguments of a check.
+  '/server/webui-fix.mjs': ['server/webui-fix.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports these as `agents/webui-stages.mjs`, `inbox/webui-landing.mjs` and `orchestrators/webui-orch-feed-text.mjs`.
+  '/agents/webui-stages.mjs': ['agents/webui-stages.mjs', 'text/javascript; charset=utf-8'],
+  '/inbox/webui-landing.mjs': ['inbox/webui-landing.mjs', 'text/javascript; charset=utf-8'],
+  '/orchestrators/webui-orch-feed-text.mjs': [
+    'orchestrators/webui-orch-feed-text.mjs',
+    'text/javascript; charset=utf-8',
+  ],
+  // `v2/` imports the planned-model rubric as `runner/ladder/rubric.mjs`.
+  '/runner/ladder/rubric.mjs': ['../runner/ladder/rubric.mjs', 'text/javascript; charset=utf-8'],
 };
 const WEBUI = path.resolve(import.meta.dirname, '..');
 const V2 = path.join(WEBUI, 'v2');

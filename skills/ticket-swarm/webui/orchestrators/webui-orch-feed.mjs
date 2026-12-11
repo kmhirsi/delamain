@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { choiceFile, listFiles, readJson, readText, optimizerRows, readEvents } from '../../runner/interface-files.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../../runner/interface-decisions.mjs';
-import { actionText, ticketOfAction } from '../v2/views/inspector/orch-feed.mjs';
+import { actionText, ticketOfAction } from './webui-orch-feed-text.mjs';
 import { readPart } from '../model/webui-transcripts.mjs';
 
 const cache = new Map();

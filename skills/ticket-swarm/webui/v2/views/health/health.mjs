@@ -2,7 +2,7 @@
 // of `model.warnings`, with its command. SPEC section 5.8.
 import { renderDocs } from './docs.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
-import { fixLine, needsValue } from './fix.mjs';
+import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
 import { isBusy, labelOf, pendingAction, settleAction } from './health-actions.mjs';
 import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 import { healthSentence, providerNameOf } from '../../shell/status.mjs';

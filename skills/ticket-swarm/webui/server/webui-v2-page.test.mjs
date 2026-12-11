@@ -1,5 +1,5 @@
 // The Web UI v2 shell in a browser: the routes, the activity bar, the views, the stream and the themes.
-// Apart from webui-v2.test.mjs, which is at the line limit.
+// Apart from v2/shell/shell.test.mjs, which is at the line limit.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';

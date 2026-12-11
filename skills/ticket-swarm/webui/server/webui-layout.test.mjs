@@ -39,7 +39,7 @@ test('the backend modules, v2 client and test suites live under webui/', () => {
     'server/webui-shot.mjs',
     'server/webui-routes.mjs',
     'server/webui.test.mjs',
-    'server/webui-v2.test.mjs',
+    'v2/shell/shell.test.mjs',
     'server/webui-v2-page.test.mjs',
     'model/webui-model.test.mjs',
     'v2/shell/index.html',

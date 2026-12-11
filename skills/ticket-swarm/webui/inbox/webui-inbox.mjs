@@ -1,7 +1,7 @@
 // The inbox of the Web UI: every item that waits for the owner, newest first (SPEC 5.4). Pure: the open decisions,
 // the features and the stale items come in as arguments.
 import path from 'node:path';
-import { landingView } from '../v2/views/map/landing.mjs';
+import { landingView } from './webui-landing.mjs';
 import { featuresModel } from '../model/webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from '../orchestrators/webui-orch-life.mjs';
 import { listProofs } from '../server/webui-proofs.mjs';
