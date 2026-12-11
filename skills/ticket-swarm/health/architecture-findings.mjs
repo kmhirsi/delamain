@@ -1,5 +1,6 @@
 // The Structure findings of the architecture record that come from uses (SPEC 5.10), in the order of the spec. Each is
-// a sentence that names the files. `health.architecture.rules` of `board.json` is a list of `{ from, deny, why }`.
+// a sentence that names the files. `health.architecture.rules` of `board.json` is a list of
+// `{ from, deny, except?, exceptFrom?, why }`.
 // Each part gets one Structure state, the worst that applies.
 import { healthConfig } from './context.mjs';
 import { THRESHOLDS } from './quality.mjs';
@@ -38,6 +39,9 @@ function holds(spec, file) {
     (!/[*?]/u.test(spec) && file.path.startsWith(`${spec.replace(/\/$/u, '')}/`))
   );
 }
+
+/** True when one of `specs` (a spec or a list of specs) holds `file`. */
+const holdsAny = (specs, file) => [specs].flat().some((spec) => holds(spec, file));
 
 const folderOf = (file) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -99,7 +103,9 @@ function cycleFinding(kind, ring, edges) {
 /**
  * The Structure findings that come from uses, in the order of the spec.
  * @param {object} snapshot the architecture snapshot
- * @param {Array<{ from: string, deny: string, why?: string }>} rules
+ * @param {Array<{ from: string, deny: string, except?: string|string[], exceptFrom?: string|string[], why?: string }>} rules
+ *   an import whose target matches `except` does not break the rule, nor an import whose importing file matches
+ *   `exceptFrom`
  * @param {Array<{ term: string, avoid?: string[] }>} glossary
  * @returns {Array<{ id: string, lens: 'structure', severity: string, text: string, files: string[], parts: string[],
  *   place: string }>}
@@ -129,7 +135,11 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   // 1. Rule break
   for (const rule of rules) {
     const broken = links.filter(
-      (one) => holds(rule.from, byPath.get(one.file)) && holds(rule.deny, byPath.get(one.target)),
+      (one) =>
+        holds(rule.from, byPath.get(one.file)) &&
+        holds(rule.deny, byPath.get(one.target)) &&
+        !(rule.except && holdsAny(rule.except, byPath.get(one.target))) &&
+        !(rule.exceptFrom && holdsAny(rule.exceptFrom, byPath.get(one.file))),
     );
     if (broken.length === 0) {
       continue;

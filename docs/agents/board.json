@@ -66,6 +66,13 @@
           "from": "skills/ticket-swarm/runner/**",
           "deny": "skills/ticket-swarm/webui/**",
           "why": "ADR-0002"
+        },
+        {
+          "from": "**",
+          "deny": "skills/ticket-swarm/runner/**",
+          "except": "skills/ticket-swarm/runner/interface-*.mjs",
+          "exceptFrom": ["skills/ticket-swarm/runner/**", "**/*.test.mjs", "skills/ticket-swarm/fixtures/**"],
+          "why": "ADR-0002"
         }
       ]
     }
