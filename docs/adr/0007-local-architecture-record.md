@@ -1,6 +1,6 @@
 # The architecture record is local and keeps the last snapshot only
 
-`health/architecture.mjs` makes the snapshot that the Codebase view draws (SPEC 5.10): the parts and areas of `docs/MAP.md`, the stories of `docs/STORIES.md`, the glossary terms of each place, each tracked file with its lines, and the findings. It runs on the user's machine, like the quality grade (ADR-0005), with no cloud service and no network call. It reads the tracked files of a commit from git, so it needs no checkout, and it runs with the quality record (`recordQuality`) in `local` mode of the repo gates and on each new HEAD of main in `ci` mode, there without coverage.
+`health/architecture/architecture.mjs` makes the snapshot that the Codebase view draws (SPEC 5.10): the parts and areas of `docs/MAP.md`, the stories of `docs/STORIES.md`, the glossary terms of each place, each tracked file with its lines, and the findings. It runs on the user's machine, like the quality grade (ADR-0005), with no cloud service and no network call. It reads the tracked files of a commit from git, so it needs no checkout, and it runs with the quality record (`recordQuality`) in `local` mode of the repo gates and on each new HEAD of main in `ci` mode, there without coverage.
 
 For the parse of the code (the imports and exports of each file, the uses and interfaces of later tickets) it uses the same two packages as the quality engine, `oxc-parser` and `jscpd`, and adds none. One parse serves both records.
 
