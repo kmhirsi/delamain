@@ -1,6 +1,6 @@
 // `npm run test:unit -- [files...]`: every test file that is not end-to-end (`*.e2e.test.mjs`), plus the files given.
 // `--only <files...>` runs just the files given, and records no time. Each file runs in a `node --test` process of its own, with its own
-// time limit: the time its recent passing runs took, plus `MARGIN_MS`. A file over its limit is stopped with its
+// time limit: the time its recent passing runs took, plus `marginMs` of it. A file over its limit is stopped with its
 // whole process tree and fails with its name, so a hung test never holds the gates lock for longer than that.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -16,8 +16,13 @@ import { killTree } from '../skills/ticket-swarm/runner/run-files/proc.mjs';
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;
 const E2E = /\.e2e\.test\.mjs$/u;
 export const SLOW_MS = 60e3;
-/** The time a file may take over what it is expected to take. */
+/** The least time a file may take over what it is expected to take. */
 export const MARGIN_MS = 30e3;
+/** The share of its expected time a long file may take over it: its time grows with the load of the full suite. */
+export const MARGIN_SHARE = 0.5;
+
+/** The time a file expected to take `expected` ms may take over it: `MARGIN_SHARE` of it, at least `floor`. */
+export const marginMs = (expected, floor = MARGIN_MS) => Math.max(floor, Math.round(expected * MARGIN_SHARE));
 // What a file with no recorded run may take before its first stop. A file takes 3 to 5 times longer in the full suite,
 // where every core runs a file, than alone: a unit file of 25 s alone took over 90 s there.
 export const UNIT_EXPECTED_MS = 5 * SLOW_MS;
@@ -74,8 +79,11 @@ export function expectedMs(file, times, hash) {
   return E2E.test(slashed(file)) ? E2E_EXPECTED_MS : UNIT_EXPECTED_MS;
 }
 
-/** The time limit of `file` with content `hash`: its expected time plus `MARGIN_MS`. */
-export const fileLimitMs = (file, times, hash) => expectedMs(file, times, hash) + MARGIN_MS;
+/** The time limit of `file` with content `hash`: its expected time plus `marginMs` of it. */
+export const fileLimitMs = (file, times, hash) => {
+  const expected = expectedMs(file, times, hash);
+  return expected + marginMs(expected);
+};
 
 /**
  * `times` with each passing run of `results` added with its file's content hash (`hashOf(file)`, a path with `/`). Of each file it keeps
@@ -102,7 +110,7 @@ const timesFile = (root) => path.join(path.dirname(commonDir(root)), '.claude', 
 
 /**
  * Runs each of `files` (paths from `root`) in a `node --test` process of its own, `concurrency` at once, each stopped
- * when it runs `margin` ms over `expectedOf(file)`. Its report goes to `out` when it ends, whole. Resolves to whether a file failed (one over its
+ * when it runs `marginMs(expectedOf(file), margin)` ms over `expectedOf(file)`. Its report goes to `out` when it ends, whole. Resolves to whether a file failed (one over its
  * limit fails), the files that took over `SLOW_MS`, and each file's result `{ file, ms, passed }`.
  * @param {string[]} files
  * @param {{ root: string, out: { write: (text: string) => unknown, isTTY?: boolean }, expectedOf: (file: string) => number,
@@ -124,7 +132,8 @@ export async function runFiles(
   const one = (file) =>
     new Promise((resolve) => {
       const expected = expectedOf(file);
-      const limit = expected + margin;
+      const allowance = marginMs(expected, margin);
+      const limit = expected + allowance;
       const start = Date.now();
       const child = spawn(process.execPath, ['--test', '--test-reporter=spec', file], {
         cwd: root,
@@ -155,7 +164,7 @@ export async function runFiles(
           report +=
             `test at ${slashed(file)}:1:1\n` +
             `✖ ${slashed(file)} timed out after ${Math.round(limit / 1000)}s ` +
-            `(expected ${Math.round(expected / 1000)}s + ${Math.round(margin / 1000)}s); it was stopped\n`;
+            `(expected ${Math.round(expected / 1000)}s + ${Math.round(allowance / 1000)}s); it was stopped\n`;
         }
         out.write(report.endsWith('\n') ? report : `${report}\n`);
         results.push({ file, ms, passed });
