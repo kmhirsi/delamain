@@ -410,7 +410,13 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   );
   const links = result.imports
     .filter((one) => one.target)
-    .map((one) => ({ file: one.file, target: one.target, names: one.names }));
+    .map((one) => {
+      const link = { file: one.file, target: one.target, names: one.names };
+      if (one.route) {
+        link.route = true;
+      }
+      return link;
+    });
   return {
     files,
     imports: result.imports,

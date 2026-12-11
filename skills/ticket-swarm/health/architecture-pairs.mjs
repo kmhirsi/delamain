@@ -90,7 +90,7 @@ function testedOf(tracked) {
  * The hidden pairs of the repo at `sha`: from 5 shared commits and 50% of the commits of the file that changed less.
  * `uses` are the imports (`{ file, target }`); a commit of over 30 files counts for no pair, and a file with its own
  * test is no pair.
- * @param {{ root: string, sha: string, exec: Function, uses?: Array<{ file: string, target?: string | null }>, docs?: Map<string, string> }} opts
+ * @param {{ root: string, sha: string, exec: Function, uses?: Array<{ file: string, target?: string | null, route?: boolean }>, docs?: Map<string, string> }} opts
  * @returns {Promise<Array<{ a: string, b: string, shared: number, shareOfLess: number }>>}
  */
 export async function pairsOf({ root, sha, exec, uses = [], docs = new Map() }) {
@@ -102,6 +102,15 @@ export async function pairsOf({ root, sha, exec, uses = [], docs = new Map() }) 
       !use.target ? [] : [`${use.file}\n${use.target}`, `${use.target}\n${use.file}`],
     ),
   );
+  // A file that imports a page that fetches a route, or that the page imports, moves with the module that serves it.
+  for (const link of uses.filter((use) => use.route && use.target)) {
+    for (const use of uses.filter(
+      (one) => !one.route && one.target && (one.file === link.file || one.target === link.file),
+    )) {
+      const near = use.file === link.file ? use.target : use.file;
+      linked.add(`${near}\n${link.target}`).add(`${link.target}\n${near}`);
+    }
+  }
   const commits = new Map();
   const together = new Map();
   for (const files of await commitsOf(root, sha, exec)) {
