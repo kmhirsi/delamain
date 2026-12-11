@@ -268,6 +268,99 @@ test('a step whose file is gone is broken, and a finding names the story, the st
   assert.ok(findingsAbout(snapshot.findings, 'Print an entry', 'web/print.mjs').length > 0);
 });
 
+// --- a story step through a fetched route or a spawned script is not broken (#375) ---
+
+const LINK_FILES = {
+  'README.md': '# App\n\nA small app.\n',
+  'ui/plan.mjs': "export const load = () => fetch('/plan/data');\n",
+  'srv/plan-routes.mjs': [
+    'export const planRoutes = (req) => {',
+    "  if (req.url === '/plan/data') {",
+    '    return { ok: true };',
+    '  }',
+    '  return null;',
+    '};',
+    '',
+  ].join('\n'),
+  'bin/cli.mjs': [
+    "import { spawnSync } from 'node:child_process';",
+    "import path from 'node:path';",
+    '',
+    "const script = path.join(import.meta.dirname, '..', 'tool', 'board.mjs');",
+    'export const run = () => spawnSync(process.execPath, [script]);',
+    '',
+  ].join('\n'),
+  'tool/board.mjs': "console.log('board');\n",
+  'docs/MAP.md': [
+    '# Map',
+    '',
+    '## Front',
+    '',
+    'The pages.',
+    'Surface: the browser page',
+    '',
+    '- **Plan page**: Shows the plan. `ui/plan.mjs`',
+    '',
+    '## Server',
+    '',
+    'Serves routes.',
+    '',
+    '- **Plan routes**: Plan data. `srv/plan-routes.mjs`',
+    '',
+    '## Cli',
+    '',
+    'The command line.',
+    'Surface: the terminal',
+    '',
+    '- **Cli**: Runs commands. `bin/cli.mjs`',
+    '',
+    '## Tool',
+    '',
+    'The board tool.',
+    '',
+    '- **Board**: Reads the board. `tool/board.mjs`',
+    '',
+  ].join('\n'),
+  'docs/STORIES.md': [
+    '# Stories',
+    '',
+    '## In the browser',
+    '',
+    'Part: Front',
+    '',
+    '### Open the plan',
+    '',
+    '1. The page loads. `ui/plan.mjs`',
+    '2. The server answers. `srv/plan-routes.mjs`',
+    '',
+    '## In the terminal',
+    '',
+    'Part: Cli',
+    '',
+    '### Show the board',
+    '',
+    '1. The user runs it. `bin/cli.mjs`',
+    '2. The board is read. `tool/board.mjs`',
+    '',
+  ].join('\n'),
+};
+
+test('a step from a page to the handler of the route it fetches is not broken', async () => {
+  const snapshot = await architectureOf(repoOf(LINK_FILES), { exec });
+  const step = storyOf(snapshot, 'open-the-plan').steps[1];
+  assert.equal(step.file, 'srv/plan-routes.mjs');
+  assert.equal(step.broken, false);
+  assert.equal(findingsAbout(snapshot.findings, 'Open the plan').length, 0);
+});
+
+test('a step from a module to the script it spawns is not broken', async () => {
+  const snapshot = await architectureOf(repoOf(LINK_FILES), { exec });
+  const step = storyOf(snapshot, 'show-the-board').steps[1];
+  assert.equal(step.file, 'tool/board.mjs');
+  assert.equal(step.broken, false);
+  assert.equal(findingsAbout(snapshot.findings, 'Show the board').length, 0);
+});
+
 // --- a doc that names a file is linked to it (#374) ---
 
 const DOC_MAP = `# Map
