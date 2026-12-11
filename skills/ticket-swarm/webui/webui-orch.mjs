@@ -15,7 +15,7 @@ import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './we
 import { spendLedger } from './webui-orch-spend.mjs';
 import { autoMergeOn, setAutoMerge } from '../runner/automerge.mjs';
 import { demonstratorOn, setDemonstrator } from '../runner/demo-setting.mjs';
-import { processAlive, readJson, unfinished } from '../runner/files.mjs';
+import { processAlive, readJson, unfinished } from '../runner/index.mjs';
 import { hiddenSpawn, hostedSpawn } from '../runner/hidden.mjs';
 import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';

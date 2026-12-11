@@ -47,6 +47,19 @@ export { configOf };
 export { lensesOf } from './architecture-findings.mjs';
 export { STANDARDS } from './cheating.mjs';
 export { adrFiles } from './context.mjs';
+export {
+  cacheKey,
+  cheapestModel,
+  cheapRun,
+  ownSkills,
+  probeRunner,
+  readCache,
+  reviewDoc,
+  reviewSkills,
+  shotPlaceholders,
+  skillText,
+  writeCache,
+} from './review-record.mjs';
 export { goneOf, readMap } from './map-reader.mjs';
 export { pipelineSteps } from './pipeline.mjs';
 export { lastQualityRecord } from './quality-history.mjs';

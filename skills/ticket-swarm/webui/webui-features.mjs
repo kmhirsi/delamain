@@ -2,7 +2,7 @@
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
 import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
 import path from 'node:path';
-import { readJson, readLines, readText, unfinished } from '../runner/files.mjs';
+import { readJson, readLines, readText, unfinished } from '../runner/index.mjs';
 import { optimizerSpend, orchestratorSpend } from './webui-usage.mjs';
 import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
 import { readLanding } from '../runner/landing.mjs';

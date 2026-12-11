@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { runKeys } from '../runner/files.mjs';
+import { runKeys } from '../runner/index.mjs';
 import { REQUEST_FILE } from '../runner/options.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { inboxModel } from './webui-inbox.mjs';

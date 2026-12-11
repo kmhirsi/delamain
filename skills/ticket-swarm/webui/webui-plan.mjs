@@ -6,8 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { listFiles, readJson } from '../runner/files.mjs';
-import { knownUnits } from '../runner/pipeline.mjs';
+import { knownUnits, listFiles, readJson } from '../runner/index.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from './webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
@@ -25,9 +24,8 @@ import {
 } from './webui-plan-turn.mjs';
 import { run } from '../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
-import { SERVER, TOOL } from '../mcp/plan-mcp.mjs';
+import { RUBRIC, SERVER, TOOL } from '../mcp/plan-mcp.mjs';
 import { getProvider } from '../providers/index.mjs';
-import { RUBRIC } from './v2/api.mjs';
 
 const TEXT_MAX = 8000;
 

@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { answerJob } from './webui-answer.mjs';
 import { orchArgv, orchestrators, resumeArgv } from './webui-orch.mjs';
-import { openDecisions, permissionRule, writeAnswer } from '../runner/decisions.mjs';
+import { openDecisions, permissionRule, writeAnswer } from '../runner/index.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 
 const ASK = path.join(import.meta.dirname, '..', 'mcp', 'ask-mcp.mjs');

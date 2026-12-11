@@ -9,10 +9,9 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SKILLS } from '../health/coverage-record.mjs';
-import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
+import { PLAN_TOOL, RUBRIC } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
-import { RUBRIC } from './v2/api.mjs';
+import { DEFAULT_PIPELINE } from '../runner/index.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 

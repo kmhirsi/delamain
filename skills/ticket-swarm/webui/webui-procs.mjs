@@ -14,7 +14,7 @@ import {
   ORCH_MODES,
   providerEnv,
 } from '../providers/index.mjs';
-import { changedMs, listFiles, readJson } from '../runner/files.mjs';
+import { changedMs, listFiles, readJson } from '../runner/index.mjs';
 import { INBOX_ENV } from '../runner/hidden.mjs';
 import { turnState } from '../agent-streams/stream.mjs';
 import { readPart } from './webui-transcripts.mjs';

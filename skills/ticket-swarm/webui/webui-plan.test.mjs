@@ -8,7 +8,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ASK_SCHEMA, checkAsk, PLAN_TOOL } from '../mcp/plan-mcp.mjs';
-import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
+import { DEFAULT_PIPELINE } from '../runner/index.mjs';
 import { planArgv, readStream, runTurn } from './webui-plan-turn.mjs';
 import { startServer } from './webui-server.mjs';
 

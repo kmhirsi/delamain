@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { createRequest } from '../runner/ask.mjs';
 import { choiceFile } from '../runner/backup.mjs';
-import { allDecisions } from '../runner/decisions.mjs';
+import { allDecisions } from '../runner/index.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { startServer } from './webui-server.mjs';

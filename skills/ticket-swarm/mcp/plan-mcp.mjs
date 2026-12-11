@@ -3,8 +3,10 @@
 // text. The Web UI reads the tool input from the stream of the turn; the tool only checks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { TICKET_MODELS } from '../webui/v2/api.mjs';
+import { TICKET_MODELS } from './rubric.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
+
+export { RUBRIC, TICKET_MODELS } from './rubric.mjs';
 
 export const SERVER = 'swarm-plan';
 export const TOOL = 'ask';

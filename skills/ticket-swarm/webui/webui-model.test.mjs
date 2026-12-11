@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
-import { fileCache } from '../runner/file-cache.mjs';
+import { fileCache } from '../runner/index.mjs';
 import { spendModel } from './webui-usage.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 

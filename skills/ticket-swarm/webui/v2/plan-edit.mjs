@@ -3,7 +3,7 @@
 import { h } from './dom.mjs';
 import { markdown } from './ticket-markdown.mjs';
 import { specNote, switcher } from './plan-ticket.mjs';
-import { RUBRIC } from './rubric.mjs';
+import { RUBRIC } from '../../mcp/rubric.mjs';
 
 const CHOICES = ['Haiku', 'Sonnet', 'Opus'];
 

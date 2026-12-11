@@ -1,8 +1,7 @@
 // The action `answer` of the Web UI: the commands of a decision's option, then its answer file. An answer to a
 // question that its tool call no longer waits for goes to the conversation in a new turn (`webui-orch-answers.mjs`).
 import path from 'node:path';
-import { allDecisions, answeredIds, writeAnswer } from '../runner/decisions.mjs';
-import { readJson, readText } from '../runner/files.mjs';
+import { allDecisions, answeredIds, readJson, readText, writeAnswer } from '../runner/index.mjs';
 import { holdId, logLines, ticketAlerts } from '../runner/runlog.mjs';
 import { ActionError } from './webui-http.mjs';
 

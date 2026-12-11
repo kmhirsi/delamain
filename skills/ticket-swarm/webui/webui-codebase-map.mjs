@@ -4,8 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isSource, MAP_DOC } from '../health/architecture-record.mjs';
-import { configOf, goneOf, readMap } from '../health/index.mjs';
-import { cheapestModel, cheapRun, ownSkills, skillText } from '../health/review-record.mjs';
+import { cheapestModel, cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../health/index.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { sh } from '../runner/proc.mjs';
 import { guard, readBody, reply } from './webui-http.mjs';

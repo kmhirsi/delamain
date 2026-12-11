@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ask } from '../runner/ask.mjs';
-import { writeAnswer } from '../runner/decisions.mjs';
+import { writeAnswer } from '../runner/index.mjs';
 import { onProof } from '../runner/demo-gaps.mjs';
 import { proofDir, writeProof } from '../runner/proof.mjs';
 import { answerJob } from './webui-answer.mjs';

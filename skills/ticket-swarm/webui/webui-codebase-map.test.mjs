@@ -7,8 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { MAP, makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
-import { cheapestModel, skillText } from '../health/review-record.mjs';
-import { configOf } from '../health/index.mjs';
+import { cheapestModel, configOf, skillText } from '../health/index.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 

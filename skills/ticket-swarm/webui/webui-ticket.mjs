@@ -10,9 +10,8 @@ import { BODY_MAX, bodyField, modelField, textOf, titleField, unitField } from '
 import { listLessons } from './webui-lessons.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 import { attemptsOf } from '../runner/backup.mjs';
-import { changedMs, listFiles, readJson } from '../runner/files.mjs';
+import { changedMs, knownUnits, listFiles, readJson } from '../runner/index.mjs';
 import { git } from './webui-git.mjs';
-import { knownUnits } from '../runner/pipeline.mjs';
 import { setUnitLine } from '../runner/text.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loggedTier } from '../runner/runlog.mjs';

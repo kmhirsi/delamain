@@ -7,7 +7,7 @@ import { claudeProvider, getProvider, providerEnv } from '../providers/index.mjs
 import { SELF } from '../runner/agents.mjs';
 import { toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
-import { readJson, runKeys, runnerLive } from '../runner/files.mjs';
+import { readJson, runKeys, runnerLive } from '../runner/index.mjs';
 import { clearBoardItems } from './webui-github.mjs';
 import { ActionError, guard, readBody, RefusalError, reply } from './webui-http.mjs';
 import { agentBin } from './webui-procs.mjs';
