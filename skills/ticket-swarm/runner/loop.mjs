@@ -8,6 +8,7 @@ import { realDeps, runDemo } from './demo.mjs';
 import { demonstratorOn } from './demo-setting.mjs';
 import { MODELS, RESUMABLE } from './ladder.mjs';
 import { git } from './proc.mjs';
+import { blockerElsewhere } from './blocker-code.mjs';
 import { followBase } from './base-defs.mjs';
 import { resolveFromCopy } from './pipeline-copy.mjs';
 import { queueLine } from './queue-line.mjs';
@@ -249,6 +250,10 @@ export class Swarm extends SwarmTicket {
     if (issue.openBlockers?.length) {
       return false;
     }
+    // Only a ticket that has not started: one in flight already works without that code.
+    if ((!T || T.phase === 'new') && this.blockerCodeAway(n, issue, T?.base ?? this.base)) {
+      return false;
+    }
     // A split ticket waits for its sub-tickets and runs no ladder.
     if (T?.split) {
       return this.splitDone(n, read);
@@ -258,6 +263,34 @@ export class Swarm extends SwarmTicket {
     }
     // A kept optimizer answer may have set the planned model to Parent already.
     return Boolean(T?.answer) || this.hasModel(n, issue.item?.planned, warned.model);
+  }
+
+  /**
+   * True while a closed blocker of `n` has its code on another parent branch only (`blocker-code.mjs`): the
+   * ticket waits until that parent lands and this base catches up. Logged once per ticket and blocker.
+   */
+  blockerCodeAway(n, issue, base) {
+    this.blockerWaits ??= new Set();
+    let away = false;
+    for (const b of issue.blockers ?? []) {
+      if (b.state !== 'CLOSED') {
+        continue;
+      }
+      const where = blockerElsewhere(this.root, b.number, base);
+      if (where.length === 0) {
+        continue;
+      }
+      away = true;
+      const key = `${n}<${b.number}`;
+      if (!this.blockerWaits.has(key)) {
+        this.blockerWaits.add(key);
+        this.emit(
+          `#${n} waits: blocker #${b.number} is closed but its code is on ${where.join(', ')}, not ${base}; ` +
+            `merge that parent, then catch up ${base}`,
+        );
+      }
+    }
+    return away;
   }
 
   /** Take the agents and units that the base branch added since the last scan (`base-defs.mjs`). */
