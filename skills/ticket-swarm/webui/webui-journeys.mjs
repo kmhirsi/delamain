@@ -4,7 +4,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { hiddenSpawn } from '../runner/hidden.mjs';
+import { hiddenSpawn } from '../runner/interface-processes.mjs';
 import { guard, ownHost, reply } from './webui-http.mjs';
 
 const CAPTURE = path.join(import.meta.dirname, '..', 'journeys', 'capture.mjs');
