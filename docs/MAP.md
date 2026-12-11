@@ -43,9 +43,9 @@ The engineering skills and the swarm agent definitions: an asset, text that the 
 
 ## Board
 
-The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rounds` and `Cost` of a ticket. Surface: delamain board. Interface: `skills/update-gh-board/board.mjs`, `skills/update-gh-board/api.mjs`. Tier: back.
+The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rounds` and `Cost` of a ticket. Surface: delamain board. Interface: `skills/update-gh-board/board.mjs`. Tier: back.
 
-- **Board CLI and API**: the board config, the GraphQL calls and the commands. Surface: delamain board. `skills/update-gh-board/board.mjs`, `skills/update-gh-board/api.mjs`, `skills/update-gh-board/SKILL.md`.
+- **Board CLI and library**: the board config, the GraphQL calls and the commands. Surface: delamain board. `skills/update-gh-board/board.mjs`, `skills/update-gh-board/github.mjs`, `skills/update-gh-board/init.mjs`, `skills/update-gh-board/board-json.mjs`, `skills/update-gh-board/SKILL.md`.
 
 ## Coding standards
 
