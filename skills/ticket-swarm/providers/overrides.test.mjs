@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { SwarmBase } from '../runner/base.mjs';
+import { SwarmBase } from '../runner/loop/base.mjs';
 import { getProvider } from './index.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 

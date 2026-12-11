@@ -24,7 +24,7 @@ export {
   requestFile,
   stampTime,
   writeAnswer,
-} from './decisions.mjs';
+} from './pause/decisions.mjs';
 export {
   completed,
   DEFAULT_PIPELINE,
@@ -35,5 +35,5 @@ export {
   PIPELINE_FILE,
   resolvePipeline,
   validatePipeline,
-} from './pipeline.mjs';
-export { fileCache } from './file-cache.mjs';
+} from './pipeline/pipeline.mjs';
+export { fileCache } from './run-files/file-cache.mjs';

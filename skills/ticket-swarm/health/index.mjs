@@ -3,16 +3,16 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { listExec } from '../runner/proc.mjs';
-import { configNotes } from './config-notes.mjs';
-import { customChecks } from './custom.mjs';
-import { hygieneWarnings } from './hygiene.mjs';
-import { modelsListed } from './models-listed.mjs';
-import { pipelineChecks } from './pipeline.mjs';
+import { listExec } from '../runner/run-files/proc.mjs';
+import { configNotes } from './registry/config-notes.mjs';
+import { customChecks } from './registry/custom.mjs';
+import { hygieneWarnings } from './hygiene/hygiene.mjs';
+import { modelsListed } from './runtime/models-listed.mjs';
+import { pipelineChecks } from './runtime/pipeline.mjs';
 import { CHECKS, summarize, WORTH } from './registry.mjs';
-import { withReviews } from './review.mjs';
-import { defaultProvider, providerSet } from './runtime.mjs';
-import { configOf, execFile } from './shared.mjs';
+import { withReviews } from './context/review.mjs';
+import { defaultProvider, providerSet } from './runtime/runtime.mjs';
+import { configOf, execFile } from './registry/shared.mjs';
 import { cachedModels } from '../providers/index.mjs';
 
 /**
@@ -28,7 +28,7 @@ import { cachedModels } from '../providers/index.mjs';
  * A check with `perProvider` (agent-cli, plan-usage, agent-definitions, webui-skills) runs once for each Provider
  * of `providerSet`. Each of its outcomes keeps the check `id` and names its Provider id in a `provider` field.
  * @typedef {{ checks: Checked[], score: number, blocking: number,
- *   warnings?: import('./hygiene.mjs').HealthWarning[] }} Health
+ *   warnings?: import('./hygiene/hygiene.mjs').HealthWarning[] }} Health
  */
 
 /**
@@ -44,9 +44,9 @@ export { execFile };
 
 // The names the Web UI server takes from the checks, so it reaches them through this registry.
 export { configOf };
-export { lensesOf } from './architecture-findings.mjs';
-export { STANDARDS } from './cheating.mjs';
-export { adrFiles } from './context.mjs';
+export { lensesOf } from './architecture/architecture-findings.mjs';
+export { STANDARDS } from './standards/cheating.mjs';
+export { adrFiles } from './context/context.mjs';
 export {
   cacheKey,
   cheapestModel,
@@ -60,10 +60,10 @@ export {
   skillText,
   writeCache,
 } from './review-record.mjs';
-export { goneOf, readMap } from './map-reader.mjs';
-export { pipelineSteps } from './pipeline.mjs';
-export { lastQualityRecord } from './quality-history.mjs';
-export { installCommand, missingSkills } from './runtime.mjs';
+export { goneOf, readMap } from './architecture/map-reader.mjs';
+export { pipelineSteps } from './runtime/pipeline.mjs';
+export { lastQualityRecord } from './quality/quality-history.mjs';
+export { installCommand, missingSkills } from './runtime/runtime.mjs';
 
 /** @returns {Checked} */
 function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {

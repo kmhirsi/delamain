@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 // Imported as `webui-shot.mjs` imports it: a worker must still run a module that imports the helper.
-import { offThread } from '../../webui/off-thread.mjs';
+import { offThread } from '../../webui/server/off-thread.mjs';
 
 /** Write `text` to `file` after `ms` of timers, which need a free event loop. */
 export async function writeLater(file, text, ms) {

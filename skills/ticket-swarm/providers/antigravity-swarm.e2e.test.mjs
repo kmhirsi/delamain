@@ -1,9 +1,10 @@
 // One ticket end to end on the Antigravity Provider, with a faked `agy`, faked tracker and a temporary repo.
+// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { Swarm } from '../runner/loop.mjs';
+import { Swarm } from '../runner/loop/loop.mjs';
 import { agyPermissions } from './antigravity.mjs';
 import {
   N,

@@ -1,6 +1,6 @@
 // The headless browser of the browser tests: its close ends in bounded time, so a test file that used it exits.
 import { setTimeout as sleep } from 'node:timers/promises';
-import { killTree } from '../runner/proc.mjs';
+import { killTree } from '../runner/run-files/proc.mjs';
 
 /** How long `browser.close()` may take before the browser is killed. */
 const CLOSE_MS = 5000;

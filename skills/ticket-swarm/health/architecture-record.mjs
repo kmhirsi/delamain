@@ -9,4 +9,4 @@ export {
   readArchitecture,
   recordArchitecture,
   TOP_LEVEL,
-} from './architecture.mjs';
+} from './architecture/architecture.mjs';
