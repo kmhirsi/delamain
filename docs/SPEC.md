@@ -691,7 +691,7 @@ Debt shows as **issues**: the count, and the worst one as a sentence (`one funct
 
 Structure, in this order. The first four are contracts that are not kept, the next four are contracts that are not clear, the rest is talk that is too tangled:
 
-1. **Rule break**: a part or area uses one that a rule forbids. `health.architecture.rules` of `board.json` is a list of `{ from, deny, why }`; `from` and `deny` are names of parts or areas, or path globs, and `why` names the ADR.
+1. **Rule break**: a part or area uses one that a rule forbids. `health.architecture.rules` of `board.json` is a list of `{ from, deny, except?, exceptFrom?, why }`; `from` and `deny` are names of parts or areas, or path globs, and `why` names the ADR. `except` (a spec or a list of specs) takes an import whose target matches it out of the rule, and `exceptFrom` (a spec or a list) takes an import whose importing file matches it out.
 2. **Use around an interface**: a part imports a file of another part that is no interface file. One finding for each pair of parts, with the files, the names and the number of uses.
 3. **Story with no path**: the stories doc names a story and no step for it.
 4. **Broken step**: a step of a story names a file that is gone, or cannot reach the next step.
