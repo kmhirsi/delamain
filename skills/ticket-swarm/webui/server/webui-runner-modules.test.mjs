@@ -7,7 +7,9 @@ import path from 'node:path';
 import { startServer } from './webui-server.mjs';
 
 const V2 = path.join(import.meta.dirname, '..', 'v2');
+const RUNNER = path.join(import.meta.dirname, '..', '..', 'runner');
 const IMPORT = /from\s+'(?<spec>(?:\.\.\/)+runner\/[^']+)'/gu;
+const RUNNER_IMPORT = /from\s+'(?<spec>\.{1,2}\/[^']+)'/gu;
 
 // Every runner path a v2 browser module imports, as the browser resolves it from `/v2/<dir>/<file>`.
 const browserPaths = () => {
@@ -26,8 +28,25 @@ const browserPaths = () => {
   return [...found].toSorted();
 };
 
+// The runner modules the pages reach, including the ones a reached module imports or re-exports in turn.
+const reachablePaths = () => {
+  const seen = new Set();
+  const queue = [...browserPaths()];
+  while (queue.length > 0) {
+    const route = queue.pop();
+    if (seen.has(route)) continue;
+    seen.add(route);
+    const text = readFileSync(path.join(RUNNER, route.slice('/runner/'.length)), 'utf8');
+    for (const { groups } of text.matchAll(RUNNER_IMPORT)) {
+      const next = path.posix.resolve(path.posix.dirname(route), groups.spec);
+      if (next.startsWith('/runner/')) queue.push(next);
+    }
+  }
+  return [...seen].toSorted();
+};
+
 test('the page imports at least the ladder and the pipeline shape from the runner', () => {
-  const paths = browserPaths();
+  const paths = reachablePaths();
   assert.ok(paths.some((p) => p.endsWith('/ladder.mjs')));
   assert.ok(paths.some((p) => p.endsWith('/pipeline-shape.mjs')));
 });
