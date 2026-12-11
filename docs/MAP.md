@@ -108,7 +108,8 @@ The readiness checks of a repo for agents, and the code quality record of main. 
 
 The agent CLIs that run the agents: Claude Code and Antigravity CLI. Other parts import most of its files, so it has no interface. Tier: back.
 
-- **Provider registry**: the active Provider from the board config, its overrides and its model list. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/model-list.mjs`.
+- **Provider registry**: the active Provider from the board config and its model list. `skills/ticket-swarm/providers/index.mjs`, `skills/ticket-swarm/providers/model-list.mjs`.
+- **Provider shared**: what the adapters and the registry both import: the per-Provider overrides, the swarm permission rules and the agent definitions. `skills/ticket-swarm/providers/overrides.mjs`, `skills/ticket-swarm/providers/shared.mjs`.
 - **Claude Code**: CLI arguments, permissions and stream parsing for `claude`. `skills/ticket-swarm/providers/claude.mjs`.
 - **Antigravity CLI**: the same for `agy`, and its read-only Plan session. `skills/ticket-swarm/providers/antigravity.mjs`, `skills/ticket-swarm/providers/antigravity-plan.mjs`.
 
