@@ -13,7 +13,7 @@ import { snapshot } from './webui-model.mjs';
 import { providerInfo } from './webui-providers.mjs';
 import { startServer } from './webui-server.mjs';
 import { providerTag, providerTags } from './v2/provider-mark.mjs';
-import { providerPicker } from './v2/provider-picker.mjs';
+import { providerPicker } from './v2/provider-pick.mjs';
 import { drawProviderMenu } from './v2/provider-menu.mjs';
 import { providerModels } from './v2/ticket-actions.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
