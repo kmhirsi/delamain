@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { PROVIDER_CHECKS } from '../../health/index.mjs';
 
-const HEALTH = path.join(import.meta.dirname, '../..', 'health', 'schedule.mjs');
+const HEALTH = path.join(import.meta.dirname, '../..', 'health', 'registry', 'schedule.mjs');
 const INDEX = path.join(import.meta.dirname, '../..', 'health', 'index.mjs');
 const CHECK_MS = 3 * 60e3;
 // How long `close` waits for the child to end on its own before it is killed.
