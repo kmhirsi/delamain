@@ -5,7 +5,7 @@ import { DEBUG_ROLES } from '../runner/debug.mjs';
 import { EFFORTS } from '../runner/ladder.mjs';
 import { MAX_SLOTS } from '../runner/lockrecord.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
-import { needsValue, skillArgs } from './v2/fix.mjs';
+import { needsValue, skillArgs } from './v2/api.mjs';
 import { slotsMax } from './webui-agents.mjs';
 import { ActionError } from './webui-http.mjs';
 import { allowedModels, resolveModelChoice } from './webui-providers.mjs';

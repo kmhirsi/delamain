@@ -12,7 +12,7 @@ import { SKILLS } from '../health/coverage-record.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
-import { RUBRIC } from './v2/rubric.mjs';
+import { RUBRIC } from './v2/api.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
