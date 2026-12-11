@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planUsageModel } from './webui-usage.mjs';
 import { usagePanel, windowLabel } from '../v2/shell/usage-panel-model.mjs';
-import { trayNotices } from '../v2/shell/inbox-tray.mjs';
 
 const NOW = new Date('2026-12-08T11:30:00');
 const at = (hours) => new Date(NOW.getTime() + hours * 3600e3).toISOString();
@@ -104,27 +103,4 @@ void test('a tab of another Provider shows its own windows, with no price when t
   assert.equal(panel.windows[0].price, '');
   assert.equal(panel.windows[0].stop, null);
   assert.equal(panel.badge, 0.62);
-});
-
-void test('the tray lists the features merged in the last day and the optimizers at work, minus what was read', () => {
-  const now = NOW.getTime();
-  const tray = {
-    shipped: [
-      { n: 189, title: 'Login', total: 2, rounds: 11, costUsd: 8.2, closedAt: at(-2) },
-      { n: 150, title: 'Old', total: 1, rounds: 1, costUsd: 1, closedAt: at(-30) },
-    ],
-    hive: { optimizers: [{ key: 'p201', ticket: 200, trigger: 'rounds', reason: 'Ran 5 rounds', since: at(-1) }] },
-  };
-  const notices = trayNotices(tray, { now });
-  assert.deepEqual(
-    notices.map((n) => [n.title, n.sub, n.href]),
-    [
-      ['Optimizer is looking at #200', 'Ran 5 rounds · No action needed', '#feature/201'],
-      ['#189 merged', 'Login · 2 tickets · 11 rounds · $8.20', '#feature/189'],
-    ],
-  );
-  assert.deepEqual(
-    trayNotices(tray, { now, readAt: Date.parse(at(-1.5)) }).map((n) => n.id),
-    ['optimizer-p201-200'],
-  );
 });

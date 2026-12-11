@@ -8,7 +8,7 @@ import { connect } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseWorktrees } from '../../webui.mjs';
+import { parseWorktrees } from '../model/webui-git.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
 const WEBUI = fileURLToPath(new URL('../../webui.mjs', import.meta.url));

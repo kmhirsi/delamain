@@ -215,7 +215,7 @@ const END_TO_END = [
   'health/quality/quality-history',
   'runner/commands/single-runner',
   'runner/pipeline/pipeline-profiles',
-  'webui/server/webui-v2-codebase',
+  'webui/v2/views/codebase/codebase',
   'webui/server/webui-v2-plan',
   'runner/merge/catchup',
   'health/registry/health',
