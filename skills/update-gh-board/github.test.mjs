@@ -1,4 +1,4 @@
-// Tests for the gh calls of api.mjs: what one retries, how long it waits, and how many a board command makes.
+// Tests for the gh calls of github.mjs: what one retries, how long it waits, and how many a board command makes.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -9,8 +9,8 @@ import { pathToFileURL } from 'node:url';
 import { trackerChecks } from '../ticket-swarm/health/tracker.mjs';
 import { boardTotals, readFeatures } from '../ticket-swarm/webui/webui-github.mjs';
 import { historyPath } from './board.mjs';
-import * as api from './api.mjs';
-import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './api.mjs';
+import * as github from './github.mjs';
+import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './github.mjs';
 
 const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
 
@@ -696,7 +696,7 @@ const quiet = (fn) => {
   }
 };
 const archiveOf = (fake, file, extra = {}) =>
-  quiet(() => api.archive(ARCHIVE_CFG, { dry: false, before: 14, exec: fake.exec, now: clock, file, ...extra }));
+  quiet(() => github.archive(ARCHIVE_CFG, { dry: false, before: 14, exec: fake.exec, now: clock, file, ...extra }));
 
 void test('archive --dry lists the finished items and changes neither the board nor the history file', () => {
   const fake = fakeGh();
@@ -814,7 +814,7 @@ function boardRoot(health) {
   const root = mkdtempSync(path.join(historyDir, 'root-'));
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   const { o: _o, r: _r, ...cfg } = ARCHIVE_CFG;
-  writeFileSync(api.configPath(root), JSON.stringify({ ...cfg, ...(health && { health }) }));
+  writeFileSync(github.configPath(root), JSON.stringify({ ...cfg, ...(health && { health }) }));
   return root;
 }
 
