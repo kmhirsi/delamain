@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { RATE_WAIT, gh, recordWait } from '../../../update-gh-board/api.mjs';
+import { RATE_WAIT, gh, recordWait } from '../../../update-gh-board/github.mjs';
 import { boardRoot, clock, failure, fakeGh } from '../../fixtures/fake-board.mjs';
 import { trackerChecks } from './tracker.mjs';
 

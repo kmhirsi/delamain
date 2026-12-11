@@ -4,6 +4,27 @@ import { claudeProvider } from './claude.mjs';
 import { DEFAULT_PROVIDER } from './overrides.mjs';
 
 export { DEFAULT_PROVIDER };
+export { providerOverride } from './overrides.mjs';
+export { ANTIGRAVITY_ID, capEffort, findAgy, stdinLine } from './antigravity.mjs';
+export {
+  AGENT_ALLOW,
+  AGENT_DENY,
+  AGENT_TOOLS,
+  agentsJson,
+  closeLine,
+  findClaude,
+  inputLine,
+  interruptLine,
+  modeLine,
+  ORCH_DENY,
+  ORCH_MODES,
+  permissionModeOf,
+  permissionSettings,
+  projectDir,
+  SELF,
+} from './claude.mjs';
+export { cachedModels, tierModels } from './model-list.mjs';
+export { antigravityProvider, claudeProvider };
 
 /**
  * Optional adapter method: `listModels({ bin, exec })` resolves to `{ id, name }[]` of the models the CLI

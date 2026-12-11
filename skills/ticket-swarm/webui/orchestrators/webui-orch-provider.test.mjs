@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { OWN_CHOICES, STAND_IN_ID, registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
-import { inputLine } from '../../providers/claude.mjs';
 import { orchArgv, orchestrators, projectDir, resumeArgv } from './webui-orch.mjs';
 import { startServer } from '../server/webui-server.mjs';
+import { inputLine } from '../../providers/index.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 

@@ -3,9 +3,7 @@
 // of the Agents view.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pipelineSteps } from '../../health/index.mjs';
-import { probeRunner } from '../../health/context/probe.mjs';
-import { reviewDoc } from '../../health/context/review.mjs';
+import { pipelineSteps, probeRunner, reviewDoc } from '../../health/index.mjs';
 import { agentFileRoute } from '../agents/webui-agent-file.mjs';
 import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';

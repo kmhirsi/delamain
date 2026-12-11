@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { CHECKS, runChecks } from '../index.mjs';
+import { runChecks } from '../index.mjs';
+import { CHECKS } from '../registry.mjs';
 
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];

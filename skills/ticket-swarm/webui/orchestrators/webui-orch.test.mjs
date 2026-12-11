@@ -5,10 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
 import { ASK_SERVER, PROMPT_TOOL } from '../../agent-streams/ask-server/ask-server.mjs';
-import { antigravityProvider } from '../../providers/antigravity.mjs';
-import { claudeProvider } from '../../providers/claude.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { agentBin } from './webui-procs.mjs';
+import { antigravityProvider, claudeProvider } from '../../providers/index.mjs';
 
 registerStandInProvider();
 

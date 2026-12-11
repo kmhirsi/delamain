@@ -2,8 +2,7 @@
 // `confirm: true`: the page sets it after the owner saw the list.
 import { homedir } from 'node:os';
 import { checkQuick, publishDraft, quickTicket } from './webui-draft.mjs';
-import { configOf } from '../../health/registry/shared.mjs';
-import { shotPlaceholders } from '../../health/ui-check/ui-check.mjs';
+import { configOf, shotPlaceholders } from '../../health/index.mjs';
 import { commitMockups } from './webui-mockup-create.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';

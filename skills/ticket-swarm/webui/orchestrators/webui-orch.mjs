@@ -4,8 +4,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
-import { ORCH_MODES, permissionModeOf } from '../../providers/claude.mjs';
-import { getProvider, listProviders } from '../../providers/index.mjs';
+import { getProvider, listProviders, ORCH_MODES, permissionModeOf } from '../../providers/index.mjs';
 import {
   choiceFile,
   choiceOf,
@@ -265,7 +264,7 @@ function actions({ root, store, procs, readCfg }) {
   };
 }
 
-export { ORCH_DENY, ORCH_MODES, permissionModeOf, projectDir } from '../../providers/claude.mjs';
+export { ORCH_DENY, ORCH_MODES, permissionModeOf, projectDir } from '../../providers/index.mjs';
 
 /** Ends one process, not its children. */
 
