@@ -1,4 +1,4 @@
-// Tests for the gh calls of api.mjs: what one retries, how long it waits, and how many a board command makes.
+// Tests for the gh calls of github.mjs: what one retries, how long it waits, and how many a board command makes.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SHA, archiveOf, closedOf, fakeGh, fakeIssues } from '../ticket-swarm/fixtures/fake-board.mjs';
-import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './api.mjs';
+import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './github.mjs';
 
 const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
 

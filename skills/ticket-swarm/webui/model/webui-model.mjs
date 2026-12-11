@@ -40,7 +40,7 @@ import { orchestratorsModel } from '../orchestrators/webui-orch-model.mjs';
 import { allDecisions, stampTime } from '../../runner/interface-decisions.mjs';
 import { STOPPED } from '../../runner/interface-ladder.mjs';
 import { statSync } from 'node:fs';
-import { architectureFile, readArchitecture } from '../../health/architecture/architecture.mjs';
+import { architectureFile, readArchitecture } from '../../health/architecture-record.mjs';
 import { placesOf } from '../codebase/webui-places.mjs';
 import { featuresAndInbox } from '../inbox/webui-inbox.mjs';
 import { leftoverWarnings } from './webui-leftovers.mjs';

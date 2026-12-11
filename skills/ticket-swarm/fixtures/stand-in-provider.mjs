@@ -1,7 +1,5 @@
 // A second Provider for tests: the Claude Code adapter under another id and name. Production code never imports it.
-import { claudeProvider } from '../providers/claude.mjs';
-import { registerProvider } from '../providers/index.mjs';
-import { providerOverride } from '../providers/overrides.mjs';
+import { claudeProvider, providerOverride, registerProvider } from '../providers/index.mjs';
 
 export const STAND_IN_ID = 'standin';
 

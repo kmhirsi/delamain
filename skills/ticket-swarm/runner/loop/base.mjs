@@ -20,8 +20,7 @@ import { DEFAULT_LADDER, STOPPED, applyRetry } from '../ladder/ladder.mjs';
 import { changedFiles, livePeers, peerLines, pidAlive } from '../pause/peers.mjs';
 import { newState, ticketPipeline } from '../pipeline/pipeline-copy.mjs';
 import { excludeProofs } from '../demo/proof.mjs';
-import { getProvider } from '../../providers/index.mjs';
-import { providerOverride } from '../../providers/overrides.mjs';
+import { getProvider, providerOverride } from '../../providers/index.mjs';
 import { heartbeat } from '../../agent-streams/stream/stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 

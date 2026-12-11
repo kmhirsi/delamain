@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { CHECKS } from '../index.mjs';
+import { CHECKS } from '../registry.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../../..');
 const spec = readFileSync(path.join(root, 'docs/SPEC.md'), 'utf8');

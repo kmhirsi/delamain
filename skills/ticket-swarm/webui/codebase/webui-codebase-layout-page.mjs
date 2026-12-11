@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { architectureOf } from '../../health/architecture/architecture.mjs';
+import { architectureOf } from '../../health/architecture-record.mjs';
 import { execFile } from '../../health/index.mjs';
 import {
   CHAR_W,

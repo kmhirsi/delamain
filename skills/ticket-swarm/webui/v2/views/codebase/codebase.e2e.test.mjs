@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { makeArchitectureRepo } from '../../../../fixtures/architecture-harness.mjs';
-import { lensesOf } from '../../../../health/architecture/architecture-findings.mjs';
+import { lensesOf } from '../../../../health/index.mjs';
 import { pageRoutes } from '../../../server/webui-routes.mjs';
 import { startServer } from '../../../server/webui-server.mjs';
 import { wireLines } from './codebase-draw.mjs';
