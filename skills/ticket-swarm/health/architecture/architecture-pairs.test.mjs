@@ -123,6 +123,33 @@ describe('hidden pairs', { concurrency: true }, () => {
       JSON.stringify(pairs),
     );
   });
+
+  test('a doc and a file it names by path are no pair; a doc that does not name it still is', async (t) => {
+    const root = await repoOf(t, times(6, ['docs/SPEC.md', 'src/one.js']));
+    const sha = await shaOf(root);
+    const named = new Map([['docs/SPEC.md', 'The loader lives in src/one.js.']]);
+    assert.deepEqual(await pairsOf({ root, sha, exec, docs: named }), []);
+    const other = new Map([['docs/SPEC.md', 'Nothing about files here.']]);
+    assert.equal((await pairsOf({ root, sha, exec, docs: other })).length, 1);
+    assert.equal((await pairsOf({ root, sha, exec })).length, 1);
+  });
+
+  test('a SKILL.md names a file next to it by its short path', async (t) => {
+    const root = await repoOf(t, times(6, ['skills/x/SKILL.md', 'skills/x/run.mjs']));
+    const docs = new Map([['skills/x/SKILL.md', 'Start with `run.mjs`.']]);
+    assert.deepEqual(await pairsOf({ root, sha: await shaOf(root), exec, docs }), []);
+  });
+
+  test('two code files with no link are still a pair next to a doc that names others', async (t) => {
+    const root = await repoOf(t, times(6, ['a/one.js', 'b/two.js', 'docs/SPEC.md']));
+    const docs = new Map([['docs/SPEC.md', 'See a/one.js only.']]);
+    const pairs = await pairsOf({ root, sha: await shaOf(root), exec, docs });
+    assert.ok(
+      pairs.some((pair) => names(pair).join() === 'a/one.js,b/two.js'),
+      JSON.stringify(pairs),
+    );
+    assert.ok(!pairs.some((pair) => names(pair).includes('docs/SPEC.md') && names(pair).includes('a/one.js')));
+  });
 });
 
 /** A file of the quality record that needs work, with the given churn. */

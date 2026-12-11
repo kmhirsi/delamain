@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeArchitectureRepo } from '../../../../fixtures/architecture-harness.mjs';
-import { architectureOf } from '../../../../health/architecture/architecture.mjs';
+import { architectureOf } from '../../../../health/architecture-record.mjs';
 import { execFile } from '../../../../health/index.mjs';
 import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
 

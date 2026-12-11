@@ -3,10 +3,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { isSource, MAP_DOC } from '../../health/architecture/architecture.mjs';
-import { configOf, goneOf, readMap } from '../../health/index.mjs';
-import { cheapestModel, cheapRun, skillText } from '../../health/context/probe.mjs';
-import { ownSkills } from '../../health/context/review.mjs';
+import { isSource, MAP_DOC } from '../../health/architecture-record.mjs';
+import { cheapestModel, cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../../health/index.mjs';
 import { getProvider } from '../../providers/index.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';

@@ -9,7 +9,7 @@ import { getProvider } from '../../../providers/index.mjs';
 import { snapshot } from '../../model/webui-model.mjs';
 import { providerInfo } from '../../model/webui-providers.mjs';
 import { providerTag, providerTags } from './provider-mark.mjs';
-import { providerPicker } from '../views/feature/provider-picker.mjs';
+import { providerPicker } from '../views/feature/provider-pick.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { providerModels } from '../views/inspector/ticket-actions.mjs';
 

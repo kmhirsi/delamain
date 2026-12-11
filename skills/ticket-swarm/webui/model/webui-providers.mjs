@@ -2,9 +2,14 @@
 // `claude` program and the model choices it takes.
 import { loadConfig } from '../../../update-gh-board/board.mjs';
 import { installCommand, missingSkills } from '../../health/index.mjs';
-import { ANTIGRAVITY_ID, capEffort } from '../../providers/antigravity.mjs';
-import { getProvider, listProviders } from '../../providers/index.mjs';
-import { cachedModels, tierModels } from '../../providers/model-list.mjs';
+import {
+  ANTIGRAVITY_ID,
+  cachedModels,
+  capEffort,
+  getProvider,
+  listProviders,
+  tierModels,
+} from '../../providers/index.mjs';
 import { findClaude } from '../../runner/interface-commands.mjs';
 import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
 import { listExec } from '../../runner/interface-processes.mjs';

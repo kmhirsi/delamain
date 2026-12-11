@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { closeLine, inputLine } from '../../providers/claude.mjs';
 import { liveArgv, orchestrators } from './webui-orch.mjs';
 import { IDLE_CLOSE_MS, NOTICE, orchPrompt } from './webui-procs.mjs';
+import { closeLine, inputLine } from '../../providers/index.mjs';
 
 const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const line = (value) => `${JSON.stringify(value)}\n`;

@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { scheduleChecks } from '../../health/registry/schedule.mjs';
+import { scheduleChecks } from '../../health/coverage-record.mjs';
 import { startServer } from '../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 

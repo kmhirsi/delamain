@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot } from './webui-model.mjs';
-import { AGENT_DENY } from '../../providers/claude.mjs';
 import { roster, ticketsOf } from './webui-roster.mjs';
+import { AGENT_DENY } from '../../providers/index.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));

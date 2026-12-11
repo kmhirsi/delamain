@@ -5,7 +5,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
-import { coverageCommandLine } from './health/quality/coverage-run.mjs';
+import { coverageCommandLine } from './health/coverage-record.mjs';
 import { allow, ask, showPeers } from './runner/interface-decisions.mjs';
 import {
   automergeCommand,

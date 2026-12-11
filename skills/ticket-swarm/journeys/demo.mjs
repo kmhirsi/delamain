@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { SKILLS } from '../health/runtime/runtime.mjs';
+import { SKILLS } from '../health/coverage-record.mjs';
 
 const AGENTS = path.join(import.meta.dirname, '..', '..', '..', 'agents');
 

@@ -1,8 +1,8 @@
 // A fake board over a fake `gh`: the issues, items and finished work that the archive, the Board size check and the Insights totals read.
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import * as api from '../../update-gh-board/api.mjs';
-import { PLANNED, STATUSES } from '../../update-gh-board/api.mjs';
+import * as github from '../../update-gh-board/github.mjs';
+import { PLANNED, STATUSES } from '../../update-gh-board/github.mjs';
 
 export const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
 
@@ -175,13 +175,13 @@ export const quiet = (fn) => {
   }
 };
 export const archiveOf = (fake, file, extra = {}) =>
-  quiet(() => api.archive(ARCHIVE_CFG, { dry: false, before: 14, exec: fake.exec, now: clock, file, ...extra }));
+  quiet(() => github.archive(ARCHIVE_CFG, { dry: false, before: 14, exec: fake.exec, now: clock, file, ...extra }));
 
 /** A repo root under `dir` with the board config of the fake board; `health` goes into the config. */
 export function boardRoot(dir, health) {
   const root = mkdtempSync(path.join(dir, 'root-'));
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   const { o: _o, r: _r, ...cfg } = ARCHIVE_CFG;
-  writeFileSync(api.configPath(root), JSON.stringify({ ...cfg, ...(health && { health }) }));
+  writeFileSync(github.configPath(root), JSON.stringify({ ...cfg, ...(health && { health }) }));
   return root;
 }

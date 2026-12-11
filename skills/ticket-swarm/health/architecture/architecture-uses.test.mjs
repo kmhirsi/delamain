@@ -89,3 +89,51 @@ test('a name offered and used by no part is marked', async (t) => {
   assert.ok(entry, 'exportSave of saves/index.mjs');
   assert.ok(!text(entry).includes('loadSave'), 'the mark sits on exportSave only');
 });
+
+// --- a fetched route and a spawned script are links (#375) ---
+
+const ROUTE_FILES = {
+  'srv/server.mjs': [
+    "import { routes } from './routes.mjs';",
+    '',
+    'export const serve = (req) => routes(req);',
+    '',
+  ].join('\n'),
+  'srv/routes.mjs': [
+    "import { planRoutes } from './plan-routes.mjs';",
+    '',
+    'export const routes = (req) => planRoutes(req);',
+    '',
+  ].join('\n'),
+  'srv/plan-routes.mjs': [
+    'export const planRoutes = (req) => {',
+    "  if (req.method === 'GET' && req.url === '/plan/data') {",
+    '    return { ok: true };',
+    '  }',
+    '  return null;',
+    '};',
+    '',
+  ].join('\n'),
+  'ui/plan.mjs': "export const load = () => fetch('/plan/data');\n",
+  'bin/cli.mjs': [
+    "import { spawnSync } from 'node:child_process';",
+    "import path from 'node:path';",
+    '',
+    "const script = path.join(import.meta.dirname, '..', 'tool', 'board.mjs');",
+    'export const run = () => spawnSync(process.execPath, [script]);',
+    '',
+  ].join('\n'),
+  'tool/board.mjs': "console.log('board');\n",
+};
+
+const linked = (snapshot, file, target) => snapshot.links.some((link) => link.file === file && link.target === target);
+
+test('a page that fetches a route is linked to the module that handles it', async (t) => {
+  const snapshot = await snapshotOf(t, ROUTE_FILES);
+  assert.ok(linked(snapshot, 'ui/plan.mjs', 'srv/plan-routes.mjs'));
+});
+
+test('a module that spawns a script is linked to that script', async (t) => {
+  const snapshot = await snapshotOf(t, ROUTE_FILES);
+  assert.ok(linked(snapshot, 'bin/cli.mjs', 'tool/board.mjs'));
+});
