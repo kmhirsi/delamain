@@ -5,7 +5,7 @@ import { h, s } from './dom.mjs';
 import { layoutOf, SIZES } from './flow-layout.mjs';
 import { isDone } from './lanes.mjs';
 import { orb } from './marks.mjs';
-import { checkStages, stageIndex, workersOf } from './stages.mjs';
+import { checkStages, stageIndex, workersOf } from '../webui-stages.mjs';
 
 /** The roles that the findings of `round` name. A finding for no worker of the pipeline is for all of them. */
 function namedRoles(workers, round) {
@@ -86,7 +86,7 @@ function backsOf(round, { workers, stages }) {
  * The nodes of the loop of `ticket` with their states (`skip`: not run in this round), and the arrows of its
  * failed rounds.
  * @param {import('../webui-features.mjs').Ticket} ticket
- * @param {import('./stages.mjs').WebuiPipeline | null} [pipeline] that of the run; the default with none
+ * @param {import('../webui-stages.mjs').WebuiPipeline | null} [pipeline] that of the run; the default with none
  * @returns {{ nodes: { id: string, state: 'done' | 'active' | 'skip' | 'todo' }[],
  *   backs: { from: string, to: string, round: number, soft: boolean }[] }}
  */
@@ -230,7 +230,7 @@ function nodeOf(ticket, { state, place }, { width, agents, models }) {
  * The round flow of `ticket` as an element.
  * @param {import('../webui-features.mjs').Ticket} ticket
  * @param {{ wide?: boolean, agents?: { role: string, model: string | null }[] | null,
- *   pipeline?: import('./stages.mjs').WebuiPipeline | null,
+ *   pipeline?: import('../webui-stages.mjs').WebuiPipeline | null,
  *   models?: { tier: string, label: string }[] }} [options] `wide` fills the width of its place;
  * `agents` are those at work now, else the orbs take the model of the round; `pipeline` is that of the run and
  * `models` name its tiers
