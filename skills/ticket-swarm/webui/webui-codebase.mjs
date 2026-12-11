@@ -2,8 +2,8 @@
 // a later call on the same HEAD takes it from memory, or from `.claude/swarm/architecture.json` after a restart.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { mainSha, recordArchitecture } from '../health/architecture.mjs';
-import { runCoverage } from '../health/coverage-run.mjs';
+import { mainSha, recordArchitecture } from '../health/architecture/architecture.mjs';
+import { runCoverage } from '../health/quality/coverage-run.mjs';
 import { execFile, lastQualityRecord, lensesOf } from '../health/index.mjs';
 import { guard, reply } from './webui-http.mjs';
 import { git } from './webui-git.mjs';

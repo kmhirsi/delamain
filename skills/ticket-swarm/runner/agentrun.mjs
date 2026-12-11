@@ -23,7 +23,7 @@ import { agentTier as tierOfAgent, tierName } from './ladder.mjs';
 import { liveBases, pidAlive } from './peers.mjs';
 import { SwarmTriggers } from './optimizer-gate.mjs';
 import { sh, git, defaultBranch } from './proc.mjs';
-import { usageRecord } from '../agent-streams/stream.mjs';
+import { usageRecord } from '../agent-streams/stream/stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 /** The roles that may run a test file: each runs one file at a time, never a suite. */

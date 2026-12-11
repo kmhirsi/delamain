@@ -2,7 +2,7 @@
 // Design: `docs/PIPELINE.md`.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { agentFile } from '../agent-streams/agent-files.mjs';
+import { agentFile } from '../agent-streams/agent-files/agent-files.mjs';
 import { readJson } from './files.mjs';
 import { DEFAULT_LADDER } from './ladder.mjs';
 import { BUILTIN_PROFILES, profileErrors } from './pipeline-profiles.mjs';

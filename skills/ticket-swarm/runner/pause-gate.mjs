@@ -7,7 +7,7 @@ import { SwarmBase } from './base.mjs';
 import { SwitchError, UNKNOWN_RESET_MS, firstReset, nearReset, out } from './backup.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
 import { cutAgents, probeUsage, sh } from './proc.mjs';
-import { hhmm, overLimit } from '../agent-streams/usage.mjs';
+import { hhmm, overLimit } from '../agent-streams/usage/usage.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 /** How often a held step looks again; the heartbeat looks too. */

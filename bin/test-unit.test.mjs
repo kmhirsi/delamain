@@ -200,14 +200,14 @@ const END_TO_END = [
   'runner/pipeline-work',
   'runner/pipeline-work-merge',
   'runner/landing',
-  'health/quality-history',
+  'health/quality/quality-history',
   'runner/single-runner',
   'runner/pipeline-profiles',
   'webui/webui-v2-codebase',
   'webui/webui-v2-plan',
   'runner/catchup',
-  'health/health',
-  'health/architecture-uses',
+  'health/registry/health',
+  'health/architecture/architecture-uses',
   'runner/gates',
   'webui/webui-fetch',
   'webui/webui-codebase-review',
@@ -217,8 +217,8 @@ const END_TO_END = [
 // These keep their fast tests in a unit file of the same name.
 const SPLIT = new Set(
   [
-    'health/health',
-    'health/architecture-uses',
+    'health/registry/health',
+    'health/architecture/architecture-uses',
     'runner/gates',
     'webui/webui-fetch',
     'webui/webui-codebase-review',

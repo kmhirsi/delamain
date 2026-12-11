@@ -22,7 +22,7 @@ import { newState, ticketPipeline } from './pipeline-copy.mjs';
 import { excludeProofs } from './proof.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { providerOverride } from '../providers/overrides.mjs';
-import { heartbeat } from '../agent-streams/stream.mjs';
+import { heartbeat } from '../agent-streams/stream/stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 /**

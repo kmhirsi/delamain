@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { agentFile } from '../agent-streams/agent-files.mjs';
+import { agentFile } from '../agent-streams/agent-files/agent-files.mjs';
 import { agentRootsOf, followBase, withBaseUnits } from './base-defs.mjs';
 import { DEFAULT_PIPELINE } from './pipeline.mjs';
 

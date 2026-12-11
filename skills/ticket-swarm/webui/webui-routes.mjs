@@ -4,8 +4,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipelineSteps } from '../health/index.mjs';
-import { probeRunner } from '../health/probe.mjs';
-import { reviewDoc } from '../health/review.mjs';
+import { probeRunner } from '../health/context/probe.mjs';
+import { reviewDoc } from '../health/context/review.mjs';
 import { agentFileRoute } from './webui-agent-file.mjs';
 import { agentNewRoute } from './webui-agent-new.mjs';
 import { assistRoute } from './webui-assist.mjs';

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
-import { scheduleChecks } from '../health/schedule.mjs';
+import { scheduleChecks } from '../health/registry/schedule.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 

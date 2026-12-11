@@ -9,7 +9,7 @@ import { StopError } from './errors.mjs';
 import { hostFreeEnv } from './hidden.mjs';
 import { RUN_ENV, killLeftovers } from './leftovers.mjs';
 import { OptimizeSignalError } from './signal.mjs';
-import { PROBE_ARGS, parseUsageText, usageText } from '../agent-streams/usage.mjs';
+import { PROBE_ARGS, parseUsageText, usageText } from '../agent-streams/usage/usage.mjs';
 
 /** Wait for every worker before a stop, so none is cut off mid-commit. */
 export async function settleWorkers(jobs, blockers) {

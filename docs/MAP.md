@@ -81,25 +81,25 @@ The swarm runner: it keeps the slots of a run filled, runs each ticket through t
 
 ## Agent streams
 
-The readers of what an agent CLI writes: its stream of events and transcript, its usage and cost, the files it leaves, and the names of the owner ask server. The Providers write these and the Runner and Web UI read them, so the part sits below both. Interface: `**/agent-streams/*.mjs`. Tier: back.
+The readers of what an agent CLI writes: its stream of events and transcript, its usage and cost, the files it leaves, and the names of the owner ask server. The Providers write these and the Runner and Web UI read them, so the part sits below both. Interface: `**/agent-streams/*/*.mjs`. Tier: back.
 
-- **Stream and transcript**: the event stream of an agent run and its transcript. `skills/ticket-swarm/agent-streams/stream.mjs`.
-- **Usage**: the tokens and cost an agent run spent, and the plan usage. `skills/ticket-swarm/agent-streams/usage.mjs`.
-- **Agent files**: the files an agent run leaves beside its stream. `skills/ticket-swarm/agent-streams/agent-files.mjs`.
-- **Ask server names**: the name, launch command and tool names of the owner ask server. `skills/ticket-swarm/agent-streams/ask-server.mjs`.
+- **Stream and transcript**: the event stream of an agent run and its transcript. `skills/ticket-swarm/agent-streams/stream/stream.mjs`.
+- **Usage**: the tokens and cost an agent run spent, and the plan usage. `skills/ticket-swarm/agent-streams/usage/usage.mjs`.
+- **Agent files**: the files an agent run leaves beside its stream. `skills/ticket-swarm/agent-streams/agent-files/agent-files.mjs`.
+- **Ask server names**: the name, launch command and tool names of the owner ask server. `skills/ticket-swarm/agent-streams/ask-server/ask-server.mjs`.
 
 ## Health checks
 
 The readiness checks of a repo for agents, and the code quality record of main. Interface: `skills/ticket-swarm/health/index.mjs`. Tier: middle.
 
-- **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/shared.mjs`, `skills/ticket-swarm/health/schedule.mjs`, `skills/ticket-swarm/health/custom.mjs`, `skills/ticket-swarm/health/config-notes.mjs`.
-- **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context.mjs`, `skills/ticket-swarm/health/review.mjs`, `skills/ticket-swarm/health/probe.mjs`, `skills/ticket-swarm/health/search.mjs`, `skills/ticket-swarm/health/search-reachable.mjs`.
-- **Standards and suppressions**: CI, the git hooks, the no-cheating checks and the suppression scanner. `skills/ticket-swarm/health/standards.mjs`, `skills/ticket-swarm/health/cheating.mjs`, `skills/ticket-swarm/health/suppressions.mjs`, `skills/ticket-swarm/health/ci-state.mjs`.
-- **Demonstrator checks**: the agent definition and the browser of the demonstrator, skipped while its switch is off. `skills/ticket-swarm/health/demonstrator.mjs`.
-- **Runtime, tracker and pipeline**: the agent CLI, the models, the board and the pipeline file. `skills/ticket-swarm/health/runtime.mjs`, `skills/ticket-swarm/health/tracker.mjs`, `skills/ticket-swarm/health/pipeline.mjs`, `skills/ticket-swarm/health/model-check.mjs`, `skills/ticket-swarm/health/models-listed.mjs`.
-- **Code quality**: the A-F maintainability grade of each file and one record per HEAD of main with no test run; line coverage is measured on demand only. `skills/ticket-swarm/health/quality.mjs`, `skills/ticket-swarm/health/quality-history.mjs`, `skills/ticket-swarm/health/coverage.mjs`, `skills/ticket-swarm/health/coverage-run.mjs`.
-- **Architecture record**: the snapshot of a HEAD of main that the Codebase view draws: the map doc, the stories doc, the uses between parts and the findings. `skills/ticket-swarm/health/architecture.mjs`, `skills/ticket-swarm/health/architecture-*.mjs`, `skills/ticket-swarm/health/map-reader.mjs`, `skills/ticket-swarm/health/stories-reader.mjs`.
-- **Hygiene**: leftovers, disk space and the shared-install fix. `skills/ticket-swarm/health/hygiene.mjs`, `skills/ticket-swarm/health/stale-list.mjs`, `skills/ticket-swarm/health/unlink-deps.mjs`.
+- **Check registry**: the list of checks, when each runs, and the checks a repo adds. `skills/ticket-swarm/health/index.mjs`, `skills/ticket-swarm/health/registry/shared.mjs`, `skills/ticket-swarm/health/registry/schedule.mjs`, `skills/ticket-swarm/health/registry/custom.mjs`, `skills/ticket-swarm/health/registry/config-notes.mjs`.
+- **Context and search**: the context docs, their review by a cheap agent, and code search. `skills/ticket-swarm/health/context/context.mjs`, `skills/ticket-swarm/health/context/review.mjs`, `skills/ticket-swarm/health/context/probe.mjs`, `skills/ticket-swarm/health/context/search.mjs`, `skills/ticket-swarm/health/context/search-reachable.mjs`.
+- **Standards and suppressions**: CI, the git hooks, the no-cheating checks and the suppression scanner. `skills/ticket-swarm/health/standards/standards.mjs`, `skills/ticket-swarm/health/standards/cheating.mjs`, `skills/ticket-swarm/health/suppressions.mjs`, `skills/ticket-swarm/health/standards/ci-state.mjs`.
+- **Demonstrator checks**: the agent definition and the browser of the demonstrator, skipped while its switch is off. `skills/ticket-swarm/health/demonstrator/demonstrator.mjs`.
+- **Runtime, tracker and pipeline**: the agent CLI, the models, the board and the pipeline file. `skills/ticket-swarm/health/runtime/runtime.mjs`, `skills/ticket-swarm/health/runtime/tracker.mjs`, `skills/ticket-swarm/health/runtime/pipeline.mjs`, `skills/ticket-swarm/health/runtime/model-check.mjs`, `skills/ticket-swarm/health/runtime/models-listed.mjs`.
+- **Code quality**: the A-F maintainability grade of each file and one record per HEAD of main with no test run; line coverage is measured on demand only. `skills/ticket-swarm/health/quality/quality.mjs`, `skills/ticket-swarm/health/quality/quality-history.mjs`, `skills/ticket-swarm/health/quality/coverage.mjs`, `skills/ticket-swarm/health/quality/coverage-run.mjs`.
+- **Architecture record**: the snapshot of a HEAD of main that the Codebase view draws: the map doc, the stories doc, the uses between parts and the findings. `skills/ticket-swarm/health/architecture/architecture.mjs`, `skills/ticket-swarm/health/architecture/architecture-*.mjs`, `skills/ticket-swarm/health/architecture/map-reader.mjs`, `skills/ticket-swarm/health/architecture/stories-reader.mjs`.
+- **Hygiene**: leftovers, disk space and the shared-install fix. `skills/ticket-swarm/health/hygiene/hygiene.mjs`, `skills/ticket-swarm/health/hygiene/stale-list.mjs`, `skills/ticket-swarm/health/hygiene/unlink-deps.mjs`.
 
 ## Providers
 

@@ -138,7 +138,7 @@ The owner looks at the parts, the stories and the findings of the codebase.
 1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
 2. The server takes the request. `skills/ticket-swarm/webui/webui-routes.mjs`
 3. The server makes the architecture snapshot of HEAD, once for each HEAD. `skills/ticket-swarm/webui/webui-codebase.mjs`
-4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture.mjs`
+4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture/architecture.mjs`
 
 ## The command line (Command line)
 

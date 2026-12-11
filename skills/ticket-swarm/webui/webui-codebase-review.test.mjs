@@ -9,7 +9,7 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
 import { STAND_IN_ID, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
-import { REVIEW_SKILLS } from '../health/review.mjs';
+import { REVIEW_SKILLS } from '../health/context/review.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 
 for (const name of Object.keys(process.env)) {

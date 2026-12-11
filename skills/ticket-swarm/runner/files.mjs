@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { REQUEST_FILE } from './options.mjs';
-import { streamEvents } from '../agent-streams/stream.mjs';
+import { streamEvents } from '../agent-streams/stream/stream.mjs';
 
 /**
  * The resolved form of a folder path (no link, no 8.3 short name), to compare what git prints with a path built

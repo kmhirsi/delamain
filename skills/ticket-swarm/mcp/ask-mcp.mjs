@@ -12,7 +12,7 @@ import {
   ASK_TOOL,
   PROMPT_TOOL,
   QUESTION_TOOL,
-} from '../agent-streams/ask-server.mjs';
+} from '../agent-streams/ask-server/ask-server.mjs';
 import { createRequest, interactiveSession, waitForAnswer } from '../runner/ask.mjs';
 import { askDir, DEFAULT_TIMEOUT_MIN } from '../runner/decisions.mjs';
 import { readJson } from '../runner/files.mjs';
