@@ -98,6 +98,71 @@ function readStatement(node, into) {
   }
 }
 
+const TEST_FILE = /\.test\.[cm]?[jt]s$/u;
+const SCRIPT_JOINS = new Set(['join', 'resolve']);
+
+/** The text of a string literal or the head of a template literal; null for any other node. */
+function textOf(node) {
+  if (node?.type === 'Literal' && typeof node.value === 'string') {
+    return node.value;
+  }
+  return node?.type === 'TemplateLiteral' ? (node.quasis[0]?.value?.cooked ?? null) : null;
+}
+
+/** The route in a string: its path without the query, or null when it is no route. */
+const routeOf = (text) => {
+  const route = text?.split('?')[0];
+  return route && /^\/[\w./-]*$/u.test(route) && route.length > 1 ? route : null;
+};
+
+/** Collect the routes a file fetches, the routes it names and the script paths it joins, into `into`. */
+function linkClues(node, into) {
+  if (Array.isArray(node)) {
+    node.forEach((child) => linkClues(child, into));
+    return;
+  }
+  if (!node || typeof node !== 'object') {
+    return;
+  }
+  if (node.type === 'CallExpression') {
+    const callee = node.callee;
+    const name = callee.type === 'MemberExpression' ? nameOf(callee.property) : nameOf(callee);
+    const first = node.arguments[0];
+    const heads = first?.type === 'ConditionalExpression' ? [first.consequent, first.alternate] : [first];
+    for (const head of heads) {
+      const route = routeOf(textOf(head));
+      if (route) {
+        into.fetched.add(route);
+      }
+    }
+    if (callee.type === 'MemberExpression' && SCRIPT_JOINS.has(name)) {
+      const parts = node.arguments.map(textOf).filter((one) => one !== null);
+      if (parts.length > 0 && /\.[cm]?js$/u.test(parts.at(-1))) {
+        into.scripts.add(parts.join('/'));
+      }
+    }
+  }
+  const taken =
+    node.type === 'BinaryExpression'
+      ? [node.left, node.right]
+      : node.type === 'Property'
+        ? [node.key]
+        : node.type === 'SwitchCase'
+          ? [node.test]
+          : [];
+  for (const one of taken) {
+    const route = one?.type === 'Literal' ? routeOf(textOf(one)) : null;
+    if (route) {
+      into.named.add(route);
+    }
+  }
+  for (const key of Object.keys(node)) {
+    if (key !== 'parent' && node[key] && typeof node[key] === 'object') {
+      linkClues(node[key], into);
+    }
+  }
+}
+
 /** The exports and imports of one file; null when it cannot be parsed. */
 function parseFile(parser, file, text) {
   let program;
@@ -106,11 +171,20 @@ function parseFile(parser, file, text) {
   } catch {
     return null;
   }
-  const into = { own: [], passed: [], imports: [], params: 0 };
+  const into = {
+    own: [],
+    passed: [],
+    imports: [],
+    params: 0,
+    fetched: new Set(),
+    named: new Set(),
+    scripts: new Set(),
+  };
   for (const node of program.body) {
     readStatement(node, into);
   }
   dynamicImports(program.body, into.imports);
+  linkClues(program.body, into);
   return into;
 }
 
@@ -210,6 +284,47 @@ function importsOf(parsed, tracked, partOf) {
     }
   }
   return out;
+}
+
+/**
+ * The links that no import carries: a file that fetches a route is linked to each file that names the route and does
+ * not fetch it (the server), and a file that joins the path of a script is linked to that script.
+ */
+function routeAndScriptLinks(parsed, tracked, partOf) {
+  const out = [];
+  const add = (file, target) =>
+    out.push({
+      file,
+      part: partOf.get(file) ?? null,
+      target,
+      targetPart: partOf.get(target) ?? null,
+      package: null,
+      builtin: false,
+      names: [ALL_NAMES],
+      route: true,
+    });
+  for (const [file, info] of parsed) {
+    for (const route of info.fetched) {
+      for (const [other, there] of parsed) {
+        if (other !== file && !TEST_FILE.test(other) && there.fetched.size === 0 && there.named.has(route)) {
+          add(file, other);
+        }
+      }
+    }
+    const spawns = info.imports.some((one) => one.source === 'node:child_process' || one.source === 'child_process');
+    for (const raw of spawns ? info.scripts : []) {
+      const script = path.posix.normalize(raw).replace(/^(\.\.?\/)+/u, '');
+      const hits = [...tracked].filter((one) => (one === script || one.endsWith(`/${script}`)) && one !== file);
+      for (const target of hits.length === 1 ? hits : []) {
+        add(file, target);
+      }
+    }
+  }
+  const seen = new Set();
+  return out.filter((one) => {
+    const key = `${one.file}\n${one.target}`;
+    return !seen.has(key) && seen.add(key);
+  });
 }
 
 /** The uses of a file of one part by a file of another, one record for each user file and target file. */
@@ -314,7 +429,7 @@ export function usesOf({ files, parts, parser }) {
       parsed.set(file.path, info);
     }
   }
-  const imports = importsOf(parsed, tracked, partOf);
+  const imports = [...importsOf(parsed, tracked, partOf), ...routeAndScriptLinks(parsed, tracked, partOf)];
   const interfaceOf = new Map(parts.map((part) => [part.name, part.interfaceFiles ?? []]));
   const fine = fineUses(imports);
   const uses = rollUp(fine, interfaceOf);

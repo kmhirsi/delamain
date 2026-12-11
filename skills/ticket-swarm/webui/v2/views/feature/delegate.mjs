@@ -2,8 +2,7 @@
 // `delegateRequest` what its confirm sends; both need no DOM.
 import { h } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
-import { pickerState } from './provider-pick.mjs';
-import { providerPicker } from './provider-picker.mjs';
+import { pickerState, providerPicker } from './provider-pick.mjs';
 import { presetTier, providerModels } from '../inspector/ticket-actions.mjs';
 
 const NOTE_MAX = 8000;
