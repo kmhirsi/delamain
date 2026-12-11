@@ -2,15 +2,9 @@
 // new turn.
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  answerFile,
-  askDir,
-  deliveredFile,
-  requestFile,
-  takenFile,
-  writeAnswer,
-} from '../../runner/pause/decisions.mjs';
-import { listFiles, readJson } from '../../runner/files.mjs';
+import { deliveredFile, takenFile } from '../../mcp/ask-mcp.mjs';
+import { answerFile, askDir, requestFile, writeAnswer } from '../../runner/interface-decisions.mjs';
+import { listFiles, readJson } from '../../runner/interface-files.mjs';
 
 const QUESTION = /^(?<id>question-[\w-]+)\.json$/u;
 

@@ -3,7 +3,7 @@
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
-import { MODELS } from '../../runner/ladder/ladder.mjs';
+import { MODELS } from '../../runner/interface-ladder.mjs';
 
 export const NAME = /^swarm-[a-z][a-z0-9-]*$/u;
 const KINDS = new Set(['worker', 'reviewer']);

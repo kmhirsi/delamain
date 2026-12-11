@@ -2,7 +2,7 @@
 // run of the real loop on it.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Swarm } from '../runner/loop/loop.mjs';
+import { Swarm } from '../runner/interface-commands.mjs';
 import { issueTracker } from './fake-tracker.mjs';
 import { boardOf, commitFile, fakeAgents, fieldsWith, makeRepo } from './runner-harness.mjs';
 

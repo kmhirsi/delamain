@@ -2,7 +2,7 @@
 import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getProvider } from '../../providers/index.mjs';
-import { readJson } from '../../runner/files.mjs';
+import { readJson } from '../../runner/interface-files.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { resolveModelChoice } from '../model/webui-providers.mjs';
 

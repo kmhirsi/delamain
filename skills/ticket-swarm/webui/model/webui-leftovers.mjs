@@ -1,6 +1,6 @@
 // The warnings of the Web UI about worktrees and branches that finished work left behind. Pure: git and GitHub
 // data come in as arguments.
-import { leftBehind } from '../../runner/worktrees/stale.mjs';
+import { leftBehind } from '../../runner/interface-files.mjs';
 
 const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
 /** A name that is safe to paste in a shell. */
@@ -50,7 +50,7 @@ function branchWarning(branches, inUse) {
 }
 
 /**
- * @param {{ stale: import('../../runner/worktrees/stale.mjs').StaleItem[], branches: MergedBranch[], closed: Set<number>,
+ * @param {{ stale: import('../../runner/interface-files.mjs').StaleItem[], branches: MergedBranch[], closed: Set<number>,
  *   liveBases: Set<string> }} input
  * @returns {Warning[]}
  */

@@ -15,12 +15,12 @@ import {
 } from '../agent-streams/ask-server/ask-server.mjs';
 import {
   createRequest,
-  DEFAULT_TIMEOUT_MIN,
   interactiveSession,
-  takenFile,
   waitForAnswer,
-} from '../runner/pause/decisions.mjs';
-import { readJson } from '../runner/files.mjs';
+  DEFAULT_TIMEOUT_MIN,
+  takenFile,
+} from '../runner/interface-decisions.mjs';
+import { readJson } from '../runner/interface-files.mjs';
 
 /** The name and tools of this server live with the Runner, so a Provider can start it without importing it. */
 export { SERVER, PROMPT_TOOL };
@@ -31,7 +31,7 @@ export const BUILTIN_QUESTION_TOOL = 'AskUserQuestion';
 /** An Orchestrator question takes its safe default after this many minutes; a chat question waits. */
 export const ORCH_TIMEOUT_MIN = DEFAULT_TIMEOUT_MIN;
 /** The marks of a taken and of a delivered answer live with the decisions; kept here for importers of this server. */
-export { deliveredFile, takenFile } from '../runner/pause/decisions.mjs';
+export { deliveredFile, takenFile } from '../runner/interface-decisions.mjs';
 /** `SWARM_ASK_MODE` of a turn: `orch` (the safe default after 30 min) or `chat` (no timeout); else an agent. */
 export const ASK_MODES = ['orch', 'chat'];
 

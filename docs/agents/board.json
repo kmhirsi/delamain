@@ -99,7 +99,14 @@
         { "from": "Board", "deny": "Web UI server", "why": "ADR-0009" },
         { "from": "Board", "deny": "Health checks", "why": "ADR-0009" },
         { "from": "Board", "deny": "MCP servers", "why": "ADR-0009" },
-        { "from": "Board", "deny": "Runner", "why": "ADR-0009" }
+        { "from": "Board", "deny": "Runner", "why": "ADR-0009" },
+        {
+          "from": "**",
+          "deny": "skills/ticket-swarm/runner/**",
+          "except": "skills/ticket-swarm/runner/interface-*.mjs",
+          "exceptFrom": ["skills/ticket-swarm/runner/**", "**/*.test.mjs", "skills/ticket-swarm/fixtures/**"],
+          "why": "ADR-0002"
+        }
       ]
     }
   }

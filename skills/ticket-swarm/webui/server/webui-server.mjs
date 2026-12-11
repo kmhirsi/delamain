@@ -3,8 +3,8 @@
 import { mkdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { repoOf } from '../../runner/pause/decisions.mjs';
-import { fileCache } from '../../runner/run-files/file-cache.mjs';
+import { repoOf } from '../../runner/interface-decisions.mjs';
+import { fileCache } from '../../runner/interface-files.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -25,9 +25,11 @@ const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
   '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
-  // `v2/shell/marks.mjs` imports it as `../../runner/ladder/ladder.mjs`, which a browser resolves to `/runner/ladder/ladder.mjs`.
+  // `v2/shell/marks.mjs` imports `../../../runner/interface-ladder.mjs`, which a browser resolves to `/runner/interface-ladder.mjs`.
+  '/runner/interface-ladder.mjs': ['../runner/interface-ladder.mjs', 'text/javascript; charset=utf-8'],
+  // It imports `./ladder/ladder.mjs`, which a browser resolves to `/runner/ladder/ladder.mjs`.
   '/runner/ladder/ladder.mjs': ['../runner/ladder/ladder.mjs', 'text/javascript; charset=utf-8'],
-  // `v2/views/agents/pipeline-units.mjs` resolves a unit as the runner does.
+  // `v2/views/agents/pipeline-units.mjs` resolves a unit as the runner does, through `./pipeline/pipeline-shape.mjs`.
   '/runner/pipeline/pipeline-shape.mjs': ['../runner/pipeline/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../../server/webui-ready.mjs`: which sources each view needs.
   '/server/webui-ready.mjs': ['server/webui-ready.mjs', 'text/javascript; charset=utf-8'],

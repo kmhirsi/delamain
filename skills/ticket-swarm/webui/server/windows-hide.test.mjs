@@ -13,11 +13,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gh, repoRoot, run } from '../../../update-gh-board/board.mjs';
 import { execFile as healthExec } from '../../health/index.mjs';
-import { processAlive, readText } from '../../runner/files.mjs';
-import { hiddenSpawn } from '../../runner/run-files/hidden.mjs';
-import { git, sh } from '../../runner/run-files/proc.mjs';
+import { processAlive, readText } from '../../runner/interface-files.mjs';
+import { hiddenSpawn, git, sh, loopWhile } from '../../runner/interface-processes.mjs';
 import { swarmExec } from './webui-control.mjs';
-import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../../webui.mjs', import.meta.url));

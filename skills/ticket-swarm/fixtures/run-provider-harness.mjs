@@ -6,8 +6,7 @@ import path from 'node:path';
 import timers from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { OWN_CHOICES, registerStandInProvider } from './stand-in-provider.mjs';
-import { Swarm } from '../runner/loop/loop.mjs';
-import { STARTS } from '../runner/commands/start.mjs';
+import { Swarm, STARTS } from '../runner/interface-commands.mjs';
 import { ticketTracker } from './fake-tracker.mjs';
 import {
   REAL,

@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import path from 'node:path';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { stdinLine } from '../../providers/antigravity.mjs';
-import { sh } from '../../runner/run-files/proc.mjs';
+import { sh } from '../../runner/interface-processes.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { configOf } from '../registry/shared.mjs';
 

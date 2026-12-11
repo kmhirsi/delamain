@@ -1,11 +1,9 @@
 // The records of an orchestrator for its feed: one per session of the feature, from the streams and the spend ledger.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { choiceFile } from '../../runner/ladder/backup.mjs';
-import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../../runner/pause/decisions.mjs';
-import { listFiles, readJson, readText } from '../../runner/files.mjs';
-import { optimizerRows, readEvents } from '../../runner/optimizer/optimizer-events.mjs';
-import { actionText, ticketOfAction } from './webui-orch-feed-text.mjs';
+import { choiceFile, listFiles, readJson, readText, optimizerRows, readEvents } from '../../runner/interface-files.mjs';
+import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../../runner/interface-decisions.mjs';
+import { actionText, ticketOfAction } from '../v2/views/inspector/orch-feed.mjs';
 import { readPart } from '../model/webui-transcripts.mjs';
 
 const cache = new Map();

@@ -5,11 +5,10 @@ import { closeSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs
 import path from 'node:path';
 import { claudeProvider } from '../../providers/claude.mjs';
 import { providerEnv } from '../../providers/index.mjs';
-import { readJson, readLines, readText, runKeys } from '../../runner/files.mjs';
+import { readJson, readLines, readText, runKeys, logLines } from '../../runner/interface-files.mjs';
 import { roundHistory } from '../model/webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';
-import { logLines } from '../../runner/run-files/runlog.mjs';
 import { claudeBin } from '../model/webui-providers.mjs';
 
 const RETRO_MODEL = 'sonnet';
