@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { streamEvents } from '../agent-streams/stream.mjs';
+import { streamEvents } from '../agent-streams/stream/stream.mjs';
 
 /** `agy` loads the MCP servers of a workspace from this file only; it has no flag for them. */
 const MCP_CONFIG = path.join('.agents', 'mcp_config.json');
