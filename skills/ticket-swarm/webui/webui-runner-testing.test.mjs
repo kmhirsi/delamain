@@ -1,8 +1,8 @@
 // The status bar and the ticket node say when the runner tests a ticket at the gates with no agent at work. SPEC 4.4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusTexts } from './v2/status.mjs';
-import { ticketNode } from './v2/node.mjs';
+import { statusTexts } from './v2/shell/status.mjs';
+import { ticketNode } from './v2/views/feature/node.mjs';
 
 const AT = '2026-11-29T10:00:00.000Z';
 

@@ -1,5 +1,5 @@
 // The Proof viewer pop-up: the rows it draws, what it shows, its buttons and how it closes.
-import { FakeEl, buttonOf } from './v2/agent-test-dom.mjs';
+import { FakeEl, buttonOf } from './v2/views/agents/agent-test-dom.mjs';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -32,7 +32,7 @@ document.removeEventListener = (type, listener) => {
   );
 };
 
-const { proofModel, openProof } = await import('./v2/proof-viewer.mjs');
+const { proofModel, openProof } = await import('./v2/views/inbox/proof-viewer.mjs');
 
 const side = (files, status = 'shown') => ({ status, files, text: '' });
 

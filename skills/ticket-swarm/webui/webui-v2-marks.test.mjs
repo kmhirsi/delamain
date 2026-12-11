@@ -1,7 +1,7 @@
 // The shared marks of Web UI v2: the orb pattern of a role, the tier badge and the round pips (SPEC 2, 4.1, 4.3, 4.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATTERNS, roundPips, tierLabel } from './v2/marks.mjs';
+import { PATTERNS, roundPips, tierLabel } from './v2/shell/marks.mjs';
 
 void test('each role has its orb pattern', () => {
   const roles = {

@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { AttrElement } from '../fixtures/attr-test-dom.mjs';
 import { OWN_CHOICES, registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { startServer } from './webui-server.mjs';
-import { matchCommands } from './v2/commands.mjs';
+import { matchCommands } from './v2/shell/commands.mjs';
 
 registerStandInProvider({ mapModel: OWN_CHOICES.mapModel });
 // The orb engine is served by the Web UI server: here it is an empty module.
@@ -775,7 +775,7 @@ async function mapPage(t, n, options) {
   const s = await serve(t, options);
   const model = await modelFor(s.url, n);
   const page = browser(t, (url, real) => real(`${s.url}${url}`));
-  const { render } = await import('./v2/views/map.mjs');
+  const { render } = await import('./v2/views/map/map.mjs');
   const draw = () => render(page.main, model, page.nav);
   page.nav.redraw = draw;
   draw();
@@ -929,7 +929,7 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
   const page = browser(t, (url, real) =>
     url.startsWith('/plan') ? Response.json({ ...session, published }) : real(`${s.url}${url}`),
   );
-  const { render } = await import('./v2/views/plan.mjs');
+  const { render } = await import('./v2/views/plan/plan.mjs');
   page.main.setAttribute('data-view', 'plan');
   page.nav.arg = session.id;
   const draw = () => render(page.main, model, page.nav);

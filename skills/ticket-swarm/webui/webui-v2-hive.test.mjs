@@ -129,7 +129,7 @@ globalThis.MutationObserver = class {
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};
 
-const { hiveBar } = await import('./v2/hive.mjs');
+const { hiveBar } = await import('./v2/shell/hive.mjs');
 
 /** The model of a live run with one agent at work. */
 function model(key, { slots = { now: 2, pending: null, max: 8 }, target = 'a.mjs' } = {}) {
@@ -365,8 +365,8 @@ void test('the hive warns exactly when gates × files is over the CPUs', () => {
 });
 
 // The runner cell, the wait cell and the status bar (#321). Imported by name so the other tests run without them.
-const hiveModule = await import('./v2/hive.mjs');
-const statusModule = await import('./v2/status.mjs');
+const hiveModule = await import('./v2/shell/hive.mjs');
+const statusModule = await import('./v2/shell/status.mjs');
 globalThis.location ??= { hash: '' };
 
 const runner318 = (pct = 62) => ({

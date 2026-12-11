@@ -2,7 +2,7 @@
 // the page is in webui-v2-inspector.test.mjs, which is at the line limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rungs } from './v2/ladder-rail.mjs';
+import { rungs } from './v2/views/inspector/ladder-rail.mjs';
 
 const ticket = (over = {}) => ({ n: 316, planned: 'haiku', tier: null, history: [], phase: null, ...over });
 const tier = (model, effort) => ({ model, effort });

@@ -1,8 +1,8 @@
 // The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './v2/agent-test-dom.mjs';
-import { coinState, gatesOf, phaseOf, started, ticketNode } from './v2/node.mjs';
+import './v2/views/agents/agent-test-dom.mjs';
+import { coinState, gatesOf, phaseOf, started, ticketNode } from './v2/views/feature/node.mjs';
 
 /** A ticket of the view model that is Ready, with the fields in `over`. */
 const ticket = (over = {}) => ({
@@ -258,8 +258,8 @@ void test('a redraw of the node with a new percentage keeps the same mark elemen
 });
 
 // A ticket that waits for the test lock (#315): the queue bubble, the foot line that names the holder, the phase line.
-const nodeMod = await import('./v2/node.mjs');
-const { lockWaitText } = await import('./v2/status.mjs');
+const nodeMod = await import('./v2/views/feature/node.mjs');
+const { lockWaitText } = await import('./v2/shell/status.mjs');
 const { queueBubble } = nodeMod;
 const HOLDER = { ticket: 318, role: null, by: 'runner', runner: true, testing: true };
 const lockWaitOf = (ahead, over = {}) => ({

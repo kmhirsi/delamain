@@ -42,9 +42,9 @@ test('the backend modules, v2 client and test suites live under webui/', () => {
     'webui-v2.test.mjs',
     'webui-v2-page.test.mjs',
     'webui-model.test.mjs',
-    'v2/index.html',
-    'v2/router.mjs',
-    'v2/views/map.mjs',
+    'v2/shell/index.html',
+    'v2/shell/router.mjs',
+    'v2/views/map/map.mjs',
   ];
   const missing = moved.filter((name) => !existsSync(path.join(WEBUI_DIR, name)));
   assert.deepEqual(missing, [], 'missing from webui/');

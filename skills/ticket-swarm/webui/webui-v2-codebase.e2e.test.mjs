@@ -14,8 +14,8 @@ import { makeArchitectureRepo } from '../fixtures/architecture-harness.mjs';
 import { lensesOf } from '../health/architecture/architecture-findings.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { startServer } from './webui-server.mjs';
-import { wireLines } from './v2/codebase-draw.mjs';
-import { layoutWorld } from './v2/codebase-layout.mjs';
+import { wireLines } from './v2/views/codebase/codebase-draw.mjs';
+import { layoutWorld } from './v2/views/codebase/codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -818,7 +818,7 @@ void test('Plan a fix opens Plan with the place, the findings and the skill, and
 
 // The Structure lens (#234).
 
-const lens = () => import('./v2/codebase-lens.mjs');
+const lens = () => import('./v2/views/codebase/codebase-lens.mjs');
 const structureOf = (snapshot) => snapshot.lenses?.structure ?? snapshot.findings;
 const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id?.startsWith(id)).text;
 /** A text of the view that shows now: the outline holds the findings too, hidden at this width. */

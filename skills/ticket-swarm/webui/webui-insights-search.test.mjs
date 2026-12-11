@@ -34,7 +34,7 @@ const USAGE = [
 const draw = (t, range, from) =>
   drawInsights(
     t,
-    () => import('./v2/views/insights.mjs'),
+    () => import('./v2/views/insights/insights.mjs'),
     { ...insights({ usage: USAGE, from, to: NOON2 + DAY }), previous: null },
     range,
   );

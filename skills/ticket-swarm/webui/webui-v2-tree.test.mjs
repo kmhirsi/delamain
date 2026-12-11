@@ -1,7 +1,7 @@
 // The design tree of the Plan view: one node per decision, edges along the `after` links. SPEC section 5.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { treeLayout } from './v2/tree.mjs';
+import { treeLayout } from './v2/views/plan/tree.mjs';
 
 /** A decision of a plan session, as the server saves it. */
 const decision = (id, status, parents = []) => ({

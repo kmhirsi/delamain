@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { render } from '../../webui/v2/views/health.mjs';
+import { render } from '../../webui/v2/views/health/health.mjs';
 import { scheduleChecks } from '../registry/schedule.mjs';
 
 const SHA = 'abcdef12'.padEnd(40, '3');

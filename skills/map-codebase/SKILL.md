@@ -65,7 +65,7 @@ A part that uses a part of a tier before its own is a problem for your reply: sa
 
 - A `##` heading is a surface (`The Web UI`, `The command line`), and the paragraph under it names its part of the map.
 - A `###` heading is a story, named for what the user does (`Plan a feature from an idea`), and the paragraph under it is the story in one or two sentences.
-- A numbered list is the steps, in the order they happen, one file each: ``1. The owner presses Start. `webui/v2/views/plan.mjs` ``. The path in backticks is the file of the step.
+- A numbered list is the steps, in the order they happen, one file each: ``1. The owner presses Start. `webui/v2/views/plan/plan.mjs` ``. The path in backticks is the file of the step.
 - `Frame: <caption>` at the end of a step names what the user sees then. A step in the plumbing has no frame.
 - A story with no steps is allowed: it is in the product and not in the code.
 

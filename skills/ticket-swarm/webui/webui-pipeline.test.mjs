@@ -10,7 +10,7 @@ import { setImmediate } from 'node:timers/promises';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
 import { defaultPipeline } from '../runner/pipeline.mjs';
-import { flowModel } from './v2/flow.mjs';
+import { flowModel } from './v2/views/inspector/flow.mjs';
 import { fileBrowser } from '../fixtures/file-browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', 'fixtures', 'webui');

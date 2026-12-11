@@ -6,7 +6,7 @@ import path from 'node:path';
 import { swarmExec } from './webui-control.mjs';
 import { readFeatures } from './webui-github.mjs';
 import { featuresModel } from './webui-features.mjs';
-import { targetWarning } from './v2/status.mjs';
+import { targetWarning } from './v2/shell/status.mjs';
 
 const url = (n) => `https://github.com/o/r/pull/${n}`;
 

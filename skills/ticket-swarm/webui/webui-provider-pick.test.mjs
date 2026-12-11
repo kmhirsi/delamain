@@ -28,7 +28,7 @@ const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];
 const noList = () => null;
 const status = async (root, cfg, options) =>
   (await import('./webui-providers.mjs')).providerStatus(root, cfg, { models: noList, ...options });
-const pick = async (args) => (await import('./v2/provider-pick.mjs')).pickerState(args);
+const pick = async (args) => (await import('./v2/views/feature/provider-pick.mjs')).pickerState(args);
 
 const cleanups = new WeakMap();
 /** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */

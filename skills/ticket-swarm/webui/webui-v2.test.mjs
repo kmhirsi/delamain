@@ -84,18 +84,18 @@ void test('GET / serves the v2 page', async (t) => {
   assert.match(page.type, /^text\/html/u);
   // The server adds generated `modulepreload` links to the head; the rest is the file.
   const withoutPreloads = page.body.replaceAll(/^[ \t]*<link rel="modulepreload"[^>]*>\r?\n/gmu, '');
-  assert.equal(withoutPreloads, readFileSync(path.join(V2, 'index.html'), 'utf8'));
+  assert.equal(withoutPreloads, readFileSync(path.join(V2, 'shell', 'index.html'), 'utf8'));
 });
 
 void test('each module and style of v2/ is served with its type', async (t) => {
   const url = await webui(t);
   const files = assets();
   for (const view of VIEWS) {
-    assert.ok(files.includes(`views/${view}.mjs`), `v2/views/${view}.mjs exists`);
+    assert.ok(files.includes(`views/${view}/${view}.mjs`), `v2/views/${view}/${view}.mjs exists`);
   }
-  assert.ok(files.includes('router.mjs'), 'v2/router.mjs exists');
+  assert.ok(files.includes('shell/router.mjs'), 'v2/shell/router.mjs exists');
   for (const id of LOGOS) {
-    assert.ok(files.includes(`logos/${id}.png`), `v2/logos/${id}.png exists`);
+    assert.ok(files.includes(`shell/logos/${id}.png`), `v2/shell/logos/${id}.png exists`);
   }
   for await (const file of files) {
     const answer = await rawGet(url, `/v2/${file}`);
@@ -130,7 +130,7 @@ void test('every module the page imports is served, as a browser resolves it', a
 });
 
 void test('a path outside the v2/ folder, or with no file, gives 404', async (t) => {
-  assert.ok(existsSync(path.join(V2, 'index.html')), 'v2/index.html exists');
+  assert.ok(existsSync(path.join(V2, 'shell', 'index.html')), 'v2/shell/index.html exists');
   const url = await webui(t);
   const outside = [
     '/v2/../webui-server.mjs',
@@ -153,7 +153,7 @@ void test('a path outside the v2/ folder, or with no file, gives 404', async (t)
 });
 
 void test('parseHash reads the view, the argument and the query', async () => {
-  const router = await import('./v2/router.mjs');
+  const router = await import('./v2/shell/router.mjs');
   assert.deepEqual([...router.VIEWS].toSorted(), [...VIEWS].toSorted());
   for (const view of VIEWS) {
     assert.equal(router.parseHash(`#${view}`).view, view);
@@ -433,7 +433,7 @@ function withFakeDom(t, { eventSources = null } = {}) {
 }
 
 void test('statusTexts exposes provider displayName and gates usage share on proactiveUsage', async () => {
-  const { statusTexts } = await import('./v2/status.mjs');
+  const { statusTexts } = await import('./v2/shell/status.mjs');
   const standIn = statusTexts(makeModel(STAND_IN_PROVIDER));
   assert.equal(standIn.provider, 'Stand-in');
   assert.equal(standIn.share, null);
@@ -445,7 +445,7 @@ void test('statusTexts exposes provider displayName and gates usage share on pro
 
 void test('ticketActions renders the model labels of a second Provider in Retry and Debug while sending canonical tiers', async (t) => {
   const { body } = withFakeDom(t);
-  const { ticketActions } = await import('./v2/ticket-actions.mjs');
+  const { ticketActions } = await import('./v2/views/inspector/ticket-actions.mjs');
   const posted = [];
   const post = (route, payload) => {
     posted.push({ route, payload });
@@ -488,7 +488,7 @@ void test('ticketActions renders the model labels of a second Provider in Retry 
 void test('chat model picker shows the model labels of a second Provider with canonical tier values', async (t) => {
   const sources = [];
   withFakeDom(t, { eventSources: sources });
-  const { openChat, dismissChat } = await import('./v2/chat.mjs');
+  const { openChat, dismissChat } = await import('./v2/views/inspector/chat.mjs');
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 200);
@@ -516,7 +516,7 @@ void test('chat model picker shows the model labels of a second Provider with ca
 void test('orchestrator chat panel shows a policy-governed note when interactivePermissions is false', async (t) => {
   const sources = [];
   withFakeDom(t, { eventSources: sources });
-  const { openChat, dismissChat } = await import('./v2/chat.mjs');
+  const { openChat, dismissChat } = await import('./v2/views/inspector/chat.mjs');
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 201);
@@ -543,11 +543,11 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
 
 void test('icon shows the logo of a Provider that has one, hidden from screen readers', async (t) => {
   withFakeDom(t);
-  const { icon } = await import('./v2/dom.mjs');
+  const { icon } = await import('./v2/shell/dom.mjs');
   for (const id of LOGOS) {
     const el = icon(`provider-${id}`);
     assert.equal(el.tagName, 'IMG', id);
-    assert.equal(el.getAttribute('src'), `/v2/logos/${id}.png`);
+    assert.equal(el.getAttribute('src'), `/v2/shell/logos/${id}.png`);
     assert.equal(el.getAttribute('alt'), '', id);
     assert.equal(el.getAttribute('aria-hidden'), 'true', id);
   }
@@ -555,7 +555,7 @@ void test('icon shows the logo of a Provider that has one, hidden from screen re
 
 void test('icon shows a neutral svg for a Provider with no logo', async (t) => {
   withFakeDom(t);
-  const { icon } = await import('./v2/dom.mjs');
+  const { icon } = await import('./v2/shell/dom.mjs');
   for (const id of ['standin', 'nope', 'constructor', '__proto__']) {
     const el = icon(`provider-${id}`);
     assert.equal(el.tagName, 'SVG', id);
@@ -602,8 +602,8 @@ for (const [name, words] of [
 ]) {
   void test(`a ticket that waits for the ${name} lock says so on its node and in the status bar`, async (t) => {
     withFakeDom(t);
-    const { statusTexts } = await import('./v2/status.mjs');
-    const { ticketNode } = await import('./v2/node.mjs');
+    const { statusTexts } = await import('./v2/shell/status.mjs');
+    const { ticketNode } = await import('./v2/views/feature/node.mjs');
     const { model, ticket } = lockModel(waitOf(name));
     const label = name === 'gates' ? words : 'browser lock';
     const { agents } = statusTexts(model);
@@ -617,8 +617,8 @@ for (const [name, words] of [
 
 void test('a ticket with no lock wait reads as runner testing', async (t) => {
   withFakeDom(t);
-  const { statusTexts } = await import('./v2/status.mjs');
-  const { ticketNode } = await import('./v2/node.mjs');
+  const { statusTexts } = await import('./v2/shell/status.mjs');
+  const { ticketNode } = await import('./v2/views/feature/node.mjs');
   const { model, ticket } = lockModel(null);
   assert.match(statusTexts(model).agents, /runner testing #201/u);
   const node = ticketNode(ticket, { feature: { n: 200, tickets: [ticket] }, model, selected: null });

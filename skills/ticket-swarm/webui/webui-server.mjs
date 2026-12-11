@@ -23,11 +23,11 @@ const PUSH_MS = 500;
 const FOLLOW_MS = 1e3;
 const GIT_MS = 5e3;
 const FILES = {
-  '/': ['v2/index.html', 'text/html; charset=utf-8'],
+  '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
   '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
-  // `v2/marks.mjs` imports it as `../../runner/ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
+  // `v2/shell/marks.mjs` imports it as `../../runner/ladder.mjs`, which a browser resolves to `/runner/ladder.mjs`.
   '/runner/ladder.mjs': ['../runner/ladder.mjs', 'text/javascript; charset=utf-8'],
-  // `v2/pipeline-units.mjs` resolves a unit as the runner does.
+  // `v2/views/agents/pipeline-units.mjs` resolves a unit as the runner does.
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../webui-ready.mjs`: which sources each view needs.
   '/webui-ready.mjs': ['webui-ready.mjs', 'text/javascript; charset=utf-8'],
@@ -234,7 +234,7 @@ function urlOf(file) {
 
 /** The `modulepreload` links for the module graph of the entry, generated once from the import graph. */
 function preloadLinks() {
-  preloads ??= importGraph(path.join(V2, 'shell.mjs'), (file) => STATIC.get(file)?.body.toString('utf8'))
+  preloads ??= importGraph(path.join(V2, 'shell', 'shell.mjs'), (file) => STATIC.get(file)?.body.toString('utf8'))
     .map(urlOf)
     .filter(Boolean)
     .map((url) => `    <link rel="modulepreload" href="${url}" />\n`)
@@ -278,7 +278,7 @@ function v2File(pathname) {
   if (!name) {
     return null;
   }
-  const file = path.resolve(V2, name.groups.name || 'index.html');
+  const file = path.resolve(V2, name.groups.name || 'shell/index.html');
   const type = V2_TYPES[path.extname(file)];
   const inside = file.startsWith(`${V2}${path.sep}`);
   return inside && type && statSync(file, { throwIfNoEntry: false })?.isFile() ? [file, type] : null;

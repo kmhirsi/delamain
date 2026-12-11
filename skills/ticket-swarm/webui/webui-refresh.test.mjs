@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import * as status from './v2/status.mjs';
+import * as status from './v2/shell/status.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 for (const key of ['GH_TOKEN', 'GITHUB_TOKEN']) {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { flightPlan } from './v2/changes.mjs';
+import { flightPlan } from './v2/views/map/changes.mjs';
 
 const NOW = Date.parse('2026-12-05T10:00:00.000Z');
 const WIDE = 1280;
@@ -110,7 +110,7 @@ test('with no actions the plan is empty', () => {
 
 test('a stamp text that overflows ends in an ellipsis', () => {
   const dir = new URL('v2/', import.meta.url);
-  const css = readdirSync(dir)
+  const css = readdirSync(dir, { recursive: true })
     .filter((name) => name.endsWith('.css'))
     .map((name) => readFileSync(new URL(name, dir), 'utf8'))
     .join('\n')

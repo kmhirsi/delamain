@@ -9,7 +9,7 @@ import { runChecks } from '../health/index.mjs';
 import { SKILLS } from '../health/runtime/runtime.mjs';
 import { getProvider } from '../providers/index.mjs';
 import { providerInfo } from './webui-providers.mjs';
-import { render } from './v2/views/health.mjs';
+import { render } from './v2/views/health/health.mjs';
 
 const PER_PROVIDER = new Set(['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills']);
 const NOT_BLOCKING = /does not block Start/iu;
@@ -185,7 +185,8 @@ function assertUsageBar(card, percent, minutes) {
   );
 }
 
-const hasLogo = (card, id) => all(card).some((e) => e.tag === 'img' && e.attrs.get('src') === `/v2/logos/${id}.png`);
+const hasLogo = (card, id) =>
+  all(card).some((e) => e.tag === 'img' && e.attrs.get('src') === `/v2/shell/logos/${id}.png`);
 const markedDefault = (card) => /\bdefault\b/iu.test(seen(card));
 
 void test('a one-provider model renders one card, marked default, with its rows', (t) => {

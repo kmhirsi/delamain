@@ -1,7 +1,7 @@
 // The graph of a Map lane: columns by dependency depth and the edges between the mini nodes. SPEC section 4.7.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layout } from './v2/graph.mjs';
+import { layout } from './v2/views/feature/graph.mjs';
 
 /** A ticket of the view model, with the fields a graph reads. */
 const ticket = (n, ...blockedBy) => ({ n, title: `Ticket ${n}`, state: 'Ready', blockedBy });

@@ -50,7 +50,7 @@ function hashOf(view, { root, home }) {
 function pageOf(view, { url, root, home }) {
   const ticket = /^ui-check\/(?<n>[1-9]\d*)$/u.exec(view ?? '')?.groups.n;
   if (ticket) {
-    return `${url}v2/ui-check-shot.html?n=${ticket}`;
+    return `${url}v2/views/inspector/ui-check-shot.html?n=${ticket}`;
   }
   return view ? `${url}v2#${hashOf(view, { root, home })}` : url;
 }

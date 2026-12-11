@@ -47,7 +47,7 @@ async function open(t) {
   return (fn, arg) =>
     page.evaluate(
       async ([src, a]) => {
-        const m = await import('/v2/plan-checks.mjs');
+        const m = await import('/v2/views/plan/plan-checks.mjs');
         return new Function('m', 'a', `return (${src})(m, a)`)(m, a);
       },
       [fn.toString(), arg],

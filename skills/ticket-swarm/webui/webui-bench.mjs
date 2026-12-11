@@ -141,7 +141,7 @@ function stallProbe(url) {
     for await (const _ of loopWhile(() => on)) {
       const start = performance.now();
       try {
-        await (await fetch(`${url}v2/router.mjs`)).text();
+        await (await fetch(`${url}v2/shell/router.mjs`)).text();
       } catch {
         // The server went away: the next sample says so by its time.
       }

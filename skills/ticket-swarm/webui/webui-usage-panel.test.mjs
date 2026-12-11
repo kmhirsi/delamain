@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planUsageModel } from './webui-usage.mjs';
-import { usagePanel, windowLabel } from './v2/usage-panel-model.mjs';
-import { trayNotices } from './v2/inbox-tray.mjs';
+import { usagePanel, windowLabel } from './v2/shell/usage-panel-model.mjs';
+import { trayNotices } from './v2/shell/inbox-tray.mjs';
 
 const NOW = new Date('2026-12-08T11:30:00');
 const at = (hours) => new Date(NOW.getTime() + hours * 3600e3).toISOString();

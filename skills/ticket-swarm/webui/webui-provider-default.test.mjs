@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { registerStandInProvider } from '../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../health/index.mjs';
 import { providerOverride } from '../providers/overrides.mjs';
-import { pickerState } from './v2/provider-pick.mjs';
+import { pickerState } from './v2/views/feature/provider-pick.mjs';
 import { startServer } from './webui-server.mjs';
 
 registerStandInProvider();

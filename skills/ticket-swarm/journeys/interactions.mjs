@@ -722,14 +722,17 @@ const read = (file) => readFileSync(file, 'utf8');
 /** What the app declares, read from its own modules and files. */
 export async function declared() {
   const load = (file) => import(pathToFileURL(path.join(V2, file)).href);
-  const [{ VIEWS }, { keyAction, matchCommands }] = await Promise.all([load('router.mjs'), load('commands.mjs')]);
+  const [{ VIEWS }, { keyAction, matchCommands }] = await Promise.all([
+    load('shell/router.mjs'),
+    load('shell/commands.mjs'),
+  ]);
   const server = readdirSync(WEBUI)
     .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
     .map((name) => ({ name, text: read(path.join(WEBUI, name)) }));
   return {
     routes: VIEWS,
-    commands: declaredCommands(matchCommands, read(path.join(V2, 'commands.mjs'))),
-    keys: declaredKeys(keyAction, VIEWS, read(path.join(V2, 'keys.mjs'))),
+    commands: declaredCommands(matchCommands, read(path.join(V2, 'shell/commands.mjs'))),
+    keys: declaredKeys(keyAction, VIEWS, read(path.join(V2, 'shell/keys.mjs'))),
     endpoints: endpointsOf(server),
     files: sourceFiles(V2).map((file) => `v2/${path.relative(V2, file).replaceAll('\\', '/')}`),
   };

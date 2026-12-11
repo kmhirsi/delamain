@@ -40,7 +40,7 @@ import { gateFile } from './webui-gate-progress.mjs';
  *   tier: { model: string, effort: string } | null, blockedBy: number[], openBlockers: number[],
  *   step: string | null, stepAt: string | null, reason: string | null,
  *   history: import('./webui-history.mjs').Round[], noTests: boolean, agents?: Worker[],
- *   pipeline?: import('./v2/stages.mjs').WebuiPipeline, unit?: string,
+ *   pipeline?: import('./v2/shell/stages.mjs').WebuiPipeline, unit?: string,
  *   gate?: import('./webui-gate-progress.mjs').Gate }} Ticket
  */
 /** @typedef {'needs-you' | 'live' | 'pr' | 'planned'} Lane */

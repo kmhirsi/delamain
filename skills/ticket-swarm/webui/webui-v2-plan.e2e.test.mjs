@@ -12,7 +12,7 @@ import { SKILLS } from '../health/runtime/runtime.mjs';
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 import { DEFAULT_PIPELINE } from '../runner/pipeline.mjs';
-import { RUBRIC } from './v2/rubric.mjs';
+import { RUBRIC } from './v2/views/plan/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
@@ -1029,7 +1029,7 @@ async function pickUnit(scope, name) {
 const built = (page, current) =>
   page.evaluate(
     async ({ units, current: unit }) => {
-      const { unitSelect } = await import('/v2/plan-ticket.mjs');
+      const { unitSelect } = await import('/v2/views/plan/plan-ticket.mjs');
       const el = unitSelect(units, unit);
       const select = el.matches('select') ? el : el.querySelector('select');
       return {

@@ -1,10 +1,10 @@
 // The Inbox tray: which answers of an item it sends itself, and how the Inbox shows the proof of an item.
-import { FakeEl } from './v2/agent-test-dom.mjs';
+import { FakeEl } from './v2/views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { drawInboxTray, plainAnswers } = await import('./v2/inbox-tray.mjs');
-const { render } = await import('./v2/views/inbox.mjs');
+const { drawInboxTray, plainAnswers } = await import('./v2/shell/inbox-tray.mjs');
+const { render } = await import('./v2/views/inbox/inbox.mjs');
 
 const answer = (label, action) => ({ letter: label.charAt(0), label, action });
 

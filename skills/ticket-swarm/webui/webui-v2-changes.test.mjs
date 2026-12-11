@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { diffModel } from './v2/changes.mjs';
+import { diffModel } from './v2/views/map/changes.mjs';
 import { snapshot } from './webui-model.mjs';
 
 // The orb engine is served by the Web UI server: here it draws nothing.
@@ -440,7 +440,7 @@ const loaded = (repo, over = {}) => ({ ...model(), hive: null, webui: { ready: t
 const ISSUE = 'https://github.com/owner/name/issues/92';
 
 async function shippedLineOf(t, repo) {
-  const { render } = await import('./v2/views/map.mjs');
+  const { render } = await import('./v2/views/map/map.mjs');
   const el = page(t);
   render(el, loaded(repo, { shipped: [shippedFeature(92)] }), nav());
   const line = all(el).find((node) => node.hasClass('commit'));
@@ -466,13 +466,13 @@ void test('with no repo a shipped line of the Map is not a link', async (t) => {
 });
 
 void test('a shipped line has a style for hover and for keyboard focus', () => {
-  const css = readFileSync(new URL('v2/map.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('v2/views/map/map.css', import.meta.url), 'utf8');
   assert.match(css, /\.commit\b[^{},]*:hover/u);
   assert.match(css, /\.commit\b[^{},]*:focus/u);
 });
 
 async function featureView(t) {
-  const { render } = await import('./v2/views/feature.mjs');
+  const { render } = await import('./v2/views/feature/feature.mjs');
   const el = page(t);
   return { el, show: (arg, data) => render(el, data, nav(arg)) };
 }

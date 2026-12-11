@@ -5,7 +5,7 @@ import { choiceFile } from '../runner/backup.mjs';
 import { answerFile, askDir, DEFAULT_TIMEOUT_MIN, requestFile } from '../runner/decisions.mjs';
 import { listFiles, readJson, readText } from '../runner/files.mjs';
 import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
-import { actionText, ticketOfAction } from './v2/orch-feed.mjs';
+import { actionText, ticketOfAction } from './v2/views/inspector/orch-feed.mjs';
 import { readPart } from './webui-transcripts.mjs';
 
 const cache = new Map();

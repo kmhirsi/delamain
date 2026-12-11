@@ -1,11 +1,11 @@
 // The UI check tab of the inspector (SPEC 5.3, 5.13): its head, panes, views, theme switch and check list.
 // What `GET /ticket/ui-check` gives is in webui-ticket.test.mjs; the tab list of the inspector is in
 // webui-v2-inspector.test.mjs.
-import { buttonOf, find } from './v2/agent-test-dom.mjs';
+import { buttonOf, find } from './v2/views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { uiCheckTab } = await import('./v2/ui-check-tab.mjs');
+const { uiCheckTab } = await import('./v2/views/inspector/ui-check-tab.mjs');
 
 const checks = [
   { id: 'a', kind: 'present', text: 'The title is shown', state: 'pass', judge: 'DOM' },

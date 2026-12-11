@@ -10,9 +10,9 @@ import { REQUEST_FILE } from '../runner/options.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
-import { landingView } from './v2/landing.mjs';
-import { catchUpBanner, laneInfo } from './v2/lanes.mjs';
-import { featureGraph, wholeGraph } from './v2/mini-graph.mjs';
+import { landingView } from './v2/views/map/landing.mjs';
+import { catchUpBanner, laneInfo } from './v2/views/map/lanes.mjs';
+import { featureGraph, wholeGraph } from './v2/views/map/mini-graph.mjs';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const MINUTE = 60e3;

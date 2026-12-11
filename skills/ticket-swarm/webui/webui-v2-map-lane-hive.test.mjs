@@ -8,8 +8,8 @@ import path from 'node:path';
 import { FakeEl } from '../fixtures/view-dom.mjs';
 import { snapshot } from './webui-model.mjs';
 
-const mapView = await import('./v2/views/map.mjs');
-const featureView = await import('./v2/views/feature.mjs');
+const mapView = await import('./v2/views/map/map.mjs');
+const featureView = await import('./v2/views/feature/feature.mjs');
 
 const board = (n) => ({
   parent: { n, title: `Feature ${n}`, state: 'OPEN', status: 'In progress' },

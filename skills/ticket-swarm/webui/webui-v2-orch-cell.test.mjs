@@ -9,9 +9,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { FakeEl, frames } from '../fixtures/view-dom.mjs';
 import { snapshot } from './webui-model.mjs';
 
-const { hiveBar } = await import('./v2/hive.mjs');
-const mapView = await import('./v2/views/map.mjs');
-const featureView = await import('./v2/views/feature.mjs');
+const { hiveBar } = await import('./v2/shell/hive.mjs');
+const mapView = await import('./v2/views/map/map.mjs');
+const featureView = await import('./v2/views/feature/feature.mjs');
 
 const DEAD_PID = 999_999_999;
 const STATES = {
@@ -290,7 +290,7 @@ void test('the lane of an orchestrator with an open question says that it needs 
 
 // The orbs of the agents at their tickets on the Map.
 
-const { featureGraph } = await import('./v2/mini-graph.mjs');
+const { featureGraph } = await import('./v2/views/map/mini-graph.mjs');
 
 /** A feature with one ticket in progress, and a model whose hive has `agents` at work on it. */
 function working(agents) {

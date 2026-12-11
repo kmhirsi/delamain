@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
-import { flowModel } from './v2/flow.mjs';
+import { flowModel } from './v2/views/inspector/flow.mjs';
 import { closeBrowser, launchBrowser } from '../fixtures/browser.mjs';
 
 const IDS = ['coder', 'tester', 'merge', 'gates', 'review', 'land'];
@@ -199,7 +199,7 @@ async function draw(page, subject, { width = 400, wide = false } = {}) {
       el.append(roundFlow(arg.subject, { wide: arg.wide }));
       document.body.append(el);
     },
-    { subject, width, wide, url: '/v2/flow.mjs' },
+    { subject, width, wide, url: '/v2/views/inspector/flow.mjs' },
   );
   const box = page.locator('#flow-box');
   const span = await box.evaluate((el) => {

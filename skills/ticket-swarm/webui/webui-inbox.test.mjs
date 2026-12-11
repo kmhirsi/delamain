@@ -28,7 +28,7 @@ import { swarmExec } from './webui-control.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
 import { startServer } from './webui-server.mjs';
-import { alarm } from './v2/alarm.mjs';
+import { alarm } from './v2/shell/alarm.mjs';
 import { REASONS } from '../runner/stale.mjs';
 import { loopWhile } from '../runner/loop-while.mjs';
 

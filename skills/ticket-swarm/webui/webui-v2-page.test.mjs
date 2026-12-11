@@ -182,7 +182,7 @@ void test('each view module renders its name into the element', OPTIONS, async (
   const { page } = await open(t);
   for await (const view of VIEWS) {
     const text = await page.evaluate(async (name) => {
-      const { render } = await import(`/v2/views/${name}.mjs`);
+      const { render } = await import(`/v2/views/${name}/${name}.mjs`);
       const stream = new EventSource('/events');
       const model = await new Promise((resolve) => {
         stream.addEventListener('message', (event) => resolve(JSON.parse(event.data)));

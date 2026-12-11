@@ -54,7 +54,7 @@ async function open(t) {
   const run = (fn, arg) =>
     page.evaluate(
       async ([src, a]) => {
-        const mockups = await import('/v2/plan-mockups.mjs');
+        const mockups = await import('/v2/views/plan/plan-mockups.mjs');
         return new Function('m', 'a', `return (${src})(m, a)`)(mockups, a);
       },
       [fn.toString(), arg],
@@ -71,7 +71,7 @@ void test('step 3 Mockups shows only when the session has a screen', OPTIONS, as
   const { page } = await open(t);
   const bar = async (session) =>
     page.evaluate(async (s) => {
-      const { stepBar } = await import('/v2/plan-session.mjs');
+      const { stepBar } = await import('/v2/views/plan/plan-session.mjs');
       return stepBar({ state: {}, redraw() {} }, s).textContent;
     }, session);
   const some = await bar(withScreens(2));

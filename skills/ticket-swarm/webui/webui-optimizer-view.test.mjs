@@ -199,8 +199,8 @@ globalThis.ResizeObserver = globalThis.MutationObserver;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = nothing;
 
-const { hiveBar } = await import('./v2/hive.mjs');
-const { timeline } = await import('./v2/timeline.mjs');
+const { hiveBar } = await import('./v2/shell/hive.mjs');
+const { timeline } = await import('./v2/views/inspector/timeline.mjs');
 
 const all = (el) => [el, ...el.children.flatMap((c) => all(c))];
 
@@ -448,7 +448,7 @@ async function feedOf(root, childStatus = 'Ready') {
   };
   // A new module: the tab keeps its panels.
   const { orchPanel } = await import(
-    `./v2/orch-tab.mjs?${encodeURIComponent(`${root}-${childStatus}-${Math.random()}`)}`
+    `./v2/views/inspector/orch-tab.mjs?${encodeURIComponent(`${root}-${childStatus}-${Math.random()}`)}`
   );
   const el = orchPanel(PARENT, modelOf(root, childStatus), async () => {});
   await sleep(50);

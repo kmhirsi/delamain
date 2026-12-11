@@ -1,5 +1,5 @@
 // The checks of the fields of a draft ticket (SPEC 5.5): the publish and the direct edit use the same ones.
-import { TICKET_MODELS } from './v2/rubric.mjs';
+import { TICKET_MODELS } from './v2/views/plan/rubric.mjs';
 
 const TITLE_MAX = 250;
 /** Keeps a command line under the limit of Windows. */

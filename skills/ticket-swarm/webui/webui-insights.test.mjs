@@ -422,7 +422,7 @@ const wordsOf = (el) =>
 const draw = (t, usageRecords, range, locks = []) =>
   drawInsights(
     t,
-    () => import('./v2/views/insights.mjs'),
+    () => import('./v2/views/insights/insights.mjs'),
     { ...insights({ usage: usageRecords, locks, from: NOON1, to: NOON2 + DAY }), previous: null },
     range,
   );

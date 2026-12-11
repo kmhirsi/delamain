@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { issueUrl } from './v2/router.mjs';
-import { keyAction, matchCommands } from './v2/commands.mjs';
-import { nodeLabel } from './v2/graph.mjs';
+import { issueUrl } from './v2/shell/router.mjs';
+import { keyAction, matchCommands } from './v2/shell/commands.mjs';
+import { nodeLabel } from './v2/views/feature/graph.mjs';
 
 const ticket = (n, title, more = {}) => ({
   n,
@@ -170,7 +170,8 @@ void test('a node label of a ticket with no round names no round and no missing 
 
 void test('focus rings are 2 px blue, and no style removes them', () => {
   const dir = new URL('v2/', import.meta.url);
-  const css = readdirSync(dir)
+  const css = readdirSync(dir, { recursive: true })
+    .map((name) => String(name).replaceAll('\\', '/'))
     .filter((name) => name.endsWith('.css'))
     .map((name) => readFileSync(new URL(name, dir), 'utf8'))
     .join('\n');
