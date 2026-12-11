@@ -38,7 +38,7 @@ The engineering skills and the swarm agent definitions: an asset, text that the 
 - **Swarm skill**: how to run, pause and steer a ticket swarm. Surface: /ticket-swarm. `skills/ticket-swarm/SKILL.md`.
 - **Planning skills**: from an idea to a spec and tickets. `skills/to-spec/`, `skills/to-tickets/`, `skills/to-questionnaire/`, `skills/grilling/`, `skills/grill-me/`, `skills/grill-with-docs/`, `skills/wizard/`, `skills/wayfinder/`, `skills/research/`, `skills/prototype/`, `skills/triage/`.
 - **Building skills**: implement, test, debug, review and hand off a change. `skills/implement/`, `skills/implement-spec/`, `skills/tdd/`, `skills/diagnosing-bugs/`, `skills/code-review/`, `skills/pr/`, `skills/handoff/`, `skills/orchestrate-parent/`, `skills/retro/`.
-- **Design and domain skills**: the vocabulary of modules and of the domain, and the map of a codebase. `skills/map-codebase/`, `skills/codebase-design/`, `skills/improve-codebase-architecture/`, `skills/domain-modeling/`, `skills/teach/`, `skills/wait-what/`, `skills/ask-matt/`.
+- **Design and modeling skills**: the vocabulary of modules and of the problem space, and the map of a codebase. `skills/map-codebase/`, `skills/codebase-design/`, `skills/improve-codebase-architecture/`, `skills/domain-modeling/`, `skills/teach/`, `skills/wait-what/`, `skills/ask-matt/`.
 - **Skills about skills and setup**: how to write for agents, and the per-repo docs of a new repo. `skills/writing-for-agents/`, `skills/setup-khalil-skills/`.
 - **Swarm agents**: the prompts of the swarm roles. `agents/swarm-coder.md`, `agents/swarm-tester.md`, `agents/swarm-reviewer.md`, `agents/swarm-ui-reviewer.md`, `agents/swarm-merger.md`, `agents/swarm-optimizer.md`, `agents/swarm-demonstrator.md`.
 
