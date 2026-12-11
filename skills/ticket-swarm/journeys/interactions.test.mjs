@@ -251,7 +251,7 @@ test('what the app declares holds its views, commands, keys and endpoints', asyn
   assert.ok(decl.commands.some((c) => c.id === 'view:plan'));
   assert.ok(decl.keys.some((k) => k.keys === 'ctrl+k' && k.action === 'command'));
   assert.ok(decl.endpoints.some((e) => e.method === 'POST' && e.path === '/plan/answer'));
-  assert.ok(decl.files.includes('v2/commands.mjs'));
+  assert.ok(decl.files.includes('v2/shell/commands.mjs'));
 });
 
 test('the report counts what was reached and used', () => {
