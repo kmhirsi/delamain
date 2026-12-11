@@ -86,14 +86,14 @@ export const fileLimitMs = (file, times, hash) => {
 };
 
 /**
- * `times` with each passing run of `results` added with its file's content hash (`hashOf(file)`, a path with `/`). Of each file it keeps
+ * `times` with each passing run of `results` in the pool (not `alone`) added with its file's content hash (`hashOf(file)`, a path with `/`). Of each file it keeps
  * the last `KEEP_RUNS` runs of each of its last `KEEP_CONTENTS` contents.
  */
 export function recordTimes(times, results, hashOf) {
   const next = { ...times };
-  for (const { file, ms, passed } of results) {
+  for (const { file, ms, passed, alone } of results) {
     const hash = hashOf(slashed(file));
-    if (!passed || typeof hash !== 'string') {
+    if (!passed || alone || typeof hash !== 'string') {
       continue;
     }
     const runs = [...runsOf(next, file), { hash, ms: Math.round(ms) }];
@@ -110,8 +110,10 @@ const timesFile = (root) => path.join(path.dirname(commonDir(root)), '.claude', 
 
 /**
  * Runs each of `files` (paths from `root`) in a `node --test` process of its own, `concurrency` at once, each stopped
- * when it runs `marginMs(expectedOf(file), margin)` ms over `expectedOf(file)`. Its report goes to `out` when it ends, whole. Resolves to whether a file failed (one over its
- * limit fails), the files that took over `SLOW_MS`, and each file's result `{ file, ms, passed }`.
+ * when it runs `marginMs(expectedOf(file), margin)` ms over `expectedOf(file)`. Its report goes to `out` when it ends,
+ * whole. A file stopped so runs again alone at the end, with twice its limit: the load of the full suite, and of other
+ * runs on the machine, can slow a whole file 2 to 3 times. Resolves to whether a file failed (one over its limit alone
+ * fails), the files that took over `SLOW_MS`, and each file's result `{ file, ms, passed, alone? }`.
  * @param {string[]} files
  * @param {{ root: string, out: { write: (text: string) => unknown, isTTY?: boolean }, expectedOf: (file: string) => number,
  *   margin?: number, concurrency?: number }} opts
@@ -127,13 +129,14 @@ export async function runFiles(
   }
   const results = [];
   const queue = [...files];
+  const again = [];
   let doneMs = 0;
   out.write(`${progressLine({ total: files.length, totalMs: files.reduce((sum, f) => sum + expectedOf(f), 0) })}\n`);
-  const one = (file) =>
+  const one = (file, alone = false) =>
     new Promise((resolve) => {
       const expected = expectedOf(file);
       const allowance = marginMs(expected, margin);
-      const limit = expected + allowance;
+      const limit = (expected + allowance) * (alone ? 2 : 1);
       const start = Date.now();
       const child = spawn(process.execPath, ['--test', '--test-reporter=spec', file], {
         cwd: root,
@@ -159,15 +162,24 @@ export async function runFiles(
         clearTimeout(timer);
         const ms = Date.now() - start;
         const passed = !over && code === 0;
+        if (over && !alone) {
+          // No `✖` and no `test at` line: a gate reads those as failed tests, and the file may pass alone.
+          out.write(
+            `↻ ${slashed(file)} timed out after ${Math.round(limit / 1000)}s ` +
+              `(expected ${Math.round(expected / 1000)}s + ${Math.round(allowance / 1000)}s); it runs again alone at the end\n`,
+          );
+          again.push(file);
+          resolve();
+          return;
+        }
         let report = `▶ ${slashed(file)}\n${Buffer.concat(chunks).toString('utf8')}`;
         if (over) {
           report +=
             `test at ${slashed(file)}:1:1\n` +
-            `✖ ${slashed(file)} timed out after ${Math.round(limit / 1000)}s ` +
-            `(expected ${Math.round(expected / 1000)}s + ${Math.round(allowance / 1000)}s); it was stopped\n`;
+            `✖ ${slashed(file)} timed out again after ${Math.round(limit / 1000)}s, alone; it was stopped\n`;
         }
         out.write(report.endsWith('\n') ? report : `${report}\n`);
-        results.push({ file, ms, passed });
+        results.push(alone ? { file, ms, passed, alone } : { file, ms, passed });
         doneMs += expected;
         out.write(`${progressLine({ done: results.length, doneMs, file: slashed(file), ok: passed })}\n`);
         resolve();
@@ -179,6 +191,8 @@ export async function runFiles(
     return file === undefined ? Promise.resolve() : one(file).then(worker);
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
+  // One at a time: alone is the point.
+  await again.reduce((prev, file) => prev.then(() => one(file, true)), Promise.resolve());
   const slow = results
     .filter((r) => r.passed && r.ms > SLOW_MS && !E2E.test(slashed(r.file)))
     .map((r) => `${slashed(r.file)} (${Math.round(r.ms / 1000)}s)`);
