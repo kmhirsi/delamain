@@ -3,7 +3,7 @@
 // `~/.claude/CLAUDE.md`.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readText } from '../runner/files.mjs';
+import { readText } from '../runner/interface-files.mjs';
 import { movable, NOTES, notesFile, notesParts, oneLine, setStatus, trimEnd } from './webui-lessons.mjs';
 
 /** The file and the line that applying `lesson` adds. A string action is a line of the planning notes. */

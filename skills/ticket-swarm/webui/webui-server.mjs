@@ -3,8 +3,8 @@
 import { mkdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { repoOf } from '../runner/decisions.mjs';
-import { fileCache } from '../runner/file-cache.mjs';
+import { repoOf } from '../runner/interface-decisions.mjs';
+import { fileCache } from '../runner/interface-files.mjs';
 import { dataCache } from './webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from './webui-codebase.mjs';

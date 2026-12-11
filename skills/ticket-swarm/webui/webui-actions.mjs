@@ -1,9 +1,9 @@
 // The actions of the Web UI: each one is a `swarm.mjs` command, or the fix of a health check. Checks every
 // argument of a request.
 import { availableParallelism } from 'node:os';
-import { DEBUG_ROLES } from '../runner/debug.mjs';
-import { EFFORTS } from '../runner/ladder.mjs';
-import { MAX_SLOTS } from '../runner/lockrecord.mjs';
+import { DEBUG_ROLES } from '../runner/interface-files.mjs';
+import { EFFORTS } from '../runner/interface-ladder.mjs';
+import { MAX_SLOTS } from '../runner/interface-files.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { needsValue, skillArgs } from './v2/fix.mjs';
 import { slotsMax } from './webui-agents.mjs';

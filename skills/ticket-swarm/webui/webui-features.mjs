@@ -1,15 +1,15 @@
 // The view model of all features: each open parent of the board with its child tickets, the loose tickets and
 // the shipped parents. Pure but for the run files of a run that comes without its content. SPEC section 10.
-import { attemptsOf, choiceFile, choiceOf } from '../runner/backup.mjs';
+import { attemptsOf, choiceFile, choiceOf } from '../runner/interface-files.mjs';
 import path from 'node:path';
-import { readJson, readLines, readText, unfinished } from '../runner/files.mjs';
+import { readJson, readLines, readText, unfinished } from '../runner/interface-files.mjs';
 import { optimizerSpend, orchestratorSpend } from './webui-usage.mjs';
-import { optimizerRows, readEvents } from '../runner/optimizer-events.mjs';
-import { readLanding } from '../runner/landing.mjs';
+import { optimizerRows, readEvents } from '../runner/interface-files.mjs';
+import { readLanding } from '../runner/interface-files.mjs';
 import { roundHistory } from './webui-history.mjs';
-import { loggedTier, logLines, ticketAlerts } from '../runner/runlog.mjs';
-import { ladderTier, MODELS } from '../runner/ladder.mjs';
-import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { loggedTier, logLines, ticketAlerts } from '../runner/interface-files.mjs';
+import { ladderTier, MODELS } from '../runner/interface-ladder.mjs';
+import { webuiPipeline } from '../runner/interface-files.mjs';
 import { gateFile } from './webui-gate-progress.mjs';
 
 /** @typedef {{ role: string, model: string | null, tool: { name: string, target: string } | null }} Worker */

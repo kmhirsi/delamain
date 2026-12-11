@@ -5,9 +5,9 @@ import { installCommand, missingSkills } from '../health/index.mjs';
 import { ANTIGRAVITY_ID, capEffort } from '../providers/antigravity.mjs';
 import { getProvider, listProviders } from '../providers/index.mjs';
 import { cachedModels, tierModels } from '../providers/model-list.mjs';
-import { findClaude } from '../runner/agents.mjs';
-import { EFFORTS, MODELS } from '../runner/ladder.mjs';
-import { listExec } from '../runner/proc.mjs';
+import { findClaude } from '../runner/interface-commands.mjs';
+import { EFFORTS, MODELS } from '../runner/interface-ladder.mjs';
+import { listExec } from '../runner/interface-processes.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
 const FOUND_MS = 30e3;

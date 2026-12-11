@@ -7,8 +7,8 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../update-gh-board/board.mjs';
 import { closeLine, inputLine, interruptLine, modeLine, ORCH_MODES } from '../providers/claude.mjs';
 import { getProvider, providerEnv } from '../providers/index.mjs';
-import { changedMs, listFiles, readJson } from '../runner/files.mjs';
-import { INBOX_ENV } from '../runner/hidden.mjs';
+import { changedMs, listFiles, readJson } from '../runner/interface-files.mjs';
+import { INBOX_ENV } from '../runner/interface-processes.mjs';
 import { turnState } from '../agent-streams/stream.mjs';
 import { readPart } from './webui-transcripts.mjs';
 

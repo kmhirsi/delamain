@@ -2,14 +2,14 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../update-gh-board/board.mjs';
-import { changedMs, listFiles, readJson, readText } from '../runner/files.mjs';
-import { slotCount } from '../runner/runlog.mjs';
-import { overlap } from '../runner/peers.mjs';
-import { webuiPipeline } from '../runner/pipeline-copy.mjs';
+import { changedMs, listFiles, readJson, readText } from '../runner/interface-files.mjs';
+import { slotCount } from '../runner/interface-files.mjs';
+import { overlap } from '../runner/interface-decisions.mjs';
+import { webuiPipeline } from '../runner/interface-files.mjs';
 import { readStream, streamEvents } from '../agent-streams/stream.mjs';
 import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from './v2/stages.mjs';
 
-export { pauseModel } from '../runner/pause.mjs';
+export { pauseModel } from '../runner/interface-decisions.mjs';
 
 const DEFAULT_SLOTS_MAX = 8;
 

@@ -1,6 +1,6 @@
 // The hints of a Plan draft (SPEC 5.5): the warnings of a ticket and the estimate from similar past tickets.
 // Both are pure. `webui-draft.mjs` re-exports them.
-import { BUILTIN_PROFILES, unitOf } from '../runner/pipeline-profiles.mjs';
+import { BUILTIN_PROFILES, unitOf } from '../runner/interface-files.mjs';
 
 /** The lines under the heading `## name` of `body`, up to the next heading; null when there is no such heading. */
 function sectionOf(body, name) {
