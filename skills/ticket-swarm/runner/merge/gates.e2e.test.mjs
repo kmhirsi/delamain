@@ -538,6 +538,10 @@ void test('a failed rerun gate retests only its failed test files, and passes as
     lines.join('\n'),
   );
   assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), 'the full command does not run again');
+  const held = readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8')
+    .split('\n')
+    .filter((l) => /"gates"/u.test(l));
+  assert.equal(held.length, 2, 'the files run again under the gates lock, as the full run did');
 });
 
 void test('a failed rerun gate whose failed test files fail again alone fails with no full rerun', async (t) => {
