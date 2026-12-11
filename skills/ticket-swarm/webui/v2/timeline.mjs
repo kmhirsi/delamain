@@ -403,7 +403,7 @@ function waitedNote(waited) {
  * @param {import('../webui-features.mjs').Ticket} ticket
  * @param {{ role: string, model: string | null, tool: { name: string, target: string } | null }[]} live the
  * agents that work on the ticket now
- * @param {import('./stages.mjs').WebuiPipeline | null} [pipeline] that of the ticket
+ * @param {import('../webui-stages.mjs').WebuiPipeline | null} [pipeline] that of the ticket
  * @param {{ tier: string, label: string }[]} [models] those of the Provider of its run
  * @param {(path: string, body: object) => unknown} [post] sends the Undo of an optimizer answer
  */

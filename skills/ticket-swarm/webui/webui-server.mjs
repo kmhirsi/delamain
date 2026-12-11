@@ -31,6 +31,14 @@ const FILES = {
   '/runner/pipeline-shape.mjs': ['../runner/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../webui-ready.mjs`: which sources each view needs.
   '/webui-ready.mjs': ['webui-ready.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/views/health.mjs` imports it as `../../webui-fix.mjs`: the fix line and skill arguments of a check.
+  '/webui-fix.mjs': ['webui-fix.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports these as `../webui-stages.mjs`, `../webui-landing.mjs` and `../webui-orch-feed-text.mjs`.
+  '/webui-stages.mjs': ['webui-stages.mjs', 'text/javascript; charset=utf-8'],
+  '/webui-landing.mjs': ['webui-landing.mjs', 'text/javascript; charset=utf-8'],
+  '/webui-orch-feed-text.mjs': ['webui-orch-feed-text.mjs', 'text/javascript; charset=utf-8'],
+  // `v2/` imports the planned-model rubric as `../../runner/rubric.mjs`.
+  '/runner/rubric.mjs': ['../runner/rubric.mjs', 'text/javascript; charset=utf-8'],
 };
 const V2 = path.join(import.meta.dirname, 'v2');
 const V2_TYPES = {

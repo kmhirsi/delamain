@@ -10,7 +10,7 @@ import { REQUEST_FILE } from '../runner/options.mjs';
 import { featuresModel } from './webui-features.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from './webui-model.mjs';
-import { landingView } from './v2/landing.mjs';
+import { landingView } from './webui-landing.mjs';
 import { catchUpBanner, laneInfo } from './v2/lanes.mjs';
 import { featureGraph, wholeGraph } from './v2/mini-graph.mjs';
 
