@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { STAND_IN_ID, registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
-import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { loopWhile } from '../../runner/interface-processes.mjs';
 import { scheduleChecks } from '../registry/schedule.mjs';
 
 const ID = 'search-reachable';

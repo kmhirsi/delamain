@@ -29,8 +29,8 @@ import {
   probe,
   windowNumbers,
 } from './webui-bench-probe.mjs';
-import { fileCache } from '../../runner/run-files/file-cache.mjs';
-import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { fileCache } from '../../runner/interface-files.mjs';
+import { loopWhile } from '../../runner/interface-processes.mjs';
 
 const LAUNCHER = path.join(import.meta.dirname, '../..', 'webui.mjs');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health', 'health/docs'];

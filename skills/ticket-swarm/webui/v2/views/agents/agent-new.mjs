@@ -1,6 +1,6 @@
 // The New agent form of the Agents view: a dialog that sends `POST /agents/new`. A refusal opens the dialog again
 // with the typed values and marks the field. The import has no DOM access.
-import { MODELS } from '../../../../runner/ladder/ladder.mjs';
+import { MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { reloadAgents } from './pipeline-editor.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';

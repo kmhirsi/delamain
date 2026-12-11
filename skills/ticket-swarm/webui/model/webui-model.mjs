@@ -5,14 +5,17 @@ import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
 import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
-import { changedMs, processAlive, readJson, readLines, readText, runKeys, runnerLive } from '../../runner/files.mjs';
-import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
-import { barsModel } from './webui-hive.mjs';
-import { orchestratorsModel } from '../orchestrators/webui-orch-model.mjs';
-import { allDecisions } from '../../runner/pause/decisions.mjs';
-import { openStarts, optimizerRows, readEvents } from '../../runner/optimizer/optimizer-events.mjs';
-import { STOPPED } from '../../runner/ladder/ladder.mjs';
 import {
+  changedMs,
+  processAlive,
+  readJson,
+  readLines,
+  readText,
+  runKeys,
+  runnerLive,
+  openStarts,
+  optimizerRows,
+  readEvents,
   MAX_SLOTS,
   agentLockWaits,
   lockHolds,
@@ -21,8 +24,6 @@ import {
   testSlots,
   waitTotals,
   waitsAhead,
-} from '../../runner/commands/lockrecord.mjs';
-import {
   alertId,
   events,
   failures,
@@ -30,9 +31,14 @@ import {
   rerunCommand,
   startedAt,
   ticketAlerts,
-  unfinished,
-} from '../../runner/run-files/runlog.mjs';
-import { stampTime } from '../../runner/pause/decisions.mjs';
+  unfinishedLog as unfinished,
+  backupOf,
+} from '../../runner/interface-files.mjs';
+import { catchUpAgents, parentsModel } from './webui-catchup.mjs';
+import { barsModel } from './webui-hive.mjs';
+import { orchestratorsModel } from '../orchestrators/webui-orch-model.mjs';
+import { allDecisions, stampTime } from '../../runner/interface-decisions.mjs';
+import { STOPPED } from '../../runner/interface-ladder.mjs';
 import { statSync } from 'node:fs';
 import { architectureFile, readArchitecture } from '../../health/architecture/architecture.mjs';
 import { placesOf } from '../codebase/webui-places.mjs';
@@ -41,12 +47,11 @@ import { leftoverWarnings } from './webui-leftovers.mjs';
 import { providerInfo, providerStatus } from './webui-providers.mjs';
 import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
-import { backupOf } from '../../runner/ladder/backup.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
-/** @typedef {import('../../runner/pause/peers.mjs').Peer} Peer */
+/** @typedef {import('../../runner/interface-decisions.mjs').Peer} Peer */
 
-/** @typedef {import('../../runner/run-files/gitparse.mjs').Worktree} Worktree */
+/** @typedef {import('../../runner/interface-files.mjs').Worktree} Worktree */
 
 /**
  * True when nobody waits for this run: no runner, and its parent issue is closed. A run with no parent is old
@@ -399,11 +404,11 @@ function providerModel(root, cfg) {
  * @param {string} root the repo root
  * @param {Date} now
  * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
- *   stale?: import('../../runner/worktrees/stale.mjs').StaleItem[], closed?: Set<number>,
+ *   stale?: import('../../runner/interface-files.mjs').StaleItem[], closed?: Set<number>,
  *   branches?: import('./webui-leftovers.mjs').MergedBranch[], pidAlive?: (pid: number) => boolean,
  *   boards?: import('./webui-features.mjs').FeatureBoard[], boardsError?: string | null,
  *   health?: import('../../health/index.mjs').Health | null,
- *   cache?: import('../../runner/run-files/file-cache.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
+ *   cache?: import('../../runner/interface-files.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
  *   from memory
  */
 export function snapshot(root, now, opts = {}) {

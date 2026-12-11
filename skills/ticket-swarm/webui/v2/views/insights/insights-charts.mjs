@@ -1,5 +1,5 @@
 // The plan usage and the seven charts of the Insights view (SPEC section 5.7), each with its table view.
-import { MODELS } from '../../../../runner/ladder/ladder.mjs';
+import { MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
 

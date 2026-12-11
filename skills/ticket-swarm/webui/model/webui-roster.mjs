@@ -3,8 +3,8 @@
 // `update-gh-board`.
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
-import { listFiles, readJson, readText } from '../../runner/files.mjs';
-import { EFFORTS } from '../../runner/ladder/ladder.mjs';
+import { listFiles, readJson, readText } from '../../runner/interface-files.mjs';
+import { EFFORTS } from '../../runner/interface-ladder.mjs';
 import { AGENT_DENY, AGENT_TOOLS } from '../../providers/claude.mjs';
 import { DEFAULT_PROVIDER } from '../../providers/overrides.mjs';
 

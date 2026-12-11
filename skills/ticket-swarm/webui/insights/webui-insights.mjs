@@ -1,9 +1,8 @@
 // The insight numbers of the Web UI (SPEC 5.7): spend, the round that passed, the causes of a failed round, the
 // planned and the passed model, the tokens of each agent run, and the code search calls. `insights` is pure; `insightsOf` reads the repo.
 import path from 'node:path';
-import { readJson, readLines, runKeys } from '../../runner/files.mjs';
+import { readJson, readLines, runKeys, lockLines } from '../../runner/interface-files.mjs';
 import { searchCalls } from '../../agent-streams/stream/stream.mjs';
-import { lockLines } from '../../runner/commands/lockrecord.mjs';
 import { roundHistory } from '../model/webui-history.mjs';
 import { byProvider, providerOf, totals } from '../model/webui-usage.mjs';
 

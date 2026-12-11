@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readLines, readText } from '../../runner/files.mjs';
+import { readLines, readText } from '../../runner/interface-files.mjs';
 
 export const STATUSES = ['new', 'applied', 'verified', 'dismissed'];
 /** The insight tiles a lesson can watch, and the way each one improves. */

@@ -2,8 +2,7 @@
 // fetches or removes anything.
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
-import { readRuns } from '../../runner/worktrees/gc.mjs';
-import { leftBehind } from '../../runner/worktrees/stale.mjs';
+import { readRuns, leftBehind } from '../../runner/interface-files.mjs';
 import { configOf, mainBranch, tryExec } from '../registry/shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', '..', 'swarm.mjs')}" gc`;

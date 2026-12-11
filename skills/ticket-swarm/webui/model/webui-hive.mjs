@@ -1,9 +1,8 @@
 // The hive bar and the status bar of Web UI v2: the agents and free slots of every live run, and the global state.
 import path from 'node:path';
-import { changedMs, listFiles, readJson, readLines } from '../../runner/files.mjs';
-import { events, ticketAlerts } from '../../runner/run-files/runlog.mjs';
+import { changedMs, listFiles, readJson, readLines, events, ticketAlerts } from '../../runner/interface-files.mjs';
 import { spendModel } from './webui-usage.mjs';
-import { STOPPED } from '../../runner/ladder/ladder.mjs';
+import { STOPPED } from '../../runner/interface-ladder.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
 
 /**
@@ -116,7 +115,7 @@ function lead(runs, decisions) {
  * `orchestrators` are those of the delegated features, `optimizers` the optimizer runs with no answer yet: neither
  * takes a slot.
  * @param {{ dir: string, runs: object[], lists: Parameters<typeof hiveModel>[0], closed?: Set<number>,
- *   now: Date, decisions?: import('../../runner/pause/decisions.mjs').Decision[], orchestrators?: import('../orchestrators/webui-orch-model.mjs').Orchestrator[],
+ *   now: Date, decisions?: import('../../runner/interface-decisions.mjs').Decision[], orchestrators?: import('../orchestrators/webui-orch-model.mjs').Orchestrator[],
  *   optimizers?: { key: string, ticket: number, trigger: string, reason: string, since: string }[] }} input
  */
 export function barsModel({ dir, runs, lists, now, decisions = [], orchestrators = [], optimizers = [], read }) {

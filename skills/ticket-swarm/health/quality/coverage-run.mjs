@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../../../update-gh-board/board.mjs';
-import { withLock } from '../../runner/commands/lock.mjs';
+import { withLock } from '../../runner/interface-commands.mjs';
 import { mainSha } from '../architecture/architecture.mjs';
 import { measureCoverage, recordQuality } from './quality-history.mjs';
 import { configOf, execAll } from '../registry/shared.mjs';
