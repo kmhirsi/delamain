@@ -11,7 +11,7 @@ import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase'];
+const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design'];
 /** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
 const BAR = ['map', 'agents', 'insights', 'health'];
 

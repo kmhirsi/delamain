@@ -17,6 +17,7 @@ import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
+import { journeyRoutes } from './webui-journeys.mjs';
 import { lessonRoutes } from '../insights/webui-lesson-routes.mjs';
 import { pipelineRoutes } from '../agents/webui-pipeline-routes.mjs';
 import { planRoutes } from '../plan/webui-plan-routes.mjs';
@@ -332,7 +333,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
  * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
  * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `POST /codebase/map`, `POST /codebase/review`,
- * `POST /codebase/coverage`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
+ * `POST /codebase/coverage`, `GET /journeys/...`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
  * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
  * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
  * tracker, or a review.
@@ -348,6 +349,7 @@ export function pageRoutes(options) {
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
+  const journeys = journeyRoutes({ root, spawn, changed });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/ui-check/accept': uiAccept({ root, changed }),
@@ -399,7 +401,7 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    const rest = [proofs, pipelines, plans, lessons, chat];
+    const rest = [journeys, proofs, pipelines, plans, lessons, chat];
     return rest.some((next) => next(req, res, url));
   };
   return Object.assign(handle, {
