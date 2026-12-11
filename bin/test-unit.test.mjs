@@ -184,9 +184,9 @@ const END_TO_END = [
   'runner/optimizer-loop',
   'runner/optimizer-loop-first',
   'runner/optimizer-loop-split',
-  'providers/antigravity-swarm',
-  'providers/antigravity-swarm-refusal',
-  'providers/antigravity-swarm-usage',
+  'runner/antigravity-swarm',
+  'runner/antigravity-swarm-refusal',
+  'runner/antigravity-swarm-usage',
   'webui/agent-end',
   'runner/pipeline-stages',
   'runner/pipeline-stages-gates',
@@ -203,7 +203,7 @@ const END_TO_END = [
   'health/quality-history',
   'runner/single-runner',
   'runner/pipeline-profiles',
-  'webui/webui-v2-codebase',
+  'webui/v2/webui-v2-codebase',
   'webui/webui-v2-plan',
   'runner/catchup',
   'health/health',
@@ -211,7 +211,7 @@ const END_TO_END = [
   'runner/gates',
   'webui/webui-fetch',
   'webui/webui-codebase-review',
-  'webui/webui-refresh',
+  'webui/v2/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 // These keep their fast tests in a unit file of the same name.
@@ -222,7 +222,7 @@ const SPLIT = new Set(
     'runner/gates',
     'webui/webui-fetch',
     'webui/webui-codebase-review',
-    'webui/webui-refresh',
+    'webui/v2/webui-refresh',
   ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
 );
 

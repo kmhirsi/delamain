@@ -6,10 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { trackerChecks } from '../ticket-swarm/health/tracker.mjs';
-import { boardTotals, readFeatures } from '../ticket-swarm/webui/webui-github.mjs';
-import { historyPath } from './board.mjs';
-import * as api from './api.mjs';
+import { SHA, archiveOf, closedOf, fakeGh, fakeIssues } from '../ticket-swarm/fixtures/fake-board.mjs';
 import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './api.mjs';
 
 const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
@@ -95,15 +92,6 @@ function waitOut(args, count) {
   }
 }
 
-/** The GitHub API check of the repo `root` at the time `at`, with half of each budget used. */
-function card(root, at) {
-  const check = trackerChecks.find((c) => c.title === 'GitHub API');
-  assert.ok(check, 'a tracker check titled "GitHub API"');
-  const budget = { limit: 5000, used: 2500, remaining: 2500, reset: Math.floor(at / 1000) + 1800 };
-  const exec = () => JSON.stringify({ resources: { core: budget, graphql: budget } });
-  return check.run(root, { exec, now: () => at });
-}
-
 void test('each rate-limit wait is recorded once', () => {
   const { call } = flaky([LIMITED, LIMITED]);
   const records = [];
@@ -114,25 +102,6 @@ void test('each rate-limit wait is recorded once', () => {
 void test('a call that was not rate-limited records no wait', () => {
   const { call } = flaky(['HTTP 502']);
   assert.equal(gh(['issue', 'view'], { call, wait: () => {}, record: noRecord }), 'ok');
-});
-
-void test('the card shows the waits of the last hour, and warns for 10 minutes after one', () => {
-  const root = sandbox();
-  waitOut(['issue', 'view', '12'], 73);
-  const at = Date.now();
-
-  const fresh = card(root, at);
-  assert.equal(fresh.status, 'warn');
-  assert.match(JSON.stringify(fresh), /\b73\b/u, 'the count of waits');
-  assert.match(JSON.stringify(fresh), /issue\W+view/u, 'the call the last wait held');
-
-  const older = card(root, at + 11 * 60_000);
-  assert.equal(older.status, 'pass');
-  assert.match(JSON.stringify(older), /issue\W+view/u);
-
-  const gone = card(root, at + 61 * 60_000);
-  assert.equal(gone.status, 'pass');
-  assert.doesNotMatch(JSON.stringify(gone), /issue\W+view/u);
 });
 
 void test('the record keeps the last 100 waits, each with the first two words of its call only', () => {
@@ -508,162 +477,6 @@ void test('a dry sync makes 1 gh call and writes nothing', () => {
 
 // ---- archive: finished board items move to the history file ----
 
-const DAY = 24 * 3600e3;
-const T0 = Date.now();
-/** A clock that reads as a Date, a number and a `() => ms` alike. */
-const clock = Object.assign(() => T0, { getTime: () => T0, valueOf: () => T0 });
-const ago = (days) => new Date(T0 - days * DAY).toISOString();
-const SHA = '9f3c2b1a7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b';
-const ARCHIVE_CFG = {
-  repo: 'o/r',
-  o: 'o',
-  r: 'r',
-  owner: 'o',
-  number: 5,
-  projectId: 'PVT_1',
-  fields: {
-    status: { id: 'F_STATUS', options: Object.fromEntries(STATUSES.map((s, i) => [s, `s${i}`])) },
-    planned: { id: 'F_PLANNED', options: Object.fromEntries(PLANNED.map((s, i) => [s, `p${i}`])) },
-    rounds: { id: 'F_ROUNDS' },
-    cost: { id: 'F_COST' },
-  },
-};
-
-/** A fake issue: `closed` is days ago, or null for open. */
-function issue(n, { title = `Ticket ${n}`, closed = null, parent = null, kids = [], planned = 'Sonnet' } = {}) {
-  return { n, title, closed, parent, kids, planned, rounds: (n % 3) + 1, cost: (n % 7) + 0.25 };
-}
-
-/**
- * The fake board: finished parent 300 with closed children 301, 302 (302's closing comment names the squash);
- * recent parent 310 with 311; open parent 320 with closed 321 and open 322; open loose 330.
- */
-function fakeIssues() {
-  const list = [
-    issue(300, { closed: 30, kids: [301, 302], planned: 'Parent' }),
-    issue(301, { closed: 20, parent: 300, planned: 'Opus' }),
-    issue(302, { closed: 25, parent: 300, planned: 'Haiku' }),
-    issue(310, { closed: 2, kids: [311], planned: 'Parent' }),
-    issue(311, { closed: 3, parent: 310 }),
-    issue(320, { kids: [321, 322], planned: 'Parent' }),
-    issue(321, { closed: 30, parent: 320 }),
-    issue(322, { parent: 320 }),
-    issue(330, {}),
-  ];
-  return new Map(list.map((i) => [i.n, i]));
-}
-
-const stateOf = (i) => (i?.closed == null ? 'OPEN' : 'CLOSED');
-const closedOf = (i) => (i?.closed == null ? null : ago(i.closed));
-const commentsOf = (i) =>
-  i.n === 302 && i.closed != null
-    ? [{ body: `Squashed as ${SHA} on \`parent/300\` after 3 round(s), API cost $2.25.`, createdAt: closedOf(i) }]
-    : [];
-
-function contentOf(i, issues) {
-  const p = i.parent ? issues.get(i.parent) : null;
-  const kids = i.kids.map((k) => issues.get(k));
-  return {
-    __typename: 'Issue',
-    id: `ISSUE_${i.n}`,
-    number: i.n,
-    title: i.title,
-    body: '',
-    state: stateOf(i),
-    closed: i.closed != null,
-    closedAt: closedOf(i),
-    updatedAt: closedOf(i) ?? ago(0),
-    url: `https://github.com/o/r/issues/${i.n}`,
-    repository: { nameWithOwner: 'o/r' },
-    parent: p ? { number: p.n, title: p.title, state: stateOf(p), closedAt: closedOf(p) } : null,
-    subIssues: {
-      totalCount: kids.length,
-      nodes: kids.map((k) => ({ number: k.n, state: stateOf(k), closedAt: closedOf(k) })),
-    },
-    subIssuesSummary: { total: kids.length, completed: kids.filter((k) => k.closed != null).length },
-    blockedBy: { nodes: [] },
-    labels: { nodes: [] },
-    comments: { totalCount: commentsOf(i).length, nodes: commentsOf(i) },
-  };
-}
-
-function itemNode(i, issues) {
-  return {
-    id: `ITEM_${i.n}`,
-    type: 'ISSUE',
-    fieldValues: {
-      nodes: [
-        { name: i.closed != null ? 'Done' : 'Ready', field: { id: 'F_STATUS' } },
-        { name: i.planned, field: { id: 'F_PLANNED' } },
-        { number: i.rounds, field: { id: 'F_ROUNDS' } },
-        { number: i.cost, field: { id: 'F_COST' } },
-      ],
-    },
-    content: contentOf(i, issues),
-  };
-}
-
-/** A fake gh over the board: `onBoard` holds the issue numbers still on the project; `failDelete` the ones whose delete fails. */
-function fakeGh({ failDelete = new Set() } = {}) {
-  const issues = fakeIssues();
-  const onBoard = new Set(issues.keys());
-  const calls = [];
-  const deletes = [];
-  const nodes = () => [...onBoard].map((n) => itemNode(issues.get(n), issues));
-  const page = () => ({ totalCount: onBoard.size, pageInfo: { hasNextPage: false, endCursor: null }, nodes: nodes() });
-  const deleted = (text) => [...onBoard].find((n) => new RegExp(`\\bITEM_${n}\\b`).test(text));
-  const exec = (args) => {
-    calls.push(args);
-    const text = args.join(' ');
-    if (/deleteProjectV2Item|item-delete/.test(text)) {
-      const n = deleted(text);
-      if (n == null) {
-        throw new Error(`fake gh: delete of an unknown item: ${text}`);
-      }
-      if (failDelete.has(n)) {
-        throw failure('gh: Something went wrong (HTTP 502)');
-      }
-      onBoard.delete(n);
-      deletes.push(n);
-      return JSON.stringify({ data: { deleteProjectV2Item: { deletedItemId: `ITEM_${n}` } } });
-    }
-    if (args[0] === 'project' && args.includes('item-list')) {
-      return JSON.stringify({
-        items: nodes().map((x) => ({ id: x.id, content: { number: x.content.number, type: 'Issue' } })),
-        totalCount: onBoard.size,
-      });
-    }
-    if (args[0] === 'issue' && args[1] === 'view') {
-      const i = issues.get(Number(args[2]));
-      const c = contentOf(i, issues);
-      return JSON.stringify({ ...c, comments: c.comments.nodes });
-    }
-    const rest = /issues\/(\d+)\/comments/.exec(text);
-    if (rest) {
-      return JSON.stringify(commentsOf(issues.get(Number(rest[1]))));
-    }
-    if (args[0] === 'api' && args[1] === 'graphql') {
-      const nArg = args.find((a) => /^n=\d+$/.test(a));
-      if (nArg && /repository\s*\(/.test(text)) {
-        const i = issues.get(Number(nArg.slice(2)));
-        const c = i ? contentOf(i, issues) : null;
-        const withItem = c && { ...c, projectItems: { nodes: [{ ...itemNode(i, issues), project: { id: 'PVT_1' } }] } };
-        return JSON.stringify({ data: { repository: { issue: withItem } } });
-      }
-      const items = page();
-      return JSON.stringify({
-        data: {
-          node: { id: 'PVT_1', items },
-          user: { projectV2: { id: 'PVT_1', items } },
-          organization: { projectV2: { id: 'PVT_1', items } },
-        },
-      });
-    }
-    throw new Error(`fake gh: unexpected call: ${text}`);
-  };
-  return { exec, calls, deletes, board: onBoard };
-}
-
 const historyDir = mkdtempSync(path.join(tmpdir(), 'board-archive-'));
 after(() => rmSync(historyDir, { recursive: true, force: true }));
 let historyCount = 0;
@@ -683,20 +496,6 @@ const linesOf = (file) => {
 /** The issue number of a history line, whatever its key. */
 const numberOf = (line) => line.number ?? line.n ?? line.issue;
 const linesFor = (file, n) => linesOf(file).filter((l) => numberOf(l) === n);
-const quiet = (fn) => {
-  const out = [];
-  const keep = { log: console.log, error: console.error, warn: console.warn };
-  console.log = (...a) => out.push(a.join(' '));
-  console.error = console.log;
-  console.warn = console.log;
-  try {
-    return { result: fn(), out: out.join('\n') };
-  } finally {
-    Object.assign(console, keep);
-  }
-};
-const archiveOf = (fake, file, extra = {}) =>
-  quiet(() => api.archive(ARCHIVE_CFG, { dry: false, before: 14, exec: fake.exec, now: clock, file, ...extra }));
 
 void test('archive --dry lists the finished items and changes neither the board nor the history file', () => {
   const fake = fakeGh();
@@ -805,57 +604,4 @@ void test('a failed delete keeps the line and the item for the next run, with no
   archiveOf(next, file);
   assert.deepEqual(next.deletes, [301]);
   assert.equal(linesFor(file, 301).length, 1, 'no duplicate line on the next run');
-});
-
-// ---- Insights totals and the Board size check over the fake board ----
-
-/** A repo root with the board config of the fake board; `health` goes into the config. */
-function boardRoot(health) {
-  const root = mkdtempSync(path.join(historyDir, 'root-'));
-  mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
-  const { o: _o, r: _r, ...cfg } = ARCHIVE_CFG;
-  writeFileSync(api.configPath(root), JSON.stringify({ ...cfg, ...(health && { health }) }));
-  return root;
-}
-
-/** The rounds and cost totals the Insights view reads of the repo `root` over the fake board. */
-async function insightsTotals(root, fake) {
-  const output = async (_file, args) => (args[0] === 'pr' ? '[]' : fake.exec(args));
-  const boards = await readFeatures(root, { output, git: async () => '', base: 'main', now: () => T0 });
-  return boardTotals(boards);
-}
-
-void test('Insights shows the same rounds and cost totals before and after an archive', async () => {
-  const before = await insightsTotals(boardRoot(), fakeGh());
-  assert.ok(before.rounds > 0 && before.cost > 0, 'the fake board has rounds and cost');
-
-  const root = boardRoot();
-  const fake = fakeGh();
-  archiveOf(fake, historyPath(root));
-  assert.ok(!fake.board.has(301) && !fake.board.has(302), 'the archive moved the finished children');
-  const afterArchive = await insightsTotals(root, fake);
-  assert.deepEqual(afterArchive, before);
-});
-
-/** The Board size check of a fake board with the item limit `limit`. */
-function boardSize(limit) {
-  const check = trackerChecks.find((c) => c.title === 'Board size');
-  assert.ok(check, 'a tracker check titled "Board size"');
-  const fake = fakeGh();
-  const size = check.run(boardRoot({ boardItemLimit: limit }), { exec: (_cmd, args) => fake.exec(args), now: clock });
-  assert.deepEqual(fake.deletes, [], 'the check deletes nothing');
-  return size;
-}
-
-void test('the Board size check shows the count, the limit and the archivable count, and warns past 80%', () => {
-  const full = boardSize(10);
-  assert.equal(full.status, 'warn', '9 of 10 items is past 80%');
-  assert.match(full.detail, /\b9\b/u, 'the item count');
-  assert.match(full.detail, /\b10\b/u, 'the limit');
-  assert.match(full.detail, /\b3\b/u, 'the 3 finished items');
-  assert.match(JSON.stringify(full.fix), /board\.mjs\W+archive/u, 'the archive command as the fix');
-
-  const roomy = boardSize(100);
-  assert.equal(roomy.status, 'pass', '9 of 100 items');
-  assert.match(roomy.detail, /\b100\b/u);
 });

@@ -5,7 +5,6 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, runChecks } from './index.mjs';
-import { snapshot } from '../webui/webui-model.mjs';
 
 const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
@@ -356,14 +355,10 @@ const GB = 1024 ** 3;
 /** A fake `statfs` with `gb` GB free. */
 const freeDisk = (gb) => () => ({ bsize: 4096, bavail: Math.round((gb * GB) / 4096) });
 
-/** The checks of `root` on a disk with `gb` GB free, and the Warnings list of the view model. */
+/** The checks of `root` on a disk with `gb` GB free, and the disk entries of its warnings. */
 function onDisk(root, gb) {
   const health = runChecks({ root, exec: fakeExec(), statfs: freeDisk(gb) });
-  const view = snapshot(root, new Date('2026-11-20T12:00:00.000Z'), {
-    health,
-    pidAlive: () => false,
-  });
-  const disk = view.warnings.filter((w) => /disk/iu.test(`${w.id} ${w.text}`));
+  const disk = (health.warnings ?? []).filter((w) => /disk/iu.test(`${w.id} ${w.text}`));
   return { health, disk };
 }
 
@@ -538,18 +533,6 @@ void test('demonstrator on warns when playwright-core does not resolve and there
   if (!SYSTEM_CHROME) {
     assert.match(row.detail, /chrome/iu);
   }
-});
-
-void test('the view model holds the health score and the blocking count', (t) => {
-  const root = repo(t);
-  const health = run(root, { issues: [{ n: 11, planned: null }] });
-  const view = snapshot(root, new Date('2026-11-20T12:00:00.000Z'), {
-    health,
-    pidAlive: () => false,
-  });
-  assert.equal(view.health.score, health.score);
-  assert.equal(view.health.blocking, health.blocking);
-  assert.equal(view.health.checks.length, health.checks.length);
 });
 
 const rootGuideCheck = (root) => {
