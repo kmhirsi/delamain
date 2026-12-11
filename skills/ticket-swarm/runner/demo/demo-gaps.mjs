@@ -2,8 +2,7 @@
 // `.claude/swarm/proofs/p<parent>/gaps.json`, one entry for each milestone.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { createRequest } from '../commands/ask.mjs';
-import { answerFile } from '../pause/decisions.mjs';
+import { answerFile, createRequest } from '../pause/decisions.mjs';
 import { readJson, writeAtomic } from '../files.mjs';
 import { ghTracker } from '../optimizer/optimizer-apply.mjs';
 import { proofDir } from './proof.mjs';

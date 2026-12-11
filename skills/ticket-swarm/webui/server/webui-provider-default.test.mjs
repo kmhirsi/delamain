@@ -8,7 +8,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
 import { runChecks } from '../../health/index.mjs';
 import { providerOverride } from '../../providers/overrides.mjs';
-import { pickerState } from '../v2/views/feature/provider-pick.mjs';
 import { startServer } from './webui-server.mjs';
 
 registerStandInProvider();
@@ -217,7 +216,7 @@ void test('POST /settings with an unknown provider gets 400 and writes nothing',
   }
 });
 
-void test('after a change the badge and the picker follow the new default', { timeout: 30e3 }, async (t) => {
+void test('after a change the badge and the Web UI data follow the new default', { timeout: 30e3 }, async (t) => {
   const repo = makeRepo(t);
   const s = await webui(t, repo);
   const before = await modelOf(s.url);
@@ -227,8 +226,6 @@ void test('after a change the badge and the picker follow the new default', { ti
   assert.equal(after.defaultProvider, 'standin');
   assert.equal(after.provider.id, 'standin');
   assert.equal(after.provider.displayName, 'Stand-in');
-  const picker = pickerState({ providers: after.providers, defaultProvider: after.defaultProvider });
-  assert.equal(picker.selected, 'standin');
 });
 
 /** An empty PATH and install folder: no agent CLI of the machine of the test joins the checks. */

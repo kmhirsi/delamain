@@ -20,7 +20,7 @@ import { renderMarkdown } from '../../shell/markdown.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { flowPipeline, unitFlow } from './pipeline-draft.mjs';
 import { writing } from '../plan/plan-session.mjs';
-import { checkStages } from '../../shell/stages.mjs';
+import { checkStages } from '../../../agents/webui-stages.mjs';
 
 /** The ticket the flow of a unit shows: a FAIL of the review, then a PASS. */
 const EXAMPLE = {

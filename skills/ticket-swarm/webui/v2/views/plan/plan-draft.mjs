@@ -4,7 +4,7 @@ import { h } from '../../shell/dom.mjs';
 import { tierBadge, unitMark } from '../../shell/marks.mjs';
 import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
-import { RUBRIC, TICKET_MODELS } from './rubric.mjs';
+import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { unapproved } from './plan-mockups.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 

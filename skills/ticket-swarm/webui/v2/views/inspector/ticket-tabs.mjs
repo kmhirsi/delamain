@@ -5,7 +5,7 @@ import { codeLink } from './branches.mjs';
 import { h } from '../../shell/dom.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
-import { TICKET_MODELS } from '../plan/rubric.mjs';
+import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { timeline } from './timeline.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
 

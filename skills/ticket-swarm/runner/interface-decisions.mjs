@@ -3,6 +3,8 @@ export { createRequest, interactiveSession, waitForAnswer, allow, ask } from './
 export {
   askDir,
   DEFAULT_TIMEOUT_MIN,
+  deliveredFile,
+  takenFile,
   openDecisions,
   writeAnswer,
   allDecisions,

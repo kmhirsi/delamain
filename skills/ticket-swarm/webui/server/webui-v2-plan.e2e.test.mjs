@@ -13,7 +13,7 @@ import { SKILLS } from '../../health/runtime/runtime.mjs';
 import { PLAN_TOOL } from '../../mcp/plan-mcp.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 import { DEFAULT_PIPELINE } from '../../runner/pipeline/pipeline.mjs';
-import { RUBRIC } from '../v2/views/plan/rubric.mjs';
+import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 

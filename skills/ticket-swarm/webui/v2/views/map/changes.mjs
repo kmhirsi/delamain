@@ -4,7 +4,7 @@
 import { answerText } from '../inspector/optimizer-row.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { phaseOf } from '../feature/node.mjs';
-import { pipelineOf } from '../../shell/stages.mjs';
+import { pipelineOf } from '../../../agents/webui-stages.mjs';
 
 /**
  * @typedef {'created' | 'unblocked' | 'dispatched' | 'phase' | 'fail' | 'soft' | 'pass' | 'needs' | 'died' | 'paused'

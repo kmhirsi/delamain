@@ -2,7 +2,7 @@
 // action. No DOM.
 import { stepperOf } from '../feature/catch-up.mjs';
 import { h } from '../../shell/dom.mjs';
-import { landingView } from './landing.mjs';
+import { landingView } from '../../../inbox/webui-landing.mjs';
 
 const DONE = new Set(['done', 'closed', 'Done']);
 const STOPPED = new Set(['blocked', 'exhausted', 'critical']);

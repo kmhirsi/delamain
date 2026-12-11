@@ -10,7 +10,7 @@ import { modelsOf, providerTag } from '../../shell/provider-mark.mjs';
 import { pips, stateMark } from '../../shell/marks.mjs';
 import { agentsOf, isHuman, lookOf, placeLinks } from '../feature/node.mjs';
 import { demoBadge, humanProof, openProof } from '../inbox/proof-viewer.mjs';
-import { pipelineOf } from '../../shell/stages.mjs';
+import { pipelineOf } from '../../../agents/webui-stages.mjs';
 import { ask, ticketActions } from './ticket-actions.mjs';
 import { chosenTab, ticketTabs, uiTabOf } from './ticket-tabs.mjs';
 

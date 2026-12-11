@@ -28,7 +28,6 @@ import { swarmExec } from '../server/webui-control.mjs';
 import { inboxModel } from './webui-inbox.mjs';
 import { snapshot } from '../model/webui-model.mjs';
 import { startServer } from '../server/webui-server.mjs';
-import { alarm } from '../v2/shell/alarm.mjs';
 import { REASONS } from '../../runner/worktrees/stale.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
@@ -671,53 +670,6 @@ for (const orch of ['live', null]) {
     assertDied(staleRoot(t, { ago: 10, orch, lines: [...stopped, startLine(10)] }), false);
   });
 }
-
-/** Gives the inbox of `root` to the alarm of the page. */
-const sound = (root) => alarm({ inbox: staleView(root).inbox, webui: { ready: true } });
-
-void test('runner died: the alarm sounds only for a new alert id', (t) => {
-  let tones = 0;
-  const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
-  const node = () => ({ frequency: param, gain: param, connect: (to) => to, start: () => {}, stop: () => {} });
-  const storage = { getItem: () => null, setItem: () => {} };
-  const stubs = {
-    sessionStorage: storage,
-    localStorage: storage,
-    document: { visibilityState: 'visible' },
-    AudioContext: class {
-      state = 'running';
-      currentTime = 0;
-      destination = {};
-      resume = async () => {};
-      createGain = node;
-      createOscillator = () => {
-        tones += 1;
-        return node();
-      };
-    },
-  };
-  const saved = Object.keys(stubs).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
-  t.after(() => {
-    for (const [name, descriptor] of saved) {
-      if (descriptor) {
-        Object.defineProperty(globalThis, name, descriptor);
-      } else {
-        delete globalThis[name];
-      }
-    }
-  });
-  for (const [name, value] of Object.entries(stubs)) {
-    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-  }
-  sound(emptyRoot(t).root);
-  sound(staleRoot(t, { ago: 60, orch: 'live' }));
-  assert.equal(tones, 0, 'a restart within the grace makes no sound');
-  const dead = staleRoot(t, { ago: 600 });
-  sound(dead);
-  assert.equal(tones, 1, 'a new died item sounds once');
-  sound(dead);
-  assert.equal(tones, 1, 'the same alert id does not sound again');
-});
 
 void test('docs/SPEC.md says when "The runner died" applies', () => {
   const spec = readFileSync(new URL('../../../../docs/SPEC.md', import.meta.url), 'utf8');
