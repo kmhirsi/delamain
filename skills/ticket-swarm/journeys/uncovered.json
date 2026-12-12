@@ -31,13 +31,11 @@
   "feature|files per gate: the default": "Enabled only once a number of files is set. On the demo repo the job that sets it fails, so none sticks and the button stays off.",
   "feature|next": "Moves the focus to the next ticket that waits; the demo scenes have one ticket that waits, so it has nowhere to go.",
   "inbox|allow desktop notifications": "Asks the browser for a permission, which a headless capture cannot grant.",
-  "inbox|review prb": "A link to the pull request on GitHub. It opens a new tab, which the capture does not follow.",
   "map|0 done tickets": "A node that folds the done tickets of a large lane; the demo scenes have no lane that large, only the Large scene.",
   "map|allow": "Answers a permission of a ticket. The stories answer the one item in the Inbox (Allow), and the Map card of the same item is the same answer.",
   "map|claude codedefault": "The Provider choice of the status bar and of the lane. The Steer story presses both (step map-provider); the Map place does not credit that press yet.",
   "map|files per gate: the default": "The same button as on the Feature view: enabled only once a number of files is set, which the failing demo job never does.",
   "map|go to a ticket or run a command…": "A ticket card or the command box of the Large scene, which holds data the demo scene does not have.",
   "map|plan usage · the default provid…": "The status bar Provider button. The Steer story presses it (step map-provider); the Map place does not credit that press yet.",
-  "map|review pr": "A link to the pull request on GitHub. It opens a new tab, which the capture does not follow.",
   "map|use backup for #0": "The backup switch of the lane Provider. Pressing it starts a job that fails on the demo repo, so no story presses it yet."
 }

@@ -34,6 +34,11 @@ test('the inventory has the controls of each view once, sorted, whatever the has
   assert.deepEqual(inventoryOf(report), { feature: ['pause', 'see proof'], map: ['delegate', 'inbox'] });
 });
 
+test('a link to another site is no control of the app', () => {
+  const links = { clicks: { 0: { hash: 'map', rows: [{ label: 'Review PR' }, { label: 'Delegate' }] } } };
+  assert.deepEqual(inventoryOf(links), { map: ['delegate'] });
+});
+
 test('a control that no story presses is unpressed on a shot and unseen on none; a panel counts for every view', () => {
   const misses = missesOf(inventoryOf(report), map);
   assert.deepEqual(

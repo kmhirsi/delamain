@@ -65,6 +65,12 @@ export function keyOf(label) {
   return FAMILIES.find(([pattern]) => pattern.test(words))?.[1] ?? words;
 }
 
+/**
+ * The links that leave the app for another site: the pull request on GitHub. They are no view of the app, so the
+ * inventory has none of them and no story has to press them.
+ */
+const EXTERNAL = new Set(['review pr', 'review prb']);
+
 /** The view of a hash of the sweep (`feature/250` is the Feature view). */
 export const viewOf = (hash) => placeOfHash(`#${hash}`);
 
@@ -79,7 +85,10 @@ export function inventoryOf(report) {
   for (const { hash, rows } of Object.values(report.clicks)) {
     const keys = views.get(viewOf(hash)) ?? views.set(viewOf(hash), new Set()).get(viewOf(hash));
     for (const row of rows) {
-      keys.add(keyOf(row.label));
+      const key = keyOf(row.label);
+      if (!EXTERNAL.has(key)) {
+        keys.add(key);
+      }
     }
   }
   return Object.fromEntries(
