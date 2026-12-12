@@ -1,4 +1,4 @@
-# Swarm Web UI v2: UI and UX spec
+# Delamain Web UI: UI and UX spec
 
 Status: parents 1 to 3 of section 11 are built. It replaced the first one-page Web UI (v1).
 
@@ -40,6 +40,10 @@ One shape has one meaning in every view.
 | Pill              | A git ref or a PR                           |
 | Line              | "blocked by", drawn from blocker to blocked |
 | Left colour bar   | The state of the work                       |
+
+### Brand mark
+
+Delamain's brand mark is an escalating three-hexagon triad (`skills/ticket-swarm/webui/v2/shell/logos/delamain.svg`, `viewBox="8 8 48 48"`, true transparent `evenodd` cutouts) encoding the three model tiers in ascending size (Haiku bottom-left, Sonnet top-left, Opus right apex) with uniform 2.6 px gutters, paired with the bold tracked-uppercase `DELAMAIN` wordmark (`0.14em` tracking). It uses vibrant tier tokens (`--brand-haiku` `#4c8c00` / `#82c91e`, `--brand-sonnet` `#0891b2` / `#22b8cf`, `--brand-opus` `#c2255c` / `#e64980`) so ticket and orb tier tokens stay unchanged. The titlebar mark rests still while idle and runs a gentle Haiku → Sonnet → Opus cascade pulse (`data-live="true"`) while at least one swarm run is live (off under `prefers-reduced-motion`). The same SVG serves as the browser tab favicon.
 
 ### Provider icons
 
@@ -84,7 +88,7 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 | Part         | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title bar    | Brand and repo name. Command box (`Ctrl K`): go to a ticket, run any action. **Refresh**: an icon with the time of the last read. The **bell** with the Inbox count: it opens the Inbox tray (5.4). **New feature** (opens Plan). No button is there without an action.                                                                                                                                                                                             |
+| Title bar    | Delamain brand mark (pulsing while a run is live), `DELAMAIN` wordmark, and repo name. Command box (`Ctrl K`): go to a ticket, run any action. **Refresh**: an icon with the time of the last read. The **bell** with the Inbox count: it opens the Inbox tray (5.4). **New feature** (opens Plan). No button is there without an action.                                                                                                                           |
 | Activity bar | The places: Map, Agents, Insights, Codebase, Health. Health shows its score. The Inbox and the Plan view open from the title bar; below 900 px each has a tab here (section 9).                                                                                                                                                                                                                                                                                     |
 | View         | The selected view.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Inspector    | Right side, 24 rem. Opens for a selected ticket. Also holds the orchestrator chat.                                                                                                                                                                                                                                                                                                                                                                                  |

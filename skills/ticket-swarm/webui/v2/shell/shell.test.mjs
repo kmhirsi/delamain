@@ -14,7 +14,12 @@ const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
 const V2 = path.join(HERE, '..');
 const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design'];
-const TYPES = { '.mjs': /^text\/javascript/u, '.css': /^text\/css/u, '.png': /^image\/png/u };
+const TYPES = {
+  '.mjs': /^text\/javascript/u,
+  '.css': /^text\/css/u,
+  '.png': /^image\/png/u,
+  '.svg': /^image\/svg\+xml/u,
+};
 const LOGOS = ['claude', 'antigravity'];
 
 function tempDir(t, prefix) {
@@ -97,6 +102,7 @@ void test('each module and style of v2/ is served with its type', async (t) => {
   for (const id of LOGOS) {
     assert.ok(files.includes(`shell/logos/${id}.png`), `v2/shell/logos/${id}.png exists`);
   }
+  assert.ok(files.includes('shell/logos/delamain.svg'), 'v2/shell/logos/delamain.svg exists');
   for await (const file of files) {
     const answer = await rawGet(url, `/v2/${file}`);
     assert.equal(answer.status, 200, file);

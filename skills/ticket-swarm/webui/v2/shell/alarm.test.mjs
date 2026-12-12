@@ -113,3 +113,36 @@ void test('runner died: the alarm sounds only for a new alert id', (t) => {
   sound(dead);
   assert.equal(tones, 1, 'the same alert id does not sound again');
 });
+
+void test('hidden tab desktop notifications use the Delamain brand title', (t) => {
+  const notices = [];
+  const storage = { getItem: () => null, setItem: () => {} };
+  const stubs = {
+    sessionStorage: storage,
+    localStorage: storage,
+    document: { visibilityState: 'hidden' },
+    Notification: class {
+      static permission = 'granted';
+      constructor(title, opts) {
+        notices.push({ title, ...opts });
+      }
+    },
+  };
+  const saved = Object.keys(stubs).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  t.after(() => {
+    for (const [name, descriptor] of saved) {
+      if (descriptor) {
+        Object.defineProperty(globalThis, name, descriptor);
+      } else {
+        delete globalThis[name];
+      }
+    }
+  });
+  for (const [name, value] of Object.entries(stubs)) {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+  alarm({ inbox: [], webui: { ready: true } });
+  alarm({ inbox: [{ id: 'n-brand-1', kind: 'needs', title: '#1', reason: 'question' }], webui: { ready: true } });
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].title, 'Delamain: Needs you');
+});
