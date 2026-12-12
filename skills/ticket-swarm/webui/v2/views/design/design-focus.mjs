@@ -1,11 +1,15 @@
 // What the Design view shows for a route: nothing singled out (`#design`), one place (`#design?place=<id>`), or
 // one story at one of its steps (`#design/<story>?step=<step>`). `shell=off` leaves the ways and the controls of
-// the shell out; `spots=on` draws the box of each control over the shots.
+// the shell out; `spots=on` draws the box of each control over the shots. `target=<id>` and `scheme=<name>` pick
+// the variant of the app the map is of: where a person uses it, and in which colours. `load=<name>` picks the load
+// of the app whose speed is on the map (`design-perf.mjs`).
 // Pure: no DOM.
 
 /**
- * @typedef {{ story: string | null, step: number, place: string | null, shell: boolean, spots: boolean }} Focus
- *   `step` is the index of the step of the story; 0 with no story
+ * @typedef {{ story: string | null, step: number, place: string | null, shell: boolean, spots: boolean,
+ *   target: string | null, scheme: string | null, load: string | null }} Focus
+ *   `step` is the index of the step of the story; 0 with no story. `target`, `scheme` and `load` are null for the
+ *   first.
  */
 
 /**
@@ -29,7 +33,27 @@ export function focusOf(route, map) {
     place,
     shell: route.query.shell !== 'off',
     spots: route.query.spots === 'on',
+    target: route.query.target ?? null,
+    scheme: route.query.scheme ?? null,
+    load: route.query.load ?? null,
   };
+}
+
+/**
+ * The variant of `data` (`{ kinds, schemes, maps }`) that `query` asks for: the target and the scheme it names,
+ * or the first of each. A variant with no map falls back to the first that has one; null with no map at all.
+ * @param {Record<string, string>} query
+ * @returns {{ key: string, target: string, scheme: string } | null}
+ */
+export function variantOf(query, data) {
+  const targets = data.kinds.filter((kind) => kind.target).map((kind) => kind.id);
+  const all = targets.flatMap((target) =>
+    data.schemes.map((scheme) => ({ key: `${target}-${scheme}`, target, scheme })),
+  );
+  const target = targets.includes(query.target) ? query.target : targets[0];
+  const scheme = data.schemes.includes(query.scheme) ? query.scheme : data.schemes[0];
+  const asked = all.find((one) => one.target === target && one.scheme === scheme);
+  return [asked, ...all].find((one) => one && data.maps[one.key]) ?? null;
 }
 
 /** The hash of `focus` on `map`. The first step of a story needs no name. */
@@ -48,6 +72,11 @@ export function hashOf(focus, map) {
   if (focus.spots) {
     query.set('spots', 'on');
   }
+  for (const name of ['target', 'scheme', 'load']) {
+    if (focus[name]) {
+      query.set(name, focus[name]);
+    }
+  }
   const search = query.toString();
   return `#design${story ? `/${encodeURIComponent(story.id)}` : ''}${search ? `?${search}` : ''}`;
 }
@@ -64,8 +93,11 @@ export function stepOut(route) {
   for (const [name, value] of [
     ['shell', 'off'],
     ['spots', 'on'],
+    ['target', route.query.target],
+    ['scheme', route.query.scheme],
+    ['load', route.query.load],
   ]) {
-    if (route.query[name] === value) {
+    if (value && route.query[name] === value) {
       query.set(name, value);
     }
   }
@@ -133,6 +165,21 @@ export function startOf(edge, map, focus) {
   const steps = map.stories.find((one) => one.id === focus.story)?.steps ?? [];
   const next = steps[focus.step + 1];
   return next?.trigger && next.hops[0] === edge.key && steps[focus.step].place === edge.from ? next.trigger : null;
+}
+
+/**
+ * How `story` goes on the target of its map: how many of its steps were walked, how many the target has none of,
+ * and how many it should have and were not walked (one failed, and those after it were not reached).
+ * @returns {{ steps: number, walked: number, none: number, broken: number }}
+ */
+export function walkOf(story) {
+  const count = (...states) => story.steps.filter((step) => states.includes(step.state ?? 'walked')).length;
+  return {
+    steps: story.steps.length,
+    walked: count('walked'),
+    none: count('none'),
+    broken: count('failed', 'unreached'),
+  };
 }
 
 /** The words of a way with no story singled out: those of its first use, and how many others it has. */

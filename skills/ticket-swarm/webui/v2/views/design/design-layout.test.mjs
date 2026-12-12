@@ -23,11 +23,19 @@ test('a place is as wide as its kind, and as high as its whole shot and its bubb
     width: WIDTH.view,
     height: 200 + BUBBLE,
   });
-  assert.deepEqual(sizeOf({ kind: 'panel', size: { width: 400, height: 800 } }), {
+  assert.deepEqual(sizeOf({ kind: 'panel', size: { width: 1000, height: 800 } }), {
     width: WIDTH.over,
-    height: 500 + BUBBLE,
+    height: 200 + BUBBLE,
   });
   assert.equal(sizeOf({ kind: 'dialog', size: null }).height, Math.round(WIDTH.over * 0.625) + BUBBLE);
+});
+
+test('a place of a phone is narrower, whatever its kind, and has its whole shot', () => {
+  const size = { width: 390, height: 844 };
+  const view = sizeOf({ kind: 'view', size });
+  assert.ok(view.width < WIDTH.over);
+  assert.equal(view.height, Math.round((view.width * 844) / 390) + BUBBLE);
+  assert.equal(sizeOf({ kind: 'panel', size }).width, view.width);
 });
 
 test('each place has a rect of its size, and no two places overlap', () => {

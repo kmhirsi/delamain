@@ -3,6 +3,8 @@
 // category beside it. A story singled out is a path over the map, walked step by step; a place singled out shows
 // what it is for. The map is `GET /journeys/map.json`, which `npm run journeys` writes to `.claude/journeys`;
 // `POST /journeys/run` runs the journeys, and while a capture runs the view reads `GET /journeys/status`.
+// The speed of the app is on the map too (`design-perf.mjs`): for the load picked in the head, each place has when
+// it was ready and the presses that did not answer at once, from `GET /journeys/perf.json` of the Web UI benchmark.
 // The route is the focus (`design-focus.mjs`); the camera is no part of it.
 import { h, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
@@ -17,9 +19,12 @@ import {
   spotHash,
   startOf,
   stepHash,
+  variantOf,
+  walkOf,
   wordsOf,
 } from './design-focus.mjs';
 import { BUBBLE, frameCamera, layoutMap, lineFrom, rectOf } from './design-layout.mjs';
+import { chipsOf, loadOf, loadsOf, saidOf, speedOf } from './design-perf.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
@@ -46,6 +51,12 @@ const view = {
   shown: null,
   fitted: true,
   head: null,
+  // The maps of every variant, and the one shown.
+  data: null,
+  variant: null,
+  // The speed of every load, and what each place has of the one shown.
+  perf: null,
+  speed: new Map(),
 };
 let timer = null;
 let turns = 0;
@@ -74,6 +85,16 @@ async function status() {
 async function readMap(at) {
   try {
     const response = await fetch(`/journeys/map.json?at=${encodeURIComponent(at ?? '')}`, { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The speed of each load of the app; null when the benchmark has not run on a scene. */
+async function readPerf() {
+  try {
+    const response = await fetch('/journeys/perf.json', { cache: 'no-store' });
     return response.ok ? await response.json() : null;
   } catch {
     return null;
@@ -382,23 +403,29 @@ function gapBox(gap) {
 }
 
 /** How many of the controls on the shot of a place the stories press. */
+/** The name of the target the map shown is of. */
+const targetName = () => view.data.kinds.find((kind) => kind.id === view.variant.target)?.name ?? view.variant.target;
+
 const walkedOf = (one) => `${one.controls - one.gaps.length} of ${one.controls} controls walked`;
 
 /** The card of a place on the canvas: the shot of the app, whole, and the bubble of its details under it. */
 function placeCard(one, rect, map) {
   const shown = one.features.filter((feature) => feature.at).length;
   const out = map.edges.filter((edge) => edge.from === one.id && !edge.shell).length;
-  const facts = [
-    one.features.length > 0 ? `${shown} of ${one.features.length} features shown` : null,
-    one.controls > 0 ? walkedOf(one) : null,
-    out > 0 ? `${out} ${out === 1 ? 'way' : 'ways'} out` : null,
-  ].filter(Boolean);
+  const facts = one.absent
+    ? [`Not reached on ${targetName()}`]
+    : [
+        one.features.length > 0 ? `${shown} of ${one.features.length} features shown` : null,
+        one.controls > 0 ? walkedOf(one) : null,
+        out > 0 ? `${out} ${out === 1 ? 'way' : 'ways'} out` : null,
+      ].filter(Boolean);
   return h(
     'figure',
     {
       class: 'dz-place',
       'data-id': one.id,
       'data-kind': one.kind,
+      'data-absent': Boolean(one.absent),
       tabindex: '0',
       style: `left: ${rect.x - rect.width / 2}px; top: ${rect.y - rect.height / 2}px; width: ${rect.width}px`,
     },
@@ -406,6 +433,7 @@ function placeCard(one, rect, map) {
       'div',
       { class: 'dz-screen', style: `height: ${rect.height - BUBBLE}px` },
       one.shot ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' }) : null,
+      one.absent ? h('p', { class: 'dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName())) : null,
       ...(one.gaps ?? []).map(gapBox),
       ...(one.spots ?? []).map((spot, n) => spotButton(spot, n, map)),
     ),
@@ -416,8 +444,117 @@ function placeCard(one, rect, map) {
       h('b', {}, one.name),
       h('em', {}, one.kind),
       h('small', {}, facts.join(' · ')),
+      h('span', { class: 'dz-chips' }),
     ),
   );
+}
+
+const titled = (id) => id[0].toUpperCase() + id.slice(1);
+
+/** The mark of a press that did not answer at once, over its control on the shot. */
+function pressMark(problem) {
+  const { x, y, w, h: high } = problem.box;
+  return h('i', {
+    class: 'dz-press',
+    'data-state': problem.state,
+    title: `${problem.label}: ${saidOf(problem)}`,
+    style: `left: ${pct(x)}; top: ${pct(y)}; width: ${pct(w)}; height: ${pct(high)}`,
+  });
+}
+
+/** Put the speed of the load of `focus` on the cards: the chips, the marks of the presses, and the state. */
+function speed(focus) {
+  const { map, nodes, perf } = view;
+  const load = loadOf({ load: focus.load }, perf);
+  view.speed = speedOf(map, perf?.loads[load]);
+  for (const [id, card] of nodes.cards) {
+    const one = view.speed.get(id);
+    for (const old of card.querySelectorAll('.dz-press')) {
+      old.remove();
+    }
+    card
+      .querySelector('.dz-chips')
+      .replaceChildren(...(one ? chipsOf(one) : []).map((chip) => h('i', { 'data-state': chip.state }, chip.text)));
+    if (one?.worst && one.worst !== 'ok') {
+      card.dataset.speed = one.worst;
+    } else {
+      delete card.dataset.speed;
+    }
+    card.querySelector('.dz-screen').append(...(one?.problems ?? []).filter((p) => p.box).map(pressMark));
+  }
+}
+
+/** The rows of the presses that did not answer at once. */
+const pressRows = (problems) =>
+  problems.map((p) =>
+    h(
+      'li',
+      { class: 'dz-slow', 'data-state': p.state },
+      h('span', {}, p.count > 1 ? `${p.label} (${p.count})` : p.label, p.via ? h('small', {}, `in ${p.via}`) : null),
+      h('small', {}, saidOf(p)),
+    ),
+  );
+
+/** The side of the speed of one place for the load shown; nothing with no number of it. */
+function speedSide(one, focus) {
+  const load = loadOf({ load: focus.load }, view.perf);
+  const mine = view.speed.get(one.id);
+  if (!load || !mine || (!mine.ready && !mine.paint && mine.problems.length === 0 && mine.pressed === 0)) {
+    return [];
+  }
+  const slow = mine.problems.reduce((sum, p) => sum + p.count, 0);
+  const said = [
+    mine.ready ? `Ready in ${mine.ready.ms} ms.` : null,
+    mine.paint
+      ? `One paint of the canvas takes ${Math.round(mine.paint.ms)} ms at its slowest (${mine.paint.gesture}, ${mine.paint.scale}).`
+      : null,
+    mine.pressed > 0 ? `${mine.instant} of ${mine.pressed} presses answer at once.` : null,
+    slow > 0
+      ? `${slow} ${slow === 1 ? 'press does' : 'presses do'} not answer at once: no change on screen until the reply, or a late one.`
+      : null,
+  ].filter(Boolean);
+  return [
+    h('h3', {}, `Speed on ${titled(load)}`, mine.pressed > 0 ? h('small', {}, `${mine.pressed} pressed`) : null),
+    h('p', { class: 'dz-note' }, said.join(' ')),
+    mine.problems.length > 0 ? h('ul', {}, ...pressRows(mine.problems)) : null,
+  ];
+}
+
+/** The side of the speed of the whole app for the load shown: the places with a number over its budget. */
+function speedWhole(focus) {
+  const load = loadOf({ load: focus.load }, view.perf);
+  if (!load) {
+    return [];
+  }
+  const rows = view.map.places
+    .map((one) => ({ one, mine: view.speed.get(one.id) }))
+    .filter(({ mine }) => mine?.worst && mine.worst !== 'ok')
+    .map(({ one, mine }) =>
+      h(
+        'li',
+        { class: 'dz-slow', 'data-state': mine.worst === 'bad' ? 'silent' : 'waits' },
+        h('a', { href: hashOf({ ...focus, place: one.id }, view.map) }, one.name),
+        h(
+          'small',
+          {},
+          chipsOf(mine)
+            .filter((chip) => chip.state !== 'ok')
+            .map((chip) => chip.text)
+            .join(' · '),
+        ),
+      ),
+    );
+  const { at, cpu } = view.perf.loads[load];
+  const when = `Timed ${new Date(at).toLocaleString()}${cpu > 1 ? `, the page slowed ${cpu} times` : ''}.`;
+  return [
+    h('h3', {}, `Speed on ${titled(load)}`, h('small', {}, `${rows.length} of ${view.map.places.length} places`)),
+    h(
+      'p',
+      { class: 'dz-note' },
+      rows.length > 0 ? `${when} These places have a number over its budget:` : `${when} Every place is in its budget.`,
+    ),
+    rows.length > 0 ? h('ul', {}, ...rows) : null,
+  ];
 }
 
 /** The line of a way, with its words and the room for the marks of the steps that take it. */
@@ -427,7 +564,13 @@ function wayLine(edge, line, map) {
   path.style.setProperty('--dz-wide', String(1 + Math.min(4, new Set(edge.uses.map((use) => use.story)).size) * 0.5));
   const words = s('text', { x: line.mid.x, y: line.mid.y - 7 });
   const marks = s('g', { class: 'dz-marks' });
-  const group = s('g', { class: 'dz-way', 'data-key': edge.key, 'data-shell': edge.shell }, path, words, marks);
+  const group = s(
+    'g',
+    { class: 'dz-way', 'data-key': edge.key, 'data-shell': edge.shell, 'data-absent': Boolean(edge.absent) },
+    path,
+    words,
+    marks,
+  );
   // A way of the shell has no colour of a category, but in a story that takes it.
   return { group, path, words, marks, category: edge.shell ? null : categoryOf(edge, map) };
 }
@@ -564,7 +707,20 @@ function drawRail(focus) {
         ...stories.map((story) => {
           const on = story.id === focus.story;
           const places = new Set(story.steps.map((step) => step.place)).size;
-          const facts = [`${story.steps.length} steps`, `${places} ${places === 1 ? 'place' : 'places'}`, story.screen];
+          const { steps, walked, none, broken } = walkOf(story);
+          const facts = [
+            walked === steps ? `${steps} steps` : `${walked} of ${steps} steps`,
+            `${places} ${places === 1 ? 'place' : 'places'}`,
+          ];
+          // What the target does not have of the story (said why), and what it should have and was not walked.
+          const lacks = [
+            broken > 0 ? h('small', { 'data-state': 'failed' }, `${broken} not walked on ${targetName()}`) : null,
+            story.none
+              ? h('small', { 'data-state': 'none' }, `Not on ${targetName()}: ${story.none}`)
+              : none > 0
+                ? h('small', { 'data-state': 'none' }, `${none} not on ${targetName()}`)
+                : null,
+          ];
           return h(
             'a',
             {
@@ -574,7 +730,8 @@ function drawRail(focus) {
               'aria-current': String(on),
             },
             story.story,
-            h('small', {}, facts.filter(Boolean).join(' · ')),
+            h('small', {}, facts.join(' · ')),
+            ...lacks,
           );
         }),
       ];
@@ -609,6 +766,66 @@ function drawHead(focus, state, redraw) {
   pause.addEventListener('input', () => {
     auto.pause = Math.max(0, Number(pause.value) || 0);
   });
+  const { kinds, schemes, maps } = view.data;
+  const { target, scheme } = view.variant;
+  const first = kinds.find((kind) => kind.target)?.id;
+  const pickOf = (name, id, base) => () => go(hashOf({ ...focus, [name]: id === base ? null : id }, map));
+  const seg = (label, name, on, act, disabled = false) => {
+    const el = button(label, name, act, disabled);
+    el.setAttribute('aria-pressed', String(on));
+    return el;
+  };
+  const targets = h(
+    'span',
+    { class: 'dz-seg', role: 'group', 'aria-label': 'Target' },
+    ...kinds.map((kind) => {
+      const captured = schemes.some((one) => maps[`${kind.id}-${one}`]);
+      const title = !kind.target
+        ? `${kind.name}: not a target of this app`
+        : captured
+          ? `The app on ${kind.name}`
+          : `${kind.name}: not captured yet`;
+      return seg(kind.name, title, kind.id === target, pickOf('target', kind.id, first), !kind.target || !captured);
+    }),
+  );
+  const colours = h(
+    'span',
+    { class: 'dz-seg', role: 'group', 'aria-label': 'Colour scheme' },
+    ...schemes.map((one) =>
+      seg(
+        one[0].toUpperCase() + one.slice(1),
+        maps[`${target}-${one}`] ? `The ${one} scheme` : `The ${one} scheme: not captured yet`,
+        one === scheme,
+        pickOf('scheme', one, schemes[0]),
+        !maps[`${target}-${one}`],
+      ),
+    ),
+  );
+  const timed = loadsOf(view.perf);
+  const load = loadOf({ load: focus.load }, view.perf);
+  const loads = h(
+    'span',
+    { class: 'dz-seg', role: 'group', 'aria-label': 'Load' },
+    ...timed.names.map((id) => {
+      const have = timed.have.includes(id);
+      const title = have
+        ? `The speed of the app on the ${id} repo`
+        : `${titled(id)}: not timed yet (npm run bench:webui -- --scene ${id})`;
+      return seg(titled(id), title, id === load, pickOf('load', id, timed.have[0]), !have);
+    }),
+  );
+  // What this target does not reach of the reference, and the steps it should have and were not walked.
+  const broken = map.stories.reduce((sum, one) => sum + walkOf(one).broken, 0);
+  const none = map.stories.reduce((sum, one) => sum + walkOf(one).none, 0);
+  const lacks = [
+    map.absent?.places > 0 ? `${map.absent.places} ${map.absent.places === 1 ? 'place' : 'places'}` : null,
+    map.absent?.ways > 0 ? `${map.absent.ways} ${map.absent.ways === 1 ? 'way' : 'ways'}` : null,
+  ].filter(Boolean);
+  const gaps = [
+    lacks.length > 0 ? `${lacks.join(' and ')} not reached on ${targetName()}` : null,
+    none > 0 ? `${none} ${none === 1 ? 'step' : 'steps'} not on ${targetName()}` : null,
+    broken > 0 ? `${broken} ${broken === 1 ? 'step' : 'steps'} not walked` : null,
+  ].filter(Boolean);
   const crumbs = story
     ? [
         h('a', { href: hashOf({ ...focus, story: null }, map) }, 'Whole app'),
@@ -633,7 +850,11 @@ function drawHead(focus, state, redraw) {
       ];
   nodes.head.replaceChildren(
     h('h1', {}, 'Design'),
+    targets,
+    colours,
+    loads,
     ...crumbs,
+    ...(gaps.length > 0 ? [h('span', { class: 'dz-lacks' }, gaps.join(' · '))] : []),
     h(
       'label',
       { class: 'dz-shell', title: 'The ways and the controls of the bars of every view: grey, the ways dashed' },
@@ -679,10 +900,17 @@ function storySide(story, focus) {
   const { map } = view;
   const names = new Map(map.places.map((one) => [one.id, one.name]));
   const step = story.steps[focus.step];
+  const state = step.state ?? 'walked';
+  const said = {
+    none: `Not on ${targetName()}: ${step.why}`,
+    failed: `Not walked on ${targetName()}: the capture stopped here. ${step.why ?? ''}`,
+    unreached: `Not walked on ${targetName()}: a step before it stopped the capture.`,
+  }[state];
   return [
     h('h2', {}, `${focus.step + 1}. ${step.action}`),
     h('p', { class: 'dz-note' }, `In ${names.get(step.place)}`),
-    h('img', { class: 'dz-shot', src: shotOf(step.shot), alt: step.caption }),
+    said ? h('p', { class: 'dz-state', 'data-state': state }, said) : null,
+    step.shot ? h('img', { class: 'dz-shot', src: shotOf(step.shot), alt: step.caption }) : null,
     h('p', {}, step.caption),
     step.here.length > 0 ? h('p', { class: 'dz-note' }, `With no change of place: ${step.here.join(', ')}`) : null,
     h(
@@ -690,7 +918,7 @@ function storySide(story, focus) {
       {},
       h(
         'a',
-        { href: `/journeys/${story.id}/index.html#${step.id}`, target: '_blank', rel: 'noopener' },
+        { href: `/journeys/${story.base ?? story.id}/index.html#${step.id}`, target: '_blank', rel: 'noopener' },
         'Open the frame, with its notes and its clip',
       ),
     ),
@@ -705,6 +933,7 @@ function storySide(story, focus) {
             'a',
             {
               class: 'dz-step',
+              'data-state': one.state ?? 'walked',
               href: hashOf({ ...focus, step: index }, map),
               'aria-current': String(index === focus.step),
             },
@@ -739,6 +968,7 @@ function placeSide(one, focus) {
   return [
     h('h2', {}, one.name, h('span', { class: 'dz-tag' }, one.kind)),
     one.shot ? h('img', { class: 'dz-shot', src: shotOf(one.shot), alt: '' }) : null,
+    ...speedSide(one, focus),
     ...section('What it is for', `${shown} of ${one.features.length} shown`, ...featureRows(one.features, focus)),
     ...section('What is done here', one.actions.length, ...one.actions.map((words) => h('li', {}, words))),
     ...section(
@@ -790,6 +1020,7 @@ function wholeSide(focus) {
       'Click a place for what it is for, or a control on its shot to do what it does. Pick a story to single out its ' +
         'path; walk it with the Left and Right keys, or let Play walk it.',
     ),
+    ...speedWhole(focus),
     ...view.map.shell.flatMap((part) => section(part.area, null, ...featureRows(part.features, focus))),
   ];
 }
@@ -964,20 +1195,29 @@ export async function render(el, _model, nav) {
   if (mine !== turns) {
     return;
   }
+  const route = nav?.arg === undefined ? parseHash(location.hash) : nav;
   if (!view.root || view.at !== state.at) {
     view.at = state.at;
-    const map = state.report ? await readMap(state.at) : null;
+    const data = state.report ? await readMap(state.at) : null;
     if (mine !== turns) {
       return;
     }
-    if (map) {
-      build(el, map);
-    } else {
-      emptyPage(el, state, redraw);
+    // A report from before the targets has one map and no variant: it is captured again.
+    Object.assign(view, { data: data?.maps ? data : null, variant: null, root: null, perf: await readPerf() });
+    if (mine !== turns) {
+      return;
     }
   }
+  // The whole page is of one variant: another target or scheme builds it again.
+  const variant = view.data ? variantOf(route.query, view.data) : null;
+  if (!variant) {
+    emptyPage(el, state, redraw);
+  } else if (!view.root || variant.key !== view.variant?.key) {
+    stopAuto();
+    view.variant = variant;
+    build(el, view.data.maps[variant.key]);
+  }
   if (view.map) {
-    const route = nav?.arg === undefined ? parseHash(location.hash) : nav;
     const focus = focusOf(route, view.map);
     const before = view.shown;
     const moved = JSON.stringify(focus) !== JSON.stringify(before);
@@ -988,6 +1228,7 @@ export async function render(el, _model, nav) {
     view.head = () => drawHead(view.shown, state, redraw);
     view.head();
     if (moved) {
+      speed(focus);
       paint(focus);
       drawRail(focus);
       drawSide(focus);
