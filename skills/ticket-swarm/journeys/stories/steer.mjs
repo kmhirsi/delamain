@@ -56,6 +56,24 @@ export default {
       ],
     },
     {
+      id: 'tune',
+      action: 'moves the slots and the gates',
+      trigger: '.hive [aria-label="One slot more"]',
+      go: async ({ tap }) => {
+        const press = (label) => tap(`.hive [aria-label="${label}"]`);
+        await press('One slot more');
+        await press('One slot less');
+        await press('One gate more');
+        await press('One gate less');
+        await press('One file more per gate');
+        await press('One file less per gate');
+      },
+      clip: true,
+      caption: 'Each limit moves one step at a time, and the run follows at once.',
+      anchors: { slots: '.hive .slots', gates: '.hive .gates' },
+      notes: [{ on: 'slots', text: 'The plus and the minus change the limit of the run, not the repo settings.' }],
+    },
+    {
       id: 'orchestrator',
       action: 'opens the Orchestrator',
       trigger: '.orch-button',
