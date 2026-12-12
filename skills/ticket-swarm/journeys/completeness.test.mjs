@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { gateOf, inventoryOf, keyOf, missesOf, viewOf } from './completeness.mjs';
+
+const report = {
+  clicks: {
+    0: { hash: 'map', rows: [{ label: 'Delegate' }, { label: 'Inbox, 3 need you' }] },
+    1: { hash: 'feature/250', rows: [{ label: 'Pause, now' }, { label: 'See proof' }] },
+    2: { hash: 'feature/280', rows: [{ label: 'See proof' }] },
+  },
+};
+
+const map = {
+  places: [
+    {
+      id: 'map',
+      kind: 'view',
+      spots: [{ label: 'Delegate' }],
+      gaps: [{ label: 'Inbox, 1 needs you' }],
+    },
+    { id: 'feature', kind: 'view', spots: [], gaps: [{ label: 'Pause' }] },
+    { id: 'proof', kind: 'dialog', spots: [{ label: 'See proof' }], gaps: [] },
+  ],
+};
+
+test('a control is told by its words up to the first comma, with each number as 0', () => {
+  assert.equal(keyOf('Inbox, 3 need you'), 'inbox');
+  assert.equal(keyOf('Open #14 now'), 'open #0 now');
+  assert.equal(viewOf('feature/250'), 'feature');
+  assert.equal(viewOf('health/docs'), 'docs');
+});
+
+test('the inventory has the controls of each view once, sorted, whatever the hashes of the view', () => {
+  assert.deepEqual(inventoryOf(report), { feature: ['pause', 'see proof'], map: ['delegate', 'inbox'] });
+});
+
+test('a control that no story presses is unpressed on a shot and unseen on none; a panel counts for every view', () => {
+  const misses = missesOf(inventoryOf(report), map);
+  assert.deepEqual(
+    misses.map(({ id, state }) => [id, state]),
+    [
+      ['feature|pause', 'unpressed'],
+      ['map|inbox', 'unpressed'],
+    ],
+  );
+  const bare = missesOf({ map: ['delegate', 'new'] }, { places: [{ id: 'map', kind: 'view', spots: [], gaps: [] }] });
+  assert.deepEqual(
+    bare.map(({ id, state }) => [id, state]),
+    [
+      ['map|delegate', 'unseen'],
+      ['map|new', 'unseen'],
+    ],
+  );
+});
+
+test('the gate fails on a miss that is in no list, and on a listed control that is no miss now', () => {
+  const misses = missesOf(inventoryOf(report), map);
+  assert.deepEqual(gateOf(misses, { 'feature|pause': 'x', 'map|inbox': 'y' }), { fresh: [], stale: [] });
+  const gate = gateOf(misses, { 'feature|pause': 'x', 'map|gone': 'z' });
+  assert.deepEqual(
+    gate.fresh.map((miss) => miss.id),
+    ['map|inbox'],
+  );
+  assert.deepEqual(gate.stale, ['map|gone']);
+});
