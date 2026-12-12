@@ -66,7 +66,12 @@ void test('GET /journeys/index.html serves the report, and a missing file is a 4
 void test('POST /journeys/run starts one capture, and the status says it runs until it ends', async (t) => {
   const root = repo(t, { report: false });
   const { base, spawned } = await serve(t, root);
-  assert.deepEqual(await (await fetch(`${base}/journeys/status`)).json(), { report: false, at: null, running: false });
+  assert.deepEqual(await (await fetch(`${base}/journeys/status`)).json(), {
+    report: false,
+    at: null,
+    running: false,
+    perf: false,
+  });
   const post = () =>
     fetch(`${base}/journeys/run`, {
       method: 'POST',
