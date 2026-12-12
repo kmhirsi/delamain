@@ -117,6 +117,11 @@ test('a place is of its view, what opens over a view is of that view, and a view
   assert.deepEqual(groups.get('map').ids, ['map', 'ticket']);
   assert.deepEqual(groups.get('plan').ids, ['plan', 'session']);
   assert.equal(groups.get('plan').name, 'Plan');
+  const named = groupsOf({
+    ...MAP,
+    places: [...MAP.places, { id: 'tl', name: 'Timeline', kind: 'tab', in: 'ticket' }],
+  });
+  assert.deepEqual(named.get('map').ids, ['map', 'ticket', 'tl']);
   const shell = groupsOf({ ...MAP, places: [...MAP.places, { id: 'command', name: 'Command box', kind: 'dialog' }] });
   assert.deepEqual(shell.get('shell').ids, ['command']);
 });

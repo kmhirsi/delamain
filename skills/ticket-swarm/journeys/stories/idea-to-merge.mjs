@@ -73,6 +73,7 @@ export default {
     },
     {
       id: 'other',
+      place: { id: 'other', name: 'Other answer', in: 'session' },
       action: 'presses Other and writes an answer of their own',
       trigger: '[data-item="other:default"]',
       lands: '#plan-reply',
@@ -91,6 +92,7 @@ export default {
     },
     {
       id: 'draft',
+      place: { id: 'draft', name: 'Draft', in: 'session' },
       action: 'thinks again, and accepts the recommended answers',
       trigger: '[data-accept]',
       go: async ({ page, press, scene, open }) => {
@@ -113,6 +115,7 @@ export default {
     },
     {
       id: 'planned',
+      place: { id: 'planned', name: 'Tickets on the board', in: 'session' },
       action: 'presses Create 3 tickets on the board',
       trigger: 'button:has-text("on the board")',
       lands: lane,
@@ -201,6 +204,7 @@ export default {
     },
     {
       id: 'pull-request',
+      place: { id: 'pr', name: 'Pull request', in: 'feature' },
       action: 'waits for the last ticket',
       go: async ({ scene, open }) => {
         await scene('pr');

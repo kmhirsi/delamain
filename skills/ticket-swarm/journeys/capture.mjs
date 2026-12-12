@@ -238,6 +238,7 @@ async function walk(page, journey, { out, hands, size, scale, spots }) {
       id: step.id,
       action: step.action,
       caption: step.caption,
+      ...(step.place ? { place: step.place } : {}),
       shot,
       clip: clip?.length > 0 ? clip : null,
       trigger: trigger ?? null,

@@ -28,6 +28,7 @@ export default {
     },
     {
       id: 'pause',
+      place: { id: 'pause', name: 'Pause menu', in: 'feature' },
       action: 'opens the Pause menu',
       trigger: `${pause} summary`,
       go: ({ tap }) => tap(`${pause} summary`),
@@ -42,6 +43,7 @@ export default {
     },
     {
       id: 'slots',
+      place: { id: 'slots', name: 'Hive: slots and gates', in: 'feature' },
       action: 'looks at the limits of the run',
       go: ({ tap }) => tap(`${pause} summary`),
       clip: true,
@@ -72,6 +74,7 @@ export default {
     },
     {
       id: 'settings',
+      place: { id: 'orch-settings', name: 'Orchestrator settings', in: 'orchestrator' },
       action: 'opens its Settings',
       trigger: '.orch-settings summary',
       go: ({ tap }) => tap('.orch-settings summary'),
@@ -88,6 +91,7 @@ export default {
     },
     {
       id: 'provider',
+      place: { id: 'provider-choice', name: 'Provider choice', in: 'shell' },
       action: 'clicks the Provider in the status bar',
       trigger: '#status-provider',
       go: async ({ tap }) => {

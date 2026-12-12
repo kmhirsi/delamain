@@ -235,3 +235,43 @@ test('a map has, as absent, the places and the ways of the reference that it doe
   assert.equal(reference.edges[0].absent, undefined);
   assert.deepEqual(absentOf(reference, reference).absent, { places: 0, ways: 0 });
 });
+
+test('a step can name its place: a tab of a screen is a place of its own, with a way in from where it was', () => {
+  const named = {
+    ...journey,
+    steps: [
+      ...journey.steps,
+      {
+        id: 'tab',
+        action: 'opens the Timeline',
+        caption: 'The Timeline.',
+        shot: 'tab.png',
+        place: { id: 'tl', name: 'Timeline', in: 'map' },
+      },
+      { id: 'read', action: 'reads it', caption: 'Still there.', shot: 'read.png' },
+    ],
+    uses: {
+      ...journey.uses,
+      acts: [...journey.uses.acts, act('tab', 'map', 'Timeline', 'map')],
+      hashes: [...journey.uses.hashes, { hash: '#map', step: 'tab' }],
+    },
+  };
+  const map = mapOf({ journeys: [named], coverage: [] });
+  const tab = map.places.find((place) => place.id === 'tl');
+  assert.deepEqual(
+    { name: tab.name, kind: tab.kind, in: tab.in, shot: tab.shot },
+    {
+      name: 'Timeline',
+      kind: 'tab',
+      in: 'map',
+      shot: 'demo/tab.png',
+    },
+  );
+  const steps = map.stories[0].steps;
+  assert.equal(steps.at(-2).place, 'tl');
+  assert.deepEqual(steps.at(-2).hops, ['map>tl']);
+  // A step that does nothing stays in the place; the way in is the control that was pressed.
+  assert.equal(steps.at(-1).place, 'tl');
+  assert.deepEqual(steps.at(-1).hops, []);
+  assert.equal(map.edges.find((edge) => edge.key === 'map>tl').uses[0].label, 'Timeline');
+});

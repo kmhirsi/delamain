@@ -47,6 +47,7 @@ export default {
     },
     {
       id: 'timeline',
+      place: { id: 'tl', name: 'Ticket: Timeline', in: 'ticket' },
       action: 'reads the Timeline',
       caption: 'The Timeline: each round as the stages of the pipeline, the newest first.',
       anchors: {
@@ -63,6 +64,7 @@ export default {
     },
     {
       id: 'actions',
+      place: { id: 't-actions', name: 'Ticket actions', in: 'ticket' },
       action: 'opens "Test files at once"',
       trigger: `${insp} summary[data-act="Test files at once"]`,
       go: ({ tap }) => tap(`${insp} summary[data-act="Test files at once"]`),
@@ -85,6 +87,7 @@ export default {
     },
     {
       id: 'transcripts',
+      place: { id: 't-streams', name: 'Ticket: Transcripts', in: 'ticket' },
       action: 'opens Transcripts',
       trigger: tab('Transcripts'),
       go: async ({ tap }) => {
@@ -99,6 +102,7 @@ export default {
     },
     {
       id: 'orchestrator',
+      place: { id: 't-feed', name: 'Ticket: Orchestrator feed', in: 'ticket' },
       action: 'opens the Orchestrator tab',
       trigger: tab('Orchestrator'),
       go: ({ tap }) => tap(tab('Orchestrator')),
@@ -146,6 +150,7 @@ export default {
     },
     {
       id: 'zoom',
+      place: { id: 'zoom', name: 'Zoomed graph', in: 'feature' },
       action: 'holds Ctrl and turns the wheel on the graph',
       go: async ({ page }) => {
         await page.mouse.move(640, 420);
