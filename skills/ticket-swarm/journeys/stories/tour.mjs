@@ -8,6 +8,7 @@ const view = (name) => `nav.activity a[href="#${name}"]`;
 export default {
   id: 'tour',
   order: 1,
+  category: 'around',
   story: 'A tour of the views',
   about: 'The eight views of the app and the way to each, on a repo with one feature in progress.',
   scene: 'tour',

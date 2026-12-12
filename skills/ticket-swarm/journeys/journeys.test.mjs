@@ -9,6 +9,7 @@ import { validateProof } from '../runner/interface-files.mjs';
 import { THEMES, cardOf, contextOf, stories } from './capture.mjs';
 import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
+import { CATEGORIES } from './places.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
 
 const frame = (at, byte) => ({ at, data: Buffer.from([byte]) });
@@ -281,4 +282,18 @@ test('the card of a phone journey shows its first three shots, a desktop one its
 test('the card counts the notes whose element is gone', () => {
   const steps = [{ id: 'a', shot: 'a.png', notes: [{ on: 'x' }, { on: 'y' }], anchors: { x: {}, y: null } }];
   assert.equal(cardOf({ id: 'j', story: 'J', steps }).stale, 1);
+});
+
+test('each story is of one of the categories of the map of the journeys', async () => {
+  const known = new Set(CATEGORIES.map((category) => category.id));
+  for (const story of await stories()) {
+    assert.ok(known.has(story.category), `${story.id}: category ${story.category}`);
+  }
+});
+
+test('a part of the coverage map is of one place at most, and no two parts of the same place', () => {
+  const places = COVERAGE.map((part) => part.place).filter(Boolean);
+  assert.ok(places.length > 0);
+  assert.ok(places.every((place) => /^[a-z]+$/u.test(place)));
+  assert.equal(new Set(places).size, places.length);
 });

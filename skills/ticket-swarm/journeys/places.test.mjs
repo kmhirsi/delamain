@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CATEGORIES, mapOf, placeOfHash, wordsOf } from './places.mjs';
+
+const act = (step, view, label, area, effect = {}) => ({
+  kind: 'pointer',
+  control: { key: label, label, area },
+  label,
+  step,
+  view,
+  effect: { route: null, opened: [], closed: [], ...effect },
+});
+
+const journey = {
+  id: 'demo',
+  story: 'A demo',
+  about: 'What a demo is.',
+  category: 'build',
+  size: { width: 1600, height: 1000 },
+  steps: [
+    { id: 'start', action: 'The owner opens the Map', caption: 'The Map.', shot: 'start.png' },
+    { id: 'plan', action: 'presses New feature', caption: 'Plan.', shot: 'plan.png' },
+    { id: 'back', action: 'goes back', caption: 'The Map again.', shot: 'back.png' },
+  ],
+  uses: {
+    acts: [
+      act('plan', 'map', 'New feature', 'shell', { route: { from: '#map', to: '#plan' } }),
+      act('plan', 'plan', 'Title, of a quick ticket', 'plan'),
+      act('back', 'plan', 'Open the map', 'plan', { route: { from: '#plan', to: '#map' } }),
+    ],
+    hashes: [
+      { hash: '#map', step: 'start' },
+      { hash: '#plan', step: 'plan' },
+      { hash: '#map', step: 'back' },
+    ],
+  },
+};
+
+const coverage = [
+  { area: 'Map view', place: 'map', features: [{ feature: 'The graph', at: 'demo/start' }] },
+  { area: 'Shell', features: [{ feature: 'New feature button', at: 'demo/plan' }] },
+];
+
+test('the place of an address is its view; a plan session and the docs reader are places of their own', () => {
+  assert.equal(placeOfHash('#feature/12?sel=3'), 'feature');
+  assert.equal(placeOfHash('#plan'), 'plan');
+  assert.equal(placeOfHash('#plan/s1'), 'session');
+  assert.equal(placeOfHash('#health/docs/SPEC.md'), 'docs');
+  assert.equal(placeOfHash(''), 'map');
+  assert.equal(placeOfHash(null), 'map');
+});
+
+test('the words of a control stop at its first comma and leave the key of the command box out', () => {
+  assert.equal(wordsOf('Title, of a quick ticket'), 'Title');
+  assert.equal(wordsOf('Go to a ticket or run a command Ctrl K'), 'Go to a ticket or run a command');
+  assert.ok(wordsOf('a'.repeat(80)).length <= 32);
+});
+
+test('a map has the places a story went through, and a way for each change of place', () => {
+  const map = mapOf({ journeys: [journey], coverage });
+  assert.deepEqual(map.places.map((place) => place.id).toSorted(), ['map', 'plan']);
+  assert.deepEqual(map.edges.map((edge) => edge.key).toSorted(), ['map>plan', 'plan>map']);
+  const [story] = map.stories;
+  assert.equal(story.category, 'build');
+  assert.deepEqual(
+    story.steps.map((step) => [step.id, step.place, step.hops]),
+    [
+      ['start', 'map', []],
+      ['plan', 'plan', ['map>plan']],
+      ['back', 'map', ['plan>map']],
+    ],
+  );
+});
+
+test('a way of a control of the shell is a shell way; the loop back is not', () => {
+  const { edges } = mapOf({ journeys: [journey], coverage });
+  const out = edges.find((edge) => edge.key === 'map>plan');
+  assert.equal(out.shell, true);
+  assert.deepEqual(out.uses, [{ story: 'demo', step: 'plan', label: 'New feature', shell: true }]);
+  assert.equal(edges.find((edge) => edge.key === 'plan>map').shell, false);
+});
+
+test('a place has the features of its part of the coverage map; a part with no place is of the shell', () => {
+  const map = mapOf({ journeys: [journey], coverage });
+  assert.deepEqual(
+    map.places.find((place) => place.id === 'map').features.map((item) => item.feature),
+    ['The graph'],
+  );
+  assert.deepEqual(
+    map.shell.map((part) => part.area),
+    ['Shell'],
+  );
+});
+
+test('a place lists what a story did in it and did not leave it, each once', () => {
+  const twice = { ...journey, uses: { ...journey.uses, acts: [...journey.uses.acts, journey.uses.acts[1]] } };
+  const plan = mapOf({ journeys: [twice], coverage }).places.find((place) => place.id === 'plan');
+  assert.deepEqual(plan.actions, ['Title']);
+});
+
+test('the map carries the categories that have a story, in their order', () => {
+  const around = { ...journey, id: 'other', category: 'around' };
+  const { categories } = mapOf({ journeys: [around, journey], coverage });
+  assert.deepEqual(
+    categories.map((category) => category.id),
+    ['build', 'around'],
+  );
+  assert.equal(new Set(CATEGORIES.map((category) => category.id)).size, CATEGORIES.length);
+  assert.ok(CATEGORIES.every((category) => category.id && category.name));
+});
+
+test('a place has a spot for each control on its shot that a story used from it, with where it leads', () => {
+  const box = { x: 0.9, y: 0.01, w: 0.08, h: 0.03 };
+  const on = (key, label, area) => ({ key, label, area, box });
+  const steps = journey.steps.map((step) =>
+    step.id === 'start'
+      ? { ...step, controls: [on('New feature', 'New feature', 'shell'), on('Refresh', 'Refresh', 'shell')] }
+      : { ...step, controls: [on('Title, of a quick ticket', 'Title', 'plan')] },
+  );
+  const map = mapOf({ journeys: [{ ...journey, steps }], coverage });
+  const start = map.places.find((place) => place.id === 'map');
+  assert.deepEqual(start.size, journey.size);
+  assert.deepEqual(start.spots, [
+    { box, label: 'New feature', shell: true, to: 'plan', way: 'map>plan', story: 'demo', step: 'plan' },
+  ]);
+  // Refresh is on the shot of the Map, and no story presses it.
+  assert.deepEqual(start.gaps, [{ box, label: 'Refresh', shell: true }]);
+  assert.equal(start.controls, 2);
+  assert.deepEqual(map.places.find((place) => place.id === 'plan').spots, [
+    { box, label: 'Title', shell: false, to: null, way: null, story: 'demo', step: 'plan' },
+  ]);
+});
+
+test('a control of the shell is a spot on every shot that has it, with no step of its own', () => {
+  const box = { x: 0.9, y: 0.01, w: 0.08, h: 0.03 };
+  const bar = { key: 'New feature', label: 'New feature', area: 'shell', box };
+  const steps = journey.steps.map((step) => ({ ...step, controls: [bar] }));
+  const other = {
+    ...journey,
+    id: 'other',
+    steps: [
+      { id: 'inbox', action: 'The owner opens the Inbox', caption: 'The Inbox.', shot: 'inbox.png', controls: [bar] },
+    ],
+    uses: { acts: [], hashes: [{ hash: '#inbox', step: 'inbox' }] },
+  };
+  const { places } = mapOf({ journeys: [{ ...journey, steps }, other], coverage });
+  const spots = (id) => places.find((place) => place.id === id).spots;
+  // The Inbox: no story pressed the button there, and it leads where it led from the Map.
+  assert.deepEqual(spots('inbox'), [
+    { box, label: 'New feature', shell: true, to: 'plan', way: null, story: null, step: null },
+  ]);
+  // Plan: the button leads to Plan, so there it stays in its place.
+  assert.deepEqual(spots('plan'), [
+    { box, label: 'New feature', shell: true, to: null, way: null, story: null, step: null },
+  ]);
+  assert.equal(spots('map')[0].step, 'plan');
+});
+
+test('a capture from before the spots gives places with none', () => {
+  const { places } = mapOf({ journeys: [journey], coverage });
+  assert.ok(places.every((place) => place.spots.length === 0 && place.gaps.length === 0 && place.controls === 0));
+});
+
+test('a step carries the frames of its move, under the folder of its story, and the box of what was pressed', () => {
+  const trigger = { x: 0.1, y: 0.2, w: 0.3, h: 0.05 };
+  const clip = [
+    { file: 'plan/000.jpg', at: 0 },
+    { file: 'plan/001.jpg', at: 80 },
+  ];
+  const steps = journey.steps.map((step) => (step.id === 'plan' ? { ...step, trigger, clip } : step));
+  const [story] = mapOf({ journeys: [{ ...journey, steps }], coverage }).stories;
+  assert.deepEqual(story.steps[1].clip, [
+    { file: 'demo/plan/000.jpg', at: 0 },
+    { file: 'demo/plan/001.jpg', at: 80 },
+  ]);
+  assert.deepEqual(story.steps[1].trigger, trigger);
+  assert.equal(story.steps[0].clip, null);
+  assert.equal(story.steps[0].trigger, null);
+});

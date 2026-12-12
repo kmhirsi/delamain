@@ -9,6 +9,7 @@ const saved = `a[href="#plan/${SESSION}"]`;
 export default {
   id: 'plan',
   order: 3,
+  category: 'build',
   story: 'Shape a draft before it goes to the board',
   about: 'The Plan view past the questions: a quick ticket, the saved sessions, the design tree and the draft editor.',
   scene: 'draft',

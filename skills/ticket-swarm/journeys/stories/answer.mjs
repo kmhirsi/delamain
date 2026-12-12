@@ -8,6 +8,7 @@ const full = 'a[href="#inbox"]:has-text("Open full page")';
 export default {
   id: 'answer',
   order: 6,
+  category: 'answer',
   story: 'Answer what an agent asks',
   about: 'An agent needs a permission. The owner sees it on every view, answers it in the Inbox, and the run goes on.',
   scene: 'asks',

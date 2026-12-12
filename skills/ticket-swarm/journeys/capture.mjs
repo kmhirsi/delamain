@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Capture the journeys of the Web UI on the demo repo: a shot per step, the boxes of its anchors, the frames of
-// each transition that asks for a clip, and a board page to read them. Nothing it writes is committed: the
+// each transition that asks for a clip, a board page to read them, and the map of the places the journeys were in
+// (`map.json`, for the Design view). Nothing it writes is committed: the
 // journeys are built again from the code, so they follow the app.
 // Usage: node capture.mjs [story...] [--out <dir>] [--theme dark|light] [--open]
 import { spawn } from 'node:child_process';
@@ -12,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { COVERAGE } from './coverage.mjs';
 import { writeRepo, writeScene } from './demo.mjs';
 import { reportOf } from './interactions.mjs';
+import { CATEGORIES, mapOf } from './places.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
 
@@ -170,7 +172,7 @@ function handsOf(page, root) {
   };
 }
 
-async function walk(page, journey, { out, hands, size, scale }) {
+async function walk(page, journey, { out, hands, size, scale, spots }) {
   const steps = [];
   for await (const step of journey.steps) {
     // The element the owner acts on is measured on the screen before the step: it belongs to the frame before.
@@ -204,6 +206,7 @@ async function walk(page, journey, { out, hands, size, scale }) {
     const shot = `${step.id}.png`;
     await page.screenshot({ path: path.join(out, shot) });
     steps.push({
+      controls: await spots(),
       id: step.id,
       action: step.action,
       caption: step.caption,
@@ -242,7 +245,7 @@ async function build(browser, journey, { out, theme: fallback }) {
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     const hands = watch.hands(handsOf(page, root));
-    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale });
+    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale, spots: watch.spots });
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify(await watch.finish()));
     await context.close();
     const data = { id: journey.id, story: journey.story, about: journey.about, theme, size, scale, steps };
@@ -288,7 +291,8 @@ export async function main(argv) {
     console.log(HELP);
     return;
   }
-  const all = (await stories()).map((story) => story.id);
+  const known = await stories();
+  const all = known.map((story) => story.id);
   const names = positionals.length > 0 ? positionals : all;
   const out = path.resolve(values.out ?? path.join(process.cwd(), '.claude', 'journeys'));
   let chromium;
@@ -324,6 +328,9 @@ export async function main(argv) {
     listed.map((j) => j.id),
   );
   writeFileSync(path.join(out, 'interactions.json'), `${JSON.stringify(interactions, null, 2)}\n`);
+  // The map of the Design view: the places of the journeys and the ways between them.
+  const map = mapOf({ journeys: listed.map((j) => journeyOf(out, j.id, known)), coverage: COVERAGE });
+  writeFileSync(path.join(out, 'map.json'), `${JSON.stringify(map)}\n`);
   const index = fill('index.html', '__JOURNEYS__', { journeys: listed, coverage: COVERAGE, interactions });
   writeFileSync(path.join(out, 'index.html'), index);
   console.log(`wrote ${path.join(out, 'index.html')}`);
@@ -340,6 +347,17 @@ export function cardOf({ id, story, about, theme = 'dark', size = DESKTOP, steps
   const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on])).length;
   const covers = steps.slice(0, size.height > size.width ? 3 : 1).map((s) => `${id}/${s.shot}`);
   return { id, story, about, theme, size, steps: steps.length, cover: covers[0], covers, stale };
+}
+
+/**
+ * What the map needs of the journey `id` built in `out`: its steps, its uses, and the category of its story (the
+ * last one, for a journey whose story file is gone).
+ */
+export function journeyOf(out, id, known) {
+  const read = (file) => JSON.parse(readFileSync(path.join(out, id, file), 'utf8'));
+  const { acts, hashes } = read('interactions.json');
+  const category = known.find((story) => story.id === id)?.category ?? CATEGORIES.at(-1).id;
+  return { ...read('journey.json'), category, uses: { acts, hashes } };
 }
 
 /** What the index says of a journey built by an earlier run; null when the folder holds none. */

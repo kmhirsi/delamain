@@ -7,6 +7,7 @@ const range = (name) => `a[href="#insights?range=${name}&scope=repo"]`;
 export default {
   id: 'insights',
   order: 7,
+  category: 'read',
   story: 'Read what the runs cost',
   about: 'The spend and the results of the runs: the tiles, the charts, the table view and the retro.',
   scene: 'tour',
