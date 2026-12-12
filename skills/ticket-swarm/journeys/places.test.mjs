@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATEGORIES, mapOf, placeOfHash, wordsOf } from './places.mjs';
+import { CATEGORIES, absentOf, mapOf, placeOfHash, wordsOf } from './places.mjs';
 
 const act = (step, view, label, area, effect = {}) => ({
   kind: 'pointer',
@@ -176,4 +176,62 @@ test('a step carries the frames of its move, under the folder of its story, and 
   assert.deepEqual(story.steps[1].trigger, trigger);
   assert.equal(story.steps[0].clip, null);
   assert.equal(story.steps[0].trigger, null);
+});
+
+test('a step says how it went on its target, and one not walked takes no way', () => {
+  const phone = {
+    id: 'j',
+    base: 'variants/web-mobile-dark/j',
+    story: 'J',
+    category: 'around',
+    size: { width: 390, height: 844 },
+    steps: [
+      { id: 'a', action: 'opens', caption: '', shot: 'a.png' },
+      { id: 'b', action: 'clicks the bell', caption: '', none: 'A phone has no bell.' },
+      { id: 'c', action: 'goes on', caption: '', shot: 'c.png', failed: 'Timeout' },
+      { id: 'd', action: 'ends', caption: '', unreached: true },
+    ],
+    uses: {
+      acts: [{ step: 'b', kind: 'click', label: 'Bell', effect: { route: { to: '#inbox' }, opened: [], closed: [] } }],
+      hashes: [{ step: 'a', hash: '#map' }],
+    },
+  };
+  const map = mapOf({ journeys: [phone], coverage });
+  const [a, b, c, d] = map.stories[0].steps;
+  assert.deepEqual([a.state, b.state, c.state, d.state], ['walked', 'none', 'failed', 'unreached']);
+  assert.equal(b.why, 'A phone has no bell.');
+  assert.equal(c.why, 'Timeout');
+  assert.equal(a.shot, 'variants/web-mobile-dark/j/a.png');
+  assert.equal(b.shot, null);
+  assert.deepEqual(b.hops, []);
+  assert.deepEqual(
+    map.places.map((place) => place.id),
+    ['map'],
+  );
+  assert.equal(map.stories[0].base, 'variants/web-mobile-dark/j');
+});
+
+test('a map has, as absent, the places and the ways of the reference that it does not reach', () => {
+  const size = { width: 390, height: 844 };
+  const map = {
+    places: [{ id: 'map', name: 'Map', kind: 'view', size }],
+    edges: [],
+    stories: [],
+  };
+  const reference = {
+    places: [
+      { id: 'map', name: 'Map', kind: 'view', size: { width: 1280, height: 800 } },
+      { id: 'tray', name: 'Inbox tray', kind: 'panel', features: [], shot: 'answer/tray.png' },
+    ],
+    edges: [{ key: 'map>tray', from: 'map', to: 'tray', uses: [], shell: true }],
+  };
+  const full = absentOf(map, reference);
+  assert.deepEqual(full.absent, { places: 1, ways: 1 });
+  const tray = full.places.find((place) => place.id === 'tray');
+  assert.equal(tray.absent, true);
+  assert.equal(tray.shot, null);
+  assert.deepEqual(tray.size, size);
+  assert.equal(full.edges[0].absent, true);
+  assert.equal(reference.edges[0].absent, undefined);
+  assert.deepEqual(absentOf(reference, reference).absent, { places: 0, ways: 0 });
 });

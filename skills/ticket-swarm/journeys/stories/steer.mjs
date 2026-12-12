@@ -19,7 +19,7 @@ export default {
       id: 'run',
       action: 'The owner opens the feature that runs',
       caption: 'A live run: two tickets are built, and each has a coder and a tester.',
-      anchors: { head: '.feature-head', node: '.node[data-n="13"]', hive: '.hive' },
+      anchors: { head: '.feature-head', node: '.feature :is(.node, .mini)[data-n="13"]', hive: '.hive' },
       notes: [
         { on: 'head', text: 'How long the run is live, its Provider, its branch, and what it cost so far.' },
         { on: 'node', text: 'The step of the ticket, and what each agent does right now.' },

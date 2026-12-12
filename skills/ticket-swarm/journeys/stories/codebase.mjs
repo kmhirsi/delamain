@@ -17,6 +17,8 @@ export default {
       id: 'structure',
       action: 'The owner opens Codebase',
       settle: '.cb-finding',
+      // A phone shows the map and the lenses, and no list of findings.
+      on: { 'web-mobile': { settle: lens('structure') } },
       rest: REST,
       caption: 'Structure: the parts of the repo by tier, and how each relies on the others.',
       anchors: {
@@ -48,6 +50,9 @@ export default {
       action: 'clicks the first finding',
       trigger: '.cb-finding',
       go: ({ tap }) => tap('.cb-finding'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
       settle: 'main button:has-text("Copy fix prompt")',
       rest: REST,
       clip: true,

@@ -86,6 +86,16 @@ export default {
       action: 'picks the unit no-tests',
       trigger: '[data-item="unit-no-tests"]',
       go: ({ tap }) => tap('[data-item="unit-no-tests"]'),
+      // The settings of a stage cover the editor on a phone: the owner closes them to reach the units.
+      on: {
+        'web-mobile': {
+          action: 'closes the stage and picks the unit no-tests',
+          go: async ({ tap }) => {
+            await tap('#inspector button:has-text("✕")');
+            await tap('[data-item="unit-no-tests"]');
+          },
+        },
+      },
       clip: true,
       caption: 'A unit: another pipeline for one kind of ticket. This one has no tester.',
       anchors: { picker: '.pipe-picker', flow: '.pipe-flow' },

@@ -9,7 +9,8 @@
 import { FEATURE, SESSION } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
-const node = (n) => `.node[data-n="${n}"]`;
+// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
+const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 
 export default {
   id: 'idea-to-merge',

@@ -3,7 +3,8 @@
 // open (scene `pr`), the proof of the demonstrator. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
-const node = (n) => `.node[data-n="${n}"]`;
+// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
+const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 const insp = '#inspector';
 const tab = (name) => `${insp} [data-act="tab:${name}"]`;
 const proof = '.feature-head button:has-text("See proof")';
@@ -114,6 +115,16 @@ export default {
       go: async ({ tap }) => {
         await tap(tab('Timeline'));
         await tap(node(13));
+      },
+      // The inspector of a phone covers the graph: the owner closes it to reach another ticket.
+      on: {
+        'web-mobile': {
+          action: 'closes the inspector and taps the ticket that is done',
+          go: async ({ tap }) => {
+            await tap(`${insp} .insp-head button.ghost`);
+            await tap(node(13));
+          },
+        },
       },
       settle: `${insp} .ticket[data-n="13"]`,
       clip: true,

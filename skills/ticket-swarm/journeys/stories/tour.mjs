@@ -44,11 +44,11 @@ export default {
       action: 'clicks the name of the feature',
       trigger: `${lane} a.lane-title`,
       go: ({ tap }) => tap(`${lane} a.lane-title`),
-      settle: '.node[data-n="13"]',
+      settle: '.feature :is(.node, .mini)[data-n="13"]',
       clip: true,
       caption: 'The Feature view: the tickets as a graph, in the order they can run.',
       anchors: {
-        graph: '.node[data-n="14"]',
+        graph: '.feature :is(.node, .mini)[data-n="14"]',
         land: '.land',
         head: '.feature-head',
         back: '.feature-head a[href="#map"]',
@@ -148,6 +148,8 @@ export default {
       trigger: view('codebase'),
       go: ({ tap }) => tap(view('codebase')),
       settle: '.cb-finding',
+      // A phone shows the map and the lenses, and no list of findings.
+      on: { 'web-mobile': { settle: 'button[data-lens="stories"]' } },
       rest: 2500,
       clip: true,
       caption: 'Codebase: the repo as its parts, from the user inward, with what to look at.',

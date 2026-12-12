@@ -29,8 +29,8 @@ export const COVERAGE = [
       shown('Status bar: what needs the owner, runs, agents, spend, last event', 'tour/map'),
       shown('Status bar: the default Provider and its plan usage', 'steer/provider'),
       shown('Health score badge on every view', 'health/badge'),
-      shown('Phone layout', 'phone/map'),
-      shown('Light theme', 'light/map'),
+      shown('Phone layout: the Mobile web target of the Design view', 'tour/map'),
+      shown('Light theme: the light scheme of the Design view', 'tour/map'),
     ],
   },
   {

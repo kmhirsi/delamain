@@ -88,7 +88,7 @@ export default {
       settle: '.feature-head details.menu',
       clip: true,
       caption: 'The run goes on, and Pause is back in the head.',
-      anchors: { pause: '.feature-head details.menu summary', node: '.node[data-n="13"]' },
+      anchors: { pause: '.feature-head details.menu summary', node: '.feature :is(.node, .mini)[data-n="13"]' },
       notes: [
         { on: 'pause', text: 'Pause stops the run again, now or after the steps at work.' },
         { on: 'node', text: 'The agents carry on with the round.' },

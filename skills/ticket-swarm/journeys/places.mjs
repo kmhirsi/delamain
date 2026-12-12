@@ -98,10 +98,14 @@ function pathOf(journey, hop, did) {
   const { acts, hashes } = journey.uses;
   const state = { view: placeOfHash(hashes[0]?.hash), open: [] };
   const at = () => state.open.at(-1) ?? state.view;
+  const base = journey.base ?? journey.id;
   return journey.steps.map((step) => {
     const hops = [];
     const here = [];
-    for (const act of acts.filter((one) => one.step === step.id)) {
+    // A step the target has none of, or that the walk did not reach, did nothing.
+    const went = step.none ? 'none' : step.unreached ? 'unreached' : step.failed ? 'failed' : 'walked';
+    const done = went === 'none' || went === 'unreached' ? [] : acts.filter((one) => one.step === step.id);
+    for (const act of done) {
       const before = at();
       const effect = act.effect ?? { route: null, opened: [], closed: [] };
       const closed = new Set(effect.closed.map(surfaceOf));
@@ -146,9 +150,13 @@ function pathOf(journey, hop, did) {
       id: step.id,
       action: step.action,
       caption: step.caption,
-      shot: `${journey.id}/${step.shot}`,
+      // How the step went on this target: walked, failed (its control is not there, or what it lands on never
+      // shows), unreached (after a step that failed) or none (the target has no such step, and `why` says why).
+      state: went,
+      why: step.none ?? step.failed ?? null,
+      shot: step.shot ? `${base}/${step.shot}` : null,
       // The frames of the move into the step, and the box of what the owner pressed on the screen before it.
-      clip: step.clip?.map(({ file, at: time }) => ({ file: `${journey.id}/${file}`, at: time })) ?? null,
+      clip: step.clip?.map(({ file, at: time }) => ({ file: `${base}/${file}`, at: time })) ?? null,
       trigger: step.trigger ?? null,
       place: at(),
       hops,
@@ -223,12 +231,11 @@ export function mapOf({ journeys, coverage }) {
   };
   const stories = journeys.map((journey) => {
     const steps = pathOf(journey, hop, did);
-    const wide = journey.size.width > journey.size.height;
-    for (const step of steps) {
+    for (const step of steps.filter((one) => one.state === 'walked')) {
       const { actions } = place(step.place);
       actions.push(...step.here.filter((words) => !actions.includes(words)));
-      // The shot of a place is of a desktop screen in the dark theme, when a journey has one.
-      if (wide && journey.theme !== 'light' && !place(step.place).shot) {
+      // The shot of a place is the first a journey has of it.
+      if (!place(step.place).shot) {
         place(step.place).shot = step.shot;
         screens.set(step.place, screenOf(journey, step));
       }
@@ -238,22 +245,13 @@ export function mapOf({ journeys, coverage }) {
       story: journey.story,
       about: journey.about ?? '',
       category: journey.category,
-      screen: [journey.theme === 'light' ? 'light theme' : null, wide ? null : 'phone'].filter(Boolean).join(' · '),
+      base: journey.base ?? journey.id,
+      // Why the target has none of this story; null for a story it has.
+      none: journey.none ?? null,
       steps,
     };
   });
   for (const one of places.values()) {
-    if (!one.shot) {
-      // No desktop shot in the dark theme: the first shot of any journey there.
-      for (const journey of journeys) {
-        const step = stories.find((story) => story.id === journey.id).steps.find((s) => s.place === one.id);
-        if (step) {
-          one.shot = step.shot;
-          screens.set(one.id, screenOf(journey, step));
-          break;
-        }
-      }
-    }
     const screen = screens.get(one.id);
     one.size = screen?.size ?? null;
     // A spot: a control on the shot that a journey used from this place, with where it leads. A control of the
@@ -287,5 +285,30 @@ export function mapOf({ journeys, coverage }) {
     places: [...places.values()],
     edges: [...edges.values()].map((edge) => Object.assign(edge, { shell: edge.uses.every((use) => use.shell) })),
     shell: coverage.filter((part) => !part.place),
+  };
+}
+
+/**
+ * The map `map` of a target with what it does not reach of `reference`, the map of the reference target: each
+ * place and each way of the reference that the map has none of, marked `absent`. An absent place has no shot.
+ * @returns the map, with `absent: { places, ways }`: how many of each
+ */
+export function absentOf(map, reference) {
+  const have = new Set(map.places.map((place) => place.id));
+  const ways = new Set(map.edges.map((edge) => edge.key));
+  const size = map.places.find((place) => place.size)?.size ?? null;
+  const places = reference.places
+    .filter((place) => !have.has(place.id))
+    .map(({ id, name, kind, features }) =>
+      Object.assign(blank(id), { name, kind, features, size, controls: 0, absent: true }),
+    );
+  const edges = reference.edges
+    .filter((edge) => !ways.has(edge.key))
+    .map((edge) => Object.assign({}, edge, { absent: true }));
+  return {
+    ...map,
+    places: [...map.places, ...places],
+    edges: [...map.edges, ...edges],
+    absent: { places: places.length, ways: edges.length },
   };
 }

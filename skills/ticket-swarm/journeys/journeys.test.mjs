@@ -6,7 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { validateProof } from '../runner/interface-files.mjs';
-import { THEMES, cardOf, contextOf, stories } from './capture.mjs';
+import { cardOf, contextOf, stories } from './capture.mjs';
+import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, stepFor } from './targets.mjs';
 import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { CATEGORIES } from './places.mjs';
@@ -224,47 +225,75 @@ test('each story starts on a scene of the demo repo, and each note points at an 
   }
 });
 
-test('each story has a theme and a screen the capture can open', async () => {
+test('each story opens on each target in each scheme', async () => {
   for (const story of await stories()) {
-    assert.ok(story.theme === undefined || THEMES.includes(story.theme), `${story.id}: theme ${story.theme}`);
-    const { theme, size, scale, options } = contextOf(story, 'dark');
-    assert.ok(THEMES.includes(theme), story.id);
-    assert.ok(Number.isInteger(size.width) && Number.isInteger(size.height), `${story.id}: size`);
-    assert.ok(scale >= 1, `${story.id}: scale`);
-    assert.deepEqual(options.viewport, size, story.id);
-    assert.equal(options.colorScheme, theme, story.id);
+    for (const { target, scheme } of VARIANTS) {
+      const { theme, size, scale, options } = contextOf(story, { target, scheme });
+      assert.equal(theme, scheme, story.id);
+      assert.ok(Number.isInteger(size.width) && Number.isInteger(size.height), `${story.id}: size`);
+      assert.ok(scale >= 1, `${story.id}: scale`);
+      assert.deepEqual(options.viewport, size, story.id);
+      assert.equal(options.colorScheme, scheme, story.id);
+    }
   }
 });
 
-test('a story with no theme or screen takes the theme of the flag and the desktop window', () => {
-  const { theme, size, scale, options } = contextOf({ id: 'plain' }, 'light');
-  assert.equal(theme, 'light');
+test('a capture with no target or scheme is of the reference target in the first scheme', () => {
+  const { theme, size, scale, options } = contextOf({ id: 'plain' });
+  assert.equal(theme, 'dark');
   assert.deepEqual(size, { width: 1280, height: 800 });
   assert.equal(scale, 1);
   assert.equal(options.isMobile, false);
 });
 
-test('the theme and the screen a story names win over the flag', () => {
-  const phone = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-  const { theme, size, scale, options } = contextOf({ id: 'p', theme: 'dark', viewport: phone }, 'light');
-  assert.equal(theme, 'dark');
+test('the Mobile web target is a phone with touch', () => {
+  const { theme, size, scale, options } = contextOf({ id: 'p' }, { target: 'web-mobile', scheme: 'light' });
+  assert.equal(theme, 'light');
   assert.deepEqual(size, { width: 390, height: 844 });
   assert.equal(scale, 2);
   assert.equal(options.hasTouch, true);
   assert.equal(options.isMobile, true);
 });
 
-test('contextOf refuses a theme or a screen it cannot open', () => {
-  assert.throws(() => contextOf({ id: 'x', theme: 'sepia' }), /no theme "sepia"/u);
-  assert.throws(() => contextOf({ id: 'x' }, 'blue'), /no theme "blue"/u);
-  assert.throws(() => contextOf({ id: 'x', viewport: { width: 390 } }), /no height/u);
-  assert.throws(() => contextOf({ id: 'x', viewport: { width: 0, height: 9 } }), /no width/u);
+test('contextOf refuses a scheme or a target the app does not have', () => {
+  assert.throws(() => contextOf({ id: 'x' }, { scheme: 'sepia' }), /no theme "sepia"/u);
+  assert.throws(() => contextOf({ id: 'x' }, { target: 'mobile' }), /no target "mobile"/u);
 });
 
-test('the default build has a light journey and a phone journey', async () => {
-  const all = await stories();
-  assert.ok(all.some((story) => story.theme === 'light'));
-  assert.ok(all.some((story) => story.viewport && story.viewport.height > story.viewport.width));
+test('the app has a reference target and a phone, each in a dark and a light scheme', () => {
+  assert.deepEqual(
+    TARGETS.map((one) => one.id),
+    ['web-pc', 'web-mobile'],
+  );
+  assert.deepEqual(SCHEMES, ['dark', 'light']);
+  assert.equal(VARIANTS.length, 4);
+  assert.equal(folderOf(VARIANTS[0].key), '');
+  assert.equal(folderOf('web-mobile-light'), 'variants/web-mobile-light');
+  assert.ok(TARGETS.every((one) => KINDS.some((kind) => kind.id === one.id)));
+});
+
+test('a step is done another way on a target, or says why the target has none of it', () => {
+  const step = { id: 'tray', trigger: '#bell', on: { 'web-mobile': { trigger: '#tab' } } };
+  assert.deepEqual(stepFor(step, 'web-pc'), { id: 'tray', trigger: '#bell' });
+  assert.deepEqual(stepFor(step, 'web-mobile'), { id: 'tray', trigger: '#tab' });
+  const keys = { id: 'enter', on: { 'web-mobile': { none: 'A phone has no keyboard.' } } };
+  assert.equal(stepFor(keys, 'web-mobile').none, 'A phone has no keyboard.');
+  assert.equal(stepFor(keys, 'web-pc').none, undefined);
+});
+
+test('each story names a way or a reason only for a target of the app', async () => {
+  const ids = new Set(TARGETS.map((one) => one.id));
+  for (const story of await stories()) {
+    for (const one of [story, ...story.steps]) {
+      for (const [target, how] of Object.entries(one.on ?? {})) {
+        assert.ok(ids.has(target), `${story.id}: no target ${target}`);
+        assert.ok(
+          how.none === undefined || (typeof how.none === 'string' && how.none.length > 10),
+          `${story.id}: reason`,
+        );
+      }
+    }
+  }
 });
 
 test('the card of a phone journey shows its first three shots, a desktop one its first', () => {

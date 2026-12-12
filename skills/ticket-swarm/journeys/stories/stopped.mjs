@@ -41,6 +41,8 @@ export default {
         await open('map');
       },
       settle: `${lane} .mini[data-n="15"][data-state="stopped"]`,
+      // A lane of a phone has the bar of its tickets, and not each ticket.
+      on: { 'web-mobile': { settle: '#lead:has-text("stopped")' } },
       clip: true,
       caption: 'Two tickets landed. The last one stopped, and the run ended.',
       anchors: { ticket: `${lane} .mini[data-n="15"]`, lead: '#lead', bell: '#inbox-bell' },
