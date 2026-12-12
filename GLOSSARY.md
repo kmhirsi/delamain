@@ -179,6 +179,18 @@ _Avoid_: Screen, page, node
 A move from one place to another that a story made, with the control that made it. An arrow of the Design view.
 _Avoid_: Link, transition, edge
 
+**Target**:
+Where a person uses the app: a kind of device with its screen. One of Desktop app, PC web, Mobile web, Mobile app.
+_Avoid_: Platform, device, breakpoint
+
+**Variant**:
+The app on one target in one colour scheme. The journeys are captured once for each.
+_Avoid_: Mode, flavour
+
+**Load**:
+How much the app has to show: a repo and its board of one size, made for the Web UI benchmark. Demo is small, Large is of the size of a real product.
+_Avoid_: Scenario, dataset, stress level
+
 **Front**:
 The parts with a surface: what the user touches.
 _Avoid_: Frontend, UI layer
