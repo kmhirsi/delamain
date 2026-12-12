@@ -54,6 +54,8 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 - [ ] **The Inbox header offers "Allow desktop notifications"** even in a browser that cannot grant it.
 - [ ] **On a phone, notes of the stories anchor to controls a phone does not show** (stale pins): the Codebase lists and findings, the Map legend and bell, the Inbox bell and tickets. The phone needs a way to the same things, or the story needs its own notes.
 
+- [x] **The folded node of a long lane ("+5 done") took the focus and did nothing:** it is now a link to the Feature view of its lane (a lane of no feature keeps the plain group).
+
 ## Demo data (not the app)
 
 - [ ] **A feature shows "live 50m" while its orchestrator says "not started".** Where: the `running` scene.

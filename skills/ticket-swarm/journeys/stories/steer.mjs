@@ -104,6 +104,8 @@ export default {
           'One gate more',
           'One gate less',
           'One file more per gate',
+          'Files per gate: the default',
+          'One file more per gate',
           'One file less per gate',
         ];
         await inOrder(labels, async (label) => {
@@ -153,6 +155,7 @@ export default {
     },
     {
       id: 'switches',
+      place: { id: 'orch-settings', name: 'Orchestrator settings', in: 'orchestrator' },
       action: 'turns Auto merge, the Demonstrator and the Optimizer',
       trigger: '.orch-switches [aria-label="Auto merge"]',
       go: async ({ tap }) => {
@@ -256,6 +259,8 @@ export default {
         const labels = [
           'One gate more',
           'One gate less',
+          'One file more per gate',
+          'Files per gate: the default',
           'One file more per gate',
           'One file less per gate',
           'One slot less',

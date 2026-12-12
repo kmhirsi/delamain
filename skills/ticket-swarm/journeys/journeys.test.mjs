@@ -35,11 +35,11 @@ test('thin of an empty reel is empty', () => {
   assert.deepEqual(thin([]), []);
 });
 
-test('a scene with the feature on the board has it under its number, with three tickets', () => {
+test('a scene with the feature on the board has it under its number, with three tickets, or seven in the long lane', () => {
   for (const name of SCENES.slice(SCENES.indexOf('planned'))) {
     const { data } = scene(name);
     assert.equal(data.boards[FEATURE].parent.n, FEATURE, name);
-    assert.equal(data.boards[FEATURE].children.length, 3, name);
+    assert.equal(data.boards[FEATURE].children.length, name === 'busy' ? 7 : 3, name);
     assert.equal(data.features[0], data.boards[FEATURE], name);
     assert.deepEqual(new Set(data.features), new Set(Object.values(data.boards)), name);
   }

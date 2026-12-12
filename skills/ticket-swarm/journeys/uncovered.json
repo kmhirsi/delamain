@@ -1,21 +1,8 @@
 {
   "agents|input": "Text inputs of the stage and agent settings have no accessible name, so the sweep calls them all \"input\" and a story cannot say which one it pressed. The app needs a label on each (pipeline-fields.mjs).",
-  "codebase|a finding": "Its kind of finding is not in the demo repo: it has one kind, and the sweep reads the repo of the app, which has cycles and unused names. The finding step presses the one kind there is.",
-  "codebase|cycles": "Its kind of finding is not in the demo repo: it has one kind, and the sweep reads the repo of the app, which has cycles and unused names. The finding step presses the one kind there is.",
-  "codebase|plan a fix": "Its panel opens from a click on a part of the canvas, which a story cannot aim at yet.",
-  "codebase|repo": "Picks another repo for the lens; the demo has one repo, so there is nothing to switch to.",
-  "codebase|show 0 more": "A group shows more rows only past five findings; the demo repo has fewer.",
-  "codebase|unused exports": "Its kind of finding is not in the demo repo: it has one kind, and the sweep reads the repo of the app, which has cycles and unused names. The finding step presses the one kind there is.",
-  "codebase|unused interface names": "Its kind of finding is not in the demo repo: it has one kind, and the sweep reads the repo of the app, which has cycles and unused names. The finding step presses the one kind there is.",
-  "codebase|uses around an interface": "Its kind of finding is not in the demo repo: it has one kind, and the sweep reads the repo of the app, which has cycles and unused names. The finding step presses the one kind there is.",
+  "codebase|a finding": "A row of a finding is named by its place and its count; the sweep names that of the app's own repo by a count in brackets, so the gate cannot match the demo rows to it. The finding step presses a row of the demo.",
   "docs|claude.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
   "docs|docs/map.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
   "feature|0": "A counter of the head, not a control with an effect of its own; the story that opens its list is the Steer story.",
-  "feature|0 behind main · catch up": "Needs a ticket that stopped or a branch behind main; the running scene has none. The stopped story presses Retry.",
-  "feature|a ticket stopped": "The sweep finds it in the Large scene of the Feature view. The stopped story presses the counter \"1 ticket stopped\" of the Map and the Retry of the inspector, not this control of the Feature view.",
-  "feature|files per gate: the default": "Enabled only once a number of files is set. On the demo repo the job that sets it fails, so none sticks and the button stays off.",
-  "feature|next": "Moves the focus to the next ticket that waits; the demo scenes have one ticket that waits, so it has nowhere to go.",
-  "map|0 done tickets": "A node that folds the done tickets of a large lane; the demo scenes have no lane that large, only the Large scene.",
-  "map|files per gate: the default": "The same button as on the Feature view: enabled only once a number of files is set, which the failing demo job never does.",
-  "map|go to a ticket or run a command…": "A ticket card or the command box of the Large scene, which holds data the demo scene does not have."
+  "feature|next": "The sweep of the Large scene finds a control named only \"next\" on the Feature view, and no source names one: its owner is not found yet. A ticket that waits on a lock shows \"next for the lock\" (node.mjs), which is text and no control."
 }
