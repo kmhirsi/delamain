@@ -1,8 +1,10 @@
 // The story `Check whether the repo is ready for agents` of docs/STORIES.md, on the demo repo with a blocking
 // check that fails (`../demo.mjs`, scene `unhealthy`). The fix is shown and not run.
 // The shape of a step is in `idea-to-merge.mjs`.
+import { inOrder } from '../in-order.mjs';
 import { FEATURE } from '../demo.mjs';
 
+const DELEGATE = { id: 'delegate', name: 'Delegate dialog', in: 'map' };
 const lane = `.lane[data-n="${FEATURE}"]`;
 const badge = 'nav.activity a[href="#health"]';
 
@@ -27,6 +29,7 @@ export default {
     },
     {
       id: 'delegate',
+      place: DELEGATE,
       action: 'presses Delegate anyway',
       trigger: `${lane} button.primary`,
       lands: 'dialog.delegate',
@@ -49,6 +52,24 @@ export default {
         { on: 'switches', text: 'Auto merge and the optimizer, for this feature.' },
         { on: 'note', text: 'A note for the orchestrator.' },
         { on: 'confirm', text: 'The button says "anyway": the owner can still start, and knows the risk.' },
+      ],
+    },
+    {
+      id: 'delegate-options',
+      place: DELEGATE,
+      action: 'picks another model and moves the switches',
+      trigger: 'dialog.delegate select',
+      go: async ({ page }) => {
+        await page.locator('dialog.delegate select[aria-label="Orchestrator model"]').selectOption({ index: 1 });
+        const switches = page.locator('dialog.delegate .delegate-switch input');
+        await inOrder([0, 1], (at) => switches.nth(at).click());
+      },
+      clip: true,
+      caption: 'Each choice changes the form only. Nothing starts until the owner confirms.',
+      anchors: { model: 'dialog.delegate select', switches: 'dialog.delegate .delegate-switch' },
+      notes: [
+        { on: 'model', text: 'The orchestrator takes the model that the owner picked.' },
+        { on: 'switches', text: 'Auto merge and the optimizer, for this feature alone.' },
       ],
     },
     {

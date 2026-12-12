@@ -90,7 +90,7 @@ export default {
       anchors: { ladder: '#inspector .ladder', actions: '#inspector .insp-actions' },
       notes: [
         { on: 'ladder', text: 'The rungs of the ladder the ticket used. None is left before a stop.' },
-        { on: 'actions', text: 'Retry, Debug and Hold work here. Ask for a split is in the Inbox.' },
+        { on: 'actions', text: 'Retry, Debug, Ask for a split and Hold work here, and in the Inbox.' },
       ],
     },
     {
@@ -129,11 +129,12 @@ export default {
     },
     {
       id: 'debug',
-      action: 'closes the menu, presses Debug and writes a prompt',
+      action: 'closes the menu, presses Debug, picks a role and writes a prompt',
       trigger: debug,
-      go: async ({ tap, type }) => {
+      go: async ({ page, tap, type }) => {
         await tap(retry);
         await tap(debug);
+        await page.locator('dialog.ask[open] select').first().selectOption({ index: 1 });
         await type('dialog.ask[open] textarea', 'Find why the theme is lost in a private window');
       },
       settle: 'dialog.ask[open]',

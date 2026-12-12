@@ -4,6 +4,7 @@
 import { FEATURE } from '../demo.mjs';
 
 // A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
+const PROOF = { id: 'proof', name: 'Proof of the demonstrator', in: 'feature' };
 const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 const insp = '#inspector';
 const tab = (name) => `${insp} [data-act="tab:${name}"]`;
@@ -80,7 +81,7 @@ export default {
       notes: [
         { on: 'retry', text: 'Retry a ticket that stopped, on its step of the ladder or on a model the owner picks.' },
         { on: 'debug', text: 'Run one agent on the ticket with a prompt of the owner: a role, a model, an effort.' },
-        { on: 'split', text: 'Ask the optimizer to split the ticket. Not yet in the app.' },
+        { on: 'split', text: 'Ask the optimizer to split a ticket that stopped. It stays off while the ticket runs.' },
         { on: 'hold', text: 'Answer a stop of the ticket with Hold: it leaves the Inbox and nothing runs.' },
         { on: 'jobs', text: 'How many test files this ticket runs at once.' },
       ],
@@ -104,6 +105,22 @@ export default {
           text: 'What the coder and the tester were told. A ticket that has not started can be edited here.',
         },
       ],
+    },
+    {
+      id: 'jobs',
+      place: { id: 't-actions', name: 'Ticket actions', in: 'ticket' },
+      action: 'picks "Default (run-wide value)"',
+      trigger: `${insp} summary[data-act="Test files at once"]`,
+      go: async ({ page, tap, press }) => {
+        await tap(`${insp} summary[data-act="Test files at once"]`);
+        await press(`${insp} details.menu[open] button:has-text("Default (run-wide value)")`);
+        // The menu stays open after the pick, over the tabs.
+        await page.evaluate(() => document.querySelector('#inspector details.menu[open]')?.removeAttribute('open'));
+      },
+      clip: true,
+      caption: 'The ticket takes the number of test files of the whole run again.',
+      anchors: { jobs: `${insp} summary[data-act="Test files at once"]` },
+      notes: [{ on: 'jobs', text: 'Default follows the limit of the run; a number is for this ticket alone.' }],
     },
     {
       id: 'diff',
@@ -195,6 +212,7 @@ export default {
     },
     {
       id: 'proof',
+      place: PROOF,
       action: 'presses 0, and clicks See proof once the pull request is open',
       trigger: proof,
       go: async ({ keys, scene, tap }) => {
@@ -220,6 +238,20 @@ export default {
         { on: 'before', text: 'Before: the base branch. The story was not there yet.' },
         { on: 'after', text: 'After: the branch of the feature. A click on a picture shows it large.' },
         { on: 'diff', text: 'What the page said before and after, as a diff.' },
+      ],
+    },
+    {
+      id: 'demonstrate',
+      place: PROOF,
+      action: 'presses Demonstrate now',
+      trigger: 'dialog.proof button.primary',
+      go: ({ press }) => press('dialog.proof button.primary'),
+      clip: true,
+      caption: 'The demonstrator starts again on the branch. The stand-in agent answers, so nothing costs.',
+      anchors: { again: 'dialog.proof button.primary', verdict: 'dialog.proof .proof-badge' },
+      notes: [
+        { on: 'again', text: 'Waits for the run that is going.' },
+        { on: 'verdict', text: 'The badge says running until the attempt ends.' },
       ],
     },
   ],
