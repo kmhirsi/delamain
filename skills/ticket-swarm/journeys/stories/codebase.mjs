@@ -47,6 +47,7 @@ export default {
     },
     {
       id: 'finding',
+      place: { id: 'finding', name: 'A finding', in: 'codebase' },
       action: 'clicks the first finding',
       trigger: '.cb-finding',
       go: ({ tap }) => tap('.cb-finding'),
@@ -70,6 +71,7 @@ export default {
     },
     {
       id: 'stories',
+      place: { id: 'lens-stories', name: 'Lens: stories', in: 'codebase' },
       action: 'picks the Stories lens and a story',
       trigger: lens('stories'),
       go: async ({ tap }) => {
@@ -89,6 +91,7 @@ export default {
     },
     {
       id: 'quality',
+      place: { id: 'lens-quality', name: 'Lens: quality', in: 'codebase' },
       action: 'picks the Code quality lens',
       trigger: lens('quality'),
       go: ({ tap }) => tap(lens('quality')),
@@ -105,6 +108,7 @@ export default {
     },
     {
       id: 'security',
+      place: { id: 'lens-security', name: 'Lens: security', in: 'codebase' },
       action: 'picks the Security lens',
       trigger: lens('security'),
       go: ({ tap }) => tap(lens('security')),
@@ -119,6 +123,7 @@ export default {
     },
     {
       id: 'interfaces',
+      place: { id: 'lens-interfaces', name: 'Interfaces only', in: 'codebase' },
       action: 'goes back to Structure and presses Interfaces only',
       trigger: 'main button:has-text("Interfaces only")',
       go: async ({ tap }) => {

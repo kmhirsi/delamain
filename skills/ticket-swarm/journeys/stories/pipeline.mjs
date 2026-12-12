@@ -66,6 +66,7 @@ export default {
     },
     {
       id: 'add',
+      place: { id: 'add-stage', name: 'Add a stage', in: 'agents' },
       action: 'presses Add gates stage',
       trigger: '[data-act="add-gates"]',
       go: async ({ page, tap }) => {
@@ -83,6 +84,7 @@ export default {
     },
     {
       id: 'unit',
+      place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'picks the unit no-tests',
       trigger: '[data-item="unit-no-tests"]',
       go: ({ tap }) => tap('[data-item="unit-no-tests"]'),
@@ -106,6 +108,7 @@ export default {
     },
     {
       id: 'tables',
+      place: { id: 'agent-tables', name: 'Agents and units', in: 'agents' },
       action: 'scrolls to the agents and the units',
       go: ({ show }) => show('main h2:has-text("Units")'),
       clip: true,
@@ -121,6 +124,7 @@ export default {
     },
     {
       id: 'new-unit',
+      place: { id: 'new-unit', name: 'New unit', in: 'agents' },
       action: 'presses New unit',
       trigger: newUnit,
       go: async ({ show, tap }) => {

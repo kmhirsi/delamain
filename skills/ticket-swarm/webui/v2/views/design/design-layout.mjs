@@ -116,6 +116,9 @@ export function groupsOf(map, parent = treeOf(map)) {
     if (PART_OF[id]) {
       return PART_OF[id];
     }
+    if (place?.in) {
+      return place.in === 'shell' ? 'shell' : of(place.in);
+    }
     return place?.kind === 'view' || !parent.get(id) ? id : of(parent.get(id));
   };
   for (const place of map.places) {

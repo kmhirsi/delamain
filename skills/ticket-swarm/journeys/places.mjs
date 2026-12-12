@@ -93,11 +93,13 @@ function ofShell(act) {
  * @param {(from: string, to: string, use: object) => string} hop records a way, and gives its key
  * @param {(place: string, use: { control: string, label: string, to: string | null, way: string | null, story: string, step: string }) => void} did
  *   records what a control did from a place: the way it took, or nothing of the kind
+ * @param {(place: { id: string, name: string, kind?: string, in?: string }) => void} declare records a place that a step
+ *   names (`step.place`): a tab, a menu or a part of a screen, which no surface of the page tells
  */
-function pathOf(journey, hop, did) {
+function pathOf(journey, hop, did, declare) {
   const { acts, hashes } = journey.uses;
-  const state = { view: placeOfHash(hashes[0]?.hash), open: [] };
-  const at = () => state.open.at(-1) ?? state.view;
+  const state = { view: placeOfHash(hashes[0]?.hash), open: [], named: null };
+  const at = () => state.named ?? state.open.at(-1) ?? state.view;
   const base = journey.base ?? journey.id;
   return journey.steps.map((step) => {
     const hops = [];
@@ -105,6 +107,10 @@ function pathOf(journey, hop, did) {
     // A step the target has none of, or that the walk did not reach, did nothing.
     const went = step.none ? 'none' : step.unreached ? 'unreached' : step.failed ? 'failed' : 'walked';
     const done = went === 'none' || went === 'unreached' ? [] : acts.filter((one) => one.step === step.id);
+    // A place that a step named holds until a step that does something else, or names another.
+    if (step.place || done.length > 0) {
+      state.named = null;
+    }
     for (const act of done) {
       const before = at();
       const effect = act.effect ?? { route: null, opened: [], closed: [] };
@@ -145,6 +151,21 @@ function pathOf(journey, hop, did) {
       state.view = placeOfHash(last.hash);
       state.open = [];
       hops.push(hop(before, at(), { story: journey.id, step: step.id, label: wordsOf(step.action), shell: false }));
+    }
+    if (step.place && went === 'walked') {
+      const before = at();
+      declare(step.place);
+      state.named = step.place.id;
+      if (at() !== before) {
+        hops.push(
+          hop(before, at(), {
+            story: journey.id,
+            step: step.id,
+            label: wordsOf(done.at(-1)?.label ?? step.action),
+            shell: false,
+          }),
+        );
+      }
     }
     return {
       id: step.id,
@@ -204,6 +225,7 @@ export function mapOf({ journeys, coverage }) {
   const places = new Map();
   const edges = new Map();
   const place = (id) => places.get(id) ?? places.set(id, blank(id)).get(id);
+  const declare = ({ id, name, kind = 'tab', in: inside }) => Object.assign(place(id), { name, kind, in: inside });
   const hop = (from, to, use) => {
     const key = `${from}>${to}`;
     place(from);
@@ -230,7 +252,7 @@ export function mapOf({ journeys, coverage }) {
     }
   };
   const stories = journeys.map((journey) => {
-    const steps = pathOf(journey, hop, did);
+    const steps = pathOf(journey, hop, did, declare);
     for (const step of steps.filter((one) => one.state === 'walked')) {
       const { actions } = place(step.place);
       actions.push(...step.here.filter((words) => !actions.includes(words)));

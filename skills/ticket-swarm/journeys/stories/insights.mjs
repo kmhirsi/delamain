@@ -40,6 +40,7 @@ export default {
     },
     {
       id: 'stack',
+      place: { id: 'stack', name: 'Cost by model', in: 'insights' },
       action: 'presses Stack by model',
       trigger: '.stack-toggle',
       go: ({ tap }) => tap('.stack-toggle'),
@@ -65,6 +66,7 @@ export default {
     },
     {
       id: 'why',
+      place: { id: 'why', name: 'Why it cost', in: 'insights' },
       action: 'scrolls down',
       go: ({ show }) => show(title('Code search vs grep')),
       clip: true,
@@ -84,6 +86,7 @@ export default {
     },
     {
       id: 'retro',
+      place: { id: 'retro', name: 'Retro', in: 'insights' },
       action: 'scrolls to the Retro',
       go: ({ show }) => show('main button:has-text("Run retro")'),
       clip: true,
@@ -96,6 +99,7 @@ export default {
     },
     {
       id: 'table',
+      place: { id: 'table', name: 'Table view', in: 'insights' },
       action: 'presses Table view',
       trigger: '.table-toggle',
       go: async ({ show, tap }) => {

@@ -91,6 +91,7 @@ export default {
     },
     {
       id: 'retry',
+      place: { id: 'retry', name: 'Retry menu', in: 'ticket' },
       action: 'opens the Retry menu',
       trigger: retry,
       go: ({ tap }) => tap(retry),

@@ -29,6 +29,7 @@ export default {
     },
     {
       id: 'quick',
+      place: { id: 'quick', name: 'Quick ticket', in: 'plan' },
       action: 'writes a quick ticket',
       trigger: '#quick-title',
       go: async ({ tap, type }) => {
@@ -94,6 +95,7 @@ export default {
     },
     {
       id: 'tree',
+      place: { id: 'tree', name: 'Design tree', in: 'session' },
       action: 'opens the design tree',
       trigger: '[data-item="middle:tree"]',
       go: ({ tap }) => tap('[data-item="middle:tree"]'),
@@ -109,6 +111,7 @@ export default {
     },
     {
       id: 'edit',
+      place: { id: 'edit', name: 'Edit a ticket', in: 'session' },
       action: 'opens the ticket and presses Edit',
       trigger: '[data-item="middle:ticket"]',
       go: async ({ tap }) => {
@@ -134,6 +137,7 @@ export default {
     },
     {
       id: 'change',
+      place: { id: 'change', name: 'Ask for a change', in: 'session' },
       action: 'asks the agent for a change instead',
       trigger: '#plan-reply',
       go: async ({ tap, type }) => {
@@ -151,6 +155,7 @@ export default {
     },
     {
       id: 'warning',
+      place: { id: 'warning', name: 'Ticket with a warning', in: 'session' },
       action: 'opens a ticket of a draft with a warning',
       trigger: '[data-item="ticket:c"]',
       go: async ({ page, scene, tap }) => {
