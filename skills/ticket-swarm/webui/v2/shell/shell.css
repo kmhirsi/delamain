@@ -1,4 +1,4 @@
-/* The tokens of docs/SPEC.md section 2, and the shell of Web UI v2. */
+/* The tokens of docs/SPEC.md section 2, and the shell of the Delamain Web UI. */
 :root {
   color-scheme: light dark;
   --grey: light-dark(#6e7781, #7d8590);
@@ -11,6 +11,9 @@
   --haiku: light-dark(#4f8200, #7fae28);
   --sonnet: light-dark(#0596b0, #2aa9bd);
   --opus: light-dark(#b5267a, #d24d96);
+  --brand-haiku: light-dark(#4c8c00, #82c91e);
+  --brand-sonnet: light-dark(#0891b2, #22b8cf);
+  --brand-opus: light-dark(#c2255c, #e64980);
   --chrome: light-dark(#eaeef2, #010409);
   --canvas: light-dark(#f6f8fa, #0d1117);
   --panel: light-dark(#fff, #161b22);
@@ -134,21 +137,78 @@ pre {
 
 .brand {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+  gap: 0.4375rem;
+}
+
+.brand-mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: none;
+}
+
+.brand-cell-h {
+  fill: var(--brand-haiku);
+}
+
+.brand-cell-s {
+  fill: var(--brand-sonnet);
+}
+
+.brand-cell-o {
+  fill: var(--brand-opus);
+}
+
+.brand-name {
+  font-size: 0.77rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand[data-live='true'] .brand-cell-h {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: brand-pulse 2.1s ease-in-out infinite 0s;
+  }
+
+  .brand[data-live='true'] .brand-cell-s {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: brand-pulse 2.1s ease-in-out infinite 0.35s;
+  }
+
+  .brand[data-live='true'] .brand-cell-o {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: brand-pulse 2.1s ease-in-out infinite 0.7s;
+  }
+}
+
+@keyframes brand-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+
+  28%,
+  48% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  75% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
 }
 
 .titlebar .repo {
   color: var(--muted);
-}
-
-.mark {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--blue);
 }
 
 /* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */

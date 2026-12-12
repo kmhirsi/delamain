@@ -1,6 +1,6 @@
 # Delamain
 
-Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
+Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 
 ## Language
 

@@ -4,7 +4,7 @@ The product, its parts and their areas, from the user inward. The words are thos
 
 ## Web UI pages
 
-The page of the Swarm Web UI in the browser: one shell with eight views over the view model that the Web UI server streams. Surface: the views of the Web UI (#map, #feature, #inbox, #plan, #agents, #insights, #codebase, #health). Interface: `skills/ticket-swarm/webui/v2/views/codebase/health-quality.mjs`. Tier: front.
+The page of the Delamain Web UI in the browser: one shell with eight views over the view model that the Web UI server streams. Surface: the views of the Web UI (#map, #feature, #inbox, #plan, #agents, #insights, #codebase, #health). Interface: `skills/ticket-swarm/webui/v2/views/codebase/health-quality.mjs`. Tier: front.
 
 - **Shell**: the routes, the view model stream, the title, hive and status bars, the command box and the Inbox tray. Surface: the bars of every view and the command box (Ctrl K). `skills/ticket-swarm/webui/v2/shell/shell.mjs`, `skills/ticket-swarm/webui/v2/shell/index.html`, `skills/ticket-swarm/webui/v2/shell/router.mjs`, `skills/ticket-swarm/webui/v2/shell/status.mjs`, `skills/ticket-swarm/webui/v2/shell/commands.mjs`, `skills/ticket-swarm/webui/v2/shell/command-box.mjs`, `skills/ticket-swarm/webui/v2/shell/actions.mjs`, `skills/ticket-swarm/webui/v2/shell/keys.mjs`, `skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs`, `skills/ticket-swarm/webui/v2/shell/alarm.mjs`, `skills/ticket-swarm/webui/v2/shell/hive.mjs`, `skills/ticket-swarm/webui/v2/shell/orch-cell.mjs`, `skills/ticket-swarm/webui/v2/shell/stamps.mjs`, `skills/ticket-swarm/webui/v2/shell/provider-menu.mjs`, `skills/ticket-swarm/webui/v2/shell/provider-mark.mjs`, `skills/ticket-swarm/webui/v2/shell/marks.mjs`, `skills/ticket-swarm/webui/v2/shell/dom.mjs`, `skills/ticket-swarm/webui/v2/shell/pending.mjs`, `skills/ticket-swarm/webui/v2/shell/markdown.mjs`, `skills/ticket-swarm/webui/v2/shell/usage-panel.mjs`, `skills/ticket-swarm/webui/v2/shell/logos/`, `skills/ticket-swarm/webui/v2/shell/shell.css`, `skills/ticket-swarm/webui/v2/shell/phone.css`.
 - **Map view**: `main` as a trunk with one lane per feature, and the live choreography of its changes. Surface: the Map view (#map). `skills/ticket-swarm/webui/v2/views/map/map.mjs`, `skills/ticket-swarm/webui/v2/views/map/lanes.mjs`, `skills/ticket-swarm/webui/v2/views/map/mini-graph.mjs`, `skills/ticket-swarm/webui/v2/views/map/changes.mjs`, `skills/ticket-swarm/webui/v2/views/map/choreography.mjs`, `skills/ticket-swarm/webui/v2/views/map/effects.mjs`, `skills/ticket-swarm/webui/v2/views/map/map.css`.
@@ -130,7 +130,7 @@ The fakes, repos and harnesses the tests share. Tier: support.
 
 The specifications, decisions and per-repo configuration that agents and the Web UI read. Contract: files on disk, `docs/agents/board.json`, for Runner. Tier: support.
 
-- **Specifications**: the Web UI v2 spec, the pipeline format, the map and the stories of the product. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/MAP.md`, `docs/STORIES.md`, `docs/mocks/`, `docs/mock.html`.
+- **Specifications**: the Delamain Web UI spec, the pipeline format, the map, brand assets and the stories of the product. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/MAP.md`, `docs/STORIES.md`, `docs/brand/`, `docs/mocks/`, `docs/mock.html`.
 - **Decisions and words**: the ADRs and the glossary. `docs/adr/`, `GLOSSARY.md`.
 - **Agent config**: the board, tracker, labels, domain, standards and swarm decisions of this repo. `docs/agents/`, `CLAUDE.md`.
 

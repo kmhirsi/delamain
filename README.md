@@ -1,6 +1,12 @@
-# Delamain
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/delamain-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/delamain-lockup-light.svg" />
+    <img alt="Delamain" src="docs/brand/delamain-lockup-light.svg" height="44" />
+  </picture>
+</h1>
 
-Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
+Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
 
 ## Views
 

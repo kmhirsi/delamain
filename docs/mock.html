@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Swarm Web UI v2: design mock</title>
+    <title>Delamain Web UI: design mock</title>
     <!--
       Design mock for docs/SPEC.md. Static sample data, no server.
       Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #codebase #health.
@@ -258,9 +258,11 @@
       .brand {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        font-weight: 600;
-        font-size: 0.875rem;
+        gap: 0.4375rem;
+        font-size: 0.77rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
       }
 
       .repo {
@@ -6927,7 +6929,8 @@
 
       function shell() {
         const view = current();
-        $('#titlebar').innerHTML = `<span class="brand">${orb('working', 24, 'blue', 'The swarm is live')}Swarm</span>
+        $('#titlebar').innerHTML =
+          `<span class="brand"><img src="../skills/ticket-swarm/webui/v2/shell/logos/delamain.svg" width="20" height="20" alt="" aria-hidden="true" />Delamain</span>
           <button class="repo">kodawari-gh/pipeline-city${icon('down')}</button>
           <span class="cmd">${icon('search')}<span class="grow">Go to a ticket or run a command</span><kbd>Ctrl K</kbd></span>
           <button class="ghost">${icon('pause')}Pause all</button>

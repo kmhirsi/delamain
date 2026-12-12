@@ -1,4 +1,4 @@
-// The view model of the swarm Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
+// The view model of the Delamain Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
 // arguments.
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
