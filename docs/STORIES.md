@@ -140,6 +140,16 @@ The owner looks at the parts, the stories and the findings of the codebase.
 3. The server makes the architecture snapshot of HEAD, once for each HEAD. `skills/ticket-swarm/webui/codebase/webui-codebase.mjs`
 4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture/architecture.mjs`
 
+### Walk a story on the map of the app
+
+The owner sees the places of the app and the ways between them on one canvas, and follows one story step by step.
+
+1. The owner opens the Design view. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: a card per place, an arrow per way, the stories by category.
+2. The owner picks a story of a category. `skills/ticket-swarm/webui/v2/views/design/design-focus.mjs` Frame: the path of the story lit, each way with the number of its step.
+3. The owner presses Right, or Play to let the story walk by itself. `skills/ticket-swarm/webui/v2/shell/actions.mjs` Frame: the next step, its way drawn thicker, its shot at the side.
+4. The owner clicks a place. `skills/ticket-swarm/webui/v2/views/design/design-layout.mjs` Frame: the place with its ways in and out, and what it is for.
+5. The owner turns Controls on. `skills/ticket-swarm/journeys/places.mjs` Frame: a box over each control of each shot, dashed where no story presses it.
+
 ## The command line (Command line)
 
 The `delamain` commands of the Command line part.
@@ -278,3 +288,4 @@ The owner builds the shots of each story and reads them on a board page.
 
 1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step.
 2. The demo repo is written for the app to run on. `skills/ticket-swarm/journeys/demo.mjs`
+3. The places and the ways of the stories are written for the Design view. `skills/ticket-swarm/journeys/places.mjs`

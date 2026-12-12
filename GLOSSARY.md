@@ -171,6 +171,14 @@ _Avoid_: Hop, action
 What the user sees at a step.
 _Avoid_: Screenshot, screen
 
+**Place**:
+Where a user is in the app at a step: a view, or a panel or a dialog that opens over one. A card of the Design view.
+_Avoid_: Screen, page, node
+
+**Way**:
+A move from one place to another that a story made, with the control that made it. An arrow of the Design view.
+_Avoid_: Link, transition, edge
+
 **Front**:
 The parts with a surface: what the user touches.
 _Avoid_: Frontend, UI layer
