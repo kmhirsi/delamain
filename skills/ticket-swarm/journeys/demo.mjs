@@ -754,7 +754,33 @@ The owner picks the dark theme, and the app keeps it.
 `;
 
 /** The source of the demo repo: a small notes app, with the map and the stories that the Codebase view reads. */
+/**
+ * The board config of the demo repo, as `board.mjs init` writes it. It names no real board: the commands of the
+ * runner that move the limits of a run (slots, gates, files, pause, resume) and the settings of the app only read
+ * and write this file, so they work on the demo repo. Those that read GitHub still fail, as there is no board.
+ */
+const BOARD = {
+  owner: 'example',
+  number: 1,
+  repo: 'example/notes',
+  projectId: 'PVT_demo',
+  fields: {
+    status: {
+      id: 'PVTSSF_status',
+      options: { Backlog: 'a1', Ready: 'a2', 'In progress': 'a3', 'In review': 'a4', Done: 'a5' },
+    },
+    planned: {
+      id: 'PVTSSF_planned',
+      options: { Opus: 'b1', Sonnet: 'b2', Haiku: 'b3', Human: 'b4', Parent: 'b5' },
+    },
+    rounds: { id: 'PVTF_rounds' },
+    cost: { id: 'PVTF_cost' },
+  },
+  swarm: { checks: ['npm run check'], provider: 'claude' },
+};
+
 const REPO = {
+  'docs/agents/board.json': `${JSON.stringify(BOARD, null, 2)}\n`,
   'package.json': `${JSON.stringify({ name: 'notes', version: '1.0.0', type: 'module', scripts: { check: 'node --test' } }, null, 2)}\n`,
   'CLAUDE.md': '# Notes\n\nA small notes app. `npm run check` runs the tests.\n',
   'docs/MAP.md': MAP,
