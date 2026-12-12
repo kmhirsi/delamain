@@ -4,6 +4,8 @@ import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const full = 'a[href="#inbox"]:has-text("Open full page")';
+// The Inbox tab of the bar at the bottom of a phone.
+const tab = 'nav.activity a.phone[href="#inbox"]';
 
 export default {
   id: 'answer',
@@ -37,6 +39,8 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: full,
+      // A phone has the Inbox as a tab of the bar at the bottom, and no bell.
+      on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The Inbox tray: the question, and its answers, with no change of view.',
       anchors: { counts: '.tray-counts', allow: 'button:has-text("Allow")', full },
@@ -51,6 +55,7 @@ export default {
       action: 'opens the full page',
       trigger: full,
       go: ({ tap }) => tap(full),
+      on: { 'web-mobile': { action: 'taps the Inbox tab', trigger: tab, go: ({ tap }) => tap(tab) } },
       settle: '[data-answer="A"]',
       clip: true,
       caption: 'The item: what the agent wants to run, and on which ticket.',

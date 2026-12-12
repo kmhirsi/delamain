@@ -33,6 +33,8 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: '.tray-counts',
+      // A phone has the Inbox as a tab of the bar at the bottom, and no bell.
+      on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The tray: what needs the owner, then what is only for information.',
       anchors: {
@@ -51,6 +53,7 @@ export default {
     {
       id: 'popup',
       action: 'closes the tray and opens the feature',
+      on: { 'web-mobile': { action: 'opens the feature' } },
       go: async ({ page, open }) => {
         await page.keyboard.press('Escape');
         await open(`feature/${FEATURE}`);

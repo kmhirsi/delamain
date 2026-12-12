@@ -12,6 +12,7 @@ export default {
   story: 'Use the app from the keyboard',
   about: 'Every view and every ticket with no pointer: the g chords, the arrows, Enter, Esc and the command box.',
   scene: 'tour',
+  on: { 'web-mobile': { none: 'A phone has no keyboard: the chords, the arrows and Ctrl K are for a PC.' } },
   start: 'map',
   steps: [
     {
