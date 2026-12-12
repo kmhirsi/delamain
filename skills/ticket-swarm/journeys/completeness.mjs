@@ -18,8 +18,33 @@ const MAP = path.join(HERE, '..', '..', '..', '.claude', 'journeys', 'map.json')
 /** The reason that `--update` writes for a control nobody looked at yet. */
 export const OPEN = 'No story shows it yet.';
 
-/** What tells a control from the others in a view: its words as the map says them, with each number as 0. */
-export const keyOf = (label) => wordsOf(label).toLowerCase().replaceAll(/\d+/gu, '0');
+/** The controls that one list of the app repeats for each row of its data: the pattern of their words, and their kind. */
+const FAMILIES = [
+  [/: open its settings$/u, 'the settings of an agent'],
+  [/^settings of the .* stage$/u, 'the settings of a stage'],
+  [/^show the unit /u, 'a unit of the pipeline'],
+  [/^(bash|glob|grep|read|write|edit|webfetch|websearch|taskstop|notebookedit|monitor)$/u, 'a tool of an agent'],
+];
+
+/**
+ * What tells a control from the others in a view: its words as the map says them, with each number as 0 and a count
+ * after a word dropped. A control that the data repeats (a finding, a part of the map and the links between
+ * parts) is one control: they are told by their kind.
+ */
+export function keyOf(label) {
+  const words = wordsOf(label)
+    .toLowerCase()
+    .replaceAll(/\d+/gu, '0')
+    .replaceAll(/(?<=[a-z])0+(?= |$)/gu, '')
+    .replace(/ 0$/u, '');
+  if (words.endsWith(' (0)')) {
+    return 'a finding';
+  }
+  if (/ › |→|^0\S* (names?|files?)$/u.test(words)) {
+    return 'a part of the map, or a link between parts';
+  }
+  return FAMILIES.find(([pattern]) => pattern.test(words))?.[1] ?? words;
+}
 
 /** The view of a hash of the sweep (`feature/250` is the Feature view). */
 export const viewOf = (hash) => placeOfHash(`#${hash}`);

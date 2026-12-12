@@ -65,6 +65,32 @@ export default {
       ],
     },
     {
+      id: 'edit-stage',
+      place: { id: 'stage-draft', name: 'A stage in the draft', in: 'agents' },
+      action: 'moves the stage earlier and later, and adds a second agent',
+      trigger: 'button:has-text("Move earlier")',
+      go: async ({ tap }) => {
+        await tap('button:has-text("Move earlier")');
+        await tap('button:has-text("Move later")');
+        await tap('button:has-text("Add agent")');
+      },
+      clip: true,
+      caption: 'The stage in the draft: a place in the round, and one more agent.',
+      anchors: { flow: '.pipe-flow', file: '.pipe-file' },
+      notes: [{ on: 'file', text: 'The file changes only on Save.' }],
+    },
+    {
+      id: 'remove-stage',
+      place: { id: 'stage-removed', name: 'A stage taken out', in: 'agents' },
+      action: 'presses Remove stage',
+      trigger: 'button:has-text("Remove stage")',
+      go: ({ tap }) => tap('button:has-text("Remove stage")'),
+      clip: true,
+      caption: 'The stage is out of the draft.',
+      anchors: { flow: '.pipe-flow' },
+      notes: [{ on: 'flow', text: 'The rest of the round closes over it.' }],
+    },
+    {
       id: 'add',
       place: { id: 'add-stage', name: 'Add a stage', in: 'agents' },
       action: 'presses Add gates stage',
@@ -121,6 +147,20 @@ export default {
         },
         { on: 'units', text: 'The units: their name, what they are for, and when a ticket takes them.' },
       ],
+    },
+    {
+      id: 'agent',
+      place: { id: 'agent-settings', name: 'Settings of an agent', in: 'agents' },
+      action: 'opens the settings of the coder',
+      trigger: '[aria-label="Coder: open its settings"]',
+      go: async ({ show, tap }) => {
+        await show('[aria-label="Coder: open its settings"]');
+        await tap('[aria-label="Coder: open its settings"]');
+      },
+      clip: true,
+      caption: 'An agent: where it runs, what it may touch, its context and its limits.',
+      anchors: {},
+      notes: [],
     },
     {
       id: 'new-unit',
