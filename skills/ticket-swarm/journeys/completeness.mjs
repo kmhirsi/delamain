@@ -23,6 +23,10 @@ const FAMILIES = [
   [/: open its settings$/u, 'the settings of an agent'],
   [/^settings of the .* stage$/u, 'the settings of a stage'],
   [/^show the unit /u, 'a unit of the pipeline'],
+  [
+    /^#0|^(cache|export|fix|log|rework|show|speed up|translate|validate) .*( for the | of \w+0)/u,
+    'a ticket card of the board',
+  ],
   [/^(bash|glob|grep|read|write|edit|webfetch|websearch|taskstop|notebookedit|monitor)$/u, 'a tool of an agent'],
 ];
 

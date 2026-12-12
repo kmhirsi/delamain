@@ -275,3 +275,14 @@ test('a step can name its place: a tab of a screen is a place of its own, with a
   assert.deepEqual(steps.at(-1).hops, []);
   assert.equal(map.edges.find((edge) => edge.key === 'map>tl').uses[0].label, 'Timeline');
 });
+
+test('a way that no control of the shot of its place takes starts where its step pressed', () => {
+  const trigger = { x: 0.1, y: 0.2, w: 0.3, h: 0.05 };
+  const steps = journey.steps.map((step) => (step.id === 'plan' ? { ...step, trigger } : step));
+  const map = mapOf({ journeys: [{ ...journey, steps }], coverage });
+  const way = map.edges.find((edge) => edge.to === 'plan');
+  const spot = map.places.find((place) => place.id === way.from).spots.find((one) => one.way === way.key);
+  assert.deepEqual(spot.box, trigger);
+  assert.equal(spot.to, 'plan');
+  assert.equal(spot.story, journey.id);
+});

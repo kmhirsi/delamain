@@ -311,6 +311,26 @@ export function mapOf({ journeys, coverage }) {
       .map((control) => ({ box: control.box, label: wordsOf(control.label), shell: control.area === 'shell' }));
     one.controls = controls.length;
   }
+  // A way that no control of the shot of its place takes (the shot is of another state of the place): it starts where
+  // its step pressed, which is on the shot of the place the story was at.
+  for (const story of stories) {
+    for (const step of story.steps.filter((one) => one.trigger && one.hops.length > 0)) {
+      const edge = edges.get(step.hops[0]);
+      const from = edge && places.get(edge.from);
+      const use = edge?.uses.find((one) => one.story === story.id && one.step === step.id);
+      if (from && use && !from.spots.some((spot) => spot.way === edge.key)) {
+        from.spots.push({
+          box: step.trigger,
+          label: use.label,
+          shell: use.shell,
+          to: edge.to === from.id ? null : edge.to,
+          way: edge.key,
+          story: story.id,
+          step: step.id,
+        });
+      }
+    }
+  }
   for (const part of coverage) {
     if (part.place && places.has(part.place)) {
       places.get(part.place).features.push(...part.features);
