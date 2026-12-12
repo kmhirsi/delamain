@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MAP } from './design-map.fixture.mjs';
+import { BUBBLE, WIDTH, boxRect, frameCamera, layoutMap, lineFrom, rectOf, sizeOf, treeOf } from './design-layout.mjs';
+
+test('the tree grows from the Map along the most used ways, a way of a view before one of the shell', () => {
+  const tree = treeOf(MAP);
+  assert.equal(tree.get('map'), null);
+  assert.equal(tree.get('session'), 'map');
+  assert.equal(tree.get('plan'), 'session');
+  assert.equal(tree.get('ticket'), 'map');
+  assert.equal(tree.size, MAP.places.length);
+});
+
+test('a place with no way hangs from the root; a map with no place has no tree', () => {
+  const alone = { id: 'alone', name: 'Alone', kind: 'view' };
+  assert.equal(treeOf({ ...MAP, places: [...MAP.places, alone] }).get('alone'), 'map');
+  assert.equal(treeOf({ places: [], edges: [] }).size, 0);
+});
+
+test('a place is as wide as its kind, and as high as its whole shot and its bubble', () => {
+  assert.deepEqual(sizeOf({ kind: 'view', size: { width: 1600, height: 1000 } }), {
+    width: WIDTH.view,
+    height: 200 + BUBBLE,
+  });
+  assert.deepEqual(sizeOf({ kind: 'panel', size: { width: 400, height: 800 } }), {
+    width: WIDTH.over,
+    height: 500 + BUBBLE,
+  });
+  assert.equal(sizeOf({ kind: 'dialog', size: null }).height, Math.round(WIDTH.over * 0.625) + BUBBLE);
+});
+
+test('each place has a rect of its size, and no two places overlap', () => {
+  const { places } = layoutMap(MAP);
+  assert.deepEqual([...places.keys()].toSorted(), ['map', 'plan', 'session', 'ticket']);
+  assert.equal(places.get('map').width, WIDTH.view);
+  assert.deepEqual({ width: places.get('ticket').width, height: places.get('ticket').height }, sizeOf(MAP.places[3]));
+  const all = [...places.values()];
+  for (const [i, a] of all.entries()) {
+    assert.ok(Number.isFinite(a.x) && Number.isFinite(a.y));
+    for (const b of all.slice(i + 1)) {
+      const apart = Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2;
+      assert.ok(apart, 'two places overlap');
+    }
+  }
+});
+
+test('each way is a curve with a middle; the two ways of a loop are not the same line', () => {
+  const loop = { ...MAP, edges: [...MAP.edges, { key: 'plan>map', from: 'plan', to: 'map', uses: [], shell: false }] };
+  const { edges } = layoutMap(loop);
+  assert.equal(edges.size, loop.edges.length);
+  for (const { d, mid } of edges.values()) {
+    assert.match(d, /^M-?[\d.]+,-?[\d.]+ Q-?[\d.]+,-?[\d.]+ -?[\d.]+,-?[\d.]+$/u);
+    assert.ok(Number.isFinite(mid.x) && Number.isFinite(mid.y));
+  }
+  assert.notDeepEqual(edges.get('map>plan').mid, edges.get('plan>map').mid);
+});
+
+test('a way starts at the control that takes it, on the shot of its place', () => {
+  const box = { x: 0.9, y: 0, w: 0.1, h: 0.1 };
+  const spots = [{ box, way: 'map>plan' }];
+  const places = MAP.places.map((place) => (place.id === 'map' ? { ...place, spots } : place));
+  const layout = layoutMap({ ...MAP, places });
+  const card = layout.places.get('map');
+  const at = boxRect(card, box);
+  // The top right corner of the shot.
+  assert.equal(at.x, card.x + card.width * 0.45);
+  assert.equal(at.y, card.y - card.height / 2 + (card.height - BUBBLE) * 0.05);
+  assert.ok(layout.edges.get('map>plan').d.startsWith(`M${at.x},${at.y} `));
+  // A way with no control on the shot starts at the side of the place, as before.
+  assert.equal(layout.edges.get('map>ticket').d, layoutMap(MAP).edges.get('map>ticket').d);
+  // The view moves the start of a way to another control.
+  const other = lineFrom(layout, MAP.edges[3], { x: 0, y: 0, w: 0.1, h: 0.1 });
+  assert.ok(other.d.startsWith(`M${card.x - card.width * 0.45},`));
+});
+
+test('the rect of places goes around them all; of none it is null', () => {
+  const layout = layoutMap(MAP);
+  const one = rectOf(layout, ['map']);
+  assert.equal(one.width, WIDTH.view);
+  const all = rectOf(layout, ['map', 'plan', 'gone']);
+  assert.ok(all.width >= one.width && all.height >= one.height);
+  assert.equal(rectOf(layout, ['gone']), null);
+});
+
+test('the camera puts a rect in the middle of the screen, and zooms in no more than asked', () => {
+  const rect = { x: 100, y: 200, width: 400, height: 200 };
+  const near = frameCamera(rect, { width: 2000, height: 2000 });
+  assert.equal(near.scale, 1);
+  assert.equal(near.x + (rect.x + rect.width / 2) * near.scale, 1000);
+  const far = frameCamera(rect, { width: 270, height: 2000 }, { room: 70 });
+  assert.equal(far.scale, 0.5);
+  assert.equal(far.y + (rect.y + rect.height / 2) * far.scale, 1000);
+});

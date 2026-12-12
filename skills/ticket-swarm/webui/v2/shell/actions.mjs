@@ -1,6 +1,8 @@
 // What a key action of `commands.mjs` does in the shell.
 import { dismissChat } from '../views/inspector/chat.mjs';
 import { stepOut } from '../views/codebase/codebase-focus.mjs';
+import { walk } from '../views/design/design.mjs';
+import { stepOut as stepOutOfDesign } from '../views/design/design-focus.mjs';
 import { matchCommands } from './commands.mjs';
 import { moveFocus } from './keys.mjs';
 import { move, press } from '../views/inbox/inbox.mjs';
@@ -41,6 +43,8 @@ function close({ route, app }) {
     app.panel();
   } else if (route.view === 'codebase' && stepOut(route)) {
     app.go(stepOut(route));
+  } else if (route.view === 'design' && stepOutOfDesign(route)) {
+    app.go(stepOutOfDesign(route));
   } else {
     document.activeElement?.blur();
   }
@@ -66,7 +70,7 @@ const HANDLERS = {
   },
   // A graph with a zoom fits itself; the Map shows its start.
   fit: () => {
-    byId('view').querySelector('.canvas, .cb-canvas')?.dispatchEvent(new CustomEvent('fit'));
+    byId('view').querySelector('.canvas, .cb-canvas, .dz-stage')?.dispatchEvent(new CustomEvent('fit'));
     byId('view').scrollTo(0, 0);
     return true;
   },
@@ -97,6 +101,9 @@ export function perform(action, context) {
   }
   if (name === 'answer') {
     return press(arg);
+  }
+  if (name === 'step') {
+    return walk(arg === 'next' ? 1 : -1);
   }
   if (name === 'move') {
     return moveFocus(byId('view'), arg);
