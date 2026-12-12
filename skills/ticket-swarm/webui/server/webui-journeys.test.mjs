@@ -44,6 +44,8 @@ void test('journeyFile names files inside the journeys folder only', (t) => {
   const root = repo(t);
   assert.equal(journeyFile(root, '/journeys/')?.file, path.resolve(root, '.claude/journeys/index.html'));
   assert.equal(journeyFile(root, '/journeys/a/shot.png')?.type, 'image/png');
+  // The frames of a clip.
+  assert.equal(journeyFile(root, '/journeys/a/step/000.jpg')?.type, 'image/jpeg');
   assert.equal(journeyFile(root, '/journeys/../../secret.html'), null);
   assert.equal(journeyFile(root, '/journeys/%2e%2e/%2e%2e/secret.html'), null);
   assert.equal(journeyFile(root, '/journeys/run.sh'), null);
