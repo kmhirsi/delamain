@@ -27,6 +27,8 @@ const FAMILIES = [
     /^#0|^(cache|export|fix|log|rework|show|speed up|translate|validate) .*( for the | of \w+(0|…))/u,
     'a ticket card of the board',
   ],
+  // A select is told in a sweep by the names of its options, and in a story by its label.
+  [/^haikusonnetopushuman$/u, 'planned model'],
   [/^(bash|glob|grep|read|write|edit|webfetch|websearch|taskstop|notebookedit|monitor)$/u, 'a tool of an agent'],
 ];
 

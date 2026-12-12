@@ -36,14 +36,8 @@
   "codebase|unused exports": "The first finding of one lens is pressed; each other kind of finding needs a step of its own.",
   "codebase|unused interface names": "The first finding of one lens is pressed; each other kind of finding needs a step of its own.",
   "codebase|uses around an interface": "The first finding of one lens is pressed; each other kind of finding needs a step of its own.",
-  "docs|adrs": "No story shows it yet.",
-  "docs|back to health": "No story shows it yet.",
-  "docs|claude.md": "No story shows it yet.",
-  "docs|coding standards": "No story shows it yet.",
-  "docs|docs/map.md": "No story shows it yet.",
-  "docs|glossary": "No story shows it yet.",
-  "docs|map": "No story shows it yet.",
-  "docs|rules": "No story shows it yet.",
+  "docs|claude.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
+  "docs|docs/map.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
   "feature|0": "No story shows it yet.",
   "feature|0 behind main · catch up": "Needs a ticket that stopped or a branch behind main; the running scene has none. The stopped story presses Retry.",
   "feature|0 ticket stopped": "Needs a ticket that stopped or a branch behind main; the running scene has none. The stopped story presses Retry.",
@@ -109,7 +103,5 @@
   "map|see proof": "No story shows it yet.",
   "map|shipped": "No story shows it yet.",
   "map|usage history": "No story shows it yet.",
-  "map|use backup for #0": "Acts on a ticket that waits on the owner or a run (a permission, a retry, a review); the demo data has none in that state, so a story cannot press it.",
-  "plan|haikusonnetopushuman": "No story shows it yet.",
-  "plan|unit": "No story shows it yet."
+  "map|use backup for #0": "Acts on a ticket that waits on the owner or a run (a permission, a retry, a review); the demo data has none in that state, so a story cannot press it."
 }

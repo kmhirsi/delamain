@@ -46,6 +46,25 @@ export default {
       ],
     },
     {
+      id: 'model',
+      action: 'picks the planned model',
+      trigger: '#quick-model',
+      go: async ({ tap, page }) => {
+        await tap('#quick-model');
+        await page.selectOption('#quick-model', 'Opus');
+      },
+      clip: true,
+      caption: 'The planned model of the ticket: the first one that tries it.',
+    },
+    {
+      id: 'unit',
+      action: 'opens the unit picker',
+      trigger: '[data-item="quick-unit"]',
+      go: ({ tap }) => tap('[data-item="quick-unit"]'),
+      clip: true,
+      caption: 'The unit: the pipeline that builds the ticket.',
+    },
+    {
       id: 'created',
       action: 'creates it, and opens the Map',
       trigger: '[data-item="quick"]',
