@@ -10,7 +10,7 @@ import { SKILLS } from '../health/coverage-record.mjs';
 const AGENTS = path.join(import.meta.dirname, '..', '..', '..', 'agents');
 
 /** A time `minutes` before the scene is made: the page counts from the real clock, so "4m" reads the same at any date. */
-const ago = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
+export const ago = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
 
 export const FEATURE = 12;
 export const SESSION = 'dark-mode';
@@ -46,7 +46,7 @@ const TICKETS = [
   },
 ];
 
-const HEALTH = {
+export const HEALTH = {
   score: 100,
   blocking: 0,
   checks: [
@@ -134,9 +134,9 @@ const sentBack = (model, end = 35) => ({
   ],
 });
 
-const ready = (t, status = 'Ready') => ({ ...shape(t), state: 'OPEN', status, rounds: null, cost: null });
+export const ready = (t, status = 'Ready') => ({ ...shape(t), state: 'OPEN', status, rounds: null, cost: null });
 /** A ticket that landed `end` minutes ago in `rounds` rounds: each round before the last was sent back. */
-const done = (t, rounds = 1, end = 20) => ({
+export const done = (t, rounds = 1, end = 20) => ({
   ...shape(t),
   state: 'CLOSED',
   status: 'Done',
@@ -147,7 +147,7 @@ const done = (t, rounds = 1, end = 20) => ({
     return i + 1 < rounds ? sentBack(t.planned, ended) : passed(i + 1, t.planned, ended);
   }),
 });
-const building = (t) => ({
+export const building = (t) => ({
   ...shape(t),
   state: 'OPEN',
   status: 'In progress',
@@ -167,7 +167,7 @@ const building = (t) => ({
     { ...passed(1, t.planned, 0), endedAt: null, verdict: 'running', stage: 'code+test', agents: [], gates: [] },
   ],
 });
-const inReview = (t) => ({
+export const inReview = (t) => ({
   ...shape(t),
   state: 'OPEN',
   // The board says In progress until the ticket lands: the review is a step of the round.
@@ -190,7 +190,7 @@ const inReview = (t) => ({
 });
 
 /** A ticket that the runner stopped: the reviewer sent back each round, and its ladder allowed no more. */
-const stopped = (t) => ({
+export const stopped = (t) => ({
   ...shape(t),
   state: 'OPEN',
   status: 'In progress',
@@ -601,7 +601,7 @@ function runOf(board) {
  * The files of `.claude/swarm/` in a scene with `boards`: the state, the log and the spend of each run, the
  * heartbeat of a run that is at work, and what an agent asks.
  */
-function swarmOf(name, boards) {
+export function swarmOf(name, boards) {
   const files = {};
   const runs = boards.filter((board) => board.children.some((child) => child.history));
   for (const board of runs) {
@@ -837,7 +837,17 @@ export function writeRepo(home) {
 
 /** Put scene `name` in the folder `root`: the app shows it at its next read. */
 export function writeScene(root, name) {
-  const { data, sessions, swarm } = scene(name, path.resolve(root));
+  writeSceneFiles(root, scene(name, path.resolve(root)));
+}
+
+/** The file that the coder of ticket `n` of the demo feature changes. */
+const demoFile = (n) => TICKETS.find((t) => t.n === n).file;
+
+/**
+ * Put what the app reads of a scene in the folder `root`: the recorded `data`, the plan `sessions` by id and the
+ * files of the runs (`swarm`). `fileOf` gives the file that the coder of a ticket at work changes.
+ */
+export function writeSceneFiles(root, { data, sessions, swarm }, fileOf = demoFile) {
   const plans = path.join(root, '.claude', 'swarm-plan');
   rmSync(plans, { recursive: true, force: true });
   mkdirSync(plans, { recursive: true });
@@ -859,7 +869,7 @@ export function writeScene(root, name) {
   }
   // The agents of the swarm, as a repo has them after `delamain init`: the pipeline of the Agents view is valid.
   cpSync(AGENTS, path.join(root, '.claude', 'agents'), { recursive: true });
-  writeWorktrees(root, data.features);
+  writeWorktrees(root, data.features, fileOf);
   writeFileSync(path.join(root, 'webui-data.json'), `${JSON.stringify(data, null, 2)}\n`);
 }
 
@@ -869,12 +879,12 @@ export function writeScene(root, name) {
  * pointer in `.git/worktrees/` of the root; here each is a small repo of its own, so the root stays a folder of the
  * checkout of `writeRepo`. A worktree of an earlier scene stays on disk, but with no pointer the app does not see it.
  */
-function writeWorktrees(root, features) {
+function writeWorktrees(root, features, fileOf) {
   const pointers = path.join(root, '.git', 'worktrees');
   rmSync(pointers, { recursive: true, force: true });
   const working = features.flatMap((board) => board.children).filter((child) => child.agents);
   for (const { n } of working) {
-    const { file } = TICKETS.find((t) => t.n === n);
+    const file = fileOf(n);
     const name = `t${n}-coder`;
     const tree = path.join(root, '.claude', 'worktrees', name);
     if (!existsSync(path.join(tree, '.git'))) {
