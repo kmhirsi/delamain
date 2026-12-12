@@ -202,6 +202,17 @@ export default {
       ],
     },
     {
+      id: 'restore',
+      place: { id: 'unit-restored', name: 'A stage brought back to a unit', in: 'agents' },
+      action: 'presses Restore tester',
+      trigger: 'button:has-text("Restore tester")',
+      go: ({ tap }) => tap('button:has-text("Restore tester")'),
+      clip: true,
+      caption: 'The unit takes the tester back: a change of the draft, not of the file.',
+      anchors: {},
+      notes: [],
+    },
+    {
       id: 'unit-settings',
       place: { id: 'unit-settings', name: 'Settings of a unit', in: 'agents' },
       action: 'presses Unit settings',
@@ -325,6 +336,24 @@ export default {
         { on: 'keep', text: 'Writes the draft to the repo. Nothing is written before.' },
         { on: 'discard', text: 'Leaves with no change.' },
       ],
+    },
+    {
+      id: 'add-unit',
+      place: { id: 'unit-added', name: 'A unit added', in: 'agents' },
+      action: 'writes the name of a new unit and presses Add unit',
+      trigger: '[aria-label="New unit: its name, about and when"]',
+      go: async ({ page, show, tap, type }) => {
+        await tap('button:has-text("Discard") >> visible=true >> nth=-1');
+        await page.keyboard.press('Escape');
+        await show('[aria-label="New unit: its name, about and when"]');
+        await tap('[aria-label="New unit: its name, about and when"]');
+        await type('input[name="name"]', 'docs-only');
+        await tap('button:has-text("Add unit")');
+      },
+      clip: true,
+      caption: 'A new unit: it starts as the default pipeline, under its own name.',
+      anchors: {},
+      notes: [],
     },
   ],
 };
