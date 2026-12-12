@@ -131,7 +131,7 @@ export function groupsOf(map, parent = treeOf(map)) {
 
 /** The room that two places keep apart, and what pushes places apart, a group from the others, and ways together. */
 const ROOM = { x: 56, y: 70, push: 0.5 };
-const FORCE = { places: 5e5, ownGroup: 6e4, ways: 0.03, loose: 0.0012, pull: 0.05, groups: 0.6 };
+const FORCE = { places: 5e5, ownGroup: 6e4, ways: 0.03, loose: 0.0012, pull: 0.05 };
 /** How many rounds the places settle for, and how far one moves in a round at most. */
 const ROUNDS = 900;
 const MOST = 40;
@@ -182,20 +182,22 @@ function settle(places, edges, groups) {
         at.get(id).fy += (middle.y - places.get(id).y) * FORCE.pull;
       }
     }
-    apart(groups, middles, at);
+    apart(groups, at);
     const step = 0.12 + 0.5 * cool;
     for (const one of all) {
       one.rect.x += Math.max(-MOST, Math.min(MOST, one.fx)) * step;
       one.rect.y += Math.max(-MOST, Math.min(MOST, one.fy)) * step;
     }
   }
-  // Last, no two places overlap, whatever the forces left.
-  for (let pass = 0; pass < 60; pass++) {
+  // Last, no two places overlap and no two groups meet, whatever the forces left: each move can undo the other,
+  // so they alternate until neither has anything to do.
+  for (let pass = 0; pass < 200; pass++) {
     for (const [i, a] of all.entries()) {
       for (const b of all.slice(i + 1)) {
         separate(a.rect, b.rect);
       }
     }
+    clear(groups, at);
   }
   for (const one of all) {
     one.rect.x = round(one.rect.x);
@@ -225,27 +227,74 @@ function push(a, b, force) {
   b.fy += (dy / d) * (force / d2);
 }
 
-/** Move the groups away from each other when their middles are nearer than their places need. */
-function apart(groups, middles, at) {
+/** The room that two groups keep between their shapes, and how hard they push apart and gather toward the middle. */
+const GROUP = { room: 150, push: 0.5, gravity: 0.012 };
+
+/** The rect around the places of `group`, with `room` on each side. */
+function around(group, at, room) {
+  const rects = group.ids.map((id) => at.get(id).rect);
+  return {
+    left: Math.min(...rects.map((r) => r.x - r.width / 2)) - room,
+    right: Math.max(...rects.map((r) => r.x + r.width / 2)) + room,
+    top: Math.min(...rects.map((r) => r.y - r.height / 2)) - room,
+    bottom: Math.max(...rects.map((r) => r.y + r.height / 2)) + room,
+  };
+}
+
+/**
+ * Move the groups apart until the shapes of two do not meet (a rect around each, with room), along the shorter
+ * way out, and move all of them a little toward the middle of the world, so a group that few ways hold is not
+ * left far out.
+ */
+function apart(groups, at) {
   const list = [...groups.values()];
+  const rects = new Map(list.map((group) => [group, around(group, at, GROUP.room / 2)]));
+  const move = (group, fx, fy) => {
+    for (const id of group.ids) {
+      at.get(id).fx += fx;
+      at.get(id).fy += fy;
+    }
+  };
+  for (const [i, a] of list.entries()) {
+    const ra = rects.get(a);
+    move(a, -((ra.left + ra.right) / 2) * GROUP.gravity, -((ra.top + ra.bottom) / 2) * GROUP.gravity);
+    for (const b of list.slice(i + 1)) {
+      const rb = rects.get(b);
+      const dx = (rb.left + rb.right) / 2 - (ra.left + ra.right) / 2;
+      const dy = (rb.top + rb.bottom) / 2 - (ra.top + ra.bottom) / 2;
+      const ox = (ra.right - ra.left + (rb.right - rb.left)) / 2 - Math.abs(dx);
+      const oy = (ra.bottom - ra.top + (rb.bottom - rb.top)) / 2 - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        const [fx, fy] = ox < oy ? [ox * Math.sign(dx || 1), 0] : [0, oy * Math.sign(dy || 1)];
+        move(a, -fx * GROUP.push, -fy * GROUP.push);
+        move(b, fx * GROUP.push, fy * GROUP.push);
+      }
+    }
+  }
+}
+
+/** Move each group that meets another off it, whole, along the shorter way out. */
+function clear(groups, at) {
+  const list = [...groups.values()];
+  const rects = new Map(list.map((group) => [group, around(group, at, GROUP.room / 2)]));
   for (const [i, a] of list.entries()) {
     for (const b of list.slice(i + 1)) {
-      const ma = middles.get(a);
-      const mb = middles.get(b);
-      const dx = mb.x - ma.x;
-      const dy = mb.y - ma.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const need = 560 + 150 * Math.sqrt(Math.max(a.ids.length, b.ids.length));
-      if (length < need) {
-        const f = (need - length) * FORCE.groups;
+      const ra = rects.get(a);
+      const rb = rects.get(b);
+      const dx = (rb.left + rb.right) / 2 - (ra.left + ra.right) / 2;
+      const dy = (rb.top + rb.bottom) / 2 - (ra.top + ra.bottom) / 2;
+      const ox = (ra.right - ra.left + (rb.right - rb.left)) / 2 - Math.abs(dx);
+      const oy = (ra.bottom - ra.top + (rb.bottom - rb.top)) / 2 - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        const [axis, over, sign] = ox < oy ? ['x', ox, Math.sign(dx || 1)] : ['y', oy, Math.sign(dy || 1)];
         for (const id of a.ids) {
-          at.get(id).fx -= ((dx / length) * f) / a.ids.length;
-          at.get(id).fy -= ((dy / length) * f) / a.ids.length;
+          at.get(id).rect[axis] -= (over / 2) * sign;
         }
         for (const id of b.ids) {
-          at.get(id).fx += ((dx / length) * f) / b.ids.length;
-          at.get(id).fy += ((dy / length) * f) / b.ids.length;
+          at.get(id).rect[axis] += (over / 2) * sign;
         }
+        rects.set(a, around(a, at, GROUP.room / 2));
+        rects.set(b, around(b, at, GROUP.room / 2));
       }
     }
   }

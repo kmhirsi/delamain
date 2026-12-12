@@ -86,14 +86,43 @@ export default {
       ],
     },
     {
+      id: 'brief',
+      place: { id: 't-brief', name: 'Ticket: Brief', in: 'ticket' },
+      action: 'opens Brief',
+      trigger: tab('Brief'),
+      go: async ({ tap }) => {
+        await tap(`${insp} summary[data-act="Test files at once"]`);
+        await tap(tab('Brief'));
+      },
+      settle: `${insp} [data-tab-body="Brief"]`,
+      clip: true,
+      caption: 'Brief: the text of the ticket and its acceptance list.',
+      anchors: { body: `${insp} [data-tab-body="Brief"]` },
+      notes: [
+        {
+          on: 'body',
+          text: 'What the coder and the tester were told. A ticket that has not started can be edited here.',
+        },
+      ],
+    },
+    {
+      id: 'diff',
+      place: { id: 't-diff', name: 'Ticket: Diff', in: 'ticket' },
+      action: 'opens Diff',
+      trigger: tab('Diff'),
+      go: ({ tap }) => tap(tab('Diff')),
+      settle: `${insp} [data-tab-body="Diff"]`,
+      clip: true,
+      caption: 'Diff: what the branch of the ticket changes against its base.',
+      anchors: { body: `${insp} [data-tab-body="Diff"]` },
+      notes: [{ on: 'body', text: 'The first 2000 lines of the diff.' }],
+    },
+    {
       id: 'transcripts',
       place: { id: 't-streams', name: 'Ticket: Transcripts', in: 'ticket' },
       action: 'opens Transcripts',
       trigger: tab('Transcripts'),
-      go: async ({ tap }) => {
-        await tap(`${insp} summary[data-act="Test files at once"]`);
-        await tap(tab('Transcripts'));
-      },
+      go: ({ tap }) => tap(tab('Transcripts')),
       settle: `${insp} .streams`,
       clip: true,
       caption: 'Transcripts: the stream of each agent, by round.',
