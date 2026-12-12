@@ -3,22 +3,42 @@
 // wedge of its own; a way that is no branch of the tree is a loop, and its line crosses between the branches.
 // Pure: no DOM.
 
-/** How wide a place is in the world: a view, and what opens over one. */
-export const WIDTH = { view: 320, over: 250 };
-/** How wide a place of a screen higher than wide is: a phone. */
-const TALL = 190;
+/** How wide a place is in the world: the least, and what each place that has a way into it adds, up to the most. */
+export const WIDTH = { least: 200, per: 40, most: 440 };
+/** How wide a place of a screen higher than wide is, of the width of a place of its reach: a phone. */
+const TALL = 0.6;
 /** The room under the shot of a place for the bubble of its details, with the gap between the two. */
 export const BUBBLE = 78;
 /** The shape of a shot whose screen is not known: height over width. */
 const SHAPE = 0.625;
 
+/** How wide a place is that `reach` places have a way into. */
+export const widthOf = (reach) => Math.min(WIDTH.most, WIDTH.least + WIDTH.per * reach);
+
 /**
- * The size of a place in the world: its shot whole, in the shape of its screen, and its bubble under it.
- * @param {{ kind: string, size?: { width: number, height: number } | null }} place
+ * How many places can reach each place in one step: the places that have a way into it, of every story, the bars
+ * of the shell included. A place that many others lead to is a key frame of the app, and is drawn larger.
+ * @returns {Map<string, number>}
  */
-export function sizeOf(place) {
+export function reachOf(map) {
+  const from = new Map(map.places.map((place) => [place.id, new Set()]));
+  for (const edge of map.edges) {
+    if (edge.from !== edge.to) {
+      from.get(edge.to)?.add(edge.from);
+    }
+  }
+  return new Map([...from].map(([id, set]) => [id, set.size]));
+}
+
+/**
+ * The size of a place in the world: wider the more places reach it, its shot whole in the shape of its screen, and
+ * its bubble under it.
+ * @param {{ size?: { width: number, height: number } | null }} place
+ * @param {number} [reach] how many places have a way into it
+ */
+export function sizeOf(place, reach = 0) {
   const tall = place.size && place.size.height > place.size.width;
-  const width = tall ? TALL : place.kind === 'view' ? WIDTH.view : WIDTH.over;
+  const width = Math.round(widthOf(reach) * (tall ? TALL : 1));
   const shape = place.size ? place.size.height / place.size.width : SHAPE;
   return { width, height: Math.round(width * shape) + BUBBLE };
 }
@@ -376,7 +396,8 @@ function shapesOf(places, groups) {
  */
 export function layoutMap(map) {
   const parent = treeOf(map);
-  const size = new Map(map.places.map((place) => [place.id, sizeOf(place)]));
+  const reach = reachOf(map);
+  const size = new Map(map.places.map((place) => [place.id, sizeOf(place, reach.get(place.id))]));
   const kids = (id) => [...parent].filter(([, p]) => p === id).map(([kid]) => kid);
   const leaves = (id) =>
     Math.max(
@@ -385,11 +406,11 @@ export function layoutMap(map) {
     );
   const places = new Map();
   const spread = (id, from, to, depth) => {
-    const reach = depth === 0 ? 0 : RING.first + (depth - 1) * RING.next;
+    const far = depth === 0 ? 0 : RING.first + (depth - 1) * RING.next;
     const angle = (from + to) / 2;
     places.set(id, {
-      x: round(Math.cos(angle) * reach * WIDE),
-      y: round(Math.sin(angle) * reach),
+      x: round(Math.cos(angle) * far * WIDE),
+      y: round(Math.sin(angle) * far),
       ...size.get(id),
     });
     const total = kids(id).reduce((n, kid) => n + leaves(kid), 0);

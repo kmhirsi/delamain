@@ -24,7 +24,7 @@ import {
   wordsOf,
 } from './design-focus.mjs';
 import { BUBBLE, frameCamera, layoutMap, lineFrom, rectOf } from './design-layout.mjs';
-import { chipsOf, loadOf, loadsOf, saidOf, speedOf } from './design-perf.mjs';
+import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
@@ -57,6 +57,8 @@ const view = {
   // The speed of every load, and what each place has of the one shown.
   perf: null,
   speed: new Map(),
+  // The time of each way for the load shown: how long the press that takes it took to show a change.
+  ways: new Map(),
 };
 let timer = null;
 let turns = 0;
@@ -467,6 +469,7 @@ function speed(focus) {
   const { map, nodes, perf } = view;
   const load = loadOf({ load: focus.load }, perf);
   view.speed = speedOf(map, perf?.loads[load]);
+  view.ways = waysOf(map, perf?.loads[load], focus.story);
   for (const [id, card] of nodes.cards) {
     const one = view.speed.get(id);
     for (const old of card.querySelectorAll('.dz-press')) {
@@ -563,16 +566,18 @@ function wayLine(edge, line, map) {
   // A way that more stories use is thicker.
   path.style.setProperty('--dz-wide', String(1 + Math.min(4, new Set(edge.uses.map((use) => use.story)).size) * 0.5));
   const words = s('text', { x: line.mid.x, y: line.mid.y - 7 });
+  const time = s('text', { class: 'dz-time', x: line.mid.x, y: line.mid.y + 30 });
   const marks = s('g', { class: 'dz-marks' });
   const group = s(
     'g',
     { class: 'dz-way', 'data-key': edge.key, 'data-shell': edge.shell, 'data-absent': Boolean(edge.absent) },
     path,
     words,
+    time,
     marks,
   );
   // A way of the shell has no colour of a category, but in a story that takes it.
-  return { group, path, words, marks, category: edge.shell ? null : categoryOf(edge, map) };
+  return { group, path, words, time, marks, category: edge.shell ? null : categoryOf(edge, map) };
 }
 
 /** The shapes of the groups of places, under the cards: a soft tint each, with its name. */
@@ -713,6 +718,15 @@ function paint(focus) {
     way.words.setAttribute('x', mid.x);
     way.words.setAttribute('y', mid.y - 7);
     way.words.textContent = lit.words.get(edge.key) ?? wordsOf(edge);
+    const took = view.ways?.get(edge.key);
+    way.time.setAttribute('x', mid.x);
+    way.time.setAttribute('y', mid.y + 30);
+    way.time.textContent = took ? timeOf(took) : '';
+    if (took) {
+      way.time.dataset.state = took.state;
+    } else {
+      delete way.time.dataset.state;
+    }
     way.marks.replaceChildren(
       ...(lit.marks.get(edge.key) ?? []).flatMap((n, i) => {
         const x = mid.x + i * 22;

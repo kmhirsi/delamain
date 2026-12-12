@@ -139,3 +139,52 @@ export function chipsOf(speed) {
     counts.slow ? { text: `${counts.slow} slow`, state: 'warn' } : null,
   ].filter(Boolean);
 }
+
+/** Over these a press shows nothing on screen in time: a change in ms that is slow, then too slow. */
+export const PRESS = [100, 300];
+
+/** The view that owns the place `id` of `map`: itself when it is a view, else the view it is in. */
+function homeOf(map, id) {
+  let one = map.places.find((place) => place.id === id);
+  for (let hops = 0; one && one.kind !== 'view' && one.in && hops < 8; hops++) {
+    one = map.places.find((place) => place.id === one.in);
+  }
+  return one && one.kind === 'view' ? viewOf(one) : null;
+}
+
+/**
+ * The time of each way: how long the press that takes it took to show a change on screen, from the presses of the
+ * benchmark (`load.presses`). A way with several uses has the slowest; with `story`, that of the story only. A way
+ * no press of the benchmark matches (a key, a scroll, a control of a screen the sweep did not reach) has no entry.
+ * @returns {Map<string, { ms: number | null, state: string, label: string }>}
+ */
+export function waysOf(map, load, story = null) {
+  const out = new Map();
+  for (const edge of map.edges) {
+    const view = homeOf(map, edge.from);
+    for (const use of edge.uses) {
+      if (story && use.story !== story) {
+        continue;
+      }
+      const want = plain(use.label);
+      const press = (load?.presses ?? []).find(
+        (one) => (one.view === view || one.zone !== 'view') && same(plain(one.label ?? ''), want),
+      );
+      if (!press) {
+        continue;
+      }
+      // As the chips of a place: `ok`, `warn` (it waited or was slow), `bad` (nothing on screen, or over the bound).
+      const state = press.state === 'silent' ? 'bad' : press.state === 'ok' ? stateOf(press.ms, PRESS) : 'warn';
+      const old = out.get(edge.key);
+      if (!old || (press.ms ?? Infinity) > (old.ms ?? Infinity)) {
+        out.set(edge.key, { ms: press.ms, state, label: use.label });
+      }
+    }
+  }
+  return out;
+}
+
+/** The words of the time of a way, with its state: "12 ms", "nothing on screen". */
+export function timeOf(way) {
+  return way.ms === null ? 'no change' : `${Math.round(way.ms)} ms`;
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chipsOf, loadOf, loadsOf, saidOf, speedOf, stateOf, BUDGET } from './design-perf.mjs';
+import { chipsOf, loadOf, loadsOf, saidOf, speedOf, stateOf, timeOf, waysOf, BUDGET } from './design-perf.mjs';
 
 const box = { x: 0.1, y: 0.1, w: 0.1, h: 0.05 };
 const MAP = {
@@ -105,4 +105,40 @@ test('the chips and the words of a press', () => {
   );
   assert.equal(saidOf(speed.get('map').problems[0]), 'request 504 ms, nothing on screen');
   assert.equal(saidOf(speed.get('map').problems[1]), 'first change at 241 ms');
+});
+
+test('a way has the time of the press that takes it, the slowest of its uses, or of one story', () => {
+  const map = {
+    places: [
+      { id: 'map', kind: 'view' },
+      { id: 'tray', kind: 'panel', in: 'map' },
+      { id: 'feature', kind: 'view' },
+    ],
+    edges: [
+      {
+        key: 'map>feature',
+        from: 'map',
+        to: 'feature',
+        uses: [
+          { story: 'a', label: '#12 Dark mode' },
+          { story: 'b', label: 'Open the board' },
+        ],
+      },
+      { key: 'tray>map', from: 'tray', to: 'map', uses: [{ story: 'a', label: 'Esc' }] },
+    ],
+  };
+  const load = {
+    presses: [
+      { view: 'map', zone: 'view', label: '#14 Dark mode', ms: 40, state: 'ok' },
+      { view: 'map', zone: 'view', label: 'Open the board', ms: 180, state: 'ok' },
+    ],
+  };
+  const all = waysOf(map, load);
+  // The label of a ticket card is alike whatever its number: the slowest of the two presses is the time.
+  assert.deepEqual(all.get('map>feature'), { ms: 180, state: 'warn', label: 'Open the board' });
+  assert.equal(waysOf(map, load, 'a').get('map>feature').ms, 40);
+  // A key has no press of the benchmark.
+  assert.equal(all.has('tray>map'), false);
+  assert.equal(timeOf({ ms: 40.4 }), '40 ms');
+  assert.equal(timeOf({ ms: null }), 'no change');
 });

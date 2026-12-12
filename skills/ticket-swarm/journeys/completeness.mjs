@@ -29,6 +29,16 @@ const FAMILIES = [
   ],
   // A select is told in a sweep by the names of its options, and in a story by its label.
   [/^haikusonnetopushuman$/u, 'planned model'],
+  // The toggle of a chart says what it stacks by next: one control, two words.
+  [/^stack by (model|provider)$/u, 'the stack toggle of a chart'],
+  [/ladder ?haiku ?sonnet ?opus$/u, 'a model list of a stage'],
+  [/ladder ?medium ?high ?xhigh$/u, 'an effort list of a stage'],
+  [/soft ?hard$/u, 'a list of what a fail does'],
+  [/(^| )default ?a/u, 'a list of the checks that run again'],
+  [/swarm-coder ?sw/u, 'an agent definition list'],
+  [/ask the optimizer/u, 'the list of the optimizer of an agent'],
+  [/double the cap|stop the ticket/u, 'the list of what follows a kept ticket'],
+  [/runner mode/u, 'the permission mode list of an agent'],
   [/^(bash|glob|grep|read|write|edit|webfetch|websearch|taskstop|notebookedit|monitor)$/u, 'a tool of an agent'],
 ];
 

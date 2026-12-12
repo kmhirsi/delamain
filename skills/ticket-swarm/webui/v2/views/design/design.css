@@ -236,6 +236,21 @@
   text-anchor: middle;
 }
 
+/* The time a press of a way took to show a change: green in its budget, amber slow, red with nothing on screen. */
+.dz-way text.dz-time {
+  font-size: calc(11px * var(--dz-grow, 1));
+  font-weight: 600;
+  fill: var(--green);
+}
+
+.dz-way text.dz-time[data-state='warn'] {
+  fill: var(--amber);
+}
+
+.dz-way text.dz-time[data-state='bad'] {
+  fill: var(--red);
+}
+
 .dz-way[data-shell]:not([data-lit]) > text,
 .dz-stage[data-far] .dz-way:not([data-lit]) > text,
 .dz-stage[data-noshell] .dz-way[data-shell] {
