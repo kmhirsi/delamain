@@ -1203,7 +1203,12 @@ export async function render(el, _model, nav) {
       return;
     }
     // A report from before the targets has one map and no variant: it is captured again.
-    Object.assign(view, { data: data?.maps ? data : null, variant: null, root: null, perf: await readPerf() });
+    Object.assign(view, {
+      data: data?.maps ? data : null,
+      variant: null,
+      root: null,
+      perf: state.perf ? await readPerf() : null,
+    });
     if (mine !== turns) {
       return;
     }
