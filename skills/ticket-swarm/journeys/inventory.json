@@ -138,20 +138,18 @@
   ],
   "inbox": [
     "a ticket card of the board",
+    "allow",
     "allow desktop notifications",
-    "allowa",
-    "ask for a splite",
-    "denyb",
-    "holdf",
-    "open the ticketo",
-    "retry on haikub",
-    "retry on opusd",
-    "retry on sonnetc",
-    "retrya",
+    "ask for a split",
+    "deny",
+    "hold",
+    "open the ticket",
+    "retry",
+    "retry on haiku",
+    "retry on opus",
+    "retry on sonnet",
     "review prb",
-    "see proofa",
-    "validate the forms of notificat…",
-    "validate the jobs of notificati…"
+    "see proof"
   ],
   "insights": [
     "0 d",
@@ -203,9 +201,7 @@
     "see proof",
     "shipped",
     "usage history",
-    "use backup for #0",
-    "validate the forms of notificat…",
-    "validate the jobs of notificati…"
+    "use backup for #0"
   ],
   "plan": [
     "create ticket",
