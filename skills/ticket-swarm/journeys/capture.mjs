@@ -16,6 +16,7 @@ import { writeRepo, writeScene } from './demo.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, stepFor } from './targets.mjs';
+import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
 
@@ -82,7 +83,12 @@ function startWebui(root) {
   const child = spawn(
     process.execPath,
     [path.join(HERE, '..', 'webui.mjs'), '--root', root, '--no-open', '--port', '0'],
-    { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true },
+    {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      windowsHide: true,
+      // Every agent the app starts is the stand-in: a control that starts a run costs nothing and changes nothing.
+      env: { ...process.env, CLAUDE_BIN: launcherIn(path.join(tmpdir(), 'delamain-journeys-agent')) },
+    },
   );
   return new Promise((resolve, reject) => {
     let text = '';
@@ -216,7 +222,7 @@ async function walk(page, journey, { out, hands, size, scale, spots }) {
         await page.waitForSelector(step.settle, { timeout: STEP_MS });
       }
     } catch (error) {
-      failed = String(error.message).split('\n')[0];
+      failed = String(error.message).split('\n').slice(0, 14).join(' | ');
       stopped = true;
     }
     await page.waitForTimeout(step.rest ?? REST_MS);

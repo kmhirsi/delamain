@@ -132,6 +132,14 @@ function debugControl(ticket, run, act, models) {
   return button('Debug…', { disabled, click: () => debugDialog(ticket.n, act, models) });
 }
 
+/** Ask for a split: the optimizer reads a stopped ticket and proposes sub-tickets. */
+function splitControl(ticket, act) {
+  if (!STOPPED.has(ticket.phase) || !ticket.run) {
+    return button('Ask for a split', { disabled: true, title: 'Only a stopped ticket can be split' });
+  }
+  return button('Ask for a split', { click: () => act('split', { n: ticket.n }) });
+}
+
 /** Hold answers the open decision of the ticket that offers it: it leaves the inbox and runs nothing. */
 function holdControl(ticket, decisions, act) {
   const mine = (decisions ?? []).find(
@@ -152,7 +160,7 @@ export function ticketActions(ticket, { model, post }) {
     { class: 'insp-actions' },
     retryControl(ticket, act, models),
     debugControl(ticket, run, act, models),
-    button('Ask for a split', { disabled: true, title: 'No command starts the optimizer by hand yet' }),
+    splitControl(ticket, act),
     holdControl(ticket, model.decisions, act),
     testJobsControl(ticket, run?.tests?.cpus ?? model.run?.tests?.cpus ?? 1, act),
   );
