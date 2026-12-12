@@ -94,21 +94,22 @@ export function ask(title, body, { label = null, submit, disabled = false, also 
 
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
-/** A list of values (strings or `{ value, label }`); with `first`, an empty value of that name comes first. */
-function choose(values, first = null) {
+/** A list `label`led, of values (strings or `{ value, label }`); with `first`, an empty value of that name comes first. */
+function choose(label, values, first = null) {
   const options = values.map((v) =>
     typeof v === 'string' ? h('option', { value: v }, v) : h('option', { value: v.value }, v.label),
   );
-  return h('select', {}, first ? h('option', { value: '' }, first) : null, ...options);
+  return h('select', { 'aria-label': label }, first ? h('option', { value: '' }, first) : null, ...options);
 }
 
 function debugDialog(n, act, models) {
-  const role = choose(ROLES);
+  const role = choose('Role', ROLES);
   const model = choose(
+    'Model',
     models.map(({ tier, label }) => ({ value: tier, label })),
     'ladder',
   );
-  const effort = choose(EFFORTS, 'ladder');
+  const effort = choose('Effort', EFFORTS, 'ladder');
   const prompt = h('textarea', { required: true, maxlength: 8000, rows: 5, placeholder: 'What must the agent do?' });
   const fields = h('div', { class: 'fields' }, field('Role', role), field('Model', model), field('Effort', effort));
   const note = 'It works in the ticket worktree and costs money. It does not squash or close the ticket.';

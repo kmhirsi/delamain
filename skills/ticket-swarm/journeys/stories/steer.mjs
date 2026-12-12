@@ -97,14 +97,20 @@ export default {
       id: 'tune',
       action: 'moves the slots and the gates',
       trigger: '.hive [aria-label="One slot more"]',
-      go: async ({ tap }) => {
-        const press = (label) => tap(`.hive [aria-label="${label}"]`);
-        await press('One slot more');
-        await press('One slot less');
-        await press('One gate more');
-        await press('One gate less');
-        await press('One file more per gate');
-        await press('One file less per gate');
+      go: async ({ page, tap }) => {
+        const labels = [
+          'One slot more',
+          'One slot less',
+          'One gate more',
+          'One gate less',
+          'One file more per gate',
+          'One file less per gate',
+        ];
+        await inOrder(labels, async (label) => {
+          // Each press starts a job of the machine; the next press of the same stepper waits for it.
+          await page.locator(`.hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
+          await tap(`.hive [aria-label="${label}"]`);
+        });
       },
       clip: true,
       caption: 'Each limit moves one step at a time, and the run follows at once.',
@@ -201,6 +207,7 @@ export default {
       go: async ({ tap }) => {
         await tap('.chat button:has-text("Close")');
         await tap('#status-provider');
+        await tap('#usage-panel [data-provider="claude"]');
         await tap('summary:has-text("Change the default Provider")');
         await tap('#provider-choice [data-provider="antigravity"]');
         await tap('#status-provider');
@@ -264,6 +271,27 @@ export default {
       caption: 'The hive bar of the Map moves the same limits as the one of the feature.',
       anchors: { hive: `${lane} .hive` },
       notes: [{ on: 'hive', text: 'The same limits of the run, from the Map.' }],
+    },
+    {
+      id: 'map-backup',
+      place: MAP_RUN,
+      action: 'turns on the backup Provider of the lane',
+      trigger: `${lane} input[data-backup]`,
+      go: async ({ page, tap }) => {
+        // The presses above started jobs; the switch waits for them.
+        await page.locator(`${lane} input[data-backup]:enabled`).waitFor({ timeout: 90_000 });
+        await tap(`${lane} input[data-backup]`);
+      },
+      clip: true,
+      caption:
+        'The switch starts a job of the machine. The demo repo has no board, so the job ends with an error and the switch stays as it was.',
+      anchors: { backup: `${lane} input[data-backup]` },
+      notes: [
+        {
+          on: 'backup',
+          text: 'On a real run, the feature moves to the backup Provider when the first is at its limit.',
+        },
+      ],
     },
     {
       id: 'map-provider',
