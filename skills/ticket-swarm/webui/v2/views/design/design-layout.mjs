@@ -5,6 +5,8 @@
 
 /** How wide a place is in the world: a view, and what opens over one. */
 export const WIDTH = { view: 320, over: 250 };
+/** How wide a place of a screen higher than wide is: a phone. */
+const TALL = 190;
 /** The room under the shot of a place for the bubble of its details, with the gap between the two. */
 export const BUBBLE = 78;
 /** The shape of a shot whose screen is not known: height over width. */
@@ -15,7 +17,8 @@ const SHAPE = 0.625;
  * @param {{ kind: string, size?: { width: number, height: number } | null }} place
  */
 export function sizeOf(place) {
-  const width = place.kind === 'view' ? WIDTH.view : WIDTH.over;
+  const tall = place.size && place.size.height > place.size.width;
+  const width = tall ? TALL : place.kind === 'view' ? WIDTH.view : WIDTH.over;
   const shape = place.size ? place.size.height / place.size.width : SHAPE;
   return { width, height: Math.round(width * shape) + BUBBLE };
 }

@@ -14,22 +14,65 @@ import {
   stepHash,
   stepOut,
   stepPlaces,
+  variantOf,
+  walkOf,
   wordsOf,
 } from './design-focus.mjs';
 
 const at = (hash) => focusOf(parseHash(hash), MAP);
 
 test('the address says what is singled out: nothing, a place, or a story at one of its steps', () => {
-  assert.deepEqual(at('#design'), { story: null, step: 0, place: null, shell: true, spots: false });
-  assert.deepEqual(at('#design?place=plan&shell=off'), {
-    story: null,
-    step: 0,
-    place: 'plan',
-    shell: false,
-    spots: false,
+  const plain = { shell: true, spots: false, target: null, scheme: null, load: null };
+  assert.deepEqual(at('#design'), { story: null, step: 0, place: null, ...plain });
+  assert.deepEqual(at('#design?place=plan&shell=off'), { story: null, step: 0, place: 'plan', ...plain, shell: false });
+  assert.deepEqual(at('#design/loop'), { story: 'loop', step: 0, place: null, ...plain });
+  assert.deepEqual(at('#design/loop?step=grill'), { story: 'loop', step: 2, place: null, ...plain });
+});
+
+test('the address keeps the target and the scheme of the map, through a step and a step out', () => {
+  const focus = at('#design/loop?step=grill&target=web-mobile&scheme=light');
+  assert.equal(focus.target, 'web-mobile');
+  assert.equal(focus.scheme, 'light');
+  assert.equal(hashOf(focus, MAP), '#design/loop?step=grill&target=web-mobile&scheme=light');
+  assert.equal(stepHash(focus, MAP, 1), '#design/loop?step=done&target=web-mobile&scheme=light');
+  assert.equal(stepOut(parseHash('#design/loop?target=web-mobile')), '#design?target=web-mobile');
+});
+
+test('the address keeps the load whose speed is on the map', () => {
+  const focus = at('#design?place=plan&load=large');
+  assert.equal(focus.load, 'large');
+  assert.equal(hashOf(focus, MAP), '#design?place=plan&load=large');
+  assert.equal(stepOut(parseHash('#design/loop?load=large')), '#design?load=large');
+});
+
+const DATA = {
+  kinds: [
+    { id: 'desktop', name: 'Desktop app', target: false },
+    { id: 'web-pc', name: 'PC web', target: true },
+    { id: 'web-mobile', name: 'Mobile web', target: true },
+  ],
+  schemes: ['dark', 'light'],
+  maps: { 'web-pc-dark': MAP, 'web-mobile-dark': MAP },
+};
+
+test('the variant is the target and the scheme the address names, or the first of each', () => {
+  assert.equal(variantOf({}, DATA).key, 'web-pc-dark');
+  assert.deepEqual(variantOf({ target: 'web-mobile' }, DATA), {
+    key: 'web-mobile-dark',
+    target: 'web-mobile',
+    scheme: 'dark',
   });
-  assert.deepEqual(at('#design/loop'), { story: 'loop', step: 0, place: null, shell: true, spots: false });
-  assert.deepEqual(at('#design/loop?step=grill'), { story: 'loop', step: 2, place: null, shell: true, spots: false });
+});
+
+test('a variant that is no target of the app, or has no map, falls back to the first that has one', () => {
+  assert.equal(variantOf({ target: 'desktop' }, DATA).key, 'web-pc-dark');
+  assert.equal(variantOf({ target: 'web-mobile', scheme: 'light' }, DATA).key, 'web-pc-dark');
+  assert.equal(variantOf({}, { ...DATA, maps: {} }), null);
+});
+
+test('a story counts the steps walked, those the target has none of, and those not walked', () => {
+  const steps = ['walked', 'none', 'failed', 'unreached', undefined].map((state) => ({ state }));
+  assert.deepEqual(walkOf({ steps }), { steps: 5, walked: 2, none: 1, broken: 2 });
 });
 
 test('the boxes of the controls are drawn only when the address asks', () => {

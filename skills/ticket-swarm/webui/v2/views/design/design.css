@@ -557,3 +557,188 @@
 .dz-screen[data-playing] .dz-spot {
   display: none;
 }
+
+/* The target and the colour scheme of the map: one of each is on. */
+.dz-seg {
+  display: inline-flex;
+}
+
+.dz-seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  color: var(--muted);
+}
+
+.dz-seg button[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--blue);
+  position: relative;
+  z-index: 1;
+}
+
+.dz-seg button:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+/* What the target does not reach of the reference, or should have and was not walked. */
+.dz-lacks,
+.dz-story small[data-state='failed'],
+.dz-state[data-state='failed'],
+.dz-state[data-state='unreached'] {
+  color: var(--red);
+}
+
+.dz-story small[data-state] {
+  display: block;
+}
+
+.dz-story small[data-state='none'],
+.dz-state[data-state='none'] {
+  color: var(--amber);
+}
+
+.dz-step[data-state='failed'] i,
+.dz-step[data-state='unreached'] i {
+  background: var(--red);
+  color: var(--on-solid);
+}
+
+.dz-step[data-state='none'] i {
+  background: none;
+  border: 1px dashed var(--amber);
+  color: var(--amber);
+}
+
+.dz-step[data-state='none'] span,
+.dz-step[data-state='unreached'] span {
+  color: var(--muted);
+}
+
+/* A place of the reference that no story reaches on this target: an empty card. */
+.dz-place[data-absent] .dz-screen {
+  border: 1px dashed var(--red);
+  background: none;
+  display: grid;
+  place-items: center;
+}
+
+.dz-ghost {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  color: var(--red);
+  font-size: 12px;
+}
+
+.dz-place[data-absent] .dz-bubble small {
+  color: var(--red);
+}
+
+.dz-way[data-absent] path {
+  stroke: var(--red);
+  stroke-dasharray: 2 5;
+}
+
+.dz-way[data-absent] > text {
+  fill: var(--red);
+}
+
+/* The speed of the app on the map: the chips of a place, the marks of the presses that did not answer at once,
+   and the dot of a place over its budget when the canvas is far. */
+.dz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25em;
+}
+
+.dz-chips:empty,
+.dz-stage[data-far] .dz-chips {
+  display: none;
+}
+
+.dz-chips i {
+  padding: 0 0.5em;
+  border-radius: 99px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.8em;
+  color: var(--panel);
+}
+
+.dz-chips i[data-state='ok'] {
+  background: var(--green);
+}
+
+.dz-chips i[data-state='warn'],
+.dz-slow[data-state='waits']::before,
+.dz-slow[data-state='slow']::before {
+  background: var(--amber);
+}
+
+.dz-chips i[data-state='bad'],
+.dz-slow[data-state='silent']::before {
+  background: var(--red);
+}
+
+.dz-press {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 3px;
+  outline: calc(2px * var(--dz-thin, 1)) solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 22%, transparent);
+}
+
+.dz-press[data-state='silent'] {
+  outline-color: var(--red);
+  background: color-mix(in srgb, var(--red) 22%, transparent);
+}
+
+.dz-place[data-at] .dz-press,
+.dz-stage[data-far] .dz-press,
+.dz-screen[data-playing] .dz-press {
+  display: none;
+}
+
+/* Far, the bubble is gone: a place over its budget keeps a dot on the corner of its shot. */
+.dz-stage[data-far] .dz-place[data-speed]::after {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  width: calc(0.75rem * var(--dz-grow, 1));
+  height: calc(0.75rem * var(--dz-grow, 1));
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.dz-stage[data-far] .dz-place[data-speed='bad']::after {
+  background: var(--red);
+}
+
+.dz-side .dz-slow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.dz-side .dz-slow::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.dz-side .dz-slow > :last-child {
+  margin-left: auto;
+  text-align: right;
+  color: var(--muted);
+}
+
+.dz-side .dz-slow span small {
+  display: block;
+  color: var(--muted);
+}
