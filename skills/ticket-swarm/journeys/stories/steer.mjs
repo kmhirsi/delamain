@@ -125,12 +125,46 @@ export default {
       notes: [{ on: 'switches', text: 'Each change is saved at once, and the feed reads it back.' }],
     },
     {
+      id: 'chat',
+      place: { id: 'orch-chat', name: 'Orchestrator chat', in: 'orchestrator' },
+      action: 'opens the Chat of the orchestrator',
+      trigger: '.orch button:has-text("Chat")',
+      go: ({ tap }) => tap('.orch button:has-text("Chat")'),
+      settle: '.chat',
+      clip: true,
+      caption: 'The chat of the orchestrator: pick a chat, start one, or write to it.',
+      anchors: { chat: '.chat', start: '.chat button:has-text("Start orchestrator")' },
+      notes: [
+        { on: 'start', text: 'Starts an orchestrator on a model of the owner. The stand-in agent runs it here.' },
+      ],
+    },
+    {
+      id: 'chat-start',
+      place: { id: 'orch-chat', name: 'Orchestrator chat', in: 'orchestrator' },
+      action: 'shows the chats, picks a mode and a model, and starts an orchestrator',
+      trigger: '.chat button:has-text("Show orchestrator chats")',
+      go: async ({ page, tap }) => {
+        await tap('.chat button:has-text("Show orchestrator chats")');
+        const pick = async (select) => {
+          await tap(select);
+          await page.locator(select).first().selectOption({ index: 1 });
+        };
+        await pick('.chat select[aria-label="Permission mode"]');
+        await pick('.chat select[aria-label="Model"]');
+        await tap('.chat button:has-text("Start orchestrator")');
+      },
+      clip: true,
+      caption: 'The orchestrator starts on the stand-in agent: it answers at once, and no real agent runs.',
+      anchors: { chat: '.chat' },
+      notes: [],
+    },
+    {
       id: 'provider',
       place: { id: 'provider-choice', name: 'Provider choice', in: 'shell' },
       action: 'clicks the Provider in the status bar',
       trigger: '#status-provider',
       go: async ({ tap }) => {
-        await tap('.orch [data-act="close"]');
+        await tap('.chat button:has-text("Close")');
         await tap('#status-provider');
         await tap('summary:has-text("Change the default Provider")');
         await tap('#provider-choice [data-provider="antigravity"]');

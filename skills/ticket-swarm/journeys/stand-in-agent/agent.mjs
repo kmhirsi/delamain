@@ -70,6 +70,8 @@ function turn() {
 line({ type: 'system', subtype: 'init', tools: [], model: after('--model') ?? 'stand-in' });
 if (live) {
   const input = createInterface({ input: process.stdin });
+  // The app ends the process by closing its input; a process that outlives the app holds the folder of the demo repo.
+  input.on('close', () => process.exit(0));
   input.on('line', (text) => {
     if (text.includes('"swarm":"close"')) {
       process.exit(0);

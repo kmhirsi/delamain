@@ -13,6 +13,7 @@ const pickLists = async ({ page, tap }) => {
   };
   await Array.from({ length: count }).reduce((chain, _, n) => chain.then(() => one(n)), Promise.resolve());
 };
+const NEW_UNIT = { id: 'new-unit', name: 'New unit', in: 'agents' };
 const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
 
 export default {
@@ -224,6 +225,20 @@ export default {
       notes: [],
     },
     {
+      id: 'unit-default',
+      action: 'goes back to the Default unit',
+      trigger: '[data-item="unit-"]',
+      // The settings of a unit cover the editor on a phone: the owner closes them first.
+      go: async ({ page, tap }) => {
+        await page.keyboard.press('Escape');
+        await tap('[data-item="unit-"]');
+      },
+      clip: true,
+      caption: 'Default is the pipeline as written, with no unit.',
+      anchors: { picker: '.pipe-picker' },
+      notes: [],
+    },
+    {
       id: 'tables',
       place: { id: 'agent-tables', name: 'Agents and units', in: 'agents' },
       action: 'scrolls to the agents and the units',
@@ -313,7 +328,7 @@ export default {
     },
     {
       id: 'new-unit',
-      place: { id: 'new-unit', name: 'New unit', in: 'agents' },
+      place: NEW_UNIT,
       action: 'presses New unit',
       trigger: newUnit,
       go: async ({ page, show, tap }) => {
@@ -338,6 +353,51 @@ export default {
       ],
     },
     {
+      id: 'ask-unit',
+      place: NEW_UNIT,
+      action: 'asks the assistant for a unit and presses Send',
+      trigger: 'main textarea',
+      go: async ({ tap, type }) => {
+        await type('main textarea', 'A unit for the tickets that change only the docs: no tester.');
+        await tap('button:has-text("Send")');
+      },
+      clip: true,
+      caption: 'A turn of the assistant. The stand-in agent answers, and no real agent runs.',
+      anchors: { ask: 'main textarea', send: 'button:has-text("Send")' },
+      notes: [],
+    },
+    {
+      id: 'new-agent',
+      place: { id: 'new-agent', name: 'New agent', in: 'agents' },
+      action: 'leaves, and presses New agent',
+      trigger: newAgent,
+      go: async ({ page, show, tap }) => {
+        await tap('button:has-text("Discard") >> visible=true >> nth=-1');
+        await page.keyboard.press('Escape');
+        await show(newAgent);
+        await tap(newAgent);
+      },
+      settle: 'button:has-text("Discard")',
+      clip: true,
+      caption: 'The assistant for an agent: say what the agent is for, and it writes a draft.',
+      anchors: { ask: 'main textarea', send: 'button:has-text("Send")' },
+      notes: [],
+    },
+    {
+      id: 'ask-agent',
+      place: { id: 'new-agent', name: 'New agent', in: 'agents' },
+      action: 'asks the assistant for an agent and presses Send',
+      trigger: 'main textarea',
+      go: async ({ tap, type }) => {
+        await type('main textarea', 'An agent that reads a ticket and lists the files it will touch.');
+        await tap('button:has-text("Send")');
+      },
+      clip: true,
+      caption: 'A turn of the assistant for an agent: the stand-in answers.',
+      anchors: {},
+      notes: [],
+    },
+    {
       id: 'add-unit',
       place: { id: 'unit-added', name: 'A unit added', in: 'agents' },
       action: 'writes the name of a new unit and presses Add unit',
@@ -354,6 +414,22 @@ export default {
       caption: 'A new unit: it starts as the default pipeline, under its own name.',
       anchors: {},
       notes: [],
+    },
+    {
+      id: 'save',
+      place: { id: 'save', name: 'Save the pipeline', in: 'agents' },
+      action: 'presses Save and Save file',
+      trigger: 'button:has-text("Save…")',
+      go: async ({ page, show, tap }) => {
+        await page.keyboard.press('Escape');
+        await show('button:has-text("Save…")');
+        await tap('button:has-text("Save…")');
+        await tap('dialog[open] button:has-text("Save file")');
+      },
+      clip: true,
+      caption: 'The pipeline file is written in the demo repo. It is not committed.',
+      anchors: { file: '.pipe-file' },
+      notes: [{ on: 'file', text: 'The file says Saved; git has the change, and the owner commits it.' }],
     },
   ],
 };

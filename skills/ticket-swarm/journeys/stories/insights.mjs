@@ -1,5 +1,5 @@
 // The story `Read what the runs cost and learn from them` of docs/STORIES.md, on the demo repo with one shipped
-// feature and one that runs (`../demo.mjs`, scene `tour`). The retro is shown and not run: it starts an agent.
+// feature and one that runs (`../demo.mjs`, scene `tour`). The retro runs on the stand-in agent of the journeys.
 // The shape of a step is in `idea-to-merge.mjs`.
 const title = (text) => `main h2:has-text("${text}")`;
 const range = (name) => `a[href="#insights?range=${name}&scope=repo"]`;
@@ -123,6 +123,17 @@ export default {
         { on: 'card', text: 'Each lesson can be applied: it becomes a rule in the docs of the repo.' },
         { on: 'run', text: 'Starts the agent. It costs a little, and reads the rounds of the range.' },
       ],
+    },
+    {
+      id: 'retro-run',
+      place: { id: 'retro', name: 'Retro', in: 'insights' },
+      action: 'presses Run retro',
+      trigger: 'main button:has-text("Run retro")',
+      go: ({ tap }) => tap('main button:has-text("Run retro")'),
+      clip: true,
+      caption: 'The retro starts: the stand-in agent answers at once, and no real agent runs.',
+      anchors: { card: title('Retro') },
+      notes: [],
     },
     {
       id: 'table',
