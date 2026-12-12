@@ -2,8 +2,11 @@
 // the slots, the orchestrator and the Provider. Every control is shown and none is used: no run is steered.
 // The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
+import { inOrder } from '../in-order.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
+// The Map while a feature runs: its lane has the hive bar, which the first shot of the Map (no run) has not.
+const MAP_RUN = { id: 'map-run', name: 'A lane with a run', in: 'map' };
 const pause = '.feature-head details.menu';
 
 export default {
@@ -130,6 +133,10 @@ export default {
         await tap('.orch [data-act="close"]');
         await tap('#status-provider');
         await tap('summary:has-text("Change the default Provider")');
+        await tap('#provider-choice [data-provider="antigravity"]');
+        await tap('#status-provider');
+        await tap('#provider-choice [data-provider="claude"]');
+        await tap('#status-provider');
       },
       settle: '#provider-choice',
       clip: true,
@@ -142,8 +149,11 @@ export default {
     },
     {
       id: 'lane',
+      place: MAP_RUN,
       action: 'goes back to the Map',
       go: async ({ page, open }) => {
+        // The menu of the Provider stays open over the view: the badge may be under it on a phone.
+        await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
         await page.keyboard.press('Escape');
         await open('map');
       },
@@ -160,6 +170,31 @@ export default {
         { on: 'backup', text: 'Use the backup Provider when the first one is at its limit.' },
         { on: 'live', text: 'The filter that keeps only the features that run.' },
       ],
+    },
+    {
+      id: 'map-tune',
+      place: MAP_RUN,
+      action: 'moves the slots and the gates from the Map',
+      trigger: `${lane} .hive [aria-label="One slot more"]`,
+      go: async ({ page, tap }) => {
+        const labels = [
+          'One gate more',
+          'One gate less',
+          'One file more per gate',
+          'One file less per gate',
+          'One slot less',
+          'One slot more',
+        ];
+        await inOrder(labels, async (label) => {
+          // Each press starts a job of the machine; the next press of the same stepper waits for it.
+          await page.locator(`${lane} .hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
+          await tap(`${lane} .hive [aria-label="${label}"]`);
+        });
+      },
+      clip: true,
+      caption: 'The hive bar of the Map moves the same limits as the one of the feature.',
+      anchors: { hive: `${lane} .hive` },
+      notes: [{ on: 'hive', text: 'The same limits of the run, from the Map.' }],
     },
     {
       id: 'command',

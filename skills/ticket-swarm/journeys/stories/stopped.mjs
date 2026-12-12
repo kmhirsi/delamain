@@ -2,8 +2,11 @@
 // and later #15 stops (scene `stopped`). The Inbox item, the retry menu, the Debug dialog and the retry command are
 // shown and none is used: no agent runs. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
+import { inOrder } from '../in-order.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
+const RETRY = { id: 'retry', name: 'Retry menu', in: 'ticket' };
+const STOP = { id: 'stop', name: 'A stop in the Inbox', in: 'inbox' };
 const retry = '#inspector summary[data-act="Retry"]';
 const debug = '#inspector [data-act="Debug…"]';
 
@@ -54,6 +57,7 @@ export default {
     },
     {
       id: 'inbox',
+      place: STOP,
       action: 'clicks the status bar',
       trigger: '#lead',
       go: ({ tap }) => tap('#lead'),
@@ -91,7 +95,7 @@ export default {
     },
     {
       id: 'retry',
-      place: { id: 'retry', name: 'Retry menu', in: 'ticket' },
+      place: RETRY,
       action: 'opens the Retry menu',
       trigger: retry,
       go: ({ tap }) => tap(retry),
@@ -103,6 +107,24 @@ export default {
         { on: 'now', text: 'The ticket gets one more round on its last model.' },
         { on: 'opus', text: 'Starts the ladder again from the model picked here.' },
       ],
+    },
+    {
+      id: 'retries',
+      place: RETRY,
+      action: 'presses Retry now, then Retry on each model, then Ask for a split',
+      trigger: '#inspector [data-act="Retry now"]',
+      go: async ({ tap }) => {
+        await tap('#inspector [data-act="Retry now"]');
+        await inOrder(['Haiku', 'Sonnet', 'Opus'], async (model) => {
+          await tap(retry);
+          await tap(`#inspector [data-act="Retry on ${model}"]`);
+        });
+        await tap('#inspector [data-act="Ask for a split"]');
+      },
+      clip: true,
+      caption: 'Each press starts a run; the stand-in agent answers at once, so no real agent runs and nothing costs.',
+      anchors: { actions: '#inspector .insp-actions' },
+      notes: [{ on: 'actions', text: 'The ticket stays stopped until a real run says otherwise.' }],
     },
     {
       id: 'debug',
@@ -144,6 +166,7 @@ export default {
     },
     {
       id: 'inbox-again',
+      place: STOP,
       action: 'closes the command box and goes back to the Inbox',
       trigger: '#lead',
       go: async ({ page, tap }) => {
@@ -155,6 +178,19 @@ export default {
       caption: 'The stop is still in the Inbox: nothing was answered.',
       anchors: { hold: '[data-answer="F"]' },
       notes: [{ on: 'hold', text: 'Leave it stopped, and take it out of the Inbox.' }],
+    },
+    {
+      id: 'inbox-runs',
+      place: STOP,
+      action: 'presses Retry on each model and Ask for a split in the Inbox',
+      trigger: '[data-answer="B"]',
+      go: async ({ tap }) => {
+        await inOrder(['B', 'C', 'D', 'E'], (letter) => tap(`[data-answer="${letter}"]`));
+      },
+      clip: true,
+      caption: 'The same runs from the Inbox. The stop waits until a run answers.',
+      anchors: { model: '[data-answer="D"]', split: '[data-answer="E"]' },
+      notes: [],
     },
     {
       id: 'hold',
