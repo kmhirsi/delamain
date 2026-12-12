@@ -183,6 +183,29 @@
   transform-origin: 0 0;
 }
 
+.dz-groups {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* A group of places is a soft tint of its own hue, with no border: the ways over it stay readable. */
+.dz-group {
+  fill: hsl(var(--dz-hue) 70% 60% / 0.12);
+}
+
+.dz-group-name {
+  fill: hsl(var(--dz-hue) 60% 65%);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
 .dz-wires {
   position: absolute;
   top: 0;
