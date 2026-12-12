@@ -142,14 +142,25 @@ The owner looks at the parts, the stories and the findings of the codebase.
 
 ### Walk a story on the map of the app
 
-The owner sees the places of the app and the ways between them on one canvas, and follows one story step by step.
+The owner sees the places of the app and the ways between them on one canvas, and singles out one story.
 
 1. The owner opens the Design view. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: a card per place, an arrow per way, the stories by category.
 2. The owner picks a story of a category. `skills/ticket-swarm/webui/v2/views/design/design-focus.mjs` Frame: the path of the story lit, each way with the number of its step.
-3. The owner presses Right, or Play to let the story walk by itself. `skills/ticket-swarm/webui/v2/shell/actions.mjs` Frame: the next step, its way drawn thicker, its shot at the side.
-4. The owner clicks a place. `skills/ticket-swarm/webui/v2/views/design/design-layout.mjs` Frame: the place with its ways in and out, and what it is for.
-5. The owner turns Controls on. `skills/ticket-swarm/journeys/places.mjs` Frame: a box over each control of each shot, dashed where no story presses it.
-6. The owner picks the target Mobile web. `skills/ticket-swarm/journeys/targets.mjs` Frame: the same map on the screens of a phone, with what a phone does not reach in red.
+
+### Step through a story with the keys
+
+The owner follows one story step by step, by hand or by itself.
+
+1. The owner presses Right, or Play to let the story walk by itself. `skills/ticket-swarm/webui/v2/shell/actions.mjs` Frame: the next step, its way drawn thicker, its shot at the side.
+2. The view moves to the next step of the story. `skills/ticket-swarm/webui/v2/views/design/design.mjs`
+3. The address says which step is lit. `skills/ticket-swarm/webui/v2/views/design/design-focus.mjs`
+
+### Read a place of the map
+
+The owner clicks a place and reads what it is for and which ways lead out of it.
+
+1. The owner clicks a place. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: the place with its ways in and out, and what it is for.
+2. The view lays out the places and the ways, and groups each view with its panels. `skills/ticket-swarm/webui/v2/views/design/design-layout.mjs`
 
 ## The command line (Command line)
 
@@ -258,15 +269,14 @@ The commands that install Delamain into a repo.
 The owner installs the skills and agents for Claude Code or Antigravity.
 
 1. The owner runs delamain init. `bin/init.mjs` Frame: the list of the skills and agents that were copied or linked.
-2. Init finds the Claude Code command to register the search server. `skills/ticket-swarm/runner/agents.mjs`
+2. Init finds the Claude Code command to register the search server. `skills/ticket-swarm/runner/interface-commands.mjs`
 
 ### Bootstrap a repo
 
 The owner runs the whole setup in one command.
 
 1. The owner runs delamain setup. `bin/setup.mjs` Frame: the progress of each step of the setup.
-2. Setup makes the project board. `skills/update-gh-board/board.mjs`
-3. The checks read the board settings the board step wrote to docs/agents/board.json. `skills/ticket-swarm/health/index.mjs` Frame: the checks by group with PASS, WARN and FAIL.
+2. Setup makes the project board, and the checks read the board settings it wrote to docs/agents/board.json. `skills/update-gh-board/board.mjs` Frame: the checks by group with PASS, WARN and FAIL.
 
 ## The Web UI benchmark (Web UI benchmark)
 
@@ -283,18 +293,15 @@ The owner runs the benchmark and reads the four target numbers.
 
 The owner runs the benchmark on a repo of the size of a real product and reads how the crowded views answer.
 
-1. The owner runs npm run bench:webui -- --scene large. `skills/ticket-swarm/webui/benchmark/webui-bench.mjs` Frame: the frames of the Codebase canvas for each gesture, with the time of one paint.
-2. The benchmark makes the large repo and its board. `skills/ticket-swarm/journeys/large.mjs`
-3. The benchmark presses every control of every view and of every feature. `skills/ticket-swarm/webui/benchmark/webui-bench-probe.mjs`
-4. The benchmark writes the numbers of the scene for the Design view. `skills/ticket-swarm/webui/benchmark/perf.mjs`
+1. The owner runs npm run bench:webui -- --scene large: the benchmark makes the large repo and its board, and presses every control of every view and of every feature. `skills/ticket-swarm/webui/benchmark/webui-bench.mjs` Frame: the frames of the Codebase canvas for each gesture, with the time of one paint.
+2. The benchmark writes the numbers of the scene for the Design view. `skills/ticket-swarm/webui/benchmark/perf.mjs`
 
 ### Read the speed of the app on its map
 
 The owner picks a load in the Design view and reads which places are slow and which controls do not answer a press.
 
 1. The owner picks Large in the head of the Design view. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: each place with its chips; a red or amber dot on a place over its budget.
-2. The view puts the numbers of the load on each place. `skills/ticket-swarm/webui/v2/views/design/design-perf.mjs`
-3. The owner opens a place and reads the controls that did not answer at once. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: a red box on each such control of the shot, and the list in the side.
+2. The view puts the numbers of the load on each place, and a red box on each control that did not answer at once. `skills/ticket-swarm/webui/v2/views/design/design-perf.mjs` Frame: the place opened, with the list of the controls in the side.
 
 ## The journeys (Journeys)
 
@@ -306,5 +313,24 @@ The owner builds the shots of each story and reads them on a board page.
 
 1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step.
 2. The demo repo is written for the app to run on. `skills/ticket-swarm/journeys/demo.mjs`
-3. Each story is walked once for each target of the app in each colour scheme. `skills/ticket-swarm/journeys/targets.mjs`
-4. The places and the ways of the stories are written for the Design view, one map per variant. `skills/ticket-swarm/journeys/places.mjs`
+
+### Walk the stories on a target of the app
+
+The owner reads the same map on the screens of a phone, with what a phone does not reach in red.
+
+1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step and per variant.
+2. Each story is walked once for each target of the app in each colour scheme. `skills/ticket-swarm/journeys/targets.mjs` Frame: the same map on the screens of a phone.
+
+### Write the map of the app
+
+The places and the ways of the stories are written for the Design view, one map per variant.
+
+1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs`
+2. The places, the ways and the controls of each shot are written to the map. `skills/ticket-swarm/journeys/places.mjs` Frame: a box over each control of each shot, dashed where no story presses it.
+
+### Check that the stories miss no control
+
+The owner runs the gate and reads which controls of the app no story presses and nobody explained.
+
+1. The owner runs npm run journeys:check. `skills/ticket-swarm/journeys/completeness.mjs` Frame: the controls that no story presses, by view, and the controls whose reason is out of date.
+2. The gate reads the map of the stories for the controls that a story pressed. `skills/ticket-swarm/journeys/places.mjs`

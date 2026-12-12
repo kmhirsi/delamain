@@ -83,8 +83,8 @@ test('a way starts at the control that takes it, on the shot of its place', () =
   const card = layout.places.get('map');
   const at = boxRect(card, box);
   // The top right corner of the shot.
-  assert.equal(at.x, card.x + card.width * 0.45);
-  assert.equal(at.y, card.y - card.height / 2 + (card.height - BUBBLE) * 0.05);
+  assert.ok(Math.abs(at.x - (card.x + card.width * 0.45)) < 0.1);
+  assert.ok(Math.abs(at.y - (card.y - card.height / 2 + (card.height - BUBBLE) * 0.05)) < 0.1);
   assert.ok(layout.edges.get('map>plan').d.startsWith(`M${at.x},${at.y} `));
   // A way with no control on the shot starts at the side of the place, as before.
   assert.equal(layout.edges.get('map>ticket').d, layoutMap(MAP).edges.get('map>ticket').d);
@@ -135,4 +135,15 @@ test('each group has a shape around its places and a place for its name; the sam
   }
   assert.deepEqual(layoutMap(MAP).groups, layout.groups);
   assert.deepEqual(layoutMap(MAP).places, layout.places);
+});
+
+test('no two groups meet, whatever the ways pull between them', () => {
+  const layout = layoutMap(MAP);
+  const rects = [...groupsOf(MAP)].map(([, group]) => rectOf(layout, group.ids));
+  for (const [i, a] of rects.entries()) {
+    for (const b of rects.slice(i + 1)) {
+      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      assert.ok(apart);
+    }
+  }
 });

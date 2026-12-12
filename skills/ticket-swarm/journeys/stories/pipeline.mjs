@@ -124,7 +124,10 @@ export default {
       place: { id: 'add-review', name: 'Add a review stage', in: 'agents' },
       action: 'presses Add review stage',
       trigger: '[data-act="add-review"]',
-      go: ({ tap }) => tap('[data-act="add-review"]'),
+      go: async ({ page, tap }) => {
+        await page.keyboard.press('Escape');
+        await tap('[data-act="add-review"]');
+      },
       clip: true,
       caption: 'A review stage in the draft.',
       anchors: {},
@@ -135,7 +138,10 @@ export default {
       place: { id: 'add-here', name: 'Add a stage here', in: 'agents' },
       action: 'presses the plus between two stages',
       trigger: 'summary[aria-label="Add a stage here"]',
-      go: ({ tap }) => tap('summary[aria-label="Add a stage here"]'),
+      go: async ({ page, tap }) => {
+        await page.keyboard.press('Escape');
+        await tap('summary[aria-label="Add a stage here"]');
+      },
       clip: true,
       caption: 'The plus sign between two stages adds one there.',
       anchors: {},
@@ -151,8 +157,8 @@ export default {
       on: {
         'web-mobile': {
           action: 'closes the stage and picks the unit no-tests',
-          go: async ({ tap }) => {
-            await tap('#inspector button:has-text("✕")');
+          go: async ({ page, tap }) => {
+            await page.keyboard.press('Escape');
             await tap('[data-item="unit-no-tests"]');
           },
         },
@@ -197,7 +203,8 @@ export default {
       place: { id: 'agent-settings', name: 'Settings of an agent', in: 'agents' },
       action: 'opens the settings of the coder',
       trigger: '[aria-label="Coder: open its settings"]',
-      go: async ({ show, tap }) => {
+      go: async ({ page, show, tap }) => {
+        await page.keyboard.press('Escape');
         await show('[aria-label="Coder: open its settings"]');
         await tap('[aria-label="Coder: open its settings"]');
       },
@@ -254,8 +261,8 @@ export default {
       id: 'agent-discard',
       place: { id: 'agent-discard', name: 'Agent: draft discarded', in: 'agents' },
       action: 'presses Discard',
-      trigger: 'button:has-text("Discard")',
-      go: ({ tap }) => tap('button:has-text("Discard")'),
+      trigger: 'button:has-text("Discard") >> visible=true >> nth=-1',
+      go: ({ tap }) => tap('button:has-text("Discard") >> visible=true >> nth=-1'),
       clip: true,
       caption: 'The edits of the agent are gone; the file did not change.',
       anchors: {},
@@ -266,7 +273,8 @@ export default {
       place: { id: 'new-unit', name: 'New unit', in: 'agents' },
       action: 'presses New unit',
       trigger: newUnit,
-      go: async ({ show, tap }) => {
+      go: async ({ page, show, tap }) => {
+        await page.keyboard.press('Escape');
         await show(newUnit);
         await tap(newUnit);
       },
