@@ -8,6 +8,10 @@ const lane = `.lane[data-n="${FEATURE}"]`;
 // The Map while a feature runs: its lane has the hive bar, which the first shot of the Map (no run) has not.
 const MAP_RUN = { id: 'map-run', name: 'A lane with a run', in: 'map' };
 const pause = '.feature-head details.menu';
+const PAUSE = { id: 'pause', name: 'Pause menu', in: 'feature' };
+/** Closes the Pause menu, whatever its state. */
+const closeMenu = (page) =>
+  page.evaluate(() => document.querySelector('.feature-head details.menu')?.removeAttribute('open'));
 
 export default {
   id: 'steer',
@@ -31,7 +35,7 @@ export default {
     },
     {
       id: 'pause',
-      place: { id: 'pause', name: 'Pause menu', in: 'feature' },
+      place: PAUSE,
       action: 'opens the Pause menu',
       trigger: `${pause} summary`,
       go: ({ tap }) => tap(`${pause} summary`),
@@ -45,10 +49,41 @@ export default {
       ],
     },
     {
+      id: 'pause-now',
+      place: PAUSE,
+      action: 'presses Pause now',
+      trigger: `${pause} button:has-text("Pause now")`,
+      go: async ({ page, press }) => {
+        await press(`${pause} button:has-text("Pause now")`);
+        await closeMenu(page);
+      },
+      clip: true,
+      caption: 'The press starts a job of the machine. The demo repo has no board, so the job ends with an error.',
+      anchors: { menu: `${pause} summary` },
+      notes: [{ on: 'menu', text: 'On a real run the lane turns grey and Resume takes the place of Pause.' }],
+    },
+    {
+      id: 'drain',
+      place: PAUSE,
+      action: 'presses Drain',
+      trigger: `${pause} summary`,
+      go: async ({ page, tap, press }) => {
+        await tap(`${pause} summary`);
+        await press(`${pause} button:has-text("Drain")`);
+        await closeMenu(page);
+      },
+      clip: true,
+      caption: 'Drain lets the agents at work finish, then ends the run.',
+      anchors: { menu: `${pause} summary` },
+      notes: [
+        { on: 'menu', text: 'The press starts a job of the machine, which ends with an error on the demo repo.' },
+      ],
+    },
+    {
       id: 'slots',
       place: { id: 'slots', name: 'Hive: slots and gates', in: 'feature' },
       action: 'looks at the limits of the run',
-      go: ({ tap }) => tap(`${pause} summary`),
+      go: ({ page }) => closeMenu(page),
       clip: true,
       caption: 'The limits: how many tickets run at once, and how heavy the gates may be.',
       anchors: { slots: '.hive .slots', gates: '.hive .gates', bar: '.hive' },
@@ -130,7 +165,7 @@ export default {
       action: 'opens the Chat of the orchestrator',
       trigger: '.orch button:has-text("Chat")',
       go: ({ tap }) => tap('.orch button:has-text("Chat")'),
-      settle: '.chat',
+      settle: '.chat button:has-text("Show orchestrator chats")',
       clip: true,
       caption: 'The chat of the orchestrator: pick a chat, start one, or write to it.',
       anchors: { chat: '.chat', start: '.chat button:has-text("Start orchestrator")' },
@@ -229,6 +264,26 @@ export default {
       caption: 'The hive bar of the Map moves the same limits as the one of the feature.',
       anchors: { hive: `${lane} .hive` },
       notes: [{ on: 'hive', text: 'The same limits of the run, from the Map.' }],
+    },
+    {
+      id: 'map-provider',
+      action: 'picks the Provider of the repo from the status bar',
+      trigger: '#status-provider',
+      go: async ({ page, tap }) => {
+        // The first press of a step still belongs to the place before it; the next ones belong to the Map.
+        await tap(`${lane} button[data-provider="antigravity"]`);
+        await tap(`${lane} button[data-provider="claude"]`);
+        await tap('#status-provider');
+        await tap('#provider-choice [data-provider="antigravity"]');
+        await tap('#status-provider');
+        await tap('#provider-choice [data-provider="claude"]');
+        await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
+        await page.keyboard.press('Escape');
+      },
+      clip: true,
+      caption: 'The status bar holds the default Provider of every feature, on every view.',
+      anchors: { badge: '#status-provider' },
+      notes: [{ on: 'badge', text: 'The default Provider, and the plan usage of the day.' }],
     },
     {
       id: 'command',
