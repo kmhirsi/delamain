@@ -70,6 +70,22 @@ export default {
       ],
     },
     {
+      id: 'copy',
+      place: { id: 'fix-prompt', name: 'Fix prompt copied', in: 'codebase' },
+      action: 'presses Copy fix prompt',
+      trigger: 'main button:has-text("Copy fix prompt")',
+      go: ({ tap }) => tap('main button:has-text("Copy fix prompt")'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      settle: 'main button:has-text("Zoom out")',
+      rest: REST,
+      clip: true,
+      caption: 'The prompt of the finding is on the clipboard, ready for an agent.',
+      anchors: { out: 'main button:has-text("Zoom out")' },
+      notes: [{ on: 'out', text: 'Back to the whole repo.' }],
+    },
+    {
       id: 'stories',
       place: { id: 'lens-stories', name: 'Lens: stories', in: 'codebase' },
       action: 'picks the Stories lens and a story',
@@ -139,6 +155,24 @@ export default {
         { on: 'detail', text: 'The inside of each part is folded away.' },
         { on: 'legend', text: 'The legend of the map.' },
       ],
+    },
+    {
+      id: 'zoom',
+      place: { id: 'zoomed', name: 'Zoomed map', in: 'codebase' },
+      action: 'zooms in, zooms out, fits the map and shows everything again',
+      trigger: 'button[aria-label="Zoom in"]',
+      go: async ({ tap }) => {
+        await tap('button[aria-label="Zoom in"]');
+        await tap('button[aria-label="Zoom out"]');
+        await tap('button[aria-label="Fit"]');
+        await tap('main button:has-text("Everything")');
+      },
+      on: { 'web-mobile': { none: 'A phone zooms the map with two fingers: it has no buttons for it.' } },
+      rest: REST,
+      clip: true,
+      caption: 'The camera: zoom in, zoom out and fit. Everything shows the inside of each part again.',
+      anchors: { zoom: 'button[aria-label="Zoom in"]', fit: 'button[aria-label="Fit"]' },
+      notes: [{ on: 'zoom', text: 'The wheel zooms too, a drag moves the map, and 0 fits.' }],
     },
   ],
 };
