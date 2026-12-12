@@ -9,6 +9,7 @@ const pause = '.feature-head details.menu';
 export default {
   id: 'steer',
   order: 4,
+  category: 'run',
   story: 'Steer a run',
   about: 'What the owner can change while the agents work: pause, the slots, the orchestrator and the Provider.',
   scene: 'running',

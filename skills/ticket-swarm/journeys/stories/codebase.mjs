@@ -7,6 +7,7 @@ const REST = 2500;
 export default {
   id: 'codebase',
   order: 9,
+  category: 'repo',
   story: 'Read the codebase as a map',
   about: 'The repo as its parts, from the user inward: structure, user stories, code quality and security.',
   scene: 'tour',

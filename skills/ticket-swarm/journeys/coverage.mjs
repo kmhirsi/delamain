@@ -1,6 +1,7 @@
 // The coverage map of the journeys: every feature and every way to move in the Web UI, with the step of a journey
 // that shows it (`at`: `<journey>/<step>`), or why no journey shows it yet (`gap`). The index page draws it, and
-// the test checks that each `at` names a step that exists. A new feature of the app gets a line here.
+// the test checks that each `at` names a step that exists. A new feature of the app gets a line here. A part that
+// is of one place of the map of the journeys (`places.mjs`) names it as `place`; a part of every view names none.
 
 const shown = (feature, at) => ({ feature, at });
 const gap = (feature, why) => ({ feature, at: null, gap: why });
@@ -10,7 +11,7 @@ const GITHUB = 'Reads the ticket on GitHub; the demo repo has none.';
 const BRANCH = 'Reads the branch of the ticket; the demo repo has none.';
 const AGENT = 'Needs the answer of a live agent; the journeys start none.';
 
-/** @type {{ area: string, features: { feature: string, at: string | null, gap?: string }[] }[]} */
+/** @type {{ area: string, place?: string, features: { feature: string, at: string | null, gap?: string }[] }[]} */
 export const COVERAGE = [
   {
     area: 'Shell: the bars of every view',
@@ -49,6 +50,7 @@ export const COVERAGE = [
   },
   {
     area: 'Map view',
+    place: 'map',
     features: [
       shown('Empty repo: the first feature', 'idea-to-merge/empty-map'),
       shown('A lane per feature on the trunk of main', 'tour/map'),
@@ -68,6 +70,7 @@ export const COVERAGE = [
   },
   {
     area: 'Feature view',
+    place: 'feature',
     features: [
       shown('The graph of the tickets, with what blocks what', 'idea-to-merge/running'),
       shown('A node: step, model, effort, round pips, cost, agent at work', 'tour/feature'),
@@ -84,6 +87,7 @@ export const COVERAGE = [
   },
   {
     area: 'Ticket inspector',
+    place: 'ticket',
     features: [
       shown('State, ladder rail, round, pips, cost, planned model', 'inspect/open'),
       shown('Timeline tab: each round as the stages of the pipeline', 'inspect/timeline'),
@@ -103,6 +107,7 @@ export const COVERAGE = [
   },
   {
     area: 'Orchestrator',
+    place: 'orchestrator',
     features: [
       shown('The orchestrator panel: status, log, chat dock', 'steer/orchestrator'),
       shown('Settings: Auto merge, Demonstrator, Optimizer', 'steer/settings'),
@@ -111,6 +116,7 @@ export const COVERAGE = [
   },
   {
     area: 'Inbox view',
+    place: 'inbox',
     features: [
       shown('The list of items, with the time left before the default', 'answer/item'),
       shown('The detail of a permission, with its answers', 'answer/item'),
@@ -126,6 +132,7 @@ export const COVERAGE = [
   },
   {
     area: 'Plan view',
+    place: 'plan',
     features: [
       shown('A new session from an idea', 'idea-to-merge/idea'),
       shown('Question cards, with the recommended answer', 'idea-to-merge/questions'),
@@ -148,6 +155,7 @@ export const COVERAGE = [
   },
   {
     area: 'Agents view',
+    place: 'agents',
     features: [
       shown('The ladder, with the numbers of each step', 'pipeline/agents'),
       shown('The ladder of each Provider', 'pipeline/agents'),
@@ -167,6 +175,7 @@ export const COVERAGE = [
   },
   {
     area: 'Insights view',
+    place: 'insights',
     features: [
       shown('Range and scope', 'insights/tiles'),
       shown('Plan usage of each Provider', 'insights/tiles'),
@@ -182,6 +191,7 @@ export const COVERAGE = [
   },
   {
     area: 'Codebase view',
+    place: 'codebase',
     features: [
       shown('Structure lens: parts, tiers, contracts', 'codebase/structure'),
       shown('To look at: findings by kind, and the filter', 'codebase/structure'),
@@ -197,6 +207,7 @@ export const COVERAGE = [
   },
   {
     area: 'Health view',
+    place: 'health',
     features: [
       shown('The score, one sentence, the checks by group', 'health/health'),
       shown('A blocking check that fails', 'health/health'),

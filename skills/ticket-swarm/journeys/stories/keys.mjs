@@ -8,6 +8,7 @@ const lane = `.lane[data-n="${FEATURE}"]`;
 export default {
   id: 'keys',
   order: 11,
+  category: 'around',
   story: 'Use the app from the keyboard',
   about: 'Every view and every ticket with no pointer: the g chords, the arrows, Enter, Esc and the command box.',
   scene: 'tour',

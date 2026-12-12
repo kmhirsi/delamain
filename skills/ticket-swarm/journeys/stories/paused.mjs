@@ -9,6 +9,7 @@ const resume = '.feature-head button:has-text("Resume")';
 export default {
   id: 'paused',
   order: 31,
+  category: 'run',
   story: 'Resume a paused run',
   about: 'The owner paused the run. The agents at work finish their step, and Resume lets the run go on.',
   scene: 'paused',

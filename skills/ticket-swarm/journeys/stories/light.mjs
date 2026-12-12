@@ -9,6 +9,7 @@ const view = (name) => `nav.activity a[href="#${name}"]`;
 export default {
   id: 'light',
   order: 20,
+  category: 'around',
   story: 'The views in the light theme',
   about:
     'The same app with a light system theme: the Map, a feature, the Inbox, Plan, Insights, Agents, Codebase and Health.',

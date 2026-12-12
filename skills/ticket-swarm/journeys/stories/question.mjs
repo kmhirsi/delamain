@@ -9,6 +9,7 @@ const popup = 'dialog.question-popup';
 export default {
   id: 'question',
   order: 30,
+  category: 'answer',
   story: 'Answer a question with options',
   about:
     'The orchestrator asks the owner to pick one of two answers. The question waits in the Inbox and pops up on the views.',

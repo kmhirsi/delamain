@@ -10,6 +10,7 @@ const debug = '#inspector [data-act="Debug…"]';
 export default {
   id: 'stopped',
   order: 32,
+  category: 'run',
   story: 'Help a ticket that stopped',
   about:
     'A ticket fails review until its ladder is used up, and the runner stops it. The owner decides what comes next.',

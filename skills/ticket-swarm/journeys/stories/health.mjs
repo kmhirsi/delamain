@@ -9,6 +9,7 @@ const badge = 'nav.activity a[href="#health"]';
 export default {
   id: 'health',
   order: 10,
+  category: 'repo',
   story: 'Check whether the repo is ready for agents',
   about: 'A blocking check fails: the owner sees it on the Map, reads it in Health, and fixes it.',
   scene: 'unhealthy',

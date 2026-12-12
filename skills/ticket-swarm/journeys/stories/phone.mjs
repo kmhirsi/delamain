@@ -11,6 +11,7 @@ const tab = (name) => `nav.activity a[href="#${name}"]`;
 export default {
   id: 'phone',
   order: 21,
+  category: 'around',
   story: 'The app on a phone',
   about: 'The same app on a narrow screen: the tabs at the bottom, the Map as a list, the inspector as a sheet.',
   scene: 'tour',

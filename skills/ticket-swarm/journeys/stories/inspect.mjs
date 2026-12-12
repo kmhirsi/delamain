@@ -11,6 +11,7 @@ const proof = '.feature-head button:has-text("See proof")';
 export default {
   id: 'inspect',
   order: 5,
+  category: 'read',
   story: 'Read what happened to a ticket',
   about: 'The inspector of a ticket: its place on the ladder, its rounds, its transcripts and what the owner can do.',
   scene: 'review',

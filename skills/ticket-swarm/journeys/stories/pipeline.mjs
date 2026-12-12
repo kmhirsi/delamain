@@ -8,6 +8,7 @@ const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
 export default {
   id: 'pipeline',
   order: 8,
+  category: 'run',
   story: 'Change the pipeline',
   about: 'Who works in a round and in what order: the ladder, the stages, the units and the agents.',
   scene: 'tour',
