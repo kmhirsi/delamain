@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { classifyClick, frameStats, kindsOf } from './webui-bench.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { beat, classifyClick, frameStats, kindsOf } from './webui-bench.mjs';
 
 const change = (kind, t) => ({ kind, t });
 const none = { clickAt: 1000, requestAt: null, sseAt: null };
@@ -60,4 +64,21 @@ test('kindsOf counts the presses of a sweep by kind', () => {
   const rows = [{ kind: 'instant' }, { kind: 'WAITS FOR POST' }, { kind: 'instant' }, { kind: 'not reached' }];
   assert.deepEqual(kindsOf(rows), { instant: 2, 'WAITS FOR POST': 1, 'not reached': 1 });
   assert.deepEqual(kindsOf([]), {});
+});
+
+test('a beat renews the heartbeat of each run of a scene and keeps its other fields', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'bench-beat-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'p250.alive'), JSON.stringify({ pid: 7, t: '2026-01-01T00:00:00.000Z', webui: true }));
+  writeFileSync(path.join(dir, 'p250.log'), 'START\n');
+  assert.equal(beat(root, new Date('2026-12-12T10:00:00.000Z')), 1);
+  const alive = JSON.parse(readFileSync(path.join(dir, 'p250.alive'), 'utf8'));
+  assert.deepEqual(alive, { pid: 7, t: '2026-12-12T10:00:00.000Z', webui: true });
+  assert.equal(readFileSync(path.join(dir, 'p250.log'), 'utf8'), 'START\n');
+});
+
+test('a beat on a repo with no run does nothing', () => {
+  assert.equal(beat(path.join(tmpdir(), 'bench-beat-none')), 0);
 });

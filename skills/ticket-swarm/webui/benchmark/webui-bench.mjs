@@ -20,7 +20,7 @@
 // Usage: node webui-bench.mjs [--root <dir>] [--out <file.json>] [--views map,inbox,...] [--skip sources,clicks,...]
 //   [--idle-s 8] [--post-ms 1500] [--max-clicks 0] [--scene demo|large] [--cpu <rate>] [--json-only]
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -51,6 +51,22 @@ const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--e
 const SETTLE_MAX_MS = 90e3;
 const QUIET_MS = 1000;
 const NAV_MS = 120e3;
+const BEAT_MS = 30e3;
+
+/**
+ * Renews the heartbeat of each run of the scene at `root`: a scene writes it once, and a run with a heartbeat older
+ * than two minutes is no longer live, so a long sweep would press a board with no live run. Returns their count.
+ */
+export function beat(root, now = new Date()) {
+  const dir = path.join(root, '.claude', 'swarm');
+  const files = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.alive')) : [];
+  for (const name of files) {
+    const file = path.join(dir, name);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), t: now.toISOString() }));
+  }
+  return files.length;
+}
+
 /** The scenes of `--scene`: each makes its repo in a new folder and gives the root to start the server on. */
 const SCENES = {
   demo: (home) => {
@@ -745,6 +761,7 @@ async function main(argv) {
     skip.add('sources');
   }
   const root = home ? SCENES[values.scene](home) : path.resolve(values.root);
+  const beats = home ? setInterval(() => beat(root), BEAT_MS) : null;
   const views = values.views ? values.views.split(',') : VIEWS;
   const postMs = Number(values['post-ms']);
   const branch = /^parent\/(?<n>\d+)/u.exec(await gitBranch(root))?.groups.n;
@@ -824,6 +841,7 @@ async function main(argv) {
     await browser.close();
     report.stalls = await stalls.stop();
     server.child.kill();
+    clearInterval(beats);
     if (home) {
       rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
