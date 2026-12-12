@@ -80,6 +80,17 @@ export default {
       notes: [{ on: 'file', text: 'The file changes only on Save.' }],
     },
     {
+      id: 'remove-agent',
+      place: { id: 'agent-removed', name: 'An agent taken out', in: 'agents' },
+      action: 'presses Remove agent',
+      trigger: 'button:has-text("Remove agent")',
+      go: ({ tap }) => tap('button:has-text("Remove agent")'),
+      clip: true,
+      caption: 'The second agent is out of the stage again.',
+      anchors: {},
+      notes: [],
+    },
+    {
       id: 'remove-stage',
       place: { id: 'stage-removed', name: 'A stage taken out', in: 'agents' },
       action: 'presses Remove stage',
@@ -109,6 +120,28 @@ export default {
       ],
     },
     {
+      id: 'add-review',
+      place: { id: 'add-review', name: 'Add a review stage', in: 'agents' },
+      action: 'presses Add review stage',
+      trigger: '[data-act="add-review"]',
+      go: ({ tap }) => tap('[data-act="add-review"]'),
+      clip: true,
+      caption: 'A review stage in the draft.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'plus',
+      place: { id: 'add-here', name: 'Add a stage here', in: 'agents' },
+      action: 'presses the plus between two stages',
+      trigger: 'summary[aria-label="Add a stage here"]',
+      go: ({ tap }) => tap('summary[aria-label="Add a stage here"]'),
+      clip: true,
+      caption: 'The plus sign between two stages adds one there.',
+      anchors: {},
+      notes: [],
+    },
+    {
       id: 'unit',
       place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'picks the unit no-tests',
@@ -131,6 +164,17 @@ export default {
         { on: 'picker', text: 'The units of the repo. A ticket names its unit, or runs on the default.' },
         { on: 'flow', text: 'The stages of this unit.' },
       ],
+    },
+    {
+      id: 'unit-settings',
+      place: { id: 'unit-settings', name: 'Settings of a unit', in: 'agents' },
+      action: 'presses Unit settings',
+      trigger: 'button:has-text("Unit settings")',
+      go: ({ tap }) => tap('button:has-text("Unit settings")'),
+      clip: true,
+      caption: 'What a unit is for, and when a ticket takes it.',
+      anchors: {},
+      notes: [],
     },
     {
       id: 'tables',
@@ -159,6 +203,61 @@ export default {
       },
       clip: true,
       caption: 'An agent: where it runs, what it may touch, its context and its limits.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'agent-permissions',
+      place: { id: 'agent-permissions', name: 'Agent: permissions', in: 'agents' },
+      action: 'opens Permissions and adds a rule',
+      trigger: '[role="tab"]:has-text("permissions")',
+      go: async ({ tap, type }) => {
+        await tap('[role="tab"]:has-text("permissions")');
+        await type('.ae-add input', 'Bash(npm test)');
+        await tap('button:has-text("Add rule")');
+      },
+      clip: true,
+      caption: 'The tools an agent may use, and the rules that allow or deny a call.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'agent-context',
+      place: { id: 'agent-context', name: 'Agent: context', in: 'agents' },
+      action: 'opens Context and adds a server',
+      trigger: '[role="tab"]:has-text("context")',
+      go: async ({ tap, type }) => {
+        await tap('[role="tab"]:has-text("context")');
+        await type('.ae-add input', 'docs');
+        await tap('button:has-text("Add server")');
+      },
+      clip: true,
+      caption: 'What an agent reads before it starts: files and servers.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'agent-prompt',
+      place: { id: 'agent-prompt', name: 'Agent: prompt preview', in: 'agents' },
+      action: 'opens the prompt and its Preview',
+      trigger: '[role="tab"]:has-text("prompt")',
+      go: async ({ tap }) => {
+        await tap('[role="tab"]:has-text("prompt")');
+        await tap('button:has-text("Preview")');
+      },
+      clip: true,
+      caption: 'The prompt of the agent as it reads, in the file.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'agent-discard',
+      place: { id: 'agent-discard', name: 'Agent: draft discarded', in: 'agents' },
+      action: 'presses Discard',
+      trigger: 'button:has-text("Discard")',
+      go: ({ tap }) => tap('button:has-text("Discard")'),
+      clip: true,
+      caption: 'The edits of the agent are gone; the file did not change.',
       anchors: {},
       notes: [],
     },

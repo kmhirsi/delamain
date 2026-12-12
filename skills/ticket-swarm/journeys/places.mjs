@@ -107,11 +107,26 @@ function pathOf(journey, hop, did, declare) {
     // A step the target has none of, or that the walk did not reach, did nothing.
     const went = step.none ? 'none' : step.unreached ? 'unreached' : step.failed ? 'failed' : 'walked';
     const done = went === 'none' || went === 'unreached' ? [] : acts.filter((one) => one.step === step.id);
-    // A place that a step named holds until a step that does something else, or names another.
-    if (step.place || done.length > 0) {
+    // A place that a step named holds until a step that does something else, or names another: what the step does
+    // first, it does there.
+    if (!step.place && done.length > 0) {
       state.named = null;
     }
-    for (const act of done) {
+    for (const [index, act] of done.entries()) {
+      if (index > 0 && step.place && went === 'walked' && state.named !== step.place.id) {
+        // The first use opened the place that the step names: the others are done in it.
+        const from = at();
+        declare(step.place);
+        state.named = step.place.id;
+        hops.push(
+          hop(from, at(), {
+            story: journey.id,
+            step: step.id,
+            label: wordsOf(done[index - 1].label ?? step.action),
+            shell: false,
+          }),
+        );
+      }
       const before = at();
       const effect = act.effect ?? { route: null, opened: [], closed: [] };
       const closed = new Set(effect.closed.map(surfaceOf));
