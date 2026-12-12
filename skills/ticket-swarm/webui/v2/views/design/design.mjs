@@ -575,6 +575,36 @@ function wayLine(edge, line, map) {
   return { group, path, words, marks, category: edge.shell ? null : categoryOf(edge, map) };
 }
 
+/** The shapes of the groups of places, under the cards: a soft tint each, with its name. */
+function groupsLayer(layout) {
+  const shapes = [...layout.groups.values()];
+  const tints = shapes.map((group, i) =>
+    s('path', { d: group.d, class: 'dz-group', 'data-group': group.id, style: `--dz-hue:${(i * 47 + 210) % 360}` }),
+  );
+  const names = shapes.map((group, i) =>
+    s(
+      'text',
+      { x: group.label.x, y: group.label.y, class: 'dz-group-name', style: `--dz-hue:${(i * 47 + 210) % 360}` },
+      group.name,
+    ),
+  );
+  return s(
+    'svg',
+    { class: 'dz-groups', width: '1', height: '1', 'aria-hidden': 'true' },
+    s(
+      'defs',
+      {},
+      s(
+        'filter',
+        { id: 'dz-soft', x: '-5%', y: '-5%', width: '110%', height: '110%' },
+        s('feGaussianBlur', { stdDeviation: '9' }),
+      ),
+    ),
+    s('g', { filter: 'url(#dz-soft)' }, ...tints),
+    ...names,
+  );
+}
+
 /** Build the page of `map` in `el`: the head, the list of the stories, the canvas and the side. */
 function build(el, map) {
   const layout = layoutMap(map);
@@ -618,7 +648,7 @@ function build(el, map) {
   wires.append(...[...ways.values()].map((way) => way.group));
   const cards = new Map(map.places.map((one) => [one.id, placeCard(one, layout.places.get(one.id), map)]));
   // The ways are over the cards: a way starts on a control of a shot.
-  const world = h('div', { class: 'dz-world' }, ...cards.values(), wires);
+  const world = h('div', { class: 'dz-world' }, groupsLayer(layout), ...cards.values(), wires);
   const stage = h('div', { class: 'dz-stage' }, world);
   const root = h(
     'section',

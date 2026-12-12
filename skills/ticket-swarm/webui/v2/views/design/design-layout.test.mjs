@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAP } from './design-map.fixture.mjs';
-import { BUBBLE, WIDTH, boxRect, frameCamera, layoutMap, lineFrom, rectOf, sizeOf, treeOf } from './design-layout.mjs';
+import {
+  BUBBLE,
+  WIDTH,
+  boxRect,
+  frameCamera,
+  groupsOf,
+  layoutMap,
+  lineFrom,
+  rectOf,
+  sizeOf,
+  treeOf,
+} from './design-layout.mjs';
 
 test('the tree grows from the Map along the most used ways, a way of a view before one of the shell', () => {
   const tree = treeOf(MAP);
@@ -99,4 +110,24 @@ test('the camera puts a rect in the middle of the screen, and zooms in no more t
   const far = frameCamera(rect, { width: 270, height: 2000 }, { room: 70 });
   assert.equal(far.scale, 0.5);
   assert.equal(far.y + (rect.y + rect.height / 2) * far.scale, 1000);
+});
+
+test('a place is of its view, what opens over a view is of that view, and a view that is part of another is of it', () => {
+  const groups = groupsOf(MAP);
+  assert.deepEqual(groups.get('map').ids, ['map', 'ticket']);
+  assert.deepEqual(groups.get('plan').ids, ['plan', 'session']);
+  assert.equal(groups.get('plan').name, 'Plan');
+  const shell = groupsOf({ ...MAP, places: [...MAP.places, { id: 'command', name: 'Command box', kind: 'dialog' }] });
+  assert.deepEqual(shell.get('shell').ids, ['command']);
+});
+
+test('each group has a shape around its places and a place for its name; the same map is laid out the same', () => {
+  const layout = layoutMap(MAP);
+  assert.deepEqual([...layout.groups.keys()].toSorted(), ['map', 'plan']);
+  for (const group of layout.groups.values()) {
+    assert.match(group.d, /^M[-\d.,]+(Q[-\d.,]+ [-\d.,]+)+Z$/u);
+    assert.ok(Number.isFinite(group.label.x) && Number.isFinite(group.label.y));
+  }
+  assert.deepEqual(layoutMap(MAP).groups, layout.groups);
+  assert.deepEqual(layoutMap(MAP).places, layout.places);
 });
