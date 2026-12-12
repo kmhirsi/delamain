@@ -142,5 +142,30 @@ export default {
       anchors: { retry: '[data-id="retry:15"]' },
       notes: [{ on: 'retry', text: 'Retry #15 from any view, with no pointer.' }],
     },
+    {
+      id: 'inbox-again',
+      action: 'closes the command box and goes back to the Inbox',
+      trigger: '#lead',
+      go: async ({ page, tap }) => {
+        await page.keyboard.press('Escape');
+        await tap('#lead');
+      },
+      settle: '[data-answer="F"]',
+      clip: true,
+      caption: 'The stop is still in the Inbox: nothing was answered.',
+      anchors: { hold: '[data-answer="F"]' },
+      notes: [{ on: 'hold', text: 'Leave it stopped, and take it out of the Inbox.' }],
+    },
+    {
+      id: 'hold',
+      place: { id: 'held', name: 'A ticket held', in: 'inbox' },
+      action: 'presses Hold',
+      trigger: '[data-answer="F"]',
+      go: ({ tap }) => tap('[data-answer="F"]'),
+      clip: true,
+      caption: 'The ticket stays stopped, and the Inbox no longer lists it.',
+      anchors: {},
+      notes: [],
+    },
   ],
 };
