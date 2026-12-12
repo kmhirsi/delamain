@@ -67,6 +67,7 @@ test('the gate fails on a miss that is in no list, and on a listed control that 
 test('a control that the data repeats is one control, told by its kind', () => {
   assert.equal(keyOf('cache the models (3)'), keyOf('validate the forms (12)'));
   assert.equal(keyOf('3 accounts → search 2 names'), keyOf('1admin4 names'));
+  assert.equal(keyOf('show the sync of inventory3mall…'), keyOf('#14 Toggle in Settings'));
   assert.equal(keyOf('Coder: open its settings'), keyOf('Tester: open its settings'));
   assert.equal(keyOf('Structure 5'), keyOf('Structure'));
   assert.notEqual(keyOf('save file'), keyOf('new unit: its name'));
