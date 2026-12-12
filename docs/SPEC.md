@@ -94,6 +94,8 @@ Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, l
 
 The lead segment of the status bar takes the colour of the worst state: red (a runner died or a ticket stopped), amber (something needs you), blue (live), grey (idle). A click opens the Inbox. This is the VS Code debug-colour idiom.
 
+A control that sends a command shows it from the press on (`shell/pressed.mjs`): it is dimmed with a spinner and marked busy (`data-sent`, `aria-busy`) until the answer of the server, a second press on it does nothing, and a redraw of the view keeps the mark on the control with the same words. A checkbox shows the mark on its label. So no press waits for its request with nothing on screen.
+
 ## 4. Components
 
 ### 4.1 Tier badge

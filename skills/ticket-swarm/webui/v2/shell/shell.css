@@ -69,6 +69,38 @@ button:disabled {
   cursor: default;
 }
 
+/* A control whose request waits for its answer shows it from the press on. */
+[data-sent] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+:is(button, [role='button'], [role='menuitem'], label, summary, a)[data-sent]::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+  animation: sent-spin 0.8s linear infinite;
+}
+
+@keyframes sent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sent]::before {
+    animation: none;
+  }
+}
+
 button.ghost {
   border-color: transparent;
   background: none;

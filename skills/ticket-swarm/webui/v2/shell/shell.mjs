@@ -9,6 +9,7 @@ import { openDelegate } from '../views/feature/delegate.mjs';
 import { drawInboxTray } from './inbox-tray.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
 import { icon } from './dom.mjs';
+import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -218,8 +219,13 @@ function changeRoute() {
   void renderView();
 }
 
-/** A request of a command: true when it ran. Its output comes with the stream; a refusal shows in the Output tab. */
-async function post(path, body) {
+/**
+ * A request of a command: true when it ran. Its output comes with the stream; a refusal shows in the Output tab.
+ * The control that was pressed is marked until the answer.
+ */
+const post = (path, body) => hold(send(path, body));
+
+async function send(path, body) {
   let failure = null;
   try {
     const headers = { 'content-type': 'application/json' };
@@ -324,6 +330,7 @@ function applyTheme() {
 }
 
 applyTheme();
+listenPresses(document);
 listenAudio();
 listen();
 changeRoute();

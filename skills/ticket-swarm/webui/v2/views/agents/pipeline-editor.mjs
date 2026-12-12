@@ -3,6 +3,7 @@
 // change is its diff. The server checks each change. `docs/PIPELINE.md` 3.4; the styles are in `pipeline.css`. The
 // import has no DOM access.
 import { h } from '../../shell/dom.mjs';
+import { hold } from '../../shell/pressed.mjs';
 import { glyph, plogo } from './agents-marks.mjs';
 import { addStage, editable, moveStage, unitEdit, within } from './pipeline-draft.mjs';
 import { stageSettings, unitSettings } from './pipeline-fields.mjs';
@@ -278,7 +279,7 @@ function select(i) {
 /** Writes the draft, after the owner saw the diff. */
 async function write() {
   try {
-    const { errors } = await send(false);
+    const { errors } = await hold(send(false));
     state.errors = errors;
     if (errors.length === 0) {
       state.saved = JSON.stringify(state.draft);
@@ -290,11 +291,11 @@ async function write() {
   refresh();
 }
 
-/** Shows the diff of the file; its button saves. */
+/** Shows the diff of the file; its button saves. The Save button is busy until the diff comes. */
 async function save() {
   let answer;
   try {
-    answer = await send(true);
+    answer = await hold(send(true));
   } catch (error) {
     answer = { errors: [{ field: '(server)', message: error.message }] };
   }
