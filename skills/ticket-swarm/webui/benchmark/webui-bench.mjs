@@ -5,15 +5,22 @@
 //   2. cold:    a new browser on each view: first byte, scripts, first stream message, first content, ready, settled;
 //   3. idle:    on each view, what the stream costs the page while nothing is pressed;
 //   4. warm:    a move from view to view in one open page;
-//   5. clicks:  each control of each view, with every POST held for `--post-ms` and answered `{ ok: true }`, so no
+//   5. clicks:  every control of each view and of each feature, and every control a press brings (`--max-clicks`
+//               caps the presses of one sweep; 0, the default, is no cap), with every POST held for `--post-ms` and answered `{ ok: true, errors: [] }`, so no
 //               action runs. A press that changes nothing on screen until the reply came is the "waits" kind;
-//   6. chat:    a message in the orchestrator chat, with the same held POST.
+//   6. chat:    a message in the orchestrator chat, with the same held POST;
+//   7. frames:  on the canvas of the Codebase view, the time between two frames while the pointer hovers, drags
+//               and zooms, at the fitted scale and zoomed in.
+// With `--scene` the server runs on a repo made for the run in place of `--root`: `demo` is the small repo of the
+// journeys, `large` a product of 2,520 files with a board of 12 features (`journeys/large.mjs`). `--cpu 4` slows
+// the page four times, as a phone. A run on a scene also writes its numbers to `.claude/journeys/perf.json` of
+// the repo `--root` (`perf.mjs`), where the Design view reads them.
 // All the time a probe asks the server for a small static file every 100 ms: its slow answers are the times the
 // server's event loop was blocked. The report is printed and written as JSON.
 // Usage: node webui-bench.mjs [--root <dir>] [--out <file.json>] [--views map,inbox,...] [--skip sources,clicks,...]
-//   [--idle-s 8] [--post-ms 1500] [--max-clicks 30] [--json-only]
+//   [--idle-s 8] [--post-ms 1500] [--max-clicks 0] [--scene demo|large] [--cpu <rate>] [--json-only]
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -22,13 +29,19 @@ import { parseArgs } from 'node:util';
 import {
   closeAll,
   controls,
+  framesStart,
+  framesStop,
   inputNumbers,
   loadNumbers,
   markControl,
   pageState,
+  paintOnce,
   probe,
   windowNumbers,
 } from './webui-bench-probe.mjs';
+import { perfOf, savePerf } from './perf.mjs';
+import { writeRepo, writeScene } from '../../journeys/demo.mjs';
+import { writeLarge } from '../../journeys/large.mjs';
 import { fileCache } from '../../runner/interface-files.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 
@@ -38,6 +51,17 @@ const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--e
 const SETTLE_MAX_MS = 90e3;
 const QUIET_MS = 1000;
 const NAV_MS = 120e3;
+/** The scenes of `--scene`: each makes its repo in a new folder and gives the root to start the server on. */
+const SCENES = {
+  demo: (home) => {
+    const root = writeRepo(home);
+    writeScene(root, 'tour');
+    return root;
+  },
+  large: (home) => writeLarge(home),
+};
+/** How the pages of this run are slowed: `cpu` is the rate of `--cpu`, 1 for the real speed. */
+const slow = { cpu: 1 };
 
 const round = (n) => (n === null || n === undefined ? null : Math.round(n));
 const median = (list) => {
@@ -177,10 +201,16 @@ async function newPage(browser, { holdPosts = 0 } = {}) {
         return;
       }
       await sleep(holdPosts);
-      await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }).catch(() => {});
+      await route
+        .fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"errors":[]}' })
+        .catch(() => {});
     });
   }
   const page = await context.newPage();
+  if (slow.cpu > 1) {
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: slow.cpu });
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => void d.dismiss().catch(() => {}));
@@ -207,6 +237,13 @@ async function settle(page, from, { noReady = false, readyFrom = null } = {}) {
 }
 
 /** The parent of the feature to open: the one in the hash, else the first feature of the model. */
+async function allParents(page) {
+  return page.evaluate(() => {
+    const model = window.benchState.model ? JSON.parse(window.benchState.model) : null;
+    return (model?.features ?? []).map((f) => f.n).filter(Boolean);
+  });
+}
+
 async function firstParent(page) {
   return page.evaluate(() => {
     const model = window.benchState.model ? JSON.parse(window.benchState.model) : null;
@@ -346,38 +383,104 @@ async function back(page, hash) {
   }
 }
 
-/** Presses each control of view `hash`, and each control that a press brings, up to `max`. */
-async function clickSweep(browser, url, hash, { postMs, max }) {
+/** Marks the control of `key` as the target of the next press, waiting up to `ms` for it to show. */
+async function mark(page, key, ms = 0) {
+  const end = Date.now() + ms;
+  for await (const _ of loopWhile(() => true)) {
+    if (await page.evaluate(markControl, key)) {
+      return true;
+    }
+    if (Date.now() >= end) {
+      return false;
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
+/** Brings control `c` on screen from the view as it opens: presses the controls of its path until it shows. */
+async function reach(page, c, postMs) {
+  if (await mark(page, c.key)) {
+    return true;
+  }
+  for await (const opener of c.path) {
+    if (!(await mark(page, opener, postMs + 1500))) {
+      return false;
+    }
+    await page.click('[data-bench-target]', { timeout: 3000, noWaitAfter: true }).catch(() => {});
+    if (await mark(page, c.key, 400)) {
+      return true;
+    }
+  }
+  return mark(page, c.key, postMs + 1500);
+}
+
+/**
+ * Presses each control of view `hash`, and each control that a press brings (a dialog, a menu, the inspector of
+ * a ticket), up to `max`. A control that a press brought is reached again through the presses that brought it.
+ * `known` holds the controls of the sweeps before: the shell is pressed once, and so is a control that two
+ * features share.
+ */
+async function clickSweep(browser, url, hash, { postMs, max, known }) {
   const { context, page, errors } = await newPage(browser, { holdPosts: postMs });
   const rows = [];
+  const view = hash.split(/[/?]/u)[0];
+  const home = hash.split('?')[0];
+  let found = 0;
   try {
     await page.goto(`${url}v2#${hash}`, { waitUntil: 'domcontentloaded' });
     await settle(page, 0);
     const queue = [];
-    const known = new Set();
-    const learn = async () => {
+    const learn = async (via) => {
+      // A press that left for another view brings the controls of that view: its own sweep presses them.
+      const at = await page.evaluate(() => location.hash.slice(1).split('?')[0]);
+      if (at !== home) {
+        return;
+      }
       for (const c of await page.evaluate(controls)) {
-        if (!known.has(c.key)) {
-          known.add(c.key);
-          queue.push(c);
+        const id = `${c.zone === 'shell' ? 'shell' : view}|${c.key}`;
+        if (!known.has(id)) {
+          known.add(id);
+          found += 1;
+          queue.push({ ...c, path: via ? [...via.path, via.key] : [] });
         }
       }
     };
-    await learn();
+    await learn(null);
     for await (const _ of loopWhile(() => queue.length > 0 && rows.length < max)) {
       const c = queue.shift();
-      if (!(await page.evaluate(markControl, c.key))) {
+      const row = { control: c.key.replace(/\|0$/u, ''), label: c.label, zone: c.zone, via: c.path.at(-1) ?? null };
+      let reached = await reach(page, c, postMs);
+      if (!reached) {
+        // A press before may have left a state that the address does not hold: the view is opened anew, once.
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await settle(page, 0, { noReady: true });
+        reached = await reach(page, c, postMs);
+      }
+      if (!reached) {
+        rows.push({ ...row, kind: 'not reached', feedback: null, firstMs: null, requests: [], longtaskMs: 0 });
+        await back(page, hash);
         continue;
       }
+      const before = errors.length;
       const from = await page.evaluate(() => performance.now());
-      await page.click('[data-bench-target]', { timeout: 3000, noWaitAfter: true }).catch(() => {});
+      const press = () => page.click('[data-bench-target]', { timeout: 2000, noWaitAfter: true });
+      // A new draw between the mark and the press loses the mark: the control is marked and pressed again, once.
+      const failed = await press()
+        .catch(async () => {
+          await mark(page, c.key, 500);
+          await press();
+        })
+        .then(() => null)
+        .catch((error) => String(error.message).split('\n').slice(0, 12).join(' / '));
       await sleep(postMs + 700);
       const raw = await page.evaluate(inputNumbers, from);
       const fb = raw ? classifyClick(raw.changes, raw) : null;
       const n = raw ? { ...raw, firstMs: fb.ms } : null;
       rows.push({
-        control: c.key.replace(/\|0$/u, ''),
-        zone: c.zone,
+        ...row,
+        failed,
+        errors: errors.slice(before),
         kind: kindOf(n, postMs),
         feedback: fb?.kind ?? null,
         firstMs: round(n?.firstMs),
@@ -385,13 +488,22 @@ async function clickSweep(browser, url, hash, { postMs, max }) {
         sseBefore: n?.sseBefore ?? false,
         longtaskMs: n?.longtaskMs ?? 0,
       });
-      await learn();
+      await learn(c);
       await back(page, hash);
     }
+    return { hash, found, left: queue.length, rows, errors };
   } finally {
     await context.close();
   }
-  return { hash, rows, errors };
+}
+
+/** The presses of a sweep by kind: `{ instant: 40, 'WAITS FOR POST': 1 }`. */
+export function kindsOf(rows) {
+  const out = {};
+  for (const r of rows) {
+    out[r.kind] = (out[r.kind] ?? 0) + 1;
+  }
+  return out;
 }
 
 // --- 6. chat ---
@@ -425,6 +537,92 @@ async function chat(browser, url, parent, postMs) {
       requests: n?.requests.map((r) => `${r.method} ${r.url.split('?')[0]} ${round(r.ms) ?? '…'}ms`) ?? [],
       kind: kindOf(n, postMs),
     };
+  } finally {
+    await context.close();
+  }
+}
+
+// --- 7. frames ---
+
+/** `n` to one decimal; null stays null. */
+const tenth = (n) => (n === null ? null : Math.round(n * 10) / 10);
+/** The numbers from 0 to `count` - 1: the turns of a loop that waits in each. */
+const turns = (count) => Array.from({ length: count }, (_, n) => n);
+
+/**
+ * The frames of one gesture from the times between them (ms): how many, the median, the 95th percentile and the
+ * longest, and how many took more than two frames of a 60 Hz screen (`over33`) or more than 100 ms.
+ */
+export function frameStats(deltas) {
+  const sorted = deltas.toSorted((a, b) => a - b);
+  const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? null;
+  return {
+    frames: sorted.length,
+    p50: tenth(at(0.5)),
+    p95: tenth(at(0.95)),
+    max: tenth(sorted.at(-1) ?? null),
+    over33: sorted.filter((ms) => ms > 33.4).length,
+    over100: sorted.filter((ms) => ms > 100).length,
+  };
+}
+
+const FRAME_MS = 16;
+const MOVES = 40;
+const WHEELS = 14;
+
+/** Hovers, drags and zooms on the canvas of the Codebase view, at the fitted scale and zoomed in. */
+async function frames(browser, url) {
+  const { context, page, errors } = await newPage(browser);
+  try {
+    await page.goto(`${url}v2#codebase`, { waitUntil: 'domcontentloaded' });
+    await settle(page, 0);
+    const box = await page.locator('.cb-canvas').boundingBox();
+    if (!box || box.width === 0) {
+      return { skipped: 'the Codebase view shows no canvas at this size', errors };
+    }
+    const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    /** A sweep of the pointer over the middle of the canvas, from left to right and back. */
+    const sweep = async () => {
+      for await (const n of turns(MOVES + 1)) {
+        const share = n <= MOVES / 2 ? n / (MOVES / 2) : 2 - n / (MOVES / 2);
+        await page.mouse.move(box.x + box.width * (0.2 + 0.6 * share), mid.y + (n % 2) * 6);
+        await sleep(FRAME_MS);
+      }
+    };
+    const wheel = async (delta) => {
+      await page.mouse.move(mid.x, mid.y);
+      for await (const _ of turns(WHEELS)) {
+        await page.mouse.wheel(0, delta);
+        await sleep(FRAME_MS);
+      }
+    };
+    const drag = async () => {
+      await page.mouse.move(box.x + box.width * 0.2, mid.y);
+      await page.mouse.down();
+      await sweep();
+      await page.mouse.up();
+    };
+    const rows = [];
+    const gesture = async (name, act) => {
+      const from = await page.evaluate(framesStart);
+      await act();
+      const deltas = await page.evaluate(framesStop);
+      const paints = [];
+      for await (const _ of turns(5)) {
+        paints.push(await page.evaluate(paintOnce));
+      }
+      const { longtaskMs } = await page.evaluate(windowNumbers, from);
+      const scale = await page.locator('.cb-scale').textContent();
+      const paintMs = tenth(median(paints));
+      rows.push({ gesture: name, scale, ...frameStats(deltas), paintMs, longtaskMs });
+    };
+    await gesture('hover, fitted', sweep);
+    await gesture('drag, fitted', drag);
+    await gesture('zoom in', () => wheel(-120));
+    await gesture('hover, zoomed in', sweep);
+    await gesture('drag, zoomed in', drag);
+    await gesture('zoom out', () => wheel(120));
+    return { rows, errors };
   } finally {
     await context.close();
   }
@@ -482,22 +680,30 @@ function printReport(r) {
   if (r.clicks) {
     for (const sweep of r.clicks) {
       log(
-        `clicks on #${sweep.hash}`,
-        sweep.rows.map((c) => ({
-          control: c.control,
-          zone: c.zone,
-          kind: c.kind,
-          feedback: c.feedback,
-          firstMs: c.firstMs,
-          requests: c.requests.join(', '),
-          sseBefore: c.sseBefore,
-          longtaskMs: c.longtaskMs,
-        })),
+        `clicks on #${sweep.hash}: ${sweep.rows.length} of ${sweep.found} pressed, ${JSON.stringify(kindsOf(sweep.rows))}; not instant`,
+        sweep.rows
+          .filter((c) => c.kind !== 'instant')
+          .map((c) => ({
+            control: c.control,
+            zone: c.zone,
+            via: c.via,
+            kind: c.kind,
+            feedback: c.feedback,
+            firstMs: c.firstMs,
+            requests: c.requests.join(', '),
+            sseBefore: c.sseBefore,
+            longtaskMs: c.longtaskMs,
+          })),
       );
     }
   }
   if (r.chat) {
     console.log('\n== chat send:', r.chat);
+  }
+  if (r.frames?.rows) {
+    log('frames on the Codebase canvas (ms between two frames)', r.frames.rows);
+  } else if (r.frames) {
+    console.log('\n== frames:', r.frames.skipped);
   }
   log('server event loop (static file answer, ms)', r.stalls);
 }
@@ -522,16 +728,35 @@ async function main(argv) {
       'json-only': { type: 'boolean', default: false },
       'idle-s': { type: 'string', default: '8' },
       'post-ms': { type: 'string', default: '1500' },
-      'max-clicks': { type: 'string', default: '30' },
+      'max-clicks': { type: 'string', default: '0' },
+      scene: { type: 'string' },
+      cpu: { type: 'string', default: '1' },
     },
   });
-  const root = path.resolve(values.root);
+  if (values.scene && !SCENES[values.scene]) {
+    throw new Error(`No scene "${values.scene}" (${Object.keys(SCENES).join(' or ')}).`);
+  }
+  slow.cpu = Number(values.cpu) || 1;
   const skip = new Set(values.skip.split(',').filter(Boolean));
+  const home = values.scene ? mkdtempSync(path.join(tmpdir(), 'delamain-bench-')) : null;
+  if (home) {
+    console.log(`scene ${values.scene}…`);
+    // A scene has recorded data: there is no git or GitHub read to time.
+    skip.add('sources');
+  }
+  const root = home ? SCENES[values.scene](home) : path.resolve(values.root);
   const views = values.views ? values.views.split(',') : VIEWS;
   const postMs = Number(values['post-ms']);
   const branch = /^parent\/(?<n>\d+)/u.exec(await gitBranch(root))?.groups.n;
   let parent = Number(values.parent ?? branch) || null;
-  const report = { root, at: new Date().toISOString(), node: process.version };
+  let parents = [];
+  const report = {
+    root,
+    scene: values.scene ?? null,
+    cpu: slow.cpu,
+    at: new Date().toISOString(),
+    node: process.version,
+  };
   if (!skip.has('sources')) {
     console.log('sources…');
     report.sources = await sources(root, parent);
@@ -547,7 +772,11 @@ async function main(argv) {
       await page.goto(`${server.url}v2#map`, { waitUntil: 'domcontentloaded' });
       await settle(page, 0);
       parent = await firstParent(page);
+      parents = await allParents(page);
       await context.close();
+    }
+    if (!parents.includes(parent) && parent) {
+      parents.unshift(parent);
     }
     report.parent = parent;
     const shown = views.filter((v) => v !== 'feature' || parent);
@@ -566,16 +795,26 @@ async function main(argv) {
     }
     if (!skip.has('clicks')) {
       report.clicks = [];
-      for await (const view of shown) {
-        console.log(`clicks ${view}…`);
-        stalls.phase(`clicks ${view}`);
-        const max = Number(values['max-clicks']);
-        report.clicks.push(await clickSweep(browser, server.url, hashOf(view, parent), { postMs, max }));
+      const max = Number(values['max-clicks']) || Infinity;
+      const known = new Set();
+      // The Feature view is swept on every feature: a feature at another stage has other controls.
+      const hashes = shown.flatMap((v) => (v === 'feature' ? parents.map((n) => hashOf(v, n)) : [v]));
+      for await (const hash of hashes) {
+        console.log(`clicks ${hash}…`);
+        stalls.phase(`clicks ${hash.split('/')[0]}`);
+        const sweep = await clickSweep(browser, server.url, hash, { postMs, max, known });
+        console.log(`  ${sweep.rows.length} of ${sweep.found} pressed: ${JSON.stringify(kindsOf(sweep.rows))}`);
+        report.clicks.push(sweep);
       }
     }
     if (!skip.has('chat') && parent) {
       stalls.phase('chat');
       report.chat = await chat(browser, server.url, parent, postMs);
+    }
+    if (!skip.has('frames') && shown.includes('codebase')) {
+      console.log('frames…');
+      stalls.phase('frames');
+      report.frames = await frames(browser, server.url);
     }
   } catch (error) {
     // A phase that throws must not lose the phases before it: the report is still printed and written.
@@ -585,8 +824,15 @@ async function main(argv) {
     await browser.close();
     report.stalls = await stalls.stop();
     server.child.kill();
+    if (home) {
+      rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
   }
   report.summary = summarize(report);
+  if (values.scene) {
+    // The Design view of the repo shows the numbers of each scene.
+    console.log(`for the Design view: ${savePerf(path.resolve(values.root), perfOf(report, postMs))}`);
+  }
   const out = values.out ?? path.join(tmpdir(), `webui-bench-${report.at.replaceAll(/[:.]/gu, '-')}.json`);
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   if (values['json-only']) {

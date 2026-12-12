@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { classifyClick } from './webui-bench.mjs';
+import { classifyClick, frameStats, kindsOf } from './webui-bench.mjs';
 
 const change = (kind, t) => ({ kind, t });
 const none = { clickAt: 1000, requestAt: null, sseAt: null };
@@ -45,4 +45,19 @@ test('changes before the click are ignored', () => {
 test('a DOM change from the stream message after the click is not feedback', () => {
   const r = classifyClick([change('dom', 1600)], { clickAt: 1000, requestAt: null, sseAt: 1590 });
   assert.equal(r.kind, 'none');
+});
+
+test('the frames of a gesture: the median, the 95th percentile, the longest and the slow ones', () => {
+  const deltas = [...Array.from({ length: 18 }, () => 16.7), 40, 120];
+  assert.deepEqual(frameStats(deltas), { frames: 20, p50: 16.7, p95: 120, max: 120, over33: 2, over100: 1 });
+});
+
+test('a gesture with no frame has no time', () => {
+  assert.deepEqual(frameStats([]), { frames: 0, p50: null, p95: null, max: null, over33: 0, over100: 0 });
+});
+
+test('kindsOf counts the presses of a sweep by kind', () => {
+  const rows = [{ kind: 'instant' }, { kind: 'WAITS FOR POST' }, { kind: 'instant' }, { kind: 'not reached' }];
+  assert.deepEqual(kindsOf(rows), { instant: 2, 'WAITS FOR POST': 1, 'not reached': 1 });
+  assert.deepEqual(kindsOf([]), {});
 });
