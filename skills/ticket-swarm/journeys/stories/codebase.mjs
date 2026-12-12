@@ -1,5 +1,7 @@
 // The Codebase view, on the source of the demo repo (`../demo.mjs`, `writeRepo`): a small notes app with its map
 // and its stories. The shape of a step is in `idea-to-merge.mjs`.
+import { inOrder } from '../in-order.mjs';
+
 const lens = (name) => `button[data-lens="${name}"]`;
 /** The canvas draws after the data: a step rests this long before its shot. */
 const REST = 2500;
@@ -84,6 +86,37 @@ export default {
       caption: 'The prompt of the finding is on the clipboard, ready for an agent.',
       anchors: { out: 'main button:has-text("Zoom out")' },
       notes: [{ on: 'out', text: 'Back to the whole repo.' }],
+    },
+    {
+      id: 'numbers',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'presses Numbers and review',
+      trigger: 'main button:has-text("Numbers and review")',
+      go: ({ tap }) => tap('main button:has-text("Numbers and review")'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      settle: '.cb-fix',
+      rest: REST,
+      clip: true,
+      caption: 'The panel of the part: its numbers, what it offers, and Plan a fix, which seeds a plan of the fix.',
+      anchors: { fix: '.cb-fix' },
+      notes: [{ on: 'fix', text: 'Opens the Plan view with the fix as the idea. Nothing is written yet.' }],
+    },
+    {
+      id: 'crumb',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'presses the repo in the breadcrumb',
+      trigger: '.cb-crumbs a',
+      go: ({ tap }) => tap('.cb-crumbs a'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'The first crumb is the repo: it leaves the part and shows the whole map.',
+      anchors: { crumbs: '.cb-crumbs' },
+      notes: [],
     },
     {
       id: 'stories',
@@ -185,6 +218,77 @@ export default {
       caption: 'The camera: zoom in, zoom out and fit. Everything shows the inside of each part again.',
       anchors: { zoom: 'button[aria-label="Zoom in"]', fit: 'button[aria-label="Fit"]' },
       notes: [{ on: 'zoom', text: 'The wheel zooms too, a drag moves the map, and 0 fits.' }],
+    },
+    {
+      id: 'groups',
+      place: { id: 'groups', name: 'The groups of findings', in: 'codebase' },
+      action: 'folds the groups of findings of Structure',
+      trigger: '.cb-group',
+      go: async ({ tap, page }) => {
+        await tap(lens('structure'));
+        const names = await page.locator('.cb-group .cb-group-name').allInnerTexts();
+        await inOrder(names, (name) => tap(`.cb-group:has(.cb-group-name:text-is("${name}"))`));
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Each group of findings folds with a click on its name: cycles, unused names, uses around an interface.',
+      anchors: { group: '.cb-group' },
+      notes: [{ on: 'group', text: 'A click folds the group, and a second click opens it.' }],
+    },
+    {
+      id: 'long',
+      place: { id: 'show-more', name: 'A long group', in: 'codebase' },
+      action: 'picks Code quality and folds Unused exports',
+      trigger: lens('quality'),
+      go: async ({ tap }) => {
+        await tap(lens('quality'));
+        await tap('.cb-group:has(.cb-group-name:text-is("Unused exports"))');
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Thin modules is a long group: it shows eight rows and says how many more.',
+      anchors: { group: '.cb-group' },
+      notes: [],
+    },
+    {
+      id: 'show-more',
+      place: { id: 'show-more', name: 'A long group', in: 'codebase' },
+      action: 'presses Show more under a long group',
+      trigger: '.cb-more',
+      go: ({ tap }) => tap('.cb-more'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'A group shows eight rows; Show more lists the rest.',
+      anchors: { group: '.cb-group' },
+      notes: [],
+    },
+    {
+      id: 'plan-fix',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'goes back to the part and presses Plan a fix',
+      trigger: '.cb-fix',
+      go: async ({ tap }) => {
+        await tap('.cb-finding');
+        await tap('main button:has-text("Numbers and review")');
+        await tap('.cb-fix');
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Plan a fix opens the Plan view with the finding as its idea.',
+      anchors: {},
+      notes: [],
     },
   ],
 };

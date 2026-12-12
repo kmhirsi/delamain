@@ -245,6 +245,20 @@ const SEARCH = {
 /** The earlier feature, merged an hour ago: the Inbox tells the owner, for information. */
 const MERGED = { ...SEARCH, parent: { ...SEARCH.parent, closedAt: ago(60) } };
 
+/** The tickets of the long lane of the `busy` scene: a chain of five that are done, and two that wait. */
+const BUSY = [
+  ['Read the settings', 'Haiku', []],
+  ['Name the themes', 'Haiku', [20]],
+  ['Load the tokens', 'Sonnet', [21]],
+  ['Apply the tokens', 'Sonnet', [22]],
+  ['Switch the page', 'Sonnet', [23]],
+  ['Keep the choice', 'Haiku', [24]],
+  ['Show the choice', 'Haiku', [24]],
+].map(([title, planned, blockedBy], i) => {
+  const t = { n: 20 + i, title, planned, blockedBy };
+  return i < 5 ? done(t) : ready(t);
+});
+
 /** The feature on the board at each moment after the tickets exist. */
 const BOARDS = {
   planned: { parent: parent('Ready'), children: [ready(tokens), ready(toggle), ready(remember, 'Backlog')] },
@@ -264,6 +278,13 @@ const BOARDS = {
     parent: parent('In progress'),
     children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
   },
+  // `running` with the default branch ahead of the feature: the head offers a catch-up.
+  behind: {
+    parent: parent('In progress', { behind: 3 }),
+    children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
+  },
+  // A long lane: five tickets in a row are done, and the Map folds them into one node.
+  busy: { parent: parent('In progress'), children: BUSY },
   stopped: { parent: parent('In progress'), children: [done(tokens, 1, 35), done(toggle, 2, 32), stopped(remember)] },
   pr: {
     parent: parent('In review', { pr: { ...PR, state: 'OPEN' } }),
@@ -655,7 +676,7 @@ export function swarmOf(name, boards) {
  * The moments of the demo repo, in order. After `shipped` come the scenes off that line: `tour` is `asks` in a
  * repo that shipped a feature before, and `unhealthy` is `planned` with a blocking health check that fails.
  * `question` is `running` while the orchestrator asks the owner, an hour after an earlier feature merged; `paused` is
- * `running` after the owner paused it; in `stopped` the last ticket stopped and the run ended. The scenes between
+ * `running` after the owner paused it; in `stopped` the last ticket stopped and the run ended; `behind` is `running` with the default branch ahead of the feature, and `busy` a feature of seven tickets, five of them done. The scenes between
  * `draft` and `planned` are `draft` with more: `loose` has a quick ticket of no feature on the board, `warned` a draft
  * ticket with no test seam, and `fixed` the rewrite that the agent suggests for it.
  */
@@ -677,6 +698,8 @@ export const SCENES = [
   'question',
   'paused',
   'stopped',
+  'behind',
+  'busy',
 ];
 
 /** What the app reads in scene `name`: the recorded data, the plan sessions by id, and the files of the runs. */
@@ -726,6 +749,7 @@ What the app keeps between two loads: the notes and the choices of the owner. In
 
 - **Notes**: read, add and remove a note. \`src/notes.js\`.
 - **Storage**: one value by key in the browser. \`src/store.js\`.
+- **Spare parts**: small helpers kept for later. \`src/extra/a.js\`, \`src/extra/b.js\`, \`src/extra/c.js\`, \`src/extra/d.js\`, \`src/extra/e.js\`, \`src/extra/f.js\`, \`src/extra/g.js\`, \`src/extra/h.js\`, \`src/extra/all.js\`.
 `;
 
 const STORIES = `# Notes Stories
@@ -818,11 +842,18 @@ const REPO = {
     '',
   ].join('\n'),
   'src/theme.js': [
+    "import { read } from './store.js';",
+    '',
     "const LIGHT = { page: '#ffffff', text: '#1f2328' };",
     "const DARK = { page: '#0d1117', text: '#e6edf3' };",
     '',
     '/** The colours of the theme `name`. */',
     "export const tokens = (name) => (name === 'dark' ? DARK : LIGHT);",
+    '',
+    '/** The colours the owner chose last. */',
+    "export const chosen = () => tokens(read('theme'));",
+    '',
+    ...[...'ABCDEFGHIJ'].map((c) => `export const spare${c} = () => '${c}';`),
     '',
   ].join('\n'),
   'src/notes.js': [
@@ -833,12 +864,27 @@ const REPO = {
     "export const addNote = (text) => write('notes', [...allNotes(), { text }]);",
     '',
   ].join('\n'),
+  // Small files that the map does not name: more than a group shows at once, so the list has a Show more.
+  ...Object.fromEntries([...'abcdefgh'].map((c) => [`src/extra/${c}.js`, `export const ${c} = () => '${c}';\n`])),
+  'src/extra/all.js': [
+    ...[...'abcdefgh'].map((c) => `import { ${c} } from './${c}.js';`),
+    '',
+    'export const all = () => [a, b, c, d, e, f, g, h].map((one) => one());',
+    '',
+  ].join('\n'),
   'src/store.js': [
+    "import { tokens } from './theme.js';",
+    '',
     'const kept = new Map();',
     '',
     'export const read = (key) => kept.get(key) ?? null;',
     '',
     'export const write = (key, value) => kept.set(key, value);',
+    '',
+    'export const clear = () => kept.clear();',
+    '',
+    '/** The colours kept with the choice. */',
+    "export const kit = () => tokens(read('theme'));",
     '',
   ].join('\n'),
 };

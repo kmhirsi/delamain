@@ -156,8 +156,11 @@ function gateCorner(t, { model, halt, look }) {
 function miniNode(t, siblings, { feature, modelsFor, model }) {
   if (t.fold) {
     const label = `${t.fold} done tickets`;
-    const props = { class: 'mini fold', 'data-state': 'done', role: 'group', tabindex: '0', 'aria-label': label };
-    return h('div', props, `+${t.fold} done`);
+    const props = { class: 'mini fold', 'data-state': 'done', 'aria-label': label };
+    // The feature is the way to the done tickets; a lane of no feature has no view to open.
+    return feature === null
+      ? h('div', { ...props, role: 'group', tabindex: '0' }, `+${t.fold} done`)
+      : h('a', { ...props, href: `#feature/${feature}` }, `+${t.fold} done`);
   }
   const state = ticketState(t, siblings);
   const halt = model ? haltOf(t, model) : null;
