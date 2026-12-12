@@ -34,7 +34,10 @@ export default {
       action: 'presses Deny',
       place: TRAY,
       trigger: deny,
-      go: async ({ press }) => press(deny),
+      go: async ({ press, scene }) => {
+        await press(deny);
+        await scene('review');
+      },
       on: { 'web-mobile': { none: 'A phone has no Inbox tray.' } },
       clip: true,
       caption: 'The answer goes to the agent, and the ticket is no longer amber.',

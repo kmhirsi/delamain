@@ -226,11 +226,12 @@ export default {
     },
     {
       id: 'unit-default',
+      place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'goes back to the Default unit',
       trigger: '[data-item="unit-"]',
       // The settings of a unit cover the editor on a phone: the owner closes them first.
-      go: async ({ page, tap }) => {
-        await page.keyboard.press('Escape');
+      go: async ({ tap }) => {
+        await tap('button[aria-label="Close"] >> visible=true >> nth=0');
         await tap('[data-item="unit-"]');
       },
       clip: true,
@@ -253,6 +254,22 @@ export default {
         },
         { on: 'units', text: 'The units: their name, what they are for, and when a ticket takes them.' },
       ],
+    },
+    {
+      id: 'units-card',
+      place: { id: 'agent-tables', name: 'Agents and units', in: 'agents' },
+      action: 'presses a unit of the table, and then the default',
+      trigger: '[data-unit="no-tests"]',
+      go: async ({ show, tap }) => {
+        await show('[data-unit="no-tests"]');
+        await tap('[data-unit="no-tests"]');
+        await show('[data-unit="default"]');
+        await tap('[data-unit="default"]');
+      },
+      clip: true,
+      caption: 'A row of the Units table shows that unit in the pipeline; the default row goes back.',
+      anchors: { units: 'main h2:has-text("Units")' },
+      notes: [],
     },
     {
       id: 'agent',
@@ -327,12 +344,21 @@ export default {
       notes: [],
     },
     {
+      id: 'agent-close',
+      action: 'closes the agent',
+      trigger: '.ae-head button[aria-label="Close"]',
+      go: ({ tap }) => tap('.ae-head button[aria-label="Close"]'),
+      clip: true,
+      caption: 'The Agents view again, with the units and the agents to ask for.',
+      anchors: { unit: newUnit, agent: newAgent },
+      notes: [],
+    },
+    {
       id: 'new-unit',
       place: NEW_UNIT,
       action: 'presses New unit',
       trigger: newUnit,
-      go: async ({ page, show, tap }) => {
-        await page.keyboard.press('Escape');
+      go: async ({ show, tap }) => {
         await show(newUnit);
         await tap(newUnit);
       },
@@ -398,15 +424,28 @@ export default {
       notes: [],
     },
     {
-      id: 'add-unit',
-      place: { id: 'unit-added', name: 'A unit added', in: 'agents' },
-      action: 'writes the name of a new unit and presses Add unit',
+      id: 'unit-form',
+      place: { id: 'unit-form', name: 'The form of a new unit', in: 'agents' },
+      action: 'leaves, and presses the plus of the unit picker',
       trigger: '[aria-label="New unit: its name, about and when"]',
-      go: async ({ page, show, tap, type }) => {
+      go: async ({ page, show, tap }) => {
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
         await page.keyboard.press('Escape');
         await show('[aria-label="New unit: its name, about and when"]');
         await tap('[aria-label="New unit: its name, about and when"]');
+      },
+      settle: 'input[name="name"]',
+      clip: true,
+      caption: 'The form of a new unit: its name, what it is for and when a ticket takes it.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'add-unit',
+      place: { id: 'unit-form', name: 'The form of a new unit', in: 'agents' },
+      action: 'writes the name of a new unit and presses Add unit',
+      trigger: 'button:has-text("Add unit")',
+      go: async ({ tap, type }) => {
         await type('input[name="name"]', 'docs-only');
         await tap('button:has-text("Add unit")');
       },
@@ -416,14 +455,27 @@ export default {
       notes: [],
     },
     {
-      id: 'save',
-      place: { id: 'save', name: 'Save the pipeline', in: 'agents' },
-      action: 'presses Save and Save file',
+      id: 'save-open',
+      place: { id: 'save-dialog', name: 'The dialog to save the pipeline', in: 'agents' },
+      action: 'presses Save',
       trigger: 'button:has-text("Save…")',
       go: async ({ page, show, tap }) => {
         await page.keyboard.press('Escape');
         await show('button:has-text("Save…")');
         await tap('button:has-text("Save…")');
+      },
+      settle: 'dialog[open] button:has-text("Save file")',
+      clip: true,
+      caption: 'The dialog shows what the file will change.',
+      anchors: {},
+      notes: [],
+    },
+    {
+      id: 'save',
+      place: { id: 'save-dialog', name: 'The dialog to save the pipeline', in: 'agents' },
+      action: 'presses Save file',
+      trigger: 'dialog[open] button:has-text("Save file")',
+      go: async ({ tap }) => {
         await tap('dialog[open] button:has-text("Save file")');
       },
       clip: true,
