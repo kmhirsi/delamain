@@ -52,7 +52,6 @@
   "inbox|allow desktop notifications": "Asks the browser for a permission, which a headless capture cannot grant.",
   "inbox|ask for a split": "Starts an agent run that costs (a retry, a split, a review, a backup or a demonstration), so no story presses it; the stopped story shows it in the Inbox and the Inspector.",
   "inbox|deny": "Answering takes the item out of the list. The story answers the one item of the scene with Allow, so Deny has none left.",
-  "inbox|hold": "Costs nothing, but answering takes the item out of the Inbox, and the next steps of the stopped story open that item; no step presses it.",
   "inbox|retry on haiku": "Starts an agent run that costs (a retry, a split, a review, a backup or a demonstration), so no story presses it; the stopped story shows it in the Inbox and the Inspector.",
   "inbox|retry on opus": "Starts an agent run that costs (a retry, a split, a review, a backup or a demonstration), so no story presses it; the stopped story shows it in the Inbox and the Inspector.",
   "inbox|retry on sonnet": "Starts an agent run that costs (a retry, a split, a review, a backup or a demonstration), so no story presses it; the stopped story shows it in the Inbox and the Inspector.",
