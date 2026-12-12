@@ -63,6 +63,19 @@ test('perfOf keeps when a view was ready, the presses that did not answer at onc
   assert.equal(perf.postMs, 500);
 });
 
+test('perfOf keeps the time of every press that was reached', () => {
+  const perf = perfOf(REPORT, 500);
+  assert.deepEqual(
+    perf.presses.map((p) => [p.view, p.label, p.ms, p.state]),
+    [
+      ['feature', 'Pause now', null, 'silent'],
+      ['feature', 'Start orchestrator', 505, 'waits'],
+      ['feature', 'Tickets', 12, 'ok'],
+      ['feature', 'softhard', 474, 'slow'],
+    ],
+  );
+});
+
 test('a run that skipped a phase keeps what the run before measured of it', () => {
   const before = perfOf(REPORT, 500);
   const next = perfOf({ scene: 'large', at: 'later', cold: [{ view: 'map', ready: 90 }] });

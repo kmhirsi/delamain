@@ -9,6 +9,7 @@ import {
   groupsOf,
   layoutMap,
   lineFrom,
+  reachOf,
   rectOf,
   sizeOf,
   treeOf,
@@ -29,31 +30,50 @@ test('a place with no way hangs from the root; a map with no place has no tree',
   assert.equal(treeOf({ places: [], edges: [] }).size, 0);
 });
 
-test('a place is as wide as its kind, and as high as its whole shot and its bubble', () => {
-  assert.deepEqual(sizeOf({ kind: 'view', size: { width: 1600, height: 1000 } }), {
-    width: WIDTH.view,
-    height: 200 + BUBBLE,
-  });
-  assert.deepEqual(sizeOf({ kind: 'panel', size: { width: 1000, height: 800 } }), {
-    width: WIDTH.over,
-    height: 200 + BUBBLE,
-  });
-  assert.equal(sizeOf({ kind: 'dialog', size: null }).height, Math.round(WIDTH.over * 0.625) + BUBBLE);
+test('a place is wider the more places reach it, up to a most, and as high as its whole shot and its bubble', () => {
+  const size = { width: 1600, height: 1000 };
+  assert.deepEqual(sizeOf({ size }), { width: WIDTH.least, height: 125 + BUBBLE });
+  assert.equal(sizeOf({ size }, 3).width, WIDTH.least + 3 * WIDTH.per);
+  assert.equal(sizeOf({ size }, 50).width, WIDTH.most);
+  assert.equal(sizeOf({ size: null }).height, Math.round(WIDTH.least * 0.625) + BUBBLE);
 });
 
-test('a place of a phone is narrower, whatever its kind, and has its whole shot', () => {
+test('the places that have a way into a place are counted once each, in both stories and shell ways', () => {
+  const reach = reachOf({
+    places: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    edges: [
+      { from: 'a', to: 'c' },
+      { from: 'a', to: 'c' },
+      { from: 'b', to: 'c', shell: true },
+      { from: 'c', to: 'c' },
+    ],
+  });
+  assert.deepEqual(
+    [...reach],
+    [
+      ['a', 0],
+      ['b', 0],
+      ['c', 2],
+    ],
+  );
+});
+
+test('a place of a phone is narrower than one of a screen as wide as it is high, and has its whole shot', () => {
   const size = { width: 390, height: 844 };
-  const view = sizeOf({ kind: 'view', size });
-  assert.ok(view.width < WIDTH.over);
-  assert.equal(view.height, Math.round((view.width * 844) / 390) + BUBBLE);
-  assert.equal(sizeOf({ kind: 'panel', size }).width, view.width);
+  const phone = sizeOf({ size }, 2);
+  assert.ok(phone.width < sizeOf({ size: { width: 1000, height: 800 } }, 2).width);
+  assert.equal(phone.height, Math.round((phone.width * 844) / 390) + BUBBLE);
 });
 
 test('each place has a rect of its size, and no two places overlap', () => {
   const { places } = layoutMap(MAP);
   assert.deepEqual([...places.keys()].toSorted(), ['map', 'plan', 'session', 'ticket']);
-  assert.equal(places.get('map').width, WIDTH.view);
-  assert.deepEqual({ width: places.get('ticket').width, height: places.get('ticket').height }, sizeOf(MAP.places[3]));
+  const reach = reachOf(MAP);
+  assert.equal(places.get('map').width, sizeOf(MAP.places[0], reach.get('map')).width);
+  assert.deepEqual(
+    { width: places.get('ticket').width, height: places.get('ticket').height },
+    sizeOf(MAP.places[3], reach.get('ticket')),
+  );
   const all = [...places.values()];
   for (const [i, a] of all.entries()) {
     assert.ok(Number.isFinite(a.x) && Number.isFinite(a.y));
@@ -96,7 +116,7 @@ test('a way starts at the control that takes it, on the shot of its place', () =
 test('the rect of places goes around them all; of none it is null', () => {
   const layout = layoutMap(MAP);
   const one = rectOf(layout, ['map']);
-  assert.equal(one.width, WIDTH.view);
+  assert.ok(Math.abs(one.width - layout.places.get('map').width) < 0.01);
   const all = rectOf(layout, ['map', 'plan', 'gone']);
   assert.ok(all.width >= one.width && all.height >= one.height);
   assert.equal(rectOf(layout, ['gone']), null);

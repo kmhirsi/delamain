@@ -28,6 +28,7 @@ const labelOf = (key) => key?.split('|')[1] ?? null;
  *   views: Record<string, { readyMs?: number, pressed?: number, instant?: number, unreached?: number }>,
  *   problems?: { view: string, zone: string, label: string, via: string | null, state: string,
  *     ms: number | null, request: string | null }[],
+ *   presses?: { view: string, zone: string, label: string, ms: number | null, state: string }[],
  *   frames?: { gesture: string, scale: string, paintMs: number, p95: number, over33: number, frames: number }[] }}
  */
 export function perfOf(report, postMs = null) {
@@ -39,6 +40,7 @@ export function perfOf(report, postMs = null) {
     }
   }
   const problems = [];
+  const presses = [];
   for (const sweep of report.clicks ?? []) {
     const id = viewOf(sweep.hash);
     const counts = view(id);
@@ -47,6 +49,16 @@ export function perfOf(report, postMs = null) {
       counts.pressed = (counts.pressed ?? 0) + (reached ? 1 : 0);
       counts.instant = (counts.instant ?? 0) + (row.kind === 'instant' ? 1 : 0);
       counts.unreached = (counts.unreached ?? 0) + (reached ? 0 : 1);
+      if (reached) {
+        // The time of every press, for the step times on the ways of the Design view.
+        presses.push({
+          view: id,
+          zone: row.zone,
+          label: row.label ?? labelOf(row.control),
+          ms: row.firstMs ?? null,
+          state: STATES[row.kind] ?? 'ok',
+        });
+      }
       if (STATES[row.kind]) {
         problems.push({
           view: id,
@@ -74,7 +86,7 @@ export function perfOf(report, postMs = null) {
     cpu: report.cpu ?? 1,
     postMs,
     views,
-    ...(report.clicks ? { problems } : {}),
+    ...(report.clicks ? { problems, presses } : {}),
     ...(frames ? { frames } : {}),
   };
 }

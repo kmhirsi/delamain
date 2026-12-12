@@ -3,6 +3,16 @@
 // The shape of a step is in `idea-to-merge.mjs`.
 const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
 const newUnit = 'button[aria-label="Ask an agent for a new unit"]';
+// Each list of the open agent takes another choice; the draft is discarded by a later step.
+const pickLists = async ({ page, tap }) => {
+  const lists = page.locator('.ae select');
+  const count = await lists.count();
+  const one = async (n) => {
+    await tap(`.ae select >> nth=${n}`);
+    await lists.nth(n).selectOption({ index: 1 });
+  };
+  await Array.from({ length: count }).reduce((chain, _, n) => chain.then(() => one(n)), Promise.resolve());
+};
 const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
 
 export default {
@@ -63,6 +73,26 @@ export default {
         { on: 'move', text: 'Where the stage sits in the round.' },
         { on: 'remove', text: 'Takes the stage out of the draft.' },
       ],
+    },
+    {
+      id: 'choices',
+      action: 'picks another choice in each list of the stage',
+      trigger: '#inspector select',
+      go: async ({ page, tap }) => {
+        const pick = async (n) => {
+          await tap(`#inspector select >> nth=${n}`);
+          await page.locator('#inspector select').nth(n).selectOption({ index: 1 });
+        };
+        await pick(0);
+        await pick(1);
+        await pick(2);
+        await pick(3);
+        await pick(4);
+      },
+      clip: true,
+      caption: 'The lists of a stage: the agent, its model and effort, and what a FAIL does. The file is not written.',
+      anchors: { flow: '.pipe-flow', file: '.pipe-file' },
+      notes: [{ on: 'file', text: 'Each choice is a change of the draft; Save writes the file.' }],
     },
     {
       id: 'edit-stage',
@@ -207,6 +237,7 @@ export default {
         await page.keyboard.press('Escape');
         await show('[aria-label="Coder: open its settings"]');
         await tap('[aria-label="Coder: open its settings"]');
+        await pickLists({ page, tap });
       },
       clip: true,
       caption: 'An agent: where it runs, what it may touch, its context and its limits.',
@@ -218,8 +249,9 @@ export default {
       place: { id: 'agent-permissions', name: 'Agent: permissions', in: 'agents' },
       action: 'opens Permissions and adds a rule',
       trigger: '[role="tab"]:has-text("permissions")',
-      go: async ({ tap, type }) => {
+      go: async ({ page, tap, type }) => {
         await tap('[role="tab"]:has-text("permissions")');
+        await pickLists({ page, tap });
         await type('.ae-add input', 'Bash(npm test)');
         await tap('button:has-text("Add rule")');
       },

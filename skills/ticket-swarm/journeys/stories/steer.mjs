@@ -108,6 +108,20 @@ export default {
       ],
     },
     {
+      id: 'switches',
+      action: 'turns Auto merge, the Demonstrator and the Optimizer',
+      trigger: '.orch-switches [aria-label="Auto merge"]',
+      go: async ({ tap }) => {
+        await tap('.orch-switches [aria-label="Auto merge"]');
+        await tap('.orch-switches [aria-label="Demonstrator"]');
+        await tap('.orch-switches [aria-label="Optimizer"]');
+      },
+      clip: true,
+      caption: 'The three switches of the feature, turned on the demo repo.',
+      anchors: { switches: '.orch-switches' },
+      notes: [{ on: 'switches', text: 'Each change is saved at once, and the feed reads it back.' }],
+    },
+    {
       id: 'provider',
       place: { id: 'provider-choice', name: 'Provider choice', in: 'shell' },
       action: 'clicks the Provider in the status bar',
