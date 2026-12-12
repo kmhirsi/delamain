@@ -24,7 +24,7 @@ const FAMILIES = [
   [/^settings of the .* stage$/u, 'the settings of a stage'],
   [/^show the unit /u, 'a unit of the pipeline'],
   [
-    /^#0|^(cache|export|fix|log|rework|show|speed up|translate|validate) .*( for the | of \w+0)/u,
+    /^#0|^(cache|export|fix|log|rework|show|speed up|translate|validate) .*( for the | of \w+(0|…))/u,
     'a ticket card of the board',
   ],
   [/^(bash|glob|grep|read|write|edit|webfetch|websearch|taskstop|notebookedit|monitor)$/u, 'a tool of an agent'],
@@ -36,7 +36,10 @@ const FAMILIES = [
  * parts) is one control: they are told by their kind.
  */
 export function keyOf(label) {
+  // The key that a button shows (Allow A) is no part of its words: spaced in a journey, glued in a sweep.
   const words = wordsOf(label)
+    .replace(/ [A-Z]$/u, '')
+    .replace(/(?<=[a-z])[A-Z]$/u, '')
     .toLowerCase()
     .replaceAll(/\d+/gu, '0')
     .replaceAll(/(?<=[a-z])0+(?= |$)/gu, '')
