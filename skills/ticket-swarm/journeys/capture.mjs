@@ -5,7 +5,7 @@
 // (`targets.mjs`) in each colour scheme. Nothing it writes is committed: the journeys are built again from the
 // code, so they follow the app.
 // Usage: node capture.mjs [story...] [--out <dir>] [--target <id>] [--theme dark|light] [--open]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -77,6 +77,15 @@ const HELP = `delamain journeys: build the journeys of the Web UI, as shots and 
   --theme dark|light    build in one colour scheme only (default: each)
   --open                open the board in a browser when it is built
   -h, --help            show this help`;
+
+/** Ends the Web UI and every agent it started: on Windows a process does not take its children with it. */
+function stopTree(child) {
+  if (process.platform === 'win32' && child.pid) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore', windowsHide: true });
+  } else {
+    child.kill();
+  }
+}
 
 /** Start the Web UI on `root` in a process of its own. Gives its address and the process. */
 function startWebui(root) {
@@ -304,7 +313,7 @@ async function build(browser, story, { out, target, scheme }) {
     console.log(stale.length > 0 ? `  stale pins: ${stale.join(', ')}` : '  no stale pin');
     return cardOf(data);
   } finally {
-    child.kill();
+    stopTree(child);
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }

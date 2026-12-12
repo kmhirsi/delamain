@@ -123,6 +123,18 @@ export default {
       ],
     },
     {
+      id: 'coverage',
+      place: { id: 'lens-quality', name: 'Lens: quality', in: 'codebase' },
+      action: 'presses Measure coverage',
+      trigger: 'main button:has-text("Measure coverage")',
+      go: ({ tap }) => tap('main button:has-text("Measure coverage")'),
+      rest: REST,
+      clip: true,
+      caption: 'The tests run with coverage in the demo repo, which has none to run.',
+      anchors: { coverage: 'main button:has-text("Measure coverage")' },
+      notes: [],
+    },
+    {
       id: 'security',
       place: { id: 'lens-security', name: 'Lens: security', in: 'codebase' },
       action: 'picks the Security lens',

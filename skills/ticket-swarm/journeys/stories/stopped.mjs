@@ -122,7 +122,8 @@ export default {
         await tap('#inspector [data-act="Ask for a split"]');
       },
       clip: true,
-      caption: 'Each press starts a run; the stand-in agent answers at once, so no real agent runs and nothing costs.',
+      caption:
+        'Each press starts a job. The demo repo has no board, so each job ends with an error in the Output panel and no agent runs.',
       anchors: { actions: '#inspector .insp-actions' },
       notes: [{ on: 'actions', text: 'The ticket stays stopped until a real run says otherwise.' }],
     },
@@ -188,7 +189,8 @@ export default {
         await inOrder(['B', 'C', 'D', 'E'], (letter) => tap(`[data-answer="${letter}"]`));
       },
       clip: true,
-      caption: 'The same runs from the Inbox. The stop waits until a run answers.',
+      caption:
+        'The same jobs from the Inbox. The demo repo has no board, so they end with an error and the stop stays.',
       anchors: { model: '[data-answer="D"]', split: '[data-answer="E"]' },
       notes: [],
     },
