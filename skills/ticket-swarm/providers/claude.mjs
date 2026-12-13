@@ -4,11 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { run } from '../../update-gh-board/board.mjs';
 import { agentFiles } from '../agent-streams/agent-files/agent-files.mjs';
 import { ASK_SERVER, ASK_SERVER_LAUNCH, PROMPT_TOOL } from '../agent-streams/ask-server/ask-server.mjs';
 import { costOf, readStream, readTranscript, turnState } from '../agent-streams/stream/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage/usage.mjs';
+import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
 import { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson } from './shared.mjs';
 
@@ -36,12 +36,7 @@ function extensionBins(exe) {
 export function findClaude(cfg = {}) {
   const exe = process.platform === 'win32' ? 'claude.exe' : 'claude';
   const cands = [process.env.CLAUDE_BIN, cfg?.swarm?.claudeBin].filter(Boolean);
-  try {
-    cands.push(run(process.platform === 'win32' ? 'where' : 'which', ['claude']).split(/\r?\n/u)[0]);
-  } catch {
-    // Not on PATH: the other places follow.
-  }
-  cands.push(...extensionBins(exe), path.join(homedir(), '.local', 'bin', exe));
+  cands.push(...onPath('claude'), ...extensionBins(exe), path.join(homedir(), '.local', 'bin', exe));
   const hit = cands.find((c) => c && existsSync(c));
   if (!hit) {
     throw new Error('claude CLI not found. Set CLAUDE_BIN or swarm.claudeBin in board.json.');

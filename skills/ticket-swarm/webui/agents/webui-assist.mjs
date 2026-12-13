@@ -17,8 +17,7 @@ import {
 } from '../../runner/interface-files.mjs';
 import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
 import { definitionErrors, definitionFile, TEXT_MAX } from './webui-agent-file.mjs';
-import { guard, readBody, reply } from '../server/webui-http.mjs';
-import { ID, readBoardConfig, runTurn } from '../plan/webui-plan-turn.mjs';
+import { ID, readBoardConfig, runTurn, sessionRoute, turnText } from '../plan/webui-plan-turn.mjs';
 import { roster } from '../model/webui-roster.mjs';
 
 /** The longest an assistant turn may run. */
@@ -339,20 +338,6 @@ function unitFound(root, name) {
   return isObject(profiles) && isObject(profiles[name]) ? {} : { error: `No unit has the name ${name}.`, status: 404 };
 }
 
-/** The answer text of a turn; throws when the turn failed. */
-function replyOf({ result, timedOut }) {
-  const failed = !result || result.is_error || result.status === 'error' || result.status === 'failed' || result.error;
-  const text = typeof result?.result === 'string' ? result.result.trim() : '';
-  if (failed && timedOut) {
-    throw new AssistError(502, 'The turn took too long and was stopped.');
-  }
-  if (failed) {
-    const detail = text || result?.error?.message || (typeof result?.error === 'string' ? result.error : '');
-    throw new AssistError(502, `The turn failed${detail ? `: ${detail.slice(0, 300)}` : ''}.`);
-  }
-  return text;
-}
-
 /**
  * One turn of the assistant. `id` of the answer is the session, to send with the next message. `proposal` is
  * the last one of the turn, or null when the turn only asks or answers; `errors` is what the checks say about
@@ -365,7 +350,7 @@ export async function assist({ root, spawn = nodeSpawn, ms = TURN_MS, now }, bod
   const { id, kind, target, message, draft } = requestOf(root, body);
   const text = assistMessage({ root, kind, target, message, draft, first: id === undefined, now });
   const turn = await runTurn({ root, spawn, ms, provider: 'claude', tool: PROPOSE }, id ?? null, text);
-  const answer = replyOf(turn);
+  const answer = turnText(turn);
   const proposal = turn.rounds.map((raw) => proposalOf(raw)).findLast(Boolean) ?? null;
   return {
     id: turn.sessionId ?? id ?? null,
@@ -377,28 +362,4 @@ export async function assist({ root, spawn = nodeSpawn, ms = TURN_MS, now }, bod
 }
 
 /** The handler of `POST /agents/assist`. One turn runs at a time for each session. */
-export function assistRoute({ root, spawn }) {
-  /** The sessions whose turn runs now. */
-  const running = new Set();
-  return async (req, res) => {
-    try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-      const body = await readBody(req);
-      const session = typeof body?.id === 'string' ? body.id : null;
-      if (session && running.has(session)) {
-        reply(res, 409, { error: 'A turn of this session still runs.' });
-        return;
-      }
-      if (session) {
-        running.add(session);
-      }
-      try {
-        reply(res, 200, await assist({ root, spawn }, body));
-      } finally {
-        running.delete(session);
-      }
-    } catch (error) {
-      reply(res, error.status ?? 500, { error: error.message });
-    }
-  };
-}
+export const assistRoute = ({ root, spawn }) => sessionRoute(async (body) => assist({ root, spawn }, body));

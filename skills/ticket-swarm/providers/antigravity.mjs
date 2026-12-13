@@ -3,11 +3,11 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
-import { run } from '../../update-gh-board/board.mjs';
 import { ASK_SERVER, ASK_SERVER_LAUNCH } from '../agent-streams/ask-server/ask-server.mjs';
 import { clip, streamEvents } from '../agent-streams/stream/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
 import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './shared.mjs';
+import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
 
 export const ANTIGRAVITY_ID = 'antigravity';
@@ -40,12 +40,7 @@ function defaultInstall() {
 /** Locate `agy`: `AGY_BIN`, `swarm.agyBin`, `PATH`, then the per-user install folder. */
 export function findAgy(cfg = {}) {
   const cands = [process.env.AGY_BIN, cfg?.swarm?.agyBin].filter(Boolean);
-  try {
-    cands.push(run(process.platform === 'win32' ? 'where' : 'which', ['agy']).split(/\r?\n/u)[0]);
-  } catch {
-    // Not on PATH: the install folder follows.
-  }
-  cands.push(defaultInstall());
+  cands.push(...onPath('agy'), defaultInstall());
   const hit = cands.find((c) => c && existsSync(c));
   if (!hit) {
     throw new Error('agy CLI not found. Set AGY_BIN or swarm.agyBin in board.json to the path of agy.');

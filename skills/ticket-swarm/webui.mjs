@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
+import { noteRepo } from './webui/home/webui-repos.mjs';
 import { listSessions } from './webui/plan/webui-plan.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
@@ -60,7 +61,7 @@ function shotFile(out, { view, width, theme }) {
   if (/\.(?:png|jpe?g)$/iu.test(out)) {
     return out;
   }
-  return path.join(out, `${(view ?? 'map').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`);
+  return path.join(out, `${(view ?? 'home').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`);
 }
 
 function openBrowser(url) {
@@ -97,12 +98,18 @@ export async function main(argv) {
   const home = existsSync(path.join(root, 'webui-data.json')) ? root : homedir();
   // A screenshot takes a free port, so it runs beside an open Web UI.
   const fallback = values.shot ? 0 : configPort(root);
-  const server = await startServer({ root, home, port: Number(values.port ?? fallback) });
+  // Another Web UI may ask this one to end (the repo menu): it closes and leaves.
+  const quit = values.shot
+    ? undefined
+    : () => {
+        void server.close().then(() => process.exit(0));
+      };
+  const server = await startServer({ root, home, port: Number(values.port ?? fallback), quit });
   console.log(`Delamain Web UI: ${server.url}`);
   if (values.shot) {
     try {
       await server.loaded();
-      // With no view, `/` shows the Map.
+      // With no view, `/` shows the Home view.
       const page = pageOf(values.view, { url: server.url, root, home });
       await shoot(page, shotFile(values.shot, values), {
         width: Number(values.width),
@@ -112,7 +119,14 @@ export async function main(argv) {
     } finally {
       server.close();
     }
-  } else if (!values['no-open']) {
+    return;
+  }
+  // The menu of the title bar lists the repos that were opened, and finds this server by its port.
+  // A fixture keeps its files in its own folder, and is no repo of the owner.
+  if (home !== root) {
+    noteRepo({ home, root, port: Number(new URL(server.url).port) });
+  }
+  if (!values['no-open']) {
     openBrowser(server.url);
   }
 }

@@ -172,8 +172,16 @@ async function readStale(root, run) {
   return JSON.parse(await run(process.execPath, [SWARM, 'gc', '--dry', '--json'], options));
 }
 
+/** True when the repo has a remote named `origin`. A repo with none has no GitHub to ask. */
+export async function hasOrigin(root) {
+  return (await git(root, 'remote')).split(/\r?\n/u).includes('origin');
+}
+
 /** The numbers of the closed issues. A run does not learn that an issue was closed after it ended. */
 async function readClosed(root, run) {
+  if (!(await hasOrigin(root))) {
+    return [];
+  }
   const args = ['issue', 'list', '--state', 'closed', '--limit', '5000', '--json', 'number'];
   const issues = JSON.parse(await run('gh', args, { cwd: root, timeout: 60e3 }));
   return issues.map((i) => i.number);
@@ -190,6 +198,10 @@ async function defaultRef(root) {
  * has checked out.
  */
 async function readBranches(root) {
+  if (!(await hasOrigin(root))) {
+    // No default branch on a remote, and no GitHub: nothing is known to be merged.
+    return [];
+  }
   const base = await defaultRef(root);
   const format = '--format=%(refname:short)%09%(worktreepath)';
   const localList = await git(root, 'for-each-ref', format, 'refs/heads/');
@@ -252,8 +264,7 @@ function liveSource(root) {
     return track(output(file, args, { ...options, signal: closing.signal }));
   };
   const fetch = async () => {
-    const remotes = await git(root, 'remote');
-    if (remotes.split(/\r?\n/u).includes('origin')) {
+    if (await hasOrigin(root)) {
       await fetchOrigin(root);
     }
   };

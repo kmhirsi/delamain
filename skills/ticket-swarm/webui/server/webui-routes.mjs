@@ -1,7 +1,8 @@
 // The routes of the Web UI server that only its own address reads: the chats, the detail of a ticket, its edit
-// and its fix, the file of a health check, the context docs, the definition file of an agent and the assistant
-// of the Agents view.
+// and its fix, the file of a health check, the context docs, the definition file of an agent, the assistant
+// of the Agents view, and the passport and the chat of the Home view.
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { pipelineSteps, probeRunner, reviewDoc } from '../../health/index.mjs';
 import { agentFileRoute } from '../agents/webui-agent-file.mjs';
@@ -12,6 +13,9 @@ import { codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
+import { homeChatRoute } from '../home/webui-home-chat.mjs';
+import { passportRoute } from '../home/webui-passport.mjs';
+import { hereRoute, openRoute, quitRoute, reposRoute, stopRoute } from '../home/webui-repos.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
@@ -331,7 +335,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
  * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
  * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `POST /codebase/map`, `POST /codebase/review`,
- * `POST /codebase/coverage`, `GET /journeys/...`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
+ * `POST /codebase/coverage`, `GET /passport`, `POST /home/chat`, `GET /repos`, `GET /repos/here`, `POST /repos/open`, `POST /repos/stop`, `POST /repos/quit`, `GET /journeys/...`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
  * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
  * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
  * tracker, or a review.
@@ -341,7 +345,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  *   health: () => Promise<import('../../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
  */
 export function pageRoutes(options) {
-  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home } = options;
+  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
@@ -359,6 +363,11 @@ export function pageRoutes(options) {
     '/codebase/map': codebaseMapRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
+    '/home/chat': homeChatRoute({ root, spawn }),
+    '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
+    '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
+    // Only a Web UI of the command line has a way to end itself.
+    ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
   };
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
@@ -369,6 +378,9 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/passport': own(passportRoute({ root })),
+    '/repos': own(reposRoute({ root, home: home ?? homedir() })),
+    '/repos/here': own(hereRoute({ root })),
   };
   // A read may run git in `root` (the diff of `/ticket`, the snapshot of `/codebase`): `close` waits until the reads in
   // progress have ended, since on Windows a folder that a program runs in cannot be removed.
