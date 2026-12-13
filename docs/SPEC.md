@@ -55,7 +55,7 @@ One colour has one meaning. Text never uses a state colour alone: an icon or a w
 
 | Token      | Light / dark          | Meaning, and nothing else            |
 | ---------- | --------------------- | ------------------------------------ |
-| `--grey`   | `#6e7781` / `#7d8590` | Blocked or held (dashed border)      |
+| `--grey`   | `#636c76` / `#7d8590` | Blocked or held (dashed border)      |
 | `--text`   | `#1f2328` / `#e6edf3` | Ready: waits for a slot              |
 | `--blue`   | `#0969da` / `#4493f8` | In progress, live, the selected item |
 | `--purple` | `#8250df` / `#a371f7` | In review, PR                        |
@@ -67,11 +67,11 @@ Each model has one colour. The colours sit in the gaps between the state colours
 
 | Token      | Light / dark          | Model  |
 | ---------- | --------------------- | ------ |
-| `--haiku`  | `#4f8200` / `#7fae28` | Haiku  |
-| `--sonnet` | `#0596b0` / `#2aa9bd` | Sonnet |
+| `--haiku`  | `#467500` / `#7fae28` | Haiku  |
+| `--sonnet` | `#04758a` / `#2aa9bd` | Sonnet |
 | `--opus`   | `#b5267a` / `#d24d96` | Opus   |
 
-The three pass the palette validator in both themes (all pairs, colour-blind checks included). The label always shows the name or the letter, so the model never depends on colour alone.
+Each state and model colour has a contrast of 4.5:1 or more on the canvas of its theme, and each brand colour 3:1 or more; the UI view (5.15) shows the numbers and a unit test holds them. The three pass the palette validator in both themes (all pairs, colour-blind checks included). The label always shows the name or the letter, so the model never depends on colour alone.
 
 Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, line `#30363d` (light: `#eaeef2`, `#f6f8fa`, `#fff`, `#d0d7de`). A chart with one series uses blue.
 
@@ -839,6 +839,28 @@ The Design view (`#design`) draws what the Journeys captured as one map, on a ca
 - **Target and colour scheme** (`target=<id>`, `scheme=<name>`). Two toggles in the head choose the variant of the app the whole map is of: where a person uses it, and in which colours. An app names its targets among Desktop app, PC web, Mobile web and Mobile app; this app is for PC web (1280 × 800) and Mobile web (390 × 844, touch), each in the dark and the light scheme, and a kind that is no target of the app is struck through. The Journeys walk every story once for each variant. The stories are one list for every target: a step is done another way on a target where the app asks for it (the Inbox tab of a phone, not the bell), or says in one sentence why the target has none of it (a phone has no keyboard). PC web is the reference. On another target the map shows what it lacks of the reference: a place no story reaches there is an empty card with a dashed red border, a way it does not take is a dotted red arrow, and the head counts both. A step the target has none of is amber, with its reason; a step the capture could not walk there (its control is not on the screen, or what it lands on never shows) is red, **not walked**, with the steps after it, and the list of the stories counts them on each story. The cards have the shape of the screen of the target.
 - **Load** (`load=<name>`). A third toggle in the head chooses the load of the app whose speed is on the map: Demo (the small repo of the Journeys) or Large (2,520 files, a board of 12 features); a load that the Web UI benchmark has not timed is greyed. The shots stay those of the Journeys. The bubble of a place has chips: when its view was ready, the slowest paint of its canvas (the Codebase view), and how many of its controls did not answer a press at once. A control is silent when a press sends a request and shows nothing until the reply (red), and waits or is slow when its first change comes with the reply or late (amber). Green is in the budget, amber over it, red far over it: a view is ready in 400 ms, then 1,000 ms; a paint takes 16 ms, then 33 ms. Each such control that the shot has gets a box of its colour; the side of the place lists them all with what happened, and the side of the whole app lists the places over their budget. Far out, a place over its budget keeps a dot of its colour. A press in a panel or a dialog is of the place whose shot has its control, else of the view it was pressed in.
 - **Coverage report** opens the index page of the Journeys, with the coverage map and the interactions report. The frames and the clip of a step open from the side.
+
+### 5.15 UI: the rules of the interface
+
+The UI view (`#ui`, "UI rules" in the activity bar) is the brand guideline of the app, in the app. It shows no data of a run. Its values are not a second copy: each colour is read from the stylesheet of the shell, and each component is drawn by the classes and the marks of the app (`shell/marks.mjs`), so the page and the app cannot disagree.
+
+![UI rules: the mark, its sizes and its rules of use](mocks/11-ui.png)
+
+The head has the title, one sentence, the audit of the colours and the theme switch. A rail at the left lists the sections in four groups; the address of a section is `#ui/<section>`, and a click scrolls to it. On a phone the rail is a row of pills above the page.
+
+- **Mark** (`#ui/mark`). The mark with its construction (the box of 48 × 48, the circle of each cell, the triangle of their middles), at 16, 20, 24, 32, 48 and 64 px, and the rules: the box is the clear space, 16 px is the least size, it pulses only while a run is live, and the brand colours are for the mark alone. Then where it goes (chrome, canvas, panel) and what not to do: one colour, turned, on a colour, outlined, stretched.
+- **Wordmark and lockups** (`#ui/lockups`). The horizontal lockup, the stacked one, the mark alone and the tab of the browser, each with its place. No tagline sits in a lockup.
+- **Colour** (`#ui/colour`). The states, the models and the brand colours as tables: the colour in light and in dark, its token, its one meaning, its value in each theme and its contrast on the canvas of that theme. A state or a model colour passes at 4.5:1, a brand colour at 3:1 (it is a shape, never text). Then the surfaces.
+- **Type** (`#ui/type`). The two faces and a specimen of each size in use, with the three rules: sentence case, numbers to compare in the mono face, no italics.
+- **Space and shape** (`#ui/space`). The grid of 4 px, the three radii, the line and the one shadow.
+- **Components** (`#ui/components`). Buttons, chips, state marks, tier badges, round pips, orbs and the coin of a person, pills, the left colour bar, toasts and the section label, each with what it means and where it goes. The samples are inert: they do nothing when pressed.
+- **Motion and sound** (`#ui/motion`). The pulse of the mark, an orb that thinks, and the highlight of reduced motion.
+- **Words** (`#ui/words`). Pairs of "not this" and "this", and the table of what each shape means.
+- **Assets** (`#ui/assets`). **Copy** and **Download** for the mark and for the lockup in the dark and in the light colours, and **Copy** for the tokens as CSS or as JSON. A Copy button says "Copied" for a moment, or "Not copied" when the browser refuses.
+
+The audit says "13 colours pass in light and dark", or how many checks fail, in red. A test holds the stylesheet to it: a new value that does not pass fails the unit tests.
+
+The theme switch (**System**, **Light**, **Dark**) sets the theme of the whole app, and the app keeps it in the browser (`webui.theme`). System follows the theme of the machine.
 
 ## 6. Live choreography
 

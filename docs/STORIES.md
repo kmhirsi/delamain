@@ -162,6 +162,14 @@ The owner clicks a place and reads what it is for and which ways lead out of it.
 1. The owner clicks a place. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: the place with its ways in and out, and what it is for.
 2. The view lays out the places and the ways, and groups each view with its panels. `skills/ticket-swarm/webui/v2/views/design/design-layout.mjs`
 
+### Read the rules of the interface
+
+The owner reads the brand and the rules of the UI, and takes the mark, a lockup or the colours as a file.
+
+1. The owner opens the UI view. `skills/ticket-swarm/webui/v2/views/ui/ui.mjs` Frame: the mark with its construction, and the sections of the rules.
+2. The view draws the mark and its lockups. `skills/ticket-swarm/webui/v2/views/ui/ui-mark.mjs` Frame: the lockups, and what not to do with the mark.
+3. Each colour of the stylesheet is measured on the canvas of both themes. `skills/ticket-swarm/webui/v2/views/ui/ui-tokens.mjs` Frame: the colours with their meaning and their contrast.
+
 ## The command line (Command line)
 
 The `delamain` commands of the Command line part.

@@ -6,7 +6,7 @@
 // code, so they follow the app.
 // Usage: node capture.mjs [story...] [--out <dir>] [--target <id>] [--theme dark|light] [--open]
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -274,6 +274,22 @@ function fill(file, mark, data) {
 }
 
 /** Build one journey into `out` for the variant of `target` in `scheme`. Gives what the index says of it. */
+/**
+ * The beat of the stand-in runner: a run counts as live for two minutes after its last beat, and a story on a loaded
+ * machine takes longer, so the beat is written again every 10 s, as a runner does. Returns the stop.
+ */
+function beatOf(root) {
+  const dir = path.join(root, '.claude', 'swarm');
+  const beat = () => {
+    for (const file of existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.alive')) : []) {
+      const alive = JSON.parse(readFileSync(path.join(dir, file), 'utf8'));
+      writeFileSync(path.join(dir, file), JSON.stringify({ ...alive, t: new Date().toISOString() }));
+    }
+  };
+  const timer = setInterval(beat, 10_000);
+  return () => clearInterval(timer);
+}
+
 async function build(browser, story, { out, target, scheme }) {
   const { theme, size, scale, options } = contextOf(story, { target, scheme });
   const journey = { ...stepFor(story, target), steps: story.steps.map((step) => stepFor(step, target)) };
@@ -297,6 +313,7 @@ async function build(browser, story, { out, target, scheme }) {
   const root = writeRepo(home);
   writeScene(root, journey.scene);
   const { url, child } = await startWebui(root);
+  const stopBeat = beatOf(root);
   try {
     const context = await browser.newContext(options);
     context.setDefaultTimeout(STEP_MS);
@@ -314,6 +331,7 @@ async function build(browser, story, { out, target, scheme }) {
     console.log(stale.length > 0 ? `  stale pins: ${stale.join(', ')}` : '  no stale pin');
     return cardOf(data);
   } finally {
+    stopBeat();
     stopTree(child);
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }

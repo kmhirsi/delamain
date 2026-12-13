@@ -175,7 +175,6 @@
     "deny",
     "design",
     "files per gate: the default",
-    "the command box",
     "health",
     "inbox",
     "insights",
@@ -198,6 +197,8 @@
     "retry on haiku",
     "see proof",
     "shipped",
+    "the command box",
+    "ui rules",
     "usage history",
     "use backup for #0"
   ],
@@ -206,5 +207,27 @@
     "planned model",
     "start the grill session",
     "unit"
+  ],
+  "ui": [
+    "assets",
+    "colour",
+    "components",
+    "copy the dark lockup",
+    "copy the light lockup",
+    "copy the mark as svg",
+    "copy the tokens as css",
+    "copy the tokens as json",
+    "dark",
+    "download the dark lockup",
+    "download the light lockup",
+    "download the mark",
+    "light",
+    "mark",
+    "motion and sound",
+    "space and shape",
+    "system",
+    "type",
+    "wordmark and lockups",
+    "words"
   ]
 }

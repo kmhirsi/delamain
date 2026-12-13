@@ -11,7 +11,7 @@ import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design'];
+const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
 /** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
 const BAR = ['map', 'agents', 'insights', 'health'];
 
@@ -248,15 +248,15 @@ void test('the title bar shows the Delamain mark, tracked wordmark, SVG favicon 
 
 // SPEC section 2: [light, dark].
 const TOKENS = {
-  grey: ['#6e7781', '#7d8590'],
+  grey: ['#636c76', '#7d8590'],
   text: ['#1f2328', '#e6edf3'],
   blue: ['#0969da', '#4493f8'],
   purple: ['#8250df', '#a371f7'],
   green: ['#1a7f37', '#3fb950'],
   amber: ['#9a6700', '#d29922'],
   red: ['#cf222e', '#f85149'],
-  haiku: ['#4f8200', '#7fae28'],
-  sonnet: ['#0596b0', '#2aa9bd'],
+  haiku: ['#467500', '#7fae28'],
+  sonnet: ['#04758a', '#2aa9bd'],
   opus: ['#b5267a', '#d24d96'],
   'brand-haiku': ['#4c8c00', '#82c91e'],
   'brand-sonnet': ['#0891b2', '#22b8cf'],

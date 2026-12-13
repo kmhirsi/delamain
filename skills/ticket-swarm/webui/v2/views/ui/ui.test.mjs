@@ -1,0 +1,168 @@
+// The UI view in a browser: its sections, the audit of the colours, the address of a section, the theme switch and
+// the Copy buttons. SPEC section 5.15.
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { startServer } from '../../../server/webui-server.mjs';
+import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+
+const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
+const SECTIONS = ['mark', 'lockups', 'colour', 'type', 'space', 'components', 'motion', 'words', 'assets'];
+
+function tempDir(t, prefix) {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  return dir;
+}
+
+let chrome = null;
+const HAS_PLAYWRIGHT = (() => {
+  try {
+    createRequire(import.meta.url).resolve('playwright-core');
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const SKIP = HAS_PLAYWRIGHT
+  ? await (chrome = launchBrowser()).then(
+      () => false,
+      (error) => `no browser can start: ${error.message.split('\n')[0]}`,
+    )
+  : 'playwright-core not installed';
+const OPTIONS = { timeout: 60e3, skip: SKIP };
+
+after(async () => {
+  const browser = await chrome?.catch(() => null);
+  await closeBrowser(browser);
+});
+
+const exec = async () => {
+  await sleep(0);
+  return { code: 0, out: '' };
+};
+const spawn = () => {
+  throw new Error('no process in this test');
+};
+
+/** A page on `hash` of a server that starts no process, with its errors. */
+async function open(t, hash, { theme = 'dark' } = {}) {
+  const root = tempDir(t, 'webui-ui-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-ui-home-') });
+  t.after(() => server.close());
+  await server.loaded();
+  const browser = await chrome;
+  const context = await browser.newContext({ colorScheme: theme, permissions: ['clipboard-read', 'clipboard-write'] });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(`${server.url}${hash}`);
+  await page.waitForSelector('.ui .ui-assets');
+  return { page, errors };
+}
+
+void test('the view has its nine sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  const ids = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
+  assert.deepEqual(
+    ids,
+    SECTIONS.map((id) => `ui-${id}`),
+  );
+  const links = await page.locator('.ui-rail a').evaluateAll((all) => all.map((el) => el.getAttribute('href')));
+  assert.deepEqual(
+    links,
+    SECTIONS.map((id) => `#ui/${id}`),
+  );
+  assert.equal(await page.locator('.ui-head .chip').textContent(), '13 colours pass in light and dark');
+  assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
+  assert.equal(await page.locator('.ui-check').count(), 26);
+  assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
+  // The samples are pictures: no control of them can be reached.
+  assert.equal(await page.locator('.ui-samples button').count(), 4);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 4);
+  assert.deepEqual(errors, []);
+});
+
+void test('a colour row shows the value of each theme, read from the stylesheet', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui/colour');
+  const row = page.locator('.ui-colours tr', { has: page.locator('code', { hasText: /^--blue$/u }) });
+  assert.deepEqual(await row.locator('.ui-check code').allTextContents(), ['#0969da', '#4493f8']);
+  const chips = await row
+    .locator('.ui-chip')
+    .evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundColor));
+  assert.deepEqual(chips, ['rgb(9, 105, 218)', 'rgb(68, 147, 248)']);
+});
+
+void test(
+  'the address of a section marks it in the rail and scrolls to it; a new model keeps the page',
+  OPTIONS,
+  async (t) => {
+    const { page } = await open(t, '#ui/words');
+    const current = () => page.locator('.ui-rail a[aria-current]').evaluateAll((all) => all.map((el) => el.hash));
+    assert.deepEqual(await current(), ['#ui/words']);
+    await page.waitForFunction(() => document.querySelector('#view').scrollTop > 200);
+    await page.locator('.ui-rail a[href="#ui/assets"]').click();
+    await page.waitForFunction(() => location.hash === '#ui/assets');
+    assert.deepEqual(await current(), ['#ui/assets']);
+    // A draw for a new model does not build the page again, so the scroll stays.
+    const kept = await page.evaluate(async () => {
+      const view = document.querySelector('#view');
+      const before = { node: view.querySelector('.ui'), top: view.scrollTop };
+      const { render } = await import('/v2/views/ui/ui.mjs');
+      render(view, {}, { view: 'ui', arg: 'assets' });
+      return view.querySelector('.ui') === before.node && view.scrollTop === before.top;
+    });
+    assert.equal(kept, true);
+    await page.goto(page.url().replace(/#.*$/u, '#ui/nope'));
+    assert.deepEqual(await current(), ['#ui/mark'], 'an unknown section is the first one');
+  },
+);
+
+void test('the theme switch sets the theme of the app and keeps it', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui');
+  const pressed = () => page.locator('.ui-seg button[aria-pressed="true"]').allTextContents();
+  const theme = () =>
+    page.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem('webui.theme')]);
+  assert.deepEqual(await pressed(), ['System']);
+  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  assert.deepEqual(await pressed(), ['Light']);
+  assert.deepEqual(await theme(), ['light', 'light']);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
+  await page.reload();
+  await page.waitForSelector('.ui .ui-assets');
+  assert.deepEqual(await pressed(), ['Light'], 'the choice is kept over a reload');
+  await page.getByRole('button', { name: 'System', exact: true }).click();
+  assert.deepEqual(await theme(), [null, null]);
+});
+
+void test('Copy puts the tokens, the mark and a lockup on the clipboard, and says so', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui/assets');
+  const copied = async (name) => {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.click();
+    await page.getByRole('button', { name: 'Copied', exact: true }).waitFor();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    // The button says its own name again before the next one is pressed.
+    await button.waitFor();
+    return text;
+  };
+  const css = await copied('Copy the tokens as CSS');
+  assert.match(css, /--blue: light-dark\(#0969da, #4493f8\);/u);
+  assert.match(css, /--brand-opus: light-dark\(#c2255c, #e64980\);/u);
+  const json = JSON.parse(await copied('Copy the tokens as JSON'));
+  assert.deepEqual(json.canvas, { light: '#f6f8fa', dark: '#0d1117' });
+  const mark = await copied('Copy the mark as SVG');
+  assert.match(mark, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="8 8 48 48"/u);
+  const lockup = await copied('Copy the dark lockup');
+  assert.match(lockup, /fill="#e64980"/u);
+  assert.match(lockup, /fill="#e6edf3"[^>]*>DELAMAIN<\/text>/u);
+  const file = await page.getByRole('link', { name: 'Download the light lockup' }).getAttribute('download');
+  assert.equal(file, 'delamain-lockup-light.svg');
+});

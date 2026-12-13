@@ -26,6 +26,7 @@ const VIEWS = {
   health: 'Health',
   docs: 'Docs reader',
   design: 'Design',
+  ui: 'UI',
 };
 
 /** What opens over a view and is a place of its own: the start of its name in a use, its id, its name, its kind. */
