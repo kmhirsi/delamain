@@ -9,7 +9,7 @@ export const SOURCES = ['worktrees', 'closed', 'branches', 'features', 'stale', 
 // feature or run from a shipped one, so without them a view would show wrong data. Stale, the parent board and
 // health only refine sections, which wait on their own.
 const RUNS = ['worktrees', 'closed', 'branches', 'features'];
-const NEEDS = { map: RUNS, feature: RUNS };
+const NEEDS = { home: RUNS, map: RUNS, feature: RUNS };
 // Any other view, and the whole model (`webui.ready`), waits for every source but health: health is never needed.
 const ALL = SOURCES.filter((s) => s !== 'health');
 

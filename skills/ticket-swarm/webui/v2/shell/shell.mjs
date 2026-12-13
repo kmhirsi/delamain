@@ -11,6 +11,7 @@ import { focusMark, listenKeys } from './keys.mjs';
 import { h, icon } from './dom.mjs';
 import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
+import { repoMenu } from './repo-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { parseHash } from './router.mjs';
@@ -129,7 +130,9 @@ async function refresh() {
 function renderBars() {
   const { model } = state;
   renderRefresh();
-  byId('repo-name').textContent = model?.webui.repo ?? '';
+  // A repo with no tracker has no `owner/name`: the name of its folder stands for it.
+  const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
+  byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
   drawInboxTray(byId('inbox-tray'), model, { post });
@@ -286,6 +289,7 @@ const app = {
     location.hash = hash;
   },
   panel: togglePanel,
+  repos: () => byId('repo-menu').showPopover(),
   post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
@@ -296,6 +300,7 @@ const app = {
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
+  repoMenu(byId('repo-menu'));
   listenKeys({
     view: () => state.route.view,
     // An open modal dialog keeps its keys; the question pop-up does not block the page.

@@ -1,0 +1,423 @@
+// The Home view of Web UI v2, the first page of an opened repo: one sentence on what the repo is with its targets
+// (the passport), one message on what matters now, a chat box to ask an agent about Delamain, the repo and the next
+// step, and one read-only tile per view with its state. Nothing is managed here: each tile opens its view.
+import { h } from '../../shell/dom.mjs';
+import { renderMarkdown } from '../../shell/markdown.mjs';
+import { providerBadge } from '../../shell/status.mjs';
+import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
+
+const STORE = 'webui.home.chat';
+/** The most target chips of the passport line; the panel has them all. */
+const CHIP_MAX = 5;
+const PROOF = { ci: 'Tested in CI', declared: 'Declared in a file', inferred: 'Inferred from a file' };
+const STARTERS = {
+  fresh: ['What is Delamain?', 'How do I start with this repo?', 'Take me on a tour'],
+  known: ['What should I do next?', 'What is going on right now?', 'Explain this repo', 'Take me on a tour'],
+};
+
+/** The chat of the page: the session of the agent, the messages, and whether a turn runs. */
+function storedChat() {
+  try {
+    const { id = null, messages = [] } = JSON.parse(sessionStorage.getItem(STORE)) ?? {};
+    return { id: typeof id === 'string' ? id : null, messages: Array.isArray(messages) ? messages : [] };
+  } catch {
+    return { id: null, messages: [] };
+  }
+}
+
+/**
+ * `passport` is null until read; `drafts` the count of plan drafts, null until read; `head` the commit the passport
+ * was read at; `box` the chat box, kept over the draws so that a typed text stays.
+ */
+const state = {
+  nav: null,
+  model: null,
+  passport: null,
+  passportError: null,
+  head: undefined,
+  drafts: null,
+  asked: false,
+  chat: { ...storedChat(), busy: false, error: null },
+  box: null,
+  open: false,
+  shown: false,
+};
+
+const redraw = () => state.nav?.redraw?.();
+
+function keepChat() {
+  const { id, messages } = state.chat;
+  try {
+    sessionStorage.setItem(STORE, JSON.stringify({ id, messages }));
+  } catch {
+    // A full or blocked store only loses the chat on a reload.
+  }
+}
+
+async function getJson(url) {
+  const response = await fetch(url);
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error ?? `${url} answered ${response.status}`);
+  }
+  return body;
+}
+
+/** Reads the passport, again when the repo is at another commit, and once the drafts of the Planning view. */
+function read(model) {
+  const head = model?.webui?.head?.sha ?? model?.webui?.head ?? null;
+  const at = typeof head === 'string' ? head : JSON.stringify(head);
+  if (state.head !== at) {
+    state.head = at;
+    getJson('/passport').then(
+      (passport) => {
+        state.passport = passport;
+        state.passportError = null;
+        redraw();
+      },
+      (error) => {
+        state.passportError = error.message;
+        redraw();
+      },
+    );
+  }
+  if (!state.asked) {
+    state.asked = true;
+    getJson('/plan').then(
+      ({ sessions = [] }) => {
+        state.drafts = sessions.filter((s) => !s.published).length;
+        redraw();
+      },
+      () => {
+        state.drafts = 0;
+      },
+    );
+  }
+}
+
+/** Sends `text` to the agent: the answer, or the refusal, shows as the next message. */
+async function send(text) {
+  const { chat } = state;
+  const message = text.trim();
+  if (!message || chat.busy) {
+    return;
+  }
+  chat.messages.push({ who: 'you', text: message });
+  chat.busy = true;
+  chat.error = null;
+  redraw();
+  try {
+    const response = await fetch('/home/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ...(chat.id && { id: chat.id }),
+        message,
+        context: contextLines(state.model, { drafts: state.drafts }),
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body.error ?? 'The agent did not answer.');
+    }
+    chat.id = body.id ?? chat.id;
+    chat.messages.push({ who: 'agent', text: body.reply, shown: body.shown ?? [] });
+  } catch (error) {
+    chat.error = error.message;
+  }
+  chat.busy = false;
+  keepChat();
+  redraw();
+}
+
+function newChat() {
+  state.chat = { id: null, messages: [], busy: false, error: null };
+  keepChat();
+  redraw();
+}
+
+const nameOf = (model) => state.passport?.name ?? model?.webui?.repo?.split('/').at(-1) ?? 'this repo';
+
+/** The mark of the title bar, large. */
+function mark() {
+  const svg = document.querySelector('#brand .brand-mark')?.cloneNode(true);
+  svg?.setAttribute('class', 'brand-mark home-mark');
+  return svg ?? null;
+}
+
+function hero(model, fresh) {
+  // The name opens the menu of the title bar: the repos that were opened, and a folder to open.
+  const name = h(
+    'button',
+    { type: 'button', class: 'home-repo', popovertarget: 'repo-menu', title: 'Switch repo' },
+    nameOf(model),
+  );
+  const title = fresh ? ['Welcome. This is ', name, '.'] : ['What next for ', name, '?'];
+  // A screen reader hears which page this is: the visible title is a question.
+  return h('header', { class: 'home-hero' }, mark(), h('h1', {}, h('span', { class: 'sr-only' }, 'Home. '), ...title));
+}
+
+/** The first sentence of `text`. */
+const sentence = (text) => /^.*?[.!?](?=\s|$)/su.exec(text)?.[0] ?? text;
+
+const chip = ({ value, proof, source }) =>
+  h('span', { class: 'home-chip', 'data-proof': proof, title: `${PROOF[proof]}: ${source}` }, value);
+
+function togglePassport() {
+  state.open = !state.open;
+  redraw();
+}
+
+/** The passport line: what the repo is in one sentence, where it runs, and the way to the whole passport. */
+function passLine() {
+  const { passport, passportError } = state;
+  if (!passport) {
+    const words = passportError ? `The passport could not be read: ${passportError}` : 'Reading the repo…';
+    return h('p', { class: 'home-pass', role: 'status' }, words);
+  }
+  const about = passport.about ? sentence(passport.about) : 'This repo has no README paragraph yet.';
+  const values = passport.targets
+    .filter((row) => row.id === 'devices' || row.id === 'os' || row.id === 'runtime')
+    .flatMap((row) => row.values);
+  const open = h(
+    'button',
+    { type: 'button', class: 'ghost home-pass-open', 'aria-expanded': String(state.open) },
+    'Passport',
+  );
+  open.addEventListener('click', togglePassport);
+  return h(
+    'div',
+    { class: 'home-pass' },
+    h('p', {}, h('span', { class: 'home-kind' }, passport.kind), ' ', about),
+    h('div', { class: 'home-chips' }, ...values.slice(0, CHIP_MAX).map(chip), open),
+  );
+}
+
+const fact = (label, value) =>
+  value === null || value === undefined || value === ''
+    ? null
+    : h('div', { class: 'home-fact' }, h('dt', {}, label), h('dd', {}, String(value)));
+
+/** The whole passport, in the inspector: where the repo runs, each value with how it is known, and what it is made of. */
+function passportPanel() {
+  const { passport } = state;
+  const { madeOf } = passport;
+  const close = h('button', { type: 'button', class: 'ghost', 'aria-label': 'Close the passport' }, 'Close');
+  close.addEventListener('click', togglePassport);
+  const rows = passport.targets.map((row) =>
+    h(
+      'div',
+      { class: 'home-target' },
+      h('dt', {}, row.label),
+      h(
+        'dd',
+        {},
+        ...row.values.map((v) =>
+          h('span', { class: 'home-value' }, chip(v), h('span', { class: 'home-source' }, `${v.proof} · ${v.source}`)),
+        ),
+      ),
+    ),
+  );
+  const bar = h(
+    'div',
+    { class: 'home-langs', role: 'img', 'aria-label': 'Languages by share of the files' },
+    ...madeOf.languages.map((l, i) => h('span', { 'data-i': String(i), style: `flex-grow:${l.share}` })),
+  );
+  const legend = h(
+    'ul',
+    { class: 'home-legend' },
+    ...madeOf.languages.map((l, i) =>
+      h('li', { 'data-i': String(i) }, `${l.name} ${Math.max(1, Math.round(l.share * 100))}%`),
+    ),
+  );
+  return h(
+    'section',
+    { class: 'home-passport', 'aria-label': 'Passport' },
+    h('header', {}, h('h2', {}, passport.name), h('span', { class: 'home-kind' }, passport.kind), close),
+    passport.about ? h('p', { class: 'home-about' }, passport.about) : null,
+    passport.aboutSource ? h('p', { class: 'home-source' }, `From ${passport.aboutSource}`) : null,
+    h('h3', {}, 'Where it runs'),
+    rows.length > 0 ? h('dl', {}, ...rows) : h('p', { class: 'home-source' }, 'No file of the repo names a target.'),
+    h(
+      'p',
+      { class: 'home-proofs' },
+      ...Object.entries(PROOF).map(([proof, words]) => h('span', { class: 'home-chip', 'data-proof': proof }, words)),
+    ),
+    h('h3', {}, 'Made of'),
+    madeOf.languages.length > 0 ? bar : null,
+    madeOf.languages.length > 0 ? legend : null,
+    h(
+      'dl',
+      { class: 'home-facts' },
+      fact('Files', madeOf.files),
+      fact('Commits', madeOf.commits),
+      fact('People', madeOf.people),
+      fact('Since', madeOf.since),
+      fact('Licence', madeOf.licence),
+    ),
+  );
+}
+
+const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
+
+/** The card of a view the agent pointed at: its name, the reason, and the way there. */
+const shownCard = ({ view, why }) =>
+  h('a', { class: 'home-card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
+
+function messageEl({ who, text, shown = [] }) {
+  const body = who === 'agent' ? renderMarkdown(text) : [h('p', {}, text)];
+  return h(
+    'div',
+    { class: 'home-said', 'data-who': who },
+    h('span', { class: 'home-who' }, who === 'agent' ? 'Delamain' : 'You'),
+    h('div', { class: 'home-text' }, ...body),
+    shown.length > 0 ? h('div', { class: 'home-cards' }, ...shown.map(shownCard)) : null,
+  );
+}
+
+/** The talk: the one message on what matters now, then the chat. */
+function talk(model) {
+  const { chat } = state;
+  const brief = briefOf(model, { drafts: state.drafts });
+  const first = h(
+    'div',
+    { class: 'home-said', 'data-who': 'agent' },
+    h('span', { class: 'home-who' }, 'Delamain'),
+    h(
+      'div',
+      { class: 'home-text' },
+      h(
+        'p',
+        {},
+        brief.text,
+        brief.view ? ' ' : null,
+        brief.view ? h('a', { href: `#${brief.view}` }, `Open ${AXIS_NAME.get(brief.view)}`) : null,
+      ),
+    ),
+  );
+  const thinking = chat.busy ? h('p', { class: 'home-thinking', role: 'status' }, 'Reading the repo…') : null;
+  const failed = chat.error ? h('p', { class: 'home-error', role: 'alert' }, chat.error) : null;
+  return h(
+    'div',
+    { class: 'home-talk', 'aria-live': 'polite' },
+    first,
+    ...chat.messages.map(messageEl),
+    thinking,
+    failed,
+  );
+}
+
+/** The chat box: built once, so that a draw keeps the typed text and the focus. */
+function box() {
+  if (state.box) {
+    return state.box;
+  }
+  const input = h('textarea', {
+    class: 'home-input',
+    rows: '2',
+    'aria-label': 'Ask Delamain',
+    placeholder: 'Ask about Delamain, this repo, or what to do next',
+  });
+  const badge = h('span', { class: 'home-model' });
+  const fresh = h('button', { type: 'button', class: 'ghost home-new' }, 'New chat');
+  const go = h('button', { type: 'submit', class: 'primary home-send' }, 'Send');
+  const form = h('form', { class: 'home-box' }, input, h('div', { class: 'home-box-bar' }, badge, fresh, go));
+  const submit = () => {
+    const text = input.value;
+    if (text.trim() && !state.chat.busy) {
+      input.value = '';
+      void send(text);
+    }
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submit();
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      submit();
+    }
+  });
+  fresh.addEventListener('click', newChat);
+  state.box = form;
+  return form;
+}
+
+function starters(fresh) {
+  const pills = (fresh ? STARTERS.fresh : STARTERS.known).map((words) => {
+    const pill = h('button', { type: 'button', class: 'home-starter' }, words);
+    pill.addEventListener('click', () => void send(words));
+    return pill;
+  });
+  return h('div', { class: 'home-starters' }, ...pills);
+}
+
+/** The status row: one tile per view. A tile the agent just pointed at is lit. */
+function statusRow(model) {
+  const lit = new Set((state.chat.messages.at(-1)?.shown ?? []).map((s) => s.view));
+  const tiles = tilesOf(model, { drafts: state.drafts }).map((t) =>
+    h(
+      'a',
+      { class: 'home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
+      h('span', { class: 'home-tile-name' }, h('i', { class: 'home-dot', 'data-tone': t.tone }), t.name),
+      h('span', { class: 'home-tile-line' }, t.line),
+    ),
+  );
+  return h('nav', { class: 'home-row', 'aria-label': 'Status of each view' }, ...tiles);
+}
+
+/** Shows the passport in the inspector, or takes it away. A closed passport leaves the inspector as it is. */
+function drawPassport(inspector) {
+  const open = state.open && Boolean(state.passport);
+  if (!open && !state.shown) {
+    return;
+  }
+  state.shown = open;
+  inspector.hidden = !open;
+  inspector.replaceChildren(...(open ? [passportPanel()] : []));
+}
+
+/**
+ * Draws the Home view.
+ * @param {HTMLElement} el
+ * @param {object | null} model
+ * @param {object} nav
+ */
+export function render(el, model, nav) {
+  state.nav = nav;
+  state.model = model;
+  if (!model) {
+    el.replaceChildren(h('div', { class: 'empty' }, h('h1', {}, 'Opening the repo…')));
+    return;
+  }
+  read(model);
+  const fresh = isFresh(model, { drafts: state.drafts });
+  const form = box();
+  // Read before the form moves into the new tree: moving it takes the focus away.
+  const focused = document.activeElement === form.querySelector('.home-input');
+  const { chat } = state;
+  form.querySelector('.home-model').textContent = providerBadge(model);
+  form.querySelector('.home-send').disabled = chat.busy;
+  form.querySelector('.home-new').hidden = chat.messages.length === 0;
+  const talking = chat.messages.length > 0;
+  const column = h(
+    'div',
+    { class: 'home-col' },
+    hero(model, fresh),
+    passLine(),
+    talk(model),
+    form,
+    talking ? null : starters(fresh),
+  );
+  const root = h('section', { class: 'home', 'data-talking': talking ? '' : null }, column, statusRow(model));
+  const scrolled = el.querySelector('.home-col')?.scrollTop ?? null;
+  const grew = el.querySelectorAll('.home-said').length !== root.querySelectorAll('.home-said').length || chat.busy;
+  el.replaceChildren(root);
+  // The talk follows its newest message; else the place of the reader stays.
+  column.scrollTop = grew || scrolled === null ? column.scrollHeight : scrolled;
+  if (focused) {
+    form.querySelector('.home-input').focus({ preventScroll: true });
+  }
+  drawPassport(nav.inspector);
+}
