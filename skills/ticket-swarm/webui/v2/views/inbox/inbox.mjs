@@ -23,7 +23,7 @@ const MINUTE = 60e3;
 const PENDING_MS = 10e3;
 
 /** The open item and its place, the answered items that the model may still have, and the last draw. */
-const state = { id: null, index: 0, pending: new Set(), items: [], el: null, nav: null, timer: 0 };
+const state = { id: null, index: 0, pending: new Set(), items: [], el: null, nav: null, timer: 0, askedNotices: false };
 
 /** The age of an item; empty for one that no source dates. */
 export const ageOf = (item) => (Date.parse(item.at) > 0 ? elapsed(item.at) : '');
@@ -191,16 +191,28 @@ function nothing(answeredAt, reading) {
   return h('div', { class: 'empty' }, h('div', {}, ...words));
 }
 
+/** What the Inbox head says of desktop notifications: the way to allow them, or why they cannot be. */
+export function noticeLine(permissionNow, pressed) {
+  if (permissionNow === 'denied') {
+    return 'Desktop notifications are blocked: allow them for this site in the browser settings.';
+  }
+  return permissionNow === 'default' && pressed ? 'The browser closed the question without an answer.' : null;
+}
+
 function notices() {
-  if (permission() !== 'default') {
-    return null;
+  const now = permission();
+  const line = noticeLine(now, state.askedNotices);
+  const hint = line ? h('span', { class: 'chip', role: 'status', 'data-tone': 'amber' }, line) : null;
+  if (now !== 'default') {
+    return hint;
   }
   const el = h('button', { type: 'button', class: 'ghost' }, 'Allow desktop notifications');
   el.addEventListener('click', async () => {
+    state.askedNotices = true;
     await askPermission();
     state.nav.redraw();
   });
-  return el;
+  return h('span', { class: 'notices' }, el, hint);
 }
 
 /** The item that the route asks for with `?item=<id>` or `?ticket=<n>`. */

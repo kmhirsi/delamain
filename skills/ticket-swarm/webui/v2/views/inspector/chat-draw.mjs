@@ -45,7 +45,7 @@ function drawLog(chat, off) {
 /** The state of an orchestrator; `live` is undefined for a feature with none. */
 function runState(live) {
   if (live === undefined) {
-    return 'not started';
+    return 'no orchestrator';
   }
   return live ? 'live' : 'ended';
 }

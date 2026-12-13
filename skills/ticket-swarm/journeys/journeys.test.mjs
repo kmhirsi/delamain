@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { validateProof } from '../runner/interface-files.mjs';
 import { cardOf, contextOf, stories } from './capture.mjs';
-import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, stepFor } from './targets.mjs';
+import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
 import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { CATEGORIES } from './places.mjs';
@@ -325,4 +325,11 @@ test('a part of the coverage map is of one place at most, and no two parts of th
   assert.ok(places.length > 0);
   assert.ok(places.every((place) => /^[a-z]+$/u.test(place)));
   assert.equal(new Set(places).size, places.length);
+});
+
+test('a phone drops the notes whose control it does not show; the reference keeps them so a stale pin is seen', () => {
+  const notes = [{ on: 'list' }, { on: 'head' }];
+  const anchors = { head: { x: 0 } };
+  assert.deepEqual(notesFor(notes, anchors, 'web-pc'), notes);
+  assert.deepEqual(notesFor(notes, anchors, 'web-mobile'), [{ on: 'head' }]);
 });

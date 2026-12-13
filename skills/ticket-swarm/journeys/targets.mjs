@@ -50,3 +50,15 @@ export function stepFor(step, target) {
   const { on, ...rest } = step;
   return { ...rest, ...on?.[target] };
 }
+
+/**
+ * The notes of a step as a target keeps them. A note points at a control by its anchor: the reference target keeps
+ * every note, so a pin with no control shows up as stale; another target drops the notes whose control its screen
+ * does not show (a phone has no Codebase list), since a pin cannot point at nothing there.
+ * @param {{ on: string }[]} notes
+ * @param {Record<string, unknown>} anchors the anchors found on the screen, by name
+ * @param {string} target
+ */
+export function notesFor(notes, anchors, target) {
+  return target === TARGETS[0].id ? notes : notes.filter((note) => anchors[note.on]);
+}

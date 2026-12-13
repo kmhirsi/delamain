@@ -107,9 +107,9 @@ function debugDialog(n, act, models) {
   const model = choose(
     'Model',
     models.map(({ tier, label }) => ({ value: tier, label })),
-    'ladder',
+    "ladder: the ticket's own",
   );
-  const effort = choose('Effort', EFFORTS, 'ladder');
+  const effort = choose('Effort', EFFORTS, "ladder: the ticket's own");
   const prompt = h('textarea', { required: true, maxlength: 8000, rows: 5, placeholder: 'What must the agent do?' });
   const fields = h('div', { class: 'fields' }, field('Role', role), field('Model', model), field('Effort', effort));
   const note = 'It works in the ticket worktree and costs money. It does not squash or close the ticket.';

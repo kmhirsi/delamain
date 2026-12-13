@@ -121,6 +121,9 @@ function tabParts(v) {
   return [...TABS[v.tab](v), h('ul', { class: 'ae-errors ae-field-errors', 'aria-live': 'polite' })];
 }
 
+/** The line of the error of each field that shows one. */
+const notes = new WeakMap();
+
 /**
  * Marks each field of the inspector `el` that an error of the pipeline check names, and lists the errors of the
  * settings of its agent. `errors` are `{ field, message }`, as `POST /pipeline` gives them. The save bar of the
@@ -138,6 +141,14 @@ export function markAgentFields(el, errors = []) {
     });
     control.toggleAttribute('data-invalid', own.length > 0);
     control.title = own.map((e) => e.message).join('; ');
+    // The message stands in the row of the field too, not only in the list at the foot of the tab.
+    notes.get(control)?.remove();
+    notes.delete(control);
+    if (own.length > 0) {
+      const note = h('small', { class: 'ae-field-error', role: 'alert' }, own.map((e) => e.message).join('; '));
+      notes.set(control, note);
+      control.append(note);
+    }
     mine.push(...own);
   }
   const lines = [...new Set(mine)].map((e) => h('li', {}, h('code', {}, e.field), ` ${e.message}`));
@@ -189,6 +200,7 @@ export function agentEditor(agent, ctx) {
       setSetting(ctx.draft, name, key, value, unit);
       v.changed();
     },
+    show: (tab) => show(tab),
     redraw: () => {
       const buttons = Object.keys(TABS).map((tab) => {
         const button = action(capital(tab), () => show(tab), { kind: 'ae-tab' });

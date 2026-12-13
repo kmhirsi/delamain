@@ -780,7 +780,8 @@ function drawRail(focus) {
         }),
       ];
     }),
-    found.length === 0 ? h('p', { class: 'dz-note' }, 'No story has these words.') : null,
+    // `replaceChildren` writes a null as the text "null": an empty list is no node at all.
+    ...(found.length === 0 ? [h('p', { class: 'dz-note' }, 'No story has these words.')] : []),
   );
 }
 
