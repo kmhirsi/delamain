@@ -58,7 +58,8 @@ export default {
         await closeMenu(page);
       },
       clip: true,
-      caption: 'The press starts a job of the machine. The demo repo has no board, so the job ends with an error.',
+      caption:
+        'The press starts a job of the machine. The demo repo has a board file but no GitHub, so a job that reads GitHub ends with an error and one that only writes the repo runs.',
       anchors: { menu: `${pause} summary` },
       notes: [{ on: 'menu', text: 'On a real run the lane turns grey and Resume takes the place of Pause.' }],
     },
@@ -231,7 +232,7 @@ export default {
       place: MAP_RUN,
       action: 'goes back to the Map',
       go: async ({ page, open }) => {
-        // The menu of the Provider stays open over the view: the badge may be under it on a phone.
+        // The story goes by the address, which no click dismisses: close the menu as a click elsewhere would.
         await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
         await page.keyboard.press('Escape');
         await open('map');
@@ -289,7 +290,7 @@ export default {
       },
       clip: true,
       caption:
-        'The switch starts a job of the machine. The demo repo has no board, so the job ends with an error and the switch stays as it was.',
+        'The switch starts a job of the machine. The demo repo has a board file but no GitHub, so a job that reads GitHub ends with an error and the switch stays as it was.',
       anchors: { backup: `${lane} input[data-backup]` },
       notes: [
         {

@@ -123,7 +123,7 @@ export default {
       },
       clip: true,
       caption:
-        'Each press starts a job. The demo repo has no board, so each job ends with an error in the Output panel and no agent runs.',
+        'Each press starts a job. The demo repo has a board file but no GitHub, so each job that reads GitHub ends with an error, a short note says so and the Output tab holds it, and no agent runs.',
       anchors: { actions: '#inspector .insp-actions' },
       notes: [{ on: 'actions', text: 'The ticket stays stopped until a real run says otherwise.' }],
     },
@@ -191,7 +191,7 @@ export default {
       },
       clip: true,
       caption:
-        'The same jobs from the Inbox. The demo repo has no board, so they end with an error and the stop stays.',
+        'The same jobs from the Inbox. The demo repo has a board file but no GitHub, so the jobs that read GitHub end with an error.',
       anchors: { model: '[data-answer="D"]', split: '[data-answer="E"]' },
       notes: [],
     },

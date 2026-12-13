@@ -4,7 +4,7 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 
 ## Actions and feedback
 
-- [ ] **Failed jobs show raw errors.** A Provider pick or a settings save that fails shows `settings (exit 500) ENOENT: … board.json` in the Output panel, with a file path, and the pick silently does not happen. Where: Output panel, `POST /settings`.
+- [x] **Failed jobs show raw errors.** A Provider pick or a settings save that fails shows `settings (exit 500) ENOENT: … board.json` in the Output panel, with a file path, and the pick silently does not happen. Where: Output panel, `POST /settings`. Fixed: a failed job shows a short red toast with a "Show output" button, and the Output panel no longer opens by itself (`stopped` story).
 - [ ] **Stale red text.** "A slots action of this run still runs." stays on screen a long time after a stepper press, and says nothing about what failed. Where: hive bar (`shell/hive.mjs`).
 - [ ] **A stepper locks while its job runs** (about 15 s when the job fails slowly) with no progress shown. Where: slots, gates and files steppers.
 - [ ] **No visible feedback** after Pause now, Drain, Retry, Ask for a split: the ticket or run looks unchanged and the result is only in the Output panel. Where: Feature head, ticket inspector.
@@ -15,16 +15,16 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 
 ## Menus, popovers and panels that stay in the way
 
-- [ ] **The Provider popover stays open** after a pick and covers the hive and the lane. Where: `#provider-menu`.
-- [ ] **The "Test files at once" menu stays open** after a pick and covers the inspector tabs. Where: ticket inspector (`ticket-actions.mjs`).
 - [ ] **A native select list can stay open** after a pick. Where: Agents settings, Provider select.
 - [ ] **Duplicate and "Ask an agent…" close the agent editor.** Where: Agents view.
 - [ ] **On a phone, adding a stage opens a settings panel that covers the pipeline**, and Escape does not reliably close it. Where: Agents view.
 - [ ] **The Save… bar covers the Units card** while its dialog is open. Where: Agents view.
 
+> Checked and not smells: the Provider popover and the "Test files at once" menu close on a real click (the stories only drew the click, or navigated by address, which dismisses nothing). A number typed into "Split a diff above" appended only because the story typed without clearing.
+
 ## Layout
 
-- [ ] **The orchestrator chat form is cramped:** the Permission select is cut to "Accept e…" and the Model select wraps its text. Where: orchestrator chat, `.chat` header.
+- [x] **The orchestrator chat form is cramped:** the Permission select is cut to "Accept e…" and the Model select wraps its text. Where: orchestrator chat, `.chat` header. Fixed: the header and bar wrap and the selects shrink (`steer/chat-start`).
 - [ ] **The agent settings open on the Limits tab, but the Provider select is on the Prompt tab.** Easy to miss.
 - [ ] **The Pause menu card overlaps its arrow's "no change" label.** Where: Design map.
 - [ ] **A stray "null" line** at the bottom of the Design stories rail.
@@ -32,7 +32,6 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 
 ## Fields and validation
 
-- [ ] **A number typed into "Split a diff above (lines)" appends to the old value** (gave 4000400). Where: Agents limits.
 - [ ] **A small number in Autocompact makes the whole pipeline invalid** ("must be auto or at least 100000") with no message beside the field. Where: Agents limits.
 - [ ] **"Use the default" shows only after the first edit,** so it is invisible in the opening state. Where: Agents settings.
 - [ ] **Provider-specific settings and notes** ("claude only", "cut by the runner") do not say why a setting is Provider-specific.

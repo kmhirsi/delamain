@@ -8,7 +8,7 @@ import { commandBox } from './command-box.mjs';
 import { openDelegate } from '../views/feature/delegate.mjs';
 import { drawInboxTray } from './inbox-tray.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
-import { icon } from './dom.mjs';
+import { h, icon } from './dom.mjs';
 import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
@@ -225,6 +225,24 @@ function changeRoute() {
  */
 const post = (path, body) => hold(send(path, body));
 
+/** Says in a line that a command did not run, with a way to the Output tab; the raw error stays there. */
+function refusedToast(action) {
+  let box = document.querySelector('.toasts');
+  if (!box) {
+    box = h('div', { class: 'toasts', role: 'status' });
+    document.body.append(box);
+  }
+  const show = h('button', { type: 'button' }, 'Show output');
+  const el = h('div', { class: 'toast', 'data-tone': 'red' }, `${action} did not run. `, show);
+  const close = () => el.remove();
+  show.addEventListener('click', () => {
+    byId('panel').hidden = false;
+    close();
+  });
+  box.append(el);
+  setTimeout(close, 12_000);
+}
+
 async function send(path, body) {
   let failure = null;
   try {
@@ -241,8 +259,8 @@ async function send(path, body) {
     const action = body.action ?? path.slice(1);
     state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
     state.tab = 'output';
-    byId('panel').hidden = false;
     renderPanel();
+    refusedToast(action);
   }
   return !failure;
 }

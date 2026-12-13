@@ -1328,6 +1328,14 @@ main:has(> .hive) > .map {
   box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
+.toast[data-tone='red'] {
+  border-left-color: var(--red);
+}
+
+.toast button {
+  margin-left: 0.5rem;
+}
+
 /* The unit of a ticket: its select, and its name on a card. */
 .unit-picker {
   display: grid;

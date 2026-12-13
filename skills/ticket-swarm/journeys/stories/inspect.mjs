@@ -111,11 +111,9 @@ export default {
       place: { id: 't-actions', name: 'Ticket actions', in: 'ticket' },
       action: 'picks "Default (run-wide value)"',
       trigger: `${insp} summary[data-act="Test files at once"]`,
-      go: async ({ page, tap, press }) => {
+      go: async ({ tap }) => {
         await tap(`${insp} summary[data-act="Test files at once"]`);
-        await press(`${insp} details.menu[open] button:has-text("Default (run-wide value)")`);
-        // The menu stays open after the pick, over the tabs.
-        await page.evaluate(() => document.querySelector('#inspector details.menu[open]')?.removeAttribute('open'));
+        await tap(`${insp} details.menu[open] button:has-text("Default (run-wide value)")`);
       },
       clip: true,
       caption: 'The ticket takes the number of test files of the whole run again.',
