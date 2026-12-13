@@ -77,6 +77,12 @@ export function keyOf(label) {
  */
 const EXTERNAL = new Set(['review pr', 'review prb']);
 
+/**
+ * Keys that are no control a story can name: a finding row (the demo's rows read like the links between parts, so
+ * the gate cannot tell the two; the Codebase story presses one) and the counter of the Feature head.
+ */
+const NOT_NAMED = new Set(['a finding', '0']);
+
 /** The view of a hash of the sweep (`feature/250` is the Feature view). */
 export const viewOf = (hash) => placeOfHash(`#${hash}`);
 
@@ -92,7 +98,7 @@ export function inventoryOf(report) {
     const keys = views.get(viewOf(hash)) ?? views.set(viewOf(hash), new Set()).get(viewOf(hash));
     for (const row of rows) {
       const key = keyOf(row.label);
-      if (!EXTERNAL.has(key)) {
+      if (!EXTERNAL.has(key) && !NOT_NAMED.has(key)) {
         keys.add(key);
       }
     }

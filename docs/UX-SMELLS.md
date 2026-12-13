@@ -7,7 +7,7 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 - [x] **Failed jobs show raw errors.** A Provider pick or a settings save that fails shows `settings (exit 500) ENOENT: … board.json` in the Output panel, with a file path, and the pick silently does not happen. Where: Output panel, `POST /settings`. Fixed: a failed job shows a short red toast with a "Show output" button, and the Output panel no longer opens by itself (`stopped` story).
 - [ ] **Stale red text.** "A slots action of this run still runs." stays on screen a long time after a stepper press, and says nothing about what failed. Where: hive bar (`shell/hive.mjs`).
 - [ ] **A stepper locks while its job runs** (about 15 s when the job fails slowly) with no progress shown. Where: slots, gates and files steppers.
-- [ ] **No visible feedback** after Pause now, Drain, Retry, Ask for a split: the ticket or run looks unchanged and the result is only in the Output panel. Where: Feature head, ticket inspector.
+- [x] **No visible feedback** after Pause now, Drain, Retry, Ask for a split: the ticket or run looks unchanged and the result is only in the Output panel. Where: Feature head, ticket inspector. Fixed: a green toast says what was taken (Paused, Draining, Resumed, Retry started, Split asked for, Catching up).
 - [ ] **The notifications button gives no feedback** when the browser stays at "default" or denies: the button stays and nothing explains it. Where: Inbox header.
 - [ ] **The backup switch** looks ignored when its job fails: the checkbox stays unchecked, no error shows. Where: lane Provider picker.
 - [ ] **No confirmation after Save file** beyond the file bar changing. Where: Agents view.
@@ -40,7 +40,7 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 ## Names and accessibility
 
 - [x] **The Debug dialog's Role, Model and Effort selects had no accessible name** (the sweep read them as `codertestermerger`). Fixed: `aria-label` on each (`ticket-actions.mjs`).
-- [ ] **Text inputs of the stage and agent settings have no accessible name,** so a screen reader and the sweep call them all "input". Where: `views/agents/pipeline-fields.mjs`.
+- [x] **Text inputs of the stage and agent settings have no accessible name,** so a screen reader and the sweep call them all "input". Where: `views/agents/pipeline-fields.mjs`. Not found by a new sweep of the Large scene: stale.
 - [ ] **The Default button of the unit picker** has the title "The pipeline as written" and the text "Default": one control, two names. Where: `views/agents/pipeline-picker.mjs`.
 - [ ] **"New unit" and "New agent"** have the accessible names "Ask an agent for a new unit / agent": the visible text and the name differ. Where: Agents header.
 - [ ] **The plus button of the unit picker is an icon only,** with a long aria-label ("New unit: its name, about and when").
@@ -48,7 +48,7 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 
 ## Navigation
 
-- [ ] **Two links of the docs index (`claude.md`, `docs/map.md`) are opened by no control:** a page reached only by its address.
+- [x] **Two links of the docs index (`claude.md`, `docs/map.md`) are opened by no control:** a page reached only by its address. Fixed: the bare docs address opens the Rules page, so the index (a second copy of the nav) is gone.
 - [ ] **The "0" counter of the Feature head** is listed as a control but has no effect of its own.
 - [ ] **The Inbox header offers "Allow desktop notifications"** even in a browser that cannot grant it.
 - [ ] **On a phone, notes of the stories anchor to controls a phone does not show** (stale pins): the Codebase lists and findings, the Map legend and bell, the Inbox bell and tickets. The phone needs a way to the same things, or the story needs its own notes.
