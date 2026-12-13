@@ -187,15 +187,24 @@ const shippedModel = (repo) => ({
 
 /** An app that records what a command does with it. */
 function recorder() {
-  const calls = { go: [], open: [] };
+  const calls = { go: [], open: [], repos: [] };
   const app = {
     go: (hash) => calls.go.push(hash),
     open: (url) => calls.open.push(url),
     panel: () => {},
     post: () => {},
+    repos: () => calls.repos.push(true),
   };
   return { app, calls };
 }
+
+void test('Switch repo opens the repo menu, which a phone has no title bar name for', () => {
+  const { app, calls } = recorder();
+  const [command] = matchCommands('switch repo', model());
+  assert.equal(command.label, 'Switch repo');
+  command.run(app);
+  assert.deepEqual(calls.repos, [true]);
+});
 
 void test('issueUrl is the GitHub issue of the repo, and null with no repo', () => {
   assert.equal(issueUrl('owner/name', 92), 'https://github.com/owner/name/issues/92');
@@ -207,7 +216,7 @@ void test('issueUrl is the GitHub issue of the repo, and null with no repo', () 
 void test('the entry of a shipped feature opens its issue and does not leave the view', () => {
   const { app, calls } = recorder();
   matchCommands('92', shippedModel('owner/name'))[0].run(app);
-  assert.deepEqual(calls, { go: [], open: ['https://github.com/owner/name/issues/92'] });
+  assert.deepEqual(calls, { go: [], open: ['https://github.com/owner/name/issues/92'], repos: [] });
 });
 
 void test('the entry of a shipped feature opens no address with no repo', () => {
@@ -221,7 +230,7 @@ void test('the entry of a shipped feature opens no address with no repo', () => 
 void test('the entry of an open feature still goes to the Feature view', () => {
   const { app, calls } = recorder();
   matchCommands('312', shippedModel('owner/name'))[0].run(app);
-  assert.deepEqual(calls, { go: ['#feature/312'], open: [] });
+  assert.deepEqual(calls, { go: ['#feature/312'], open: [], repos: [] });
 });
 
 test('in the Design view the arrows walk the steps of a story, and 0 fits the map', () => {

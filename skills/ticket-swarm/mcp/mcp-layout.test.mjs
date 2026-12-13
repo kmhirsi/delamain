@@ -8,7 +8,7 @@ const SKILL_DIR = path.resolve(import.meta.dirname, '..');
 const MCP_DIR = import.meta.dirname;
 const SELF = path.basename(import.meta.filename);
 const MOVED = ['ask-mcp.mjs', 'ask-mcp.test.mjs', 'plan-mcp.mjs'];
-const SERVERS = ['ask-mcp.mjs', 'plan-mcp.mjs', 'agent-mcp.mjs'];
+const SERVERS = ['ask-mcp.mjs', 'plan-mcp.mjs', 'agent-mcp.mjs', 'home-mcp.mjs'];
 /** The files of mcp/ whose relative imports are checked: the moved ones and the servers made here. */
 const FILES = [...new Set([...MOVED, ...SERVERS])];
 

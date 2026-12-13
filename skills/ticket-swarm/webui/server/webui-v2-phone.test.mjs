@@ -15,7 +15,7 @@ const REPO = path.join(HERE, '..', '..', '..', '..');
 const FIXTURE = path.join(HERE, '../..', 'fixtures', 'webui');
 /** The name of the v1 page, in two parts so that this file does not refer to it. */
 const V1 = ['webui', 'html'].join('.');
-const BAR = ['Map', 'Inbox', 'Plan', 'Agents', 'Insights', 'Health', 'Codebase'];
+const BAR = ['Execution', 'Inbox', 'Planning', 'Agents', 'Insights', 'Health', 'Architecture'];
 const HASHES = ['map', 'feature/312', 'feature/312?sel=316', 'inbox', 'plan', 'agents', 'insights', 'health'];
 const PHONE = { width: 390, height: 800 };
 

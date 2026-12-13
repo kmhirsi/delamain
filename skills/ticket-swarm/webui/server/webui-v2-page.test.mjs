@@ -11,9 +11,17 @@ import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
-/** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
-const BAR = ['map', 'agents', 'insights', 'health'];
+const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
+/**
+ * The views of the activity bar on a wide screen (the Inbox and the Plan view open from the title bar): the route, and
+ * the axis name that the bar shows.
+ */
+const BAR = [
+  ['map', 'Execution'],
+  ['agents', 'Agents'],
+  ['insights', 'Insights'],
+  ['health', 'Health'],
+];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -129,13 +137,16 @@ void test('the page loads with no error and reads the view model from /events', 
 void test('each of the 4 places has an activity bar entry that opens its route', OPTIONS, async (t) => {
   const { page } = await open(t, { hash: '#health' });
   const bar = page.getByRole('navigation', { name: 'Views' });
-  for await (const view of BAR) {
-    const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
+  for await (const [view, label] of BAR) {
+    const name = new RegExp(String.raw`^\s*${label}\b`, 'iu');
     await bar.getByRole('link', { name }).click();
     await page.waitForFunction((want) => location.hash.startsWith(`#${want}`), view);
   }
-  for await (const view of ['inbox', 'plan']) {
-    const name = new RegExp(String.raw`^\s*${view}\b`, 'iu');
+  for await (const [view, label] of [
+    ['inbox', 'Inbox'],
+    ['plan', 'Planning'],
+  ]) {
+    const name = new RegExp(String.raw`^\s*${label}\b`, 'iu');
     assert.equal(await bar.getByRole('link', { name }).count(), 0, `${view} is in the activity bar`);
   }
 });
@@ -163,7 +174,7 @@ void test('New feature is the one way to the Plan view, and no button of the tit
   await page.waitForFunction(() => location.hash.startsWith('#plan'));
 });
 
-void test('each hash route shows its view, and an unknown hash shows the map', OPTIONS, async (t) => {
+void test('each hash route shows its view, and an unknown hash shows Home', OPTIONS, async (t) => {
   const { page, errors } = await open(t);
   for await (const view of VIEWS) {
     await go(page, view);
@@ -171,8 +182,8 @@ void test('each hash route shows its view, and an unknown hash shows the map', O
     assert.equal(await shownView(page), view, `#${view} shows the ${view} view`);
   }
   await go(page, 'nope');
-  await page.waitForFunction(() => document.querySelector('#view')?.dataset.view === 'map');
-  assert.equal(await shownView(page), 'map', 'an unknown hash shows the map');
+  await page.waitForFunction(() => document.querySelector('#view')?.dataset.view === 'home');
+  assert.equal(await shownView(page), 'home', 'an unknown hash shows Home');
   assert.deepEqual(errors, []);
 });
 

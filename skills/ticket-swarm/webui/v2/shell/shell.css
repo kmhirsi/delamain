@@ -240,7 +240,168 @@ pre {
 }
 
 .titlebar .repo {
+  height: auto;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
   color: var(--muted);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.titlebar .repo:hover,
+.app:has(#repo-menu:popover-open) .titlebar .repo {
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* The menu of the repo name: the repos that were opened, and a folder to open. */
+#repo-menu {
+  inset: 2.75rem auto auto 0.75rem;
+  overflow: auto;
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: 70vh;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.repo-label {
+  padding: 0.375rem 0.5rem 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.repo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-bottom: 0.5rem;
+}
+
+/* A running repo of another Web UI has its Stop beside its row. */
+.repo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.repo-item .repo-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.repo-stop {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+.repo-row {
+  display: grid;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.75rem;
+  align-items: baseline;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.repo-row:hover:not(:disabled) {
+  background: var(--raised);
+}
+
+.repo-row:disabled {
+  cursor: default;
+}
+
+.repo-row-name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repo-row-state {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.repo-row-state::before {
+  content: '';
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-right: 0.375rem;
+  border: 1px solid var(--grey);
+  border-radius: 50%;
+}
+
+.repo-row[data-running='true'] .repo-row-state::before {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.repo-row[data-current='true'] .repo-row-state::before {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+.repo-row-path {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repo-open {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0 0.5rem 0.375rem;
+}
+
+.repo-path {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.repo-status {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.repo-status:not(:empty) {
+  padding-bottom: 0.375rem;
+}
+
+.repo-status[data-tone='red'] {
+  color: var(--red);
 }
 
 /* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */
@@ -370,6 +531,15 @@ pre {
   border: 0;
   border-radius: 0;
   color: var(--faint);
+}
+
+/* The line between two groups of views. */
+.activity-sep {
+  flex: none;
+  width: 1.25rem;
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--line-soft);
 }
 
 .activity svg {

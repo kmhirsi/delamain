@@ -13,7 +13,7 @@ import { startServer } from '../../server/webui-server.mjs';
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
 const V2 = path.join(HERE, '..');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
+const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
 const TYPES = {
   '.mjs': /^text\/javascript/u,
   '.css': /^text\/css/u,
@@ -165,7 +165,7 @@ void test('parseHash reads the view, the argument and the query', async () => {
     assert.equal(router.parseHash(`#${view}`).view, view);
   }
   for (const hash of ['', '#', '#nope', '#constructor', '#__proto__']) {
-    assert.equal(router.parseHash(hash).view, 'map', `hash "${hash}"`);
+    assert.equal(router.parseHash(hash).view, 'home', `hash "${hash}"`);
   }
   const feature = router.parseHash('#feature/312');
   assert.equal(feature.view, 'feature');
@@ -226,11 +226,11 @@ void test('--shot --view <name> shoots that view of the page in the theme', { ti
   assert.equal(asked.theme, 'dark');
 });
 
-void test('--shot with no --view shoots the Map', { timeout: 60e3 }, (t) => {
+void test('--shot with no --view shoots the Home view', { timeout: 60e3 }, (t) => {
   const asked = shot(t, []);
   const url = new URL(asked.url);
   assert.equal(url.pathname, '/');
-  assert.ok(['', '#map'].includes(url.hash), `hash "${url.hash}"`);
+  assert.ok(['', '#home'].includes(url.hash), `hash "${url.hash}"`);
 });
 
 const STAND_IN_PROVIDER = {

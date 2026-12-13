@@ -5,7 +5,7 @@ import { issueUrl, VIEWS } from './router.mjs';
 /**
  * What a command does its work with.
  * @typedef {{ go: (hash: string) => void, panel: () => void, delegate: (parent: number) => void,
- *   post: (path: string, body: object) => void, open: (url: string) => void }} App
+ *   post: (path: string, body: object) => void, open: (url: string) => void, repos?: () => void }} App
  */
 /** @typedef {{ id: string, label: string, run: (app: App) => void }} Command */
 
@@ -92,7 +92,9 @@ function actionsOf(model, tickets) {
     go(`view:${view}`, `Go to ${view[0].toUpperCase()}${view.slice(1)}`, `#${view}`),
   );
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
-  return [...retryActions(tickets), ...startActions(model), ...pauseActions(model), ...views, panel];
+  // On a phone the title bar has no repo name: this is the way to the repo menu from any view.
+  const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };
+  return [...retryActions(tickets), ...startActions(model), ...pauseActions(model), ...views, panel, repos];
 }
 
 /** A number finds the tickets whose number starts with it, the exact one first; a text finds titles. */

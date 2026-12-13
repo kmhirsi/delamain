@@ -294,10 +294,10 @@ async function fitAt(page, percent) {
   assert.fail(`the fitted repo never was at ${percent}%, last ${await scaleOf(page)}%`);
 }
 
-void test('the nav entry Codebase opens #codebase, with its head and controls', OPTIONS, async (t) => {
+void test('the nav entry Architecture opens #codebase, with its head and controls', OPTIONS, async (t) => {
   const { page } = await open(t, { hash: '#map' });
   await page
-    .getByRole('link', { name: /codebase/iu })
+    .getByRole('link', { name: /architecture/iu })
     .first()
     .click();
   await page.waitForFunction(() => document.querySelector('#view')?.dataset.view === 'codebase');
