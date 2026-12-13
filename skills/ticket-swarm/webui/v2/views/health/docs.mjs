@@ -165,6 +165,11 @@ async function fill(box, page, item, line) {
 
 /** Draws the reader into `el`; `path` is the route after `docs`. */
 export function renderDocs(el, [page = '', item = '', line = '']) {
+  // The index would list the pages of the nav a second time: the bare address opens the first page.
+  if (page === '') {
+    location.replace('#health/docs/rules');
+    return;
+  }
   const wanted = decoded(item);
   const seen = `${page}/${wanted}/${line}`;
   // A new model must not redraw: the search text and the scroll position stay.

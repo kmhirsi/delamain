@@ -225,23 +225,36 @@ function changeRoute() {
  */
 const post = (path, body) => hold(send(path, body));
 
-/** Says in a line that a command did not run, with a way to the Output tab; the raw error stays there. */
-function refusedToast(action) {
+/** A short line at the corner, red for a refusal, with an optional way to the Output tab. */
+function notice(text, tone, withOutput) {
   let box = document.querySelector('.toasts');
   if (!box) {
     box = h('div', { class: 'toasts', role: 'status' });
     document.body.append(box);
   }
-  const show = h('button', { type: 'button' }, 'Show output');
-  const el = h('div', { class: 'toast', 'data-tone': 'red' }, `${action} did not run. `, show);
+  const el = h('div', { class: 'toast', 'data-tone': tone }, `${text} `);
   const close = () => el.remove();
-  show.addEventListener('click', () => {
-    byId('panel').hidden = false;
-    close();
-  });
+  if (withOutput) {
+    const show = h('button', { type: 'button' }, 'Show output');
+    show.addEventListener('click', () => {
+      byId('panel').hidden = false;
+      close();
+    });
+    el.append(show);
+  }
   box.append(el);
-  setTimeout(close, 12_000);
+  setTimeout(close, withOutput ? 12_000 : 5000);
 }
+
+/** What a command that was taken says; the rest say only its name. */
+const TAKEN = {
+  pause: 'Paused: the running agents stop now.',
+  drain: 'Draining: the running agents finish, then the run ends.',
+  resume: 'Resumed.',
+  retry: 'Retry started.',
+  catchup: 'Catching up with the base branch.',
+  split: 'Split asked for: the new tickets show on the board when it is done.',
+};
 
 async function send(path, body) {
   let failure = null;
@@ -260,7 +273,9 @@ async function send(path, body) {
     state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
     state.tab = 'output';
     renderPanel();
-    refusedToast(action);
+    notice(`${action} did not run.`, 'red', true);
+  } else if (body.action) {
+    notice(TAKEN[body.action] ?? `${body.action} sent.`, 'green', false);
   }
   return !failure;
 }

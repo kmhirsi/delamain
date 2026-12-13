@@ -26,7 +26,6 @@
     "discard",
     "duplicate",
     "gates",
-    "input",
     "limits",
     "move earlier",
     "move later",
@@ -52,7 +51,6 @@
     "use the default"
   ],
   "codebase": [
-    "a finding",
     "a part of the map, or a link between parts",
     "code quality",
     "copy fix prompt",
@@ -77,15 +75,12 @@
   "docs": [
     "adrs",
     "back to health",
-    "claude.md",
     "coding standards",
-    "docs/map.md",
     "glossary",
     "map",
     "rules"
   ],
   "feature": [
-    "0",
     "0 behind main · catch up",
     "a model list of a stage",
     "a part of the map, or a link between parts",

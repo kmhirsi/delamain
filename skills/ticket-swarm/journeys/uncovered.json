@@ -1,8 +1,1 @@
-{
-  "agents|input": "Text inputs of the stage and agent settings have no accessible name, so the sweep calls them all \"input\" and a story cannot say which one it pressed. The app needs a label on each (pipeline-fields.mjs).",
-  "codebase|a finding": "A row of a finding is named by its place and its count; the sweep names that of the app's own repo by a count in brackets, so the gate cannot match the demo rows to it. The finding step presses a row of the demo.",
-  "docs|claude.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
-  "docs|docs/map.md": "A link of the index of the docs, which no control opens: the reader opens a page of the nav, and the index is reached by its address only.",
-  "feature|0": "A counter of the head, not a control with an effect of its own; the story that opens its list is the Steer story.",
-  "feature|next": "The sweep of the Large scene finds a control named only \"next\" on the Feature view, and no source names one: its owner is not found yet. A ticket that waits on a lock shows \"next for the lock\" (node.mjs), which is text and no control."
-}
+{}

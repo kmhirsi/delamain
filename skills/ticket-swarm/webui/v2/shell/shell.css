@@ -1328,6 +1328,10 @@ main:has(> .hive) > .map {
   box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
+.toast[data-tone='green'] {
+  border-left-color: var(--green);
+}
+
 .toast[data-tone='red'] {
   border-left-color: var(--red);
 }

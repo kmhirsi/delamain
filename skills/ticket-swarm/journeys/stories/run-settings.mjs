@@ -99,9 +99,11 @@ export default {
     },
     {
       id: 'cancel',
-      action: 'cancels the dialog and closes the inspector',
+      action: 'presses Next, cancels the confirmation and closes the inspector',
       trigger: `${dialog} button:has-text("Cancel")`,
-      go: async ({ tap, keys }) => {
+      go: async ({ page, tap, keys }) => {
+        await tap(`${dialog} button[type="submit"]`);
+        await page.locator(`${dialog} button:has-text("Run agent")`).waitFor();
         await tap(`${dialog} button:has-text("Cancel")`);
         await keys('Escape');
       },
