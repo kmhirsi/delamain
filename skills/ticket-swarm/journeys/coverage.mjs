@@ -16,7 +16,7 @@ export const COVERAGE = [
   {
     area: 'Shell: the bars of every view',
     features: [
-      shown('Activity bar: Map, Agents, Insights, Codebase, Health', 'tour/map'),
+      shown('Activity bar: Map, Agents, Insights, Codebase, Health, Design, UI rules', 'tour/map'),
       shown('Command box (Ctrl K): views and commands', 'tour/palette'),
       shown('Command box: find a ticket by number or title', 'keys/command'),
       shown('Command box: pause or resume a run', 'steer/command'),
@@ -215,6 +215,20 @@ export const COVERAGE = [
       shown('A healthy repo', 'health/fixed'),
       shown('Docs reader: rules, map, glossary, ADRs, coding standards', 'health/docs'),
       gap('Run the probes again; the CI check', 'They run commands of the machine.'),
+    ],
+  },
+  {
+    area: 'UI view',
+    place: 'ui',
+    features: [
+      shown('The mark, its construction, its sizes and what not to do', 'ui/rules'),
+      shown('Wordmark and lockups', 'ui/lockups'),
+      shown('Colours: meaning, values and measured contrast', 'ui/colour'),
+      shown('Type, space and shape', 'ui/type'),
+      shown('Components, drawn by the app itself', 'ui/components'),
+      shown('Motion, sound and words', 'ui/words'),
+      shown('Assets: copy or download the mark, the lockups and the tokens', 'ui/copy-mark'),
+      shown('Theme of the app: system, light or dark', 'ui/light'),
     ],
   },
 ];
