@@ -38,7 +38,8 @@ void test('CLAUDE_BIN wins, and with no other place the error says how to set th
   assert.throws(() => findClaude({}), /claude CLI not found\. Set CLAUDE_BIN/u);
 });
 
-void test('a shim on PATH is not the binary: the native one of the user folder is', { skip: !WIN }, (t) => {
+void test('a shim on PATH is not the binary: the native one of the user folder is', (t) => {
+  if (!WIN) return;
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'find-claude-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const shims = path.join(dir, 'npm');
