@@ -83,3 +83,10 @@ test('a control that the data repeats is one control, told by its kind', () => {
   assert.equal(keyOf('Structure 5'), keyOf('Structure'));
   assert.notEqual(keyOf('save file'), keyOf('new unit: its name'));
 });
+
+test('words glued by the sweep and words spaced by a journey are one control', () => {
+  const place = { id: 'map', kind: 'view', spots: [{ label: 'Claude Code default' }], gaps: [] };
+  assert.deepEqual(missesOf({ map: ['claude codedefault'] }, { places: [place] }), []);
+  const unseen = missesOf({ map: ['claude codedefault'] }, { places: [{ ...place, spots: [] }] });
+  assert.equal(unseen[0].state, 'unseen');
+});

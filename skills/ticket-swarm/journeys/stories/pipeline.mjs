@@ -2,7 +2,7 @@
 // the pipeline editor, the units and the assistant that drafts a unit or an agent. Nothing is saved.
 // The shape of a step is in `idea-to-merge.mjs`.
 const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
-const newUnit = 'button[aria-label="Ask an agent for a new unit"]';
+const newUnit = 'button[title="Ask an agent for a new unit"]';
 // Each list of the open agent takes another choice; the draft is discarded by a later step.
 const pickLists = async ({ page, tap }) => {
   const lists = page.locator('.ae select');
@@ -14,7 +14,7 @@ const pickLists = async ({ page, tap }) => {
   await Array.from({ length: count }).reduce((chain, _, n) => chain.then(() => one(n)), Promise.resolve());
 };
 const NEW_UNIT = { id: 'new-unit', name: 'New unit', in: 'agents' };
-const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
+const newAgent = 'button[title="Ask an agent for a new agent"]';
 
 export default {
   id: 'pipeline',
@@ -427,12 +427,12 @@ export default {
       id: 'unit-form',
       place: { id: 'unit-form', name: 'The form of a new unit', in: 'agents' },
       action: 'leaves, and presses the plus of the unit picker',
-      trigger: '[aria-label="New unit: its name, about and when"]',
+      trigger: '[aria-label="Add a unit"]',
       go: async ({ page, show, tap }) => {
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
         await page.keyboard.press('Escape');
-        await show('[aria-label="New unit: its name, about and when"]');
-        await tap('[aria-label="New unit: its name, about and when"]');
+        await show('[aria-label="Add a unit"]');
+        await tap('[aria-label="Add a unit"]');
       },
       settle: 'input[name="name"]',
       clip: true,

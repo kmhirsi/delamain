@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { MAP } from './design-map.fixture.mjs';
 import {
   BUBBLE,
+  STRIP,
   WIDTH,
   boxRect,
   frameCamera,
@@ -166,4 +167,33 @@ test('no two groups meet, whatever the ways pull between them', () => {
       assert.ok(apart);
     }
   }
+});
+
+const part = (id) => ({ id, name: id, kind: 'panel', in: 'agents', size: { width: 1600, height: 1000 }, spots: [] });
+const edge = (from, to) => ({ key: `${from}>${to}`, from, to, uses: [{ story: 's', step: 0 }] });
+
+test('a view with many places is no long strip', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+  const places = [
+    { ...MAP.places[0], id: 'map', in: undefined },
+    { id: 'agents', name: 'Agents', kind: 'view', size: { width: 1600, height: 1000 }, spots: [] },
+    ...ids.map(part),
+  ];
+  const edges = [edge('map', 'agents'), ...ids.map((id, i) => edge(i === 0 ? 'agents' : ids[i - 1], id))];
+  const layout = layoutMap({ ...MAP, places, edges });
+  const rect = rectOf(layout, ['agents', ...ids]);
+  assert.ok(Math.max(rect.width / rect.height, rect.height / rect.width) <= STRIP * 1.5);
+});
+
+test('the words of a way hang on a point of its curve that no card covers', () => {
+  const layout = layoutMap(MAP);
+  const cards = [...layout.places.values()];
+  const under = (at) =>
+    cards.some(
+      (c) =>
+        Math.abs(at.x - c.x) < c.width / 2 + 70 && at.y > c.y - c.height / 2 - 42 && at.y < c.y + c.height / 2 + 22,
+    );
+  const moved = [...layout.edges.values()].filter((line) => !under(line.mid));
+  // Most ways find a free point; a way between two close cards may have none and keeps its middle.
+  assert.ok(moved.length >= layout.edges.size / 2);
 });

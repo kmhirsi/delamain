@@ -15,7 +15,7 @@ import { COVERAGE } from './coverage.mjs';
 import { writeRepo, writeScene } from './demo.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf } from './places.mjs';
-import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, stepFor } from './targets.mjs';
+import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
@@ -201,7 +201,7 @@ function handsOf(page, root) {
  * walk goes on. A step that cannot be done (its control is not there, or what it lands on never shows) is written
  * as `failed`, with a shot of the screen it stopped on; the steps after it are `unreached`.
  */
-async function walk(page, journey, { out, hands, size, scale, spots }) {
+async function walk(page, journey, { out, hands, size, scale, spots, target }) {
   const steps = [];
   let stopped = false;
   for await (const step of journey.steps) {
@@ -247,6 +247,7 @@ async function walk(page, journey, { out, hands, size, scale, spots }) {
     }
     const shot = `${step.id}.png`;
     await page.screenshot({ path: path.join(out, shot) });
+    const anchors = await boxesOf(page, step.anchors);
     steps.push({
       ...(failed ? { failed } : {}),
       controls: await spots(),
@@ -258,8 +259,8 @@ async function walk(page, journey, { out, hands, size, scale, spots }) {
       clip: clip?.length > 0 ? clip : null,
       trigger: trigger ?? null,
       lands: (await boxesOf(page, step.lands ? { lands: step.lands } : {})).lands ?? null,
-      anchors: await boxesOf(page, step.anchors),
-      notes: step.notes ?? [],
+      anchors,
+      notes: notesFor(step.notes ?? [], anchors, target),
     });
     console.log(failed ? `  step ${step.id}: FAILED, ${failed}` : `  step ${step.id}`);
   }
@@ -305,7 +306,7 @@ async function build(browser, story, { out, target, scheme }) {
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     const hands = watch.hands(handsOf(page, root));
-    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale, spots: watch.spots });
+    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale, spots: watch.spots, target });
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify(await watch.finish()));
     await context.close();
     const data = write(steps);

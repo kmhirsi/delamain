@@ -29,6 +29,7 @@ const state = {
   aside: null,
   draft: null,
   saved: '',
+  settingsKey: null,
   agents: [],
   errors: [],
   unit: null,
@@ -209,6 +210,7 @@ function drawSettings() {
       aside.replaceChildren();
       aside.hidden = true;
     }
+    state.settingsKey = null;
     return;
   }
   const editing = {
@@ -232,8 +234,22 @@ function drawSettings() {
     },
   };
   const parts = selected === 'unit' ? unitSettings(editing) : stageSettings(selected, editing);
-  aside.replaceChildren(h('div', { class: 'pipe-settings' }, ...parts));
+  const panel = h('div', { class: 'pipe-settings', tabindex: '-1' }, ...parts);
+  // Esc closes the panel, which on a phone covers the flow; a list that is open takes the key first.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      closeSettings();
+    }
+  });
+  aside.replaceChildren(panel);
   aside.hidden = false;
+  // A new stage takes the focus, so Esc works at once; a redraw of the same stage keeps the focus where it is.
+  const key = `${state.unit ?? ''}/${selected}`;
+  if (state.settingsKey !== key) {
+    state.settingsKey = key;
+    panel.focus?.({ preventScroll: true });
+  }
 }
 
 /** Shows the unit `name`, or the default with none. */
@@ -283,7 +299,9 @@ async function write() {
     state.errors = errors;
     if (errors.length === 0) {
       state.saved = JSON.stringify(state.draft);
-      state.message = 'Saved. The file is not committed.';
+      // The file exists now: the header says so too.
+      state.file = true;
+      state.message = `Saved to ${FILE}. The file is not committed.`;
     }
   } catch (error) {
     state.errors = [{ field: '(server)', message: error.message }];

@@ -99,7 +99,7 @@ const round = (n) => Math.round(n * 10) / 10;
  * pair never share a line. It starts at the rect `start` of a control of the place when it has one, else at the side
  * of the place. `mid` is the point of the curve at its half, where its words and its marks go.
  */
-function lineOf(card, b, start) {
+function lineOf(card, b, start, cards = []) {
   const a = start ?? card;
   const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const bend = Math.min(BEND.most, length * BEND.share);
@@ -112,8 +112,36 @@ function lineOf(card, b, start) {
   const to = edgeOf(b, control);
   return {
     d: `M${round(from.x)},${round(from.y)} Q${round(control.x)},${round(control.y)} ${round(to.x)},${round(to.y)}`,
-    mid: { x: round(from.x / 4 + control.x / 2 + to.x / 4), y: round(from.y / 4 + control.y / 2 + to.y / 4) },
+    mid: labelAt(from, control, to, cards),
   };
+}
+
+/** The room that the words, the time and the marks of a way need around the point of the curve they hang on. */
+const LABEL = { left: 70, right: 70, top: 22, bottom: 42 };
+/** Where along a curve the words try to go, the middle first. */
+const LABEL_AT = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
+
+/** The point of the curve at `t`, rounded. */
+const pointAt = (from, control, to, t) => ({
+  x: round((1 - t) ** 2 * from.x + 2 * t * (1 - t) * control.x + t ** 2 * to.x),
+  y: round((1 - t) ** 2 * from.y + 2 * t * (1 - t) * control.y + t ** 2 * to.y),
+});
+
+/**
+ * Where the words of a way go: the point of the curve nearest its middle where no card (`cards`: rects by their
+ * middle) lies under them, else the middle.
+ */
+function labelAt(from, control, to, cards) {
+  const free = (at) =>
+    cards.every(
+      (card) =>
+        at.x + LABEL.right < card.x - card.width / 2 ||
+        at.x - LABEL.left > card.x + card.width / 2 ||
+        at.y + LABEL.bottom < card.y - card.height / 2 ||
+        at.y - LABEL.top > card.y + card.height / 2,
+    );
+  const spots = LABEL_AT.map((t) => pointAt(from, control, to, t));
+  return spots.find(free) ?? spots[0];
 }
 
 /** The places of the shell: they belong to no view. */
@@ -152,6 +180,8 @@ export function groupsOf(map, parent = treeOf(map)) {
 /** The room that two places keep apart, and what pushes places apart, a group from the others, and ways together. */
 const ROOM = { x: 56, y: 70, push: 0.5 };
 const FORCE = { places: 5e5, ownGroup: 6e4, ways: 0.03, loose: 0.0012, pull: 0.05 };
+/** The most that the long side of a group is of its short side before the group is a strip. */
+export const STRIP = 2.4;
 /** How many rounds the places settle for, and how far one moves in a round at most. */
 const ROUNDS = 900;
 const MOST = 40;
@@ -209,6 +239,12 @@ function settle(places, edges, groups) {
       one.rect.y += Math.max(-MOST, Math.min(MOST, one.fy)) * step;
     }
   }
+  // A group that is still a long strip is laid out in rows and columns, in the order along its length.
+  for (const group of groups.values()) {
+    if (group.ids.length > 3 && stripOf(group, at)) {
+      pack(group, at);
+    }
+  }
   // Last, no two places overlap and no two groups meet, whatever the forces left: each move can undo the other,
   // so they alternate until neither has anything to do.
   for (let pass = 0; pass < 200; pass++) {
@@ -222,6 +258,37 @@ function settle(places, edges, groups) {
   for (const one of all) {
     one.rect.x = round(one.rect.x);
     one.rect.y = round(one.rect.y);
+  }
+}
+
+/** The axis along which `group` is more than STRIP times as long as it is wide, or null. */
+function stripOf(group, at) {
+  const rect = around(group, at, 0);
+  const width = rect.right - rect.left;
+  const height = rect.bottom - rect.top;
+  if (width > height * STRIP) {
+    return { axis: 'x' };
+  }
+  return height > width * STRIP ? { axis: 'y' } : null;
+}
+
+/** The places of `group` in a grid about as wide as it is high, round the middle of the group, in the order they had. */
+function pack(group, at) {
+  const { axis } = stripOf(group, at);
+  const ones = group.ids.map((id) => at.get(id).rect).toSorted((a, b) => a[axis] - b[axis]);
+  const cell = {
+    x: Math.max(...ones.map((r) => r.width)) + ROOM.x,
+    y: Math.max(...ones.map((r) => r.height)) + ROOM.y,
+  };
+  const columns = Math.max(2, Math.round(Math.sqrt((ones.length * cell.y) / cell.x)));
+  const middle = {
+    x: ones.reduce((n, r) => n + r.x, 0) / ones.length,
+    y: ones.reduce((n, r) => n + r.y, 0) / ones.length,
+  };
+  const rows = Math.ceil(ones.length / columns);
+  for (const [i, rect] of ones.entries()) {
+    rect.x = middle.x + ((i % columns) - (columns - 1) / 2) * cell.x;
+    rect.y = middle.y + (Math.floor(i / columns) - (rows - 1) / 2) * cell.y;
   }
 }
 
@@ -456,7 +523,7 @@ export function boxRect(rect, box) {
  */
 export function lineFrom(layout, edge, box) {
   const from = layout.places.get(edge.from);
-  return lineOf(from, layout.places.get(edge.to), box ? boxRect(from, box) : undefined);
+  return lineOf(from, layout.places.get(edge.to), box ? boxRect(from, box) : undefined, [...layout.places.values()]);
 }
 
 /**

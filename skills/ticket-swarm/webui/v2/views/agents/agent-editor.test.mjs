@@ -214,6 +214,42 @@ void test('an error of the check marks the most exact field', () => {
   assert.match(el.querySelector('.ae-field-errors').textContent, /must be 1 to 5/u);
 });
 
+void test('an error stands in the row of its field, and goes with the error', () => {
+  const { el } = open('coder', 'limits');
+  const path = 'agents.swarm-coder.autocompact';
+  markAgentFields(el, [{ field: path, message: 'must be auto or at least 100000' }]);
+  assert.equal(fieldOf(el, path).querySelectorAll('.ae-field-error').length, 1);
+  assert.match(fieldOf(el, path).querySelector('.ae-field-error').textContent, /at least 100000/u);
+  markAgentFields(el, [{ field: path, message: 'must be auto or at least 100000' }]);
+  assert.equal(fieldOf(el, path).querySelectorAll('.ae-field-error').length, 1, 'a second check adds no second line');
+  markAgentFields(el, []);
+  assert.equal(fieldOf(el, path).querySelector('.ae-field-error'), null);
+});
+
+void test('Use the default is on the tools from the start, and works once a list is set', () => {
+  const { el, ctx } = open('coder', 'permissions');
+  const reset = buttonOf(el, 'Use the default');
+  assert.equal(reset.disabled, true, 'nothing to go back from yet');
+  buttonOf(fieldOf(el, 'agents.swarm-coder.tools'), 'WebFetch').fire('click');
+  assert.equal(buttonOf(el, 'Use the default').disabled, false);
+  assert.ok(ctx.draft.agents['swarm-coder'].tools);
+});
+
+void test('the Limits tab says where the model and the Provider are, and the way there', () => {
+  const { el, seen } = open('coder', 'limits');
+  buttonOf(el, 'Open the Prompt tab').fire('click');
+  assert.deepEqual(seen.tabs, ['prompt']);
+});
+
+void test('a setting of one Provider says why in its title', () => {
+  const { el } = open('coder', 'limits');
+  const marks = el.querySelectorAll('.ae-only');
+  assert.ok(marks.length >= 3);
+  for (const mark of marks) {
+    assert.ok(mark.getAttribute('title'), mark.textContent);
+  }
+});
+
 void test('the Prompt tab reads the file, and a save is a dry run with the diff, then the write', async () => {
   const calls = fakeFetch({
     'GET /agent-file': () => ({ file: '.claude/agents/swarm-coder.md', text: FILE }),

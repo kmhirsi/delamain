@@ -109,6 +109,12 @@ export function inventoryOf(report) {
 }
 
 /**
+ * The sweep glues the words of a control that sit in two elements ("claude codedefault"), a journey spaces them
+ * ("Claude Code default"): two keys are one when they are the same without spaces.
+ */
+const squash = (key) => key.replaceAll(/\s+/gu, '');
+
+/**
  * Where each control of `inventory` stands on `map`: `pressed` (on the shot of a place of its view, or of a panel or
  * a tab over one, and a story used it), `unpressed` (on a shot, no story used it) or `unseen` (on no shot).
  * Only what is not `pressed` is given.
@@ -122,10 +128,10 @@ export function missesOf(inventory, map) {
     const shown = new Set();
     for (const place of map.places.filter((one) => one.id === view || one.kind !== 'view')) {
       for (const spot of place.spots ?? []) {
-        pressed.add(keyOf(spot.label));
+        pressed.add(squash(keyOf(spot.label)));
       }
       for (const gap of place.gaps ?? []) {
-        shown.add(keyOf(gap.label));
+        shown.add(squash(keyOf(gap.label)));
       }
     }
     return { pressed, shown };
@@ -133,8 +139,8 @@ export function missesOf(inventory, map) {
   return Object.entries(inventory).flatMap(([view, keys]) => {
     const { pressed, shown } = stand(view);
     return keys
-      .filter((key) => !pressed.has(key))
-      .map((key) => ({ id: `${view}|${key}`, view, key, state: shown.has(key) ? 'unpressed' : 'unseen' }));
+      .filter((key) => !pressed.has(squash(key)))
+      .map((key) => ({ id: `${view}|${key}`, view, key, state: shown.has(squash(key)) ? 'unpressed' : 'unseen' }));
   });
 }
 

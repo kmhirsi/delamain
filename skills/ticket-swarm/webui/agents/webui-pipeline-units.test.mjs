@@ -358,7 +358,7 @@ browserTest('a ladder key set with a unit picked is saved in that unit', async (
 browserTest('New unit takes a name, about and when', async (t) => {
   const base = pipelineWith();
   const { page, root } = await open(t, base);
-  await pick(page, 'New unit');
+  await pick(page, 'Add a unit');
   await page.getByRole('textbox', { name: /^name/iu }).fill('db');
   await page.getByRole('textbox', { name: /^about/iu }).fill('Tables and queries');
   await page.getByRole('textbox', { name: /^when/iu }).fill('database');

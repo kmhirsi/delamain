@@ -1622,3 +1622,8 @@ main:has(> .hive) > .map {
     opacity: 0;
   }
 }
+
+/* A stepper whose job runs: the count dims until the runner answers. */
+.step[aria-busy] b {
+  opacity: 0.55;
+}

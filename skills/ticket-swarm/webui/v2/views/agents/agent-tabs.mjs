@@ -82,13 +82,26 @@ export function limitsTab(v) {
     : '';
   return [
     section(
+      'Model and Provider',
+      h(
+        'p',
+        { class: 'ae-note' },
+        'The model, the effort and the Provider of this agent are set on the Prompt tab. ',
+        action('Open the Prompt tab', () => v.show?.('prompt')),
+      ),
+    ),
+    section(
       'Caps per run',
       field('Budget cap', box(v, 'budgetUsd', { unit: 'USD', placeholder: 'none' }), {
         hint: [
           `The run stops at this cost. ${cost}`,
-          only('claude', 'stops itself'),
+          only('claude', 'stops itself', 'Claude Code stops the run itself at this cost.'),
           ' · ',
-          only('antigravity', 'cut by the runner'),
+          only(
+            'antigravity',
+            'cut by the runner',
+            'Antigravity has no budget of its own: the runner cuts the run at this cost.',
+          ),
         ],
         path: at(v, 'budgetUsd'),
       }),
@@ -109,7 +122,14 @@ export function limitsTab(v) {
     section(
       'Compaction',
       field('Autocompact at', box(v, 'autocompact', { unit: 'tokens', placeholder: 'default' }), {
-        hint: [only('claude'), ` · auto, or at least 100k.${compactions}`],
+        hint: [
+          only(
+            'claude',
+            'claude only',
+            'Only Claude Code compacts its context at a size you set. Antigravity ignores this.',
+          ),
+          ` · auto, or at least 100k.${compactions}`,
+        ],
         path: at(v, 'autocompact'),
       }),
     ),
@@ -155,14 +175,16 @@ function toolChips(v) {
     v.set('tools', undefined);
     v.redraw();
   };
-  const state = own
-    ? action('Use the default', reset)
-    : h('small', {}, v.base().tools ? 'Inherited from the pipeline.' : 'The default of the runner.');
+  // The way back is always there; it works once a list is set.
+  const state = [
+    action('Use the default', reset, { disabled: !own }),
+    own ? null : h('small', {}, v.base().tools ? 'Inherited from the pipeline.' : 'The default of the runner.'),
+  ];
   return h(
     'div',
     { class: 'ae-tools', 'data-field': at(v, 'tools'), role: 'group', 'aria-label': 'Tools' },
     ...chips,
-    state,
+    ...state,
   );
 }
 
@@ -312,14 +334,20 @@ function mcpSection(v) {
       add();
     }
   });
-  const state = own
-    ? h(
-        'div',
-        { class: 'ae-row' },
-        h('small', {}, own.length === 0 ? 'The agent gets no MCP server.' : 'The agent gets only these servers.'),
-        action('Use the default', () => change(undefined)),
-      )
-    : h('small', {}, held ? 'Inherited from the pipeline.' : 'No list: the agent gets the MCP servers of the run.');
+  const note = own
+    ? own.length === 0
+      ? 'The agent gets no MCP server.'
+      : 'The agent gets only these servers.'
+    : held
+      ? 'Inherited from the pipeline.'
+      : 'No list: the agent gets the MCP servers of the run.';
+  // The way back is always there; it works once a list is set.
+  const state = h(
+    'div',
+    { class: 'ae-row' },
+    h('small', {}, note),
+    action('Use the default', () => change(undefined), { disabled: !own }),
+  );
   return h(
     'section',
     { class: 'ae-sec', 'data-field': at(v, 'mcp') },

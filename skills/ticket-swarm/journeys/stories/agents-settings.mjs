@@ -4,7 +4,7 @@
 import { inOrder } from '../in-order.mjs';
 
 const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
-const newAgent = 'button[aria-label="Ask an agent for a new agent"]';
+const newAgent = 'button[title="Ask an agent for a new agent"]';
 const coder = '[aria-label="Coder: open its settings"]';
 const STAGE_LISTS = '#inspector select';
 const AGENT_LISTS = '.ae select';
@@ -204,15 +204,16 @@ export default {
     {
       id: 'agent-duplicate',
       place: AGENT,
-      action: 'opens the coder again, presses Duplicate, and then Discard',
+      action: 'leaves the assistant, presses Duplicate, and then Discard',
       trigger: 'button:has-text("Duplicate")',
-      go: async ({ page, show, tap }) => {
+      go: async ({ page, tap }) => {
+        const duplicate = 'button:has-text("Duplicate")';
+        // Leaving the assistant brings the editor of the agent back as it was.
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
-        await close(page);
-        await show(coder);
-        await tap(coder);
-        await tap('button:has-text("Duplicate")');
+        await page.locator(`#inspector ${duplicate}`).waitFor();
+        await tap(duplicate);
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
+        await page.locator(`#inspector ${duplicate}`).waitFor();
       },
       clip: true,
       caption: 'Duplicate opens the assistant with the agent as its start; Discard leaves with no change.',
