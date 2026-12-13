@@ -141,7 +141,7 @@
   dom.pointing = (el) =>
     getComputedStyle(el).cursor === 'pointer' && getComputedStyle(el.parentElement).cursor !== 'pointer';
   /** Every control on the screen, and the boxes with a hand cursor that are no control of the page's markup. */
-  const inventory = () => {
+  const onScreen = () => {
     const found = [...document.querySelectorAll(CONTROL)].filter(dom.visible);
     const inside = new Set(found);
     for (const el of document.querySelectorAll('#view *, #inspector *, #panel *, dialog[open] *')) {
@@ -150,8 +150,17 @@
         found.push(el);
       }
     }
-    return { hash: location.hash, controls: found.map(describe) };
+    return found;
   };
+  const inventory = () => ({ hash: location.hash, controls: onScreen().map(describe) });
+  /** Every control on the screen with its box, as shares of the width and the height of the screen. */
+  const spots = () =>
+    onScreen().map((el) => {
+      const box = el.getBoundingClientRect();
+      return Object.assign(describe(el), {
+        box: { x: box.x / innerWidth, y: box.y / innerHeight, w: box.width / innerWidth, h: box.height / innerHeight },
+      });
+    });
   const focusOf = () => {
     const el = document.activeElement;
     if (!el || el === document.body) {
@@ -207,5 +216,5 @@
     const el = document.elementFromPoint(x, y);
     return el ? describe(el) : null;
   };
-  window.journeyProbe = { describe, inventory, snapshot, keyContext, at };
+  window.journeyProbe = { describe, inventory, spots, snapshot, keyContext, at };
 }

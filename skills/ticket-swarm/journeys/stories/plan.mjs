@@ -9,6 +9,7 @@ const saved = `a[href="#plan/${SESSION}"]`;
 export default {
   id: 'plan',
   order: 3,
+  category: 'build',
   story: 'Shape a draft before it goes to the board',
   about: 'The Plan view past the questions: a quick ticket, the saved sessions, the design tree and the draft editor.',
   scene: 'draft',
@@ -28,6 +29,7 @@ export default {
     },
     {
       id: 'quick',
+      place: { id: 'quick', name: 'Quick ticket', in: 'plan' },
       action: 'writes a quick ticket',
       trigger: '#quick-title',
       go: async ({ tap, type }) => {
@@ -42,6 +44,25 @@ export default {
         { on: 'body', text: 'What to change, in the words of the owner.' },
         { on: 'create', text: 'Creates the ticket on the board, ready for an agent.' },
       ],
+    },
+    {
+      id: 'model',
+      action: 'picks the planned model',
+      trigger: '#quick-model',
+      go: async ({ tap, page }) => {
+        await tap('#quick-model');
+        await page.selectOption('#quick-model', 'Opus');
+      },
+      clip: true,
+      caption: 'The planned model of the ticket: the first one that tries it.',
+    },
+    {
+      id: 'unit',
+      action: 'opens the unit picker',
+      trigger: '[data-item="quick-unit"]',
+      go: ({ tap }) => tap('[data-item="quick-unit"]'),
+      clip: true,
+      caption: 'The unit: the pipeline that builds the ticket.',
     },
     {
       id: 'created',
@@ -93,6 +114,7 @@ export default {
     },
     {
       id: 'tree',
+      place: { id: 'tree', name: 'Design tree', in: 'session' },
       action: 'opens the design tree',
       trigger: '[data-item="middle:tree"]',
       go: ({ tap }) => tap('[data-item="middle:tree"]'),
@@ -108,6 +130,7 @@ export default {
     },
     {
       id: 'edit',
+      place: { id: 'edit', name: 'Edit a ticket', in: 'session' },
       action: 'opens the ticket and presses Edit',
       trigger: '[data-item="middle:ticket"]',
       go: async ({ tap }) => {
@@ -133,6 +156,7 @@ export default {
     },
     {
       id: 'change',
+      place: { id: 'change', name: 'Ask for a change', in: 'session' },
       action: 'asks the agent for a change instead',
       trigger: '#plan-reply',
       go: async ({ tap, type }) => {
@@ -150,6 +174,7 @@ export default {
     },
     {
       id: 'warning',
+      place: { id: 'warning', name: 'Ticket with a warning', in: 'session' },
       action: 'opens a ticket of a draft with a warning',
       trigger: '[data-item="ticket:c"]',
       go: async ({ page, scene, tap }) => {

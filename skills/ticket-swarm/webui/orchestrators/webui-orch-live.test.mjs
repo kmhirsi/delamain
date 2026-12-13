@@ -1,7 +1,16 @@
 // The live Orchestrator process: one long-lived Claude process that takes each message on an inbox file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { liveArgv, orchestrators } from './webui-orch.mjs';
@@ -196,4 +205,19 @@ void test('a live process in a turn is never closed for idleness', (t) => {
   utimesSync(s.stream, old, old);
   s.orch.drain();
   assert.equal(s.runs[0].inbox().length, 1);
+});
+
+void test('the idle close of a listed record never throws in the timer, whatever a read of its parent finds', (t) => {
+  const s = started(t);
+  appendFileSync(s.stream, RESULT);
+  const old = new Date(Date.now() - IDLE_CLOSE_MS - 60_000);
+  utimesSync(s.stream, old, old);
+  // A record that the listing finds and that a read by its parent does not: the old close read it again and threw.
+  const dir = path.dirname(path.resolve(s.root, s.record.stream));
+  const stray = { ...s.record, parent: 55 };
+  const found = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('p42.json'));
+  assert.equal(found.length, 1, 'the record file of #42');
+  writeFileSync(path.join(dir, path.dirname(found[0]), 'p77.json'), JSON.stringify(stray));
+  assert.doesNotThrow(() => s.orch.drain());
+  assert.equal(readFileSync(`${s.stream}.in.jsonl`, 'utf8').endsWith(closeLine), true);
 });

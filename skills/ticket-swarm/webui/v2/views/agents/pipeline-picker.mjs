@@ -66,14 +66,17 @@ export function unitPicker(state, actions) {
     el.addEventListener('click', () => actions.pick(name));
     return el;
   };
-  const label = 'New unit: its name, about and when';
-  const blank = h('button', { type: 'button', class: 'new', title: label, 'aria-label': label }, glyph('plus'));
+  const blank = h(
+    'button',
+    { type: 'button', class: 'new', title: 'Add a unit: its name, about and when', 'aria-label': 'Add a unit' },
+    glyph('plus'),
+  );
   blank.addEventListener('click', () => newUnit(state, actions));
   return [
     h(
       'span',
       { class: 'seg', role: 'group', 'aria-label': 'Unit' },
-      entry(null, 'Default', 'The pipeline as written'),
+      entry(null, 'Default', 'Default: the pipeline as written'),
       ...units.map(([name, profile]) => entry(name, name, aboutOf(profile))),
       blank,
     ),

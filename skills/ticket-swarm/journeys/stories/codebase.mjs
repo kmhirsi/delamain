@@ -1,5 +1,7 @@
 // The Codebase view, on the source of the demo repo (`../demo.mjs`, `writeRepo`): a small notes app with its map
 // and its stories. The shape of a step is in `idea-to-merge.mjs`.
+import { inOrder } from '../in-order.mjs';
+
 const lens = (name) => `button[data-lens="${name}"]`;
 /** The canvas draws after the data: a step rests this long before its shot. */
 const REST = 2500;
@@ -7,6 +9,7 @@ const REST = 2500;
 export default {
   id: 'codebase',
   order: 9,
+  category: 'repo',
   story: 'Read the codebase as a map',
   about: 'The repo as its parts, from the user inward: structure, user stories, code quality and security.',
   scene: 'tour',
@@ -16,6 +19,8 @@ export default {
       id: 'structure',
       action: 'The owner opens Codebase',
       settle: '.cb-finding',
+      // A phone shows the map and the lenses, and no list of findings.
+      on: { 'web-mobile': { settle: lens('structure') } },
       rest: REST,
       caption: 'Structure: the parts of the repo by tier, and how each relies on the others.',
       anchors: {
@@ -44,9 +49,13 @@ export default {
     },
     {
       id: 'finding',
+      place: { id: 'finding', name: 'A finding', in: 'codebase' },
       action: 'clicks the first finding',
       trigger: '.cb-finding',
       go: ({ tap }) => tap('.cb-finding'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
       settle: 'main button:has-text("Copy fix prompt")',
       rest: REST,
       clip: true,
@@ -63,7 +72,55 @@ export default {
       ],
     },
     {
+      id: 'copy',
+      place: { id: 'fix-prompt', name: 'Fix prompt copied', in: 'codebase' },
+      action: 'presses Copy fix prompt',
+      trigger: 'main button:has-text("Copy fix prompt")',
+      go: ({ tap }) => tap('main button:has-text("Copy fix prompt")'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      settle: 'main button:has-text("Zoom out")',
+      rest: REST,
+      clip: true,
+      caption: 'The prompt of the finding is on the clipboard, ready for an agent.',
+      anchors: { out: 'main button:has-text("Zoom out")' },
+      notes: [{ on: 'out', text: 'Back to the whole repo.' }],
+    },
+    {
+      id: 'numbers',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'presses Numbers and review',
+      trigger: 'main button:has-text("Numbers and review")',
+      go: ({ tap }) => tap('main button:has-text("Numbers and review")'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      settle: '.cb-fix',
+      rest: REST,
+      clip: true,
+      caption: 'The panel of the part: its numbers, what it offers, and Plan a fix, which seeds a plan of the fix.',
+      anchors: { fix: '.cb-fix' },
+      notes: [{ on: 'fix', text: 'Opens the Plan view with the fix as the idea. Nothing is written yet.' }],
+    },
+    {
+      id: 'crumb',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'presses the repo in the breadcrumb',
+      trigger: '.cb-crumbs a',
+      go: ({ tap }) => tap('.cb-crumbs a'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'The first crumb is the repo: it leaves the part and shows the whole map.',
+      anchors: { crumbs: '.cb-crumbs' },
+      notes: [],
+    },
+    {
       id: 'stories',
+      place: { id: 'lens-stories', name: 'Lens: stories', in: 'codebase' },
       action: 'picks the Stories lens and a story',
       trigger: lens('stories'),
       go: async ({ tap }) => {
@@ -83,6 +140,7 @@ export default {
     },
     {
       id: 'quality',
+      place: { id: 'lens-quality', name: 'Lens: quality', in: 'codebase' },
       action: 'picks the Code quality lens',
       trigger: lens('quality'),
       go: ({ tap }) => tap(lens('quality')),
@@ -98,7 +156,20 @@ export default {
       ],
     },
     {
+      id: 'coverage',
+      place: { id: 'lens-quality', name: 'Lens: quality', in: 'codebase' },
+      action: 'presses Measure coverage',
+      trigger: 'main button:has-text("Measure coverage")',
+      go: ({ tap }) => tap('main button:has-text("Measure coverage")'),
+      rest: REST,
+      clip: true,
+      caption: 'The tests run with coverage in the demo repo, which has none to run.',
+      anchors: { coverage: 'main button:has-text("Measure coverage")' },
+      notes: [],
+    },
+    {
       id: 'security',
+      place: { id: 'lens-security', name: 'Lens: security', in: 'codebase' },
       action: 'picks the Security lens',
       trigger: lens('security'),
       go: ({ tap }) => tap(lens('security')),
@@ -113,6 +184,7 @@ export default {
     },
     {
       id: 'interfaces',
+      place: { id: 'lens-interfaces', name: 'Interfaces only', in: 'codebase' },
       action: 'goes back to Structure and presses Interfaces only',
       trigger: 'main button:has-text("Interfaces only")',
       go: async ({ tap }) => {
@@ -128,6 +200,95 @@ export default {
         { on: 'detail', text: 'The inside of each part is folded away.' },
         { on: 'legend', text: 'The legend of the map.' },
       ],
+    },
+    {
+      id: 'zoom',
+      place: { id: 'zoomed', name: 'Zoomed map', in: 'codebase' },
+      action: 'zooms in, zooms out, fits the map and shows everything again',
+      trigger: 'button[aria-label="Zoom in"]',
+      go: async ({ tap }) => {
+        await tap('button[aria-label="Zoom in"]');
+        await tap('button[aria-label="Zoom out"]');
+        await tap('button[aria-label="Fit"]');
+        await tap('main button:has-text("Everything")');
+      },
+      on: { 'web-mobile': { none: 'A phone zooms the map with two fingers: it has no buttons for it.' } },
+      rest: REST,
+      clip: true,
+      caption: 'The camera: zoom in, zoom out and fit. Everything shows the inside of each part again.',
+      anchors: { zoom: 'button[aria-label="Zoom in"]', fit: 'button[aria-label="Fit"]' },
+      notes: [{ on: 'zoom', text: 'The wheel zooms too, a drag moves the map, and 0 fits.' }],
+    },
+    {
+      id: 'groups',
+      place: { id: 'groups', name: 'The groups of findings', in: 'codebase' },
+      action: 'folds the groups of findings of Structure',
+      trigger: '.cb-group',
+      go: async ({ tap, page }) => {
+        await tap(lens('structure'));
+        const names = await page.locator('.cb-group .cb-group-name').allInnerTexts();
+        await inOrder(names, (name) => tap(`.cb-group:has(.cb-group-name:text-is("${name}"))`));
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Each group of findings folds with a click on its name: cycles, unused names, uses around an interface.',
+      anchors: { group: '.cb-group' },
+      notes: [{ on: 'group', text: 'A click folds the group, and a second click opens it.' }],
+    },
+    {
+      id: 'long',
+      place: { id: 'show-more', name: 'A long group', in: 'codebase' },
+      action: 'picks Code quality and folds Unused exports',
+      trigger: lens('quality'),
+      go: async ({ tap }) => {
+        await tap(lens('quality'));
+        await tap('.cb-group:has(.cb-group-name:text-is("Unused exports"))');
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Thin modules is a long group: it shows eight rows and says how many more.',
+      anchors: { group: '.cb-group' },
+      notes: [],
+    },
+    {
+      id: 'show-more',
+      place: { id: 'show-more', name: 'A long group', in: 'codebase' },
+      action: 'presses Show more under a long group',
+      trigger: '.cb-more',
+      go: ({ tap }) => tap('.cb-more'),
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'A group shows eight rows; Show more lists the rest.',
+      anchors: { group: '.cb-group' },
+      notes: [],
+    },
+    {
+      id: 'plan-fix',
+      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      action: 'goes back to the part and presses Plan a fix',
+      trigger: '.cb-fix',
+      go: async ({ tap }) => {
+        await tap('.cb-finding');
+        await tap('main button:has-text("Numbers and review")');
+        await tap('.cb-fix');
+      },
+      on: {
+        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
+      },
+      rest: REST,
+      clip: true,
+      caption: 'Plan a fix opens the Plan view with the finding as its idea.',
+      anchors: {},
+      notes: [],
     },
   ],
 };

@@ -1,0 +1,782 @@
+/* The Design view: the head, the list of the stories, the canvas of the places and the side. */
+.design {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dz-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.dz-head h1 {
+  margin: 0 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.dz-head a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.dz-fill {
+  flex: 1;
+}
+
+.dz-note {
+  color: var(--muted);
+}
+
+.dz-shell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dz-pause {
+  width: 4.5rem;
+}
+
+.dz-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The stories, by category. */
+.dz-rail,
+.dz-side {
+  flex: none;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--canvas);
+}
+
+.dz-rail {
+  width: 17rem;
+  border-right: 1px solid var(--line-soft);
+}
+
+.dz-side {
+  width: 21rem;
+  border-left: 1px solid var(--line-soft);
+}
+
+.dz-find {
+  width: 100%;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+.dz-list h2,
+.dz-side h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 1rem 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dz-list h2 small,
+.dz-side h3 small {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-category] {
+  --dz-category: var(--grey);
+}
+
+[data-category='build'] {
+  --dz-category: var(--blue);
+}
+
+[data-category='run'] {
+  --dz-category: var(--amber);
+}
+
+[data-category='answer'] {
+  --dz-category: var(--opus);
+}
+
+[data-category='read'] {
+  --dz-category: var(--green);
+}
+
+[data-category='repo'] {
+  --dz-category: var(--purple);
+}
+
+.dz-list h2::before,
+.dz-side li[data-category]::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dz-category);
+  content: '';
+}
+
+.dz-story {
+  display: block;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dz-story:hover {
+  background: var(--raised);
+}
+
+.dz-story[aria-current='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+}
+
+.dz-story small,
+.dz-side li small {
+  display: block;
+  color: var(--muted);
+}
+
+/* The canvas: the world moves and scales under the camera. Its sizes are px of the world. */
+.dz-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--chrome) radial-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 24px 24px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dz-stage[data-drag] {
+  cursor: grabbing;
+}
+
+.dz-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.dz-groups {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* A group of places is a soft tint of its own hue, with no border: the ways over it stay readable. */
+.dz-group {
+  fill: hsl(var(--dz-hue) 70% 60% / 0.12);
+}
+
+.dz-group-name {
+  fill: hsl(var(--dz-hue) 60% 65%);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+.dz-wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* A way has the colour of the category of the stories that use it most. */
+.dz-way path {
+  fill: none;
+  stroke: var(--dz-category, var(--muted));
+  stroke-width: calc(var(--dz-wide, 1) * var(--dz-thin, 1) * 1px);
+}
+
+/* A way of the shell: of no story more than another, so grey, dashed and faint. */
+.dz-way[data-shell] path {
+  stroke-dasharray: 5 6;
+  opacity: 0.35;
+}
+
+.dz-way text {
+  fill: var(--text);
+  font-size: calc(12px * var(--dz-grow, 1));
+  paint-order: stroke;
+  stroke: var(--chrome);
+  stroke-width: 5px;
+  text-anchor: middle;
+}
+
+/* The time a press of a way took to show a change: green in its budget, amber slow, red with nothing on screen. */
+.dz-way text.dz-time {
+  font-size: calc(11px * var(--dz-grow, 1));
+  font-weight: 600;
+  fill: var(--green);
+}
+
+.dz-way text.dz-time[data-state='warn'] {
+  fill: var(--amber);
+}
+
+.dz-way text.dz-time[data-state='bad'] {
+  fill: var(--red);
+}
+
+.dz-way[data-shell]:not([data-lit]) > text,
+.dz-stage[data-far] .dz-way:not([data-lit]) > text,
+.dz-stage[data-noshell] .dz-way[data-shell] {
+  display: none;
+}
+
+.dz-stage[data-focus] .dz-way:not([data-lit]),
+.dz-stage[data-focus] .dz-place:not([data-lit]) {
+  opacity: 0.13;
+}
+
+.dz-way[data-lit] path {
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+/* A way of the shell that is lit for a place, and of no story: it stays behind the ways of the place. */
+.dz-way[data-shell][data-lit]:not([data-category]) path {
+  stroke-dasharray: 5 6;
+  opacity: 0.5;
+}
+
+.dz-way[data-live] path {
+  stroke-width: calc(4 * var(--dz-thin, 1) * 1px);
+}
+
+.dz-marks circle {
+  fill: var(--dz-category, var(--blue));
+  stroke: var(--panel);
+  stroke-width: 1.5px;
+}
+
+.dz-marks text {
+  fill: var(--on-solid);
+  font-size: 11px;
+  font-weight: 700;
+  stroke: none;
+}
+
+/* A place: the app as it is (the shot, whole, with nothing over it but its spots), and under it, apart, a bubble
+   with what the map says of it. */
+.dz-place {
+  position: absolute;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.dz-screen {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+}
+
+/* What opens over a view: a dashed frame. */
+.dz-place:not([data-kind='view']) .dz-screen {
+  border-style: dashed;
+}
+
+.dz-place:hover .dz-screen,
+.dz-place:focus-visible .dz-screen,
+.dz-place[aria-current='true'] .dz-screen {
+  border-color: var(--blue);
+}
+
+.dz-place[data-at] .dz-screen {
+  border-style: solid;
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 10px 30px rgb(0 0 0 / 25%);
+}
+
+.dz-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* A spot: a control of the app that a story used. A click does what the control does on the map. It has no box of
+   its own, so the shot reads as the app does; the Controls switch of the head draws the boxes. */
+.dz-spot {
+  position: absolute;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dz-spot:focus-visible {
+  outline: 2px solid var(--blue);
+}
+
+.dz-stage[data-spots] .dz-spot {
+  border: 1px solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+
+/* A spot that stays in its place says so with a quieter box. */
+.dz-stage[data-spots] .dz-spot:not([data-to]) {
+  border-style: dotted;
+  background: none;
+}
+
+/* A control of the bars of every view: grey, not of this place more than of another. */
+.dz-stage[data-spots] .dz-spot[data-shell] {
+  border-color: var(--grey);
+  background: color-mix(in srgb, var(--grey) 14%, transparent);
+}
+
+.dz-stage[data-spots] .dz-spot[data-live] {
+  border: 2px solid var(--blue);
+}
+
+/* A gap: a control that no story presses. */
+.dz-gap {
+  position: absolute;
+  display: none;
+  border: 1px dashed var(--amber);
+}
+
+.dz-stage[data-spots] .dz-gap {
+  display: block;
+}
+
+/* The card of the step of a story shows the step: its one spot is what the next step presses. */
+.dz-place[data-at] .dz-spot:not(.dz-next),
+.dz-place[data-at] .dz-gap,
+.dz-stage[data-far] .dz-spot:not(.dz-next),
+.dz-stage[data-far] .dz-gap,
+.dz-stage[data-noshell] .dz-spot[data-shell],
+.dz-stage[data-noshell] .dz-gap[data-shell] {
+  display: none;
+}
+
+/* The bubble: not of the app. It hangs under the shot, with a tail that points at it. */
+.dz-bubble {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 6px 12px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--raised);
+  text-align: center;
+}
+
+.dz-bubble::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
+  background: var(--raised);
+  transform: rotate(45deg);
+}
+
+.dz-bubble b {
+  font-size: calc(15px * min(var(--dz-grow, 1), 1.7));
+}
+
+.dz-bubble em {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dz-bubble small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Far out, a place is its shot and its name. */
+.dz-stage[data-far] .dz-bubble :is(small, em) {
+  display: none;
+}
+
+/* The steps of the story that end in the place: in the bubble, not on the app. */
+.dz-nums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.dz-nums:not(:empty) {
+  margin-bottom: 4px;
+}
+
+.dz-nums i,
+.dz-step i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--panel);
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--on-solid);
+  font: 700 11px/19px var(--ui);
+  text-align: center;
+}
+
+.dz-nums i[data-now] {
+  background: var(--text);
+  color: var(--panel);
+}
+
+/* The side: the step of a story, or what a place is for. */
+.dz-side h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.dz-side p {
+  margin: 0 0 0.5rem;
+}
+
+.dz-side a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.dz-shot {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0;
+  border: 1px solid var(--line);
+}
+
+.dz-side ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-side li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.dz-side li[data-category] {
+  align-items: center;
+}
+
+.dz-side li:not([data-shown]) > span:only-child,
+.dz-side li[data-shown] > a {
+  color: inherit;
+}
+
+.dz-side li[data-shell] {
+  color: var(--muted);
+}
+
+.dz-tag {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.dz-step {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.375rem;
+  color: inherit !important;
+}
+
+.dz-step i {
+  background: var(--line);
+  color: var(--text);
+  font-style: normal;
+}
+
+.dz-step[aria-current='true'] {
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+}
+
+.dz-step[aria-current='true'] i {
+  background: var(--blue);
+  color: var(--on-solid);
+}
+
+/* A narrow screen: the stories over the canvas, the side under it. */
+@media (max-width: 56rem) {
+  .dz-body {
+    flex-direction: column;
+  }
+
+  .dz-rail,
+  .dz-side {
+    width: auto;
+    max-height: 30%;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .dz-side {
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 0;
+  }
+}
+
+/* A clip: its frames play over the shot the move starts from, with a line that says how far it is. */
+.dz-screen .dz-reel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.dz-bar {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--blue);
+}
+
+.dz-screen[data-playing] .dz-spot {
+  display: none;
+}
+
+/* The target and the colour scheme of the map: one of each is on. */
+.dz-seg {
+  display: inline-flex;
+}
+
+.dz-seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  color: var(--muted);
+}
+
+.dz-seg button[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--blue);
+  position: relative;
+  z-index: 1;
+}
+
+.dz-seg button:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+/* What the target does not reach of the reference, or should have and was not walked. */
+.dz-lacks,
+.dz-story small[data-state='failed'],
+.dz-state[data-state='failed'],
+.dz-state[data-state='unreached'] {
+  color: var(--red);
+}
+
+.dz-story small[data-state] {
+  display: block;
+}
+
+.dz-story small[data-state='none'],
+.dz-state[data-state='none'] {
+  color: var(--amber);
+}
+
+.dz-step[data-state='failed'] i,
+.dz-step[data-state='unreached'] i {
+  background: var(--red);
+  color: var(--on-solid);
+}
+
+.dz-step[data-state='none'] i {
+  background: none;
+  border: 1px dashed var(--amber);
+  color: var(--amber);
+}
+
+.dz-step[data-state='none'] span,
+.dz-step[data-state='unreached'] span {
+  color: var(--muted);
+}
+
+/* A place of the reference that no story reaches on this target: an empty card. */
+.dz-place[data-absent] .dz-screen {
+  border: 1px dashed var(--red);
+  background: none;
+  display: grid;
+  place-items: center;
+}
+
+.dz-ghost {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  color: var(--red);
+  font-size: 12px;
+}
+
+.dz-place[data-absent] .dz-bubble small {
+  color: var(--red);
+}
+
+.dz-way[data-absent] path {
+  stroke: var(--red);
+  stroke-dasharray: 2 5;
+}
+
+.dz-way[data-absent] > text {
+  fill: var(--red);
+}
+
+/* The speed of the app on the map: the chips of a place, the marks of the presses that did not answer at once,
+   and the dot of a place over its budget when the canvas is far. */
+.dz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25em;
+}
+
+.dz-chips:empty,
+.dz-stage[data-far] .dz-chips {
+  display: none;
+}
+
+.dz-chips i {
+  padding: 0 0.5em;
+  border-radius: 99px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.8em;
+  color: var(--panel);
+}
+
+.dz-chips i[data-state='ok'] {
+  background: var(--green);
+}
+
+.dz-chips i[data-state='warn'],
+.dz-slow[data-state='waits']::before,
+.dz-slow[data-state='slow']::before {
+  background: var(--amber);
+}
+
+.dz-chips i[data-state='bad'],
+.dz-slow[data-state='silent']::before {
+  background: var(--red);
+}
+
+.dz-press {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 3px;
+  outline: calc(2px * var(--dz-thin, 1)) solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 22%, transparent);
+}
+
+.dz-press[data-state='silent'] {
+  outline-color: var(--red);
+  background: color-mix(in srgb, var(--red) 22%, transparent);
+}
+
+.dz-place[data-at] .dz-press,
+.dz-stage[data-far] .dz-press,
+.dz-screen[data-playing] .dz-press {
+  display: none;
+}
+
+/* Far, the bubble is gone: a place over its budget keeps a dot on the corner of its shot. */
+.dz-stage[data-far] .dz-place[data-speed]::after {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  width: calc(0.75rem * var(--dz-grow, 1));
+  height: calc(0.75rem * var(--dz-grow, 1));
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.dz-stage[data-far] .dz-place[data-speed='bad']::after {
+  background: var(--red);
+}
+
+.dz-side .dz-slow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.dz-side .dz-slow::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.dz-side .dz-slow > :last-child {
+  margin-left: auto;
+  text-align: right;
+  color: var(--muted);
+}
+
+.dz-side .dz-slow span small {
+  display: block;
+  color: var(--muted);
+}

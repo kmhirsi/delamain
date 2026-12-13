@@ -109,11 +109,11 @@ function livePicker(feature, { model, nav }) {
     backup: feature.backup,
     defaultBackup,
   });
-  const change = (args) => void nav.post('/action', { key, action: 'provider', args });
+  const change = (args) => nav.post('/action', { key, action: 'provider', args });
   return providerPicker(
     feature.n,
     state,
-    (priority) => change({ priority }),
+    (priority) => void change({ priority }),
     (backup) => change({ backup }),
   );
 }

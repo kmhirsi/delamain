@@ -345,6 +345,15 @@ void test('the actions show Ask for a split and Hold', OPTIONS, async (t) => {
   await control(inspector, /^\W*hold\b/iu).waitFor({ state: 'visible' });
 });
 
+void test('Ask for a split sends the split action of the run for a stopped ticket', OPTIONS, async (t) => {
+  const { page, inspector, sent } = await open(t);
+  await control(inspector, /ask for a split/iu).click();
+  const body = await sentAfter(page, sent);
+  assert.equal(body.key, 'p312');
+  assert.equal(body.action, 'split');
+  assert.equal(body.args.n, 316);
+});
+
 void test('Esc closes the inspector and drops the selection', OPTIONS, async (t) => {
   const { page, inspector, errors } = await open(t);
   await page.keyboard.press('Escape');

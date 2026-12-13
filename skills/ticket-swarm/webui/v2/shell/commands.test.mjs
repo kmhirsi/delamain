@@ -223,3 +223,10 @@ void test('the entry of an open feature still goes to the Feature view', () => {
   matchCommands('312', shippedModel('owner/name'))[0].run(app);
   assert.deepEqual(calls, { go: ['#feature/312'], open: [] });
 });
+
+test('in the Design view the arrows walk the steps of a story, and 0 fits the map', () => {
+  assert.equal(keyAction(['ArrowRight'], 'design'), 'step:next');
+  assert.equal(keyAction(['ArrowLeft'], 'design'), 'step:back');
+  assert.equal(keyAction(['0'], 'design'), 'fit');
+  assert.notEqual(keyAction(['ArrowRight'], 'insights'), 'step:next');
+});

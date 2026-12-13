@@ -370,6 +370,24 @@ void test('New agent, New unit and Ask an agent replace the page with the canvas
   button(page.el, 'Default').click();
 });
 
+void test('the agent that is open stays open after Ask an agent or Duplicate closes the canvas', async () => {
+  const page = await draw(pageModel());
+  // The view keeps what is open between tests: open the agent only when no test left it open.
+  if (!byAttr(page.el, 'data-agent', 'coder').classList.contains('on')) {
+    byAttr(page.el, 'data-agent', 'coder').click();
+  }
+  const { ctx } = lastOf(page, 'editor');
+  ctx.duplicate('swarm-coder');
+  assert.equal(lastOf(page, 'canvas').canvas, 'agent');
+  lastOf(page, 'canvas').ctx.close();
+  await settle();
+  assert.equal(
+    byAttr(page.el, 'data-agent', 'coder').classList.contains('on'),
+    true,
+    'the row of the agent is still picked',
+  );
+});
+
 void test('a unit with its own ladder dims the rungs outside it', async () => {
   const page = await draw(pageModel());
   byAttr(page.el, 'data-unit', 'light').click();

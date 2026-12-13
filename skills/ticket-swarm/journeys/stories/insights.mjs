@@ -1,5 +1,5 @@
 // The story `Read what the runs cost and learn from them` of docs/STORIES.md, on the demo repo with one shipped
-// feature and one that runs (`../demo.mjs`, scene `tour`). The retro is shown and not run: it starts an agent.
+// feature and one that runs (`../demo.mjs`, scene `tour`). The retro runs on the stand-in agent of the journeys.
 // The shape of a step is in `idea-to-merge.mjs`.
 const title = (text) => `main h2:has-text("${text}")`;
 const range = (name) => `a[href="#insights?range=${name}&scope=repo"]`;
@@ -7,6 +7,7 @@ const range = (name) => `a[href="#insights?range=${name}&scope=repo"]`;
 export default {
   id: 'insights',
   order: 7,
+  category: 'read',
   story: 'Read what the runs cost',
   about: 'The spend and the results of the runs: the tiles, the charts, the table view and the retro.',
   scene: 'tour',
@@ -38,7 +39,26 @@ export default {
       ],
     },
     {
+      id: 'everywhere',
+      action: 'picks All repos',
+      trigger: 'a[href="#insights?range=7d&scope=all"]',
+      go: ({ tap }) => tap('a[href="#insights?range=7d&scope=all"]'),
+      settle: '.table-toggle',
+      clip: true,
+      caption: 'The same range for every repo of the machine.',
+    },
+    {
+      id: 'here-again',
+      action: 'picks This repo',
+      trigger: 'a[href="#insights?range=7d&scope=repo"]',
+      go: ({ tap }) => tap('a[href="#insights?range=7d&scope=repo"]'),
+      settle: '.table-toggle',
+      clip: true,
+      caption: 'Back to this repo.',
+    },
+    {
       id: 'stack',
+      place: { id: 'stack', name: 'Cost by model', in: 'insights' },
       action: 'presses Stack by model',
       trigger: '.stack-toggle',
       go: ({ tap }) => tap('.stack-toggle'),
@@ -50,6 +70,15 @@ export default {
         { on: 'toggle', text: 'By Provider, or by model.' },
         { on: 'passed', text: 'In which round the tickets passed. Most pass in round 1.' },
       ],
+    },
+    {
+      id: 'stack-back',
+      action: 'presses Stack by provider',
+      trigger: '.stack-toggle',
+      go: ({ tap }) => tap('.stack-toggle'),
+      settle: '.table-toggle',
+      clip: true,
+      caption: 'The spend per day, split by Provider again.',
     },
     {
       id: 'month',
@@ -64,6 +93,7 @@ export default {
     },
     {
       id: 'why',
+      place: { id: 'why', name: 'Why it cost', in: 'insights' },
       action: 'scrolls down',
       go: ({ show }) => show(title('Code search vs grep')),
       clip: true,
@@ -83,6 +113,7 @@ export default {
     },
     {
       id: 'retro',
+      place: { id: 'retro', name: 'Retro', in: 'insights' },
       action: 'scrolls to the Retro',
       go: ({ show }) => show('main button:has-text("Run retro")'),
       clip: true,
@@ -94,7 +125,19 @@ export default {
       ],
     },
     {
+      id: 'retro-run',
+      place: { id: 'retro', name: 'Retro', in: 'insights' },
+      action: 'presses Run retro',
+      trigger: 'main button:has-text("Run retro")',
+      go: ({ tap }) => tap('main button:has-text("Run retro")'),
+      clip: true,
+      caption: 'The retro starts: the stand-in agent answers at once, and no real agent runs.',
+      anchors: { card: title('Retro') },
+      notes: [],
+    },
+    {
       id: 'table',
+      place: { id: 'table', name: 'Table view', in: 'insights' },
       action: 'presses Table view',
       trigger: '.table-toggle',
       go: async ({ show, tap }) => {
@@ -108,6 +151,33 @@ export default {
         { on: 'toggle', text: 'Back to the charts.' },
         { on: 'table', text: 'One table per chart.' },
       ],
+    },
+    {
+      id: 'day',
+      action: 'picks 24 h',
+      trigger: range('24h'),
+      go: ({ tap }) => tap(range('24h')),
+      settle: '.table-toggle',
+      clip: true,
+      caption: 'The last day only.',
+    },
+    {
+      id: 'all-time',
+      action: 'picks All',
+      trigger: range('all'),
+      go: ({ tap }) => tap(range('all')),
+      settle: '.table-toggle',
+      clip: true,
+      caption: 'Every run there is.',
+    },
+    {
+      id: 'charts-back',
+      action: 'presses Charts view',
+      trigger: '.table-toggle',
+      go: ({ tap }) => tap('.table-toggle'),
+      settle: '.stack-toggle',
+      clip: true,
+      caption: 'Back to the charts.',
     },
   ],
 };

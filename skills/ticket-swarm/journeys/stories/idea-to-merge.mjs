@@ -9,11 +9,13 @@
 import { FEATURE, SESSION } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
-const node = (n) => `.node[data-n="${n}"]`;
+// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
+const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 
 export default {
   id: 'idea-to-merge',
   order: 2,
+  category: 'build',
   story: 'From an idea to a merged feature',
   about:
     'The whole life of one feature: the owner writes an idea, answers the questions, and hands the tickets to the agents.',
@@ -71,6 +73,7 @@ export default {
     },
     {
       id: 'other',
+      place: { id: 'other', name: 'Other answer', in: 'session' },
       action: 'presses Other and writes an answer of their own',
       trigger: '[data-item="other:default"]',
       lands: '#plan-reply',
@@ -89,6 +92,7 @@ export default {
     },
     {
       id: 'draft',
+      place: { id: 'draft', name: 'Draft', in: 'session' },
       action: 'thinks again, and accepts the recommended answers',
       trigger: '[data-accept]',
       go: async ({ page, press, scene, open }) => {
@@ -111,6 +115,7 @@ export default {
     },
     {
       id: 'planned',
+      place: { id: 'planned', name: 'Tickets on the board', in: 'session' },
       action: 'presses Create 3 tickets on the board',
       trigger: 'button:has-text("on the board")',
       lands: lane,
@@ -199,6 +204,7 @@ export default {
     },
     {
       id: 'pull-request',
+      place: { id: 'pr', name: 'Pull request', in: 'feature' },
       action: 'waits for the last ticket',
       go: async ({ scene, open }) => {
         await scene('pr');
