@@ -5,6 +5,7 @@ import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
+import { guard, readBody, reply } from '../server/webui-http.mjs';
 
 const PLAN_MODEL = 'opus';
 /** The longest a turn may run. */
@@ -328,4 +329,58 @@ export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS,
     });
     child.stdin?.end?.(provider.planInput?.(message) ?? message);
   });
+}
+
+/** A turn that gave no answer: `status` is the HTTP status of the refusal. */
+export class TurnError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'TurnError';
+    this.status = status;
+  }
+}
+
+/** The answer text of the turn `{ result, timedOut }` of `runTurn`; throws a `TurnError` when the turn failed. */
+export function turnText({ result, timedOut }) {
+  const failed = !result || result.is_error || result.status === 'error' || result.status === 'failed' || result.error;
+  const text = typeof result?.result === 'string' ? result.result.trim() : '';
+  if (failed && timedOut) {
+    throw new TurnError(502, 'The turn took too long and was stopped.');
+  }
+  if (failed) {
+    const detail = text || result?.error?.message || (typeof result?.error === 'string' ? result.error : '');
+    throw new TurnError(502, `The turn failed${detail ? `: ${detail.slice(0, 300)}` : ''}.`);
+  }
+  return text;
+}
+
+/**
+ * The handler of a `POST` that runs one turn of a session: `run(body)` gives the reply. One turn runs at a time
+ * for each session (`body.id`); a second one gets 409.
+ * @param {(body: object) => Promise<object>} run
+ */
+export function sessionRoute(run) {
+  /** The sessions whose turn runs now. */
+  const running = new Set();
+  return async (req, res) => {
+    try {
+      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      const body = await readBody(req);
+      const session = typeof body?.id === 'string' ? body.id : null;
+      if (session && running.has(session)) {
+        reply(res, 409, { error: 'A turn of this session still runs.' });
+        return;
+      }
+      if (session) {
+        running.add(session);
+      }
+      try {
+        reply(res, 200, await run(body));
+      } finally {
+        running.delete(session);
+      }
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
+    }
+  };
 }

@@ -340,7 +340,7 @@ function watchSwarm(root, changed) {
 }
 
 /** The orchestrators with their routes, the event streams and the control API. */
-async function parts({ root, exec, spawn, kill, home }) {
+async function parts({ root, exec, spawn, kill, home, quit }) {
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -378,7 +378,7 @@ async function parts({ root, exec, spawn, kill, home }) {
   return {
     hub,
     act,
-    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, runHealth, spawn, home }),
+    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, runHealth, spawn, home, quit }),
   };
 }
 
@@ -387,7 +387,8 @@ async function parts({ root, exec, spawn, kill, home }) {
  * `exec` runs the `swarm.mjs` arguments of an action; the default starts the real command.
  * `spawn` and `kill` run and end the orchestrator processes; `home` holds the Claude Code projects folder.
  * @param {{ root: string, port: number, exec?: import('./webui-control.mjs').Exec,
- *   spawn?: typeof import('node:child_process').spawn, kill?: (pid: number) => void, home?: string }} options
+ *   spawn?: typeof import('node:child_process').spawn, kill?: (pid: number) => void, home?: string,
+ *   quit?: () => void }} options
  * @returns {Promise<{ url: string, loaded: () => Promise<void>, close: () => Promise<void> }>}
  */
 export async function startServer({ root, port, ...options }) {

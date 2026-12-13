@@ -1,0 +1,163 @@
+// The passport of a repo: the README paragraph, the languages, the licence and the history, read from a real folder.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { languagesOf, nameOf, passportOf, passportRoute, readmeOf } from './webui-passport.mjs';
+
+/** A folder with the files `texts` (path to text); with `git`, a repo with one commit of them. */
+function repo(t, texts, { git = false } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-passport-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [file, text] of Object.entries(texts)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  if (git) {
+    const run = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore', windowsHide: true });
+    run('init', '-q');
+    run('add', '.');
+    run('-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'one');
+  }
+  return root;
+}
+
+test('readmeOf gives the title and the first paragraph of prose, past the badges and the HTML', () => {
+  const text = [
+    '<p align="center"><img src="logo.png"></p>',
+    '',
+    '# Widget',
+    '',
+    '[![CI](https://x/badge.svg)](https://x)',
+    '',
+    'A **small** tool that turns [inputs](https://x/in) into `outputs`.',
+    'It runs anywhere.',
+    '',
+    '## Install',
+    '',
+    'Run the installer.',
+  ].join('\r\n');
+
+  assert.deepEqual(readmeOf(text), {
+    title: 'Widget',
+    about: 'A small tool that turns inputs into outputs. It runs anywhere.',
+  });
+  assert.deepEqual(readmeOf('# Only a title\n'), { title: 'Only a title', about: null });
+  assert.deepEqual(readmeOf(''), { title: null, about: null });
+});
+
+test('readmeOf cuts a long paragraph at a word', () => {
+  const { about } = readmeOf(`# T\n\n${'word '.repeat(200)}`);
+
+  assert.ok(about.length <= 401);
+  assert.ok(about.endsWith('word…'));
+});
+
+test('languagesOf ranks the known languages by their share of the files', () => {
+  const found = languagesOf(['a.mjs', 'b.js', 'c.ts', 'd.css', 'README.md', 'logo.png']);
+
+  assert.deepEqual(found, [
+    { name: 'JavaScript', share: 0.5 },
+    { name: 'CSS', share: 0.25 },
+    { name: 'TypeScript', share: 0.25 },
+  ]);
+  assert.deepEqual(languagesOf(['README.md']), []);
+});
+
+test('the passport of a git repo: name, README paragraph, targets, files, history and licence', async (t) => {
+  const root = repo(
+    t,
+    {
+      'package.json': JSON.stringify({ name: 'widget', license: 'MIT', bin: './cli.mjs', engines: { node: '>=20' } }),
+      'README.md': '# Widget\n\nA tool for widgets.\n',
+      'cli.mjs': '',
+      'src/a.mjs': '',
+    },
+    { git: true },
+  );
+
+  const passport = await passportOf(root);
+
+  assert.equal(passport.name, 'widget');
+  assert.equal(passport.about, 'A tool for widgets.');
+  assert.equal(passport.aboutSource, 'README.md');
+  assert.equal(passport.kind, 'Command-line tool');
+  assert.deepEqual(
+    passport.targets.map((row) => row.id),
+    ['devices', 'os', 'cpu', 'runtime', 'ships'],
+  );
+  assert.equal(passport.madeOf.files, 4);
+  assert.equal(passport.madeOf.commits, 1);
+  assert.equal(passport.madeOf.people, 1);
+  assert.match(passport.madeOf.since, /^\d{4}-\d{2}-\d{2}$/u);
+  assert.equal(passport.madeOf.licence, 'MIT');
+  assert.deepEqual(passport.madeOf.languages, [{ name: 'JavaScript', share: 1 }]);
+});
+
+test('a folder that is no git repo and has no manifest still has a passport', async (t) => {
+  const root = repo(t, {
+    'README.rst': 'Thing\n=====\n\nA thing in C.\n',
+    'src/main.c': '',
+    Makefile: '',
+    LICENSE: 'Apache License, Version 2.0\n',
+  });
+
+  const passport = await passportOf(root);
+
+  assert.equal(passport.name, path.basename(root));
+  assert.equal(passport.about, 'A thing in C.');
+  assert.equal(passport.madeOf.commits, null);
+  assert.equal(passport.madeOf.people, null);
+  assert.equal(passport.madeOf.licence, 'Apache-2.0');
+  assert.deepEqual(passport.madeOf.languages, [{ name: 'C', share: 1 }]);
+});
+
+test('an empty folder has a passport with its folder name and no target', async (t) => {
+  const root = repo(t, {});
+
+  const passport = await passportOf(root);
+
+  assert.equal(passport.about, null);
+  assert.equal(passport.aboutSource, null);
+  assert.equal(passport.kind, 'Codebase');
+  assert.deepEqual(passport.targets, []);
+  assert.equal(passport.madeOf.files, 0);
+});
+
+test('GET /passport works the passport out once per commit', async (t) => {
+  const root = repo(t, { 'README.md': '# One\n\nThe first text.\n' });
+  let head = 'a';
+  const route = passportRoute({ root, head: () => head });
+  const server = createServer((req, res) => void route({ req, res }));
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => server.close());
+  const get = async () => {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/passport`);
+    return response.json();
+  };
+
+  assert.equal((await get()).about, 'The first text.');
+  writeFileSync(path.join(root, 'README.md'), '# One\n\nThe second text.\n');
+  assert.equal((await get()).about, 'The first text.', 'the same commit keeps the passport');
+  head = 'b';
+  assert.equal((await get()).about, 'The second text.');
+});
+
+void test('the name is the short head of a README title, or the folder when the title is long or empty', () => {
+  assert.equal(nameOf('Sophia: local web research agent', '/work/sophia'), 'Sophia');
+  assert.equal(nameOf('Widget - a tool for widgets', '/work/w'), 'Widget');
+  assert.equal(nameOf('Widget', '/work/w'), 'Widget');
+  assert.equal(nameOf('An unusually long title with no separator at all in it', '/work/my-app'), 'my-app');
+  assert.equal(nameOf(null, '/work/my-app'), 'my-app');
+});
+
+void test('a README line of one or two words is no About', () => {
+  assert.equal(readmeOf('# Thing\n\nhi\n').about, null);
+  assert.equal(readmeOf('# Thing\n\nTODO later\n').about, null);
+  assert.equal(readmeOf('# Thing\n\nA small tool for things.\n').about, 'A small tool for things.');
+});

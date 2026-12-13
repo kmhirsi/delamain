@@ -34,6 +34,22 @@ export const COVERAGE = [
     ],
   },
   {
+    area: 'Home view',
+    place: 'home',
+    features: [
+      shown('Repo name and the menu of the repos under it', 'home/repos'),
+      shown('Passport line: what the repo is and where it runs', 'home/welcome'),
+      shown('Passport: the full card with its targets', 'home/passport'),
+      shown('Chat box: ask Delamain about the repo or what to do next', 'home/ask'),
+      shown('New chat', 'home/new-chat'),
+      shown('Starter questions', 'home/starter'),
+      shown('Status row: one tile for each view', 'home/tile'),
+      shown('Repo menu: open another folder, with the reason when it is not a repo', 'home/repos-open'),
+      shown('Command box: Switch repo', 'home/repos-command'),
+      gap('Repo menu: stop another running repo', 'Needs a second repo running; the demo server knows only one.'),
+    ],
+  },
+  {
     area: 'Keyboard',
     features: [
       shown('g then a letter: go to a view', 'keys/insights'),

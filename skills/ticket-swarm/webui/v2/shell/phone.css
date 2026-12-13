@@ -53,6 +53,10 @@
     order: -1;
   }
 
+  .activity-sep {
+    display: none;
+  }
+
   /* The tab bar has the Inbox: the bell and the repo name leave their room to the command box. */
   #inbox-bell,
   .titlebar .repo {
@@ -66,6 +70,29 @@
     left: 0.5rem;
     width: auto;
     height: 2px;
+  }
+
+  /* The repo menu is a sheet under the title bar, with rows a finger can press; its way here is the Home head. */
+  #repo-menu {
+    inset: 2.75rem 0.5rem auto;
+    width: auto;
+    max-height: calc(100dvh - 9rem);
+  }
+
+  .repo-row {
+    min-height: 2.75rem;
+  }
+
+  .repo-path,
+  .repo-open button {
+    height: 2.5rem;
+    font-size: 1rem;
+  }
+
+  .home-repo {
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
   }
 
   /* The inspector is a full sheet between the title bar and the status bar. */
