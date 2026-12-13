@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The swarm Web UI: a local server and a live page of the swarm runs.
+// The Delamain Web UI: a local server and a live page of the swarm runs.
 // Usage: node webui.mjs [--port 4471] [--no-open] [--root <dir>]
 //   [--shot <out.png|dir/> [--view <name>] [--width N] [--theme light|dark]]
 import { spawn } from 'node:child_process';
@@ -98,7 +98,7 @@ export async function main(argv) {
   // A screenshot takes a free port, so it runs beside an open Web UI.
   const fallback = values.shot ? 0 : configPort(root);
   const server = await startServer({ root, home, port: Number(values.port ?? fallback) });
-  console.log(`Web UI: ${server.url}`);
+  console.log(`Delamain Web UI: ${server.url}`);
   if (values.shot) {
     try {
       await server.loaded();

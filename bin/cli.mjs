@@ -22,10 +22,10 @@ const SCRIPTS = {
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
 
 function printHelp() {
-  console.log(`delamain v${PKG.version} — Autonomous agent swarm Web UI, health monitor & workflow toolkit
+  console.log(`delamain v${PKG.version} — Delamain Web UI, autonomous agent swarms, health monitor & workflow toolkit
 
 Usage:
-  delamain webui [options]     Launch the Swarm Web UI (alias: ui)
+  delamain webui [options]     Launch the Delamain Web UI (alias: ui)
   delamain health [options]    Check repo readiness for autonomous agents
   delamain swarm <args...>     Run or manage a ticket swarm
   delamain board <args...>     Read or update the GitHub Projects board

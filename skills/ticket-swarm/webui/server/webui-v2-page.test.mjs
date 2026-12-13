@@ -2,7 +2,7 @@
 // Apart from v2/shell/shell.test.mjs, which is at the line limit.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design'];
+const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
 /** The views of the activity bar on a wide screen: the Inbox and the Plan view open from the title bar. */
 const BAR = ['map', 'agents', 'insights', 'health'];
 
@@ -37,8 +37,12 @@ const spawn = () => {
 };
 
 /** A server on a copy of the fixture that starts no process. Returns its URL with no final slash. */
-async function webui(t) {
+async function webui(t, { live = false } = {}) {
   const root = fixtureCopy(t);
+  if (live) {
+    const alive = path.join(root, '.claude', 'swarm', 'p200.alive');
+    writeFileSync(alive, JSON.stringify({ pid: process.pid, t: new Date().toISOString(), cmd: 'run 200' }));
+  }
   const home = tempDir(t, 'webui-v2-home-');
   const server = await startServer({ root, port: 0, exec, spawn, home });
   t.after(() => server.close());
@@ -73,8 +77,8 @@ after(async () => {
 });
 
 /** The v2 page at `hash`, once it says it is ready (the same mark `--shot` waits for). */
-async function open(t, { hash = '', theme = 'light' } = {}) {
-  const url = await webui(t);
+async function open(t, { hash = '', theme = 'light', live = false } = {}) {
+  const url = await webui(t, { live });
   chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
@@ -201,18 +205,62 @@ void test('each view module renders its name into the element', OPTIONS, async (
   }
 });
 
+/** Reads the title bar brand mark, wordmark, favicon and live-pulse state from the page. */
+const readBrand = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('#brand');
+    const icon = document.querySelector('link[rel="icon"]');
+    const name = el?.querySelector('.brand-name');
+    const cell = el?.querySelector('.brand-cell-h');
+    return {
+      iconHref: icon?.getAttribute('href'),
+      iconType: icon?.getAttribute('type'),
+      cells: ['.brand-cell-h', '.brand-cell-s', '.brand-cell-o'].map((s) => Boolean(el?.querySelector(s))),
+      text: name?.textContent,
+      transform: name ? getComputedStyle(name).textTransform : null,
+      live: el?.dataset.live,
+      animation: cell ? getComputedStyle(cell).animationName : null,
+    };
+  });
+
+void test('the title bar shows the Delamain mark, tracked wordmark, SVG favicon and live pulse', OPTIONS, async (t) => {
+  const idle = await open(t);
+  assert.equal(await idle.page.title(), 'Delamain');
+  const brand = await readBrand(idle.page);
+  assert.equal(brand.iconHref, '/v2/shell/logos/delamain.svg');
+  assert.equal(brand.iconType, 'image/svg+xml');
+  assert.deepEqual(brand.cells, [true, true, true]);
+  assert.equal(brand.text, 'Delamain');
+  assert.equal(brand.transform, 'uppercase');
+  assert.equal(brand.live, 'false');
+  assert.equal(brand.animation, 'none');
+  const iconRes = await idle.page.request.get(new URL(brand.iconHref, idle.page.url()).href);
+  assert.equal(iconRes.status(), 200);
+  assert.match(iconRes.headers()['content-type'], /^image\/svg\+xml/u);
+  assert.deepEqual(idle.errors, []);
+
+  const live = await open(t, { live: true });
+  const active = await readBrand(live.page);
+  assert.equal(active.live, 'true');
+  assert.equal(active.animation, 'brand-pulse');
+  assert.deepEqual(live.errors, []);
+});
+
 // SPEC section 2: [light, dark].
 const TOKENS = {
-  grey: ['#6e7781', '#7d8590'],
+  grey: ['#636c76', '#7d8590'],
   text: ['#1f2328', '#e6edf3'],
   blue: ['#0969da', '#4493f8'],
   purple: ['#8250df', '#a371f7'],
   green: ['#1a7f37', '#3fb950'],
   amber: ['#9a6700', '#d29922'],
   red: ['#cf222e', '#f85149'],
-  haiku: ['#4f8200', '#7fae28'],
-  sonnet: ['#0596b0', '#2aa9bd'],
+  haiku: ['#467500', '#7fae28'],
+  sonnet: ['#04758a', '#2aa9bd'],
   opus: ['#b5267a', '#d24d96'],
+  'brand-haiku': ['#4c8c00', '#82c91e'],
+  'brand-sonnet': ['#0891b2', '#22b8cf'],
+  'brand-opus': ['#c2255c', '#e64980'],
   chrome: ['#eaeef2', '#010409'],
   canvas: ['#f6f8fa', '#0d1117'],
   panel: ['#ffffff', '#161b22'],

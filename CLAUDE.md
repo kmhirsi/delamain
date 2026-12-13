@@ -2,7 +2,7 @@
 
 > Scope: This file applies only when working directly in the `kmhirsi/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/delamain/`.
 
-Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
+Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 
 ## Layout
 
@@ -17,7 +17,7 @@ Autonomous agent swarm Web UI, repo health monitor, GitHub Projects board integr
 - `npm run test:unit -- [files...]`: Run the unit tests, plus the test files given
 - `npm run check`: Run formatting and lint gates (`docs/agents/coding-standards.md`)
 - `npm run health`: Run Delamain repo readiness checks
-- `npm run webui`: Launch the Swarm Web UI
+- `npm run webui`: Launch the Delamain Web UI
 
 A test file that runs the whole runner or app, or takes over 60 s, is end-to-end and is named `*.e2e.test.mjs`; every other test is a unit test (`docs/agents/coding-standards.md`).
 

@@ -1,4 +1,4 @@
-// The shell of Web UI v2: the routes, the view model stream, the bars and the bottom panel. A view is the module
+// The shell of the Delamain Web UI: the routes, the view model stream, the bars and the bottom panel. A view is the module
 // `views/<view>/<view>.mjs` with `render(el, model, nav)`; the shell needs no change for what a view shows.
 import { perform } from './actions.mjs';
 import { alarm, listenAudio } from './alarm.mjs';
@@ -130,6 +130,7 @@ function renderBars() {
   const { model } = state;
   renderRefresh();
   byId('repo-name').textContent = model?.webui.repo ?? '';
+  byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
   drawInboxTray(byId('inbox-tray'), model, { post });
   const read = model?.webui.read;
