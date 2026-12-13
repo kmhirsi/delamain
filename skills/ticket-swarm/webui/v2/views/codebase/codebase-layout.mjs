@@ -858,8 +858,10 @@ const fitOf = ({ width, height }) => Math.min(WINDOW.width / width, WINDOW.heigh
  */
 function rankOf({ width, height }, nameSize) {
   const scale = fitOf({ width, height });
-  const aspect = width / height;
-  const good = scale * nameSize >= NAME_PX && aspect >= ASPECT.min && aspect <= ASPECT.max;
+  // The shelf of the data may come under the map, and the map must not depend on it: the world with the shelf is
+  // still as wide as the least aspect, and the map alone as narrow as the most.
+  const good =
+    scale * nameSize >= NAME_PX && width / (height + SHELF_H + PAD) >= ASPECT.min && width / height <= ASPECT.max;
   return good ? [1, -width * height] : [0, scale];
 }
 

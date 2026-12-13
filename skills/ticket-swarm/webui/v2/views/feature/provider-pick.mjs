@@ -60,12 +60,18 @@ function backupSwitch(n, state, toggle) {
     'aria-label': `Use backup for #${n}`,
     checked: state.backup,
   });
-  box.addEventListener('change', () => toggle(box.checked));
+  // The switch shows the value the repo really has: a refused change puts it back.
+  box.addEventListener('change', async () => {
+    const wanted = box.checked;
+    if ((await toggle(wanted)) === false) {
+      box.checked = !wanted;
+    }
+  });
   return h('label', { class: 'backup-switch' }, box, 'use backup');
 }
 
 /**
- * The elements of the picker of feature `n`; `pick(id)` runs on a choice, `toggle(on)` on the backup switch.
+ * The elements of the picker of feature `n`; `pick(id)` runs on a choice, `toggle(on)` on the backup switch (false from it: the change was refused, and the switch goes back).
  */
 export function providerPicker(n, state, pick, toggle) {
   const buttons = state.options.map((option) => {

@@ -22,6 +22,7 @@
     "bench:webui": "node skills/ticket-swarm/webui/benchmark/webui-bench.mjs",
     "health": "node bin/cli.mjs health",
     "journeys": "node bin/cli.mjs journeys",
+    "journeys:check": "node skills/ticket-swarm/journeys/completeness.mjs",
     "check": "node skills/setup-coding-standards/check.mjs",
     "check:format": "prettier --check .",
     "check:lint": "oxlint --deny-warnings bin skills agents",

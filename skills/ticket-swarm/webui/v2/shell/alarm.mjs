@@ -67,7 +67,9 @@ function play(name) {
   }
 }
 
-export const permission = () => ('Notification' in globalThis ? Notification.permission : 'none');
+/** `granted`, `denied`, `default`, or `none` where the browser cannot ask: no Notification, or a page that is not secure. */
+export const permission = () =>
+  'Notification' in globalThis && globalThis.isSecureContext !== false ? Notification.permission : 'none';
 
 export async function askPermission() {
   try {

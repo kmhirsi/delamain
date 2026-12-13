@@ -450,15 +450,19 @@ function setMode(ctx, parent, mode) {
   return { mode };
 }
 
-/** End the input of the idle live process of `parent`: it exits, and the next message resumes its session. */
-function idleClose(ctx, parent) {
-  const record = liveRecord(ctx, parent);
+/** Ends the input of the live idle process of `record`: it exits, and the next message resumes its session. */
+function closeRecord(ctx, record) {
   if (busyOf(ctx, record)) {
-    throw new OrchError(409, `The orchestrator of #${parent} is in a turn.`);
+    throw new OrchError(409, `The orchestrator of #${record.parent} is in a turn.`);
   }
-  ctx.closing.add(`${parent}:${record.pid}`);
+  ctx.closing.add(`${record.parent}:${record.pid}`);
   appendFileSync(inboxOf(ctx.root, record.stream), closeLine);
   return { closing: true };
+}
+
+/** End the input of the idle live process of `parent`: it exits, and the next message resumes its session. */
+function idleClose(ctx, parent) {
+  return closeRecord(ctx, liveRecord(ctx, parent));
 }
 
 /** Close each live process that has had no turn for `IDLE_CLOSE_MS` and waits for no message. */
@@ -466,8 +470,10 @@ function closeIdle(ctx) {
   for (const record of ctx.store.all()) {
     const stale =
       hasInbox(ctx, record) && changedMs(path.resolve(ctx.root, record.stream)) < Date.now() - IDLE_CLOSE_MS;
+    // The record in hand is the one that was checked: a read of the store again may meet a file being written, and
+    // an error here would end the server.
     if (stale && !ctx.queues.has(record.parent) && !busyOf(ctx, record)) {
-      idleClose(ctx, record.parent);
+      closeRecord(ctx, record);
     }
   }
 }

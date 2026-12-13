@@ -943,3 +943,19 @@ a.ae-sm {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The message of an invalid field, in its row. */
+.ae-field-error {
+  grid-column: 2;
+  color: var(--red);
+}
+
+.ae-sec .ae-field-error {
+  color: var(--red);
+}
+
+.ae-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

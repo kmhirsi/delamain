@@ -3,7 +3,9 @@
 // open (scene `pr`), the proof of the demonstrator. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
-const node = (n) => `.node[data-n="${n}"]`;
+// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
+const PROOF = { id: 'proof', name: 'Proof of the demonstrator', in: 'feature' };
+const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 const insp = '#inspector';
 const tab = (name) => `${insp} [data-act="tab:${name}"]`;
 const proof = '.feature-head button:has-text("See proof")';
@@ -11,6 +13,7 @@ const proof = '.feature-head button:has-text("See proof")';
 export default {
   id: 'inspect',
   order: 5,
+  category: 'read',
   story: 'Read what happened to a ticket',
   about: 'The inspector of a ticket: its place on the ladder, its rounds, its transcripts and what the owner can do.',
   scene: 'review',
@@ -45,6 +48,7 @@ export default {
     },
     {
       id: 'timeline',
+      place: { id: 'tl', name: 'Ticket: Timeline', in: 'ticket' },
       action: 'reads the Timeline',
       caption: 'The Timeline: each round as the stages of the pipeline, the newest first.',
       anchors: {
@@ -61,6 +65,7 @@ export default {
     },
     {
       id: 'actions',
+      place: { id: 't-actions', name: 'Ticket actions', in: 'ticket' },
       action: 'opens "Test files at once"',
       trigger: `${insp} summary[data-act="Test files at once"]`,
       go: ({ tap }) => tap(`${insp} summary[data-act="Test files at once"]`),
@@ -76,19 +81,63 @@ export default {
       notes: [
         { on: 'retry', text: 'Retry a ticket that stopped, on its step of the ladder or on a model the owner picks.' },
         { on: 'debug', text: 'Run one agent on the ticket with a prompt of the owner: a role, a model, an effort.' },
-        { on: 'split', text: 'Ask the optimizer to split the ticket. Not yet in the app.' },
+        { on: 'split', text: 'Ask the optimizer to split a ticket that stopped. It stays off while the ticket runs.' },
         { on: 'hold', text: 'Answer a stop of the ticket with Hold: it leaves the Inbox and nothing runs.' },
         { on: 'jobs', text: 'How many test files this ticket runs at once.' },
       ],
     },
     {
-      id: 'transcripts',
-      action: 'opens Transcripts',
-      trigger: tab('Transcripts'),
+      id: 'brief',
+      place: { id: 't-brief', name: 'Ticket: Brief', in: 'ticket' },
+      action: 'opens Brief',
+      trigger: tab('Brief'),
       go: async ({ tap }) => {
         await tap(`${insp} summary[data-act="Test files at once"]`);
-        await tap(tab('Transcripts'));
+        await tap(tab('Brief'));
       },
+      settle: `${insp} [data-tab-body="Brief"]`,
+      clip: true,
+      caption: 'Brief: the text of the ticket and its acceptance list.',
+      anchors: { body: `${insp} [data-tab-body="Brief"]` },
+      notes: [
+        {
+          on: 'body',
+          text: 'What the coder and the tester were told. A ticket that has not started can be edited here.',
+        },
+      ],
+    },
+    {
+      id: 'jobs',
+      place: { id: 't-actions', name: 'Ticket actions', in: 'ticket' },
+      action: 'picks "Default (run-wide value)"',
+      trigger: `${insp} summary[data-act="Test files at once"]`,
+      go: async ({ tap }) => {
+        await tap(`${insp} summary[data-act="Test files at once"]`);
+        await tap(`${insp} details.menu[open] button:has-text("Default (run-wide value)")`);
+      },
+      clip: true,
+      caption: 'The ticket takes the number of test files of the whole run again.',
+      anchors: { jobs: `${insp} summary[data-act="Test files at once"]` },
+      notes: [{ on: 'jobs', text: 'Default follows the limit of the run; a number is for this ticket alone.' }],
+    },
+    {
+      id: 'diff',
+      place: { id: 't-diff', name: 'Ticket: Diff', in: 'ticket' },
+      action: 'opens Diff',
+      trigger: tab('Diff'),
+      go: ({ tap }) => tap(tab('Diff')),
+      settle: `${insp} [data-tab-body="Diff"]`,
+      clip: true,
+      caption: 'Diff: what the branch of the ticket changes against its base.',
+      anchors: { body: `${insp} [data-tab-body="Diff"]` },
+      notes: [{ on: 'body', text: 'The first 2000 lines of the diff.' }],
+    },
+    {
+      id: 'transcripts',
+      place: { id: 't-streams', name: 'Ticket: Transcripts', in: 'ticket' },
+      action: 'opens Transcripts',
+      trigger: tab('Transcripts'),
+      go: ({ tap }) => tap(tab('Transcripts')),
       settle: `${insp} .streams`,
       clip: true,
       caption: 'Transcripts: the stream of each agent, by round.',
@@ -97,6 +146,7 @@ export default {
     },
     {
       id: 'orchestrator',
+      place: { id: 't-feed', name: 'Ticket: Orchestrator feed', in: 'ticket' },
       action: 'opens the Orchestrator tab',
       trigger: tab('Orchestrator'),
       go: ({ tap }) => tap(tab('Orchestrator')),
@@ -113,6 +163,16 @@ export default {
       go: async ({ tap }) => {
         await tap(tab('Timeline'));
         await tap(node(13));
+      },
+      // The inspector of a phone covers the graph: the owner closes it to reach another ticket.
+      on: {
+        'web-mobile': {
+          action: 'closes the inspector and taps the ticket that is done',
+          go: async ({ tap }) => {
+            await tap(`${insp} .insp-head button.ghost`);
+            await tap(node(13));
+          },
+        },
       },
       settle: `${insp} .ticket[data-n="13"]`,
       clip: true,
@@ -134,6 +194,7 @@ export default {
     },
     {
       id: 'zoom',
+      place: { id: 'zoom', name: 'Zoomed graph', in: 'feature' },
       action: 'holds Ctrl and turns the wheel on the graph',
       go: async ({ page }) => {
         await page.mouse.move(640, 420);
@@ -149,6 +210,7 @@ export default {
     },
     {
       id: 'proof',
+      place: PROOF,
       action: 'presses 0, and clicks See proof once the pull request is open',
       trigger: proof,
       go: async ({ keys, scene, tap }) => {
@@ -174,6 +236,20 @@ export default {
         { on: 'before', text: 'Before: the base branch. The story was not there yet.' },
         { on: 'after', text: 'After: the branch of the feature. A click on a picture shows it large.' },
         { on: 'diff', text: 'What the page said before and after, as a diff.' },
+      ],
+    },
+    {
+      id: 'demonstrate',
+      place: PROOF,
+      action: 'presses Demonstrate now',
+      trigger: 'dialog.proof button.primary',
+      go: ({ press }) => press('dialog.proof button.primary'),
+      clip: true,
+      caption: 'The demonstrator starts again on the branch. The stand-in agent answers, so nothing costs.',
+      anchors: { again: 'dialog.proof button.primary', verdict: 'dialog.proof .proof-badge' },
+      notes: [
+        { on: 'again', text: 'Waits for the run that is going.' },
+        { on: 'verdict', text: 'The badge says running until the attempt ends.' },
       ],
     },
   ],

@@ -342,6 +342,12 @@ export async function watchOf(page) {
       }));
       return { ...journey, steps };
     },
+    /** The controls on the screen now, each with its box: where a shot of this screen can be clicked. */
+    async spots() {
+      const hash = await page.evaluate(() => location.hash);
+      const list = await call('spots');
+      return list.map((raw) => Object.assign(controlOf(raw, hash), { box: raw.box }));
+    },
     /** The raw data of the journey: its uses, requests, hashes, controls and the functions that ran. */
     async finish() {
       await close();

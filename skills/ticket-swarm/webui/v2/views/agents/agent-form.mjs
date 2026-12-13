@@ -2,8 +2,22 @@
 // unit, a choice, a switch, a segmented choice and the mark of a Provider. The styles are in `agent-editor.css`.
 import { h, icon } from '../../shell/dom.mjs';
 
-/** The small mark of a setting that works with one Provider only: its logo and `text`. */
-export const only = (id, text = 'only') => h('span', { class: 'ae-only' }, icon(`provider-${id}`), ` ${text}`);
+const PROVIDER_LABEL = { claude: 'Claude Code', antigravity: 'Antigravity' };
+
+/**
+ * The small mark of a setting that works with one Provider only: its logo and `text`. Its title says why: another
+ * Provider has no such setting, or the runner does it for it.
+ */
+export const only = (id, text = 'only', why = null) =>
+  h(
+    'span',
+    {
+      class: 'ae-only',
+      title: why ?? `Only ${PROVIDER_LABEL[id] ?? id} has this setting. With another Provider the setting is ignored.`,
+    },
+    icon(`provider-${id}`),
+    ` ${text}`,
+  );
 
 /**
  * A row with its label. `path` is the path of the field in the pipeline file, so a check can mark the row;
