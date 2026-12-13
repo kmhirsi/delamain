@@ -16,6 +16,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
   '.svg': 'image/svg+xml',
@@ -48,11 +49,15 @@ export function journeyFile(root, pathname) {
 /** The capture running for each repo root. */
 const running = new Map();
 
-/** Whether the repo `root` has a report, when it was made, and whether a capture runs. */
+/**
+ * Whether the repo `root` has a report, when it was made, whether a capture runs, and whether the Web UI benchmark
+ * left the speed of the app (`perf.json`).
+ */
 export function journeyStatus(root) {
   const report = path.resolve(root, JOURNEYS_DIR, 'index.html');
   const at = existsSync(report) ? statSync(report).mtime.toISOString() : null;
-  return { report: at !== null, at, running: running.has(path.resolve(root)) };
+  const perf = existsSync(path.resolve(root, JOURNEYS_DIR, 'perf.json'));
+  return { report: at !== null, at, running: running.has(path.resolve(root)), perf };
 }
 
 /**

@@ -18,6 +18,39 @@ function element(tag, className, ...kids) {
   return el;
 }
 
+/** How long a refusal stays on the bar. */
+const REFUSED_MS = 8000;
+
+/** What the bar says of a refused request: a busy runner is told in plain words, the rest as it came, cut short. */
+export function refusalOf(message) {
+  if (/still runs/u.test(message)) {
+    return 'Not changed: the last change is still being applied. Press again in a moment.';
+  }
+  const text = String(message ?? '').trim();
+  return `Not changed: ${text.length > 110 ? `${text.slice(0, 109)}…` : text}`;
+}
+
+/** Records a refusal on `ask` and clears it after a while, so it never outlives its news. */
+function refuse(ask, el, error) {
+  const text = refusalOf(error.message);
+  Object.assign(ask, { k: null, error: text });
+  setTimeout(() => {
+    if (ask.error === text) {
+      ask.error = null;
+      draw(el);
+    }
+  }, REFUSED_MS);
+}
+
+/** The mark of a stepper whose job runs: its numbers dim, a screen reader hears it, and a word says so. */
+function markBusy(step, waits, busy, text) {
+  step.toggleAttribute('aria-busy', busy);
+  if (busy) {
+    waits.hidden = false;
+    waits.textContent = text;
+  }
+}
+
 /** The same request as `swarm.mjs slots`. */
 async function send(key, k) {
   const response = await fetch('/action', {
@@ -38,7 +71,7 @@ async function change(el, k) {
   try {
     await send(key, k);
   } catch (error) {
-    Object.assign(asked, { k: null, error: error.message });
+    refuse(asked, el, error);
   }
   asked.busy = false;
   draw(el);
@@ -92,6 +125,7 @@ function fill(box, el) {
   // The runner has not taken the shown count yet.
   waits.hidden = !run.live || k === run.slots.now;
   waits.textContent = waits.hidden ? '' : `pending: ${run.slots.now} → ${k}`;
+  markBusy(step, waits, asked.busy, 'applying…');
   refused.hidden = !asked.error;
   refused.textContent = asked.error ?? '';
 }
@@ -127,7 +161,7 @@ async function changeGates(el, k) {
   try {
     await sendGates(k);
   } catch (error) {
-    Object.assign(gatesAsked, { k: null, error: error.message });
+    refuse(gatesAsked, el, error);
   }
   gatesAsked.busy = false;
   draw(el);
@@ -165,6 +199,7 @@ function fillGates(box, el) {
   more.disabled = off || k >= gates.max;
   waits.hidden = k === gates.now;
   waits.textContent = waits.hidden ? '' : `${gates.now} → ${k}`;
+  markBusy(step, waits, off, 'applying…');
   refused.hidden = !gatesAsked.error;
   refused.textContent = gatesAsked.error ?? '';
 }
@@ -202,7 +237,7 @@ async function changeFiles(el, k) {
   try {
     await sendFiles(k);
   } catch (error) {
-    Object.assign(filesAsked, { k: null, error: error.message });
+    refuse(filesAsked, el, error);
   }
   filesAsked.busy = false;
   draw(el);
@@ -251,6 +286,7 @@ function fillFiles(box, el) {
   auto.disabled = off || k === null;
   waits.hidden = k === files.now;
   waits.textContent = waits.hidden ? '' : `${files.now ?? 'auto'} → ${k ?? 'auto'}`;
+  markBusy(step, waits, off, 'applying…');
   refused.hidden = !filesAsked.error;
   refused.textContent = filesAsked.error ?? '';
   const gates = gatesOf(el.model);

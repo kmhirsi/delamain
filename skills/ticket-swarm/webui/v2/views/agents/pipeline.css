@@ -307,6 +307,11 @@
   font-size: 0.75rem;
 }
 
+/* The page leaves room under its last card for the bar, so the bar covers none of them at the end of the page. */
+.ag-page:has(> .pipe-bar:not([hidden])) {
+  padding-bottom: 5rem;
+}
+
 /* The save bar: it stays at the bottom of the view while a change waits. */
 .pipe-bar {
   position: sticky;
