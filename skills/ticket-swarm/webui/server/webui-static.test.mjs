@@ -24,6 +24,8 @@ test('staticFiles: body, strong etag and type', () => {
     assert.ok(!hit.etag.startsWith('W/'));
     assert.match(hit.type, /javascript/u);
     assert.equal(files.get('a.mjs').etag, hit.etag);
+    writeFileSync(path.join(dir, 'logo.svg'), '<svg></svg>\n');
+    assert.equal(files.get('logo.svg').type, 'image/svg+xml');
   } finally {
     done();
   }

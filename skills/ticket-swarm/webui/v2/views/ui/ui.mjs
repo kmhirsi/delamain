@@ -1,0 +1,810 @@
+// The UI view of the Delamain Web UI: the rules of the interface, as a brand guideline. The mark and its lockups, the
+// colours with their meaning and their measured contrast, the type, the space, the components (drawn with the
+// classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
+// values come from the stylesheet of the shell. SPEC section 5.15.
+import { h } from '../../shell/dom.mjs';
+import { humanCoin, orb, pips, stateMark, tierBadge } from '../../shell/marks.mjs';
+import { parseHash } from '../../shell/router.mjs';
+import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
+import { GROUPS, NEED, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
+
+/** The sections of the view, by group of the rail: `[id, name]`. The address of one is `#ui/<id>`. */
+const RAIL = [
+  [
+    'Identity',
+    [
+      ['mark', 'Mark'],
+      ['lockups', 'Wordmark and lockups'],
+    ],
+  ],
+  [
+    'Foundations',
+    [
+      ['colour', 'Colour'],
+      ['type', 'Type'],
+      ['space', 'Space and shape'],
+    ],
+  ],
+  [
+    'Expression',
+    [
+      ['components', 'Components'],
+      ['motion', 'Motion and sound'],
+      ['words', 'Words'],
+    ],
+  ],
+  ['Files', [['assets', 'Assets']]],
+];
+const THEMES = [
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+];
+/** Where the shell keeps the theme a person chose. */
+const THEME_KEY = 'webui.theme';
+/** How long a Copy button says what it did, in ms. */
+const SAID = 1600;
+
+/** A text with `code` between backticks, as nodes. */
+function rich(text) {
+  return text.split('`').map((part, at) => (at % 2 === 1 ? h('code', {}, part) : part));
+}
+
+const rules = (...lines) => h('ul', { class: 'ui-rules' }, ...lines.map((line) => h('li', {}, ...rich(line))));
+
+function section(id, title, lead, ...body) {
+  return h(
+    'section',
+    { class: 'ui-section', id: `ui-${id}`, 'aria-labelledby': `ui-${id}-title` },
+    h('h2', { id: `ui-${id}-title` }, title),
+    h('p', { class: 'ui-lead' }, ...rich(lead)),
+    ...body,
+  );
+}
+
+/** A tile: something shown, with its name and one line; `verdict` is `yes` or `no` for a rule of use. */
+function tile({ show, name, text, verdict, bg, style }) {
+  return h(
+    'figure',
+    { class: `ui-tile${verdict ? ` ${verdict}` : ''}`, 'data-bg': bg ?? null, style: style ?? null },
+    h('div', { class: 'ui-show' }, show),
+    h(
+      'figcaption',
+      {},
+      h('b', {}, verdict ? h('span', { class: 'ui-verdict' }, verdict === 'yes' ? 'Do: ' : 'Do not: ') : null, name),
+      ...rich(text),
+    ),
+  );
+}
+
+// ---- Identity
+
+function markSection() {
+  const sizes = [
+    [16, '16'],
+    [20, '20 · title bar'],
+    [24, '24'],
+    [32, '32 · favicon'],
+    [48, '48'],
+    [64, '64 · docs'],
+  ];
+  return section(
+    'mark',
+    'Mark',
+    'Three hexagon cells, one per model tier, rising from Haiku to Sonnet to Opus. The cells are the hive: the same shape the Agents view draws for each agent at work. The Opus cell carries the dot.',
+    h(
+      'div',
+      { class: 'ui-mark-stage' },
+      h(
+        'figure',
+        { class: 'ui-mark-big' },
+        construction(),
+        h('figcaption', {}, 'Box 48 × 48 · gutter 2.6 · cells 15, 19 and 24 wide'),
+      ),
+      h(
+        'div',
+        { class: 'ui-mark-notes' },
+        h(
+          'div',
+          { class: 'ui-sizes' },
+          ...sizes.map(([px, text]) => h('figure', {}, mark({ px }), h('figcaption', {}, text))),
+        ),
+        rules(
+          'The cells sit in a box of 48 × 48 with 2.6 units between them. The box is the clear space: nothing else comes inside it.',
+          '16 px is the smallest size. Below it the gutters close and the dot is lost.',
+          'The mark rests still. It pulses, Haiku then Sonnet then Opus, only while a run is live, and never under `prefers-reduced-motion`.',
+          'The brand colours (`--brand-haiku`, `--brand-sonnet`, `--brand-opus`) are for the mark alone. A ticket, an orb and a chart keep the model colours.',
+        ),
+      ),
+    ),
+    h('h3', {}, 'Where it goes, and what not to do'),
+    h(
+      'div',
+      { class: 'ui-tiles' },
+      tile({
+        show: mark({ px: 40 }),
+        name: 'Chrome',
+        text: 'The title bar and the tab of the browser.',
+        verdict: 'yes',
+        bg: 'chrome',
+      }),
+      tile({
+        show: mark({ px: 40 }),
+        name: 'Canvas',
+        text: 'An empty view, a page of the docs.',
+        verdict: 'yes',
+        bg: 'canvas',
+      }),
+      tile({ show: mark({ px: 40 }), name: 'Panel', text: 'A card or a dialog.', verdict: 'yes' }),
+      tile({
+        show: mark({ px: 40, class: 'one-colour' }),
+        name: 'One colour',
+        text: 'The tiers are the mark. Not even blue.',
+        verdict: 'no',
+      }),
+      tile({
+        show: mark({ px: 40, class: 'turned' }),
+        name: 'Turned',
+        text: 'Haiku stays bottom left, Opus at the right.',
+        verdict: 'no',
+      }),
+      tile({
+        show: mark({ px: 40 }),
+        name: 'On a colour',
+        text: 'Only chrome, canvas or panel behind it.',
+        verdict: 'no',
+        bg: 'tint',
+      }),
+      tile({
+        show: mark({ px: 40, class: 'outlined' }),
+        name: 'Outlined',
+        text: 'The cells are solid.',
+        verdict: 'no',
+      }),
+      tile({
+        show: mark({ class: 'stretched', stretch: true }),
+        name: 'Stretched',
+        text: 'Always square.',
+        verdict: 'no',
+      }),
+    ),
+  );
+}
+
+function lockupSection() {
+  return section(
+    'lockups',
+    'Wordmark and lockups',
+    '`DELAMAIN` in the UI face: bold, capitals, tracked 0.14 em. The mark goes before it. One lockup for one place.',
+    h(
+      'div',
+      { class: 'ui-tiles ui-lockups' },
+      tile({
+        show: lockup(),
+        name: 'Horizontal',
+        text: 'The title bar, a README, a slide.',
+        verdict: 'yes',
+        bg: 'chrome',
+      }),
+      tile({
+        show: lockup({ stacked: true }),
+        name: 'Stacked',
+        text: 'A square place: a card, a social image.',
+        verdict: 'yes',
+      }),
+      tile({
+        show: mark({ px: 36 }),
+        name: 'Mark alone',
+        text: 'The favicon, an avatar, a place under 120 px wide.',
+        verdict: 'yes',
+      }),
+      tile({
+        show: h('span', { class: 'ui-tab' }, mark({ px: 16 }), 'Delamain'),
+        name: 'Browser tab',
+        text: 'The same file. The title of the tab is the app, not the view.',
+        verdict: 'yes',
+        bg: 'canvas',
+      }),
+    ),
+    rules(
+      'The wordmark is the brand only. In a sentence the product is "Delamain", with one capital.',
+      'On a phone the title bar keeps the mark at 20 px and the wordmark gets smaller before it wraps.',
+      'No tagline sits in the lockup. The sentence of the product is in the docs.',
+    ),
+  );
+}
+
+// ---- Foundations
+
+/**
+ * The value of each token in each scheme, read from the stylesheet: `light-dark()` resolves only as the style of an
+ * element, so each one is the colour of a hidden probe in that scheme.
+ */
+function readTokens(el) {
+  const names = [...new Set([...allTokens(), 'canvas', 'text'])];
+  const values = {};
+  for (const scheme of SCHEMES) {
+    const probes = names.map((name) => h('i', { style: `color: var(--${name})` }));
+    const box = h('span', { hidden: true, style: `color-scheme: ${scheme}` }, ...probes);
+    el.append(box);
+    values[scheme] = Object.fromEntries(names.map((name, at) => [name, getComputedStyle(probes[at]).color]));
+    box.remove();
+  }
+  return values;
+}
+
+function check(scheme, { hex, ratio, ok }, need) {
+  const said = ratio === null ? 'not read' : `${ratio.toFixed(2)}:1`;
+  const word = ok ? 'passes' : 'fails';
+  return h(
+    'span',
+    {
+      class: 'ui-check',
+      'data-ok': String(ok),
+      title: `${scheme}: ${said} on the canvas, ${word} as ${need} (${NEED[need]}:1)`,
+    },
+    h('code', {}, hex),
+    h('b', {}, said),
+    h('span', { class: 'ui-check-word' }, ok ? 'pass' : 'fail'),
+  );
+}
+
+function colourRow(row) {
+  return h(
+    'tr',
+    {},
+    h(
+      'td',
+      { class: 'ui-chips' },
+      ...SCHEMES.map((scheme) =>
+        h('i', { class: 'ui-chip', style: `color-scheme: ${scheme}; --c: var(--${row.token})` }),
+      ),
+    ),
+    h('th', { scope: 'row' }, h('code', {}, `--${row.token}`)),
+    h('td', {}, row.meaning),
+    ...SCHEMES.map((scheme) => h('td', {}, check(scheme, row[scheme], row.need))),
+  );
+}
+
+function colourSection(rows) {
+  const table = (group) =>
+    h(
+      'table',
+      { class: 'ui-colours' },
+      h('caption', {}, group.name),
+      h(
+        'thead',
+        {},
+        h(
+          'tr',
+          {},
+          h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Colour in light and in dark')),
+          h('th', { scope: 'col' }, 'Token'),
+          h('th', { scope: 'col' }, 'Meaning, and nothing else'),
+          h('th', { scope: 'col' }, 'Light, on canvas'),
+          h('th', { scope: 'col' }, 'Dark, on canvas'),
+        ),
+      ),
+      h('tbody', {}, ...rows.filter((row) => row.group === group.id).map(colourRow)),
+    );
+  return section(
+    'colour',
+    'Colour',
+    'One colour has one meaning. Text never uses a state colour alone: an icon or a word goes with it. Each value is read from the stylesheet and measured on the canvas of its theme: text needs 4.5:1, the mark 3:1.',
+    ...GROUPS.map(table),
+    h(
+      'p',
+      { class: 'ui-note' },
+      'A model colour shows on four things only: the label of the model, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
+    ),
+    h('h3', {}, 'Surfaces'),
+    h(
+      'div',
+      { class: 'ui-surfaces' },
+      ...SURFACES.map(([token, use]) =>
+        h(
+          'figure',
+          { class: 'ui-surface' },
+          h('i', { style: `--c: var(--${token})` }),
+          h('figcaption', {}, h('code', {}, `--${token}`), use),
+        ),
+      ),
+    ),
+  );
+}
+
+function typeSection() {
+  const specimens = [
+    ['Wordmark', h('span', { class: 'brand-name' }, 'Delamain'), '700 · 0.77 rem · 0.14 em · capitals'],
+    ['View title', h('span', { class: 'ui-t-title' }, 'Agents'), '600 · 15 px'],
+    ['Section', h('span', { class: 'ui-t-section' }, 'Run settings'), '600 · 14 px'],
+    ['Body', 'Each limit moves one step at a time, and the run follows at once.', '400 · 13 px / 1.4'],
+    ['Small', h('span', { class: 'ui-t-small' }, 'Numbers of the last 30 days'), '400 · 12 px · muted'],
+    ['Section label', h('span', { class: 'ui-label' }, 'Context at spawn'), '600 · 11 px · capitals'],
+    ['Machine', h('span', { class: 'mono' }, 'parent/12 · #318 · $0.24 · 00:14 · npm run check'), 'mono · 12 px'],
+    ['Key', h('span', {}, h('kbd', {}, 'Ctrl K'), ' ', h('kbd', {}, 'Esc')), 'mono · 11 px · raised'],
+  ];
+  return section(
+    'type',
+    'Type',
+    'Two faces, both of the system, so no font is shipped. The UI face (`Segoe UI Variable Text`, then the system font) is for words. The mono face (`Cascadia Code`, then the system mono) is for what a machine wrote: ids, refs, commands, paths, money and time.',
+    h(
+      'dl',
+      { class: 'ui-specimens' },
+      ...specimens.map(([what, shown, how]) =>
+        h('div', {}, h('dt', {}, what), h('dd', {}, shown), h('dd', { class: 'ui-how' }, how)),
+      ),
+    ),
+    rules(
+      'Sentence case everywhere: titles, buttons, labels, chips. Capitals only in the wordmark and in a section label.',
+      'A number a person compares is in the mono face, so the columns line up: costs, counts, times.',
+      'No italics. Emphasis is weight 600, or a colour with a meaning.',
+    ),
+  );
+}
+
+function spaceSection() {
+  const steps = [4, 8, 12, 16, 24, 32];
+  const radii = [
+    ['0.375rem', '6 px · a control'],
+    ['0.5rem', '8 px · a node'],
+    ['0.75rem', '12 px · a lane, a card'],
+  ];
+  return section(
+    'space',
+    'Space and shape',
+    'A grid of 4 px. Three radii, one per kind of thing. One line weight. Depth comes from the surface, not from a shadow.',
+    h(
+      'div',
+      { class: 'ui-two' },
+      h(
+        'div',
+        { class: 'ui-card' },
+        h('h3', { class: 'ui-label' }, 'Grid'),
+        h(
+          'div',
+          { class: 'ui-ruler' },
+          ...steps.map((px) =>
+            h('figure', {}, h('i', { style: `width: ${px}px; height: ${px}px` }), h('figcaption', {}, String(px))),
+          ),
+        ),
+        h(
+          'p',
+          { class: 'ui-note' },
+          'Gaps of 4, 8 and 12 inside a control; 12 and 16 between parts; 16 around a view.',
+        ),
+      ),
+      h(
+        'div',
+        { class: 'ui-card' },
+        h('h3', { class: 'ui-label' }, 'Radius'),
+        h(
+          'div',
+          { class: 'ui-radii' },
+          ...radii.map(([radius, text]) =>
+            h('figure', {}, h('i', { style: `border-radius: ${radius}` }), h('figcaption', {}, text)),
+          ),
+        ),
+        h(
+          'p',
+          { class: 'ui-note' },
+          ...rich(
+            'A line is 1 px of `--line`; inside a card it is `--line-soft`. The toast is the one thing with a shadow: it floats.',
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// ---- Expression
+
+const chip = (tone, text) => h('span', { class: 'chip', 'data-tone': tone }, text);
+const node = (tone, title, text, held) =>
+  h(
+    'span',
+    { class: `ui-node${held ? ' held' : ''}`, style: `--tone: var(--${tone})` },
+    h('b', {}, title),
+    h('span', {}, text),
+  );
+
+function componentsSection() {
+  const samples = [
+    [
+      'Buttons',
+      [
+        h('button', { type: 'button' }, 'Pause'),
+        h('button', { type: 'button', class: 'primary' }, 'New feature'),
+        h('button', { type: 'button', class: 'ghost' }, 'Discard'),
+        h('button', { type: 'button', disabled: true }, 'Retry'),
+      ],
+      'One primary button per screen. A button says the verb. A pressed one shows that it was sent until the answer.',
+    ],
+    [
+      'Chips',
+      [
+        chip('amber', '1 needs you'),
+        chip('blue', 'live 50m'),
+        chip('green', 'done'),
+        chip('purple', 'PR → main'),
+        chip('red', 'stopped'),
+        chip(null, 'held'),
+      ],
+      'The tone is the state, and the words say it too.',
+    ],
+    [
+      'State marks',
+      ['blocked', 'ready', 'progress', 'review', 'done', 'needs', 'stopped'].map((state) => stateMark(state)),
+      'One icon per state: the shape differs, not only the colour.',
+    ],
+    [
+      'Tier badge',
+      [
+        tierBadge(null, 'Haiku'),
+        tierBadge(null, 'Sonnet'),
+        tierBadge({ model: 'opus', effort: 'xhigh' }, 'Sonnet'),
+        tierBadge(null, 'Sonnet', { mini: true }),
+        tierBadge(null, 'Human'),
+      ],
+      'The colour and the name are the model, the bars the effort, and ↑ the rungs above the plan.',
+    ],
+    [
+      'Round pips',
+      [
+        pips([{ verdict: 'fail' }, { verdict: 'soft' }, { verdict: 'running' }]),
+        pips([{ verdict: 'fail' }, { verdict: 'pass' }]),
+      ],
+      'One mark per round, in order: FAIL, soft FAIL, running, PASS.',
+    ],
+    [
+      'Orb',
+      [
+        orb({ model: 'haiku', role: 'coder', size: 24, still: true }),
+        orb({ model: 'sonnet', role: 'tester', size: 24, still: true }),
+        orb({ model: 'opus', role: 'reviewer', size: 24, still: true }),
+        humanCoin(),
+        humanCoin({ due: true }),
+      ],
+      'An orb is an agent that thinks: its colour is the model, its pattern the role. A coin is a person.',
+    ],
+    [
+      'Pills',
+      [h('span', { class: 'ref' }, 'main'), h('span', { class: 'ref' }, 'parent/12')],
+      'A git ref. Mono, round, never a button.',
+    ],
+    [
+      'Left colour bar',
+      [
+        node('blue', '#13 Theme colours', 'build · 4m'),
+        node('amber', '#15 Remember', 'needs you'),
+        node('green', '#11 Store', 'done'),
+        node('grey', '#16 Settings', 'blocked by #13', true),
+      ],
+      'The state of the work, on the left edge of its node. A dashed border is blocked or held.',
+    ],
+    [
+      'Toasts',
+      [
+        h('span', { class: 'toast' }, '#13 passed · 2 rounds · $0.12'),
+        h('span', { class: 'toast', 'data-tone': 'green' }, 'Paused: the running agents stop now.'),
+        h('span', { class: 'toast', 'data-tone': 'red' }, 'Pause did not run.'),
+      ],
+      'A short line for a change that happened out of view. A red one keeps a way to the output.',
+    ],
+    [
+      'Section label',
+      [h('span', { class: 'ui-label' }, 'Own settings'), h('span', { class: 'ui-label' }, 'Context at spawn')],
+      '11 px capitals over a table or a group. Never the title of a page.',
+    ],
+  ];
+  return section(
+    'components',
+    'Components',
+    'Drawn with the classes and the marks of the app itself, so this page and the app cannot disagree. The samples are pictures: they do nothing when pressed.',
+    h(
+      'dl',
+      { class: 'ui-samples' },
+      ...samples.map(([name, shown, why]) =>
+        h(
+          'div',
+          {},
+          h('dt', {}, name),
+          h('dd', { class: 'ui-row', inert: true }, ...shown),
+          h('dd', { class: 'ui-why' }, why),
+        ),
+      ),
+    ),
+  );
+}
+
+function motionSection() {
+  return section(
+    'motion',
+    'Motion and sound',
+    'Motion shows a change of state and nothing else. Nothing loops on an idle thing. With `prefers-reduced-motion`, a change is a highlight of 1 s.',
+    h(
+      'div',
+      { class: 'ui-tiles ui-motion' },
+      tile({
+        show: lockup({ live: true, wordmark: false }),
+        name: 'The mark, while a run is live',
+        text: 'Haiku, Sonnet, Opus: one cascade every 2.1 s.',
+        bg: 'chrome',
+      }),
+      tile({
+        show: orb({ model: 'sonnet', role: 'coder', size: 32 }),
+        name: 'An orb that thinks',
+        text: 'It moves while its agent runs, and is still when the agent waits.',
+      }),
+      tile({
+        show: h('span', { class: 'ui-flash' }, '#15 Remember the choice'),
+        name: 'Reduced motion',
+        text: 'A changed thing gets a blue ring for 1 s, then nothing.',
+      }),
+    ),
+    rules(
+      'A change of place is an orb in flight from where it was to where it is.',
+      'A sound plays for one thing: a new item that needs you. Never for a pass, a fail or a toast.',
+    ),
+  );
+}
+
+/** A table of two columns, with its caption. */
+const wordsTable = (caption, heads, lines, className) =>
+  h(
+    'table',
+    { class: `ui-words ${className}` },
+    h('caption', {}, caption),
+    h('thead', {}, h('tr', {}, ...heads.map((head) => h('th', { scope: 'col' }, head)))),
+    h('tbody', {}, ...lines.map(([a, b]) => h('tr', {}, h('td', {}, a), h('td', {}, b)))),
+  );
+
+function wordsSection() {
+  const pairs = [
+    ['Action required', 'needs you'],
+    ['Execution terminated', 'stopped'],
+    ['ERR_BOARD_MISSING', 'No board file. Delamain reads docs/agents/board.json.'],
+    ['Are you sure?', 'Run one coder agent on #15? It costs money.'],
+    ['Configure Settings', 'Settings'],
+    ['Successfully paused!', 'Paused: the running agents stop now.'],
+  ];
+  const shapes = [
+    ['Orb', 'An AI agent that thinks now'],
+    ['Hexagon cell', 'An agent of the swarm, in the hive'],
+    ['Coloured label', 'A model: Haiku, Sonnet or Opus'],
+    ['Person icon', 'A person'],
+    ['Pill', 'A git ref or a PR'],
+    ['Line', '"blocked by", from blocker to blocked'],
+    ['Left colour bar', 'The state of the work'],
+  ];
+  return section(
+    'words',
+    'Words',
+    'The app speaks like a colleague at the next desk: short, plain, in the present. A button is a verb. A state is a word a person would say. An error says what is wrong and what to do.',
+    h(
+      'div',
+      { class: 'ui-two' },
+      wordsTable('Say it plainly', ['Not this', 'This'], pairs, 'pairs'),
+      wordsTable('One shape, one meaning', ['Shape', 'Means'], shapes, 'shapes'),
+    ),
+  );
+}
+
+// ---- Files
+
+/** A button that copies what `text()` gives, and says for a moment that it did. */
+function copyButton(label, text) {
+  const button = h('button', { type: 'button', 'data-kind': label }, label);
+  button.addEventListener('click', async () => {
+    let said = 'Copied';
+    try {
+      await navigator.clipboard.writeText(await text());
+    } catch {
+      said = 'Not copied';
+    }
+    button.textContent = said;
+    setTimeout(() => {
+      button.textContent = label;
+    }, SAID);
+  });
+  return button;
+}
+
+const download = (label, name, href) =>
+  h('a', { class: 'ui-download', 'data-kind': name, href, download: name, 'aria-label': label }, 'Download');
+const dataUrl = (type, text) => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
+
+async function markText() {
+  const answer = await fetch(MARK_FILE);
+  if (!answer.ok) {
+    throw new Error(`${MARK_FILE}: ${answer.status}`);
+  }
+  return answer.text();
+}
+
+/** A row of the Assets: what it is, its name, one line, and its buttons. */
+const assetRow = (shown, name, text, ...actions) =>
+  h(
+    'li',
+    {},
+    h('span', { class: 'ui-asset-icon' }, shown),
+    h('span', { class: 'ui-asset-text' }, h('b', {}, name), ...rich(text)),
+    ...actions,
+  );
+
+function assetsSection(values) {
+  const lockupOf = (scheme) =>
+    lockupSvg({
+      h: hexOfToken(values, scheme, 'brand-haiku'),
+      s: hexOfToken(values, scheme, 'brand-sonnet'),
+      o: hexOfToken(values, scheme, 'brand-opus'),
+      text: hexOfToken(values, scheme, 'text'),
+    });
+  const swatch = h(
+    'span',
+    { class: 'ui-swatch4' },
+    ...['blue', 'green', 'amber', 'red'].map((t) => h('i', { style: `--c: var(--${t})` })),
+  );
+  return section(
+    'assets',
+    'Assets',
+    'Everything above, as files. The tokens are the stylesheet itself: this page reads them, so there is no second copy to drift.',
+    h(
+      'ul',
+      { class: 'ui-assets' },
+      assetRow(
+        mark({ px: 32 }),
+        'Mark',
+        '`shell/logos/delamain.svg`, also the favicon. It follows the theme of the system.',
+        copyButton('Copy the mark as SVG', markText),
+        download('Download the mark', 'delamain.svg', MARK_FILE),
+      ),
+      assetRow(
+        mark({ px: 32 }),
+        'Lockup for a dark place',
+        'The mark and the wordmark, 264 × 60, in the dark colours.',
+        copyButton('Copy the dark lockup', () => lockupOf('dark')),
+        download('Download the dark lockup', 'delamain-lockup-dark.svg', dataUrl('image/svg+xml', lockupOf('dark'))),
+      ),
+      assetRow(
+        mark({ px: 32 }),
+        'Lockup for a light place',
+        'The same, in the light colours.',
+        copyButton('Copy the light lockup', () => lockupOf('light')),
+        download('Download the light lockup', 'delamain-lockup-light.svg', dataUrl('image/svg+xml', lockupOf('light'))),
+      ),
+      assetRow(
+        swatch,
+        'Tokens',
+        `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark.`,
+        copyButton('Copy the tokens as CSS', () => cssOf(values)),
+        copyButton('Copy the tokens as JSON', () => jsonOf(values)),
+      ),
+    ),
+  );
+}
+
+const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
+
+// ---- The view
+
+function themeNow() {
+  const { theme } = document.documentElement.dataset;
+  return theme === 'light' || theme === 'dark' ? theme : 'system';
+}
+
+function setTheme(theme) {
+  if (theme === 'system') {
+    delete document.documentElement.dataset.theme;
+    localStorage.removeItem(THEME_KEY);
+  } else {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_KEY, theme);
+  }
+}
+
+function themeSwitch() {
+  const group = h('span', { class: 'ui-seg', role: 'group', 'aria-label': 'Theme of the app' });
+  const sync = () => {
+    for (const button of group.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.theme === themeNow()));
+    }
+  };
+  for (const [theme, label] of THEMES) {
+    const button = h('button', { type: 'button', 'data-theme': theme }, label);
+    button.addEventListener('click', () => {
+      setTheme(theme);
+      sync();
+    });
+    group.append(button);
+  }
+  sync();
+  return group;
+}
+
+function rail(current) {
+  return h(
+    'nav',
+    { class: 'ui-rail', 'aria-label': 'Sections of the UI rules' },
+    ...RAIL.flatMap(([group, links]) => [
+      h('h2', { class: 'ui-label' }, group),
+      ...links.map(([id, name]) => h('a', { href: `#ui/${id}`, 'aria-current': id === current ? 'true' : null }, name)),
+    ]),
+  );
+}
+
+const SECTIONS = RAIL.flatMap(([, links]) => links.map(([id]) => id));
+
+/** The section the address names; the first one for none or for one that is not there. */
+const sectionOf = (arg) => (SECTIONS.includes(arg) ? arg : SECTIONS[0]);
+
+/** Marks the section of the address in the rail, and scrolls to it when the address names one. */
+function reveal(root, arg) {
+  const current = sectionOf(arg);
+  for (const link of root.querySelectorAll('.ui-rail a')) {
+    if (link.hash === `#ui/${current}`) {
+      link.setAttribute('aria-current', 'true');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+  if (root.dataset.section !== (arg ?? '')) {
+    root.dataset.section = arg ?? '';
+    const target = arg ? root.querySelector(`#ui-${current}`) : root;
+    target?.scrollIntoView?.({ block: 'start' });
+  }
+}
+
+/**
+ * The UI view. The page does not depend on the model, so a new model keeps what is drawn (and where it is
+ * scrolled): only the section of the address changes.
+ */
+export function render(el, _model, nav) {
+  const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
+  const drawn = el.querySelector(':scope > .ui');
+  if (drawn) {
+    reveal(drawn, arg);
+    return;
+  }
+  const values = readTokens(el);
+  const rows = measure(values);
+  const audit = auditOf(rows);
+  const root = h(
+    'div',
+    { class: 'ui' },
+    h(
+      'header',
+      { class: 'ui-head' },
+      h('h1', {}, 'UI'),
+      h('p', {}, 'The rules of the Delamain interface: one mark, one meaning per colour, one shape per thing.'),
+      h('span', { class: 'ui-grow' }),
+      h(
+        'span',
+        { class: 'chip', 'data-tone': audit.tone, title: 'Each colour, measured on the canvas of each theme' },
+        audit.text,
+      ),
+      themeSwitch(),
+    ),
+    h(
+      'div',
+      { class: 'ui-body' },
+      rail(sectionOf(arg)),
+      h(
+        'div',
+        { class: 'ui-main' },
+        markSection(),
+        lockupSection(),
+        colourSection(rows),
+        typeSection(),
+        spaceSection(),
+        componentsSection(),
+        motionSection(),
+        wordsSection(),
+        assetsSection(values),
+      ),
+    ),
+  );
+  el.replaceChildren(root);
+  root.dataset.section = '';
+  reveal(root, arg);
+}

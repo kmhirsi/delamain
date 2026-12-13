@@ -1,7 +1,7 @@
 {
   "name": "delamain",
   "version": "0.1.0",
-  "description": "Autonomous agent swarm Web UI, repo health monitor, GitHub board & Claude skills toolkit.",
+  "description": "Delamain Web UI, autonomous agent swarms, repo health monitor, GitHub board & skills toolkit.",
   "type": "module",
   "bin": {
     "delamain": "./bin/cli.mjs"

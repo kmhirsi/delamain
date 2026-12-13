@@ -86,7 +86,7 @@ function notice(name, item) {
   try {
     const body = `${item.title}\n${item.reason}`;
     // The notice shows itself; nothing keeps it.
-    void new Notification(`Swarm: ${SOUNDS[name].label}`, { body, tag: item.id });
+    void new Notification(`Delamain: ${SOUNDS[name].label}`, { body, tag: item.id });
   } catch {
     /* some browsers allow notifications only from a service worker */
   }
