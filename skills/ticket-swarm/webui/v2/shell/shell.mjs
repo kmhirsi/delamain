@@ -8,7 +8,8 @@ import { commandBox } from './command-box.mjs';
 import { openDelegate } from '../views/feature/delegate.mjs';
 import { drawInboxTray } from './inbox-tray.mjs';
 import { focusMark, listenKeys } from './keys.mjs';
-import { icon } from './dom.mjs';
+import { h, icon } from './dom.mjs';
+import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -218,8 +219,44 @@ function changeRoute() {
   void renderView();
 }
 
-/** A request of a command: true when it ran. Its output comes with the stream; a refusal shows in the Output tab. */
-async function post(path, body) {
+/**
+ * A request of a command: true when it ran. Its output comes with the stream; a refusal shows in the Output tab.
+ * The control that was pressed is marked until the answer.
+ */
+const post = (path, body) => hold(send(path, body));
+
+/** A short line at the corner, red for a refusal, with an optional way to the Output tab. */
+function notice(text, tone, withOutput) {
+  let box = document.querySelector('.toasts');
+  if (!box) {
+    box = h('div', { class: 'toasts', role: 'status' });
+    document.body.append(box);
+  }
+  const el = h('div', { class: 'toast', 'data-tone': tone }, `${text} `);
+  const close = () => el.remove();
+  if (withOutput) {
+    const show = h('button', { type: 'button' }, 'Show output');
+    show.addEventListener('click', () => {
+      byId('panel').hidden = false;
+      close();
+    });
+    el.append(show);
+  }
+  box.append(el);
+  setTimeout(close, withOutput ? 12_000 : 5000);
+}
+
+/** What a command that was taken says; the rest say only its name. */
+const TAKEN = {
+  pause: 'Paused: the running agents stop now.',
+  drain: 'Draining: the running agents finish, then the run ends.',
+  resume: 'Resumed.',
+  retry: 'Retry started.',
+  catchup: 'Catching up with the base branch.',
+  split: 'Split asked for: the new tickets show on the board when it is done.',
+};
+
+async function send(path, body) {
   let failure = null;
   try {
     const headers = { 'content-type': 'application/json' };
@@ -235,8 +272,10 @@ async function post(path, body) {
     const action = body.action ?? path.slice(1);
     state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
     state.tab = 'output';
-    byId('panel').hidden = false;
     renderPanel();
+    notice(`${action} did not run.`, 'red', true);
+  } else if (body.action) {
+    notice(TAKEN[body.action] ?? `${body.action} sent.`, 'green', false);
   }
   return !failure;
 }
@@ -324,6 +363,7 @@ function applyTheme() {
 }
 
 applyTheme();
+listenPresses(document);
 listenAudio();
 listen();
 changeRoute();

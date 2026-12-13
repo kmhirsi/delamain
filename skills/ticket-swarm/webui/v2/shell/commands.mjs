@@ -140,6 +140,7 @@ const BY_VIEW = {
   inbox: { j: 'next', k: 'previous' },
   plan: { y: 'accept' },
   codebase: { 0: 'fit' },
+  design: { 0: 'fit', arrowleft: 'step:back', arrowright: 'step:next' },
 };
 const ALIASES = { esc: 'escape', space: ' ' };
 
@@ -157,7 +158,7 @@ function keysOf(sequence) {
 /**
  * What a key sequence does in `view`. A key is a `KeyboardEvent.key`, with `Ctrl+` before it for a chord with
  * Ctrl. `view:<view>`, `command`, `panel`, `open`, `close`, `move:<direction>`, `fit`, `retry`, `pause`,
- * `next`, `previous`, `accept`, or null.
+ * `next`, `previous`, `accept`, `step:<back or next>`, or null.
  * @param {string | string[]} sequence
  * @param {string} view
  * @returns {string | null}

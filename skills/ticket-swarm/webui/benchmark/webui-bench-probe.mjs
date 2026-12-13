@@ -192,7 +192,8 @@ export function inputNumbers(from) {
   };
 }
 
-/** The clickable controls in view, as keys that find them again after a new draw: `role|label|index`. */
+/** The clickable controls in view, as keys that find them again after a new draw: `role|label|index`.
+ * Each number of a label reads 0, since an age or a count changes while a sweep runs. */
 export function controls() {
   const sel =
     'button, [role="button"], [role="tab"], [role="radio"], summary, a[href^="#"], .node, .mini, input[type="checkbox"], select';
@@ -203,16 +204,21 @@ export function controls() {
     if (box.width === 0 || box.height === 0 || el.disabled || el.closest('[hidden], [inert]')) {
       continue;
     }
-    const label = (el.getAttribute('aria-label') || el.title || el.textContent || el.className || el.tagName)
+    // A closed menu and a closed `details` keep a box: what they hold is not drawn, and cannot be pressed.
+    if (!el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) {
+      continue;
+    }
+    const said = (el.getAttribute('aria-label') || el.title || el.textContent || el.className || el.tagName)
       .replaceAll(/\s+/gu, ' ')
       .trim()
       .slice(0, 50);
+    const label = said.replaceAll(/\d+/gu, '0');
     const role = el.tagName.toLowerCase();
     const base = `${role}|${label}`;
     const index = seen.get(base) ?? 0;
     seen.set(base, index + 1);
     const zone = el.closest('#view') ? 'view' : el.closest('#inspector') ? 'inspector' : 'shell';
-    out.push({ key: `${base}|${index}`, zone });
+    out.push({ key: `${base}|${index}`, zone, label: said });
   }
   return out;
 }
@@ -229,10 +235,15 @@ export function markControl(key) {
     if (box.width === 0 || box.height === 0 || el.disabled || el.closest('[hidden], [inert]')) {
       continue;
     }
+    // A closed menu and a closed `details` keep a box: what they hold is not drawn, and cannot be pressed.
+    if (!el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) {
+      continue;
+    }
     const own = (el.getAttribute('aria-label') || el.title || el.textContent || el.className || el.tagName)
       .replaceAll(/\s+/gu, ' ')
       .trim()
-      .slice(0, 50);
+      .slice(0, 50)
+      .replaceAll(/\d+/gu, '0');
     if (el.tagName.toLowerCase() === role && own === label) {
       if (found === Number(index)) {
         el.setAttribute('data-bench-target', '');
@@ -252,4 +263,41 @@ export function closeAll() {
   for (const p of document.querySelectorAll(':popover-open')) {
     p.hidePopover();
   }
+}
+
+/** Starts a record of the frames of the page: the time between each two, until `framesStop`. Gives the time now. */
+export function framesStart() {
+  const record = { on: true, deltas: [], last: null };
+  window.benchFrames = record;
+  const tick = (t) => {
+    if (!record.on) {
+      return;
+    }
+    if (record.last !== null) {
+      record.deltas.push(t - record.last);
+    }
+    record.last = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  return performance.now();
+}
+
+/** Ends the record of `framesStart`: the times between the frames, in ms. */
+export function framesStop() {
+  window.benchFrames.on = false;
+  return window.benchFrames.deltas;
+}
+
+/**
+ * Paints the canvas of the Codebase view once where it is, and gives the ms its script took: a wheel event that
+ * zooms by nothing runs the same paint as a real one.
+ */
+export function paintOnce() {
+  const canvas = document.querySelector('.cb-canvas');
+  const box = canvas.getBoundingClientRect();
+  const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+  const start = performance.now();
+  canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 0, cancelable: true, ...at }));
+  return performance.now() - start;
 }

@@ -588,6 +588,7 @@
 .chat header,
 .chat-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -599,8 +600,9 @@
 }
 
 .chat select {
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 0;
+  text-overflow: ellipsis;
   height: 1.75rem;
   border: 1px solid var(--line);
   border-radius: 0.375rem;

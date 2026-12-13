@@ -94,21 +94,22 @@ export function ask(title, body, { label = null, submit, disabled = false, also 
 
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
-/** A list of values (strings or `{ value, label }`); with `first`, an empty value of that name comes first. */
-function choose(values, first = null) {
+/** A list `label`led, of values (strings or `{ value, label }`); with `first`, an empty value of that name comes first. */
+function choose(label, values, first = null) {
   const options = values.map((v) =>
     typeof v === 'string' ? h('option', { value: v }, v) : h('option', { value: v.value }, v.label),
   );
-  return h('select', {}, first ? h('option', { value: '' }, first) : null, ...options);
+  return h('select', { 'aria-label': label }, first ? h('option', { value: '' }, first) : null, ...options);
 }
 
 function debugDialog(n, act, models) {
-  const role = choose(ROLES);
+  const role = choose('Role', ROLES);
   const model = choose(
+    'Model',
     models.map(({ tier, label }) => ({ value: tier, label })),
-    'ladder',
+    "ladder: the ticket's own",
   );
-  const effort = choose(EFFORTS, 'ladder');
+  const effort = choose('Effort', EFFORTS, "ladder: the ticket's own");
   const prompt = h('textarea', { required: true, maxlength: 8000, rows: 5, placeholder: 'What must the agent do?' });
   const fields = h('div', { class: 'fields' }, field('Role', role), field('Model', model), field('Effort', effort));
   const note = 'It works in the ticket worktree and costs money. It does not squash or close the ticket.';
@@ -132,6 +133,14 @@ function debugControl(ticket, run, act, models) {
   return button('Debug…', { disabled, click: () => debugDialog(ticket.n, act, models) });
 }
 
+/** Ask for a split: the optimizer reads a stopped ticket and proposes sub-tickets. */
+function splitControl(ticket, act) {
+  if (!STOPPED.has(ticket.phase) || !ticket.run) {
+    return button('Ask for a split', { disabled: true, title: 'Only a stopped ticket can be split' });
+  }
+  return button('Ask for a split', { click: () => act('split', { n: ticket.n }) });
+}
+
 /** Hold answers the open decision of the ticket that offers it: it leaves the inbox and runs nothing. */
 function holdControl(ticket, decisions, act) {
   const mine = (decisions ?? []).find(
@@ -152,7 +161,7 @@ export function ticketActions(ticket, { model, post }) {
     { class: 'insp-actions' },
     retryControl(ticket, act, models),
     debugControl(ticket, run, act, models),
-    button('Ask for a split', { disabled: true, title: 'No command starts the optimizer by hand yet' }),
+    splitControl(ticket, act),
     holdControl(ticket, model.decisions, act),
     testJobsControl(ticket, run?.tests?.cpus ?? model.run?.tests?.cpus ?? 1, act),
   );

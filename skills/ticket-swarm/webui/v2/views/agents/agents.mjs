@@ -81,10 +81,10 @@ function head(model, roles, { assist }) {
   const free = status?.free ?? hive?.free?.length ?? 0;
   const count = status?.agents ?? 0;
   const button = (text, kind, accent) => {
-    const label = `Ask an agent for a ${text.toLowerCase()}`;
+    // The name is the visible text; the title says what the press does.
     const el = h(
       'button',
-      { type: 'button', class: accent ? 'sm accent' : 'sm', title: label, 'aria-label': label },
+      { type: 'button', class: accent ? 'sm accent' : 'sm', title: `Ask an agent for a ${text.toLowerCase()}` },
       glyph('plus'),
       text,
     );
@@ -260,8 +260,8 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   }
   const roster = model?.roster;
   const assist = (kind, target, from) => {
+    // The open agent stays: when the canvas closes, the editor is as it was.
     ui.assist = { kind, target, from };
-    ui.agent = null;
     nav.redraw?.();
   };
   if (!roster) {

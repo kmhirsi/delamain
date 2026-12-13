@@ -515,3 +515,10 @@ void test('agentsText reads the runner progress and the lock wait beside the age
   assert.match(text, /1 agent/u);
   assert.match(text, /1 free slot/u);
 });
+
+test('a refusal is told in plain words: a busy runner as a wait, any other cut short', async () => {
+  const { refusalOf } = await import('./hive.mjs');
+  assert.match(refusalOf('A slots action of this run still runs.'), /still being applied/u);
+  assert.equal(refusalOf('no board'), 'Not changed: no board');
+  assert.ok(refusalOf('x'.repeat(300)).length < 130);
+});
