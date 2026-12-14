@@ -69,6 +69,14 @@ const state = {
   iview: null,
   openDiff: null,
   askText: '',
+  /**
+   * The UI part of the frame (`plan-ui.mjs`): the version shown of each screen (none: its newest), the swipe that
+   * compares two versions of one screen `{ screen, a }`, where its bar stands, and whether the caret menu is open.
+   */
+  shown: {},
+  compare: null,
+  swipe: 50,
+  uiMenu: false,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -193,7 +201,7 @@ async function ask(comment, ticket) {
 }
 
 /** Sends one designer turn: `text` asks a change of mockup `screen`; the request ends after the turn. */
-async function designer(text, screen) {
+async function designer(text, screen, from = null) {
   const { key } = state;
   if (state.sending) {
     return;
@@ -201,9 +209,12 @@ async function designer(text, screen) {
   state.sending = true;
   state.designerText = '';
   state.screen = screen;
+  // The new version shows once it is drawn: the stepper goes back to the newest.
+  state.shown = { ...state.shown, [screen]: undefined };
+  state.compare = null;
   redraw();
   schedule();
-  await state.nav.post('/plan/mockup', { id: key, screen, ask: text });
+  await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...(from ? { from } : {}) });
   state.sending = false;
   state.at = 0;
   redraw();
@@ -603,7 +614,7 @@ export function nextPart() {
 }
 
 /** Sends what the ask bar holds, scoped to part `part`: an answer, a change of the draft, a designer or impact turn. */
-function askSend(part, selected) {
+function askSend(part, selected, from = null) {
   const text = state.askText.trim();
   const data = state.data;
   if (!text || state.sending || state.impacting || !data) {
@@ -616,7 +627,7 @@ function askSend(part, selected) {
   } else if (part === 'interview') {
     void ask(text, null);
   } else if (part === 'ui' && selected) {
-    void designer(text, selected);
+    void designer(text, selected, from);
   } else {
     void impact(`On the ${partName(part)} lens: ${text}`);
   }
@@ -648,8 +659,14 @@ function frameActions(data) {
     openDiff: state.openDiff,
     askText: state.askText,
     publishing: state.publishing,
-    pick: (part, sub) => {
-      mine({ part, sub, openDiff: null, ...(part === state.part ? {} : { area: null }) });
+    focusScreen: state.screen,
+    shown: state.shown,
+    compare: state.compare,
+    swipe: state.swipe,
+    uiMenu: state.uiMenu,
+    pick: (part, sub, screen) => {
+      const at = screen ? { screen, compare: null, opened: null } : {};
+      mine({ part, sub, openDiff: null, uiMenu: false, ...at, ...(part === state.part ? {} : { area: null }) });
       if (sub) {
         scrollTo(sub);
       }
@@ -661,8 +678,31 @@ function frameActions(data) {
     askType: (text) => {
       state.askText = text;
     },
-    askSend: (part) => askSend(part, base.selected),
+    askSend: (part, selected = base.selected, from = null) => askSend(part, selected, from),
     restore: (body) => lensPost('/plan/restore', body),
+    // The UI part (`plan-ui.mjs`).
+    focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
+    showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
+    compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),
+    // The bar of the swipe moves the view itself: where it stands is kept, with no draw.
+    swipeSet: (at) => {
+      state.swipe = at;
+    },
+    menuTo: (uiMenu) => mine({ uiMenu }),
+    approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
+    save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
+    restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
+    // A fix fills the ask bar and points it at the screen; nothing is sent until the owner sends it.
+    prefill: (screen, text) => {
+      mine({ askText: text, screen });
+      setTimeout(() => {
+        const box = document.querySelector('#plan-ask');
+        if (box) {
+          box.value = text;
+          box.focus();
+        }
+      }, 50);
+    },
     // The gate of Create opens the Tickets step: the tickets, their edits and Create on the board are behind it.
     create: () => {
       if (signedAll(data)) {
@@ -729,6 +769,7 @@ export function render(el, model, nav) {
     Object.assign(state, { step: null, screen: null, opened: null, listed: null, adding: false, designerText: '' });
     Object.assign(state, { edit: null, note: '', saving: false });
     Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
+    Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
     state.sending = false;
     state.loading = false;
   }
@@ -750,6 +791,7 @@ export function render(el, model, nav) {
     state.middle,
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
+    [state.shown, state.compare, state.uiMenu],
     edits,
     state.quickWarnings,
     state.modelState,

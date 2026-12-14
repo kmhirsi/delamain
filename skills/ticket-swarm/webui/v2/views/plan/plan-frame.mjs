@@ -7,6 +7,7 @@ import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
+import { screenBlock, uiFocus, uiHead } from './plan-ui.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -92,6 +93,17 @@ const LINKS = {
 
 /** The head of the stage: the part's name, its summary, its state and its main action. */
 function stageHead(session, fx, part) {
+  if (part === 'ui') {
+    // The UI part has its own head: where in the UI it is, the version shown and its one action (`plan-ui.mjs`).
+    const head = uiHead(session, fx);
+    return h(
+      'header',
+      { class: 'pf-head pu-head' },
+      head.crumbs,
+      head.summary ? h('span', { class: 'pf-summary' }, head.summary) : null,
+      h('div', { class: 'pf-actions' }, ...head.right, head.sign ? mainAction(session, fx, part) : null),
+    );
+  }
   const right =
     part === 'interview'
       ? [
@@ -267,6 +279,9 @@ function signoffTab(session, fx, lens) {
   }
   if (!session.impact) {
     out.push(h('p', { class: 'pf-note' }, 'No impact yet: estimate it to sign this part.'));
+  }
+  if (lens === 'ui') {
+    out.push(...screenBlock(session, fx.uiAt));
   }
   return out;
 }
@@ -445,7 +460,7 @@ export function askScope(session, part, fx = {}) {
   const who = talksWith(part, fx);
   const screen = part === 'ui' && fx.selected ? list(session.screens).find((s) => s.id === fx.selected) : null;
   return {
-    scope: screen ? screen.title : partName(part),
+    scope: screen ? `${screen.title}${fx.from ? ` · v${fx.from}` : ''}` : partName(part),
     send: `Send to the ${who}`,
     placeholder:
       part === 'interview'
@@ -493,7 +508,7 @@ function dock(session, fx, part) {
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    fx.askSend?.(part);
+    fx.askSend?.(part, fx.selected, fx.from);
   });
   if (fx.side === 'thread') {
     return h('footer', { class: 'pf-dock', 'data-only': 'box' }, form);
@@ -518,8 +533,14 @@ function dock(session, fx, part) {
 }
 
 /** The frame of `session`: its rail, and the stage of the part picked with its head, side panel and ask bar. */
-export function planFrame(session, fx = {}) {
-  const part = partOf(session, fx.part, fx.impacting);
+export function planFrame(session, given = {}) {
+  const part = partOf(session, given.part, given.impacting);
+  // On UI the ask bar talks about the screen in focus, and a change starts from the version shown.
+  let fx = given;
+  if (part === 'ui') {
+    const at = uiFocus(session, given);
+    fx = { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null };
+  }
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
   return h(
     'div',
