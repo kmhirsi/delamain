@@ -619,13 +619,15 @@ const STEP = 34;
 export function trackMap(mockup, shown) {
   const takes = takesOf(mockup);
   const order = list(mockup?.versions).map((v) => v.version);
-  const x = (v) => 22 + order.indexOf(v) * STEP;
+  const x = (v) => 26 + order.indexOf(v) * STEP;
   const y = (id) => 12 + takes.findIndex((t) => t.id === id) * LANE;
-  const width = 22 + Math.max(1, order.length) * STEP;
+  const width = 26 + Math.max(1, order.length) * STEP;
   const height = takes.length * LANE;
   const kids = [];
   for (const t of takes) {
-    kids.push(s('text', { x: 4, y: y(t.id) + 4, class: 'pu-track-name' }, t.id));
+    // The letter of the lane, centred on its line; the lane of the version shown reads brighter.
+    const live = t.versions.includes(shown) ? 'true' : null;
+    kids.push(s('text', { x: 4, y: y(t.id) + 4, class: 'pu-track-name', 'data-live': live }, t.id));
     const first = t.versions[0];
     const parent = first ? versionOf(mockup, first)?.parent : null;
     if (parent && takeOfV(mockup, parent)?.id !== t.id) {
