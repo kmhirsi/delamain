@@ -85,7 +85,7 @@ test('a restore copies a version forward as the next one, with no turn and no co
   const last = session.revisions.at(-1);
   assert.deepEqual(
     [last.n, last.by, last.what, last.parts, last.costUsd, last.snap.versions],
-    [3, 'you', 'Restored board v1 as v3', ['ui'], 0, { board: 3 }],
+    [3, 'you', 'Restored Board v1 as v3', ['ui'], 0, { board: 3 }],
   );
   assert.ok(Math.abs(session.costUsd - 0.3) < 1e-9, 'a restore costs nothing');
   await mockupTurn({ ...ctx, spawn: fakeClaude([drawn('fourth', 0.1)]).spawn }, { id: 's1', screen: SCREEN });
@@ -133,7 +133,7 @@ test('POST /plan/mockup/restore replies with the new version and the session; GE
       [3, 1, 0, true],
     ],
   );
-  assert.equal(restored.body.session.revisions.at(-1).what, 'Restored board v1 as v3');
+  assert.equal(restored.body.session.revisions.at(-1).what, 'Restored Board v1 as v3');
   const refused = await server.post('/plan/mockup/restore', { id: 's1', screen: 'board', v: 9 });
   assert.equal(refused.status, 400);
   assert.equal(server.calls.length, 0, 'no turn');
