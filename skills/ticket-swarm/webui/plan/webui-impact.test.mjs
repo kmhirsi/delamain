@@ -26,6 +26,7 @@ import {
   unsigned,
 } from './webui-impact.mjs';
 import { loadSession, patchSession } from './webui-plan.mjs';
+import { isSigned, revisionsFor } from './webui-revisions.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'impact-'));
 
@@ -281,8 +282,20 @@ test('sign-offs: refused with failed items or open decisions, cleared by a choic
   patchSession({ home, id: 's1', patch: () => ({ approved: { mockups: 1, 'component-chips': 1 } }) });
   assert.throws(() => signOff({ home, id: 's1', lens: 'ui' }), /Approve the mockups first: Lens tab component$/u);
   patchSession({ home, id: 's1', patch: (s) => ({ approved: { ...s.approved, 'component-lens-tab': 2 } }) });
-  assert.equal(signOff({ home, id: 's1', lens: 'ui' }).signoff.ui, true);
-  assert.equal(choose({ home, id: 's1', decision: 'tabs', option: 'tabs' }).signoff.ui, false);
+  const signed = signOff({ home, id: 's1', lens: 'ui' });
+  assert.equal(signed.signoff.ui.at, signed.revisions.at(-1).n);
+  assert.equal(isSigned(signed, 'ui'), true);
+  const chosen = choose({ home, id: 's1', decision: 'tabs', option: 'tabs' });
+  assert.equal(isSigned(chosen, 'ui'), false, 'a choice changes the UI lens since it was signed');
+  assert.deepEqual(revisionsFor(chosen).signatures.ui.changes, [
+    {
+      kind: 'decision',
+      key: 'tabs',
+      change: 'changed',
+      was: { ...chosen.revisions.at(-2).snap.impact.decisions[0], choice: 'panes' },
+      now: { ...chosen.revisions.at(-2).snap.impact.decisions[0], choice: 'tabs' },
+    },
+  ]);
 
   sessionIn(
     home,
@@ -307,7 +320,7 @@ test('a plan with no screen but a new component has the UI lens, which waits for
   assert.deepEqual(lensesOf(session, { withoutMockups: true }), ['story', 'code']);
   assert.throws(() => signOff({ home, id: 'parts', lens: 'ui' }), /Approve the mockups first: Lens tab component/u);
   patchSession({ home, id: 'parts', patch: () => ({ approved: { 'component-lens-tab': 1 } }) });
-  assert.equal(signOff({ home, id: 'parts', lens: 'ui' }).signoff.ui, true);
+  assert.equal(isSigned(signOff({ home, id: 'parts', lens: 'ui' }), 'ui'), true);
   const reused = checkImpact(cleanImpact({ components: [{ name: 'Chips', change: 'reused' }] }), FACTS, readFile);
   sessionIn(home, { id: 'reuse', idea: 'Reuse', decisions: [], impact: reused });
   assert.deepEqual(lensesOf(loadSession({ home, id: 'reuse' })), ['story', 'code']);
@@ -324,7 +337,7 @@ test('a plan with no screen signs Story and Code off: the open decisions hold th
   assert.throws(() => signOff({ home, id: 'lean', lens: 'code' }), /Choose first/u);
   choose({ home, id: 'lean', decision: 'tabs', option: 'panes' });
   assert.deepEqual(unsigned(signOff({ home, id: 'lean', lens: 'code' })), []);
-  assert.equal(choose({ home, id: 'lean', decision: 'tabs', option: 'tabs' }).signoff.code, false);
+  assert.deepEqual(unsigned(choose({ home, id: 'lean', decision: 'tabs', option: 'tabs' })), ['code']);
   assert.deepEqual(lensesOf(withScreen(), { withoutMockups: true }), ['story', 'code']);
   assert.deepEqual(
     unsigned({ ...withScreen({ impact }), signoff: { story: true, code: true } }, { withoutMockups: true }),
@@ -461,7 +474,7 @@ function fakeClaude(streams, seen = []) {
   };
 }
 
-test('an impact turn with a failed item is told why and written again, then saved with the sign-offs cleared', async () => {
+test('an impact turn with a failed item is told why and written again, then saved as a revision with the old sign-offs cleared', async () => {
   const home = tmp();
   const root = tmp();
   writeFileSync(path.join(root, 'a.mjs'), '');
@@ -481,6 +494,9 @@ test('an impact turn with a failed item is told why and written again, then save
   assert.deepEqual(saved.choices, {});
   assert.equal(saved.impact.story.text, 'As an owner...');
   assert.ok(Math.abs(saved.costUsd - 0.3) < 1e-9);
+  const rev = saved.revisions.at(-1);
+  assert.deepEqual([rev.by, rev.what, rev.parts], ['planner', 'Impact again: fewer files', ['story', 'code', 'ui']]);
+  assert.ok(Math.abs(rev.costUsd - 0.3) < 1e-9);
   assert.match(seen.join(''), /file nope\/x\.mjs \(edit\): No such file/u);
   assert.match(seen.join(''), /file a\.mjs \(edit\): Not read/u);
   assert.deepEqual(

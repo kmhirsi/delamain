@@ -1,5 +1,5 @@
 // The plan routes of the Web UI (SPEC 5.5): `POST /plan`, `POST /plan/answer`, `POST /plan/edit`, `POST /plan/change`,
-// `POST /plan/fix`, `GET /plan?id=` and the tracker
+// `POST /plan/fix`, `POST /plan/restore`, `GET /plan?id=`, `GET /plan/compare` and the tracker
 // writes of `webui-draft-routes.mjs`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import {
   addScreen,
   answer,
   change,
+  compareRevisions,
   createSession,
   editDraft,
   fix,
@@ -28,7 +29,18 @@ import {
   loadSession,
   mergedDraft,
   reopen,
+  restore,
 } from './webui-plan.mjs';
+import { revisionsFor, signedMap } from './webui-revisions.mjs';
+
+/**
+ * The session as the page reads it: its revisions without their snapshots, `signoff` as booleans and `signatures`
+ * (SPEC 5.12). A session shown already stays as it is.
+ */
+const shown = (session) =>
+  session && Array.isArray(session.decisions) && session.signatures === undefined
+    ? { ...session, ...revisionsFor(session) }
+    : session;
 
 function withScreens(session, home, root) {
   if (!Array.isArray(session.decisions)) {
@@ -36,7 +48,7 @@ function withScreens(session, home, root) {
   }
   const shot = shotPlaceholders(configOf(root)?.swarm?.shot);
   return {
-    ...session,
+    ...shown(session),
     screens: screensFor(session),
     mockups: mockupsOf({ home, session }),
     mapTickets: session.draft
@@ -78,7 +90,12 @@ function read({ root, home }, { req, res, url }) {
   try {
     const id = url.searchParams.get('id');
     if (!id) {
-      reply(res, 200, { sessions: listSessions({ home, root }) });
+      const sessions = listSessions({ home, root }).map((s) => {
+        const signoff = signedMap(s);
+        const { revisions: _revisions, ...rest } = s;
+        return Object.assign(rest, { signoff });
+      });
+      reply(res, 200, { sessions });
       return;
     }
     const session = loadSession({ home, id });
@@ -87,6 +104,20 @@ function read({ root, home }, { req, res, url }) {
       return;
     }
     reply(res, 200, hintsOf({ ...session, draft: mergedDraft(session) }, { root, home }));
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+/** `GET /plan/compare?id=&rev=&to=`: revision `rev` compared, part by part, with `to` or the plan as it stands. */
+function compareRoute({ home }, { req, res, url }) {
+  if (!ownHost(req)) {
+    reply(res, 403, { error: 'Only the Web UI address can read a plan.' });
+    return;
+  }
+  try {
+    const q = url.searchParams;
+    reply(res, 200, compareRevisions({ home, id: q.get('id'), rev: q.get('rev'), to: q.get('to') }));
   } catch (error) {
     reply(res, error.status ?? 500, { error: error.message });
   }
@@ -141,6 +172,9 @@ function serveMockup({ home }, { req, res, url }) {
  * `{ id, ticket, drop }`: drop a map ticket of the plan (`drop` false keeps it again).
  * `POST /plan/checks` takes `{ id, screen, checks }`: it saves the list when it validates, else replies 422 with `errors`.
  * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
+ * `POST /plan/restore` takes `{ id, rev, part? }` (copy revision `rev`, or only its `part`, forward as a new revision)
+ * or `{ id, undo }` (the parts that revision `undo` changed go back to the revision before it); it runs no turn.
+ * `GET /plan/compare?id=&rev=&to=` compares revision `rev` with revision `to`, or with the plan as it stands.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
  * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
  * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
@@ -164,6 +198,10 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       }),
     '/plan/fix': async (body) => {
       const session = await fix({ home, root, id: body?.id, ticket: body?.ticket ?? null, spawn });
+      return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+    },
+    '/plan/restore': async (body) => {
+      const session = restore({ home, id: body?.id, rev: body?.rev, part: body?.part, undo: body?.undo });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
     '/plan/edit': async (body) => {
@@ -256,8 +294,12 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       void post(req, res, async (body) => {
         const session = await posts[url.pathname](body);
         changed?.();
-        return session;
+        return shown(session);
       });
+      return true;
+    }
+    if (req.method === 'GET' && url.pathname === '/plan/compare') {
+      compareRoute({ home }, { req, res, url });
       return true;
     }
     if (req.method === 'GET' && url.pathname === '/plan') {
