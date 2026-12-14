@@ -87,7 +87,8 @@ export function addCost({ home = homedir(), id, usd }) {
 
 /**
  * Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer, with `costUsd`, the
- * cost of the turn. The turn is a revision of the UI part by the designer, and the line names it (`rev`).
+ * cost of the turn. The turn is a revision of the UI part by the designer, and the line names it (`rev`). The entry's
+ * `parent` is the version the turn edited (null for a first one); `mockupVersions` keeps it.
  */
 export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   const session = loadSession({ home, id });
@@ -102,7 +103,17 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     versions: { [entry.screen]: entry.version },
   });
   const line = { ...entry, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
-  return save(home, { ...revised, mockupChat: [...(session.mockupChat ?? []), line] });
+  const kept = { parent: entry.parent ?? null, restored: false };
+  return save(home, {
+    ...revised,
+    mockupChat: [...(session.mockupChat ?? []), line],
+    mockupVersions: versionKept(session.mockupVersions, entry.screen, entry.version, kept),
+  });
+}
+
+/** `mockupVersions` with `kept` (`{ parent, restored }`) for version `version` of `screen`. */
+export function versionKept(all, screen, version, kept) {
+  return { ...all, [screen]: { ...all?.[screen], [version]: kept } };
 }
 
 /**

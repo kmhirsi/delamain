@@ -14,9 +14,10 @@ export function htmlOf(text) {
 
 /**
  * The message of a designer turn. A screen with `component` is a component of the UI rules: drawn alone, in each of
- * its states and variants, like a component of the UI view, not inside a screen.
+ * its states and variants, like a component of the UI view, not inside a screen. With `parent` (`{ version, html }`)
+ * the turn continues that version: it edits its HTML rather than drawing anew.
  */
-export function designMessage({ screen, ask, spec, decisions, shot, css, errors }) {
+export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent }) {
   const s = screen ?? {};
   const parts = s.component
     ? [
@@ -31,6 +32,12 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors 
       ];
   if (ask) {
     parts.push(`THE OWNER'S ASK:\n${ask}`);
+  }
+  if (parent?.html) {
+    parts.push(
+      `THE MOCKUP TO CHANGE (v${parent.version}): edit this HTML into the next version, and keep what the ask does not ` +
+        `change.\n\`\`\`html\n${parent.html}\n\`\`\``,
+    );
   }
   if (errors?.length) {
     parts.push(`YOUR LAST HTML WAS REFUSED. Redraw it once without these:\n${errors.map((e) => `- ${e}`).join('\n')}`);

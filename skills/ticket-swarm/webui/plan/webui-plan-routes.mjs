@@ -16,7 +16,7 @@ import { listLessons } from '../insights/webui-lessons.mjs';
 import { choose, impactRunning, impactTurn, signOff } from './webui-impact.mjs';
 import { dropMapTicket, mapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
-import { mockupFile, mockupsOf, mockupTurn, screenOf, screensFor, undrawnOf } from './webui-mockups.mjs';
+import { mockupFile, mockupsOf, mockupTurn, restoreMockup, screenOf, screensFor, undrawnOf } from './webui-mockups.mjs';
 import {
   addScreen,
   answer,
@@ -162,7 +162,10 @@ function serveMockup({ home }, { req, res, url }) {
  * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true, keep?: true, discard?: true }`; it runs no
  * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
  * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
- * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all.
+ * `POST /plan/mockup` takes `{ id, screen?, ask?, from? }`: one designer turn for that screen, or for all; a drawn screen
+ * continues version `from` (of the named screen), else its newest. `POST /plan/mockup/restore` takes
+ * `{ id, screen, v }`: version `v` is copied forward as the next version, with no turn; it replies
+ * `{ version, parent, session }`.
  * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
  * one designer turn.
  * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
@@ -236,13 +239,22 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         screens.push({ name: body.screen, ...body });
       }
       const mockups = await Promise.all(
-        screens.map((screen) => mockupTurn({ home, root, spawn }, { id: body.id, screen, ask: body?.ask })),
+        screens.map((screen) =>
+          mockupTurn(
+            { home, root, spawn },
+            { id: body.id, screen, ask: body?.ask, from: body?.screen ? body?.from : null },
+          ),
+        ),
       );
       return { mockups };
     },
   };
   mockupPosts['/plan/approve'] = async (body) => {
     const out = await approve({ home, root, id: body?.id, screen: body?.screen, version: body?.version, spawn });
+    return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+  };
+  mockupPosts['/plan/mockup/restore'] = async (body) => {
+    const out = restoreMockup({ home, id: body?.id, screen: body?.screen, v: body?.v });
     return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
   };
   mockupPosts['/plan/impact'] = async (body) => ({
