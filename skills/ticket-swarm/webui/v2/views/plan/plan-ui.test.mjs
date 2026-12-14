@@ -264,6 +264,17 @@ test('uiStage Components: each component drawn alone with its version and its ap
   assert.match(stage.textContent, /Checked against the UI view/);
 });
 
+/** The PNG of the first component card of `stage`. */
+const fit = (stage) => all(stage).find((el) => el.tag === 'img' && el.attrs.get('class') === 'pu-png');
+
+test('uiStage Components: a cropped PNG shows whole as its sheet; an older one, the width of a page, as before', () => {
+  const s = session({ mockupVersions: { card: { 2: { parent: 1, restored: false, cropped: true } } } });
+  s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 2 };
+  assert.equal(fit(uiStage(s, { sub: 'components', id: 'shelf' })).attrs.get('data-fit'), 'sheet');
+  s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 1 };
+  assert.equal(fit(uiStage(s, { sub: 'components', id: 'shelf' })).attrs.get('data-fit'), undefined);
+});
+
 test('uiStage Assets and Decisions: the rows of the lens, and each decision as its card', () => {
   const assets = uiStage(session(), { sub: 'assets' });
   assert.equal(assets.attrs.get('data-kind'), 'assets');

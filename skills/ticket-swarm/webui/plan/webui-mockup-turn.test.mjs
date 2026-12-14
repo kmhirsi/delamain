@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeClaude, init, result, tempDir } from '../../fixtures/plan-session.mjs';
-import { mockupTurn } from './webui-mockups.mjs';
+import { mockupTurn, restoreMockup } from './webui-mockups.mjs';
 import { loadSession } from './webui-plan.mjs';
 
 const SCREEN = { id: 'board', title: 'Board', view: 'board', width: 1440, fixture: 'f', exists: true };
@@ -47,4 +47,40 @@ test('each designer turn is a revision of the UI part, and its chat line names i
     ],
   );
   assert.ok(Math.abs(session.costUsd - 0.32) < 1e-9, 'the session keeps its total');
+});
+
+test('a component is drawn on a tight sheet: its PNG is cropped, and its version says so, also once restored', async (t) => {
+  const home = tempDir(t, 'mockup-crop-');
+  seed(home);
+  const { spawn, calls } = fakeClaude([drawn('pin', 0.05), drawn('board', 0.05)]);
+  const crops = [];
+  const cropping = async (htmlPath, pngPath, options) => {
+    crops.push([path.basename(path.dirname(htmlPath)), options.crop]);
+    writeFileSync(pngPath, 'PNG');
+  };
+  const ctx = { home, root: home, spawn, render: cropping, provider: 'claude' };
+  const component = {
+    id: 'component-pin-card',
+    title: 'Pin card component',
+    view: 'ui',
+    width: 960,
+    component: 'Pin card',
+  };
+  await mockupTurn(ctx, { id: 's1', screen: component });
+  await mockupTurn(ctx, { id: 's1', screen: SCREEN });
+  assert.deepEqual(crops, [
+    ['component-pin-card', true],
+    ['board', false],
+  ]);
+  assert.match(calls[0].stdin, /tight sheet: one element marked `data-sheet`/u, 'the designer is told of the sheet');
+  assert.doesNotMatch(calls[1].stdin, /data-sheet/u, 'a screen is drawn as a page');
+  const session = loadSession({ home, id: 's1' });
+  assert.equal(session.mockupVersions['component-pin-card'][1].cropped, true);
+  assert.equal(session.mockupVersions.board[1].cropped, undefined);
+  assert.ok(
+    session.mockupChat.every((e) => !('cropped' in e)),
+    'the chat line keeps the words, not the picture',
+  );
+  restoreMockup({ home, id: 's1', screen: 'component-pin-card', v: 1 });
+  assert.equal(loadSession({ home, id: 's1' }).mockupVersions['component-pin-card'][2].cropped, true);
 });

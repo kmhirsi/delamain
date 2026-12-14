@@ -5,7 +5,7 @@
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
-import { changeLine, diffLines, historyStage, partHistory } from './plan-history.mjs';
+import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
@@ -477,14 +477,16 @@ function designerTurn(mockup, c) {
 /** The head of the ask bar and its last turns: on UI with a screen in focus, its designer turns only. */
 function dockTurns(session, fx, part) {
   if (part === 'history') {
+    const asked = questionTurns(session, { asked: fx.asked });
     return [
       h(
         'div',
         { class: 'pf-dock-head' },
         glyph('msg'),
         h('b', {}, 'History'),
-        h('span', {}, ' with the planner · a question here asks, it does not restore'),
+        h('span', {}, ' with the planner · a question here reads the plan: it changes nothing and does not restore'),
       ),
+      asked.length > 0 ? h('ol', { class: 'pf-turns pf-last', 'data-item': 'questions' }, ...asked) : null,
     ];
   }
   if (talksWith(part, fx) === 'designer') {

@@ -1,6 +1,7 @@
 // The takes of a mockup in the plan session, in a browser (SPEC 5.5, 5.12): Options draws two takes, the one being
 // drawn has Stop, Continue with B folds the others, the History tab draws the track map with the folded takes and
 // Unfold, Branch makes a take from a version with the ask bar's words, and Approve D1 instead moves the approval.
+// A question in the History of the plan is answered in the dock and makes no revision.
 // End-to-end: a real server and browser, with a fake designer that plays recorded answers; no provider runs.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -187,5 +188,49 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await page.waitForFunction((n) => !document.querySelector(`[data-item="approve:${n}:6"]`), SCREEN.id);
   assert.equal(saved().approved[SCREEN.id], 6);
   assert.equal(await word(), 'D1 approved');
+  assert.deepEqual(errors, []);
+});
+
+test('a question in the History of the plan is answered in the dock and changes nothing', async (t) => {
+  const { root, home } = places(t, 'question');
+  await seed(home, root);
+  let release;
+  const { calls, spawn } = fakeClaude([
+    {
+      wait: new Promise((resolve) => (release = resolve)),
+      output: [init, result({ result: 'r1 wrote the draft; nothing changed since.', total_cost_usd: 0.03 })].join(''),
+    },
+  ]);
+  const server = await startServer({ root, port: 0, home, exec: async () => ({ code: 0, out: '' }), spawn });
+  t.after(() => server.close());
+  await server.loaded?.();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const at = (name) => page.locator(`[data-item="${name}"]`);
+  const saved = () => JSON.parse(readFileSync(path.join(home, '.claude', 'swarm-plan', `${ID}.json`), 'utf8'));
+  const was = saved();
+
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await at('history').click();
+  await at('rev:1').click();
+  await at('ask').fill('What did r1 change?');
+  await at('ask-send').click();
+  await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
+  assert.match(await at('questions').textContent(), /Reading the History from r1/u);
+  release();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-item="questions"]')?.textContent.includes('nothing changed since'),
+  );
+  assert.match(await at('questions').textContent(), /about r1.*read only, no revision/u);
+  assert.ok(calls[0].stdin.includes('What did r1 change?'), 'the planner is asked the question');
+  const now = saved();
+  assert.deepEqual(now.draft, was.draft);
+  assert.equal(now.revisions.length, was.revisions.length);
+  assert.deepEqual(
+    now.questions.map((q) => [q.question, q.rev]),
+    [['What did r1 change?', 1]],
+  );
   assert.deepEqual(errors, []);
 });

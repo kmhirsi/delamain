@@ -9,7 +9,7 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { changesLine, clock, compareCards, historyAsk, historyStage, partHistory, revisionsOf, versionsLine } =
+const { changesLine, clock, compareCards, historyStage, partHistory, questionTurns, revisionsOf, versionsLine } =
   await import('./plan-history.mjs');
 const { planFrame } = await import('./plan-frame.mjs');
 
@@ -381,9 +381,34 @@ test('planFrame: the ask bar of the History asks the planner about the revision 
   // The send names the History and the revision; the turn itself runs only once the owner sends it.
   assert.deepEqual(sent, [['history', 4, undefined]]);
   assert.match(planFrame(session(), { history: true }).textContent, /@ History/u);
-  assert.equal(
-    historyAsk(4, 'What did the order field change?'),
-    'A question about the History, r4 compared with now (answer it; change the draft only if it asks): ' +
-      'What did the order field change?',
+});
+
+test('the History ask bar shows the questions and answers, read only with their cost, and the one being answered', () => {
+  const questions = [
+    { question: 'Old one?', answer: 'Old answer.', rev: 2, costUsd: 0.01 },
+    { question: 'What did the order field change?', answer: 'It sorts by room now.', rev: 4, costUsd: 0.03 },
+    { question: 'And the whole plan?', answer: 'Three revisions changed the draft.', rev: null, costUsd: 0.02 },
+  ];
+  const open = planFrame(session({ questions }), { history: true, histRev: 4 });
+  const turns = item(open, 'questions');
+  assert.ok(turns, 'the dock lists the questions');
+  const lines = all(turns).filter((el) => el.tag === 'li');
+  assert.deepEqual(
+    lines.map((li) => li.attrs.get('data-item')),
+    ['question', 'answer', 'question', 'answer'],
+    'the last two questions, each with its answer',
   );
+  assert.match(lines[1].textContent, /Planner\s*It sorts by room now\.\s*about r4 \$0\.03 · read only, no revision/u);
+  assert.match(lines[3].textContent, /about the History \$0\.02/u);
+  assert.doesNotMatch(turns.textContent, /Old one/u);
+  assert.match(open.textContent, /it changes nothing and does not restore/u);
+
+  const now = questionTurns(session(), { asked: { question: 'Why r3?', rev: 3 } });
+  assert.deepEqual(
+    now.map((li) => li.attrs.get('data-item')),
+    ['question', 'answering'],
+  );
+  assert.match(now[1].textContent, /Reading the History from r3…/u);
+  assert.equal(questionTurns(session()).length, 0);
+  assert.equal(item(planFrame(session(), { history: true }), 'questions'), undefined, 'no list with no question');
 });

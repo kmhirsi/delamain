@@ -87,13 +87,43 @@ export async function shootHere(url, out, { width, theme, probe }) {
   }
 }
 
-/** Render the HTML file `htmlPath` to the PNG `out` at `width` and `theme`, from a worker thread. No wait for the app. */
-export function renderFile(htmlPath, out, { width, theme }) {
-  return offThread(import.meta.url, 'renderFileHere', htmlPath, out, { width, theme });
+/**
+ * Render the HTML file `htmlPath` to the PNG `out` at `width` and `theme`, from a worker thread. No wait for the app.
+ * With `crop` the PNG holds only the sheet: the element marked `data-sheet`, else what the body holds, with a margin.
+ */
+export function renderFile(htmlPath, out, { width, theme, crop = false }) {
+  return offThread(import.meta.url, 'renderFileHere', htmlPath, out, { width, theme, crop });
+}
+
+/** The margin around a cropped sheet, in CSS pixels. */
+const SHEET_MARGIN = 16;
+
+/**
+ * The box of the sheet of the page, in page pixels, `margin` around it and inside the page: the element marked
+ * `data-sheet`, else the union of what the body holds. Null when nothing shows. Evaluated in the browser page.
+ */
+function sheetBox(margin) {
+  const marked = document.querySelector('[data-sheet]');
+  const shown = marked
+    ? [marked]
+    : [...document.body.children].filter((el) => !['SCRIPT', 'STYLE'].includes(el.tagName));
+  const boxes = shown.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  if (boxes.length === 0) {
+    return null;
+  }
+  const page = document.documentElement;
+  const left = Math.max(0, Math.floor(Math.min(...boxes.map((r) => r.left)) + window.scrollX - margin));
+  const top = Math.max(0, Math.floor(Math.min(...boxes.map((r) => r.top)) + window.scrollY - margin));
+  const right = Math.min(page.scrollWidth, Math.ceil(Math.max(...boxes.map((r) => r.right)) + window.scrollX + margin));
+  const bottom = Math.min(
+    page.scrollHeight,
+    Math.ceil(Math.max(...boxes.map((r) => r.bottom)) + window.scrollY + margin),
+  );
+  return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null;
 }
 
 /** `renderFile` in this thread: no GL check and no wait for `body[data-ready]`. */
-export async function renderFileHere(htmlPath, out, { width, theme }) {
+export async function renderFileHere(htmlPath, out, { width, theme, crop = false }) {
   let chromium;
   try {
     ({ chromium } = await import('playwright-core'));
@@ -111,7 +141,8 @@ export async function renderFileHere(htmlPath, out, { width, theme }) {
     await page.goto(pathToFileURL(path.resolve(htmlPath)).href);
     await page.waitForTimeout(300);
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-    await page.screenshot({ path: out, fullPage: true });
+    const clip = crop ? await page.evaluate(sheetBox, SHEET_MARGIN) : null;
+    await page.screenshot({ path: out, fullPage: true, ...(clip ? { clip } : {}) });
   } finally {
     await browser.close();
   }

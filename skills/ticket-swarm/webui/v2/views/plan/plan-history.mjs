@@ -135,11 +135,61 @@ export function diffOf(session, cmp, part) {
   ];
 }
 
-/** What the ask bar of the History sends to the planner: a question about revision `rev` compared with now. */
-export const historyAsk = (rev, text) =>
-  rev
-    ? `A question about the History, r${rev} compared with now (answer it; change the draft only if it asks): ${text}`
-    : `A question about the History of the plan (answer it; change the draft only if it asks): ${text}`;
+/** The receipt of a question: the revision it was about, its cost, and that it changed nothing. */
+function questionReceipt(q) {
+  return h(
+    'span',
+    { class: 'pf-rcpt' },
+    glyph('history'),
+    h('b', {}, q.rev ? `about r${q.rev}` : 'about the History'),
+    ` ${money(q.costUsd)} · read only, no revision`,
+  );
+}
+
+/**
+ * The questions about the History and their answers, the last `n`, as turns of the ask bar: the owner's question and
+ * the planner's answer. `asked` is the question being answered now, if any.
+ */
+export function questionTurns(session, { asked = null, n = 2 } = {}) {
+  const done = list(session.questions)
+    .slice(-n)
+    .flatMap((q) => [
+      h(
+        'li',
+        { class: 'pf-turn', 'data-item': 'question' },
+        h('span', { class: 'pf-who' }, 'You'),
+        h('span', { class: 'pf-what' }, q.question),
+      ),
+      h(
+        'li',
+        { class: 'pf-turn', 'data-item': 'answer' },
+        h('span', { class: 'pf-who' }, 'Planner'),
+        h('span', { class: 'pf-what' }, q.answer),
+        questionReceipt(q),
+      ),
+    ]);
+  const now = asked
+    ? [
+        h(
+          'li',
+          { class: 'pf-turn', 'data-item': 'question' },
+          h('span', { class: 'pf-who' }, 'You'),
+          h('span', { class: 'pf-what' }, asked.question),
+        ),
+        h(
+          'li',
+          { class: 'pf-turn', 'data-item': 'answering' },
+          h('span', { class: 'pf-who' }, 'Planner'),
+          h(
+            'span',
+            { class: 'pf-what', 'data-state': 'reading' },
+            `Reading the History${asked.rev ? ` from r${asked.rev}` : ''}…`,
+          ),
+        ),
+      ]
+    : [];
+  return [...done, ...now];
+}
 
 /**
  * One card per part of revision `rev` compared with now (`cmp` is the answer of `GET /plan/compare`): what changed
