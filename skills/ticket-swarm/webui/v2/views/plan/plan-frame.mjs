@@ -5,7 +5,7 @@
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
-import { historyStage, partHistory } from './plan-history.mjs';
+import { changeLine, diffLines, historyStage, partHistory } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
@@ -135,28 +135,7 @@ function stageHead(session, fx, part) {
 
 // ---- The side panel
 
-/** A value of a field, on one line. */
-const shown = (v) => (v === undefined || v === null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-
-/** The fields of an item that differ between its signed and its present form, as `field: was → now`. */
-export function diffLines(was, now) {
-  if (!was || !now) {
-    return [was ? `was ${shown(was.note ?? was.name ?? was.path ?? was)}` : `new: ${shown(now?.note ?? now)}`];
-  }
-  const keys = [...new Set([...Object.keys(was), ...Object.keys(now)])];
-  return keys.filter((k) => shown(was[k]) !== shown(now[k])).map((k) => `${k}: ${shown(was[k])} → ${shown(now[k])}`);
-}
-
-/** What one change since the signature says, on one line. */
-function changeLine(c) {
-  if (c.change === 'added') {
-    return `a new ${c.kind}${c.now?.note ? `: ${c.now.note}` : ''}`;
-  }
-  if (c.change === 'removed') {
-    return `taken out${c.was?.note ? `: ${c.was.note}` : ''}`;
-  }
-  return diffLines(c.was, c.now)[0] ?? 'changed';
-}
+export { diffLines };
 
 /** A card of the side panel: its mark, its title, its line and an action. */
 const sideCard = (kind, title, line, more = [], act = null) =>
@@ -436,6 +415,16 @@ export function askScope(session, part, fx = {}) {
     const q = label(session, open);
     return { scope: q, send: `Answer ${q}`, placeholder: `Answer ${q} in your own words…` };
   }
+  // The History asks the planner about the revision compared with now, or about the History as a whole.
+  if (part === 'history') {
+    return {
+      scope: fx.histRev ? `r${fx.histRev}` : 'History',
+      send: 'Send to the planner',
+      placeholder: fx.histRev
+        ? `Ask what changed between r${fx.histRev} and now, or what a restore would undo`
+        : 'Ask what changed between two revisions, or what a restore would undo',
+    };
+  }
   const who = talksWith(part, fx);
   const screen = part === 'ui' && fx.selected ? list(session.screens).find((s) => s.id === fx.selected) : null;
   return {
@@ -452,10 +441,85 @@ export function askScope(session, part, fx = {}) {
   };
 }
 
+/** The designer turns of mockup `screen`, oldest first: `{ screen, version, ask, answer, costUsd }` each. */
+export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
+
+/** One designer turn on the ask bar: what was asked, the version it drew and what the designer said. */
+function designerTurn(c) {
+  return h(
+    'li',
+    { class: 'pf-turn', 'data-v': String(c.version ?? '') },
+    h('span', { class: 'pf-who' }, c.ask ? 'You' : 'Designer'),
+    h(
+      'span',
+      { class: 'pf-what' },
+      c.ask || c.answer || '—',
+      c.ask && c.answer ? h('small', {}, ` · ${c.answer}`) : null,
+    ),
+    h(
+      'span',
+      { class: 'pf-rcpt' },
+      glyph('history'),
+      h('b', {}, c.parent ? `v${c.parent} → v${c.version}` : `v${c.version ?? '—'}`),
+      c.costUsd ? ` $${Number(c.costUsd).toFixed(2)}` : '',
+    ),
+  );
+}
+
+/** The head of the ask bar and its last turns: on UI with a screen in focus, its designer turns only. */
+function dockTurns(session, fx, part) {
+  if (part === 'history') {
+    return [
+      h(
+        'div',
+        { class: 'pf-dock-head' },
+        glyph('msg'),
+        h('b', {}, 'History'),
+        h('span', {}, ' with the planner · a question here asks, it does not restore'),
+      ),
+    ];
+  }
+  if (talksWith(part, fx) === 'designer') {
+    const screen = list(session.screens).find((one) => one.id === fx.selected);
+    const turns = designerTurns(session, fx.selected);
+    const cost = turns.reduce((n, c) => n + (Number(c.costUsd) || 0), 0);
+    return [
+      h(
+        'div',
+        { class: 'pf-dock-head', 'data-item': 'designer-turns' },
+        glyph('msg'),
+        h('b', {}, screen?.title ?? fx.selected),
+        h(
+          'span',
+          {},
+          turns.length > 0
+            ? ` with the designer · ${plural(turns.length, 'turn')} · $${cost.toFixed(2)}`
+            : ' with the designer · No designer turn yet',
+        ),
+      ),
+      turns.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...turns.slice(-2).map(designerTurn)) : null,
+    ];
+  }
+  const turns = turnsOf(session, part);
+  const last = turns.slice(-2);
+  return [
+    h(
+      'div',
+      { class: 'pf-dock-head' },
+      glyph('msg'),
+      h('b', {}, partName(part)),
+      h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
+      turns.length > 0
+        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'pf-link' }, 'Read the thread')
+        : null,
+    ),
+    last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,
+  ];
+}
+
 /** The ask bar: the last turns of the part over its box, or the box alone while the Thread tab is open. */
 function dock(session, fx, part) {
   const scope = askScope(session, part, fx);
-  const turns = turnsOf(session, part);
   const input = h('input', {
     id: 'plan-ask',
     'data-item': 'ask',
@@ -487,28 +551,12 @@ function dock(session, fx, part) {
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    fx.askSend?.(part, fx.selected, fx.from);
+    fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from);
   });
-  if (fx.side === 'thread') {
+  if (fx.side === 'thread' && part !== 'history') {
     return h('footer', { class: 'pf-dock', 'data-only': 'box' }, form);
   }
-  const last = turns.slice(-2);
-  return h(
-    'footer',
-    { class: 'pf-dock' },
-    h(
-      'div',
-      { class: 'pf-dock-head' },
-      glyph('msg'),
-      h('b', {}, partName(part)),
-      h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
-      turns.length > 0
-        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'pf-link' }, 'Read the thread')
-        : null,
-    ),
-    last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,
-    form,
-  );
+  return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), form);
 }
 
 /** The frame of `session`: its rail, and the stage of the part picked with its head, side panel and ask bar. */
@@ -527,7 +575,7 @@ export function planFrame(session, given = {}) {
       'div',
       { class: 'pf', 'data-part': 'history', 'data-lenses': lensesIn(session).join(' ') },
       rail(session, fx, null),
-      historyStage(session, { ...fx, histNote: note }),
+      historyStage(session, { ...fx, histNote: note, histDock: dock(session, fx, 'history') }),
     );
   }
   return h(

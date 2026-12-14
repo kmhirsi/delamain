@@ -40,6 +40,32 @@ export const revisionsOf = (session, part = null) =>
 /** The newest revision of `session`: the plan as it stands. */
 const nowOf = (session) => Number(session.rev) || list(session.revisions).at(-1)?.n || 0;
 
+/** A value of a field, on one line. */
+const shown = (v) => (v === undefined || v === null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+/** The fields of an item that differ between its signed and its present form, as `field: was → now`. */
+export function diffLines(was, now) {
+  if (!was || !now) {
+    return [was ? `was ${shown(was.note ?? was.name ?? was.path ?? was)}` : `new: ${shown(now?.note ?? now)}`];
+  }
+  const keys = [...new Set([...Object.keys(was), ...Object.keys(now)])];
+  return keys.filter((k) => shown(was[k]) !== shown(now[k])).map((k) => `${k}: ${shown(was[k])} → ${shown(now[k])}`);
+}
+
+/** What one change says on one line: a new item, an item taken out, or its first field that changed. */
+export function changeLine(c) {
+  if (c.change === 'added') {
+    return `a new ${c.kind}${c.now?.note ? `: ${c.now.note}` : ''}`;
+  }
+  if (c.change === 'removed') {
+    return `taken out${c.was?.note ? `: ${c.was.note}` : ''}`;
+  }
+  return diffLines(c.was, c.now)[0] ?? 'changed';
+}
+
+/** A line of a diff cut to `max` characters, so a long text stays on a few lines. */
+const clip = (line, max = 160) => (line.length > max ? `${line.slice(0, max - 1)}…` : line);
+
 /** What the changes of one part say on one line: `2 files changed, 1 interface new`. */
 export function changesLine(changes) {
   const counts = new Map();
@@ -60,8 +86,8 @@ export function changesLine(changes) {
 const signedLine = ({ signedThen, signedNow }) =>
   `${signedThen ? 'signed' : 'not signed'} then, ${signedNow ? 'signed now' : 'not signed now'}`;
 
-/** The versions of the mockups that differ between `was` and `now`: `Home v1 → v3`. */
-export function versionsLine(session, versions) {
+/** The versions of the mockups that differ between `was` and `now`, one per screen: `Home v1 → v3`. */
+function versionMoves(session, versions) {
   const was = versions?.was ?? {};
   const now = versions?.now ?? {};
   const titles = new Map(list(session.screens).map((one) => [one.id, one.title]));
@@ -70,9 +96,39 @@ export function versionsLine(session, versions) {
     .map(
       (screen) =>
         `${titles.get(screen) ?? screen} ${was[screen] ? `v${was[screen]}` : 'none'} → v${now[screen] ?? '—'}`,
-    )
-    .join(', ');
+    );
 }
+
+/** The versions of the mockups that differ between `was` and `now`, on one line: `Home v1 → v3`. */
+export const versionsLine = (session, versions) => versionMoves(session, versions).join(', ');
+
+/**
+ * What changed in part `part` between revision `cmp.from` and now, one entry per item: `{ title, line, lines }`, the
+ * item, its change on one line and the fields that differ. On UI the versions of the mockups come first.
+ */
+export function diffOf(session, cmp, part) {
+  const moves = part === 'ui' ? versionMoves(session, cmp?.versions) : [];
+  const changes = list(cmp?.parts?.[part]?.changes);
+  return [
+    ...moves.map((line) => ({ title: 'mockup', line, lines: [] })),
+    ...changes.map((c) => ({
+      title: `${c.kind} ${c.kind === 'file' || c.kind === 'asset' ? c.key.split('/').pop() : c.key}`,
+      line: clip(changeLine(c)),
+      lines:
+        c.change === 'changed'
+          ? diffLines(c.was, c.now)
+              .slice(1)
+              .map((one) => clip(one))
+          : [],
+    })),
+  ];
+}
+
+/** What the ask bar of the History sends to the planner: a question about revision `rev` compared with now. */
+export const historyAsk = (rev, text) =>
+  rev
+    ? `A question about the History, r${rev} compared with now (answer it; change the draft only if it asks): ${text}`
+    : `A question about the History of the plan (answer it; change the draft only if it asks): ${text}`;
 
 /**
  * One card per part of revision `rev` compared with now (`cmp` is the answer of `GET /plan/compare`): what changed
@@ -90,6 +146,26 @@ export function compareCards(session, cmp) {
 }
 
 // ---- The stage of the whole plan
+
+/**
+ * A part of a revision on its row: its name, and a check when the part was signed at that revision (an open check
+ * when it had a signature its content no longer matched).
+ */
+function partChip(r, part) {
+  const signed = r.signed?.[part];
+  const title =
+    signed === 'signed'
+      ? `${partName(part)} was signed at r${r.n}`
+      : signed === 'changed'
+        ? `${partName(part)} changed since it was signed, at r${r.n}`
+        : `${partName(part)} was not signed at r${r.n}`;
+  return h(
+    'span',
+    { class: 'ph-part', 'data-signed': signed ?? null, title },
+    signed ? mark(signed === 'signed' ? 'done' : 'changed') : null,
+    partName(part),
+  );
+}
 
 /** One line of the revision table: its number, time, who, what, the parts it changed and its cost. */
 function revisionRow(session, fx, r) {
@@ -125,7 +201,7 @@ function revisionRow(session, fx, r) {
       now ? h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'now') : null,
       picked && !now ? h('span', { class: 'ph-tag' }, 'compared with now') : null,
     ),
-    h('td', { class: 'ph-parts' }, ...list(r.parts).map((part) => h('span', { class: 'ph-part' }, partName(part)))),
+    h('td', { class: 'ph-parts' }, ...list(r.parts).map((part) => partChip(r, part))),
     h('td', { class: 'ph-cost' }, r.costUsd ? money(r.costUsd) : '—'),
   );
   return row;
@@ -150,14 +226,49 @@ function compareSide(session, fx) {
   const next = nowOf(session) + 1;
   const out = [
     head,
-    ...cards.map((c) =>
-      h(
+    ...cards.map((c) => {
+      const key = `cmp:${c.part}:${rev}`;
+      const open = c.changed && fx.openDiff === key;
+      const items = open ? diffOf(session, cmp, c.part) : [];
+      return h(
         'div',
         { class: 'pf-card', 'data-kind': c.kind, 'data-item': `cmp:${c.part}` },
         mark(c.kind),
-        h('div', { class: 'pf-card-text' }, h('b', {}, partName(c.part)), h('span', {}, c.line)),
-      ),
-    ),
+        h(
+          'div',
+          { class: 'pf-card-text' },
+          h('b', {}, partName(c.part)),
+          h('span', {}, c.line),
+          open
+            ? h(
+                'ul',
+                { class: 'pf-diff', 'data-item': `cmp-lines:${c.part}` },
+                ...items.map((one) =>
+                  h(
+                    'li',
+                    {},
+                    h('b', {}, one.title),
+                    ` ${one.line}`,
+                    one.lines.length > 0 ? h('ul', {}, ...one.lines.map((line) => h('li', {}, line))) : null,
+                  ),
+                ),
+              )
+            : null,
+        ),
+        c.changed
+          ? button(
+              `cmp-diff:${c.part}`,
+              () => fx.diffTo?.(open ? null : key),
+              {
+                class: 'pf-diff-link',
+                'aria-expanded': String(open),
+                title: `What changed in ${partName(c.part)} between r${rev} and now`,
+              },
+              open ? 'Hide' : 'Diff',
+            )
+          : null,
+      );
+    }),
   ];
   if (moved.length === 0) {
     out.push(h('p', { class: 'pf-note' }, `The plan is as it stood at r${rev}: nothing to restore.`));
@@ -262,6 +373,7 @@ export function historyStage(session, fx = {}) {
         h('div', { class: 'pf-side-body' }, ...compareSide(session, fx)),
       ),
     ),
+    fx.histDock ?? null,
   );
 }
 
