@@ -36,7 +36,8 @@ function control(text, title, act) {
  * A map to embed.
  * @param {{ items: Array<object>, fit: { x: number, y: number, width: number, height: number }, label: string }} map
  *   the display list of `drawWorld`, the box of the world that Fit shows, and the name of the map
- * @returns {{ el: HTMLElement, paint: () => void }}
+ * @returns {{ el: HTMLElement, paint: () => void, show: (box: object | null) => void }} `show` moves the camera to a box
+ *   of the world, or back to `fit` for null; Fit then fits that box
  */
 export function mapCanvas({ items, fit, label }) {
   const canvas = h('canvas', { class: 'cb-canvas', role: 'img', 'aria-label': label });
@@ -44,13 +45,14 @@ export function mapCanvas({ items, fit, label }) {
   const scaleEl = h('output', { class: 'cb-embed-scale', 'aria-label': 'Scale' });
   let camera = null;
   let fitted = true;
+  let box = fit;
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
   const paint = () => {
     if (canvas.clientWidth === 0 || canvas.clientHeight === 0) {
       return;
     }
     if (!camera || fitted) {
-      camera = boxCamera(fit, size());
+      camera = boxCamera(box, size());
     }
     canvas.dataset.level = String(levelOf(camera.scale));
     scaleEl.textContent = `${Math.round(camera.scale * 100)}%`;
@@ -143,5 +145,10 @@ export function mapCanvas({ items, fit, label }) {
       }
     }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   }
-  return { el, paint };
+  const show = (to) => {
+    box = to ?? fit;
+    fitted = true;
+    paint();
+  };
+  return { el, paint, show };
 }
