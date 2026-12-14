@@ -1,7 +1,7 @@
 // The marks of the impact of a plan on the map of the code (SPEC 5.12), on a small world laid out by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileSays, impactBounds, impactItems, placeImpact, touchedParts } from './codebase-impact.mjs';
+import { fileSays, impactAreas, impactBounds, impactItems, placeImpact, touchedParts } from './codebase-impact.mjs';
 
 const rect = (x, y, width, height) => ({ x, y, width, height });
 
@@ -121,4 +121,29 @@ test('impactBounds: the box of the touched parts with room; the whole world when
   assert.ok(r.x < 500 && r.x > 450);
   assert.ok(r.width > 400 && r.width < 460);
   assert.deepEqual(impactBounds(world, { files: [], interfaces: [] }), { x: 0, y: 0, width: 1000, height: 600 });
+});
+
+test('impactAreas: one area per part and area the files land in, in the order of the files, with room around it', () => {
+  const areas = impactAreas(world, {
+    files: [
+      { path: 'runner/loop.mjs', change: 'edit' },
+      { path: 'webui/plan/a.mjs', change: 'edit' },
+      { path: 'webui/plan/c.mjs', change: 'new', part: 'Web UI', area: 'Plan' },
+      { path: 'webui/top.mjs', change: 'new', part: 'Web UI', area: 'Nowhere' },
+      { path: 'lost.mjs', change: 'new', part: 'No part' },
+    ],
+    interfaces: [],
+  });
+  assert.deepEqual(
+    areas.map((a) => [a.key, a.label, a.paths]),
+    [
+      ['Runner›Loop', 'Loop', ['runner/loop.mjs']],
+      ['Web UI›Plan', 'Plan', ['webui/plan/a.mjs', 'webui/plan/c.mjs']],
+      ['Web UI›', 'Web UI', ['webui/top.mjs']],
+    ],
+  );
+  const loop = areas[0].rect;
+  // Half the area's size on each side: 190 around a box 380 wide.
+  assert.deepEqual([loop.x, loop.width], [320, 760]);
+  assert.deepEqual(impactAreas(world, { files: [], interfaces: [] }), []);
 });

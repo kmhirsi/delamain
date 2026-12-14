@@ -211,3 +211,33 @@ export function impactBounds(world, impact) {
   const room = Math.max(x1 - x0, y1 - y0) * ROOM;
   return { x: x0 - room, y: y0 - room, width: x1 - x0 + 2 * room, height: y1 - y0 + 2 * room };
 }
+
+/**
+ * The areas that `impact` changes, in the order of its files: one per area of a part, or per part for a file with no
+ * area. Each has its key (`<part>›<area>`), its label, the paths of its files, and the box of the area with its
+ * neighbours around it, for a camera to zoom to.
+ * @returns {Array<{ key: string, part: string, area: string | null, label: string, paths: string[],
+ *   rect: { x: number, y: number, width: number, height: number } }>}
+ */
+export function impactAreas(world, impact) {
+  const areas = new Map();
+  for (const { one, part, area } of placeImpact(world, impact).placed) {
+    const key = `${part.name}›${area?.name ?? ''}`;
+    if (!areas.has(key)) {
+      const r = (area ?? part).rect;
+      // The area with its neighbours around it: half its size on each side, and never less than a 25th of the map.
+      const room = Math.max(Math.max(r.width, r.height) * 0.5, Math.max(world.width, world.height) * 0.04);
+      const rect = { x: r.x - room, y: r.y - room, width: r.width + 2 * room, height: r.height + 2 * room };
+      areas.set(key, {
+        key,
+        part: part.name,
+        area: area?.name ?? null,
+        label: area?.name ?? part.name,
+        paths: [],
+        rect,
+      });
+    }
+    areas.get(key).paths.push(one.path);
+  }
+  return [...areas.values()];
+}
