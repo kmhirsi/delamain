@@ -42,6 +42,10 @@ const FILES = {
     'orchestrators/webui-orch-feed-text.mjs',
     'text/javascript; charset=utf-8',
   ],
+  // The UI view and the UI lens import the colour maths and the mockup delta as `../../../plan/<name>.mjs`: the server
+  // compares the approved mockups with the same code (`webui-mockup-colours.mjs`).
+  '/plan/webui-colour.mjs': ['plan/webui-colour.mjs', 'text/javascript; charset=utf-8'],
+  '/plan/webui-ui-delta.mjs': ['plan/webui-ui-delta.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports the planned-model rubric as `runner/ladder/rubric.mjs`.
   '/runner/ladder/rubric.mjs': ['../runner/ladder/rubric.mjs', 'text/javascript; charset=utf-8'],
 };

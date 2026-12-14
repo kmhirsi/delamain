@@ -4,10 +4,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
+  COMPONENTS,
   GROUPS,
   NEED,
   SURFACES,
   allTokens,
+  alphaOf,
   auditOf,
   contrast,
   cssOf,
@@ -47,6 +49,27 @@ test('the contrast is the one of WCAG', () => {
   assert.equal(contrast('#777', '#777'), 1);
   assert.equal(contrast('#767676', '#fff').toFixed(2), '4.54');
   assert.equal(contrast('blue', '#fff'), null);
+});
+
+test('the opacity of a colour is read from rgb(), rgba() and hex with alpha', () => {
+  assert.equal(alphaOf('#0969da'), 1);
+  assert.equal(alphaOf('rgb(9 105 218)'), 1);
+  assert.equal(alphaOf('rgba(9, 105, 218, 0.5)'), 0.5);
+  assert.equal(alphaOf('rgb(0 0 0 / 30%)'), 0.3);
+  assert.equal(alphaOf('#00000080'), 128 / 255);
+  assert.equal(alphaOf('#0008'), 136 / 255);
+  assert.deepEqual(parseColor('#11223344'), [17, 34, 51]);
+  assert.equal(alphaOf('blue'), null);
+});
+
+test('a translucent colour is measured as the page paints it: blended over the canvas', () => {
+  // Black at 30 % on white paints rgb(179 179 179), far from the 21:1 of black.
+  assert.equal(contrast('rgb(0 0 0 / 30%)', '#fff').toFixed(2), contrast('#b3b3b3', '#fff').toFixed(2));
+  assert.ok(contrast('rgb(0 0 0 / 30%)', '#fff') < 2.5);
+  // Fully transparent is the canvas itself.
+  assert.equal(contrast('rgba(255, 0, 0, 0)', '#0d1117'), 1);
+  // Opaque colours are untouched.
+  assert.equal(contrast('#000', '#fff'), 21);
 });
 
 test('every token the view shows is declared in the stylesheet of the shell', () => {
@@ -91,4 +114,11 @@ test('the tokens are written as CSS and as JSON', () => {
   const json = JSON.parse(jsonOf(values));
   assert.deepEqual(json.blue, { light: '#0969da', dark: '#4493f8' });
   assert.deepEqual(Object.keys(json), allTokens());
+});
+
+test('COMPONENTS names each component of the UI view, in its order', () => {
+  const source = readFileSync(path.join(import.meta.dirname, 'ui.mjs'), 'utf8');
+  const section = source.slice(source.indexOf('function componentsSection'));
+  const named = [...section.matchAll(/^ {4}\[\r?\n {6}'([^']+)',$/gmu)].map((m) => m[1]);
+  assert.deepEqual(named.slice(0, COMPONENTS.length), COMPONENTS);
 });

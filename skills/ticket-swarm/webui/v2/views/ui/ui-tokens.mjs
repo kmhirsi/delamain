@@ -2,8 +2,10 @@
 // not here: the view reads them from the stylesheet, so this list and the app cannot disagree. Pure: no DOM.
 // SPEC section 2 and 5.15.
 
-/** The least contrast of a colour on its surface: as text, or as a shape (the mark, a border, an icon). */
-export const NEED = { text: 4.5, mark: 3 };
+import { NEED, alphaOf, contrast, hexOf, parseColor } from '../../../plan/webui-colour.mjs';
+
+// The colour maths moved to the server side, so the server can compare mockups too; the views keep these names.
+export { NEED, alphaOf, contrast, hexOf, parseColor };
 
 /** The groups of the tokens, in the order the view shows them: `[token, meaning, need]`. */
 export const GROUPS = [
@@ -54,51 +56,6 @@ export const SURFACES = [
 
 /** The two colour schemes, in the order a value is written: light, then dark. */
 export const SCHEMES = ['light', 'dark'];
-
-/** The red, green and blue of `#rgb`, `#rrggbb` or `rgb(r, g, b)`, each 0 to 255; null for anything else. */
-export function parseColor(text) {
-  const value = String(text ?? '').trim();
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/iu.exec(value)?.[1];
-  if (hex) {
-    const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
-    return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16));
-  }
-  const parts = /^rgba?\(([^)]+)\)$/iu
-    .exec(value)?.[1]
-    .split(/[\s,/]+/u)
-    .filter(Boolean);
-  if (!parts || parts.length < 3) {
-    return null;
-  }
-  const channels = parts.slice(0, 3).map(Number);
-  return channels.every((c) => Number.isFinite(c)) ? channels.map((c) => Math.round(c)) : null;
-}
-
-/** `#rrggbb` of a colour that `parseColor` reads; the text itself for one it does not. */
-export function hexOf(text) {
-  const channels = parseColor(text);
-  return channels ? `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}` : String(text ?? '');
-}
-
-/** The relative luminance of a colour, as WCAG 2 defines it. */
-function luminance(channels) {
-  const [r, g, b] = channels.map((c) => {
-    const part = c / 255;
-    return part <= 0.039_28 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** The contrast of two colours, 1 to 21; null when one of them cannot be read. */
-export function contrast(a, b) {
-  const [one, two] = [parseColor(a), parseColor(b)];
-  if (!one || !two) {
-    return null;
-  }
-  const [light, dark] = [luminance(one), luminance(two)].toSorted((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
-}
-
 /**
  * Each token of `GROUPS` measured on the canvas of each scheme. `values` is `{ light: { token: colour }, dark: … }`.
  * A row is `{ token, meaning, need, group, light: { hex, ratio, ok }, dark: … }`.
@@ -149,3 +106,17 @@ export function jsonOf(values) {
   );
   return `${JSON.stringify(tokens, null, 2)}\n`;
 }
+
+/** The components of the UI view (`#ui/components`), in its order: the names a plan's UI lens checks against. */
+export const COMPONENTS = [
+  'Buttons',
+  'Chips',
+  'State marks',
+  'Tier badge',
+  'Round pips',
+  'Orb',
+  'Pills',
+  'Left colour bar',
+  'Toasts',
+  'Section label',
+];
