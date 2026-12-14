@@ -970,4 +970,9 @@ export function render(el, model, nav) {
     return;
   }
   el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
+  // The newest question about the History and its answer show at the foot of the dock.
+  const asked = el.querySelector('[data-item="questions"]');
+  if (asked) {
+    asked.scrollTop = asked.scrollHeight;
+  }
 }
