@@ -441,6 +441,13 @@ function screensStage(session, fx, at) {
   );
 }
 
+/**
+ * The PNG of version `v` of a component: a cropped one holds only its sheet and is shown whole (`data-fit`), an
+ * older one, the width of a page, from its top.
+ */
+const componentPng = (session, fx, screen, v) =>
+  png(fx, screen, v, session.mockupVersions?.[screen.id]?.[v]?.cropped ? { 'data-fit': 'sheet' } : {});
+
 /** One card of Components: the component drawn alone, its version and its approval. */
 function componentCard(session, fx, screen, focused) {
   const mockup = mockupOf(session, screen.id);
@@ -457,7 +464,7 @@ function componentCard(session, fx, screen, focused) {
       'aria-label': `${screen.title}: ${state.word}`,
     },
     v > 0
-      ? png(fx, screen, v)
+      ? componentPng(session, fx, screen, v)
       : h(
           'div',
           { class: 'pu-png pu-empty' },

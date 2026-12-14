@@ -89,7 +89,8 @@ export function addCost({ home = homedir(), id, usd }) {
  * Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer, with `costUsd`, the
  * cost of the turn. The turn is a revision of the UI part by the designer, and the line names it (`rev`). The entry's
  * `parent` is the version the turn edited (null for a first one) and `take` the take it belongs to (A with none);
- * `mockupVersions` keeps both. `label` (such as `B1`) names the version in the revision when the screen has takes.
+ * `mockupVersions` keeps both, and `cropped` when its PNG holds only the sheet of a component. `label` (such as `B1`)
+ * names the version in the revision when the screen has takes.
  */
 export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   const session = loadSession({ home, id });
@@ -103,9 +104,14 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     parts: ['ui'],
     versions: { [entry.screen]: entry.version },
   });
-  const { label: _label, ...said } = entry;
+  const { label: _label, cropped, ...said } = entry;
   const line = { ...said, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
-  const kept = { parent: entry.parent ?? null, restored: false, ...(entry.take ? { take: entry.take } : {}) };
+  const kept = {
+    parent: entry.parent ?? null,
+    restored: false,
+    ...(entry.take ? { take: entry.take } : {}),
+    ...(cropped ? { cropped: true } : {}),
+  };
   return save(home, {
     ...revised,
     mockupChat: [...(session.mockupChat ?? []), line],

@@ -43,6 +43,7 @@ import {
   reopen,
   restore,
 } from './webui-plan.mjs';
+import { askQuestion } from './webui-plan-question.mjs';
 import { revisionsFor, signedMap } from './webui-revisions.mjs';
 
 /**
@@ -217,6 +218,12 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         root,
         home,
       }),
+    // A question about the History reads the plan and changes nothing of it; the reply is the session with it.
+    '/plan/question': async (body) => {
+      await askQuestion({ home, id: body?.id, question: body?.question, rev: body?.rev ?? null, spawn });
+      const session = loadSession({ home, id: body?.id });
+      return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+    },
     '/plan/fix': async (body) => {
       const session = await fix({ home, root, id: body?.id, ticket: body?.ticket ?? null, spawn });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });

@@ -1219,6 +1219,15 @@ button.pu-pick[aria-expanded='true'] {
   object-position: top left;
 }
 
+/* A cropped one holds only its sheet: it shows whole, in the middle of the card, never larger than drawn. */
+.pu-comp .pu-png[data-fit='sheet'] {
+  box-sizing: border-box;
+  padding: 0.5rem;
+  object-fit: scale-down;
+  object-position: center;
+  background: var(--canvas);
+}
+
 .pu-comp {
   display: flex;
   flex-direction: column;

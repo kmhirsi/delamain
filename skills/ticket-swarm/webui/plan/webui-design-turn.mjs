@@ -33,7 +33,9 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
     ? [
         `Draw one mockup of the ${s.component} component alone, as one HTML file with inline CSS and scripts only. ` +
           'Lay it out like a component of the UI view: a sheet with each of its states and variants side by side, each ' +
-          `named under it, on the look of the app.${s.exists ? ' It is extended: draw it as it is today, then the new states and variants, marked new.' : ' It is new.'}`,
+          'named under it, on the look of the app. Draw it on a tight sheet: one element marked `data-sheet`, as wide ' +
+          'and as tall as what it holds (`width: max-content`), with no page, header or app frame around it; the ' +
+          `picture is cropped to that sheet.${s.exists ? ' It is extended: draw it as it is today, then the new states and variants, marked new.' : ' It is new.'}`,
         `COMPONENT:\n${json({ name: s.component, change: s.exists ? 'extend' : 'new', note: s.note || undefined, width: s.width, theme: s.theme })}`,
       ]
     : [

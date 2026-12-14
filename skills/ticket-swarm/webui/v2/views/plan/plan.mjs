@@ -10,7 +10,6 @@ import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
 import { planFrame } from './plan-frame.mjs';
-import { historyAsk } from './plan-history.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
 import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
@@ -95,6 +94,8 @@ const state = {
   histData: null,
   histError: '',
   histLoading: false,
+  /** The question about the History being answered now, as `{ question, rev }`; null for none. */
+  asked: null,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -214,6 +215,26 @@ async function ask(comment, ticket) {
   schedule();
   await state.nav.post('/plan/change', { id: key, comment, ticket });
   state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/**
+ * Asks the planner a question about the History, about revision `rev` compared with now when given. The turn reads
+ * the plan and changes nothing of it; the answer comes back with the session. The request ends after the turn.
+ */
+async function question(text, rev) {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  state.asked = { question: text, rev: rev ?? null };
+  redraw();
+  schedule();
+  await state.nav.post('/plan/question', { id: key, question: text, rev: rev ?? null });
+  state.sending = false;
+  state.asked = null;
   state.at = 0;
   redraw();
 }
@@ -658,8 +679,8 @@ function askSend(part, selected, from = null) {
   } else if (part === 'interview') {
     void ask(text, null);
   } else if (part === 'history') {
-    // `selected` is the revision compared with now: the question goes to the planner about it.
-    void ask(historyAsk(selected, text), null);
+    // `selected` is the revision compared with now: the question goes to the planner about it, and changes nothing.
+    void question(text, selected);
   } else if (part === 'ui' && selected) {
     void designer(text, selected, from);
   } else {
@@ -736,6 +757,7 @@ function frameActions(data) {
     histPart: state.histPart,
     histData: state.histData,
     histError: state.histError,
+    asked: state.asked,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
       const picked = { part, sub, openDiff: null, uiMenu: false, history: false };
@@ -935,7 +957,7 @@ export function render(el, model, nav) {
     [state.shown, state.compare, state.uiMenu],
     // The lines of the Options are left out, as the text of the ask bar is.
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
-    [state.history, state.histRev, state.histPart, state.histData, state.histError],
+    [state.history, state.histRev, state.histPart, state.histData, state.histError, state.asked],
     edits,
     state.quickWarnings,
     state.modelState,

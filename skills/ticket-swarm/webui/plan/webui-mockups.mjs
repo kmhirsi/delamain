@@ -288,9 +288,10 @@ function versionsOf(dir) {
 }
 
 /**
- * Save `html` as the next version of `screen`. `render(htmlPath, pngPath, { width, theme })` draws the PNG.
+ * Save `html` as the next version of `screen`. `render(htmlPath, pngPath, { width, theme, crop })` draws the PNG;
+ * with `crop` (a component drawn alone) it holds only the sheet, and the result says `cropped`.
  * Throws a 422 error with the reasons when the HTML loads an outside resource.
- * @returns {Promise<{ version: number, html: string, png: string }>}
+ * @returns {Promise<{ version: number, html: string, png: string, cropped?: true }>}
  */
 export async function saveMockup({
   home = homedir(),
@@ -300,6 +301,7 @@ export async function saveMockup({
   render = renderFile,
   width = 1440,
   theme = 'dark',
+  crop = false,
 }) {
   check(id, screen);
   const errors = mockupErrors(html);
@@ -311,8 +313,8 @@ export async function saveMockup({
   const version = Math.max(0, ...versionsOf(dir).map((v) => v.version)) + 1;
   const file = { version, html: path.join(dir, `v${version}.html`), png: path.join(dir, `v${version}.png`) };
   writeFileSync(file.html, html);
-  await render(file.html, file.png, { width, theme });
-  return file;
+  await render(file.html, file.png, { width, theme, crop });
+  return crop ? { ...file, cropped: true } : file;
 }
 
 /** The screens of a session with their versions. */
@@ -383,7 +385,8 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     copyFileSync(found.png, path.join(dir, `v${version}.png`));
   }
   const take = takeOfVersion(session, screen, found.version);
-  const kept = { parent: found.version, restored: true, take };
+  const cropped = session.mockupVersions?.[screen]?.[found.version]?.cropped === true;
+  const kept = { parent: found.version, restored: true, take, ...(cropped ? { cropped } : {}) };
   const after = takesOf(
     { ...session, mockupVersions: versionKept(session.mockupVersions, screen, version, kept) },
     screen,
@@ -496,6 +499,8 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
     render,
     width: Number(screen.width) || 1440,
     theme: screen.theme === 'light' ? 'light' : 'dark',
+    // A component is drawn on a tight sheet: its PNG is cropped to it.
+    crop: Boolean(screen.component),
   });
   const now = loadSession({ home, id });
   const kept = { ...now, mockupVersions: versionKept(now.mockupVersions, name, saved.version, { parent, take }) };
@@ -510,6 +515,7 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
       take,
       ask: ask ?? null,
       answer: proseOf(turn.answer),
+      ...(saved.cropped ? { cropped: true } : {}),
       ...(takes.length > 1 ? { label: labelOf(takes, saved.version) } : {}),
     },
     costUsd: cost,
