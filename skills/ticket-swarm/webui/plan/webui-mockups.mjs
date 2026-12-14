@@ -258,6 +258,7 @@ async function drawn({ ctx, id, screen, ask, base, name }) {
     home,
     id,
     entry: { screen: name, version: saved.version, ask: ask ?? null, answer: turn.answer ?? '' },
+    costUsd: cost,
   });
   return { ...saved, answer: turn.answer, cost };
 }

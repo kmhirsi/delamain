@@ -51,8 +51,8 @@ const draftTicket = (id, extra = {}) => ({
 });
 
 const draftOf = (tickets) => ({ title: 'Layout', body: '## Storage rules\n\nSave it.', tickets });
-const drafted = (tickets, extra = {}) =>
-  [init, asks({ questions: [], draft: draftOf(tickets), ...extra }), result()].join('');
+const drafted = (tickets, extra = {}, cost = 0.01) =>
+  [init, asks({ questions: [], draft: draftOf(tickets), ...extra }), result({ total_cost_usd: cost })].join('');
 
 const DRAFT = drafted([draftTicket('one'), draftTicket('two', { blockedBy: ['one'] })]);
 const REWRITE = drafted([
@@ -273,4 +273,81 @@ void test('change() throws a PlanError for an unknown session', async (t) => {
     },
   );
   assert.equal(calls.length, 0);
+});
+
+// --- revisions ---
+
+void test('each turn and edit is a revision with its cost; restore and undo copy one forward with no turn', async (t) => {
+  const merged = drafted([draftTicket('both', { title: 'One and two merged' })], {}, 0.26);
+  const { server, session } = await withDraft(t, [merged]);
+  const { id } = session;
+  const changed = await server.post('/plan/change', { id, comment: 'merge 1 and 2' });
+  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  const read = (await server.get(`/plan?id=${id}`)).body;
+  assert.deepEqual(
+    read.revisions.map((r) => [r.n, r.by, r.what, r.parts, r.costUsd]),
+    [
+      [1, 'you', 'The idea, and the first read of the repo', ['interview'], 0.01],
+      [2, 'you', 'Answered storage, format', ['interview'], 0.01],
+      [3, 'planner', 'Change of the draft: merge 1 and 2', ['interview'], 0.26],
+    ],
+  );
+  assert.ok(
+    read.revisions.every((r) => r.snap === undefined && typeof r.at === 'string'),
+    'no snapshot is shown',
+  );
+  assert.equal(read.rev, 3);
+  assert.deepEqual(read.signoff, { story: false, code: false, ui: false });
+  assert.deepEqual(read.signatures, {});
+  const round = read.rounds.find((r) => r.kind === 'change');
+  assert.deepEqual([round.costUsd, round.rev], [0.26, 3], 'the chat entry names its cost and its revision');
+  assert.ok(Math.abs(read.costUsd - 0.28) < 1e-9, 'the session keeps its total');
+
+  const compared = await server.get(`/plan/compare?id=${id}&rev=2`);
+  assert.equal(compared.status, 200, JSON.stringify(compared.body));
+  assert.deepEqual(
+    compared.body.parts.interview.changes.map((c) => [c.kind, c.key, c.change]),
+    [
+      ['ticket', 'one', 'removed'],
+      ['ticket', 'two', 'removed'],
+      ['ticket', 'both', 'added'],
+    ],
+  );
+  assert.deepEqual(compared.body.parts.story, { changes: [], signedThen: false, signedNow: false });
+
+  const calls = server.calls.length;
+  const undone = await server.post('/plan/restore', { id, undo: 3 });
+  assert.equal(undone.status, 200, JSON.stringify(undone.body));
+  assert.deepEqual(
+    undone.body.draft.tickets.map((x) => x.id),
+    ['one', 'two'],
+  );
+  assert.deepEqual(undone.body.revisions.at(-1), {
+    ...undone.body.revisions.at(-1),
+    n: 4,
+    by: 'you',
+    what: 'Undid r3',
+    parts: ['interview'],
+    costUsd: 0,
+    restored: 2,
+  });
+  const again = await server.post('/plan/restore', { id, rev: 3, part: 'interview' });
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.equal(again.body.revisions.at(-1).what, 'Only Interview back to r3');
+  assert.deepEqual(
+    again.body.draft.tickets.map((x) => x.id),
+    ['both'],
+  );
+  assert.equal(server.calls.length, calls, 'no turn runs');
+  const bodies = [
+    { id, rev: 99 },
+    { id, undo: 1 },
+    { id, rev: 2, part: 'map' },
+  ];
+  const refused = await Promise.all(bodies.map((body) => server.post('/plan/restore', body)));
+  assert.deepEqual(
+    refused.map((r) => r.status),
+    [400, 409, 400],
+  );
+  assert.equal((await server.get(`/plan/compare?id=${id}&rev=42`)).status, 400);
 });

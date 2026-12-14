@@ -10,6 +10,7 @@ import { withMapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
+import { signedMap } from './webui-revisions.mjs';
 
 function confirmed(body) {
   if (body?.confirm !== true) {
@@ -45,7 +46,7 @@ function contractOf(root, home, session, withoutMockups) {
       draft,
       impact,
       choices,
-      signoff: session.signoff,
+      signoff: signedMap(session),
       screens,
       withoutMockups,
       lenses: lensesOf(session, { withoutMockups }),

@@ -1,0 +1,175 @@
+// The revisions of a plan session and the signatures of its lenses (SPEC 5.12).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { signOff, unsigned } from './webui-impact.mjs';
+import { compareRevisions, loadSession, patchSession, restore } from './webui-plan.mjs';
+import { isSigned, revise, revisionsFor, signedMap } from './webui-revisions.mjs';
+
+const tmp = () => mkdtempSync(path.join(tmpdir(), 'revisions-'));
+
+function sessionIn(home, session) {
+  const dir = path.join(home, '.claude', 'swarm-plan');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, `${session.id}.json`), JSON.stringify(session));
+}
+
+const IMPACT = {
+  story: { text: 'As an owner, I pin a ticket.', category: 'Board', stories: [] },
+  places: [{ id: 'board', change: 'extend', ok: true }],
+  ways: [],
+  files: [{ path: 'webui-pins.mjs', change: 'new', delta: '+70', tickets: ['one'], ok: true, read: true }],
+  interfaces: [],
+  deps: [],
+  assets: [],
+  screens: [],
+  components: [],
+  decisions: [],
+};
+
+/** A session with an impact and no screen, saved before revisions: Story and Code to sign. */
+const plan = (more = {}) => ({
+  id: 'pins',
+  idea: 'Pin tickets',
+  state: 'done',
+  decisions: [{ id: 'q1', question: 'Where?', answer: 'The board', status: 'settled' }],
+  outline: [],
+  draft: { title: 'Pins', body: '', tickets: [{ id: 'one', title: 'Pins', body: 'b', model: 'Sonnet' }] },
+  impact: IMPACT,
+  ...more,
+});
+
+test('a session saved before revisions loads, and its old sign-offs still count', () => {
+  const home = tmp();
+  sessionIn(home, plan({ signoff: { story: true, code: true } }));
+  const session = loadSession({ home, id: 'pins' });
+  assert.deepEqual(unsigned(session), []);
+  assert.deepEqual(revisionsFor(session), {
+    revisions: [],
+    rev: 0,
+    signoff: { story: true, code: true, ui: false },
+    signatures: {
+      story: { signedAt: null, changed: false, changes: [] },
+      code: { signedAt: null, changed: false, changes: [] },
+    },
+  });
+});
+
+test('revise numbers each revision, keeps its snapshot and finds the parts that changed', () => {
+  const one = revise(plan(), { by: 'you', what: '  The   idea ', parts: ['interview'], costUsd: 0.31 });
+  assert.deepEqual(
+    one.revisions.map(({ snap: _snap, at: _at, ...r }) => r),
+    [{ n: 1, by: 'you', what: 'The idea', parts: ['interview'], costUsd: 0.31 }],
+  );
+  assert.equal(one.revisions[0].snap.impact.files[0].delta, '+70');
+  const files = [{ ...IMPACT.files[0], delta: '+96' }];
+  const two = revise({ ...one, impact: { ...IMPACT, files } }, { by: 'planner', what: 'Impact again', costUsd: 0.26 });
+  assert.deepEqual(two.revisions[1].parts, ['code'], 'only the Code lens changed');
+  assert.equal(two.revisions[1].n, 2);
+});
+
+test('a signed lens whose content moves on shows as changed since signed, with what changed, and blocks Create', () => {
+  const home = tmp();
+  sessionIn(home, revise(plan(), { by: 'you', what: 'The idea', parts: ['interview'] }));
+  signOff({ home, id: 'pins', lens: 'story' });
+  const signed = signOff({ home, id: 'pins', lens: 'code' });
+  assert.deepEqual(signed.signoff.code, { at: 3, hash: signed.signoff.code.hash });
+  assert.match(signed.signoff.code.hash, /^[0-9a-f]{16}$/u);
+  assert.deepEqual(
+    signed.revisions.map((r) => [r.n, r.what, r.parts]),
+    [
+      [1, 'The idea', ['interview']],
+      [2, 'Signed Story', ['story']],
+      [3, 'Signed Code', ['code']],
+    ],
+  );
+  assert.deepEqual(unsigned(signed), []);
+
+  // The check fields of an item (ok, why, read, fresh) are not part of what was signed.
+  const rechecked = patchSession({
+    home,
+    id: 'pins',
+    patch: (s) => ({ impact: { ...s.impact, files: [{ ...s.impact.files[0], read: false, why: 'x' }] } }),
+  });
+  assert.equal(isSigned(rechecked, 'code'), true);
+
+  const moved = patchSession({
+    home,
+    id: 'pins',
+    patch: (s) => ({
+      impact: {
+        ...s.impact,
+        files: [{ ...s.impact.files[0], delta: '+96' }],
+        interfaces: [{ name: 'POST /pins/order', change: 'new', ok: true }],
+      },
+    }),
+    revision: { by: 'planner', what: 'Impact again', costUsd: 0.26 },
+  });
+  assert.deepEqual(unsigned(moved), ['code']);
+  assert.deepEqual(signedMap(moved), { story: true, code: false, ui: false });
+  const { signatures } = revisionsFor(moved);
+  assert.deepEqual(signatures.story, { signedAt: 2, changed: false, changes: [] });
+  assert.equal(signatures.code.signedAt, 3);
+  assert.equal(signatures.code.changed, true);
+  assert.deepEqual(
+    signatures.code.changes.map((c) => [c.kind, c.key, c.change, c.was?.delta, c.now?.delta]),
+    [
+      ['file', 'webui-pins.mjs', 'changed', '+70', '+96'],
+      ['interface', 'POST /pins/order', 'added', undefined, undefined],
+    ],
+  );
+  assert.equal(moved.signoff.code.at, 3, 'the signature stays');
+
+  // Only Code back to r3: the Code lens is the one that was signed, so it counts as signed again.
+  const back = restore({ home, id: 'pins', rev: 3, part: 'code' });
+  assert.deepEqual(unsigned(back), []);
+  assert.deepEqual(back.revisions.map((r) => [r.n, r.by, r.what, r.parts, r.costUsd, r.restored]).slice(-1), [
+    [5, 'you', 'Only Code back to r3', ['code'], 0, 3],
+  ]);
+  assert.equal(back.impact.files[0].delta, '+70');
+  assert.equal(back.revisions.length, 5, 'nothing is deleted');
+
+  const compared = compareRevisions({ home, id: 'pins', rev: 3, to: 4 });
+  assert.deepEqual(compared.parts.code.signedThen, true);
+  assert.deepEqual(compared.parts.code.signedNow, false);
+  assert.deepEqual(
+    compared.parts.code.changes.map((c) => c.kind),
+    ['file', 'interface'],
+  );
+  assert.deepEqual(compared.parts.story, { changes: [], signedThen: true, signedNow: true });
+});
+
+test('a lens with a failed item cannot be signed; taking a sign-off back is a revision', () => {
+  const home = tmp();
+  sessionIn(home, plan({ impact: { ...IMPACT, files: [{ ...IMPACT.files[0], ok: false, why: 'No such file' }] } }));
+  assert.throws(() => signOff({ home, id: 'pins', lens: 'code' }), /do not check/u);
+  signOff({ home, id: 'pins', lens: 'story' });
+  const back = signOff({ home, id: 'pins', lens: 'story', on: false });
+  assert.equal(back.signoff.story, undefined);
+  assert.deepEqual(
+    back.revisions.map((r) => r.what),
+    ['Signed Story', 'Took back the sign-off of Story'],
+  );
+  assert.equal(signOff({ home, id: 'pins', lens: 'story', on: false }).revisions.length, 2, 'nothing to take back');
+});
+
+test('a whole restore brings the plan back as it was, sign-offs too', () => {
+  const home = tmp();
+  sessionIn(home, revise(plan(), { by: 'you', what: 'The idea', parts: ['interview'] }));
+  signOff({ home, id: 'pins', lens: 'story' });
+  patchSession({
+    home,
+    id: 'pins',
+    patch: (s) => ({ decisions: [{ ...s.decisions[0], answer: 'The list' }], impact: null }),
+    revision: { by: 'you', what: 'Answered q1' },
+  });
+  const back = restore({ home, id: 'pins', rev: 2 });
+  assert.equal(back.revisions.at(-1).what, 'Restored r2');
+  assert.deepEqual(back.revisions.at(-1).parts, ['interview', 'story', 'code', 'ui']);
+  assert.equal(back.decisions[0].answer, 'The board');
+  assert.equal(back.impact.story.text, IMPACT.story.text);
+  assert.equal(isSigned(back, 'story'), true);
+  assert.equal(back.state, 'done');
+});

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs';
+import { isSigned, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
 /** The lenses the owner signs off, in order. */
@@ -467,7 +468,8 @@ const failures = (checked) =>
 
 /**
  * One impact turn for session `id`: the planner writes the impact, code checks it, and an impact with failed items
- * is told why and written again once. The impact is saved with its checks and every sign-off is cleared. `ask` is
+ * is told why and written again once. The impact is saved with its checks; a signed lens whose content changed shows
+ * as changed since signed. `ask` is
  * the owner's change of the last impact.
  * @param {{ home?: string, root: string, spawn?: Function, cfg?: object, provider?: string }} ctx
  * @param {{ id: string, ask?: string }} input
@@ -529,7 +531,24 @@ export async function impactTurn(ctx, { id, ask }) {
       throw new PlanError(422, 'The planner gave no impact: its answer had no JSON object.');
     }
     const impact = { ...checked, at: new Date().toISOString(), ask: base.ask };
-    patchSession({ home, id, patch: () => ({ impact, signoff: {}, choices: {} }) });
+    // A choice stays while its decision still offers it; a signature stays and shows the lens changed since.
+    const kept = (choices) =>
+      Object.fromEntries(
+        Object.entries(choices ?? {}).filter(([key, option]) =>
+          list(impact.decisions).some((d) => d.id === key && d.options.includes(option)),
+        ),
+      );
+    patchSession({
+      home,
+      id,
+      patch: (s) => ({ impact, signoff: withoutOld(s.signoff), choices: kept(s.choices) }),
+      revision: (next) => ({
+        by: 'planner',
+        what: base.ask ? `Impact again: ${base.ask}` : 'The impact: story, code and UI',
+        costUsd: cost,
+        parts: lensesOf(next),
+      }),
+    });
     return impact;
   } finally {
     running.delete(id);
@@ -574,12 +593,27 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
       if (on && lens === 'ui' && waiting.length > 0) {
         throw new PlanError(409, `Approve the mockups first: ${waiting.map((s) => s.title).join(', ')}`);
       }
-      return { signoff: { ...session.signoff, [lens]: Boolean(on) } };
+      const signoff = { ...session.signoff };
+      if (on) {
+        signoff[lens] = signature(session, lens);
+      } else {
+        delete signoff[lens];
+      }
+      return { signoff };
+    },
+    revision: (next, was) => {
+      const name = { story: 'Story', code: 'Code', ui: 'UI' }[lens];
+      if (on) {
+        return { by: 'you', what: `Signed ${name}`, parts: [lens] };
+      }
+      return was.signoff?.[lens] === undefined
+        ? null
+        : { by: 'you', what: `Took back the sign-off of ${name}`, parts: [lens] };
     },
   });
 }
 
-/** Choose `option` for decision `decision` of the impact; the sign-off of the last lens goes. */
+/** Choose `option` for decision `decision` of the impact: the last lens changes, so its signature no longer counts. */
 export function choose({ home = homedir(), id, decision, option }) {
   return patchSession({
     home,
@@ -590,8 +624,10 @@ export function choose({ home = homedir(), id, decision, option }) {
         throw new PlanError(400, 'No such decision or option.');
       }
       const last = lensesOf(session).at(-1);
-      return { choices: { ...session.choices, [decision]: option }, signoff: { ...session.signoff, [last]: false } };
+      return { choices: { ...session.choices, [decision]: option }, signoff: withoutOld(session.signoff, [last]) };
     },
+    revision: (next, was) =>
+      was.choices?.[decision] === option ? null : { by: 'you', what: `Chose ${option} for ${decision}` },
   });
 }
 
@@ -603,7 +639,7 @@ export function unsigned(session, { withoutMockups = false } = {}) {
   if (!session.impact) {
     return ['impact'];
   }
-  return lensesOf(session, { withoutMockups }).filter((lens) => session.signoff?.[lens] !== true);
+  return lensesOf(session, { withoutMockups }).filter((lens) => !isSigned(session, lens));
 }
 
 /** A `##` section of `story.md`, or nothing when it has no row. */
