@@ -16,7 +16,19 @@ import { listLessons } from '../insights/webui-lessons.mjs';
 import { choose, impactRunning, impactTurn, signOff } from './webui-impact.mjs';
 import { dropMapTicket, mapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
-import { mockupFile, mockupsOf, mockupTurn, restoreMockup, screenOf, screensFor, undrawnOf } from './webui-mockups.mjs';
+import {
+  drawTakes,
+  estimateTakes,
+  foldTakes,
+  mockupFile,
+  mockupsOf,
+  mockupTurn,
+  restoreMockup,
+  screenOf,
+  screensFor,
+  stopMockup,
+  undrawnOf,
+} from './webui-mockups.mjs';
 import {
   addScreen,
   answer,
@@ -162,10 +174,16 @@ function serveMockup({ home }, { req, res, url }) {
  * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true, keep?: true, discard?: true }`; it runs no
  * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
  * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
- * `POST /plan/mockup` takes `{ id, screen?, ask?, from? }`: one designer turn for that screen, or for all; a drawn screen
- * continues version `from` (of the named screen), else its newest. `POST /plan/mockup/restore` takes
- * `{ id, screen, v }`: version `v` is copied forward as the next version, with no turn; it replies
- * `{ version, parent, session }`.
+ * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all; a drawn screen
+ * continues the take of its newest version. With a screen it also takes `{ take, ask, from? }` (the next version of
+ * take `take`, from its newest or from version `from`), `{ from, ask }` (a new take that branches from version
+ * `from`) or `{ takes: [{ hint }], from, ask? }` (one to three new takes, one turn each, one after the other, from
+ * version `from` or, with none, from the spec alone). `POST /plan/mockup/fold` takes `{ id, screen, take, folded }`
+ * or `{ id, screen, keep }` (fold every other take) and runs no turn. `POST /plan/mockup/stop` takes `{ id, screen }`:
+ * it stops the turn that draws it, which costs what it used so far. `POST /plan/mockup/estimate` takes
+ * `{ id, screen, n }` and replies `{ turns, meanUsd, usd }`; it writes nothing. `POST /plan/mockup/restore` takes
+ * `{ id, screen, v }`: version `v` is copied forward as the next version of its take, with no turn; it replies
+ * `{ version, parent, take, session }`.
  * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
  * one designer turn.
  * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
@@ -214,6 +232,13 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   };
   // The reads that write nothing: no `changed` after them.
   const reads = {
+    '/plan/mockup/estimate': async (body) => {
+      const session = loadSession({ home, id: body?.id });
+      if (!session) {
+        throw Object.assign(new Error('No such session.'), { status: 404 });
+      }
+      return estimateTakes(session, String(body?.screen ?? ''), body?.n);
+    },
     '/ticket/warnings': async (body) => ({
       warnings: warnings(
         { title: body?.title, body: body?.body, model: body?.model, unit: body?.unit },
@@ -238,12 +263,31 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       if (body?.screen && screens.length === 0) {
         screens.push({ name: body.screen, ...body });
       }
+      const ctx = { home, root, spawn };
+      if (body?.screen && Array.isArray(body?.takes)) {
+        const drawn = await drawTakes(ctx, {
+          id: body.id,
+          screen: screens[0],
+          takes: body.takes,
+          from: body.from ?? null,
+          ask: body.ask,
+          progress: changed,
+        });
+        return { ...drawn, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+      }
+      if (body?.screen && body?.from && !body?.take) {
+        const branch = { takes: [{}], from: body.from, ask: body.ask, progress: changed, apart: false };
+        const drawn = await drawTakes(ctx, { id: body.id, screen: screens[0], ...branch });
+        return { ...drawn, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+      }
       const mockups = await Promise.all(
         screens.map((screen) =>
-          mockupTurn(
-            { home, root, spawn },
-            { id: body.id, screen, ask: body?.ask, from: body?.screen ? body?.from : null },
-          ),
+          mockupTurn(ctx, {
+            id: body.id,
+            screen,
+            ask: body?.ask,
+            ...(body?.screen ? { take: body?.take, from: body?.from } : {}),
+          }),
         ),
       );
       return { mockups };
@@ -257,6 +301,12 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     const out = restoreMockup({ home, id: body?.id, screen: body?.screen, v: body?.v });
     return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
   };
+  mockupPosts['/plan/mockup/fold'] = async (body) => {
+    const { id, screen, take, folded, keep } = body ?? {};
+    const out = foldTakes({ home, id, screen, take, folded: folded !== false, keep });
+    return { ...out, session: hintsOf(loadSession({ home, id }), { root, home }) };
+  };
+  mockupPosts['/plan/mockup/stop'] = async (body) => stopMockup({ id: body?.id, screen: body?.screen });
   mockupPosts['/plan/impact'] = async (body) => ({
     impact: await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask }),
   });

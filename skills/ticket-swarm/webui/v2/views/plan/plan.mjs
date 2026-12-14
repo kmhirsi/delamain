@@ -225,10 +225,18 @@ async function designer(text, screen, from = null) {
   state.compare = null;
   redraw();
   schedule();
-  await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...(from ? { from } : {}) });
+  // A change goes on in the take of the version shown, from that version; a `from` alone would start a new take.
+  const take = from ? takeOf(screen, from) : null;
+  await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...(from ? { from, take } : {}) });
   state.sending = false;
   state.at = 0;
   redraw();
+}
+
+/** The take of version `v` of mockup `screen`, as the server reads it: take A for a version that names none. */
+function takeOf(screen, v) {
+  const mockup = (state.data?.mockups ?? []).find((m) => m.screen === screen);
+  return mockup?.versions?.find((x) => x.version === v)?.take ?? 'A';
 }
 
 /** Draws every mockup with no version and no turn: one designer turn each; the request ends after the turns. */

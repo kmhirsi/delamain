@@ -282,9 +282,14 @@ function planEnv() {
 /**
  * Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. A turn longer than
  * `ms` is killed and has `timedOut: true`. `tool` is the MCP tool the turn answers through: the plan tool with
- * none, and `rounds` are the inputs of its calls.
+ * none, and `rounds` are the inputs of its calls. When `signal` aborts, the turn is killed and resolves at once with
+ * what its stream said so far and `stopped: true`.
  */
-export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN }, sessionId, message) {
+export async function runTurn(
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN, signal },
+  sessionId,
+  message,
+) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
@@ -315,6 +320,15 @@ export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS,
     };
     const options = { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env };
     const child = spawn(bin, argv, options);
+    const stop = () => {
+      clearTimeout(timer);
+      child.kill?.();
+      resolve({ ...read(out), stopped: true });
+    };
+    if (signal?.aborted) {
+      stop();
+    }
+    signal?.addEventListener?.('abort', stop, { once: true });
     timer = setTimeout(() => {
       child.kill?.();
       resolve({ ...read(out), timedOut: true });
