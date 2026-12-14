@@ -16,6 +16,7 @@ import { DEFAULT_PIPELINE } from '../../runner/pipeline/pipeline.mjs';
 import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { gitInit, leanImpact } from '../../fixtures/draft-harness.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const BOARD = path.join(import.meta.dirname, '..', '..', '..', '..', 'docs', 'agents', 'board.json');
@@ -207,6 +208,10 @@ async function webui(t, extra = [], { tracker, units } = {}) {
   });
   t.after(() => server.close());
   await server.loaded?.();
+  if (tracker) {
+    // Create commits the contract to parent/<n> from the default branch (SPEC 5.12).
+    gitInit(root);
+  }
   const url = server.url.replace(/\/$/u, '');
   const post = async (route, body) => {
     const response = await fetch(`${url}${route}`, {
@@ -222,7 +227,19 @@ async function webui(t, extra = [], { tracker, units } = {}) {
   const session = await post('/plan/answer', { id, answers: { storage: 'In the save file' } });
   assert.equal(session.draft?.tickets.length, 4, 'the session has the draft');
   const read = await fetch(`${url}/plan?id=${id}`, { signal: AbortSignal.timeout(10e3) });
-  return { url, id, session: await read.json() };
+  return { url, id, home, post, session: await read.json() };
+}
+
+/**
+ * Gives the session an impact whose items all check and signs Story and Code through the route, as the owner does
+ * on the rail (SPEC 5.12): the tickets are behind the gate until every part is signed.
+ */
+async function signAll({ id, home, post }) {
+  const file = path.join(home, '.claude', 'swarm-plan', `${id}.json`);
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ ...saved, impact: leanImpact() }));
+  await post('/plan/signoff', { id, lens: 'story', on: true });
+  await post('/plan/signoff', { id, lens: 'code', on: true });
 }
 
 let chrome = null;
@@ -250,10 +267,18 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The page of the session. `middle` is the second of the three columns. */
-async function open(t, { extra = [], before, tracker, units } = {}) {
-  const { url, id, session } = await webui(t, extra, { tracker, units });
+/**
+ * The page of the session in its Tickets step. A draft not yet on the board opens in the sign-off rail (SPEC 5.12),
+ * which shows no ticket; once every part is signed the gate opens the Tickets step: the preview, the ticket and Create.
+ * `middle` is the second of its three columns. With `unsigned` the parts stay unsigned and the page stays on the rail.
+ */
+async function open(t, { extra = [], before, tracker, units, unsigned = false } = {}) {
+  const served = await webui(t, extra, { tracker, units });
+  const { url, id, session } = served;
   await before?.({ url, id });
+  if (!unsigned) {
+    await signAll(served);
+  }
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   t.after(() => context.close());
@@ -263,7 +288,13 @@ async function open(t, { extra = [], before, tracker, units } = {}) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan/${id}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  await page.getByText('Ticket preview').waitFor();
+  const preview = page.getByText('Ticket preview');
+  await page.locator('.pf').waitFor();
+  assert.equal(await preview.count(), 0, 'no ticket shows before the gate');
+  if (!unsigned) {
+    await page.locator('[data-item="gate-create"]').click();
+    await preview.waitFor();
+  }
   const middle = page.locator('#view > div > *').nth(1);
   /** The preview row of ticket `n`: the preview is the last column. */
   const row = (n) =>
@@ -277,7 +308,7 @@ async function open(t, { extra = [], before, tracker, units } = {}) {
       .click();
     await middle.getByText(`build-marker-${n}`).waitFor();
   };
-  return { page, middle, row, select, errors, session, url, id };
+  return { page, middle, row, select, errors, session, url, id, served };
 }
 
 /** The visible text on one line. */
@@ -314,6 +345,37 @@ void test('with a draft, the middle column shows a ticket and not the design tre
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false);
   assert.deepEqual(errors, []);
 });
+
+void test(
+  'the tickets stay behind the gate until every part is signed, then the gate opens them',
+  OPTIONS,
+  async (t) => {
+    const { page, served, errors } = await open(t, { unsigned: true });
+    const preview = page.getByText('Ticket preview');
+    // One part after the other: each click redraws the page the next one reads.
+    const look = async (part) => {
+      const button = page.locator(`[data-item="part:${part}"]`);
+      if ((await button.count()) > 0) {
+        await button.click();
+        await page.locator('.pf').waitFor();
+        assert.equal(await preview.count(), 0, `no ticket on the ${part} part`);
+        assert.equal(await page.getByRole('button', { name: /^drop/iu }).count(), 0, `no Drop on the ${part} part`);
+      }
+    };
+    await ['interview', 'story', 'code'].reduce((done, part) => done.then(() => look(part)), Promise.resolve());
+    assert.equal(await page.locator('[data-item="gate"]').count(), 1, 'the gate is shut');
+    assert.equal(await page.locator('[data-item="gate-create"]').count(), 0);
+    await signAll(served);
+    await page.reload();
+    await page.waitForSelector('body[data-ready]', { state: 'attached' });
+    await page.locator('[data-item="gate-create"]').click();
+    await preview.waitFor();
+    await page.getByText(TITLES[0], { exact: true }).first().waitFor();
+    const create = page.getByRole('button', { name: /^create .*on the board/iu }).first();
+    assert.equal(await create.isEnabled(), true, 'Create is on in the Tickets step');
+    assert.deepEqual(errors, []);
+  },
+);
 
 void test('a click on a preview row selects it with a solid blue border', OPTIONS, async (t) => {
   const { row, select, errors } = await open(t);

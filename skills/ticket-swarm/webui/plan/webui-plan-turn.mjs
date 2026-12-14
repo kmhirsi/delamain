@@ -210,11 +210,12 @@ export function merge(session, rounds, { edited } = {}) {
 }
 
 /**
- * The calls of `tool` (the plan tool with none), the provider session id and the result of the stream-json text
- * of a turn.
+ * The calls of `tool` (the plan tool with none), the provider session id, the result and the files the turn read
+ * (`reads`, as its Read calls name them) of the stream-json text of a turn.
  */
 export function readStream(text, tool = TOOL) {
   const rounds = [];
+  const reads = [];
   let sessionId = null;
   let result = null;
   for (const line of String(text ?? '').split(/\r?\n/u)) {
@@ -228,13 +229,18 @@ export function readStream(text, tool = TOOL) {
       sessionId = value.session_id;
     }
     if (value?.type === 'assistant') {
-      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && isPlanTool(c.name, tool));
-      rounds.push(...calls.map((c) => c.input));
+      const uses = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use');
+      rounds.push(...uses.filter((c) => isPlanTool(c.name, tool)).map((c) => c.input));
+      reads.push(
+        ...uses
+          .filter((c) => c.name === 'Read' && typeof c.input?.file_path === 'string')
+          .map((c) => c.input.file_path),
+      );
     } else if (value?.type === 'result') {
       result = value;
     }
   }
-  return { rounds, sessionId, result };
+  return { rounds, sessionId, result, reads };
 }
 
 /**
@@ -276,9 +282,14 @@ function planEnv() {
 /**
  * Run one provider turn with `message` on stdin; resolves to `{ rounds, sessionId, result }`. A turn longer than
  * `ms` is killed and has `timedOut: true`. `tool` is the MCP tool the turn answers through: the plan tool with
- * none, and `rounds` are the inputs of its calls.
+ * none, and `rounds` are the inputs of its calls. When `signal` aborts, the turn is killed and resolves at once with
+ * what its stream said so far and `stopped: true`.
  */
-export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN }, sessionId, message) {
+export async function runTurn(
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN, signal },
+  sessionId,
+  message,
+) {
   const resolvedCfg = cfg ?? readBoardConfig(root);
   const provider = getProvider(resolvedCfg, asked);
   const bin = providerBin(provider, resolvedCfg);
@@ -309,6 +320,15 @@ export async function runTurn({ root, spawn, cfg, provider: asked, ms = TURN_MS,
     };
     const options = { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env };
     const child = spawn(bin, argv, options);
+    const stop = () => {
+      clearTimeout(timer);
+      child.kill?.();
+      resolve({ ...read(out), stopped: true });
+    };
+    if (signal?.aborted) {
+      stop();
+    }
+    signal?.addEventListener?.('abort', stop, { once: true });
     timer = setTimeout(() => {
       child.kill?.();
       resolve({ ...read(out), timedOut: true });

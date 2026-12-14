@@ -2,6 +2,7 @@
 // grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
 // the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { litSet, onPlace } from './codebase-focus.mjs';
+import { impactItems, touchedParts } from './codebase-impact.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
 import { filesOf, languageOf, languageShares, shareText } from './codebase-language.mjs';
 import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
@@ -902,7 +903,8 @@ function workItems(world, work) {
  *   story?: string | null, hover?: string | null, quality?: boolean, work?: object[] }} [focus] the place in focus,
  *   whether only the interfaces show, whether the lens is Stories, the story that is traced, the one that is pointed at,
  *   whether the lens is Code quality, the tickets in progress with their places, and (`lang`) the language that is
- *   picked: its files are tinted and the others dim
+ *   picked: its files are tinted and the others dim, and (`impact`) the impact of a plan: its marks show over the map
+ *   and the parts it does not change dim (SPEC 5.12)
  * @returns {Array<object>}
  */
 export function drawWorld(
@@ -918,6 +920,7 @@ export function drawWorld(
     work = [],
     trace = null,
     lang = null,
+    impact = null,
   } = {},
 ) {
   // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
@@ -959,7 +962,8 @@ export function drawWorld(
         ),
       ])
     : null;
-  const far = (name) => near !== null && !near.has(name);
+  const touched = impact ? touchedParts(world, impact) : null;
+  const far = (name) => (near !== null && !near.has(name)) || (touched !== null && !touched.has(name));
   const around = [...tierItems(world), ...shelfItems(world), userItems(world, traced)];
   // The pins are those of the findings of the lens that `world` was given.
   const pins = stories ? [] : world.pins;
@@ -968,10 +972,16 @@ export function drawWorld(
     ...around.map((item, at) => faint(item, Boolean(place) || (Boolean(traced) && at < around.length - 1))),
     ...world.parts.map((part) => faint(partItems(part, { ...facts, pointed }), far(part.name))),
     ...(world.outside ?? []).map((part) =>
-      faint(outsideItems(part, snapshot, part.name === pointed), Boolean(place) || Boolean(traced) || far(part.name)),
+      faint(
+        outsideItems(part, snapshot, part.name === pointed),
+        Boolean(place) || Boolean(traced) || Boolean(impact) || far(part.name),
+      ),
     ),
     ...(world.data ?? []).map((sheet) =>
-      faint(dataItems(sheet, snapshot, sheet.name === pointed), Boolean(place) || Boolean(traced) || far(sheet.name)),
+      faint(
+        dataItems(sheet, snapshot, sheet.name === pointed),
+        Boolean(place) || Boolean(traced) || Boolean(impact) || far(sheet.name),
+      ),
     ),
     ...wires,
     ...(place || traced ? [] : dataWires(world, snapshot, pointed)),
@@ -979,5 +989,6 @@ export function drawWorld(
     ...(path ? pathItems(path) : []),
     // The work in progress is the same in every lens and never dims.
     ...workItems(world, work),
+    ...impactItems(world, impact),
   ];
 }

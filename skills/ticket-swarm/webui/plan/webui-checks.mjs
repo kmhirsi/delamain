@@ -204,6 +204,7 @@ export async function approve({ home = homedir(), root, id, screen, version, spa
       checks: { ...s.checks, [screen]: checks },
       checkDropped: { ...s.checkDropped, [screen]: dropped },
     }),
+    revision: { by: 'you', what: `Approved ${screen} v${Number(version)}`, costUsd: cost, parts: ['ui'] },
   });
   return { checks, dropped };
 }

@@ -306,7 +306,8 @@ void test(
       boxes[id] = await boxWhenLaidOut(node);
       assert.ok(boxes[id], `${id} has a box`);
     }
-    const frame = await flow.boundingBox();
+    const frame = await boxWhenLaidOut(flow);
+    assert.ok(frame, 'the flow has a box');
     const all = Object.entries(boxes);
     for (const [i, [id, a]] of all.entries()) {
       assert.ok(a.x >= frame.x - 1 && a.x + a.width <= frame.x + frame.width + 1, `${id} stays in the flow`);
