@@ -1294,15 +1294,166 @@ button.pu-pick[aria-expanded='true'] {
   margin: 0;
 }
 
+/* ---- History of the plan: one line per revision, and one revision compared with now. */
+.ph-table {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  border-spacing: 0;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.ph-table th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ph-table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+.ph-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.ph-table tr.ph-picked td {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+
+.ph-table tr.ph-picked td:first-child {
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+
+.ph-rev {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ph-time,
+.ph-cost {
+  color: var(--muted);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.ph-cost {
+  text-align: right;
+}
+
+.ph-by {
+  white-space: nowrap;
+}
+
+.ph-by .orb {
+  display: inline-block;
+  margin-right: 0.375rem;
+  vertical-align: -0.125rem;
+}
+
+.ph-what small {
+  color: var(--muted);
+}
+
+.ph-parts {
+  white-space: nowrap;
+}
+
+.ph-part {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.ph-tag {
+  --c: var(--blue);
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.ph-tag[data-kind='done'] {
+  --c: var(--green);
+}
+
+.ph-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ph-foot b {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.ph-restores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ph-links {
+  display: inline-flex;
+  gap: 0.75rem;
+  margin-left: 0.5rem;
+}
+
+.ph-versions ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+.ph-versions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: baseline;
+  font-size: 0.8125rem;
+}
+
+.ph-parent {
+  color: var(--muted);
+}
+
 /* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
-:root[data-theme='light'] :is(.pf-chip, .pf-scope) {
+:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag) {
   background: none;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
 }
 
 /* The same when the system asks for light and the owner picked no theme. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope) {
+  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag) {
     background: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
   }
