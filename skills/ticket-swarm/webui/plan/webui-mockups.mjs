@@ -1,10 +1,10 @@
 // The mockup store of a plan session (SPEC 5.12): `<session folder>/mockups/<screen>/v<k>.html` and `v<k>.png`, and
 // the turn that draws a version.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { designTurn } from './webui-design-turn.mjs';
-import { addCost, addMockupChat, loadSession, PlanError } from './webui-plan.mjs';
+import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
 
@@ -108,11 +108,31 @@ export function screensFor(session, { components = true } = {}) {
 /** The screens with a turn that runs in this process, as `<session>/<screen>`. */
 const drawing = new Set();
 
+/**
+ * One saved version for the page: the version it was drawn or copied from (`parent`, null for a first one; a version
+ * saved before parents were kept reads as drawn from the one before it), whether a restore copied it, and the cost of
+ * the turns that drew it.
+ */
+function versionOf(session, screen, version) {
+  const kept = session.mockupVersions?.[screen]?.[version];
+  const costUsd = (session.mockupChat ?? [])
+    .filter((e) => e.screen === screen && e.version === version)
+    .reduce((sum, e) => sum + (Number(e.costUsd) || 0), 0);
+  return {
+    version,
+    parent: kept ? kept.parent : version > 1 ? version - 1 : null,
+    restored: Boolean(kept?.restored),
+    costUsd,
+  };
+}
+
 /** The mockups of a session for the page: each screen with its versions, its approved version and its turn. */
 export function mockupsOf({ home = homedir(), session }) {
   const saved = listMockups({ home, id: session.id });
   return screensFor(session).map((screen) => {
-    const versions = (saved.find((m) => m.screen === screen.id)?.versions ?? []).map((v) => ({ version: v.version }));
+    const versions = (saved.find((m) => m.screen === screen.id)?.versions ?? []).map((v) =>
+      versionOf(session, screen.id, v.version),
+    );
     const approved = session.approved?.[screen.id] ?? null;
     const checks = session.checks?.[screen.id] ?? [];
     const dropped = session.checkDropped?.[screen.id] ?? [];
@@ -223,6 +243,59 @@ export function listMockups({ home = homedir(), id }) {
     .map((e) => ({ screen: e.name, versions: versionsOf(path.join(base, e.name)) }));
 }
 
+const named = (v) => v !== undefined && v !== null && v !== '';
+
+/** The version `from` of `screen` (else its newest) as `{ version, html }`; null with no version. */
+function parentOf(home, id, screen, from) {
+  const all = versionsOf(path.join(mockupsDir(home, id), screen));
+  const found = named(from) ? all.find((x) => String(x.version) === String(from)) : all.at(-1);
+  if (named(from) && !found) {
+    throw new PlanError(400, `No version ${from} of ${screen}.`);
+  }
+  return found ? { version: found.version, html: readFileSync(found.html, 'utf8') } : null;
+}
+
+/**
+ * Copy version `v` of `screen` forward as its next version, HTML and PNG, with no turn and no cost. It is a revision
+ * of the UI part by the owner, and the new version names `v` as its parent.
+ * @returns {{ version: number, parent: number }}
+ */
+export function restoreMockup({ home = homedir(), id, screen, v }) {
+  check(id, screen);
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  if (session.published) {
+    throw new PlanError(409, 'The tickets of this session are on the board: start a new session.');
+  }
+  const dir = path.join(mockupsDir(home, id), screen);
+  const all = versionsOf(dir);
+  const found = named(v) ? all.find((x) => String(x.version) === String(v)) : null;
+  if (!found) {
+    throw new PlanError(400, `No version ${v} of ${screen}.`);
+  }
+  const version = all.at(-1).version + 1;
+  copyFileSync(found.html, path.join(dir, `v${version}.html`));
+  if (existsSync(found.png)) {
+    copyFileSync(found.png, path.join(dir, `v${version}.png`));
+  }
+  const kept = { parent: found.version, restored: true };
+  patchSession({
+    home,
+    id,
+    patch: (s) => ({ mockupVersions: versionKept(s.mockupVersions, screen, version, kept) }),
+    revision: {
+      by: 'you',
+      what: `Restored ${screen} v${found.version} as v${version}`,
+      parts: ['ui'],
+      costUsd: 0,
+      versions: { [screen]: version },
+    },
+  });
+  return { version, parent: found.version };
+}
+
 /** The file of version `v` of `screen`, or null. `kind` is `html` or `png`. */
 export function mockupFile({ home = homedir(), id, screen, v, kind = 'html' }) {
   check(id, screen);
@@ -231,6 +304,7 @@ export function mockupFile({ home = homedir(), id, screen, v, kind = 'html' }) {
 }
 
 async function drawn({ ctx, id, screen, ask, base, name }) {
+  const parent = base.parent?.version ?? null;
   const { home = homedir(), root, spawn, cfg, render = renderFile } = ctx;
   const provider = ctx.provider ?? loadSession({ home, id }).provider;
   let turn = await designTurn({ root, spawn, cfg, provider }, null, { ...base, ask });
@@ -257,7 +331,7 @@ async function drawn({ ctx, id, screen, ask, base, name }) {
   addMockupChat({
     home,
     id,
-    entry: { screen: name, version: saved.version, ask: ask ?? null, answer: turn.answer ?? '' },
+    entry: { screen: name, version: saved.version, parent, ask: ask ?? null, answer: turn.answer ?? '' },
     costUsd: cost,
   });
   return { ...saved, answer: turn.answer, cost };
@@ -265,11 +339,12 @@ async function drawn({ ctx, id, screen, ask, base, name }) {
 
 /**
  * One designer turn for one screen: it saves a version; a refused answer is told why and redraws once, else nothing is
- * saved. The cost of each turn goes to the session.
+ * saved. The cost of each turn goes to the session. A screen with a version continues one: version `from`, else the
+ * newest; the turn gets its HTML to edit, and the new version names it as its parent.
  * @param {{ home?: string, root: string, spawn?: Function, cfg?: object, provider?: string, render?: Function }} ctx
- * @param {{ id: string, screen: object, ask?: string, shot?: string, css?: string }} input
+ * @param {{ id: string, screen: object, ask?: string, shot?: string, css?: string, from?: number }} input
  */
-export async function mockupTurn(ctx, { id, screen, ask, shot, css }) {
+export async function mockupTurn(ctx, { id, screen, ask, shot, css, from }) {
   const { home = homedir() } = ctx;
   const session = loadSession({ home, id });
   if (!session) {
@@ -283,6 +358,7 @@ export async function mockupTurn(ctx, { id, screen, ask, shot, css }) {
     decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
     shot,
     css,
+    parent: parentOf(home, id, name, from),
   };
   const key = `${id}/${name}`;
   drawing.add(key);
