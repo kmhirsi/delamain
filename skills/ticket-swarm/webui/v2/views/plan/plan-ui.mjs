@@ -7,7 +7,6 @@ import { orb } from '../../shell/marks.mjs';
 import { NEED } from '../ui/ui-tokens.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
 import {
-  assetRows,
   checkComponents,
   colourFails,
   colourTable,
@@ -329,8 +328,6 @@ export function swipe(fx, screen, a, b, at = 50) {
     { class: 'pu-swipe', 'data-item': 'swipe', style: `--at: ${now}%` },
     png(fx, screen, a, { class: 'pu-png pu-under' }),
     h('div', { class: 'pu-over' }, png(fx, screen, b)),
-    h('span', { class: 'pu-tag', 'data-side': 'a' }, `v${a}`),
-    h('span', { class: 'pu-tag', 'data-side': 'b' }, `v${b}`),
     bar,
   );
   const move = (to) => {
@@ -371,6 +368,15 @@ export function swipe(fx, screen, a, b, at = 50) {
   wrap.addEventListener('pointercancel', stop);
   return wrap;
 }
+
+/** The versions of a swipe, in a strip of their own under it so they never cover the mockup: `a` left, `b` right. */
+export const swipeTags = (a, b) =>
+  h(
+    'div',
+    { class: 'pu-tags', 'data-item': 'swipe-tags' },
+    h('span', { class: 'pu-tag', 'data-side': 'a' }, `v${a}`, h('small', {}, ' left of the bar')),
+    h('span', { class: 'pu-tag', 'data-side': 'b' }, h('small', {}, 'right of the bar '), `v${b}`),
+  );
 
 /** The bar over the swipe: the version it is compared with, how to move it, and Close. */
 function compareBar(fx, at, a) {
@@ -446,7 +452,13 @@ function screensStage(session, fx, at) {
     body = frame(fx, screen, fx.opened.v ?? shown);
   } else if (comparing) {
     const a = other ?? against;
-    body = h('div', { class: 'pu-compare' }, compareBar(fx, at, a), swipe(fx, screen, a, shown, fx.swipe ?? 50));
+    body = h(
+      'div',
+      { class: 'pu-compare' },
+      compareBar(fx, at, a),
+      swipe(fx, screen, a, shown, fx.swipe ?? 50),
+      swipeTags(a, shown),
+    );
   } else {
     body = h(
       'figure',
@@ -620,6 +632,77 @@ function colourStage(session, fx) {
   );
 }
 
+/** What an asset is, drawn in its thumbnail: `Aa` for a font, else its kind or the extension of its file. */
+function thumbOf(asset) {
+  const kind = String(asset.kind ?? '').toLowerCase();
+  const ext = String(asset.path ?? '')
+    .split('/')
+    .pop()
+    .split('.')
+    .slice(1)
+    .pop();
+  if (kind.includes('font') || ['woff', 'woff2', 'ttf', 'otf'].includes(ext)) {
+    return 'Aa';
+  }
+  return (ext || kind || 'file').toUpperCase().slice(0, 5);
+}
+
+/** Who uses an asset, in words: `Shelf row and Chips`. */
+function usedByLine(usedBy) {
+  const names = (Array.isArray(usedBy) ? usedBy : [usedBy]).filter(Boolean).map(String);
+  if (names.length === 0) {
+    return 'nothing names it yet';
+  }
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/**
+ * One card of Assets: a thumbnail of what the asset is, its name and folder, what uses it, and its state: the change
+ * it makes (new, replace, remove), or why its check fails.
+ */
+export function assetCard(asset) {
+  const parts = String(asset.path ?? '').split('/');
+  const name = parts.pop() || String(asset.path ?? '');
+  const fails = asset.ok === false;
+  const change = asset.change ?? 'new';
+  return h(
+    'article',
+    { class: 'pu-asset', 'data-item': `asset:${asset.path}`, 'data-kind': fails ? 'fail' : 'ok' },
+    h('div', { class: 'pu-asset-thumb', 'aria-hidden': 'true', 'data-kind': asset.kind ?? null }, thumbOf(asset)),
+    h(
+      'div',
+      { class: 'pu-asset-text' },
+      h('b', { title: String(asset.path ?? '') }, name),
+      parts.length > 0 ? h('code', {}, `${parts.join('/')}/`) : null,
+      h(
+        'span',
+        {},
+        asset.kind ? `${asset.kind}, used by ${usedByLine(asset.usedBy)}` : `Used by ${usedByLine(asset.usedBy)}`,
+      ),
+      fails && asset.why ? h('span', { class: 'pu-asset-why' }, asset.why) : null,
+    ),
+    h(
+      'span',
+      { class: 'pf-chip', 'data-kind': fails ? 'fail' : change === 'remove' ? 'changed' : 'done' },
+      mark(fails ? 'fail' : change === 'remove' ? 'changed' : 'ok'),
+      fails ? `${change} · fails` : change,
+    ),
+  );
+}
+
+/** Assets: one card per icon, image or font the feature adds, replaces or removes. */
+function assetsStage(session) {
+  const assets = list(session.impact.assets);
+  return h(
+    'div',
+    { class: 'pu-stage', 'data-kind': 'assets' },
+    h('p', { class: 'pf-note' }, 'The icons, images and fonts the feature adds to the repo, each with what uses it.'),
+    assets.length > 0
+      ? h('div', { class: 'pu-assets' }, ...assets.map(assetCard))
+      : h('p', { class: 'pf-note' }, 'It names no new asset: the icons, the marks and the fonts are those of the app.'),
+  );
+}
+
 /** The stage of the UI part: the kind the rail picked, or the first that needs the owner. */
 export function uiStage(session, fx = {}) {
   const at = fx.uiAt ?? uiFocus(session, fx);
@@ -645,12 +728,7 @@ export function uiStage(session, fx = {}) {
     return colourStage(session, fx);
   }
   if (at.kind === 'assets') {
-    return h(
-      'div',
-      { class: 'pu-stage', 'data-kind': 'assets' },
-      h('p', { class: 'pf-note' }, 'The icons, images and fonts the feature adds to the repo, each with what uses it.'),
-      assetRows(list(session.impact.assets)),
-    );
+    return assetsStage(session);
   }
   const decisions = list(session.impact.decisions);
   return h(

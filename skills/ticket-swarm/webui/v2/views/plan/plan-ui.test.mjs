@@ -9,7 +9,7 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiStage, versionState } =
+const { assetCard, colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiStage, versionState } =
   await import('./plan-ui.mjs');
 const { planFrame } = await import('./plan-frame.mjs');
 const { nextThings, subRows } = await import('./plan-rail.mjs');
@@ -331,4 +331,51 @@ test('the rail: Screens counts the views, Components asks for its own mockups, N
       ['components', 'card'],
     ],
   );
+});
+
+const tagged = (el) => all(el).filter((one) => one.attrs.get('class') === 'pu-tag');
+
+test('uiStage Screens: the versions of a swipe sit in a strip of their own, never over the mockup', () => {
+  const stage = uiStage(session(), { id: 'shelf', compare: { screen: 'home', a: 1 }, swipe: 30 });
+  assert.deepEqual(tagged(item(stage, 'swipe')), []);
+  const strip = item(stage, 'swipe-tags');
+  assert.deepEqual(
+    tagged(strip).map((one) => [one.attrs.get('data-side'), one.textContent]),
+    [
+      ['a', 'v1 left of the bar'],
+      ['b', 'right of the bar v3'],
+    ],
+  );
+});
+
+test('uiStage Assets: each asset is a card with its thumbnail, its name, what uses it and its state', () => {
+  const assets = [
+    { change: 'new', path: 'icons/pin.svg', kind: 'icon', usedBy: ['PinCard', 'Shelf row'], ok: true },
+    { change: 'replace', path: 'fonts/inter.woff2', kind: 'font', usedBy: [], ok: false, why: 'Not in the repo' },
+  ];
+  const stage = uiStage(session({ impact: { ...session().impact, assets } }), { sub: 'assets' });
+  const pin = item(stage, 'asset:icons/pin.svg');
+  assert.match(pin.textContent, /^SVGpin\.svgicons\/icon, used by PinCard and Shelf rownew$/u);
+  assert.equal(pin.attrs.get('data-kind'), 'ok');
+  const font = item(stage, 'asset:fonts/inter.woff2');
+  assert.equal(font.attrs.get('data-kind'), 'fail');
+  assert.match(font.textContent, /^Aainter\.woff2.*nothing names it yet.*Not in the repo.*replace · fails$/u);
+  assert.match(assetCard({ path: 'logo.png', usedBy: 'Header' }).textContent, /^PNGlogo\.pngUsed by Headernew$/u);
+  assert.match(
+    uiStage(session({ impact: { ...session().impact, assets: [] } }), { sub: 'assets' }).textContent,
+    /names no new asset/u,
+  );
+});
+
+test('planFrame UI: the dock shows the designer turns of the screen in focus, never the planner', () => {
+  const frame = planFrame(session(), { part: 'ui' });
+  const head = item(frame, 'designer-turns');
+  assert.match(head.textContent, /Home with the shelf with the designer · 1 turn · \$0\.12/u);
+  assert.match(frame.textContent, /Make the shelf denser/u);
+  assert.equal(item(frame, 'read-thread'), undefined);
+  const none = planFrame(session({ mockupChat: [{ screen: 'edit', version: 2, ask: 'Other screen' }] }), {
+    part: 'ui',
+  });
+  assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);
+  assert.doesNotMatch(none.textContent, /Other screen|planner/u);
 });

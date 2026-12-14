@@ -332,3 +332,15 @@ test('planFrame: the Interview panel shows what the answer does and the spec, an
   );
   assert.match(item(frame, 'side:signoff').textContent, /Answer/);
 });
+
+test('rail: the state word of a row and of a sub row keeps one line and carries its whole text as its title', () => {
+  const nav = rail(session(), {}, 'code');
+  const word = (name) => all(item(nav, name)).find((el) => el.attrs.get('class') === 'pf-word');
+  const rows = all(nav).filter((el) => /^(part|sub):/u.test(el.attrs.get('data-item') ?? ''));
+  const words = rows.flatMap(all).filter((el) => el.attrs.get('class') === 'pf-word' && el.textContent);
+  assert.ok(words.length > 2);
+  for (const one of words) {
+    assert.equal(one.attrs.get('title'), one.textContent);
+  }
+  assert.ok(word('sub:code:files'));
+});
