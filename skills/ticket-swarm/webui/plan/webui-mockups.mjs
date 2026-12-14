@@ -67,11 +67,42 @@ export function screensOf(decisions) {
   return found ? entriesOf(found.answer).flatMap((e) => screenOf(e) ?? []) : [];
 }
 
-/** The screens of a session: those of the decision, then the ones the owner added. */
-export function screensFor(session) {
+/**
+ * The mockup targets of the components of `impact` that are new or extended: one per component, drawn alone on the
+ * look of the app and approved like a screen. Each is a screen with `component` (the component's name) and `note`; its
+ * id is `component-<slug>`, and `exists` is true for a component that is extended.
+ */
+export function componentScreens(impact) {
+  const seen = new Set();
+  return (Array.isArray(impact?.components) ? impact.components : []).flatMap((c) => {
+    const name = String(c?.name ?? '').trim();
+    const id = `component-${slug(name)}`.slice(0, 64).replace(/-+$/u, '');
+    if (!['new', 'extend'].includes(c?.change) || !name || id === 'component' || seen.has(id)) {
+      return [];
+    }
+    seen.add(id);
+    const note = String(c.note ?? '');
+    return [
+      {
+        ...screenOf({ id, title: `${name} component`, view: 'ui', width: 960 }),
+        exists: c.change === 'extend',
+        component: name,
+        note,
+      },
+    ];
+  });
+}
+
+/**
+ * The screens of a session: those of the decision, then the ones the owner added, then one per new or extended
+ * component of the impact (`componentScreens`). With `components: false`, the screens alone.
+ */
+export function screensFor(session, { components = true } = {}) {
   const added = (session?.addedScreens ?? []).flatMap((e) => screenOf(e) ?? []);
   const own = screensOf(session?.decisions);
-  return [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))];
+  const screens = [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))];
+  const parts = components ? componentScreens(session?.impact).filter((c) => !screens.some((s) => s.id === c.id)) : [];
+  return [...screens, ...parts];
 }
 
 /** The screens with a turn that runs in this process, as `<session>/<screen>`. */
@@ -94,6 +125,16 @@ export function mockupsOf({ home = homedir(), session }) {
       running: drawing.has(`${session.id}/${screen.id}`),
     };
   });
+}
+
+/** The screens of a session with no saved version and no turn running: the ones nothing will draw unasked. */
+export function undrawnOf({ home = homedir(), session }) {
+  const fresh = new Set(
+    mockupsOf({ home, session })
+      .filter((m) => m.versions.length === 0 && !m.running)
+      .map((m) => m.screen),
+  );
+  return screensFor(session).filter((s) => fresh.has(s.id));
 }
 
 const allowed = (value) => /^\s*(data:|#|$)/iu.test(value);

@@ -3,7 +3,7 @@
 import { loadConfig } from '../../../update-gh-board/board.mjs';
 import { swarmExec } from '../server/webui-control.mjs';
 import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
-import { mockupText } from './webui-mockup-create.mjs';
+import { contractLine, mockupText } from './webui-mockup-create.mjs';
 import { PlanError } from './webui-plan.mjs';
 import { setUnitLine } from '../../runner/interface-files.mjs';
 
@@ -176,26 +176,40 @@ async function publishTicket(run, done, ticket) {
 const WITHOUT = 'Mockups: the owner chose Create without mockups.';
 
 /**
- * Commit the mockups to `parent/<n>` once; resolves to the function that gives the body of a ticket with its
- * mockup lines and checks.
+ * Commit the contract to `parent/<n>` once and put its line in the body of the parent; resolves to the function that
+ * gives the body of a ticket with its contract line, its impact lines, its mockup lines and its checks.
  */
-async function commitStep(done, parent, { screens, uiCheck, commit }) {
+async function commitStep(run, done, parent, parentBody, { screens, uiCheck, commit, body }) {
   if (!done.steps.includes(`mockups ${parent}`)) {
     await commit(parent);
     done.steps.push(`mockups ${parent}`);
   }
-  return (ticket) => mockupText(ticket, screens, { parent, uiCheck });
+  await run.once(`contract ${parent}`, [
+    'gh',
+    'issue',
+    'edit',
+    parent,
+    '--body',
+    `${parentBody}\n\n${contractLine(parent)}`,
+  ]);
+  return (ticket) => {
+    const signed = { ...ticket, body: `${ticket.body}\n\n${contractLine(parent)}` };
+    return mockupText(body ? { ...signed, body: body(signed) } : signed, screens, { parent, uiCheck });
+  };
 }
 
 /**
  * Make the parent of `draft`, then its tickets in blocker order, each as a sub-issue with its blocked-by links and
  * its planned model. `done` holds what an earlier try made; it grows while this one runs. A failure throws an error
- * with `parent`, `created` and `done`.
+ * with `parent`, `created` and `done`. `mockups` is the contract of the plan (SPEC 5.12): `commit` writes it to
+ * `parent/<n>`, the parent and every ticket get its "Contract:" line, and `screens` is empty for a lean contract.
+ * With no `mockups` (a quick ticket, or a caller that has no plan) nothing is committed and no body names a contract.
  * @param {{ root: string, exec?: import('../server/webui-control.mjs').Exec,
  *   draft: { title: string, body: string, tickets: { id: string, title: string, body: string, model: string,
  *   blockedBy: string[], unit?: string }[] },
  *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] },
- *   mockups?: { screens: object[], uiCheck: boolean, commit: (parent: number) => unknown } | null,
+ *   mockups?: { screens: object[], uiCheck: boolean, commit: (parent: number) => unknown,
+ *   body?: ((ticket: object) => string) | null } | null,
  *   withoutMockups?: boolean }} input
  * @returns {Promise<{ parent: number, created: { draftId: string, number: number }[] }>}
  */
@@ -225,7 +239,7 @@ ${WITHOUT}`,
   }
   const parent = String(state.parent);
   await run.once(`planned ${parent}`, ['board.mjs', 'planned', parent, 'Parent']);
-  const shown = mockups ? await commitStep(state, parent, mockups) : null;
+  const shown = mockups ? await commitStep(run, state, parent, checked.body, mockups) : null;
   for await (const ticket of checked.tickets) {
     await publishTicket(run, state, shown ? { ...ticket, body: shown(ticket) } : ticket);
   }

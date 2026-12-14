@@ -13,7 +13,10 @@ import { approve, saveChecks } from './webui-checks.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from '../insights/webui-insights.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
-import { mockupFile, mockupsOf, mockupTurn, screenOf, screensFor } from './webui-mockups.mjs';
+import { choose, impactRunning, impactTurn, signOff } from './webui-impact.mjs';
+import { dropMapTicket, mapTickets } from './webui-map-tickets.mjs';
+import { mockupColours } from './webui-mockup-colours.mjs';
+import { mockupFile, mockupsOf, mockupTurn, screenOf, screensFor, undrawnOf } from './webui-mockups.mjs';
 import {
   addScreen,
   answer,
@@ -36,7 +39,11 @@ function withScreens(session, home, root) {
     ...session,
     screens: screensFor(session),
     mockups: mockupsOf({ home, session }),
+    mapTickets: session.draft
+      ? mapTickets(session.impact, session.draft.tickets, session.mapDropped, mockupColours({ home, session }))
+      : [],
     uiCheck: { ready: shot.ready, missing: shot.missing },
+    impactRunning: impactRunning(session.id),
   };
 }
 
@@ -128,6 +135,10 @@ function serveMockup({ home }, { req, res, url }) {
  * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
  * one designer turn.
  * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
+ * `POST /plan/impact` takes `{ id, ask? }`: one planner turn writes the impact (story, places, files, interfaces,
+ * components, decisions) and code checks it. `POST /plan/signoff` takes `{ id, lens, on }` for the story, code or ui
+ * lens. `POST /plan/choose` takes `{ id, decision, option }` for a decision of the impact. `POST /plan/map-ticket` takes
+ * `{ id, ticket, drop }`: drop a map ticket of the plan (`drop` false keeps it again).
  * `POST /plan/checks` takes `{ id, screen, checks }`: it saves the list when it validates, else replies 422 with `errors`.
  * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
  * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
@@ -177,7 +188,12 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         throw Object.assign(new Error('No such session.'), { status: 404 });
       }
       const all = screensFor(session);
-      const screens = body?.screen ? all.filter((s) => (s.name ?? s.id) === body.screen) : all;
+      // `undrawn` draws only the screens with no version and no turn, such as the mockups of new components.
+      const screens = body?.screen
+        ? all.filter((s) => (s.name ?? s.id) === body.screen)
+        : body?.undrawn
+          ? undrawnOf({ home, session })
+          : all;
       if (body?.screen && screens.length === 0) {
         screens.push({ name: body.screen, ...body });
       }
@@ -191,6 +207,15 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     const out = await approve({ home, root, id: body?.id, screen: body?.screen, version: body?.version, spawn });
     return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
   };
+  mockupPosts['/plan/impact'] = async (body) => ({
+    impact: await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask }),
+  });
+  mockupPosts['/plan/signoff'] = async (body) =>
+    hintsOf(signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false }), { root, home });
+  mockupPosts['/plan/map-ticket'] = async (body) =>
+    hintsOf(dropMapTicket({ home, id: body?.id, ticket: body?.ticket, drop: body?.drop !== false }), { root, home });
+  mockupPosts['/plan/choose'] = async (body) =>
+    hintsOf(choose({ home, id: body?.id, decision: body?.decision, option: body?.option }), { root, home });
   mockupPosts['/plan/checks'] = async (body) => {
     const out = saveChecks({ home, id: body?.id, screen: body?.screen, checks: body?.checks });
     if (out.errors) {
