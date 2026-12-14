@@ -26,7 +26,8 @@ function button(text, mark, { kind = null, off = false, click, extra = {} }) {
   return el;
 }
 
-function card(ui, session, d) {
+/** The card of open question `d`: its options, and the recommended answer with Accept (`Y`) and Other. */
+export function card(ui, session, d) {
   const q = label(session, d);
   const options = d.options.filter((o) => o !== d.recommended);
   const choices = options.map((o, i) =>

@@ -108,7 +108,7 @@ function choice(ui, { draft, published }, ticket, { selected, status }) {
 }
 
 /** The dialog that lists the issues to make; it publishes, or publishes and then opens the Delegate dialog. */
-function confirm(ui, session, withoutMockups = false) {
+export function confirmCreate(ui, session, withoutMockups = false) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
   const note = published
@@ -141,7 +141,7 @@ function createButton(ui, session) {
     { type: 'button', class: 'solid', 'data-item': 'create', disabled },
     ui.state.publishing ? 'Creating…' : text,
   );
-  create.addEventListener('click', () => confirm(ui, session));
+  create.addEventListener('click', () => confirmCreate(ui, session));
   return create;
 }
 
@@ -168,7 +168,7 @@ function withoutButton(ui, session) {
     },
     'Create without mockups',
   );
-  el.addEventListener('click', () => confirm(ui, session, true));
+  el.addEventListener('click', () => confirmCreate(ui, session, true));
   return el;
 }
 

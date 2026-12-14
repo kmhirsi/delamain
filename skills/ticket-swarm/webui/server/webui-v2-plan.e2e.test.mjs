@@ -263,7 +263,13 @@ async function open(t, { extra = [], before, tracker, units } = {}) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan/${id}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  await page.getByText('Ticket preview').waitFor();
+  // A draft not yet on the board opens in the sign-off rail (SPEC 5.12): the preview is in the Interview part.
+  const preview = page.getByText('Ticket preview');
+  await preview.or(page.locator('.pf')).first().waitFor();
+  if (!(await preview.isVisible())) {
+    await page.locator('[data-item="part:interview"]').click();
+  }
+  await preview.waitFor();
   const middle = page.locator('#view > div > *').nth(1);
   /** The preview row of ticket `n`: the preview is the last column. */
   const row = (n) =>

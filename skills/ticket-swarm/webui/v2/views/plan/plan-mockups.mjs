@@ -348,6 +348,17 @@ function screensPart(session, screens, actions) {
   );
 }
 
+/**
+ * The UI lens with the cards of the screens in it. With no impact yet it is the screens alone, so the mockups can be
+ * drawn and approved meanwhile. The frame of the plan (`plan-frame.mjs`) shows it as its UI part.
+ */
+export function uiPart(session, actions) {
+  const screens = session.screens ?? [];
+  return !session.impact && !session.impactRunning && !actions.impacting
+    ? h('div', { class: 'lens-ui-wait' }, lensView(session, actions, 'ui'), screensPart(session, screens, actions))
+    : lensView(session, { ...actions, screens: () => screensPart(session, screens, actions) }, 'ui');
+}
+
 /** The middle column: the sign-off strip, the tabs and the tab shown. The UI lens holds the mockups. */
 function middle(session, screens, actions) {
   const tab = actions.tab;
@@ -372,11 +383,7 @@ function middle(session, screens, actions) {
     const tree = actions.tree?.() ?? null;
     return h('section', { class: 'plan-mockups' }, strip, tabs, note, tree);
   }
-  // With no impact yet the UI lens is the screens alone, so the mockups can be drawn and approved meanwhile.
-  const shown =
-    tab === 'ui' && !session.impact && !session.impactRunning && !actions.impacting
-      ? h('div', { class: 'lens-ui-wait' }, lensView(session, actions, tab), screensPart(session, screens, actions))
-      : lensView(session, { ...actions, screens: () => screensPart(session, screens, actions) }, tab);
+  const shown = tab === 'ui' ? uiPart(session, actions) : lensView(session, actions, tab);
   return h('section', { class: 'plan-mockups', 'aria-label': 'Lenses' }, strip, tabs, note, shown);
 }
 

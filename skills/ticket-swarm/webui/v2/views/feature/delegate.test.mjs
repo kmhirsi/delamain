@@ -947,7 +947,10 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     return post(url, body);
   };
   draw();
-  const create = await until('the publish button', () => buttonNamed(page.body, /on the board|publish/iu));
+  // Once every lens is signed, the gate at the foot of the rail is the Create button (SPEC 5.12).
+  const create = await until('the publish button', () =>
+    buttonNamed(page.body, /on the board|publish|^Create \d+ tickets?/iu),
+  );
   const both = /^Publish and delegate$/u;
   if (!buttonNamed(page.body, both)) {
     create.click();
