@@ -333,7 +333,7 @@ function partRow(session, actions, part, current) {
     },
     mark(state.kind),
     h('span', { class: 'pf-name' }, partName(part)),
-    h('span', { class: 'pf-word' }, state.word),
+    h('span', { class: 'pf-word', title: state.word || null }, state.word),
   );
   const subs =
     part === 'interview' || !session.impact
@@ -352,7 +352,7 @@ function partRow(session, actions, part, current) {
               },
               h('span', { class: 'pf-name' }, one.name),
               one.count ? h('small', { class: 'pf-count' }, String(one.count)) : null,
-              h('span', { class: 'pf-word' }, one.word),
+              h('span', { class: 'pf-word', title: one.word || null }, one.word),
               mark(one.kind),
             ),
           ),
