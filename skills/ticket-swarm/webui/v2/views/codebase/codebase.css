@@ -449,8 +449,10 @@
   font-weight: 700;
 }
 
-/* The colours of the map that the canvas and the legend share. */
-.codebase {
+/* The colours of the map that the canvas and the legend share; the map embedded in another view (`.cb-embed`) needs
+   them too, or its files paint in the colour of the text. */
+.codebase,
+.cb-embed {
   --cb-around: light-dark(#bc4c00, #f0883e);
   --cb-logo-plate: light-dark(#fff, #e6edf3);
   --cb-lang-javascript: color-mix(in srgb, #e3c81f 22%, var(--raised));
