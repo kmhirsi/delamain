@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { checksFile, commitMockups, mockupText } from './webui-mockup-create.mjs';
+import { checksFile, commitMockups, contractLine, mockupText } from './webui-mockup-create.mjs';
 
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
@@ -94,6 +94,21 @@ test('an existing parent/<n> gets the commit on top of its head', async () => {
   assert.equal(git(root, 'rev-parse', 'parent/9~1'), before);
   assert.equal(git(root, 'show', 'parent/9:b.txt'), 'b');
   assert.equal(git(root, 'status', '--porcelain'), '');
+});
+
+test('a plan with no screen commits its lean contract alone, with no checks.json', async () => {
+  const root = repo();
+  const extra = [
+    { name: 'contract.md', text: '# Contract of #5: Lean' },
+    { name: 'story.md', text: '# Story' },
+  ];
+  const got = commitMockups({ root, parent: 5, screens: [], extra });
+  assert.equal(got.branch, 'parent/5');
+  const files = git(root, 'ls-tree', '-r', '--name-only', 'parent/5', 'docs/mockups/p5').split('\n').toSorted();
+  assert.deepEqual(files, ['docs/mockups/p5/contract.md', 'docs/mockups/p5/story.md']);
+  assert.equal(git(root, 'show', 'parent/5:docs/mockups/p5/contract.md'), '# Contract of #5: Lean');
+  assert.match(git(root, 'log', '-1', '--format=%s', 'parent/5'), /^Contract of #5$/u);
+  assert.equal(contractLine(5), 'Contract: docs/mockups/p5/contract.md');
 });
 
 const ticket = {

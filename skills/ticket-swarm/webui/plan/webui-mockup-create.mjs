@@ -1,12 +1,15 @@
-// What Create does with the mockups of a plan session (SPEC 5.5, 5.12): commit the approved versions to
-// `parent/<n>`, and put the `Mockup:` lines and the checks into the tickets.
+// What Create does with the contract of a plan session (SPEC 5.5, 5.12): commit it, with the approved mockups when it
+// has screens, to `parent/<n>`, and put the `Contract:` line, the `Mockup:` lines and the checks into the tickets.
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defaultBranch, git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 
-/** The folder of the mockups of parent `n` in the repo. */
+/** The folder of the contract of parent `n` in the repo: its `contract.md`, and the mockups when it has screens. */
 export const mockupDir = (parent) => `docs/mockups/p${parent}`;
+
+/** The line each ticket of parent `n`, and the parent, carries: where its contract is (SPEC 5.12). */
+export const contractLine = (parent) => `Contract: ${mockupDir(parent)}/contract.md`;
 
 /**
  * The `checks.json` of a parent: its screens with their checks (SPEC 5.12).
@@ -82,14 +85,16 @@ function baseRef(root, git) {
 }
 
 /**
- * Commit the approved version of each screen to `docs/mockups/p<parent>/` on `parent/<parent>`: the branch is made
+ * Commit the contract and the approved version of each screen to `docs/mockups/p<parent>/` on `parent/<parent>`: the branch is made
  * from the head of the default branch when missing, else the commit goes on top of its head. A temporary worktree
  * does the work: the default branch and the working tree stay as they are.
+ * `extra` are more files of the folder, such as `contract.md`, `story.md` and `impact.json` (SPEC 5.12). With no
+ * screen it writes no `checks.json`.
  * @param {{ root: string, parent: number | string, git?: typeof procGit, screens: { id: string, version: number,
- *   htmlFile: string, pngFile?: string | null, checks?: object[] }[] }} input
+ *   htmlFile: string, pngFile?: string | null, checks?: object[] }[], extra?: { name: string, text: string }[] }} input
  * @returns {{ branch: string, files: string[] }}
  */
-export function commitMockups({ root, parent, screens, git = procGit }) {
+export function commitMockups({ root, parent, screens, extra = [], git = procGit }) {
   const branch = `parent/${parent}`;
   const ref = `refs/heads/${branch}`;
   let exists = true;
@@ -123,8 +128,14 @@ export function commitMockups({ root, parent, screens, git = procGit }) {
         files.push(`${mockupDir(parent)}/${s.id}.png`);
       }
     }
-    writeFileSync(path.join(out, 'checks.json'), `${JSON.stringify(checksFile(parent, screens), null, 2)}\n`);
-    files.push(`${mockupDir(parent)}/checks.json`);
+    if (screens.length > 0) {
+      writeFileSync(path.join(out, 'checks.json'), `${JSON.stringify(checksFile(parent, screens), null, 2)}\n`);
+      files.push(`${mockupDir(parent)}/checks.json`);
+    }
+    for (const one of extra) {
+      writeFileSync(path.join(out, one.name), one.text);
+      files.push(`${mockupDir(parent)}/${one.name}`);
+    }
     git(dir, 'add', '--', mockupDir(parent));
     let changed = false;
     try {
@@ -136,7 +147,8 @@ export function commitMockups({ root, parent, screens, git = procGit }) {
       const who = gitOk(dir, 'config', 'user.email')
         ? []
         : ['-c', 'user.name=Delamain', '-c', 'user.email=delamain@localhost'];
-      git(dir, ...who, 'commit', '--no-verify', '-m', `Mockups of #${parent}`);
+      const what = screens.length > 0 ? 'Contract and mockups' : 'Contract';
+      git(dir, ...who, 'commit', '--no-verify', '-m', `${what} of #${parent}`);
       git(root, 'update-ref', ref, git(dir, 'rev-parse', 'HEAD').trim(), exists ? before : '');
     }
     return { branch, files };

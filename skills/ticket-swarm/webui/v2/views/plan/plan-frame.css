@@ -1,0 +1,2226 @@
+/*
+ * The frame of a plan session (plan-frame.mjs): the sign-off rail on the left, then the stage of the part in focus,
+ * with its head, the part and its side panel, and the ask bar under them.
+ */
+.plan.session:has(> .pf) {
+  display: block;
+}
+
+.pf {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.pf button {
+  font: inherit;
+}
+
+.pf ol,
+.pf ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf h3 {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+}
+
+/* The marks: a check signed, an open ring changed, a dashed ring asking, a cross failing, a lock blocked. */
+.pf-mark,
+.pf-glyph {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pf-mark .pf-fill {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.pf-mark[data-mark='done'],
+.pf-mark[data-mark='signed'],
+.pf-mark[data-mark='ok'] {
+  color: var(--green);
+}
+
+.pf-mark[data-mark='changed'],
+.pf-mark[data-mark='need'] {
+  color: var(--amber);
+}
+
+.pf-mark[data-mark='asking'],
+.pf-mark[data-mark='waiting'] {
+  color: var(--blue);
+}
+
+.pf-mark[data-mark='ready'] {
+  color: var(--text);
+}
+
+.pf-mark[data-mark='fail'] {
+  color: var(--red);
+}
+
+.pf-mark[data-mark='blocked'] {
+  color: var(--grey);
+}
+
+/* ---- The rail: every part of the contract, one click away. What is signed is quiet; what needs you says so. */
+.pf-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 0.625rem 0.625rem;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pf-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-top .back {
+  padding: 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.pf-top .back::before {
+  content: '‹ ';
+}
+
+.pf-title {
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pf-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-left: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+.pf-history b {
+  color: var(--text);
+}
+
+.pf-history[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--blue);
+}
+
+.pf-parts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-top: 0.25rem;
+}
+
+.pf-row,
+.pf-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.pf-row {
+  height: 1.875rem;
+}
+
+.pf-row .pf-name {
+  font-weight: 600;
+}
+
+.pf-row .pf-word,
+.pf-sub .pf-word {
+  overflow: hidden;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-row .pf-name,
+.pf-sub .pf-name,
+.pf-sub .pf-count {
+  flex: none;
+}
+
+.pf-row[data-loud='true'] .pf-word {
+  color: var(--text);
+}
+
+.pf-row[data-kind='blocked'],
+.pf-sub[data-kind='blocked'] {
+  color: var(--muted);
+}
+
+.pf .pf-subs {
+  margin: 0 0 0.25rem 0.9375rem;
+  padding-left: 0.4375rem;
+  border-left: 1px solid var(--line);
+}
+
+.pf-sub {
+  gap: 0.375rem;
+  height: 1.625rem;
+}
+
+.pf-sub .pf-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-sub[data-kind='need'] .pf-word,
+.pf-sub[data-kind='changed'] .pf-word {
+  color: var(--amber);
+}
+
+.pf-sub[data-kind='fail'] .pf-word {
+  color: var(--red);
+}
+
+.pf-sub[data-kind='ok'],
+.pf-sub[data-kind='quiet'] {
+  color: var(--muted);
+}
+
+.pf-sub[data-kind='ok'] .pf-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pf-row:hover,
+.pf-sub:hover {
+  background: var(--raised);
+}
+
+.pf-rail [aria-current='true'] {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  box-shadow: inset 2px 0 var(--blue);
+  color: var(--text);
+}
+
+.pf-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.pf-next {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--blue) 60%, var(--line));
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  color: var(--text);
+  text-align: left;
+}
+
+.pf-next .pf-glyph {
+  color: var(--blue);
+}
+
+.pf-next .pf-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-next .pf-word {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-next kbd {
+  padding: 0 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.1875rem;
+  color: var(--muted);
+  font: 0.6875rem var(--mono);
+}
+
+.pf-next.pf-none {
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.pf-gatebar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.1875rem;
+  height: 0.25rem;
+  margin-top: 0.25rem;
+  padding-top: 0;
+}
+
+.pf-gatebar i {
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.pf-gatebar i[data-kind='signed'] {
+  background: var(--green);
+}
+
+.pf-gatebar i[data-kind='changed'] {
+  background: var(--amber);
+}
+
+.pf-gate {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-gate .pf-name {
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pf-gate .pf-word {
+  margin-left: auto;
+}
+
+.pf-gate.pf-create {
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--blue);
+  border-radius: 0.375rem;
+  background: var(--blue);
+  color: var(--on-solid);
+}
+
+.pf-gate.pf-create .pf-name,
+.pf-gate.pf-create .pf-word {
+  color: inherit;
+}
+
+/* ---- The stage: the head of the part in focus, the part with its side panel, and the ask bar. */
+.pf-stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.pf-head h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.pf-chip {
+  --c: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+  white-space: nowrap;
+}
+
+.pf-chip .pf-mark {
+  color: inherit;
+}
+
+.pf-chip[data-kind='signed'],
+.pf-chip[data-kind='done'] {
+  --c: var(--green);
+}
+
+.pf-chip[data-kind='changed'] {
+  --c: var(--amber);
+}
+
+.pf-chip[data-kind='asking'],
+.pf-chip[data-kind='waiting'],
+.pf-chip[data-kind='ready'] {
+  --c: var(--blue);
+}
+
+.pf-chip[data-kind='blocked'] {
+  --c: var(--grey);
+}
+
+.pf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--blue);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+button.pf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pf-act,
+.pf-restore,
+.pf-undo,
+.pf-diff-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.pf-seg {
+  display: inline-flex;
+  flex: none;
+}
+
+.pf-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  border-radius: 0;
+}
+
+.pf-seg button:first-child {
+  border-radius: 0.375rem 0 0 0.375rem;
+}
+
+.pf-seg button:last-child {
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.pf-seg button + button {
+  margin-left: -1px;
+}
+
+.pf-seg button[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--blue);
+}
+
+.pf-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1rem;
+}
+
+.pf-work[data-compare='takes'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pf-work > .pf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Beside the side panel the stage has the height of its row: the mockup in it fits that height (`.pu-figure`). */
+@media (width > 60rem) {
+  .pf-work > .pf-main {
+    container-type: size;
+  }
+}
+
+/*
+ * A stage or a side panel with more below its foot fades out there, so what goes on under it reads as a scroll and
+ * not as cut off; scrolled to the end, or with nothing more, it does not fade.
+ */
+@property --pf-more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pf-more {
+  0%,
+  96% {
+    --pf-more: 2rem;
+  }
+
+  100% {
+    --pf-more: 0px;
+  }
+}
+
+.pf-work > .pf-main,
+.pf-side-body {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--pf-more)), transparent);
+  animation: pf-more linear both;
+  animation-timeline: scroll(self);
+}
+
+/* ---- The side panel: Sign-off, History and Thread. */
+.pf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pf-tabs {
+  display: flex;
+  flex: none;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.pf-tabs button {
+  height: 1.875rem;
+  margin-bottom: -1px;
+  padding: 0 0.125rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.pf-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--blue);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pf-tabs small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pf-side-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pf-card {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pf-card[data-kind='ok'],
+.pf-card[data-kind='signed'] {
+  border-style: dashed;
+  background: none;
+}
+
+.pf-card[data-kind='fail'] {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+
+.pf-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pf-card-text b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.pf-card-text span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf .pf-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-top: 0.25rem;
+  font: 0.75rem/1.4 var(--mono);
+}
+
+.pf-diff li {
+  overflow-wrap: anywhere;
+}
+
+.pf-diff-link {
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+.pf-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-restore {
+  align-self: flex-start;
+}
+
+.pf-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-history-list li {
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.pf-history-list small {
+  color: var(--muted);
+}
+
+/* ---- The turns, in the Thread tab and as the last exchange of the ask bar: each with its receipt. */
+.pf-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pf-turn {
+  display: grid;
+  grid-template-columns: 7.375rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+}
+
+.pf-side .pf-turn {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pf-who {
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pf-what {
+  overflow-wrap: anywhere;
+}
+
+.pf-turn > :not(.pf-who, .pf-what) {
+  grid-column: -2;
+}
+
+.pf-rcpt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  justify-self: start;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-rcpt b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pf-undo {
+  height: 1.375rem;
+  margin-left: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+}
+
+/* ---- The ask bar: the chat of the part in focus. With the thread open beside it, the box alone. */
+.pf-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.375rem 1rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pf-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-dock-head > b {
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pf-dock-head .pf-link {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.pf-turns.pf-last {
+  gap: 0.375rem;
+  max-height: 9rem;
+  overflow: auto;
+  padding-bottom: 0.375rem;
+}
+
+.pf-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.75rem;
+  padding: 0 0.5rem 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--canvas);
+}
+
+.pf-ask input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.pf-ask:focus-within {
+  border-color: var(--blue);
+}
+
+.pf-scope {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+/* ---- Interview as a thread: settled questions one line, the open one a card, the waiting ones dashed. */
+.pf-thread-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 46rem;
+}
+
+.pf-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-q {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+}
+
+.pf-q[data-status='settled'] {
+  color: var(--muted);
+}
+
+.pf-q[data-status='waiting'] {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.pf-q[data-status='asking'] {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.5rem 0;
+}
+
+.pf-qn {
+  flex: none;
+  min-width: 1.75rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+}
+
+.pf-qtext {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-qanswer {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-q .pf-word {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+/* ---- Code: the real Codebase map, the area switch moving its camera, the legend, and the files. */
+.pf-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pf-code-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.pf-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.pf-warn {
+  color: var(--amber);
+}
+
+/* Under the map, its legend on one line. */
+.pf-code .lens-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.pf-code-map .cb-embed {
+  height: clamp(16rem, 42vh, 28rem);
+}
+
+.pf-files {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.pf-file {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.pf-file + .pf-file {
+  border-top: 1px solid var(--line-soft);
+}
+
+.pf-file[data-dim='true'] {
+  opacity: 0.4;
+}
+
+.pf-file[data-ok='false'] {
+  box-shadow: inset 2px 0 var(--amber);
+}
+
+.pf-path {
+  flex: none;
+  font-family: var(--mono);
+}
+
+.pf-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-was {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--amber);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-file .lens-num {
+  min-width: 2.5rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+  text-align: right;
+}
+
+/* ---- The UI part (`plan-ui.mjs`): where in the UI, the screen in focus and its versions, the swipe, the kinds. */
+.pf-chip[data-kind='fail'] {
+  --c: var(--red);
+}
+
+.pu-head {
+  position: relative;
+}
+
+.pu-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.pu-sep,
+.pu-kind {
+  color: var(--muted);
+}
+
+.pu-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.pu-pick {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+}
+
+button.pu-pick:hover,
+button.pu-pick[aria-expanded='true'] {
+  border-color: var(--line);
+}
+
+.pu-caret {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-menu {
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  left: 1rem;
+  z-index: 5;
+  min-width: 16rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  list-style: none;
+}
+
+.pu-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.pu-menu button:hover,
+.pu-menu button[aria-current='true'] {
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+}
+
+.pu-menu small {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.pu-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-stepper button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.25rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pu-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pu-figure {
+  margin: 0;
+}
+
+/*
+ * The mockup in focus scales to fit the stage: as tall as its height leaves for the caption and Add a screen under
+ * it, never under 16rem (a stage shorter than that scrolls). The caption takes the width of the picture.
+ * `.pf-main` is the container of `cqh`.
+ */
+.pu-stage[data-kind='screens'] > .pu-figure {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.pu-stage[data-kind='screens'] > .pu-figure > .pu-png {
+  width: auto;
+  max-width: 100%;
+  max-height: max(16rem, 100cqh - 4.75rem);
+}
+
+.pu-png {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pu-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.pu-figure figcaption b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pu-figure figcaption .pf-link {
+  margin-left: auto;
+}
+
+.pu-empty,
+.pu-none {
+  display: grid;
+  place-items: center;
+  gap: 0.5rem;
+  min-height: 14rem;
+  padding: 1rem;
+  border-style: dashed;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pu-add {
+  align-self: flex-start;
+}
+
+/* Compare: version a under, the version shown over it from the bar to the right. */
+.pu-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pu-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.pu-compare-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pu-compare-bar .pf-act {
+  margin-left: auto;
+}
+
+.pu-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.pu-over {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--at));
+}
+
+.pu-over .pu-png {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* The versions of the swipe sit in a strip under it, never over the mockup. */
+.pu-tags {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pu-tag {
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+}
+
+.pu-tag small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+/* The line between the two versions; the bar is the round grip on it, so the focus ring circles the grip. */
+.pu-swipe::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--blue);
+  content: '';
+  pointer-events: none;
+}
+
+.pu-bar {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: var(--at);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.pu-knob {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+/* Components: one card per component, drawn alone. */
+.pu-comps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+}
+
+/* The component's mockup fills the width of its card, at the shape of a mockup, from its top. */
+.pu-comp .pu-png {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* A cropped one holds only its sheet: it shows whole, in the middle of the card, never larger than drawn. */
+.pu-comp .pu-png[data-fit='sheet'] {
+  box-sizing: border-box;
+  padding: 0.5rem;
+  object-fit: scale-down;
+  object-position: center;
+  background: var(--canvas);
+}
+
+.pu-comp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pu-comp[aria-current='true'] {
+  border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
+}
+
+.pu-comp .pu-empty {
+  min-height: 7rem;
+}
+
+.pu-comp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pu-comp-meta h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pu-v {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-comp-meta .pf-chip {
+  margin-left: auto;
+}
+
+.pu-comp-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Assets: one card per asset, its thumbnail, its name, what uses it and its state. */
+.pu-assets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+}
+
+.pu-asset {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pu-asset[data-kind='fail'] {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+
+.pu-asset-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--blue);
+  font: 600 0.75rem var(--mono);
+}
+
+.pu-asset-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.pu-asset-text b {
+  overflow: hidden;
+  font-family: var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-asset-text code {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-asset-text span {
+  color: var(--muted);
+}
+
+.pu-asset-text .pu-asset-why {
+  color: var(--red);
+}
+
+.pu-asset .pf-chip {
+  flex: none;
+}
+
+.pu-checked h3 {
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+/* Colour: one table per mockup; the fixes under the row that fails. */
+.pu-colour {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pu-colour > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.pu-colour > :not(summary) {
+  margin: 0 0.75rem 0.75rem;
+}
+
+.lens-fix td {
+  padding-top: 0;
+}
+
+.lens-fix td > * {
+  margin-right: 0.375rem;
+}
+
+.lens-fix span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* The facts of the screen in focus, in the Sign-off tab. */
+.pu-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.pu-facts dt {
+  color: var(--muted);
+}
+
+.pu-facts dd {
+  margin: 0;
+}
+
+/* ---- History of the plan: one line per revision, and one revision compared with now. */
+.ph-table {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  border-spacing: 0;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.ph-table th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ph-table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+.ph-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.ph-table tr.ph-picked td {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+
+.ph-table tr.ph-picked td:first-child {
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+
+.ph-rev {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ph-time,
+.ph-cost {
+  color: var(--muted);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.ph-cost {
+  text-align: right;
+}
+
+.ph-by {
+  white-space: nowrap;
+}
+
+.ph-by .orb {
+  display: inline-block;
+  margin-right: 0.375rem;
+  vertical-align: -0.125rem;
+}
+
+.ph-what small {
+  color: var(--muted);
+}
+
+.ph-parts {
+  white-space: nowrap;
+}
+
+.ph-part {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.ph-part[data-signed] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.25rem;
+  color: var(--text);
+}
+
+.ph-part .pf-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ph .pf-card {
+  align-items: flex-start;
+}
+
+.ph .pf-diff li > b {
+  font-weight: 600;
+}
+
+.ph .pf-diff ul {
+  padding-left: 1rem;
+  color: var(--muted);
+}
+
+.ph-tag {
+  --c: var(--blue);
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.ph-tag[data-kind='done'] {
+  --c: var(--green);
+}
+
+.ph-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ph-foot b {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.ph-restores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ph-links {
+  display: inline-flex;
+  gap: 0.75rem;
+  margin-left: 0.5rem;
+}
+
+.ph-versions ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+/* A version of a mockup is a card: its name and time, its tags, what it is, then Compare, Restore and Branch. */
+.ph-versions li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.ph-versions li[aria-current='true'] {
+  border-color: var(--blue);
+}
+
+.ph-versions p {
+  margin: 0;
+}
+
+.ph-versions .ph-vhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: baseline;
+}
+
+.ph-vhead > .ph-tag:first-of-type {
+  margin-left: auto;
+}
+
+.ph-versions .ph-vhead small {
+  color: var(--muted);
+}
+
+.ph-versions .ph-links {
+  margin-left: 0;
+}
+
+.ph-tag[data-kind='ready'] {
+  --c: var(--amber);
+}
+
+.ph-tag[data-kind='from'] {
+  --c: var(--muted);
+}
+
+/* A folded take keeps its versions: a dashed row with its badge, its name, how many versions, and Unfold. */
+.ph-versions li.ph-folded {
+  flex-direction: row;
+  gap: 0.5rem;
+  align-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.ph-folded .pf-link {
+  margin-left: auto;
+}
+
+.ph-versions .pu-track {
+  margin: 0.5rem 0;
+}
+
+.ph-parent {
+  color: var(--muted);
+}
+
+/* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
+.pf .lens-guess {
+  --c: var(--amber);
+}
+
+:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
+}
+
+/* The same when the system asks for light and the owner picked no theme. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
+    background: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
+  }
+}
+
+@media (width <= 60rem) {
+  .pf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-work {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+}
+
+/* ---- The takes of a mockup (SPEC 5.12): badges, Compare of the takes, Options and the track map. */
+.pu-tb {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: var(--text);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.pu-tb[data-state='on'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  color: var(--blue);
+}
+
+.pu-tb[data-state='fold'] {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.pu-takes {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.pu-take {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  padding: 0 0.25rem;
+}
+
+.pu-take[aria-pressed='true'] {
+  border-color: var(--blue);
+}
+
+.pu-take-ok {
+  display: inline-flex;
+  color: var(--green);
+}
+
+.pu-folded-at {
+  position: relative;
+}
+
+.pu-folded {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-style: dashed;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-folded-at .pu-menu {
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: auto;
+}
+
+.pf-chip[data-kind='info'] {
+  --c: var(--blue);
+}
+
+.pu-branched .pf-glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.pu-modes .pf-glyph,
+.pu-figure figcaption .pf-glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.pu-close {
+  gap: 0.375rem;
+  color: var(--muted);
+}
+
+.pu-figure figcaption .pf-link + .pf-link {
+  margin-left: 0;
+}
+
+/* Compare of the takes takes the width of the side panel: the cards side by side. */
+.pu-take-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.pu-take-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.pu-take-card[data-state='drawing'] {
+  border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
+}
+
+.pu-take-card header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.pu-take-card header b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-take-card header > :last-child {
+  margin-left: auto;
+}
+
+.pu-label {
+  color: var(--text);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pu-take-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.pu-take-shot .pu-png,
+.pu-take-pending .pu-png {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.pu-take-pending .pu-png {
+  min-height: 0;
+}
+
+.pu-take-pending .pu-png p {
+  margin: 0;
+}
+
+.pu-take-line {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.pu-take-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.pu-take-facts dt {
+  color: var(--muted);
+}
+
+.pu-take-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.pu-take-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.pu-take-card footer .pu-fold {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.pu-take-card footer .pf-note {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.pu-takes-note {
+  font-size: 0.75rem;
+}
+
+.pu-takes-note b {
+  color: var(--text);
+}
+
+/* Swipe and Overlay of two takes, with the list of the takes beside them. */
+.pu-takes-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: 1rem;
+}
+
+.pu-takes-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pu-takes-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pu-takes-side h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pu-takes-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.pu-takes-row[aria-current='true'] {
+  border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
+}
+
+.pu-takes-row p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+}
+
+.pu-takes-row small {
+  color: var(--muted);
+}
+
+.pu-thumb {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.pu-overlay-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pu-fader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pu-fader input {
+  flex: 1;
+  accent-color: var(--blue);
+}
+
+.pu-overlay {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.pu-overlay .pu-over {
+  clip-path: none;
+  opacity: var(--fade);
+}
+
+/* Options: a pop over the ask bar. */
+.pf-dock {
+  position: relative;
+}
+
+.pu-options {
+  position: absolute;
+  right: 1rem;
+  bottom: calc(100% - 0.5rem);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: min(30rem, calc(100% - 2rem));
+  padding: 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--panel);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
+  font-size: 0.8125rem;
+}
+
+.pu-options header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pu-options header .pf-link {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.pu-options .pf-note {
+  margin: 0;
+}
+
+.pu-opt-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+
+.pu-opt-row .pf-seg {
+  justify-self: start;
+}
+
+.pu-opt-row input {
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+}
+
+.pu-opt-hint {
+  padding-left: 6.75rem;
+  font-size: 0.75rem;
+}
+
+.pu-options footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.pu-est {
+  display: flex;
+  flex-direction: column;
+}
+
+.pu-est small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-options footer button {
+  margin-left: auto;
+}
+
+/* The track map of the History tab: a lane per take, a dot per version. */
+.pu-track {
+  margin: 0 0 0.75rem;
+  padding: 0.625rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pu-track svg {
+  display: block;
+  overflow: visible;
+}
+
+/* A letter is filled, not stroked: the stroke every svg takes as an icon would blot it. */
+.pu-track-name {
+  fill: var(--muted);
+  stroke: none;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pu-track-name[data-live='true'] {
+  fill: var(--text);
+}
+
+.pu-track-line,
+.pu-track-link {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.pu-track-link {
+  stroke-dasharray: 3 2;
+}
+
+.pu-track-line[data-folded='true'],
+.pu-track-link[data-folded='true'] {
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+
+.pu-track-dot circle {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.pu-track-dot[data-state='version'] circle {
+  fill: var(--muted);
+}
+
+.pu-track-dot[data-state='shown'] circle {
+  fill: color-mix(in srgb, var(--blue) 35%, var(--panel));
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.pu-track-dot[data-state='approved'] circle {
+  fill: var(--green);
+  stroke: var(--green);
+}
+
+.pu-track-dot[data-state='folded'] circle {
+  stroke-dasharray: 2 2;
+}
+
+.pu-track-check {
+  fill: none;
+  stroke: var(--canvas);
+  stroke-width: 1.5;
+}
+
+.pu-track-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pu-track-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pu-track-key svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pu-track-key circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.pu-track-key [data-state='shown'] circle {
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.pu-track-key [data-state='approved'] circle {
+  fill: var(--green);
+  stroke: var(--green);
+}
+
+.pu-track-key [data-state='folded'] circle {
+  stroke-dasharray: 2 2;
+}
+
+.pu-track-key .pf-glyph {
+  width: 0.75rem;
+  height: 0.75rem;
+}

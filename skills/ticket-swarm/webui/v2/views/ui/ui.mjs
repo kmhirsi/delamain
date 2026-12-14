@@ -6,7 +6,9 @@ import { h } from '../../shell/dom.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge } from '../../shell/marks.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
-import { GROUPS, NEED, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
+import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
+import { readTokens } from './ui-read.mjs';
+import { GROUPS, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
 /** The sections of the view, by group of the rail: `[id, name]`. The address of one is `#ui/<id>`. */
 const RAIL = [
@@ -44,38 +46,6 @@ const THEMES = [
 const THEME_KEY = 'webui.theme';
 /** How long a Copy button says what it did, in ms. */
 const SAID = 1600;
-
-/** A text with `code` between backticks, as nodes. */
-function rich(text) {
-  return text.split('`').map((part, at) => (at % 2 === 1 ? h('code', {}, part) : part));
-}
-
-const rules = (...lines) => h('ul', { class: 'ui-rules' }, ...lines.map((line) => h('li', {}, ...rich(line))));
-
-function section(id, title, lead, ...body) {
-  return h(
-    'section',
-    { class: 'ui-section', id: `ui-${id}`, 'aria-labelledby': `ui-${id}-title` },
-    h('h2', { id: `ui-${id}-title` }, title),
-    h('p', { class: 'ui-lead' }, ...rich(lead)),
-    ...body,
-  );
-}
-
-/** A tile: something shown, with its name and one line; `verdict` is `yes` or `no` for a rule of use. */
-function tile({ show, name, text, verdict, bg, style }) {
-  return h(
-    'figure',
-    { class: `ui-tile${verdict ? ` ${verdict}` : ''}`, 'data-bg': bg ?? null, style: style ?? null },
-    h('div', { class: 'ui-show' }, show),
-    h(
-      'figcaption',
-      {},
-      h('b', {}, verdict ? h('span', { class: 'ui-verdict' }, verdict === 'yes' ? 'Do: ' : 'Do not: ') : null, name),
-      ...rich(text),
-    ),
-  );
-}
 
 // ---- Identity
 
@@ -215,39 +185,6 @@ function lockupSection() {
 }
 
 // ---- Foundations
-
-/**
- * The value of each token in each scheme, read from the stylesheet: `light-dark()` resolves only as the style of an
- * element, so each one is the colour of a hidden probe in that scheme.
- */
-function readTokens(el) {
-  const names = [...new Set([...allTokens(), 'canvas', 'text'])];
-  const values = {};
-  for (const scheme of SCHEMES) {
-    const probes = names.map((name) => h('i', { style: `color: var(--${name})` }));
-    const box = h('span', { hidden: true, style: `color-scheme: ${scheme}` }, ...probes);
-    el.append(box);
-    values[scheme] = Object.fromEntries(names.map((name, at) => [name, getComputedStyle(probes[at]).color]));
-    box.remove();
-  }
-  return values;
-}
-
-function check(scheme, { hex, ratio, ok }, need) {
-  const said = ratio === null ? 'not read' : `${ratio.toFixed(2)}:1`;
-  const word = ok ? 'passes' : 'fails';
-  return h(
-    'span',
-    {
-      class: 'ui-check',
-      'data-ok': String(ok),
-      title: `${scheme}: ${said} on the canvas, ${word} as ${need} (${NEED[need]}:1)`,
-    },
-    h('code', {}, hex),
-    h('b', {}, said),
-    h('span', { class: 'ui-check-word' }, ok ? 'pass' : 'fail'),
-  );
-}
 
 function colourRow(row) {
   return h(
@@ -621,16 +558,6 @@ async function markText() {
   }
   return answer.text();
 }
-
-/** A row of the Assets: what it is, its name, one line, and its buttons. */
-const assetRow = (shown, name, text, ...actions) =>
-  h(
-    'li',
-    {},
-    h('span', { class: 'ui-asset-icon' }, shown),
-    h('span', { class: 'ui-asset-text' }, h('b', {}, name), ...rich(text)),
-    ...actions,
-  );
 
 function assetsSection(values) {
   const lockupOf = (scheme) =>

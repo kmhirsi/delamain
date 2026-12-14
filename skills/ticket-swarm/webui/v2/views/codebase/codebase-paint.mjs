@@ -98,6 +98,18 @@ const STYLE = {
   'cb-more': { fill: 'muted', size: 6, align: 'center' },
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
   'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
+  // The impact of a plan (codebase-impact.mjs).
+  'cb-impact': { stroke: 'amber', width: 2.5 },
+  'cb-impact.remove': { stroke: 'red', dash: [5, 3] },
+  'cb-impact.new': { stroke: 'green' },
+  'cb-impact-badge': { fill: 'amber', stroke: 'canvas', width: 1 },
+  'cb-impact-badge.remove': { fill: 'red' },
+  'cb-impact-badge.new': { fill: 'green' },
+  'cb-impact-badge-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
+  'cb-impact-chip': { fill: 'cb-tint-green', stroke: 'green', width: 1.5, dash: [4, 2] },
+  'cb-impact-chip-n': { fill: 'text', size: 5, weight: 600, px: 8.5, most: 6.5, mono: true },
+  'cb-impact-tag': { fill: 'raised', stroke: 'amber', width: 1.25 },
+  'cb-impact-tag-n': { fill: 'text', size: 7, weight: 700, align: 'center', mono: true },
 };
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };

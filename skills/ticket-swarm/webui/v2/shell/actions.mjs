@@ -6,7 +6,7 @@ import { stepOut as stepOutOfDesign } from '../views/design/design-focus.mjs';
 import { matchCommands } from './commands.mjs';
 import { moveFocus } from './keys.mjs';
 import { move, press } from '../views/inbox/inbox.mjs';
-import { accept } from '../views/plan/plan.mjs';
+import { accept, nextPart } from '../views/plan/plan.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 
@@ -53,6 +53,7 @@ function close({ route, app }) {
 
 const HANDLERS = {
   accept,
+  'next-part': nextPart,
   command: ({ box }) => {
     box.open();
     return true;

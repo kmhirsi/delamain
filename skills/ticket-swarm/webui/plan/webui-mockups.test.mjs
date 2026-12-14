@@ -6,8 +6,16 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { designTurn } from './webui-design-turn.mjs';
-import { listMockups, mockupErrors, saveMockup, screensOf } from './webui-mockups.mjs';
+import { designMessage, designTurn, proseOf } from './webui-design-turn.mjs';
+import {
+  componentScreens,
+  listMockups,
+  mockupErrors,
+  saveMockup,
+  screensFor,
+  screensOf,
+  undrawnOf,
+} from './webui-mockups.mjs';
 import { startServer } from '../server/webui-server.mjs';
 
 const GOOD =
@@ -109,6 +117,16 @@ function fakeClaude(streams) {
 
 const input = { screen: 'board', ask: 'a calmer board', spec: [], decisions: [], shot: null, css: 'body{}' };
 
+test('proseOf keeps the words of an answer and drops the HTML it draws', () => {
+  assert.equal(
+    proseOf('Drew B1: chips in one line.\n```html\n<!doctype html><html></html>\n```\nIt adds no colour.'),
+    'Drew B1: chips in one line.\n\nIt adds no colour.',
+  );
+  assert.equal(proseOf('Here.\n<!doctype html><html><body></body></html>'), 'Here.');
+  assert.equal(proseOf('Cut off.\n```html\n<!doctype html><html>'), 'Cut off.');
+  assert.equal(proseOf(null), '');
+});
+
 test('a designer turn returns the HTML, the answer and the cost', async () => {
   const root = tmp();
   const spawn = fakeClaude([stream(GOOD, 0.05)]);
@@ -186,4 +204,90 @@ test('screensOf is empty without a settled Screens decision or without a screen'
   assert.deepEqual(screensOf([{ id: 'a', question: 'A', status: 'settled', answer: 'x' }]), []);
   assert.deepEqual(screensOf([decision({ status: 'asking', answer: null })]), []);
   assert.deepEqual(screensOf([decision({ answer: '[]' })]), []);
+});
+
+test('componentScreens: one mockup target per new or extended component, none for a reused one', () => {
+  const impact = {
+    components: [
+      { name: 'Lens tab', change: 'new', note: 'a tab per lens' },
+      { name: 'Chips', change: 'extend' },
+      { name: 'Buttons', change: 'reused' },
+      { name: 'Lens  tab', change: 'new' },
+      { name: '', change: 'new' },
+    ],
+  };
+  const parts = componentScreens(impact);
+  assert.deepEqual(
+    parts.map((p) => [p.id, p.title, p.component, p.exists, p.view]),
+    [
+      ['component-lens-tab', 'Lens tab component', 'Lens tab', false, 'ui'],
+      ['component-chips', 'Chips component', 'Chips', true, 'ui'],
+    ],
+  );
+  assert.equal(parts[0].note, 'a tab per lens');
+  assert.deepEqual(componentScreens(null), []);
+});
+
+test('screensFor puts the component mockups after the screens; components: false leaves them out', () => {
+  const session = {
+    decisions: [decision()],
+    addedScreens: [{ id: 'extra', title: 'Extra' }],
+    impact: { components: [{ name: 'Chips', change: 'extend' }] },
+  };
+  assert.deepEqual(
+    screensFor(session).map((s) => s.id),
+    ['map', 'phone', 'extra', 'component-chips'],
+  );
+  assert.deepEqual(
+    screensFor(session, { components: false }).map((s) => s.id),
+    ['map', 'phone', 'extra'],
+  );
+  const taken = { ...session, addedScreens: [{ id: 'component-chips', title: 'Mine' }] };
+  assert.deepEqual(
+    screensFor(taken)
+      .filter((s) => s.id === 'component-chips')
+      .map((s) => s.title),
+    ['Mine'],
+  );
+});
+
+test('undrawnOf: the screens and component mockups with no version, so Draw starts no turn for a drawn one', async () => {
+  const home = tmp();
+  const session = {
+    id: 's1',
+    decisions: [decision()],
+    impact: {
+      components: [
+        { name: 'Chips', change: 'extend' },
+        { name: 'Buttons', change: 'reused' },
+      ],
+    },
+  };
+  assert.deepEqual(
+    undrawnOf({ home, session }).map((s) => s.id),
+    ['map', 'phone', 'component-chips'],
+  );
+  await saveMockup({ home, id: 's1', screen: 'map', html: GOOD, render });
+  await saveMockup({ home, id: 's1', screen: 'phone', html: GOOD, render });
+  assert.deepEqual(
+    undrawnOf({ home, session }).map((s) => s.id),
+    ['component-chips'],
+  );
+  await saveMockup({ home, id: 's1', screen: 'component-chips', html: GOOD, render });
+  assert.deepEqual(undrawnOf({ home, session }), []);
+});
+
+test('designMessage asks for a screen, or for a component alone in its states and variants', () => {
+  const screen = designMessage({ screen: { id: 'map', title: 'Map', view: 'map', width: 1440 } });
+  assert.match(screen, /^Draw one mockup of this screen/u);
+  assert.match(screen, /SCREEN:\n.*"title": "Map"/su);
+  const [part] = componentScreens({ components: [{ name: 'Lens tab', change: 'new', note: 'a tab per lens' }] });
+  const drawn = designMessage({ screen: part });
+  assert.match(drawn, /^Draw one mockup of the Lens tab component alone/u);
+  assert.match(drawn, /each of its states and variants/u);
+  assert.match(drawn, /It is new\./u);
+  assert.match(drawn, /COMPONENT:\n.*"name": "Lens tab".*"change": "new".*"note": "a tab per lens"/su);
+  assert.doesNotMatch(drawn, /SCREEN:/u);
+  const [extended] = componentScreens({ components: [{ name: 'Chips', change: 'extend' }] });
+  assert.match(designMessage({ screen: extended }), /draw it as it is today, then the new states/u);
 });

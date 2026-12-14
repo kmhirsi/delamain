@@ -61,6 +61,7 @@ export {
   writeCache,
 } from './review-record.mjs';
 export { goneOf, readMap } from './architecture/map-reader.mjs';
+export { readStories, storyId } from './architecture/stories-reader.mjs';
 export { pipelineSteps } from './runtime/pipeline.mjs';
 export { lastQualityRecord } from './quality/quality-history.mjs';
 export { installCommand, missingSkills } from './runtime/runtime.mjs';

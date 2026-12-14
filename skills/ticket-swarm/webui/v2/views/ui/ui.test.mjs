@@ -109,7 +109,8 @@ void test(
     assert.deepEqual(await current(), ['#ui/words']);
     await page.waitForFunction(() => document.querySelector('#view').scrollTop > 200);
     await page.locator('.ui-rail a[href="#ui/assets"]').click();
-    await page.waitForFunction(() => location.hash === '#ui/assets');
+    // The rail marks the section after the hash changes: wait for the mark itself.
+    await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/assets');
     assert.deepEqual(await current(), ['#ui/assets']);
     // A draw for a new model does not build the page again, so the scroll stays.
     const kept = await page.evaluate(async () => {

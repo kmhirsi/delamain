@@ -2,11 +2,30 @@
 // outline. `ui` holds the state of the view and its actions.
 import { h, icon } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { unsignedLenses } from './plan-lenses.mjs';
+import { unapproved } from './plan-mockups.mjs';
 
 export const asking = (session) => session.decisions.filter((d) => d.status === 'asking' && !d.lookup);
 
 /** `Q1`, `Q2`, …: the questions in the order of the session. */
 export const label = (session, d) => `Q${session.decisions.filter((x) => !x.lookup).indexOf(d) + 1}`;
+
+/**
+ * The answer of a question as the owner reads it: a list of screens (the answer of the Screens question, kept as JSON)
+ * is their titles, any other answer its text.
+ */
+export function answerText(answer) {
+  if (typeof answer !== 'string' || !answer.trim().startsWith('[')) {
+    return answer === undefined || answer === null ? '' : String(answer);
+  }
+  try {
+    const items = JSON.parse(answer);
+    const names = Array.isArray(items) ? items.map((one) => one?.title ?? one?.id ?? null) : [];
+    return names.length > 0 && names.every((name) => typeof name === 'string') ? names.join(', ') : answer;
+  } catch {
+    return answer;
+  }
+}
 
 export const titleOf = ({ idea, issue }) => (idea ? idea.split('\n', 1)[0] : `Issue #${issue}`);
 
@@ -24,7 +43,8 @@ function button(text, mark, { kind = null, off = false, click, extra = {} }) {
   return el;
 }
 
-function card(ui, session, d) {
+/** The card of open question `d`: its options, and the recommended answer with Accept (`Y`) and Other. */
+export function card(ui, session, d) {
   const q = label(session, d);
   const options = d.options.filter((o) => o !== d.recommended);
   const choices = options.map((o, i) =>
@@ -55,7 +75,7 @@ function card(ui, session, d) {
 
 function answered(session, d) {
   const name = h('b', {}, `${label(session, d)} ${d.question} `);
-  return h('li', { class: 'answered' }, icon('pass'), h('span', {}, name, d.answer));
+  return h('li', { class: 'answered' }, icon('pass'), h('span', {}, name, answerText(d.answer)));
 }
 
 function lookup(d) {
@@ -287,21 +307,24 @@ function failure(ui, session) {
   );
 }
 
-/** The steps of the session (SPEC 5.5): Mockups only with a screen; the numbers follow the steps that show. */
-export function stepsOf(session) {
+/**
+ * The steps of the session (SPEC 5.5). Review is in every plan: it makes the contract that the owner signs, lean with
+ * no screen (Story and Code) and full with screens (their mockups and the UI lens too).
+ */
+export function stepsOf() {
   const names = [
     ['grill', 'Grill'],
     ['spec', 'Spec'],
-    (session.screens ?? []).length > 0 ? ['mockups', 'Mockups'] : null,
+    ['review', 'Review'],
     ['tickets', 'Tickets'],
     ['start', 'Start'],
-  ].filter(Boolean);
+  ];
   return names.map(([key, name], i) => ({ key, name, n: i + 1 }));
 }
 
 /** The step that the session is in, unless the owner picked another one. */
 export function currentStep(ui, session) {
-  const steps = new Set(stepsOf(session).map((x) => x.key));
+  const steps = new Set(stepsOf().map((x) => x.key));
   if (steps.has(ui.state.step)) {
     return ui.state.step;
   }
@@ -311,17 +334,16 @@ export function currentStep(ui, session) {
   if (session.decisions.some((d) => d.status !== 'settled')) {
     return 'grill';
   }
-  const open = (session.mockups ?? []).some((m) => m.approved === null || m.approved === undefined);
-  if (steps.has('mockups') && (session.mockups ?? []).length > 0 && open) {
-    return 'mockups';
+  if (!session.draft) {
+    return 'spec';
   }
-  return session.draft ? 'tickets' : 'spec';
+  return unapproved(session).length > 0 || unsignedLenses(session).length > 0 ? 'review' : 'tickets';
 }
 
-/** The step bar: `1 Grill`, `2 Spec`, `3 Mockups`, `4 Tickets`, `5 Start`; the current one is marked. */
+/** The step bar: `1 Grill`, `2 Spec`, `3 Review`, `4 Tickets`, `5 Start`; the current one is marked. */
 export function stepBar(ui, session) {
   const now = currentStep(ui, session);
-  const items = stepsOf(session).map(({ key, name, n }) => {
+  const items = stepsOf().map(({ key, name, n }) => {
     const el = h(
       'button',
       { type: 'button', 'data-step': key, 'aria-current': key === now ? 'step' : null },

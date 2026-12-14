@@ -449,8 +449,10 @@
   font-weight: 700;
 }
 
-/* The colours of the map that the canvas and the legend share. */
-.codebase {
+/* The colours of the map that the canvas and the legend share; the map embedded in another view (`.cb-embed`) needs
+   them too, or its files paint in the colour of the text. */
+.codebase,
+.cb-embed {
   --cb-around: light-dark(#bc4c00, #f0883e);
   --cb-logo-plate: light-dark(#fff, #e6edf3);
   --cb-lang-javascript: color-mix(in srgb, #e3c81f 22%, var(--raised));
@@ -503,6 +505,48 @@
 
 .cb-scale {
   min-width: 3rem;
+  text-align: center;
+}
+
+/* The map embedded in another view (codebase-canvas.mjs): the Code lens of the Review step. */
+.cb-embed {
+  position: relative;
+  overflow: hidden;
+  height: clamp(20rem, 55vh, 34rem);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--canvas);
+}
+
+.cb-embed-tip {
+  position: absolute;
+  z-index: 1;
+  max-width: 22rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.cb-embed-controls {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.cb-embed-scale {
+  min-width: 2.75rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 

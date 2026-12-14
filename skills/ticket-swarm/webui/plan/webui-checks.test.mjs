@@ -155,7 +155,10 @@ test('approve saves the checks of the version and sets the state approved', asyn
     out.checks.map((c) => c.id),
     ['bell', 'answers-one-row', 'look'],
   );
-  assert.equal(loadSession({ home, id: 's1' }).approved.board, 1);
+  const saved = loadSession({ home, id: 's1' });
+  assert.equal(saved.approved.board, 1);
+  const { snap: _snap, at: _at, ...rev } = saved.revisions.at(-1);
+  assert.deepEqual(rev, { n: 1, by: 'you', what: 'Approved board v1', parts: ['ui'], costUsd: 0.01 });
 });
 
 test('a turn whose checks do not validate can answer once more', async () => {
