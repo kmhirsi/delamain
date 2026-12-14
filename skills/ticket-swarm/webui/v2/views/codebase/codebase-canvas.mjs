@@ -138,13 +138,16 @@ export function mapCanvas({ items, fit, label }) {
   if (globalThis.ResizeObserver) {
     new ResizeObserver(() => paint()).observe(el);
   }
+  // A new theme repaints it: the one the owner picks, or the system's while the owner picked none.
+  const themed = () => {
+    if (el.isConnected) {
+      paint();
+    }
+  };
   if (globalThis.MutationObserver) {
-    new MutationObserver(() => {
-      if (el.isConnected) {
-        paint();
-      }
-    }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    new MutationObserver(themed).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   }
+  globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', themed);
   const show = (to) => {
     box = to ?? fit;
     fitted = true;
