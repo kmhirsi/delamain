@@ -176,11 +176,20 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await at('ask').fill('Two a row, roomier');
   await at(`branch-v:${SCREEN.id}:3`).click();
   await page.waitForFunction((n) => document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`), SCREEN.id);
+  // The file of v6 shows before the turn ends and the session keeps its parent: wait for the session.
+  const kept = (tries) =>
+    saved().mockupVersions?.[SCREEN.id]?.[6] || tries === 0
+      ? Promise.resolve()
+      : new Promise((resolve) => setTimeout(resolve, 100)).then(() => kept(tries - 1));
+  await kept(300);
   const d1 = saved().takes[SCREEN.id].find((x) => x.id === 'D');
   assert.deepEqual([d1.from, d1.folded], [3, false]);
   assert.equal(saved().mockupVersions[SCREEN.id][6].parent, 3);
   assert.ok(calls.at(-1).stdin.includes('Two a row, roomier'), 'the branch sends the words of the ask bar');
-  assert.match(await at(`versions:${SCREEN.id}`).locator('li[data-v="6"]').textContent(), /D1.*from A3/u);
+  await page.waitForFunction(
+    (n) => /D1.*from A3/u.test(document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`)?.textContent ?? ''),
+    SCREEN.id,
+  );
   // The approval stays on B1 until Approve D1 instead moves it.
   assert.equal(saved().approved[SCREEN.id], 4);
   await at(`approve:${SCREEN.id}:6`).waitFor();
