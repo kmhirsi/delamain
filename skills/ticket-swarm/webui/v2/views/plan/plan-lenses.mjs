@@ -30,7 +30,7 @@ const CHIP = {
 };
 
 /** A chip of one change: new, extend, modify, remove or reused. */
-const chip = (change) => h('span', { class: `lens-chip c-${CHIP[change] ?? 'same'}` }, change);
+export const chip = (change) => h('span', { class: `lens-chip c-${CHIP[change] ?? 'same'}` }, change);
 
 /** The line under an item that does not check, or nothing. */
 const why = (one) =>
@@ -177,8 +177,14 @@ export function signoffStrip(session, actions = {}) {
   );
 }
 
-/** The head of a lens: its title, a line, a link to the view it is drawn on, and the sign-off button. */
+/**
+ * The head of a lens: its title, a line, a link to the view it is drawn on, and the sign-off button. Nothing with
+ * `actions.headless`: the frame of the plan (`plan-frame.mjs`) draws its own head.
+ */
 function head(session, actions, lens, title, line, [linkText, href]) {
+  if (actions.headless) {
+    return null;
+  }
   const signed = session.signoff?.[lens] === true;
   const left = blockers(session, lens);
   const name = { story: 'the story', code: 'the code plan', ui: 'the UI' }[lens];
@@ -381,13 +387,13 @@ function storyLens(session, actions) {
   );
 }
 
-const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
+export const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 
 /** The last segment of a file's path. */
 const fileName = (f) => f.path.split('/').pop();
 
 /** True for a file the planner names to edit or remove without having read it; a new file has nothing to read. */
-const unread = (f) => f.change !== 'new' && !f.read;
+export const unread = (f) => f.change !== 'new' && !f.read;
 
 /** The rows of the file table: a group row per part, then a row per file. */
 function fileRows(parts) {
@@ -460,8 +466,12 @@ function codeWorld(actions) {
 const impactKey = ({ files, interfaces }) =>
   JSON.stringify([files.map((f) => [f.path, f.change, f.part, f.area]), interfaces.map((i) => [i.name, i.change])]);
 
-/** The map of the code with the marks of the impact, or null while it loads or when it cannot be read. */
-function codeMap(session, actions) {
+/**
+ * The map of the code with the marks of the impact, or null while it loads or when it cannot be read: `{ key, el,
+ * paint, show, outside, areas }`, where `areas` are the areas the impact changes (`impactAreas`) and `show` zooms to
+ * one of their boxes.
+ */
+export function codeMap(session, actions) {
   const read = codeWorld(actions);
   if (!read.world) {
     return null;
@@ -474,15 +484,23 @@ function codeMap(session, actions) {
       fit: read.impactBounds(read.world, session.impact),
       label: 'The changes of the plan on the map of the code',
     });
-    embed = { key, ...map, outside: read.placeImpact(read.world, session.impact).outside };
+    const { outside } = read.placeImpact(read.world, session.impact);
+    embed = { key, ...map, outside, areas: read.impactAreas(read.world, session.impact) };
     embeds.set(session.id, embed);
   }
   globalThis.requestAnimationFrame?.(() => embed.paint());
   return embed;
 }
 
+/** What a file outside the map says it is, from the map's own read; empty before the read. */
+export const fileSays = (f) => codeRead?.fileSays?.(f) ?? '';
+
+/** Why the map of the code is not drawn: its read failed, or it is still loading. */
+export const codeMapNote = () =>
+  codeRead?.error ? `▲ The map of the code could not be read (${codeRead.error}).` : 'Drawing the map of the code…';
+
 /** What the marks on the map mean. */
-const legend = () =>
+export const legend = () =>
   h(
     'ul',
     { class: 'lens-legend', 'aria-label': 'The marks on the map' },

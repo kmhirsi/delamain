@@ -1,0 +1,946 @@
+/*
+ * The frame of a plan session (plan-frame.mjs): the sign-off rail on the left, then the stage of the part in focus,
+ * with its head, the part and its side panel, and the ask bar under them.
+ */
+.plan.session:has(> .pf) {
+  display: block;
+}
+
+.pf {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.pf button {
+  font: inherit;
+}
+
+.pf ol,
+.pf ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf h3 {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+}
+
+/* The marks: a check signed, an open ring changed, a dashed ring asking, a cross failing, a lock blocked. */
+.pf-mark,
+.pf-glyph {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pf-mark .pf-fill {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.pf-mark[data-mark='done'],
+.pf-mark[data-mark='signed'],
+.pf-mark[data-mark='ok'] {
+  color: var(--green);
+}
+
+.pf-mark[data-mark='changed'],
+.pf-mark[data-mark='need'] {
+  color: var(--amber);
+}
+
+.pf-mark[data-mark='asking'],
+.pf-mark[data-mark='waiting'] {
+  color: var(--blue);
+}
+
+.pf-mark[data-mark='ready'] {
+  color: var(--text);
+}
+
+.pf-mark[data-mark='fail'] {
+  color: var(--red);
+}
+
+.pf-mark[data-mark='blocked'] {
+  color: var(--grey);
+}
+
+/* ---- The rail: every part of the contract, one click away. What is signed is quiet; what needs you says so. */
+.pf-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 0.625rem 0.625rem;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pf-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-top .back {
+  padding: 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.pf-top .back::before {
+  content: '‹ ';
+}
+
+.pf-title {
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pf-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-left: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+}
+
+.pf-history b {
+  color: var(--text);
+}
+
+.pf-history[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--blue);
+}
+
+.pf-parts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-top: 0.25rem;
+}
+
+.pf-row,
+.pf-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.pf-row {
+  height: 1.875rem;
+}
+
+.pf-row .pf-name {
+  font-weight: 600;
+}
+
+.pf-row .pf-word,
+.pf-sub .pf-word {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-row[data-loud='true'] .pf-word {
+  color: var(--text);
+}
+
+.pf-row[data-kind='blocked'],
+.pf-sub[data-kind='blocked'] {
+  color: var(--muted);
+}
+
+.pf .pf-subs {
+  margin: 0 0 0.25rem 0.9375rem;
+  padding-left: 0.4375rem;
+  border-left: 1px solid var(--line);
+}
+
+.pf-sub {
+  gap: 0.375rem;
+  height: 1.625rem;
+}
+
+.pf-sub .pf-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-sub[data-kind='need'] .pf-word,
+.pf-sub[data-kind='changed'] .pf-word {
+  color: var(--amber);
+}
+
+.pf-sub[data-kind='fail'] .pf-word {
+  color: var(--red);
+}
+
+.pf-sub[data-kind='ok'],
+.pf-sub[data-kind='quiet'] {
+  color: var(--muted);
+}
+
+.pf-sub[data-kind='ok'] .pf-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pf-row:hover,
+.pf-sub:hover {
+  background: var(--raised);
+}
+
+.pf-rail [aria-current='true'] {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  box-shadow: inset 2px 0 var(--blue);
+  color: var(--text);
+}
+
+.pf-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.pf-next {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--blue) 60%, var(--line));
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  color: var(--text);
+  text-align: left;
+}
+
+.pf-next .pf-glyph {
+  color: var(--blue);
+}
+
+.pf-next .pf-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-next .pf-word {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-next kbd {
+  padding: 0 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.1875rem;
+  color: var(--muted);
+  font: 0.6875rem var(--mono);
+}
+
+.pf-next.pf-none {
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.pf-gatebar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.1875rem;
+  height: 0.25rem;
+  margin-top: 0.25rem;
+  padding-top: 0;
+}
+
+.pf-gatebar i {
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.pf-gatebar i[data-kind='signed'] {
+  background: var(--green);
+}
+
+.pf-gatebar i[data-kind='changed'] {
+  background: var(--amber);
+}
+
+.pf-gate {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-gate .pf-name {
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pf-gate .pf-word {
+  margin-left: auto;
+}
+
+.pf-gate.pf-create {
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--blue);
+  border-radius: 0.375rem;
+  background: var(--blue);
+  color: var(--on-solid);
+}
+
+.pf-gate.pf-create .pf-name,
+.pf-gate.pf-create .pf-word {
+  color: inherit;
+}
+
+/* ---- The stage: the head of the part in focus, the part with its side panel, and the ask bar. */
+.pf-stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+
+.pf-head h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.pf-chip {
+  --c: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+  white-space: nowrap;
+}
+
+.pf-chip .pf-mark {
+  color: inherit;
+}
+
+.pf-chip[data-kind='signed'],
+.pf-chip[data-kind='done'] {
+  --c: var(--green);
+}
+
+.pf-chip[data-kind='changed'] {
+  --c: var(--amber);
+}
+
+.pf-chip[data-kind='asking'],
+.pf-chip[data-kind='waiting'],
+.pf-chip[data-kind='ready'] {
+  --c: var(--blue);
+}
+
+.pf-chip[data-kind='blocked'] {
+  --c: var(--grey);
+}
+
+.pf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--blue);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+button.pf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pf-act,
+.pf-restore,
+.pf-undo,
+.pf-diff-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.pf-seg {
+  display: inline-flex;
+  flex: none;
+}
+
+.pf-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  border-radius: 0;
+}
+
+.pf-seg button:first-child {
+  border-radius: 0.375rem 0 0 0.375rem;
+}
+
+.pf-seg button:last-child {
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.pf-seg button + button {
+  margin-left: -1px;
+}
+
+.pf-seg button[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
+  color: var(--blue);
+}
+
+.pf-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1rem;
+}
+
+.pf-work > .pf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- The side panel: Sign-off, History and Thread. */
+.pf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pf-tabs {
+  display: flex;
+  flex: none;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.pf-tabs button {
+  height: 1.875rem;
+  margin-bottom: -1px;
+  padding: 0 0.125rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.pf-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--blue);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pf-tabs small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pf-side-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pf-card {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.pf-card[data-kind='ok'],
+.pf-card[data-kind='signed'] {
+  border-style: dashed;
+  background: none;
+}
+
+.pf-card[data-kind='fail'] {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+
+.pf-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pf-card-text b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.pf-card-text span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf .pf-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-top: 0.25rem;
+  font: 0.75rem/1.4 var(--mono);
+}
+
+.pf-diff li {
+  overflow-wrap: anywhere;
+}
+
+.pf-diff-link {
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 0.75rem;
+}
+
+.pf-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-restore {
+  align-self: flex-start;
+}
+
+.pf-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-history-list li {
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  font-size: 0.8125rem;
+}
+
+.pf-history-list small {
+  color: var(--muted);
+}
+
+/* ---- The turns, in the Thread tab and as the last exchange of the ask bar: each with its receipt. */
+.pf-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pf-turn {
+  display: grid;
+  grid-template-columns: 7.375rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+}
+
+.pf-side .pf-turn {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pf-who {
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pf-what {
+  overflow-wrap: anywhere;
+}
+
+.pf-turn > :not(.pf-who, .pf-what) {
+  grid-column: -2;
+}
+
+.pf-rcpt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  justify-self: start;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-rcpt b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pf-undo {
+  height: 1.375rem;
+  margin-left: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+}
+
+/* ---- The ask bar: the chat of the part in focus. With the thread open beside it, the box alone. */
+.pf-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.375rem 1rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pf-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pf-dock-head > b {
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pf-dock-head .pf-link {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.pf-turns.pf-last {
+  gap: 0.375rem;
+  max-height: 9rem;
+  overflow: auto;
+  padding-bottom: 0.375rem;
+}
+
+.pf-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.75rem;
+  padding: 0 0.5rem 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--canvas);
+}
+
+.pf-ask input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.pf-ask:focus-within {
+  border-color: var(--blue);
+}
+
+.pf-scope {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+/* ---- Interview as a thread: settled questions one line, the open one a card, the waiting ones dashed. */
+.pf-thread-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 46rem;
+}
+
+.pf-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.pf-q {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+}
+
+.pf-q[data-status='settled'] {
+  color: var(--muted);
+}
+
+.pf-q[data-status='waiting'] {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.pf-q[data-status='asking'] {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.5rem 0;
+}
+
+.pf-qn {
+  flex: none;
+  min-width: 1.75rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+}
+
+.pf-qtext {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-qanswer {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-q .pf-word {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+/* ---- Code: the real Codebase map, the area switch moving its camera, the legend, and the files. */
+.pf-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pf-code-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.pf-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.pf-warn {
+  color: var(--amber);
+}
+
+/* Under the map, its legend on one line. */
+.pf-code .lens-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.pf-code-map .cb-embed {
+  height: clamp(16rem, 42vh, 28rem);
+}
+
+.pf-files {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.pf-file {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.pf-file + .pf-file {
+  border-top: 1px solid var(--line-soft);
+}
+
+.pf-file[data-dim='true'] {
+  opacity: 0.4;
+}
+
+.pf-file[data-ok='false'] {
+  box-shadow: inset 2px 0 var(--amber);
+}
+
+.pf-path {
+  flex: none;
+  font-family: var(--mono);
+}
+
+.pf-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pf-was {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--amber);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pf-file .lens-num {
+  min-width: 2.5rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+  text-align: right;
+}
+
+/* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
+:root[data-theme='light'] :is(.pf-chip, .pf-scope) {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
+}
+
+@media (width <= 60rem) {
+  .pf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-work {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+}

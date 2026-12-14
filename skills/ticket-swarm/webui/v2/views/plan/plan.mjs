@@ -3,13 +3,15 @@
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
-import { preview } from './plan-draft.mjs';
+import { confirmCreate, preview } from './plan-draft.mjs';
 import { editForm } from './plan-edit.mjs';
 import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
-import { conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
+import { planFrame } from './plan-frame.mjs';
+import { partName } from './plan-rail.mjs';
+import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
 
 /** How old the data may be before a draw reads it again, and the wait between two reads of a running turn. */
@@ -54,6 +56,18 @@ const state = {
   /** True while this page waits for an impact turn (SPEC 5.12); a count that grows when a mockup delta is read. */
   impacting: false,
   lensTick: 0,
+  /**
+   * The frame of a session (`plan-frame.mjs`): the part picked on the rail and its row (null: the part of the next
+   * thing), the tab of the side panel, the area of the code map, Thread or Graph for the Interview, the change whose
+   * diff is open, and the text of the ask bar.
+   */
+  part: null,
+  sub: null,
+  side: null,
+  area: null,
+  iview: null,
+  openDiff: null,
+  askText: '',
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -577,6 +591,93 @@ function mockupActions(data) {
   };
 }
 
+/** The `N` key: goes to the next thing that needs the owner, as the Next button of the rail does. */
+export function nextPart() {
+  const next = document.querySelector('#view [data-item="next"]');
+  if (!next || next.disabled) {
+    return false;
+  }
+  next.click();
+  return true;
+}
+
+/** Sends what the ask bar holds, scoped to part `part`: an answer, a change of the draft, a designer or impact turn. */
+function askSend(part, selected) {
+  const text = state.askText.trim();
+  const data = state.data;
+  if (!text || state.sending || state.impacting || !data) {
+    return;
+  }
+  state.askText = '';
+  const open = part === 'interview' ? asking(data)[0] : null;
+  if (open) {
+    void send({ [open.id]: text });
+  } else if (part === 'interview') {
+    void ask(text, null);
+  } else if (part === 'ui' && selected) {
+    void designer(text, selected);
+  } else {
+    void impact(`On the ${partName(part)} lens: ${text}`);
+  }
+}
+
+/** Moves the view to the row `sub` of the stage once it is drawn: an anchor of the stage, or a section of the UI lens. */
+function scrollTo(sub) {
+  setTimeout(() => {
+    const at = document.querySelector(`#view [data-anchor="${sub}"]`) ?? document.getElementById(`ui-lens-${sub}`);
+    at?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, 50);
+}
+
+/** What the frame of a session reads and does (`plan-frame.mjs`): the actions of the lenses, and its own. */
+function frameActions(data) {
+  const base = mockupActions(data);
+  const mine = (patch) => {
+    Object.assign(state, patch);
+    redraw();
+  };
+  return {
+    ...base,
+    ui: { ...ui, other: () => setTimeout(() => document.querySelector('#plan-ask')?.focus(), 50) },
+    part: state.part,
+    sub: state.sub,
+    side: state.side,
+    area: state.area,
+    iview: state.iview,
+    openDiff: state.openDiff,
+    askText: state.askText,
+    publishing: state.publishing,
+    pick: (part, sub) => {
+      mine({ part, sub, openDiff: null, ...(part === state.part ? {} : { area: null }) });
+      if (sub) {
+        scrollTo(sub);
+      }
+    },
+    sideTo: (side) => mine({ side: state.side === side && side !== 'signoff' ? null : side }),
+    areaTo: (area) => mine({ area }),
+    iviewTo: (iview) => mine({ iview }),
+    diffTo: (openDiff) => mine({ openDiff }),
+    askType: (text) => {
+      state.askText = text;
+    },
+    askSend: (part) => askSend(part, base.selected),
+    restore: (body) => lensPost('/plan/restore', body),
+    create: () => confirmCreate(ui, data),
+  };
+}
+
+/**
+ * True when session `data` shows in the frame: it has a draft not yet on the board, and it is at Review, or its
+ * impact is in and the owner picked no step (a question that asks again, or every part signed, stays in the frame).
+ */
+function framed(data) {
+  if (!data.draft || data.published) {
+    return false;
+  }
+  const step = currentStep(ui, data);
+  return step === 'review' || (state.step === null && Boolean(data.impact));
+}
+
 function parts() {
   const { data, key } = state;
   if (!data) {
@@ -587,6 +688,9 @@ function parts() {
   }
   if (!key) {
     return [index(ui, data.sessions ?? [])];
+  }
+  if (data.decisions && framed(data)) {
+    return [planFrame(data, frameActions(data))];
   }
   if (data.decisions && currentStep(ui, data) === 'review') {
     return [mockupsStep(data, mockupActions(data))];
@@ -612,6 +716,7 @@ export function render(el, model, nav) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
     Object.assign(state, { step: null, screen: null, opened: null, listed: null, adding: false, designerText: '' });
     Object.assign(state, { edit: null, note: '', saving: false });
+    Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
     state.sending = false;
     state.loading = false;
   }
@@ -632,6 +737,7 @@ export function render(el, model, nav) {
     state.whole,
     state.middle,
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
+    [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     edits,
     state.quickWarnings,
     state.modelState,
