@@ -8,6 +8,17 @@ import { orb } from '../../shell/marks.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
+import {
+  answerWords,
+  defaultShown,
+  foldedTakes,
+  hasTakes,
+  newestOfTake,
+  openTakes,
+  takeOfV,
+  vLabel,
+} from './plan-takes.mjs';
+import { takeBadge, takeName, trackMap } from './plan-takes-view.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -379,61 +390,153 @@ export function historyStage(session, fx = {}) {
 
 // ---- The History tab of one part
 
-/** The versions of each mockup, newest first, each with its parent, its cost and Restore; for the UI tab. */
+/** The time of the turn that drew version `v` of mockup `screen`, from the revision it made; empty with none. */
+function timeOfV(session, screen, v) {
+  const turn = list(session.mockupChat).findLast((c) => c.screen === screen && c.version === v);
+  return turn?.rev ? clock(list(session.revisions).find((r) => r.n === turn.rev)) : '';
+}
+
+/** What version `v` of a mockup is, in a few words: the designer's line, else the ask, then where it comes from. */
+function vLine(session, m, v) {
+  const turn = list(session.mockupChat).findLast((c) => c.screen === m.screen && c.version === v.version);
+  const take = takeOfV(m, v.version);
+  const first = take && take.versions[0] === v.version;
+  const said = (first && take.title) || answerWords(turn?.answer) || turn?.ask || '';
+  const whence = v.restored
+    ? `restored from ${vLabel(m, v.parent)}`
+    : v.parent
+      ? `drawn from ${vLabel(m, v.parent)}`
+      : 'the first draw';
+  return said ? `${said.replace(/[.\s]+$/u, '')}, ${whence}` : whence;
+}
+
+/**
+ * One version in the History tab: its name, the time it was drawn, what it is, its state, and the links Compare
+ * (with the version shown), Restore (copied forward in its take, free) and Branch (a new take from it, with the ask).
+ */
+function versionRow(session, fx, m, v, shownV) {
+  const take = takeOfV(m, v.version);
+  const newest = take ? newestOfTake(take) === v.version : v.version === latestOf(m);
+  const approved = Number(m.approved) === v.version;
+  const here = v.version === shownV;
+  const branched = take && take.versions[0] === v.version && v.parent && takeOfV(m, v.parent)?.id !== take.id;
+  const busy = fx.saving || fx.sending || m.running ? true : null;
+  const name = vLabel(m, v.version);
+  const time = timeOfV(session, m.screen, v.version);
+  const tag = approved
+    ? h('span', { class: 'ph-tag', 'data-kind': 'done' }, 'approved')
+    : here
+      ? h('span', { class: 'ph-tag', 'data-kind': 'ready' }, 'to approve')
+      : null;
+  const links = here
+    ? []
+    : [
+        button(
+          `compare-v:${m.screen}:${v.version}`,
+          () => fx.compareTo?.(m.screen, v.version),
+          { class: 'pf-link', title: `Compare ${name} with ${vLabel(m, shownV)}, the version shown` },
+          glyph('swipe'),
+          'Compare',
+        ),
+        newest
+          ? null
+          : button(
+              `restore-v:${m.screen}:${v.version}`,
+              () => fx.restoreVersion?.(m.screen, v.version),
+              { class: 'pf-link', disabled: busy, title: `Copy ${name} forward in its take; no turn runs` },
+              glyph('undo'),
+              'Restore',
+            ),
+        button(
+          `branch-v:${m.screen}:${v.version}`,
+          () => fx.branch?.(m.screen, v.version),
+          { class: 'pf-link', disabled: busy, title: `A new take from ${name}, with what the ask bar says` },
+          glyph('branch'),
+          'Branch',
+        ),
+      ];
+  return h(
+    'li',
+    { 'data-v': String(v.version), 'aria-current': here ? 'true' : null, 'data-take': take?.id ?? null },
+    h(
+      'p',
+      { class: 'ph-vhead' },
+      h('b', {}, name),
+      time ? h('small', {}, ` ${time}`) : null,
+      v.costUsd ? h('small', {}, ` · ${money(v.costUsd)}`) : null,
+      here ? h('small', {}, ' · shown') : null,
+      branched ? h('span', { class: 'ph-tag', 'data-kind': 'from' }, `from ${vLabel(m, v.parent)}`) : null,
+      tag,
+    ),
+    h('p', { class: 'ph-parent' }, vLine(session, m, v)),
+    links.some(Boolean) ? h('p', { class: 'ph-links' }, ...links) : null,
+  );
+}
+
+/** A folded take in the History tab: a dashed row with its name, its versions and Unfold. */
+function foldedRow(fx, m, take) {
+  return h(
+    'li',
+    { class: 'ph-folded', 'data-take': take.id },
+    takeBadge(take.id, 'fold'),
+    h('span', {}, takeName(take)),
+    h('small', {}, plural(take.versions.length, 'version')),
+    button(
+      `unfold:${m.screen}:${take.id}`,
+      () => fx.foldTake?.(m.screen, take.id, false),
+      { class: 'pf-link', disabled: fx.saving ? true : null },
+      'Unfold',
+    ),
+  );
+}
+
+/**
+ * The versions of each mockup for the UI tab, newest first, each with Compare, Restore and Branch. A mockup with
+ * takes has its track map over them, its versions named by take (B2), and one dashed row per folded take.
+ */
 function versionLists(session, fx) {
   const titles = new Map(list(session.screens).map((one) => [one.id, one.title]));
   const drawn = list(session.mockups).filter((m) => list(m.versions).length > 0);
   if (drawn.length === 0) {
     return [];
   }
+  const takes = drawn.some(hasTakes);
   return [
     h('h3', {}, 'Versions of the mockups'),
     ...drawn.map((m) => {
-      const newest = latestOf(m);
+      const focus = fx.uiAt?.screen?.id === m.screen ? Number(fx.uiAt.shown) : 0;
+      const shownV = focus || defaultShown(m);
+      const open = new Set(openTakes(m).flatMap((t) => t.versions));
+      const rows = list(m.versions)
+        .filter((v) => !hasTakes(m) || open.has(v.version))
+        .toReversed();
       return h(
         'div',
         { class: 'ph-versions', 'data-screen': m.screen },
         h('b', {}, titles.get(m.screen) ?? m.screen),
+        hasTakes(m) ? trackMap(m, shownV) : null,
         h(
           'ol',
           { 'data-item': `versions:${m.screen}` },
-          ...list(m.versions)
-            .toReversed()
-            .map((v) =>
-              h(
-                'li',
-                { 'data-v': String(v.version) },
-                h('b', {}, `v${v.version}`),
-                h(
-                  'span',
-                  { class: 'ph-parent' },
-                  v.restored
-                    ? ` restored from v${v.parent}`
-                    : v.parent
-                      ? ` drawn from v${v.parent}`
-                      : ' the first draw',
-                ),
-                v.costUsd ? h('small', {}, ` · ${money(v.costUsd)}`) : null,
-                m.approved === v.version ? h('span', { class: 'ph-tag', 'data-kind': 'done' }, 'approved') : null,
-                v.version === newest
-                  ? h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'newest')
-                  : button(
-                      `restore-v:${m.screen}:${v.version}`,
-                      () => fx.restoreVersion?.(m.screen, v.version),
-                      {
-                        class: 'pf-link',
-                        disabled: fx.saving || m.running ? true : null,
-                        title: `Copy v${v.version} forward as v${newest + 1}; no turn runs`,
-                      },
-                      'Restore',
-                    ),
-              ),
-            ),
+          ...rows.map((v) => versionRow(session, fx, m, v, shownV)),
+          ...foldedTakes(m).map((t) => foldedRow(fx, m, t)),
         ),
       );
     }),
-    h('p', { class: 'pf-note' }, 'Restore copies a version forward as the newest one, free; nothing is deleted.'),
+    h(
+      'p',
+      { class: 'pf-note' },
+      takes
+        ? `Restore copies a version forward in its take, free. Branch starts a new take from a version, with your ask: one designer turn${estimateNote(session)}. A folded take keeps every version.`
+        : `Restore copies a version forward as the newest one, free; nothing is deleted. Branch starts a new take from a version, with your ask: one designer turn${estimateNote(session)}.`,
+    ),
   ];
+}
+
+/** The cost of one designer turn, as the History tab says it: `, about $0.12`, or nothing before the first. */
+function estimateNote(session) {
+  const mean = list(session.mockups).find((m) => Number(m.meanUsd) > 0)?.meanUsd;
+  return mean ? `, about ${money(mean)}` : '';
 }
 
 /**
@@ -488,5 +591,6 @@ export function partHistory(session, fx, part) {
           ),
         ]
       : [h('p', { class: 'pf-note' }, 'No revision of this part yet.')];
-  return part === 'ui' ? [...out, ...versionLists(session, fx)] : out;
+  // On UI the versions of the mockups come first: they are what the owner picks among.
+  return part === 'ui' ? [...versionLists(session, fx), ...out] : out;
 }

@@ -1551,12 +1551,67 @@ button.pu-pick[aria-expanded='true'] {
   margin-top: 0.375rem;
 }
 
+/* A version of a mockup is a card: its name and time, its tags, what it is, then Compare, Restore and Branch. */
 .ph-versions li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
   font-size: 0.8125rem;
+}
+
+.ph-versions li[aria-current='true'] {
+  border-color: var(--blue);
+}
+
+.ph-versions p {
+  margin: 0;
+}
+
+.ph-versions .ph-vhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: baseline;
+}
+
+.ph-vhead > .ph-tag:first-of-type {
+  margin-left: auto;
+}
+
+.ph-versions .ph-vhead small {
+  color: var(--muted);
+}
+
+.ph-versions .ph-links {
+  margin-left: 0;
+}
+
+.ph-tag[data-kind='ready'] {
+  --c: var(--amber);
+}
+
+.ph-tag[data-kind='from'] {
+  --c: var(--muted);
+}
+
+/* A folded take keeps its versions: a dashed row with its badge, its name, how many versions, and Unfold. */
+.ph-versions li.ph-folded {
+  flex-direction: row;
+  gap: 0.5rem;
+  align-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.ph-folded .pf-link {
+  margin-left: auto;
+}
+
+.ph-versions .pu-track {
+  margin: 0.5rem 0;
 }
 
 .ph-parent {
