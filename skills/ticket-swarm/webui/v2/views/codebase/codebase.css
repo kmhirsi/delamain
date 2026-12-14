@@ -506,6 +506,48 @@
   text-align: center;
 }
 
+/* The map embedded in another view (codebase-canvas.mjs): the Code lens of the Review step. */
+.cb-embed {
+  position: relative;
+  overflow: hidden;
+  height: clamp(20rem, 55vh, 34rem);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--canvas);
+}
+
+.cb-embed-tip {
+  position: absolute;
+  z-index: 1;
+  max-width: 22rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.cb-embed-controls {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.cb-embed-scale {
+  min-width: 2.75rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 /* The legend of the lens, over the controls: closed until its button opens it, and it scrolls when it is long. */
 .cb-legend {
   position: absolute;

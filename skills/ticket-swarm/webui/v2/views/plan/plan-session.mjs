@@ -2,6 +2,8 @@
 // outline. `ui` holds the state of the view and its actions.
 import { h, icon } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { unsignedLenses } from './plan-lenses.mjs';
+import { unapproved } from './plan-mockups.mjs';
 
 export const asking = (session) => session.decisions.filter((d) => d.status === 'asking' && !d.lookup);
 
@@ -287,21 +289,24 @@ function failure(ui, session) {
   );
 }
 
-/** The steps of the session (SPEC 5.5): Mockups only with a screen; the numbers follow the steps that show. */
-export function stepsOf(session) {
+/**
+ * The steps of the session (SPEC 5.5). Review is in every plan: it makes the contract that the owner signs, lean with
+ * no screen (Story and Code) and full with screens (their mockups and the UI lens too).
+ */
+export function stepsOf() {
   const names = [
     ['grill', 'Grill'],
     ['spec', 'Spec'],
-    (session.screens ?? []).length > 0 ? ['mockups', 'Mockups'] : null,
+    ['review', 'Review'],
     ['tickets', 'Tickets'],
     ['start', 'Start'],
-  ].filter(Boolean);
+  ];
   return names.map(([key, name], i) => ({ key, name, n: i + 1 }));
 }
 
 /** The step that the session is in, unless the owner picked another one. */
 export function currentStep(ui, session) {
-  const steps = new Set(stepsOf(session).map((x) => x.key));
+  const steps = new Set(stepsOf().map((x) => x.key));
   if (steps.has(ui.state.step)) {
     return ui.state.step;
   }
@@ -311,17 +316,16 @@ export function currentStep(ui, session) {
   if (session.decisions.some((d) => d.status !== 'settled')) {
     return 'grill';
   }
-  const open = (session.mockups ?? []).some((m) => m.approved === null || m.approved === undefined);
-  if (steps.has('mockups') && (session.mockups ?? []).length > 0 && open) {
-    return 'mockups';
+  if (!session.draft) {
+    return 'spec';
   }
-  return session.draft ? 'tickets' : 'spec';
+  return unapproved(session).length > 0 || unsignedLenses(session).length > 0 ? 'review' : 'tickets';
 }
 
-/** The step bar: `1 Grill`, `2 Spec`, `3 Mockups`, `4 Tickets`, `5 Start`; the current one is marked. */
+/** The step bar: `1 Grill`, `2 Spec`, `3 Review`, `4 Tickets`, `5 Start`; the current one is marked. */
 export function stepBar(ui, session) {
   const now = currentStep(ui, session);
-  const items = stepsOf(session).map(({ key, name, n }) => {
+  const items = stepsOf().map(({ key, name, n }) => {
     const el = h(
       'button',
       { type: 'button', 'data-step': key, 'aria-current': key === now ? 'step' : null },

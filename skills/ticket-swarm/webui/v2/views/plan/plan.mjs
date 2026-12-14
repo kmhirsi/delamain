@@ -43,14 +43,17 @@ const state = {
   ticket: null,
   /** The step the owner picked in the step bar; null for the step of the session. */
   step: null,
-  /** The Mockups step: its tab, the selected screen, the open version, the screen with its versions listed. */
-  mtab: 'mockups',
+  /** The Review step: its tab (null: Mockups with screens, else Story), the selected screen, the open version, the screen with its versions listed. */
+  mtab: null,
   screen: null,
   opened: null,
   listed: null,
   adding: false,
   /** What the change box of the Mockups step holds. */
   designerText: '',
+  /** True while this page waits for an impact turn (SPEC 5.12); a count that grows when a mockup delta is read. */
+  impacting: false,
+  lensTick: 0,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -95,7 +98,14 @@ async function followStart() {
 
 const drawingNow = () => Boolean(state.data?.mockups?.some((m) => m.running));
 const waits = () =>
-  Boolean(state.starting || state.sending || (state.data?.decisions && thinking(state.data)) || drawingNow());
+  Boolean(
+    state.starting ||
+    state.sending ||
+    state.impacting ||
+    state.data?.impactRunning ||
+    (state.data?.decisions && thinking(state.data)) ||
+    drawingNow(),
+  );
 
 async function load() {
   const { key } = state;
@@ -182,6 +192,57 @@ async function designer(text, screen) {
   state.sending = false;
   state.at = 0;
   redraw();
+}
+
+/** Draws every mockup with no version and no turn: one designer turn each; the request ends after the turns. */
+async function drawUndrawn() {
+  const { key } = state;
+  if (state.sending) {
+    return;
+  }
+  state.sending = true;
+  redraw();
+  schedule();
+  await state.nav.post('/plan/mockup', { id: key, undrawn: true });
+  state.sending = false;
+  state.at = 0;
+  redraw();
+}
+
+/** Posts `body` to a route of the lenses (SPEC 5.12); a refusal shows as the note, and the session is read again. */
+async function lensPost(path, body, flag = 'saving') {
+  const { key } = state;
+  if (state[flag]) {
+    return;
+  }
+  state[flag] = true;
+  state.note = '';
+  redraw();
+  schedule();
+  let error = null;
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: key, ...body }),
+    });
+    error = response.ok ? null : ((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
+  } catch (e) {
+    error = e.message;
+  }
+  state[flag] = false;
+  if (state.key !== key) {
+    return;
+  }
+  state.note = error ?? '';
+  state.at = 0;
+  redraw();
+}
+
+/** One impact turn: the planner writes the lenses again, with `wanted` as the owner's change. */
+async function impact(wanted) {
+  state.designerText = '';
+  await lensPost('/plan/impact', { ask: wanted }, 'impacting');
 }
 
 /** Adds a screen with the fields of the form and starts one designer turn for it. */
@@ -436,6 +497,8 @@ const ui = {
   edit,
   cancel,
   change,
+  /** Drops map ticket `ticket` before Create (`drop` true), or keeps it again. */
+  mapTicket: (ticket, drop) => lensPost('/plan/map-ticket', { ticket, drop }),
   redraw,
   other: answerBoxFocus,
 };
@@ -475,21 +538,24 @@ function mockupActions(data) {
   };
   return {
     id: state.key,
-    selected: state.screen ?? data.screens?.[0]?.id ?? null,
+    // `''` is no screen selected: the change box of the UI lens then goes to the planner.
+    selected: state.screen === '' ? null : (state.screen ?? data.screens?.[0]?.id ?? null),
     tab: state.mtab,
     opened: state.opened,
     listed: state.listed,
     adding: state.adding,
     sending: state.sending,
+    impacting: state.impacting,
+    saving: state.saving,
+    note: state.note,
     text: state.designerText,
     head,
     tree: () => designTree(ui, data),
     outline: (...more) => outline(data, ...more),
     preview: () => (data.draft ? preview(ui, data) : null),
     select: (screen) => {
-      if (state.screen !== screen) {
-        mine({ screen });
-      }
+      const now = state.screen === '' ? null : (state.screen ?? data.screens?.[0]?.id ?? null);
+      mine({ screen: now === screen ? '' : screen });
     },
     tabTo: (mtab) => mine({ mtab }),
     open: (screen, v) => mine({ opened: { screen, v }, screen }),
@@ -499,9 +565,15 @@ function mockupActions(data) {
       state.designerText = text;
     },
     send: designer,
+    draw: (screen) => designer('', screen),
+    drawUndrawn,
     openScreen: () => mine({ adding: true }),
     cancelScreen: () => mine({ adding: false }),
     addScreen,
+    impact,
+    signoff: (lens, on) => lensPost('/plan/signoff', { lens, on }),
+    choose: (decision, option) => lensPost('/plan/choose', { decision, option }),
+    refresh: () => mine({ lensTick: state.lensTick + 1 }),
   };
 }
 
@@ -516,7 +588,7 @@ function parts() {
   if (!key) {
     return [index(ui, data.sessions ?? [])];
   }
-  if (data.decisions && currentStep(ui, data) === 'mockups') {
+  if (data.decisions && currentStep(ui, data) === 'review') {
     return [mockupsStep(data, mockupActions(data))];
   }
   return [conversation(ui, data), ...columns(data)];
@@ -559,7 +631,7 @@ export function render(el, model, nav) {
     state.ticket,
     state.whole,
     state.middle,
-    [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding],
+    [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     edits,
     state.quickWarnings,
     state.modelState,
