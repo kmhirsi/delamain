@@ -10,6 +10,23 @@ export const asking = (session) => session.decisions.filter((d) => d.status === 
 /** `Q1`, `Q2`, …: the questions in the order of the session. */
 export const label = (session, d) => `Q${session.decisions.filter((x) => !x.lookup).indexOf(d) + 1}`;
 
+/**
+ * The answer of a question as the owner reads it: a list of screens (the answer of the Screens question, kept as JSON)
+ * is their titles, any other answer its text.
+ */
+export function answerText(answer) {
+  if (typeof answer !== 'string' || !answer.trim().startsWith('[')) {
+    return answer === undefined || answer === null ? '' : String(answer);
+  }
+  try {
+    const items = JSON.parse(answer);
+    const names = Array.isArray(items) ? items.map((one) => one?.title ?? one?.id ?? null) : [];
+    return names.length > 0 && names.every((name) => typeof name === 'string') ? names.join(', ') : answer;
+  } catch {
+    return answer;
+  }
+}
+
 export const titleOf = ({ idea, issue }) => (idea ? idea.split('\n', 1)[0] : `Issue #${issue}`);
 
 const acceptAnswers = (list) => Object.fromEntries(list.map((d) => [d.id, d.recommended]));
@@ -58,7 +75,7 @@ export function card(ui, session, d) {
 
 function answered(session, d) {
   const name = h('b', {}, `${label(session, d)} ${d.question} `);
-  return h('li', { class: 'answered' }, icon('pass'), h('span', {}, name, d.answer));
+  return h('li', { class: 'answered' }, icon('pass'), h('span', {}, name, answerText(d.answer)));
 }
 
 function lookup(d) {

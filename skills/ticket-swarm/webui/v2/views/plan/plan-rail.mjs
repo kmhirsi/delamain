@@ -376,7 +376,11 @@ function foot(session, actions) {
     ? button(
         'gate-create',
         () => actions.create?.(),
-        { class: 'pf-gate pf-create', disabled: actions.publishing ? true : null },
+        {
+          class: 'pf-gate pf-create',
+          disabled: actions.publishing ? true : null,
+          title: 'Open the Tickets step: read, edit and create the tickets.',
+        },
         h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : what),
         counted,
       )

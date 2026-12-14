@@ -5,7 +5,9 @@
 import { h } from '../../shell/dom.mjs';
 import { chip, codeMap, codeMapNote, extrasCard, fileSays, legend, lensView, sign, unread } from './plan-lenses.mjs';
 import { uiPart } from './plan-mockups.mjs';
-import { asking, card, label, thinking, writing } from './plan-session.mjs';
+import { answerText, asking, card, label, thinking, writing } from './plan-session.mjs';
+
+export { answerText } from './plan-session.mjs';
 import { mark } from './plan-rail.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -52,7 +54,7 @@ const settledLine = (session, d) =>
     mark('done'),
     h('span', { class: 'pf-qn' }, label(session, d)),
     h('span', { class: 'pf-qtext' }, d.question),
-    h('b', { class: 'pf-qanswer' }, d.answer ?? ''),
+    h('b', { class: 'pf-qanswer' }, answerText(d.answer)),
   );
 
 /** A question that waits for another one: dashed, with its number and the question. */

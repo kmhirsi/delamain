@@ -8,9 +8,11 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { askScope, blockCards, diffLines, mainAction, partOf, planFrame, summaryOf } = await import('./plan-frame.mjs');
+const { askScope, blockCards, diffLines, mainAction, partOf, planFrame, sendEffects, summaryOf } =
+  await import('./plan-frame.mjs');
 const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await import('./plan-rail.mjs');
-const { codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
+const { conversation } = await import('./plan-session.mjs');
+const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
 
 /** An element of the fake page: its tag, its attributes and its children, and the text in it. */
 class El {
@@ -25,6 +27,9 @@ class El {
   }
   append(...kids) {
     this.children.push(...kids);
+  }
+  replaceChildren(...kids) {
+    this.children = kids;
   }
   addEventListener() {}
   get textContent() {
@@ -267,4 +272,63 @@ test('planFrame: the Thread tab leaves the ask bar its box alone; Sign-off shows
   const story = planFrame(session(), { part: 'interview', side: 'signoff', iview: 'thread' });
   const storyDock = all(story).find((el) => el.tag === 'footer');
   assert.equal(storyDock.attrs.has('data-only'), false);
+});
+
+test('answerText: the screens a question settles read as their titles; other answers as they are', () => {
+  const screens = JSON.stringify([
+    { id: 'home', title: 'Home shelf' },
+    { id: 'edit', title: 'Edit pins' },
+  ]);
+  assert.equal(answerText(screens), 'Home shelf, Edit pins');
+  assert.equal(answerText(JSON.stringify(['a', 'b'])), '["a","b"]');
+  assert.equal(answerText('[not json'), '[not json');
+  assert.equal(answerText('Per user'), 'Per user');
+  assert.equal(answerText(null), '');
+  const s = session();
+  s.decisions.push(settled('screens', 'Which screens?', screens));
+  const text = interviewStage(s, {}).textContent;
+  assert.match(text, /Home shelf, Edit pins/);
+  assert.doesNotMatch(text, /"title"/);
+  const tickets = conversation(
+    { redraw() {}, state: { step: 'tickets', answers: {} } },
+    { ...s, state: 'done' },
+  ).textContent;
+  assert.match(tickets, /Home shelf, Edit pins/);
+  assert.doesNotMatch(tickets, /"title"/);
+});
+
+test('sendEffects: the open question settles, a question locked on it opens, nothing signed is taken back', () => {
+  assert.deepEqual(sendEffects(session()), []);
+  const s = session({ signoff: { story: true, code: true } });
+  s.decisions.push(
+    { id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] },
+    { id: 'sort', question: 'Sort by name?', status: 'locked', after: ['last', 'storage'] },
+    { id: 'far', question: 'Pin teams?', status: 'locked', after: ['last', 'never'] },
+  );
+  const effects = sendEffects(s);
+  assert.deepEqual(effects[0], ['done', 'Q3 settles', 'as recommended: Yes']);
+  assert.deepEqual(effects[1], ['asking', 'Q4 opens', 'Sort by name?']);
+  assert.equal(effects.length, 3, 'a question that waits on another open one does not open');
+  assert.deepEqual(effects[2], [
+    'done',
+    'Nothing signed is taken back',
+    'Story and Code stay signed: an answer changes the Interview only',
+  ]);
+  assert.equal(sendEffects(s, 'No')[0][2], 'No');
+});
+
+test('planFrame: the Interview panel shows what the answer does and the spec, and no ticket before the gate', () => {
+  const s = session();
+  s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] });
+  const frame = planFrame(s, { part: 'interview', side: 'signoff', iview: 'thread' });
+  const text = frame.textContent;
+  assert.match(text, /If you send this answer/);
+  assert.match(text, /Q3 settles/);
+  assert.match(text, /The spec these answers build/);
+  assert.doesNotMatch(text, /Ticket preview|Spec draft/);
+  assert.equal(
+    all(frame).some((el) => el.tag === 'button' && el.textContent.startsWith('Drop')),
+    false,
+  );
+  assert.match(item(frame, 'side:signoff').textContent, /Answer/);
 });
