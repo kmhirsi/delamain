@@ -369,7 +369,7 @@ export function swipe(fx, screen, a, b, at = 50) {
   return wrap;
 }
 
-/** The versions of a swipe, in a strip of their own under it so they never cover the mockup: `a` left, `b` right. */
+/** The versions of a swipe, in a strip of their own over it so they never cover the mockup: `a` left, `b` right. */
 export const swipeTags = (a, b) =>
   h(
     'div',
@@ -456,8 +456,8 @@ function screensStage(session, fx, at) {
       'div',
       { class: 'pu-compare' },
       compareBar(fx, at, a),
-      swipe(fx, screen, a, shown, fx.swipe ?? 50),
       swipeTags(a, shown),
+      swipe(fx, screen, a, shown, fx.swipe ?? 50),
     );
   } else {
     body = h(
