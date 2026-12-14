@@ -1543,8 +1543,26 @@
   gap: 0.5rem;
 }
 
-.lens-colours th:nth-child(3) {
+/* The middle column of the session is narrower than the UI view: the table sizes itself, and the column that says what the mockup does keeps room to read. */
+.ui-colours.lens-colours {
+  table-layout: auto;
+}
+
+.ui-colours.lens-colours th:nth-child(2) {
   width: auto;
+}
+
+.ui-colours.lens-colours tbody :is(td, th):nth-child(2) {
+  white-space: nowrap;
+}
+
+.ui-colours.lens-colours th:nth-child(3) {
+  width: auto;
+  min-width: 9rem;
+}
+
+.ui-colours.lens-colours th:nth-child(n + 4) {
+  width: 8rem;
 }
 
 /* A colour such as rgb(255 255 255 / 70%) is longer than a token: it wraps in its cell. */
@@ -1702,7 +1720,8 @@
 }
 
 /* A mockup with no version and no turn: a dashed frame, not the designer's orb, since nothing is drawing it. */
-.mockup-png.to-draw {
+.mockup-png.to-draw,
+.mockup-png.no-png {
   border-style: dashed;
   color: var(--muted);
   font-size: 0.8125rem;
