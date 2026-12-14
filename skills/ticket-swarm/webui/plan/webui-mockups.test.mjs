@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { designMessage, designTurn } from './webui-design-turn.mjs';
+import { designMessage, designTurn, proseOf } from './webui-design-turn.mjs';
 import {
   componentScreens,
   listMockups,
@@ -116,6 +116,16 @@ function fakeClaude(streams) {
 }
 
 const input = { screen: 'board', ask: 'a calmer board', spec: [], decisions: [], shot: null, css: 'body{}' };
+
+test('proseOf keeps the words of an answer and drops the HTML it draws', () => {
+  assert.equal(
+    proseOf('Drew B1: chips in one line.\n```html\n<!doctype html><html></html>\n```\nIt adds no colour.'),
+    'Drew B1: chips in one line.\n\nIt adds no colour.',
+  );
+  assert.equal(proseOf('Here.\n<!doctype html><html><body></body></html>'), 'Here.');
+  assert.equal(proseOf('Cut off.\n```html\n<!doctype html><html>'), 'Cut off.');
+  assert.equal(proseOf(null), '');
+});
 
 test('a designer turn returns the HTML, the answer and the cost', async () => {
   const root = tmp();

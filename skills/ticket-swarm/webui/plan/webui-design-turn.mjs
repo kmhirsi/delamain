@@ -12,6 +12,15 @@ export function htmlOf(text) {
   return (s.match(HTML_FENCE)?.[1] ?? s.match(HTML_DOC)?.[0] ?? '').trim() || null;
 }
 
+/** The words of an answer without the HTML it draws: what the thread and a take's card show. */
+export function proseOf(text) {
+  return String(text ?? '')
+    .replace(/```html\s*\n[\s\S]*?(```|$)/giu, '')
+    .replace(HTML_DOC, '')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim();
+}
+
 /**
  * The message of a designer turn. A screen with `component` is a component of the UI rules: drawn alone, in each of
  * its states and variants, like a component of the UI view, not inside a screen. With `parent` (`{ version, html }`)

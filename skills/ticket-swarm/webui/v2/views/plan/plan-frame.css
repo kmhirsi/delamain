@@ -495,6 +495,10 @@ button.pf-link {
   padding: 1rem;
 }
 
+.pf-work[data-compare='takes'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pf-work > .pf-main {
   display: flex;
   flex-direction: column;
@@ -1733,6 +1737,8 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-take-shot {
   display: block;
+  width: 100%;
+  height: auto;
   padding: 0;
   border: 0;
   background: none;

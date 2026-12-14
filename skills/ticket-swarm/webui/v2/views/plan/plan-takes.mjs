@@ -108,3 +108,10 @@ export function nextLetters(mockup, n) {
   const have = new Set(takesOf(mockup).map((t) => t.id));
   return [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => !have.has(l)).slice(0, n);
 }
+
+/** The words of a designer's answer without the HTML it drew: a session saved before the server cut it keeps it. */
+export const answerWords = (answer) =>
+  String(answer ?? '')
+    .replace(/```html\s*\n[\s\S]*?(```|$)/giu, '')
+    .replace(/<!doctype html[\s\S]*<\/html>/iu, '')
+    .trim();
