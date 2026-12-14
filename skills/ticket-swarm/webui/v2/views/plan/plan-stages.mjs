@@ -4,7 +4,7 @@
 // does (`plan.mjs`); every part of it is optional.
 import { h } from '../../shell/dom.mjs';
 import { chip, codeMap, codeMapNote, extrasCard, fileSays, legend, lensView, sign, unread } from './plan-lenses.mjs';
-import { uiPart } from './plan-mockups.mjs';
+import { uiStage } from './plan-ui.mjs';
 import { answerText, asking, card, label, thinking, writing } from './plan-session.mjs';
 
 export { answerText } from './plan-session.mjs';
@@ -261,7 +261,7 @@ export function stageOf(session, fx, part) {
     return codeStage(session, headless);
   }
   if (part === 'ui') {
-    return uiPart(session, { ...headless, tab: 'ui' });
+    return uiStage(session, headless);
   }
   return lensView(session, headless, part);
 }

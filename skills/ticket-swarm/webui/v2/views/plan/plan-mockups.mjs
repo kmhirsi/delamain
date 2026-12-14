@@ -9,7 +9,7 @@ const query = (id, screen, v) =>
   `id=${encodeURIComponent(id)}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
 
 /** The newest version number of a mockup; 0 for none. */
-const latestOf = (mockup) => Math.max(0, ...(mockup?.versions ?? []).map((v) => v.version));
+export const latestOf = (mockup) => Math.max(0, ...(mockup?.versions ?? []).map((v) => v.version));
 
 /** `to draw` (no version, no turn), `drawing`, `to approve`, `change asked` or `approved`. */
 export function stateOf(mockup) {
@@ -104,7 +104,7 @@ export function mockupCard(screen, mockup, actions = {}) {
 }
 
 /** The iframe of one version: scripts run, no same origin, and the server's CSP allows no network. */
-function frame(actions, screen, v) {
+export function frame(actions, screen, v) {
   const el = h('iframe', {
     class: 'mockup-frame',
     sandbox: 'allow-scripts',
@@ -150,7 +150,7 @@ const FIELDS = [
 ];
 
 /** The form of a new screen: the same fields as a screen; its submit starts one designer turn. */
-function screenForm(actions) {
+export function screenForm(actions) {
   const values = { title: '', view: '', width: '1440', theme: 'dark', fixture: '', exists: false };
   const rows = FIELDS.map(([name, text, type]) => {
     let control;

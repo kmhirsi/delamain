@@ -778,11 +778,28 @@ const colourRow = (kind, light, dark, name, meaning, cells) =>
     ...cells.map((c) => h('td', {}, c)),
   );
 
-/** The rows of colour one mockup adds: its new tokens, the tokens it redraws and the colours that are no token. */
-function colourRows(delta) {
+/**
+ * The rows of colour one mockup adds: its new tokens, the tokens it redraws and the colours that are no token. With
+ * `fixes`, each row that fails (a new token with no light value yet, a colour under 4.5:1) is followed by the row of
+ * its fixes: `fixes(kind, name)` gives them.
+ */
+function colourRows(delta, fixes = null) {
   const { fresh, drift, raw } = delta;
-  return [
-    ...fresh.map((t) =>
+  const fixRow = (kind, name) => {
+    const buttons = fixes ? fixes(kind, name) : [];
+    return buttons.length > 0
+      ? [
+          h(
+            'tr',
+            { class: 'lens-fix', 'data-kind': 'fix' },
+            h('td', { colspan: 5 }, h('span', {}, kind === 'fresh' ? 'Fix it: ' : `Fix ${name}: `), ...buttons),
+          ),
+        ]
+      : [];
+  };
+  const rows = [];
+  for (const t of fresh) {
+    rows.push(
       colourRow(
         'new',
         null,
@@ -791,8 +808,11 @@ function colourRows(delta) {
         [chip('new'), ' a token the app does not have'],
         [cell('light', t.value, null), cell('dark', t.value, t.dark)],
       ),
-    ),
-    ...drift.map((t) =>
+      ...fixRow('fresh', `--${t.name}`),
+    );
+  }
+  for (const t of drift) {
+    rows.push(
       colourRow(
         'redrawn',
         t.app,
@@ -801,24 +821,39 @@ function colourRows(delta) {
         [chip('modify'), ` redrawn: ${t.app} in the app`],
         [h('span', { class: 'lens-why' }, 'not redrawn'), cell('dark', t.value, t.dark)],
       ),
-    ),
-    ...raw
-      .slice(0, 12)
-      .map((c) =>
-        colourRow(
-          'raw',
-          c.colour,
-          c.colour,
-          c.colour,
-          [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'no token'), ` used ${c.count}×`],
-          [cell('light', c.colour, c.light), cell('dark', c.colour, c.dark)],
-        ),
+    );
+  }
+  for (const c of raw.slice(0, 12)) {
+    rows.push(
+      colourRow(
+        c.ok ? 'raw' : 'fail',
+        c.colour,
+        c.colour,
+        c.colour,
+        [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'no token'), ` used ${c.count}×`],
+        [cell('light', c.colour, c.light), cell('dark', c.colour, c.dark)],
       ),
-  ];
+      ...(c.ok ? [] : fixRow('raw', c.colour)),
+    );
+  }
+  return rows;
 }
 
-/** The colour table of one mockup, in the format of the UI view: what it adds, and how it reads on each canvas. */
-function colourTable(session, actions, screen) {
+/**
+ * How many rows of colour of the mockup of `screen` fail: its new tokens with no light value yet and its colours
+ * under 4.5:1 on a canvas. Null while the mockup is read, or with no version.
+ */
+export function colourFails(session, actions, screen) {
+  const v = shownVersion(session, screen);
+  const read = v ? deltaFor(actions, screen.id, v) : null;
+  return read?.delta ? read.delta.fresh.length + read.delta.raw.slice(0, 12).filter((c) => !c.ok).length : null;
+}
+
+/**
+ * The colour table of one mockup, in the format of the UI view: what it adds, and how it reads on each canvas. With
+ * `fixes`, each row that fails is followed by its fixes (`colourRows`).
+ */
+export function colourTable(session, actions, screen, fixes = null) {
   const v = shownVersion(session, screen);
   const said = (text) => h('p', { class: 'plan-note', 'data-screen': screen.id }, `${screen.title}: ${text}`);
   if (!v) {
@@ -832,7 +867,7 @@ function colourTable(session, actions, screen) {
     return said(`the mockup could not be read: ${read.error}`);
   }
   const { kept, added, raw } = read.delta;
-  const rows = colourRows(read.delta);
+  const rows = colourRows(read.delta, fixes);
   const all = Math.max(1, kept.length + added.length);
   const low = raw.filter((c) => !c.ok).length;
   return h(
@@ -913,7 +948,7 @@ export function componentMockup(session, name) {
  * The components as tiles of the UI view: new, extended and reused, each with its note and its check. A new or
  * extended one says where its own mockup stands (`componentMockup`).
  */
-function componentTiles(components, session = {}) {
+export function componentTiles(components, session = {}) {
   if (components.length === 0) {
     return [h('p', { class: 'plan-note' }, 'It names no component.')];
   }
@@ -953,7 +988,7 @@ function componentTiles(components, session = {}) {
 }
 
 /** The new assets of the plan as the rows of the Assets of the UI view: each path, its kind and what uses it. */
-function assetRows(assets) {
+export function assetRows(assets) {
   if (assets.length === 0) {
     return h(
       'p',
@@ -979,6 +1014,21 @@ function assetRows(assets) {
     ),
   );
 }
+
+/** The card of decision `d` of the impact: its question and one button per option, the one chosen pressed. */
+export const decisionCard = (session, actions, d) =>
+  h(
+    'div',
+    { class: 'lens-card lens-decision', 'data-decision': d.id },
+    h('h3', {}, d.question),
+    ...list(d.options).map((option) =>
+      button(option, `choose:${d.id}:${option}`, () => actions.choose?.(d.id, option), {
+        kind: 'lens-choice',
+        off: Boolean(actions.saving),
+        pressed: String(session.choices?.[d.id] === option),
+      }),
+    ),
+  );
 
 /** The sections of the UI lens: `[id, name]`. Each one is `#ui-lens-<id>` on the page. */
 const UI_SECTIONS = [
@@ -1041,19 +1091,7 @@ function uiLens(session, actions) {
   const components = checkComponents(session.impact.components);
   const assets = list(session.impact.assets);
   const decisions = list(session.impact.decisions);
-  const decision = (d) =>
-    h(
-      'div',
-      { class: 'lens-card lens-decision', 'data-decision': d.id },
-      h('h3', {}, d.question),
-      ...d.options.map((option) =>
-        button(option, `choose:${d.id}:${option}`, () => actions.choose?.(d.id, option), {
-          kind: 'lens-choice',
-          off: Boolean(actions.saving),
-          pressed: String(session.choices?.[d.id] === option),
-        }),
-      ),
-    );
+  const decision = (d) => decisionCard(session, actions, d);
   const counts = {
     screens: screens.length,
     components: components.length,

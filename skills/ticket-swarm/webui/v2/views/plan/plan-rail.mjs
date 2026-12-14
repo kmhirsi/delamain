@@ -73,9 +73,9 @@ const changedWord = (changes) =>
 const newestOf = (session, screen) =>
   Math.max(0, ...list(list(session.mockups).find((m) => m.screen === screen)?.versions).map((v) => v.version));
 
-/** What the Screens row asks: `v3 to approve` for one screen, `2 to approve` for more. */
-function screensNeed(session) {
-  const left = list(session.screens).filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0);
+/** What a row of mockups asks of `screens`: `v3 to approve` for one screen, `2 to approve` for more. */
+function screensNeed(session, screens) {
+  const left = screens.filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0);
   if (left.length === 0) {
     return null;
   }
@@ -138,15 +138,21 @@ export function subRows(session, lens) {
       decisionsRow(),
     ].filter(Boolean);
   }
-  const screens = list(session.screens);
+  // Screens are the views of the app; Components the mockups that draw one component alone (`plan-ui.mjs`).
+  const views = list(session.screens).filter((one) => !one.component);
+  const comps = list(session.screens).filter((one) => one.component);
   return [
     row('screens', 'Screens', {
       items: list(impact.screens),
-      count: screens.length,
+      count: views.length,
       kinds: ['screen', 'mockup'],
-      need: screensNeed(session),
+      need: screensNeed(session, views),
     }),
-    row('components', 'Components', { items: checkComponents(impact.components), kinds: ['component'] }),
+    row('components', 'Components', {
+      items: checkComponents(impact.components),
+      kinds: ['component'],
+      need: screensNeed(session, comps),
+    }),
     row('colour', 'Colour', { quiet: true }),
     row('assets', 'Assets', { items: list(impact.assets), count: list(impact.assets).length, quiet: true }),
     decisionsRow(),
@@ -175,7 +181,14 @@ export function nextThings(session, impacting = false) {
     const mine = [
       ...rows.filter((r) => r.fails > 0).map((r) => ({ part: lens, sub: r.key, text: `fix ${r.fails} in ${r.name}` })),
       ...(lens === 'ui'
-        ? mockupsLeft(session).map((title) => ({ part: lens, sub: 'screens', text: `approve ${title}` }))
+        ? list(session.screens)
+            .filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0)
+            .map((one) => ({
+              part: lens,
+              sub: one.component ? 'components' : 'screens',
+              screen: one.id,
+              text: `approve ${one.title}`,
+            }))
         : []),
       ...(rows.some((r) => r.key === 'decisions')
         ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
@@ -356,7 +369,7 @@ function foot(session, actions) {
     things.length > 0
       ? button(
           'next',
-          () => actions.pick?.(things[0].part, things[0].sub),
+          () => actions.pick?.(things[0].part, things[0].sub, things[0].screen),
           { class: 'pf-next', title: things.map((t) => t.text).join('\n') },
           glyph('chevron'),
           h('span', { class: 'pf-name' }, `Next: ${things[0].text}`),
