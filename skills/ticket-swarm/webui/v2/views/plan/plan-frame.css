@@ -1446,14 +1446,18 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 /* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
-:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag) {
+.pf .lens-guess {
+  --c: var(--amber);
+}
+
+:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
   background: none;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
 }
 
 /* The same when the system asks for light and the owner picked no theme. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag) {
+  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
     background: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
   }
