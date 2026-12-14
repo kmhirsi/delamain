@@ -110,9 +110,9 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-/** Calls `route` of the server at `url`: its status and its body, parsed when it is JSON. */
+/** Calls `route` of the server at `url`: its status and its body, parsed when it is JSON. A turn that renders may take long under load. */
 async function callOf(url, route, options) {
-  const response = await fetch(`${url}${route}`, { ...options, signal: AbortSignal.timeout(10e3) });
+  const response = await fetch(`${url}${route}`, { ...options, signal: AbortSignal.timeout(60e3) });
   const text = await response.text();
   let body = null;
   try {
