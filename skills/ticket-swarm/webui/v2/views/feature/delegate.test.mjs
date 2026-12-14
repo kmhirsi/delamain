@@ -926,6 +926,9 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     outline: [],
     published: null,
     estimate: null,
+    // Every plan has a contract (SPEC 5.12): a lean one, Story and Code signed, no screen.
+    impact: { story: { stories: [] }, places: [], files: [], interfaces: [], components: [], decisions: [] },
+    signoff: { story: true, code: true },
   };
   let published = null;
   const page = browser(t, (url, real) =>

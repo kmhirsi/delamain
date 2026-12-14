@@ -210,11 +210,12 @@ export function merge(session, rounds, { edited } = {}) {
 }
 
 /**
- * The calls of `tool` (the plan tool with none), the provider session id and the result of the stream-json text
- * of a turn.
+ * The calls of `tool` (the plan tool with none), the provider session id, the result and the files the turn read
+ * (`reads`, as its Read calls name them) of the stream-json text of a turn.
  */
 export function readStream(text, tool = TOOL) {
   const rounds = [];
+  const reads = [];
   let sessionId = null;
   let result = null;
   for (const line of String(text ?? '').split(/\r?\n/u)) {
@@ -228,13 +229,18 @@ export function readStream(text, tool = TOOL) {
       sessionId = value.session_id;
     }
     if (value?.type === 'assistant') {
-      const calls = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use' && isPlanTool(c.name, tool));
-      rounds.push(...calls.map((c) => c.input));
+      const uses = (value.message?.content ?? []).filter((c) => c?.type === 'tool_use');
+      rounds.push(...uses.filter((c) => isPlanTool(c.name, tool)).map((c) => c.input));
+      reads.push(
+        ...uses
+          .filter((c) => c.name === 'Read' && typeof c.input?.file_path === 'string')
+          .map((c) => c.input.file_path),
+      );
     } else if (value?.type === 'result') {
       result = value;
     }
   }
-  return { rounds, sessionId, result };
+  return { rounds, sessionId, result, reads };
 }
 
 /**

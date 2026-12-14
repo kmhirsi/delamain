@@ -1,4 +1,4 @@
-// The Mockups step of the Plan view (SPEC 5.5, 5.12): the step bar, the cards, the actions and the sandboxed iframe.
+// The Review step of the Plan view (SPEC 5.5, 5.12): the step bar, the cards, the actions and the sandboxed iframe.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,19 +67,34 @@ const withScreens = (n) => ({
   screens: n === 0 ? [] : SCREENS,
 });
 
-void test('step 3 Mockups shows only when the session has a screen', OPTIONS, async (t) => {
-  const { page } = await open(t);
-  const bar = async (session) =>
-    page.evaluate(async (s) => {
-      const { stepBar } = await import('/v2/views/plan/plan-session.mjs');
-      return stepBar({ state: {}, redraw() {} }, s).textContent;
-    }, session);
-  const some = await bar(withScreens(2));
-  assert.match(some, /Mockups/u);
-  const none = await bar(withScreens(0));
-  assert.doesNotMatch(none, /Mockups/u);
-  assert.match(none, /Grill[\s\S]*Spec[\s\S]*Tickets[\s\S]*Start/u);
-});
+void test(
+  'step 3 Review shows in every plan: its lenses are Story and Code with no screen, and UI, which holds the mockups, with screens',
+  OPTIONS,
+  async (t) => {
+    const { page } = await open(t);
+    const bar = async (session) =>
+      page.evaluate(async (s) => {
+        const { stepBar } = await import('/v2/views/plan/plan-session.mjs');
+        return stepBar({ state: {}, redraw() {} }, s).textContent;
+      }, session);
+    for (const text of await Promise.all([0, 2].map((n) => bar(withScreens(n))))) {
+      assert.match(text, /Grill[\s\S]*Spec[\s\S]*Review[\s\S]*Tickets[\s\S]*Start/u);
+    }
+    const tabs = async (session) =>
+      page.evaluate(async (s) => {
+        const m = await import('/v2/views/plan/plan-mockups.mjs');
+        const el = m.mockupsStep(s, {});
+        const pressed = el.querySelector('[aria-pressed="true"]')?.dataset.item;
+        return { pressed, tabs: [...el.querySelectorAll('[data-item^="tab:"]')].map((b) => b.dataset.item) };
+      }, session);
+    const lean = await tabs(withScreens(0));
+    assert.equal(lean.pressed, 'tab:story');
+    assert.deepEqual(lean.tabs, ['tab:tree', 'tab:story', 'tab:code']);
+    const full = await tabs(withScreens(2));
+    assert.equal(full.pressed, 'tab:ui');
+    assert.deepEqual(full.tabs, ['tab:tree', 'tab:story', 'tab:code', 'tab:ui']);
+  },
+);
 
 const TRAY = { screen: 'inbox-tray', versions: [{ version: 1 }, { version: 2 }], approved: 1, running: false };
 const PHONE = { screen: 'inbox-phone', versions: [{ version: 1 }], approved: 1, running: false };
@@ -113,6 +128,7 @@ void test('the state chip follows the state of the mockup', OPTIONS, async (t) =
       const noop = Function.prototype;
       const actions = { send: noop, add: noop, open: noop, versions: noop, approve: noop };
       const mocks = {
+        'to draw': { versions: [], running: false },
         drawing: { versions: [], running: true },
         'to approve': { versions: [{ version: 1 }], approved: null },
         'change asked': { versions: [{ version: 1 }], approved: 1, running: true },
@@ -125,10 +141,10 @@ void test('the state chip follows the state of the mockup', OPTIONS, async (t) =
     },
     { screen: SCREENS[0] },
   );
-  assert.deepEqual(chips, [true, true, true, true]);
+  assert.deepEqual(chips, [true, true, true, true, true]);
 });
 
-void test('the Mockups tab has a count and the change box posts the selected screen', OPTIONS, async (t) => {
+void test('the UI tab has a count of screens and the change box posts the selected screen', OPTIONS, async (t) => {
   const { page, run } = await open(t);
   const out = await run(
     (m, a) => {
@@ -152,7 +168,7 @@ void test('the Mockups tab has a count and the change box posts the selected scr
     },
     { session: SESSION },
   );
-  assert.match(out.text, /Mockups\s*\(2\)/u);
+  assert.match(out.text, /UI\s*\(2\)/u);
   assert.match(out.text, /Say what to change on the selected mockup/u);
   assert.match(out.sent, /calmer tray/u);
   assert.match(out.sent, /inbox-tray/u);

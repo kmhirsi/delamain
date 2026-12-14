@@ -1,9 +1,13 @@
 // The tracker writes of the Web UI (SPEC 5.5): `POST /plan/publish` and `POST /ticket/quick`. Each one needs
 // `confirm: true`: the page sets it after the owner saw the list.
 import { homedir } from 'node:os';
+import { defaultBranch } from '../../runner/interface-processes.mjs';
 import { checkQuick, publishDraft, quickTicket } from './webui-draft.mjs';
 import { configOf, shotPlaceholders } from '../../health/index.mjs';
 import { commitMockups } from './webui-mockup-create.mjs';
+import { CONTRACT, contractFile, impactText, lensesOf, openChoices, storyFile, unsigned } from './webui-impact.mjs';
+import { withMapTickets } from './webui-map-tickets.mjs';
+import { mockupColours } from './webui-mockup-colours.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
 
@@ -13,9 +17,12 @@ function confirmed(body) {
   }
 }
 
-/** What Create does with the mockups of `session`: null with no screen. */
-function mockupsOf(root, home, session) {
-  const screens = screensFor(session).flatMap((s) => {
+/**
+ * What Create commits for `session` (SPEC 5.12): the contract, always, with the story and the impact; the approved
+ * mockups and their checks too when it has screens and the owner did not leave them out.
+ */
+function contractOf(root, home, session, withoutMockups) {
+  const screens = (withoutMockups ? [] : screensFor(session)).flatMap((s) => {
     const version = session.approved?.[s.id];
     const htmlFile = mockupFile({ home, id: session.id, screen: s.id, v: version });
     return htmlFile
@@ -30,20 +37,56 @@ function mockupsOf(root, home, session) {
         ]
       : [];
   });
-  if (screens.length === 0) {
-    return null;
-  }
+  const { impact, draft } = session;
+  const choices = session.choices ?? {};
+  const contract = (parent) =>
+    contractFile({
+      parent,
+      draft,
+      impact,
+      choices,
+      signoff: session.signoff,
+      screens,
+      withoutMockups,
+      lenses: lensesOf(session, { withoutMockups }),
+    });
   return {
     screens,
     uiCheck: shotPlaceholders(configOf(root)?.swarm?.shot).ready,
-    commit: (parent) => commitMockups({ root, parent, screens }),
+    body: (ticket) => impactText(ticket, impact),
+    commit: (parent) =>
+      commitMockups({
+        root,
+        parent,
+        screens,
+        extra: [
+          { name: CONTRACT, text: contract(parent) },
+          { name: 'story.md', text: storyFile(impact, choices) },
+          { name: 'impact.json', text: `${JSON.stringify({ ...impact, choices }, null, 2)}\n` },
+        ],
+      }),
   };
 }
 
 /** Publishes the draft of session `id`; the session keeps what was made. */
 async function publishSession({ root, home, exec, saved }, { id, withoutMockups }) {
-  const session = publishable({ home, id, withoutMockups });
+  const found = publishable({ home, id, withoutMockups });
+  const session = { ...found, draft: withMapTickets(found.draft, found, mockupColours({ home, session: found })) };
+  const open = unsigned(session, { withoutMockups });
+  if (open[0] === 'impact') {
+    throw new PlanError(409, 'The session has no contract: run the Review step first.');
+  }
+  if (open.length > 0) {
+    throw new PlanError(409, `A lens is not signed off: ${open.join(', ')}.`);
+  }
+  const choices = openChoices(session);
+  if (choices.length > 0) {
+    throw new PlanError(409, `Choose first: ${choices.map((d) => d.question).join('; ')}`);
+  }
   const done = session.published ?? { parent: null, created: [], steps: [] };
+  if (!done.parent && !defaultBranch(root)) {
+    throw new PlanError(409, 'The repo has no default branch: Create commits the contract to parent/<n> from it.');
+  }
   if (done.complete) {
     return { parent: done.parent, created: done.created };
   }
@@ -65,7 +108,7 @@ async function publishSession({ root, home, exec, saved }, { id, withoutMockups 
       exec: saving,
       done,
       withoutMockups,
-      mockups: withoutMockups ? null : mockupsOf(root, home, session),
+      mockups: contractOf(root, home, session, withoutMockups),
     });
     done.complete = true;
     return result;
