@@ -237,21 +237,39 @@ test('partHistory: each revision of the part with Compare and Restore, the newes
   assert.ok(story.has('compare-rev:2'));
 });
 
-test('partHistory on UI: each version of each mockup with its parent, and Restore on all but the newest', () => {
+test('partHistory on UI: each version of each mockup as a card, with Compare, Restore and Branch but on the one shown', () => {
   const calls = [];
-  const out = flat(partHistory(session(), { restoreVersion: (screen, v) => calls.push([screen, v]) }, 'ui'));
+  const fx = {
+    restoreVersion: (screen, v) => calls.push(['restore', screen, v]),
+    compareTo: (screen, v) => calls.push(['compare', screen, v]),
+    branch: (screen, v) => calls.push(['branch', screen, v]),
+  };
+  const out = flat(partHistory(session(), fx, 'ui'));
   const list = out.find((el) => el.attrs.get('data-item') === 'versions:home');
   assert.deepEqual(
     list.children.map((li) => li.attrs.get('data-v')),
     ['3', '2', '1'],
   );
-  assert.match(list.children[0].textContent, /v3 restored from v1.*newest/u);
-  assert.match(list.children[1].textContent, /v2 drawn from v1 · \$0\.12approved/u);
-  assert.match(list.children[2].textContent, /v1 the first draw/u);
-  const names = out.map((el) => el.attrs.get('data-item')).filter(Boolean);
-  assert.ok(!names.includes('restore-v:home:3'));
-  click(out.find((el) => el.attrs.get('data-item') === 'restore-v:home:1'));
-  assert.deepEqual(calls, [['home', 1]]);
+  // v3 is the newest, so the one shown: it is to approve, and has no links.
+  assert.equal(list.children[0].attrs.get('aria-current'), 'true');
+  assert.match(list.children[0].textContent, /v3.*to approve.*restored from v1/u);
+  assert.match(list.children[1].textContent, /v2 · \$0\.12approved.*drawn from v1/u);
+  assert.match(list.children[2].textContent, /v1.*the first draw/u);
+  const names = new Set(out.map((el) => el.attrs.get('data-item')).filter(Boolean));
+  for (const name of ['restore-v:home:3', 'compare-v:home:3', 'branch-v:home:3']) {
+    assert.ok(!names.has(name), name);
+  }
+  for (const name of ['restore-v:home:1', 'compare-v:home:1', 'branch-v:home:1', 'compare-v:home:2']) {
+    assert.ok(names.has(name), name);
+  }
+  for (const name of ['restore-v:home:1', 'compare-v:home:2', 'branch-v:home:1']) {
+    click(out.find((el) => el.attrs.get('data-item') === name));
+  }
+  assert.deepEqual(calls, [
+    ['restore', 'home', 1],
+    ['compare', 'home', 2],
+    ['branch', 'home', 1],
+  ]);
 });
 
 test('planFrame: History on the rail opens the History of the plan in place of the stage, and closes it again', () => {

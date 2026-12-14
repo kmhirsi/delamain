@@ -671,6 +671,8 @@ export function trackMap(mockup, shown) {
         viewBox: `0 0 ${width} ${height}`,
         width,
         height,
+        // The page sizes every svg as an icon; the map keeps its own size.
+        style: `width:${width}px;height:${height}px`,
         role: 'img',
         'aria-label': `The takes of the mockup: ${takes.map((t) => `${t.id} ${plural(t.versions.length, 'version')}${t.folded ? ', folded' : ''}`).join('; ')}`,
       },

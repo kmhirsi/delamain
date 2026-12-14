@@ -219,7 +219,7 @@ async function ask(comment, ticket) {
 }
 
 /** Sends one designer turn: `text` asks a change of mockup `screen`; the request ends after the turn. */
-async function designer(text, screen, from = null) {
+async function designer(text, screen, from = null, branch = false) {
   const { key } = state;
   if (state.sending) {
     return;
@@ -232,9 +232,11 @@ async function designer(text, screen, from = null) {
   state.compare = null;
   redraw();
   schedule();
-  // A change goes on in the take of the version shown, from that version; a `from` alone would start a new take.
-  const take = from ? takeOf(screen, from) : null;
-  await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...(from ? { from, take } : {}) });
+  // A change goes on in the take of the version shown, from that version; a branch sends `from` alone, which starts
+  // a new take from it.
+  const take = from && !branch ? takeOf(screen, from) : null;
+  const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
+  await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
   state.sending = false;
   state.at = 0;
   redraw();
@@ -774,6 +776,17 @@ function frameActions(data) {
     approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
+    // Branch: a new take from version `v`, with what the ask bar says; with nothing typed, the ask bar asks for it.
+    branch: (screen, v) => {
+      const text = state.askText.trim();
+      if (!text) {
+        mine({ note: 'Say in the ask bar what the new take tries, then Branch.' });
+        setTimeout(() => document.querySelector('#plan-ask')?.focus(), 50);
+        return;
+      }
+      Object.assign(state, { askText: '', note: '' });
+      void designer(text, screen, v, true);
+    },
     // The takes of a mockup (SPEC 5.12).
     takesView: state.takesView,
     foldMenu: state.foldMenu,

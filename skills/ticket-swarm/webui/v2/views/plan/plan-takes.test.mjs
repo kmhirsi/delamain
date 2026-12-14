@@ -60,6 +60,7 @@ const { compareOn, estimateOf, optionsPanel, takesStage, takesToDraw, trackMap }
 const { uiFocus, uiHead, uiStage } = await import('./plan-ui.mjs');
 const { askScope, planFrame } = await import('./plan-frame.mjs');
 const { subRows } = await import('./plan-rail.mjs');
+const { partHistory } = await import('./plan-history.mjs');
 
 const all = (el) => [el, ...el.children.filter((c) => c instanceof El).flatMap(all)];
 const item = (el, name) => all(el).find((one) => one.attrs.get('data-item') === name);
@@ -378,4 +379,55 @@ test('trackMap: a lane per take, the shown version ringed, the approved one chec
   assert.ok(all(map).some((el) => el.attrs.get('class') === 'pu-track-link' && el.attrs.get('data-folded') === 'true'));
   assert.match(map.textContent, /shown.*approved.*folded/u);
   assert.deepEqual(items(map), ['track-map']);
+});
+
+test('History of UI with takes: the track map, a card per version of the open takes, a dashed row per folded take', () => {
+  const calls = [];
+  const fx = {
+    uiAt: { screen: { id: 'home' }, shown: 5 },
+    compareTo: (screen, v) => calls.push(['compare', screen, v]),
+    restoreVersion: (screen, v) => calls.push(['restore', screen, v]),
+    branch: (screen, v) => calls.push(['branch', screen, v]),
+    foldTake: (screen, take, folded) => calls.push(['fold', screen, take, folded]),
+  };
+  const folded = mockup({
+    approved: 3,
+    takes: [
+      { id: 'A', title: '', from: null, folded: true, versions: [1, 2] },
+      { id: 'B', title: 'Chips in one line', from: null, folded: false, versions: [3, 5] },
+      { id: 'C', title: 'A column at the left', from: 2, folded: false, versions: [4] },
+    ],
+  });
+  const revisions = [{ n: 6, at: '2026-12-14T12:31:00' }];
+  const chat = [{ screen: 'home', version: 5, parent: 3, ask: 'Denser', answer: 'Chips sit on one line.', rev: 6 }];
+  const out = flat(partHistory(session({ mockups: [folded], revisions, mockupChat: chat }), fx, 'ui'));
+  assert.ok(out.some((el) => el.attrs.get('data-item') === 'track-map'));
+  const rows = out.find((el) => el.attrs.get('data-item') === 'versions:home').children;
+  assert.deepEqual(
+    rows.map((li) => li.attrs.get('data-v') ?? `fold:${li.attrs.get('data-take')}`),
+    ['5', '4', '3', 'fold:A'],
+  );
+  // B2 is shown: to approve, with its time and its line, and no links.
+  assert.match(rows[0].textContent, /B2 12:31.*to approve.*Chips sit on one line, drawn from B1/u);
+  assert.ok(!items(rows[0]).some((name) => name.endsWith(':5')));
+  // C1 branched from A2; B1 is approved and the first of its take, so it is named by its take.
+  assert.match(rows[1].textContent, /C1.*from A2.*A column at the left, drawn from A2/u);
+  assert.match(rows[2].textContent, /B1.*approved.*Chips in one line, the first draw/u);
+  // Restore is on all but the newest of a take: C1 and B2 are the newest of theirs, B1 is not.
+  assert.deepEqual(items(rows[2]), ['compare-v:home:3', 'restore-v:home:3', 'branch-v:home:3']);
+  assert.deepEqual(items(rows[1]), ['compare-v:home:4', 'branch-v:home:4']);
+  assert.match(rows[3].textContent, /AWhat you had2 versionsUnfold/u);
+  for (const name of ['compare-v:home:3', 'restore-v:home:3', 'branch-v:home:4', 'unfold:home:A']) {
+    click(out.find((el) => el.attrs.get('data-item') === name));
+  }
+  assert.deepEqual(calls, [
+    ['compare', 'home', 3],
+    ['restore', 'home', 3],
+    ['branch', 'home', 4],
+    ['fold', 'home', 'A', false],
+  ]);
+  assert.match(
+    out.find((el) => el.attrs.get('class') === 'pf-note').textContent,
+    /Restore copies a version forward in its take, free\. Branch starts a new take from a version, with your ask: one designer turn, about \$0\.16\. A folded take keeps every version\./u,
+  );
 });
