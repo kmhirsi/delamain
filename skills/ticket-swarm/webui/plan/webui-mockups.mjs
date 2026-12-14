@@ -281,13 +281,14 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     copyFileSync(found.png, path.join(dir, `v${version}.png`));
   }
   const kept = { parent: found.version, restored: true };
+  const title = screensFor(session).find((s) => s.id === screen)?.title || screen;
   patchSession({
     home,
     id,
     patch: (s) => ({ mockupVersions: versionKept(s.mockupVersions, screen, version, kept) }),
     revision: {
       by: 'you',
-      what: `Restored ${screen} v${found.version} as v${version}`,
+      what: `Restored ${title} v${found.version} as v${version}`,
       parts: ['ui'],
       costUsd: 0,
       versions: { [screen]: version },
