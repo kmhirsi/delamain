@@ -316,11 +316,13 @@ test('Options: with one take, 2 or 3 in all, from the version shown or the spec,
   assert.ok(item(panel, 'take-hint:B') && item(panel, 'take-hint:C'));
   assert.equal(item(panel, 'take-hint:B').value, 'Chips');
   assert.match(item(panel, 'estimate').textContent, /2 designer turns · about \$0\.24.*cost \$0\.12 each/u);
+  // Draw sends the lines as they stand, typed after the panel was drawn too.
+  item(panel, 'take-hint:C').value = 'A column';
   click(item(panel, 'draw-takes'));
-  assert.deepEqual(drawn, [['home', { n: 2, from: 2, hints: ['Chips'] }]]);
+  assert.deepEqual(drawn, [['home', { n: 2, from: 2, hints: ['Chips', 'A column'] }]]);
   const spec = Object.assign({}, fx, { options: { screen: 'home', n: 2, from: 'spec' } });
   click(item(optionsPanel(one, spec, at(one, spec)), 'draw-takes'));
-  assert.deepEqual(drawn[1], ['home', { n: 1, from: null, hints: [] }]);
+  assert.deepEqual(drawn[1], ['home', { n: 1, from: null, hints: [''] }]);
 });
 
 test('Options on a screen with takes adds 1 or 2 more, named by the next letters', () => {

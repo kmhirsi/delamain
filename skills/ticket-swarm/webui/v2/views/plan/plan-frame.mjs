@@ -9,7 +9,7 @@ import { changeLine, diffLines, historyStage, partHistory } from './plan-history
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
-import { drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
+import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { compareOn, optionsPanel } from './plan-takes-view.mjs';
 import { mockupOf, screenBlock, uiFocus, uiHead } from './plan-ui.mjs';
 
@@ -458,16 +458,12 @@ export const designerTurns = (session, screen) => list(session.mockupChat).filte
 /** One designer turn on the ask bar: what was asked, the version it drew and what the designer said. */
 function designerTurn(mockup, c) {
   const name = (v) => vLabel(mockup, v);
+  const said = answerWords(c.answer);
   return h(
     'li',
     { class: 'pf-turn', 'data-v': String(c.version ?? '') },
     h('span', { class: 'pf-who' }, c.ask ? 'You' : 'Designer'),
-    h(
-      'span',
-      { class: 'pf-what' },
-      c.ask || c.answer || '—',
-      c.ask && c.answer ? h('small', {}, ` · ${c.answer}`) : null,
-    ),
+    h('span', { class: 'pf-what' }, c.ask || said || '—', c.ask && said ? h('small', {}, ` · ${said}`) : null),
     h(
       'span',
       { class: 'pf-rcpt' },

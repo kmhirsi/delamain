@@ -3,7 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { designTurn } from './webui-design-turn.mjs';
+import { designTurn, proseOf } from './webui-design-turn.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
@@ -509,7 +509,7 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
       parent,
       take,
       ask: ask ?? null,
-      answer: turn.answer ?? '',
+      answer: proseOf(turn.answer),
       ...(takes.length > 1 ? { label: labelOf(takes, saved.version) } : {}),
     },
     costUsd: cost,

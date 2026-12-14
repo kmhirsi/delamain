@@ -7,6 +7,7 @@ import { takeFacts } from './plan-lenses.mjs';
 import { glyph, mark } from './plan-rail.mjs';
 import { overlay, png, swipe, swipeTags } from './plan-shot.mjs';
 import {
+  answerWords,
   approvedNow,
   drawingTake,
   foldedTakes,
@@ -246,7 +247,7 @@ function takeCard(session, fx, at, take) {
   const turn = turnOf(session, screen.id, v);
   const approved = mockup.approved === v;
   const line =
-    turn?.answer ??
+    answerWords(turn?.answer) ||
     (take.id === 'A' && takesOf(mockup)[0]?.id === 'A' && !take.title ? 'The versions you had before the takes.' : '');
   return h(
     'article',
@@ -510,6 +511,7 @@ export function optionsPanel(session, fx, at) {
   const est = estimateOf(session, mockup, k);
   const set = (patch) => fx.optionsSet?.(patch);
   const newest = takesOf(mockup)[0]?.versions.at(-1) ?? 0;
+  const inputs = [];
   const fields = letters.map((letter, i) => {
     const input = h('input', {
       'data-item': `take-hint:${letter}`,
@@ -518,6 +520,7 @@ export function optionsPanel(session, fx, at) {
       'aria-label': `Take ${letter}: what it tries, in one line`,
     });
     input.value = hints[i] ?? '';
+    inputs.push(input);
     input.addEventListener('input', () => fx.optionsType?.(i, input.value));
     return h('label', { class: 'pu-opt-row' }, h('span', {}, `Take ${letter}`), input);
   });
@@ -584,7 +587,8 @@ export function optionsPanel(session, fx, at) {
       h('div', { class: 'pu-est', 'data-item': 'estimate' }, h('b', {}, est.head), h('small', {}, est.note)),
       button(
         'draw-takes',
-        () => fx.drawTakes?.(screen.id, { n: k, from: from === 'spec' ? null : shown, hints: hints.slice(0, k) }),
+        () =>
+          fx.drawTakes?.(screen.id, { n: k, from: from === 'spec' ? null : shown, hints: inputs.map((x) => x.value) }),
         { class: 'primary', disabled: fx.sending || mockup.running ? true : null },
         glyph('takes'),
         k === 1 ? `Draw take ${letters[0]}` : `Draw ${k} takes`,
