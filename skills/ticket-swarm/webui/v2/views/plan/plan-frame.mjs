@@ -9,7 +9,9 @@ import { changeLine, diffLines, historyStage, partHistory } from './plan-history
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
-import { screenBlock, uiFocus, uiHead } from './plan-ui.mjs';
+import { drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
+import { compareOn, optionsPanel } from './plan-takes-view.mjs';
+import { mockupOf, screenBlock, uiFocus, uiHead } from './plan-ui.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -427,17 +429,26 @@ export function askScope(session, part, fx = {}) {
   }
   const who = talksWith(part, fx);
   const screen = part === 'ui' && fx.selected ? list(session.screens).find((s) => s.id === fx.selected) : null;
+  const mockup = screen ? mockupOf(session, screen.id) : null;
+  const drawing = drawingTake(mockup);
+  const take = mockup && fx.from && hasTakes(mockup) ? takeOfV(mockup, fx.from)?.id : null;
   return {
-    scope: screen ? `${screen.title}${fx.from ? ` · v${fx.from}` : ''}` : partName(part),
+    scope: screen ? `${screen.title}${fx.from ? ` · ${vLabel(mockup, fx.from)}` : ''}` : partName(part),
     send: `Send to the ${who}`,
+    // While a take is drawn the designer is busy with the screen: the box says so, and its send waits.
+    busy: Boolean(drawing && hasTakes(mockup)),
     placeholder:
       part === 'interview'
         ? 'Ask the planner for a change of the draft'
         : part === 'code'
           ? 'Ask for a change to the code plan, or ask why a file is on it'
-          : screen
-            ? 'Say what to change on this mockup'
-            : `Ask for a change to ${partName(part)}`,
+          : drawing && hasTakes(mockup)
+            ? `Take ${drawing} is being drawn: send once it is done`
+            : take
+              ? `Say what to change on take ${take}`
+              : screen
+                ? 'Say what to change on this mockup'
+                : `Ask for a change to ${partName(part)}`,
   };
 }
 
@@ -445,7 +456,8 @@ export function askScope(session, part, fx = {}) {
 export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
 
 /** One designer turn on the ask bar: what was asked, the version it drew and what the designer said. */
-function designerTurn(c) {
+function designerTurn(mockup, c) {
+  const name = (v) => vLabel(mockup, v);
   return h(
     'li',
     { class: 'pf-turn', 'data-v': String(c.version ?? '') },
@@ -460,7 +472,7 @@ function designerTurn(c) {
       'span',
       { class: 'pf-rcpt' },
       glyph('history'),
-      h('b', {}, c.parent ? `v${c.parent} → v${c.version}` : `v${c.version ?? '—'}`),
+      h('b', {}, c.parent ? `${name(c.parent)} → ${name(c.version)}` : c.version ? name(c.version) : '—'),
       c.costUsd ? ` $${Number(c.costUsd).toFixed(2)}` : '',
     ),
   );
@@ -497,7 +509,13 @@ function dockTurns(session, fx, part) {
             : ' with the designer · No designer turn yet',
         ),
       ),
-      turns.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...turns.slice(-2).map(designerTurn)) : null,
+      turns.length > 0
+        ? h(
+            'ol',
+            { class: 'pf-turns pf-last' },
+            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c)),
+          )
+        : null,
     ];
   }
   const turns = turnsOf(session, part);
@@ -536,15 +554,41 @@ function dock(session, fx, part) {
       settles.textContent = input.value.trim() || sendEffects(session)[0]?.[2] || '';
     }
   });
+  // Options asks the designer for other takes of the screen in focus, once it has a version.
+  const at = part === 'ui' ? fx.uiAt : null;
+  const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
+  const optionsOpen = takes && fx.options?.screen === takes.screen.id;
+  const options = takes
+    ? button(
+        'options',
+        () => fx.optionsTo?.(optionsOpen ? null : takes.screen.id),
+        {
+          class: 'pf-act',
+          'aria-expanded': String(Boolean(optionsOpen)),
+          disabled: fx.sending || takes.mockup.running ? true : null,
+          title: takes.mockup.running
+            ? 'Options waits until the designer is done'
+            : 'Ask for other takes of this screen',
+        },
+        glyph('takes'),
+        'Options',
+      )
+    : null;
   const form = h(
     'form',
     { class: 'pf-ask' },
     orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 22 }),
     h('span', { class: 'pf-scope' }, `@ ${scope.scope}`),
     input,
+    options,
     h(
       'button',
-      { type: 'submit', class: 'primary', 'data-item': 'ask-send', disabled: fx.sending ? true : null },
+      {
+        type: 'submit',
+        class: 'primary',
+        'data-item': 'ask-send',
+        disabled: fx.sending || scope.busy ? true : null,
+      },
       glyph('send'),
       scope.send,
     ),
@@ -553,10 +597,11 @@ function dock(session, fx, part) {
     e.preventDefault();
     fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from);
   });
+  const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
   if (fx.side === 'thread' && part !== 'history') {
-    return h('footer', { class: 'pf-dock', 'data-only': 'box' }, form);
+    return h('footer', { class: 'pf-dock', 'data-only': 'box' }, pop, form);
   }
-  return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), form);
+  return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), pop, form);
 }
 
 /** The frame of `session`: its rail, and the stage of the part picked with its head, side panel and ask bar. */
@@ -569,6 +614,14 @@ export function planFrame(session, given = {}) {
     fx = { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null };
   }
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
+  const at = fx.uiAt;
+  const comparing = Boolean(
+    at?.kind === 'screens' &&
+    at.screen &&
+    at.shown > 0 &&
+    compareOn(at.mockup, fx, at.screen.id) &&
+    fx.opened?.screen !== at.screen.id,
+  );
   // History of the whole plan takes the place of the stage; the rail stays, with no part current.
   if (fx.history) {
     return h(
@@ -588,9 +641,10 @@ export function planFrame(session, given = {}) {
       stageHead(session, fx, part),
       h(
         'div',
-        { class: 'pf-work' },
+        { class: 'pf-work', 'data-compare': comparing ? 'takes' : null },
         h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
-        side(session, fx, part),
+        // Compare of the takes takes the width of the side panel.
+        comparing ? null : side(session, fx, part),
       ),
       dock(session, fx, part),
     ),

@@ -6,6 +6,7 @@ import { orb } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { LENSES, blockers, checkComponents, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
 import { asking, label, thinking, titleOf } from './plan-session.mjs';
+import { hasTakes, screenWord, vLabel } from './plan-takes.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -69,21 +70,25 @@ export const partState = (session, part, impacting = false) =>
 const changedWord = (changes) =>
   changes.every((c) => c.change === 'added') ? `${changes.length} new` : `${changes.length} changed`;
 
-/** The newest version of the mockup of `screen`; 0 before the first. */
-const newestOf = (session, screen) =>
-  Math.max(0, ...list(list(session.mockups).find((m) => m.screen === screen)?.versions).map((v) => v.version));
+/** The mockup of `screen`; undefined before the first draw. */
+const mockupFor = (session, screen) => list(session.mockups).find((m) => m.screen === screen);
 
-/** What a row of mockups asks of `screens`: `v3 to approve` for one screen, `2 to approve` for more. */
+/**
+ * What a row of mockups asks of `screens`: for one screen `v3 to approve`, `B2 to approve`, `3 takes to pick`,
+ * `drawing take C` or `to draw` (`screenWord`); `2 to approve` for more.
+ */
 function screensNeed(session, screens) {
   const left = screens.filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0);
   if (left.length === 0) {
     return null;
   }
-  if (left.length > 1) {
-    return `${left.length} to approve`;
-  }
-  const v = newestOf(session, left[0].id);
-  return v > 0 ? `v${v} to approve` : 'to draw';
+  return left.length > 1 ? `${left.length} to approve` : screenWord(mockupFor(session, left[0].id));
+}
+
+/** What a row of one approved mockup with takes says: `B2 approved`; empty otherwise. */
+function screensOk(session, screens) {
+  const mockup = screens.length === 1 ? mockupFor(session, screens[0].id) : null;
+  return mockup?.approved && hasTakes(mockup) ? `${vLabel(mockup, mockup.approved)} approved` : '';
 }
 
 /**
@@ -97,7 +102,7 @@ export function subRows(session, lens) {
   const deciding = lensesIn(session).at(-1) === lens;
   const decisions = list(impact.decisions);
   const open = openDecisions(session).length;
-  const row = (key, name, { items = [], count = items.length, kinds = [], need = null, quiet = false }) => {
+  const row = (key, name, { items = [], count = items.length, kinds = [], need = null, quiet = false, ok = '' }) => {
     const changes = since.filter((c) => kinds.includes(c.kind));
     const fails = failing(items).length;
     const base = { key, name, count, fails, changes };
@@ -110,7 +115,7 @@ export function subRows(session, lens) {
     if (fails > 0) {
       return { ...base, kind: 'fail', word: `${fails} fails` };
     }
-    return need ? { ...base, kind: 'need', word: need } : { ...base, kind: 'ok', word: '' };
+    return need ? { ...base, kind: 'need', word: need } : { ...base, kind: 'ok', word: ok };
   };
   const decisionsRow = () =>
     deciding && decisions.length > 0
@@ -147,6 +152,7 @@ export function subRows(session, lens) {
       count: views.length,
       kinds: ['screen', 'mockup'],
       need: screensNeed(session, views),
+      ok: screensOk(session, views),
     }),
     row('components', 'Components', {
       items: checkComponents(impact.components),
@@ -242,6 +248,17 @@ const PATHS = {
     'M4 4.5a1.5 1.5 0 1 0 0-.01M12 4.5a1.5 1.5 0 1 0 0-.01M8 12.5a1.5 1.5 0 1 0 0-.01M5.2 5.3 7 10.9M10.8 5.3 9 10.9',
   ],
   link: ['M9.25 2.75h4v4M13.25 2.75 7.5 8.5', 'M11.5 9.5v3.75H2.75V4.5H6.5'],
+  // The takes of a mockup (SPEC 5.12): three sheets side by side, a swipe, an overlay, a branch, fold, stop.
+  takes: ['M2 3.5h3.5v9H2zM6.25 3.5h3.5v9h-3.5zM10.5 3.5H14v9h-3.5z'],
+  swipe: ['M2.5 3.5h11v9h-11zM8 2v12'],
+  overlay: ['M2.5 5.5h8v8h-8z', 'M5.5 5.5v-3h8v8h-3'],
+  branch: [
+    'M2.5 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M2.5 12.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10.5 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
+    'M4 5v6M12 7c0 2.5-8 1.5-8 4',
+  ],
+  fold: ['M3 8h10M5.5 4 8 6.5 10.5 4M5.5 12 8 9.5l2.5 2.5'],
+  minus: ['M3 8h10'],
+  stop: ['M4.5 4.5h7v7h-7z'],
 };
 const RING = 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z';
 

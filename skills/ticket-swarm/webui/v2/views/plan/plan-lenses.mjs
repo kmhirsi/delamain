@@ -8,6 +8,7 @@ import { orb } from '../../shell/marks.mjs';
 import { assetRow, check, section, tile } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
+import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 
 /** The lenses, in the order the owner signs them off, with the name of each. */
 export const LENSES = [
@@ -111,14 +112,13 @@ export function blockers(session, lens) {
   ];
 }
 
-/** The titles of the screens whose newest mockup is not approved: the UI lens waits for them. */
+/**
+ * The titles of the screens whose mockup is not approved as it stands: the UI lens waits for them. A mockup with
+ * takes is approved when its approved version is the newest of its own take (`approvedNow`).
+ */
 export function mockupsLeft(session) {
   return list(session.screens)
-    .filter((s) => {
-      const mockup = list(session.mockups).find((m) => m.screen === s.id);
-      const newest = Math.max(0, ...list(mockup?.versions).map((v) => v.version));
-      return !(newest > 0 && mockup.approved === newest);
-    })
+    .filter((s) => !approvedNow(list(session.mockups).find((m) => m.screen === s.id)))
     .map((s) => s.title);
 }
 
@@ -745,9 +745,31 @@ function deltaFor(actions, screen, v) {
   return deltas.get(key) ?? { loading: true };
 }
 
-/** The version of the mockup of `screen` the lens reads: its approved one, else its newest; 0 before the first. */
+/**
+ * The facts of version `v` of mockup `screen` under a take: the new tokens, the classes of the app it reuses and its
+ * new classes, read from its HTML as the colour table reads it. `{ loading }` or `{ error }` until it is read.
+ */
+export function takeFacts(actions, screen, v) {
+  const read = deltaFor(actions, screen, v);
+  if (!read.delta) {
+    return read;
+  }
+  const { fresh, kept, added } = read.delta;
+  return { fresh, kept: kept.length, added: added.length };
+}
+
+/** The mockup of `screen` in `session`. */
+const mockupFor = (session, screen) => list(session.mockups).find((m) => m.screen === screen.id);
+
+/**
+ * The versions of the mockup of `screen` the lens reads: those that ship (`shippingOf`), its approved one, else the
+ * newest of each open take; none before the first.
+ */
+const shipping = (session, screen) => shippingOf(mockupFor(session, screen)).filter((v) => Number(v) > 0);
+
+/** The version of the mockup of `screen` the lens reads first: its approved one, else its newest; 0 before the first. */
 const shownVersion = (session, screen) => {
-  const mockup = list(session.mockups).find((m) => m.screen === screen.id);
+  const mockup = mockupFor(session, screen);
   return mockup?.approved || Math.max(0, ...list(mockup?.versions).map((x) => x.version));
 };
 
@@ -844,17 +866,35 @@ function colourRows(delta, fixes = null) {
  * under 4.5:1 on a canvas. Null while the mockup is read, or with no version.
  */
 export function colourFails(session, actions, screen) {
-  const v = shownVersion(session, screen);
-  const read = v ? deltaFor(actions, screen.id, v) : null;
-  return read?.delta ? read.delta.fresh.length + read.delta.raw.slice(0, 12).filter((c) => !c.ok).length : null;
+  const vs = shipping(session, screen);
+  const pool = vs.length > 0 ? vs : [shownVersion(session, screen)].filter(Boolean);
+  if (pool.length === 0) {
+    return null;
+  }
+  const reads = pool.map((v) => deltaFor(actions, screen.id, v));
+  return reads.every((read) => read.delta)
+    ? reads.reduce((n, { delta }) => n + delta.fresh.length + delta.raw.slice(0, 12).filter((c) => !c.ok).length, 0)
+    : null;
+}
+
+/**
+ * The colour tables of the mockup of `screen`: one per version that ships, so each open take is read until one is
+ * approved; each is captioned with its label (`Home · B2`).
+ */
+export function colourTables(session, actions, screen, fixes = null) {
+  const vs = shipping(session, screen);
+  return vs.length > 1
+    ? vs.map((v) => colourTable(session, actions, screen, fixes, v))
+    : [colourTable(session, actions, screen, fixes)];
 }
 
 /**
  * The colour table of one mockup, in the format of the UI view: what it adds, and how it reads on each canvas. With
  * `fixes`, each row that fails is followed by its fixes (`colourRows`).
  */
-export function colourTable(session, actions, screen, fixes = null) {
-  const v = shownVersion(session, screen);
+export function colourTable(session, actions, screen, fixes = null, at = null) {
+  const v = at ?? shownVersion(session, screen);
+  const named = vLabel(mockupFor(session, screen), v);
   const said = (text) => h('p', { class: 'plan-note', 'data-screen': screen.id }, `${screen.title}: ${text}`);
   if (!v) {
     return said('no version drawn yet.');
@@ -877,7 +917,7 @@ export function colourTable(session, actions, screen, fixes = null) {
       ? h(
           'table',
           { class: 'ui-colours lens-colours', 'aria-label': `Colours of ${screen.title}` },
-          h('caption', {}, `${screen.title} · v${v}`),
+          h('caption', {}, `${screen.title} · ${named}`),
           h(
             'thead',
             {},
@@ -1124,7 +1164,7 @@ function uiLens(session, actions) {
         'lens-colour',
         'Colour',
         'Read from the HTML of each mockup and measured on the canvas of each theme, as the Colour of the UI view: text needs 4.5:1. A new token needs a light value before it ships.',
-        ...screens.map((screen) => colourTable(session, actions, screen)),
+        ...screens.flatMap((screen) => colourTables(session, actions, screen)),
       ),
       section(
         'lens-components',
