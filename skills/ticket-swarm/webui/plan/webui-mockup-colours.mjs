@@ -1,11 +1,11 @@
-// The colours the approved mockups of a plan add to the app (SPEC 5.12), read on the server so that Create can ask for
+// The colours the mockups that ship of a plan add to the app (SPEC 5.12), read on the server so that Create can ask for
 // them: the map ticket "Update the UI view" lists each one. The same comparison as the UI lens of the page
 // (`webui-ui-delta.mjs`), against the tokens of the app stylesheet instead of the styles the page computed.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { hexOf, parseColor } from './webui-colour.mjs';
-import { mockupFile, screensFor } from './webui-mockups.mjs';
+import { listMockups, mockupFile, screensFor, shippingOf } from './webui-mockups.mjs';
 import { deltaOf } from './webui-ui-delta.mjs';
 
 /** The stylesheet whose first `:root` block declares the tokens (SPEC section 2). */
@@ -46,27 +46,32 @@ function add(found, colour, screen) {
 }
 
 /**
- * The colours the approved mockups of `session` add, once each, with the titles of the screens that use them:
+ * The colours the mockups of `session` that ship add, once each, with the titles of the screens that use them. A
+ * screen ships its approved version, or, while none is approved, the newest version of each take that is not folded
+ * (`shippingOf`):
  * - `new`: a custom property the app has no token for (`name` is `--x`, `value` its hex);
  * - `redrawn`: a token the mockup gives another dark value (`value`, and `app`, the value in the app);
  * - `raw`: a colour written outside any token whose hex is no token's value (`name` and `value` the colour).
- * A raw colour that is a token's value is left out: the agent can name that token. None while no mockup is approved.
+ * A raw colour that is a token's value is left out: the agent can name that token. None while no mockup is drawn.
  * @returns {{ kind: 'new'|'redrawn'|'raw', name: string, value: string, app?: string, screens: string[] }[]}
  */
 export function mockupColours({ home = homedir(), session, css }) {
-  const approved = session?.approved ?? {};
-  const screens = Array.isArray(session?.decisions) ? screensFor(session).filter((s) => approved[s.id]) : [];
+  const saved = Array.isArray(session?.decisions) ? listMockups({ home, id: session.id }) : [];
+  const numbers = (screen) => (saved.find((m) => m.screen === screen)?.versions ?? []).map((v) => v.version);
+  const screens = saved.length > 0 ? screensFor(session).filter((s) => numbers(s.id).length > 0) : [];
   if (screens.length === 0) {
     return [];
   }
   const tokens = tokensOf(css ?? readFileSync(APP_CSS, 'utf8'));
   const known = tokenHexes(tokens);
   const found = new Map();
-  for (const screen of screens) {
-    const file = mockupFile({ home, id: session.id, screen: screen.id, v: approved[screen.id] });
-    if (!file) {
-      continue;
-    }
+  const files = screens.flatMap((screen) =>
+    shippingOf(session, screen.id, numbers(screen.id)).flatMap((v) => {
+      const file = mockupFile({ home, id: session.id, screen: screen.id, v });
+      return file ? [{ screen, file }] : [];
+    }),
+  );
+  for (const { screen, file } of files) {
     const { fresh, drift, raw } = deltaOf(readFileSync(file, 'utf8'), { tokens, appClasses: [] });
     const title = screen.title ?? screen.id;
     for (const t of fresh) {

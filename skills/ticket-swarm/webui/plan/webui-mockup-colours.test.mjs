@@ -1,4 +1,4 @@
-// Unit tests of the colours the approved mockups of a plan add (SPEC 5.12), read on the server for the map ticket
+// Unit tests of the colours the mockups that ship of a plan add (SPEC 5.12), read on the server for the map ticket
 // "Update the UI view".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,15 +63,35 @@ void test('mockupColours gives the new tokens, the redrawn ones and the raw colo
   ]);
 });
 
-void test('mockupColours reads only approved mockups, and gives none while none is approved', () => {
+void test('mockupColours reads the approved version, else the newest version of each take that is not folded', () => {
   const html = { map: page('.a{color:#abcdef}'), board: page('.b{color:#fedcba}') };
   const one = sessionWith(html, { board: 1 });
   assert.deepEqual(
     mockupColours({ ...one, css: CSS }).map((c) => c.name),
-    ['#fedcba'],
+    ['#abcdef', '#fedcba'],
+    'map has no approved version: its open take A ships',
+  );
+  const dir = path.join(one.home, '.claude', 'swarm-plan', 's1', 'mockups', 'map');
+  writeFileSync(path.join(dir, 'v2.html'), page('.a{color:#111111}'));
+  writeFileSync(path.join(dir, 'v3.html'), page('.a{color:#222222}'));
+  const takes = {
+    ...one.session,
+    mockupVersions: { map: { 2: { parent: 1, take: 'B' }, 3: { parent: 1, take: 'C' } } },
+    takes: { map: [{ id: 'A', title: '', from: null, folded: true }] },
+  };
+  assert.deepEqual(
+    mockupColours({ home: one.home, session: takes, css: CSS }).map((c) => c.name),
+    ['#111111', '#222222', '#fedcba'],
+    'A is folded; B and C each ship their newest',
+  );
+  const approved = { ...takes, approved: { map: 2, board: 1 } };
+  assert.deepEqual(
+    mockupColours({ home: one.home, session: approved, css: CSS }).map((c) => c.name),
+    ['#111111', '#fedcba'],
+    'once a version is approved, it alone ships',
   );
   const none = sessionWith(html, {});
-  assert.deepEqual(mockupColours({ ...none, css: CSS }), []);
+  assert.equal(mockupColours({ ...none, css: CSS }).length, 2, 'a drawn screen ships its newest before approval');
   assert.deepEqual(mockupColours({ home: none.home, session: { id: 's1' }, css: CSS }), []);
 });
 

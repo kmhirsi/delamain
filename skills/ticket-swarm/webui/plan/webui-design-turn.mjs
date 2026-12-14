@@ -15,9 +15,10 @@ export function htmlOf(text) {
 /**
  * The message of a designer turn. A screen with `component` is a component of the UI rules: drawn alone, in each of
  * its states and variants, like a component of the UI view, not inside a screen. With `parent` (`{ version, html }`)
- * the turn continues that version: it edits its HTML rather than drawing anew.
+ * the turn continues that version: it edits its HTML rather than drawing anew. With `hint` the turn draws one take
+ * of several: a direction of its own, which the hint names.
  */
-export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent }) {
+export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent, hint }) {
   const s = screen ?? {};
   const parts = s.component
     ? [
@@ -32,6 +33,12 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
       ];
   if (ask) {
     parts.push(`THE OWNER'S ASK:\n${ask}`);
+  }
+  if (hint) {
+    parts.push(
+      `THIS TAKE: the owner asked for several takes of this mockup, each drawn apart. Draw this one in a direction of ` +
+        `its own, as this line says, and do not hedge toward the others:\n${hint}`,
+    );
   }
   if (parent?.html) {
     parts.push(
@@ -56,16 +63,18 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
 }
 
 /**
- * Run one designer turn. `sessionId` is the provider session to resume (null for a new one).
- * @returns {Promise<{ html: string | null, answer: string, cost: number, sessionId: string | null }>}
+ * Run one designer turn. `sessionId` is the provider session to resume (null for a new one). When `signal` aborts,
+ * the turn stops: `stopped` is true and `cost` is what its stream reported so far.
+ * @returns {Promise<{ html: string | null, answer: string, cost: number, sessionId: string | null, stopped: boolean }>}
  */
-export async function designTurn({ root, spawn, cfg, provider }, sessionId, input) {
-  const turn = await runTurn({ root, spawn, cfg, provider }, sessionId ?? null, designMessage(input ?? {}));
+export async function designTurn({ root, spawn, cfg, provider, signal }, sessionId, input) {
+  const turn = await runTurn({ root, spawn, cfg, provider, signal }, sessionId ?? null, designMessage(input ?? {}));
   const answer = typeof turn.result?.result === 'string' ? turn.result.result : '';
   return {
     html: htmlOf(answer),
     answer,
     cost: Number(turn.result?.total_cost_usd) || 0,
     sessionId: turn.sessionId ?? null,
+    stopped: Boolean(turn.stopped),
   };
 }

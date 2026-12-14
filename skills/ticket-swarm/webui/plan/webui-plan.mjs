@@ -88,7 +88,8 @@ export function addCost({ home = homedir(), id, usd }) {
 /**
  * Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer, with `costUsd`, the
  * cost of the turn. The turn is a revision of the UI part by the designer, and the line names it (`rev`). The entry's
- * `parent` is the version the turn edited (null for a first one); `mockupVersions` keeps it.
+ * `parent` is the version the turn edited (null for a first one) and `take` the take it belongs to (A with none);
+ * `mockupVersions` keeps both. `label` (such as `B1`) names the version in the revision when the screen has takes.
  */
 export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   const session = loadSession({ home, id });
@@ -97,13 +98,14 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   }
   const revised = revise(session, {
     by: 'designer',
-    what: `${entry.screen} v${entry.version}${entry.ask ? `: ${entry.ask}` : ''}`,
+    what: `${entry.screen} ${entry.label ? `${entry.label} (v${entry.version})` : `v${entry.version}`}${entry.ask ? `: ${entry.ask}` : ''}`,
     costUsd,
     parts: ['ui'],
     versions: { [entry.screen]: entry.version },
   });
-  const line = { ...entry, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
-  const kept = { parent: entry.parent ?? null, restored: false };
+  const { label: _label, ...said } = entry;
+  const line = { ...said, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
+  const kept = { parent: entry.parent ?? null, restored: false, ...(entry.take ? { take: entry.take } : {}) };
   return save(home, {
     ...revised,
     mockupChat: [...(session.mockupChat ?? []), line],
@@ -111,7 +113,7 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   });
 }
 
-/** `mockupVersions` with `kept` (`{ parent, restored }`) for version `version` of `screen`. */
+/** `mockupVersions` with `kept` (`{ parent, restored, take? }`) for version `version` of `screen`. */
 export function versionKept(all, screen, version, kept) {
   return { ...all, [screen]: { ...all?.[screen], [version]: kept } };
 }
