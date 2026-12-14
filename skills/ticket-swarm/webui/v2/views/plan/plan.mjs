@@ -3,14 +3,15 @@
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
-import { confirmCreate, preview } from './plan-draft.mjs';
+import { preview } from './plan-draft.mjs';
 import { editForm } from './plan-edit.mjs';
 import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
 import { planFrame } from './plan-frame.mjs';
-import { partName } from './plan-rail.mjs';
+import { gateOf, partName } from './plan-rail.mjs';
+import { mockupsLeft } from './plan-lenses.mjs';
 import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
 
@@ -662,9 +663,20 @@ function frameActions(data) {
     },
     askSend: (part) => askSend(part, base.selected),
     restore: (body) => lensPost('/plan/restore', body),
-    create: () => confirmCreate(ui, data),
+    // The gate of Create opens the Tickets step: the tickets, their edits and Create on the board are behind it.
+    create: () => {
+      if (signedAll(data)) {
+        mine({ step: 'tickets' });
+      }
+    },
   };
 }
+
+/** True when every part of the plan is signed and every mockup approved: the Tickets step may open. */
+const signedAll = (data) => {
+  const gate = gateOf(data);
+  return gate.signed === gate.of && mockupsLeft(data).length === 0;
+};
 
 /**
  * True when session `data` shows in the frame: it has a draft not yet on the board, and it is at Review, or its
@@ -674,8 +686,8 @@ function framed(data) {
   if (!data.draft || data.published) {
     return false;
   }
-  const step = currentStep(ui, data);
-  return step === 'review' || (state.step === null && Boolean(data.impact));
+  // The tickets are not shown before every part is signed: until then a draft always opens in the frame.
+  return !(state.step === 'tickets' && signedAll(data));
 }
 
 function parts() {

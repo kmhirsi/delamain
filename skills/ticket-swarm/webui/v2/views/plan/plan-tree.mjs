@@ -2,7 +2,7 @@
 // node changes its answer.
 import { h, icon, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
-import { label, titleOf } from './plan-session.mjs';
+import { answerText, label, titleOf } from './plan-session.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { treeLayout } from './tree.mjs';
 
@@ -26,7 +26,7 @@ function nameOf(id) {
 
 function noteOf(node, byId) {
   if (node.status === 'settled') {
-    return node.answer;
+    return answerText(node.answer);
   }
   if (node.status === 'asking') {
     return 'asking now';
@@ -135,7 +135,7 @@ function decisionBoxes({ ui, session, byId, reopens }, at) {
       status: n.status,
       title: asked ? `${label(session, d)} ${nameOf(n.id)}` : nameOf(n.id),
       note: noteOf(n, byId),
-      hint: settled ? `${n.question} ${n.answer}` : n.question,
+      hint: settled ? `${n.question} ${answerText(n.answer)}` : n.question,
       at: at.get(n.id),
       click: settled ? () => change(ui, n, reopened()) : null,
       off,

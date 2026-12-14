@@ -4,7 +4,7 @@
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
-import { asking, label, outline } from './plan-session.mjs';
+import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 
@@ -271,14 +271,74 @@ function signoffTab(session, fx, lens) {
   return out;
 }
 
-/** The Sign-off tab of the Interview: the questions that ask, and the spec draft with its tickets. */
-function interviewTab(session, fx) {
-  const open = asking(session);
+/**
+ * What sending the answer of the open question does, as cards `[kind, title, line]`: the question it settles, the
+ * questions it opens, and the sign-offs it takes back. An answer changes the Interview only: no lens signed so far
+ * changes with it, so nothing signed is taken back. Empty with no open question.
+ */
+export function sendEffects(session, text = '') {
+  const open = asking(session)[0];
+  if (!open) {
+    return [];
+  }
+  const q = label(session, open);
+  const said = String(text).trim();
+  const settled = new Set(
+    list(session.decisions)
+      .filter((d) => d.status === 'settled')
+      .map((d) => d.id),
+  );
+  settled.add(open.id);
+  const opens = list(session.decisions).filter(
+    (d) => d.status === 'locked' && list(d.after).includes(open.id) && list(d.after).every((id) => settled.has(id)),
+  );
+  const signed = lensesIn(session).filter((lens) => session.signoff?.[lens] === true);
   return [
-    open.length > 0
-      ? sideCard('asking', `${label(session, open[0])} asks you`, open[0].question)
+    ['done', `${q} settles`, said || (open.recommended ? `as recommended: ${open.recommended}` : 'with your answer')],
+    ...opens.map((d) => ['asking', `${label(session, d)} opens`, d.question]),
+    signed.length > 0
+      ? [
+          'done',
+          'Nothing signed is taken back',
+          `${signed.map(partName).join(' and ')} stay${signed.length === 1 ? 's' : ''} signed: an answer changes the Interview only`,
+        ]
+      : ['done', 'Nothing signed is taken back', 'no part is signed yet'],
+  ];
+}
+
+/** The marks of the sections of the spec: done, waiting for a question, or locked. */
+const SECTION_KIND = { done: 'done', waiting: 'asking', locked: 'blocked' };
+
+/**
+ * The first tab of the Interview: what sending the answer settles, opens and takes back, then the sections of the
+ * spec the answers build. The tickets stay behind the gate of Create: they are not shown here.
+ */
+function interviewTab(session, fx) {
+  const effects = sendEffects(session, fx.askText);
+  const sections = list(session.outline);
+  return [
+    effects.length > 0
+      ? h('h3', {}, 'If you send this answer')
       : sideCard('done', 'Every question is settled', 'Ask the planner below to change the draft.'),
-    fx.outline ? fx.outline(fx.preview?.() ?? null) : outline(session),
+    ...effects.map(([kind, title, line], i) => {
+      const el = sideCard(kind, title, line);
+      // The first card says the answer being typed: the ask bar writes it there as it changes.
+      if (i === 0) {
+        el.setAttribute('data-item', 'settles');
+      }
+      return el;
+    }),
+    h('h3', {}, 'The spec these answers build'),
+    ...(sections.length > 0
+      ? sections.map(({ title, status }) =>
+          sideCard(
+            SECTION_KIND[status] ?? 'blocked',
+            String(title),
+            status === 'done' ? 'written' : (status ?? 'locked'),
+          ),
+        )
+      : [h('p', { class: 'pf-note' }, 'The outline comes with the first round.')]),
+    h('p', { class: 'pf-note' }, 'The tickets open once every part is signed: Create on the rail opens them.'),
   ];
 }
 
@@ -336,7 +396,7 @@ function side(session, fx, part) {
   const tab = ['history', 'thread'].includes(fx.side) ? fx.side : 'signoff';
   const turns = turnsOf(session, part);
   const tabs = [
-    ['signoff', 'Sign-off', null],
+    ['signoff', part === 'interview' ? (asking(session).length > 0 ? 'Answer' : 'Spec') : 'Sign-off', null],
     ['history', 'History', turns.length],
     ['thread', 'Thread', turns.length],
   ];
@@ -411,7 +471,13 @@ function dock(session, fx, part) {
     placeholder: scope.placeholder,
   });
   input.value = fx.askText ?? '';
-  input.addEventListener('input', () => fx.askType?.(input.value));
+  input.addEventListener('input', () => {
+    fx.askType?.(input.value);
+    const settles = input.closest?.('.pf')?.querySelector('[data-item="settles"] .pf-card-text span');
+    if (settles && part === 'interview') {
+      settles.textContent = input.value.trim() || sendEffects(session)[0]?.[2] || '';
+    }
+  });
   const form = h(
     'form',
     { class: 'pf-ask' },
