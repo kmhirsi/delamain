@@ -9,7 +9,7 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { changesLine, clock, compareCards, historyStage, partHistory, revisionsOf, versionsLine } =
+const { changesLine, clock, compareCards, historyAsk, historyStage, partHistory, revisionsOf, versionsLine } =
   await import('./plan-history.mjs');
 const { planFrame } = await import('./plan-frame.mjs');
 
@@ -269,4 +269,103 @@ test('planFrame: History on the rail opens the History of the plan in place of t
   assert.ok(!all(open).some((el) => el.attrs.get('aria-current') === 'true'));
   click(item(open, 'history'));
   assert.deepEqual(calls, ['open', 'close']);
+});
+
+test('historyStage: each part of a row says whether it was signed at that revision', () => {
+  const signed = { 3: { story: 'signed' }, 5: { story: 'signed', code: 'changed' } };
+  const revisions = structuredClone(session().revisions);
+  for (const r of revisions) {
+    r.signed = signed[r.n];
+  }
+  const stage = historyStage(session({ revisions }), {});
+  const chips = all(stage).filter((el) => el.attrs.get('class') === 'ph-part');
+  const of = (rev) =>
+    chips.filter((el) => all(stage).find((tr) => tr.attrs.get('data-rev') === rev && all(tr).includes(el)));
+  const r3 = of('3')[0];
+  assert.equal(r3.attrs.get('data-signed'), 'signed');
+  assert.equal(r3.attrs.get('title'), 'Story was signed at r3');
+  assert.ok(all(r3).some((el) => el.attrs.get('data-mark') === 'done'));
+  const r5 = of('5')[0];
+  assert.equal(r5.attrs.get('data-signed'), 'changed');
+  assert.ok(all(r5).some((el) => el.attrs.get('data-mark') === 'changed'));
+  // A part with no signature at that revision has no mark.
+  const r2 = of('2');
+  assert.deepEqual(
+    r2.map((el) => [el.textContent, el.attrs.has('data-signed')]),
+    [
+      ['Story', false],
+      ['Code', false],
+      ['UI', false],
+    ],
+  );
+});
+
+test('historyStage: Diff on a changed part opens what changed between the revision and now', () => {
+  const calls = [];
+  const fx = { histRev: 3, histData: compared, diffTo: (key) => calls.push(key) };
+  const closed = historyStage(session(), fx);
+  // Only the parts that changed offer Diff.
+  assert.ok(item(closed, 'cmp-diff:code'));
+  assert.ok(item(closed, 'cmp-diff:ui'));
+  assert.ok(!item(closed, 'cmp-diff:story'));
+  click(item(closed, 'cmp-diff:code'));
+  assert.deepEqual(calls, ['cmp:code:3']);
+
+  const withFields = {
+    ...compared,
+    parts: {
+      ...compared.parts,
+      code: {
+        ...compared.parts.code,
+        changes: [
+          {
+            kind: 'file',
+            key: 'src/a.mjs',
+            change: 'changed',
+            was: { delta: '+70', note: 'x' },
+            now: { delta: '+96', note: 'y' },
+          },
+          { kind: 'interface', key: 'POST /pins', change: 'added', was: null, now: { note: 'orders the pins' } },
+        ],
+      },
+    },
+  };
+  const code = historyStage(session(), { ...fx, histData: withFields, openDiff: 'cmp:code:3' });
+  const lines = item(code, 'cmp-lines:code');
+  assert.deepEqual(
+    lines.children.map((li) => li.textContent),
+    ['file a.mjs delta: +70 → +96note: x → y', 'interface POST /pins a new interface: orders the pins'],
+  );
+  assert.equal(item(code, 'cmp-diff:code').textContent, 'Hide');
+  click(item(code, 'cmp-diff:code'));
+  assert.deepEqual(calls, ['cmp:code:3', null]);
+
+  // On UI the versions of the mockups that moved.
+  const ui = historyStage(session(), { ...fx, openDiff: 'cmp:ui:3' });
+  assert.deepEqual(
+    item(ui, 'cmp-lines:ui').children.map((li) => li.textContent),
+    ['mockup Home with the shelf v1 → v3'],
+  );
+  // A Diff opened at another revision stays closed here.
+  assert.ok(!item(historyStage(session(), { ...fx, openDiff: 'cmp:ui:2' }), 'cmp-lines:ui'));
+});
+
+test('planFrame: the ask bar of the History asks the planner about the revision compared with now', () => {
+  const sent = [];
+  const fx = { history: true, histRev: 4, askSend: (...args) => sent.push(args) };
+  const open = planFrame(session(), fx);
+  const box = item(open, 'ask');
+  assert.equal(box.attrs.get('placeholder'), 'Ask what changed between r4 and now, or what a restore would undo');
+  assert.match(open.textContent, /@ r4/u);
+  assert.match(item(open, 'ask-send').textContent, /Send to the planner/u);
+  const form = all(open).find((el) => el.tag === 'form');
+  form.on.submit({ preventDefault() {} });
+  // The send names the History and the revision; the turn itself runs only once the owner sends it.
+  assert.deepEqual(sent, [['history', 4, undefined]]);
+  assert.match(planFrame(session(), { history: true }).textContent, /@ History/u);
+  assert.equal(
+    historyAsk(4, 'What did the order field change?'),
+    'A question about the History, r4 compared with now (answer it; change the draft only if it asks): ' +
+      'What did the order field change?',
+  );
 });

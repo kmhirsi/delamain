@@ -10,6 +10,7 @@ import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
 import { planFrame } from './plan-frame.mjs';
+import { historyAsk } from './plan-history.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
 import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
@@ -623,7 +624,10 @@ export function nextPart() {
   return true;
 }
 
-/** Sends what the ask bar holds, scoped to part `part`: an answer, a change of the draft, a designer or impact turn. */
+/**
+ * Sends what the ask bar holds, scoped to part `part`: an answer, a change of the draft, a question about the
+ * History, a designer or an impact turn.
+ */
 function askSend(part, selected, from = null) {
   const text = state.askText.trim();
   const data = state.data;
@@ -636,6 +640,9 @@ function askSend(part, selected, from = null) {
     void send({ [open.id]: text });
   } else if (part === 'interview') {
     void ask(text, null);
+  } else if (part === 'history') {
+    // `selected` is the revision compared with now: the question goes to the planner about it.
+    void ask(historyAsk(selected, text), null);
   } else if (part === 'ui' && selected) {
     void designer(text, selected, from);
   } else {

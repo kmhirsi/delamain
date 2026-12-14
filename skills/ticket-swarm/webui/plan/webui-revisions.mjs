@@ -299,10 +299,23 @@ export function partsArg(part) {
   return PARTS.includes(part) ? [part] : null;
 }
 
+/** The sign-offs of snapshot `snap`, by lens with a signature: `signed`, or `changed` when its content moved on. */
+function signedAt(snap, last) {
+  const out = {};
+  for (const lens of LENS_PARTS) {
+    if (snap && signatureOf(snap, lens)) {
+      out[lens] = isSigned(snap, lens, last) ? 'signed' : 'changed';
+    }
+  }
+  return out;
+}
+
 /**
  * What `session` shows of its revisions and signatures (SPEC 5.12): the revisions without their snapshots, the
  * newest revision `rev`, `signoff` as booleans (signed and not changed since), and `signatures`: for each lens with a
- * signature, `signedAt` (its revision, null for an old sign-off), `changed` and `changes` (what changed since).
+ * signature, `signedAt` (its revision, null for an old sign-off), `changed` and `changes` (what changed since). Each
+ * revision carries `signed`: by lens, `signed` when the lens was signed at that revision and `changed` when it had a
+ * signature that its content no longer matched.
  */
 export function revisionsFor(session) {
   const revisions = list(session.revisions);
@@ -322,7 +335,7 @@ export function revisionsFor(session) {
     };
   }
   return {
-    revisions: revisions.map(({ snap: _snap, ...r }) => r),
+    revisions: revisions.map(({ snap, ...r }) => ({ ...r, signed: signedAt(snap, last) })),
     rev: revisions.at(-1)?.n ?? 0,
     signoff: signedMap(session),
     signatures,

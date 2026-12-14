@@ -1383,6 +1383,32 @@ button.pu-pick[aria-expanded='true'] {
   line-height: 1.25rem;
 }
 
+.ph-part[data-signed] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.25rem;
+  color: var(--text);
+}
+
+.ph-part .pf-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ph .pf-card {
+  align-items: flex-start;
+}
+
+.ph .pf-diff li > b {
+  font-weight: 600;
+}
+
+.ph .pf-diff ul {
+  padding-left: 1rem;
+  color: var(--muted);
+}
+
 .ph-tag {
   --c: var(--blue);
   display: inline-block;

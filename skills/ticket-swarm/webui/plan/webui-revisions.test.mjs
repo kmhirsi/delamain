@@ -121,6 +121,11 @@ test('a signed lens whose content moves on shows as changed since signed, with w
     ],
   );
   assert.equal(moved.signoff.code.at, 3, 'the signature stays');
+  assert.deepEqual(
+    revisionsFor(moved).revisions.map((r) => r.signed),
+    [{}, { story: 'signed' }, { story: 'signed', code: 'signed' }, { story: 'signed', code: 'changed' }],
+    'each revision says which lenses were signed then',
+  );
 
   // Only Code back to r3: the Code lens is the one that was signed, so it counts as signed again.
   const back = restore({ home, id: 'pins', rev: 3, part: 'code' });
