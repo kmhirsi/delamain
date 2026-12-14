@@ -5,6 +5,7 @@ import { tierBadge, unitMark } from '../../shell/marks.mjs';
 import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
+import { openDecisions, unsignedLenses } from './plan-lenses.mjs';
 import { unapproved } from './plan-mockups.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 
@@ -78,7 +79,16 @@ function estimateLine(estimate) {
 /** The issue number of draft ticket `id` once it is on the board; else undefined. */
 export const numberOf = (published, id) => published?.created.find((c) => c.draftId === id)?.number;
 
-const rows = (draft, published) => draft.tickets.map((t) => row(draft.tickets, t, numberOf(published, t.id)));
+/** The map tickets of the session that Create makes: the ones the owner kept, without `dropped`. */
+export const keptMapTickets = (session) =>
+  (session.mapTickets ?? []).filter((t) => !t.dropped).map(({ dropped: _dropped, ...t }) => t);
+
+/** The rows of the Create dialog: the tickets of the draft, then the kept map tickets. */
+function rows(session) {
+  const { draft, published } = session;
+  const tickets = [...draft.tickets, ...keptMapTickets(session)];
+  return tickets.map((t) => row(tickets, t, numberOf(published, t.id)));
+}
 
 /**
  * A row of the preview: a click on it shows its ticket in the middle column. The title is a button, so that the
@@ -109,7 +119,7 @@ function confirm(ui, session, withoutMockups = false) {
     [
       h('p', {}, `${note} It does not start the swarm.`),
       h('p', {}, h('b', {}, `Parent: ${parent}${draft.title}`)),
-      h('ul', { class: 'draft-list' }, ...rows(draft, published)),
+      h('ul', { class: 'draft-list' }, ...rows(session)),
     ],
     {
       label: 'Create on the board',
@@ -122,9 +132,10 @@ function confirm(ui, session, withoutMockups = false) {
 function createButton(ui, session) {
   const { draft, published } = session;
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
-  const total = draft?.tickets.length ?? 0;
+  const total = draft?.tickets.length ? draft.tickets.length + keptMapTickets(session).length : 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const disabled = open || total === 0 || ui.state.publishing || unapproved(session).length > 0;
+  const waiting = unapproved(session).length > 0 || unsignedLenses(session).length > 0;
+  const disabled = open || total === 0 || ui.state.publishing || waiting;
   const create = h(
     'button',
     { type: 'button', class: 'solid', 'data-item': 'create', disabled },
@@ -134,16 +145,27 @@ function createButton(ui, session) {
   return create;
 }
 
-/** Create without mockups: shown while a mockup is not approved; the tickets get no mockup and no check. */
+/**
+ * Create without mockups: shown for a plan with screens while a mockup is not approved or the UI lens is not signed
+ * off; the tickets get no mockup and no check. It drops the UI lens only: the lean contract, Story and Code signed
+ * off and every decision chosen, still holds.
+ */
 function withoutButton(ui, session) {
-  if (session.published || unapproved(session).length === 0) {
+  const waiting = unapproved(session).length > 0 || unsignedLenses(session).includes('ui');
+  if (session.published || (session.screens ?? []).length === 0 || !waiting) {
     return null;
   }
   const total = session.draft?.tickets.length ?? 0;
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
+  const lean = unsignedLenses({ ...session, screens: [] }).length > 0 || openDecisions(session).length > 0;
   const el = h(
     'button',
-    { type: 'button', 'data-item': 'create-without-mockups', disabled: open || total === 0 || ui.state.publishing },
+    {
+      type: 'button',
+      'data-item': 'create-without-mockups',
+      disabled: open || total === 0 || ui.state.publishing || lean,
+      title: lean ? 'Sign off Story and Code first: every plan keeps its contract.' : null,
+    },
     'Create without mockups',
   );
   el.addEventListener('click', () => confirm(ui, session, true));
@@ -217,6 +239,42 @@ function droppedList(ui, { draft, published }) {
   return h('div', {}, h('h3', { class: 'plan-note' }, 'Dropped'), h('ul', { class: 'draft-list' }, ...items));
 }
 
+/**
+ * The map-update tickets (SPEC 5.12): one per map of the app the feature makes stale, each blocked by every feature
+ * ticket. Before Create each has Drop, or Keep once dropped; after, its number when it was made. Nothing for none.
+ */
+export function mapList(ui, { draft, published, mapTickets }) {
+  if (!draft?.tickets.length || !mapTickets?.length) {
+    return null;
+  }
+  const items = mapTickets.map((t) => {
+    const number = numberOf(published, t.id);
+    if (published && !number) {
+      return null;
+    }
+    const props = { type: 'button', 'data-item': `map:${t.id}`, disabled: ui.state.saving };
+    const toggle = published ? null : h('button', props, t.dropped ? 'Keep' : 'Drop');
+    toggle?.addEventListener('click', () => void ui.mapTicket(t.id, !t.dropped));
+    return h(
+      'li',
+      { 'data-map': t.id, 'data-dropped': t.dropped ? 'true' : null },
+      h('b', {}, t.dropped ? h('s', {}, t.title) : titleOf(t, number)),
+      tierBadge(null, t.model, { mini: true }),
+      h('small', {}, t.dropped ? 'dropped: Create leaves it out' : 'Blocked by: every feature ticket'),
+      toggle,
+    );
+  });
+  if (!items.some(Boolean)) {
+    return null;
+  }
+  return h(
+    'div',
+    { class: 'draft-maps', 'data-item': 'map-tickets' },
+    h('h3', { class: 'plan-note' }, 'Map updates'),
+    h('ul', { class: 'draft-list' }, ...items),
+  );
+}
+
 /** The parent of a published draft, as the first line of its list. */
 const parentRow = ({ draft, published }, status) =>
   h(
@@ -249,6 +307,7 @@ export function preview(ui, session, selected = null) {
     draft?.tickets.length ? h('ul', { class: 'draft-list' }, first, ...items) : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
     ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
+    mapList(ui, session),
     droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
     actions(ui, session),
