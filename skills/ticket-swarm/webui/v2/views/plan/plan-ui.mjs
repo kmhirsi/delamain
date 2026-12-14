@@ -9,7 +9,7 @@ import { checksList, coverage } from './plan-checks.mjs';
 import {
   checkComponents,
   colourFails,
-  colourTable,
+  colourTables,
   componentTiles,
   decisionCard,
   lensView,
@@ -17,6 +17,11 @@ import {
 } from './plan-lenses.mjs';
 import { frame, latestOf, screenForm, stateOf, undrawnBar } from './plan-mockups.mjs';
 import { glyph, mark } from './plan-rail.mjs';
+import { png, swipe, swipeTags } from './plan-shot.mjs';
+import { approvedNow, defaultShown, hasTakes, newestOfTake, openTakes, takeOfV, vLabel } from './plan-takes.mjs';
+import { branchChip, compareHead, compareOn, headTakes, takesStage } from './plan-takes-view.mjs';
+
+export { swipe, swipeTags };
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -36,9 +41,6 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-const query = (id, screen, v) =>
-  `id=${encodeURIComponent(id ?? '')}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
-
 /** The screens that are views of the app, and those that draw one component alone. */
 export const viewsOf = (session) => list(session.screens).filter((s) => !s.component);
 export const componentsOf = (session) => list(session.screens).filter((s) => s.component);
@@ -46,8 +48,8 @@ export const componentsOf = (session) => list(session.screens).filter((s) => s.c
 /** The mockup of screen `id`, with no version before the first draw. */
 export const mockupOf = (session, id) => list(session.mockups).find((m) => m.screen === id) ?? { versions: [] };
 
-/** True while the newest version of the mockup of `screen` is not approved. */
-const needs = (session, screen) => stateOf(mockupOf(session, screen.id)) !== 'approved';
+/** True while the mockup of `screen` is not approved as it stands (`approvedNow`). */
+const needs = (session, screen) => !approvedNow(mockupOf(session, screen.id));
 
 /**
  * The kind of the UI part shown: the one the rail picked, else the first that needs the owner (a view to approve, a
@@ -84,14 +86,14 @@ const poolOf = (session, kind) =>
 /**
  * What the UI part shows: `{ kind, pool, screen, mockup, shown, newest }`. The screen in focus is the one the owner
  * picked when the kind has it, else the first that needs the owner, else the first; `shown` is the version picked on
- * its stepper, else its newest (0 before the first draw).
+ * its stepper, else the newest of a take that is not folded (0 before the first draw).
  */
 export function uiFocus(session, fx = {}) {
   const kind = uiKind(session, fx.sub);
   const pool = poolOf(session, kind);
   const screen = pool.find((s) => s.id === fx.focusScreen) ?? pool.find((s) => needs(session, s)) ?? pool[0] ?? null;
   const mockup = screen ? mockupOf(session, screen.id) : null;
-  const newest = latestOf(mockup);
+  const newest = defaultShown(mockup);
   const picked = screen ? Number(fx.shown?.[screen.id]) : 0;
   // Colour reads the version that ships: the approved one, else the newest.
   const ships = mockup?.approved || newest;
@@ -100,37 +102,29 @@ export function uiFocus(session, fx = {}) {
   return { kind, pool, screen, mockup, shown, newest };
 }
 
-/** Where version `v` of `mockup` stands, as a chip: approved, to approve, change asked, an older one, or to draw. */
+/**
+ * Where version `v` of `mockup` stands, as a chip: approved, to approve, change asked, an older one, or to draw. With
+ * takes, `v` is to approve when it is the newest of its own take.
+ */
 export function versionState(mockup, v) {
-  const newest = latestOf(mockup);
-  if (newest === 0) {
+  if (latestOf(mockup) === 0) {
     return mockup?.running ? { kind: 'waiting', word: 'drawing' } : { kind: 'blocked', word: 'to draw' };
   }
   if (mockup.approved === v) {
     return { kind: 'done', word: 'approved' };
   }
-  if (v === newest) {
-    return mockup.running ? { kind: 'waiting', word: 'change asked' } : { kind: 'ready', word: 'to approve' };
+  const take = takeOfV(mockup, v);
+  if (take && v === newestOfTake(take)) {
+    const drawn = mockup.running && (!hasTakes(mockup) || mockup.drawingTake === take.id);
+    return drawn ? { kind: 'waiting', word: 'change asked' } : { kind: 'ready', word: 'to approve' };
   }
-  return { kind: 'blocked', word: mockup.approved ? `v${mockup.approved} approved` : 'older version' };
+  return {
+    kind: 'blocked',
+    word: mockup.approved ? `${vLabel(mockup, mockup.approved)} approved` : 'older version',
+  };
 }
 
 const chipOf = (state) => h('span', { class: 'pf-chip', 'data-kind': state.kind }, mark(state.kind), state.word);
-
-/** The PNG of version `v` of `screen`; a box that says so when its render failed. */
-function png(fx, screen, v, extra = {}) {
-  const img = h('img', {
-    class: 'pu-png',
-    alt: `${screen.title}, version ${v}`,
-    src: `/plan/mockup.png?${query(fx.id, screen.id, v)}`,
-    draggable: 'false',
-    ...extra,
-  });
-  img.addEventListener('error', () =>
-    img.replaceWith(h('div', { class: 'pu-png pu-none' }, 'No preview image was rendered: Open shows the mockup.')),
-  );
-  return img;
-}
 
 // ---- The head
 
@@ -145,7 +139,7 @@ function crumbs(session, fx, at) {
         'ul',
         { class: 'pu-menu', role: 'menu', 'aria-label': `The ${kindName.toLowerCase()} of the plan` },
         ...at.pool.map((s) => {
-          const state = versionState(mockupOf(session, s.id), latestOf(mockupOf(session, s.id)));
+          const state = versionState(mockupOf(session, s.id), defaultShown(mockupOf(session, s.id)));
           return h(
             'li',
             { role: 'none' },
@@ -183,16 +177,16 @@ function crumbs(session, fx, at) {
   );
 }
 
-/** The stepper of the versions of the screen in focus: `‹ v3 of 3 ›`. */
+/** The stepper of the versions of the screen in focus, within the take shown: `‹ v3 of 3 ›`, `‹ B2 of 2 ›`. */
 function stepper(fx, at) {
-  const versions = list(at.mockup?.versions).map((v) => v.version);
+  const versions = takeOfV(at.mockup, at.shown)?.versions ?? list(at.mockup?.versions).map((v) => v.version);
   const i = versions.indexOf(at.shown);
   const go = (to) => fx.showV?.(at.screen.id, versions[to]);
   return h(
     'div',
     { class: 'pu-stepper', role: 'group', 'aria-label': `Versions of ${at.screen.title}` },
     button('version:prev', () => go(i - 1), { 'aria-label': 'Older version', disabled: i <= 0 ? true : null }, '‹'),
-    h('span', { 'data-item': 'version-now' }, `v${at.shown} of ${versions.length}`),
+    h('span', { 'data-item': 'version-now' }, `${vLabel(at.mockup, at.shown)} of ${versions.length}`),
     button(
       'version:next',
       () => go(i + 1),
@@ -210,12 +204,19 @@ function stepper(fx, at) {
 export function uiHead(session, fx = {}) {
   const at = fx.uiAt ?? uiFocus(session, fx);
   const lead = crumbs(session, fx, at);
+  if (at.kind === 'screens' && at.screen && compareOn(at.mockup, fx, at.screen.id)) {
+    const head = compareHead(fx, at);
+    return { crumbs: lead, summary: head.summary, right: head.right, sign: false };
+  }
   if (at.kind === 'screens' && at.screen) {
     const { screen, mockup, shown } = at;
     const state = versionState(mockup, shown);
     const opened = fx.opened?.screen === screen.id;
+    const name = vLabel(mockup, shown);
     const right = [
+      ...headTakes(fx, at),
       shown > 0 ? stepper(fx, at) : null,
+      branchChip(mockup, shown),
       chipOf(state),
       shown > 0
         ? button(
@@ -237,6 +238,18 @@ export function uiHead(session, fx = {}) {
       );
       return { crumbs: lead, summary: null, right, sign: false };
     }
+    if (mockup.approved && mockup.approved !== shown && approvedNow(mockup) && hasTakes(mockup)) {
+      // Another take is shown while one is approved: approving it moves the approval.
+      right.push(
+        button(
+          `approve:${screen.id}:${shown}`,
+          () => fx.approve?.(screen.id, shown),
+          { class: 'pf-act', disabled: fx.saving || mockup.running ? true : null },
+          `Approve ${name} instead`,
+        ),
+      );
+      return { crumbs: lead, summary: null, right, sign: true };
+    }
     if (mockup.approved === shown) {
       return { crumbs: lead, summary: null, right, sign: true };
     }
@@ -247,10 +260,10 @@ export function uiHead(session, fx = {}) {
         {
           class: 'pf-act primary',
           disabled: fx.saving || mockup.running ? true : null,
-          title: mockup.approved ? `v${mockup.approved} is approved now` : null,
+          title: mockup.approved ? `${vLabel(mockup, mockup.approved)} is approved now` : null,
         },
         glyph('check'),
-        mockup.approved ? `Approve v${shown} instead` : `Approve v${shown}`,
+        mockup.approved ? `Approve ${name} instead` : `Approve ${name}`,
       ),
     );
     return { crumbs: lead, summary: null, right, sign: false };
@@ -297,95 +310,15 @@ export function uiHead(session, fx = {}) {
 
 // ---- Compare: a swipe of two versions
 
-const clamp = (n) => Math.min(100, Math.max(0, Math.round(Number(n))));
-
-/** The steps of the keys of the swipe bar. */
-const KEYS = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -25, PageUp: 25 };
-
-/**
- * Two versions of `screen` over each other: `a` on the left of the bar, `b` on its right. The bar is a slider: it
- * drags with the pointer and moves with the arrows, Page Up and Down, Home and End; the view is not drawn again.
- */
-export function swipe(fx, screen, a, b, at = 50) {
-  let now = clamp(at);
-  const bar = h(
-    'div',
-    {
-      class: 'pu-bar',
-      role: 'slider',
-      tabindex: 0,
-      'data-item': 'swipe-bar',
-      'aria-label': `Swipe between v${a} and v${b}`,
-      'aria-valuemin': 0,
-      'aria-valuemax': 100,
-      'aria-valuenow': now,
-      'aria-valuetext': `${now}% shows v${a}`,
-    },
-    h('span', { class: 'pu-knob', 'aria-hidden': 'true' }, '‹›'),
-  );
-  const wrap = h(
-    'div',
-    { class: 'pu-swipe', 'data-item': 'swipe', style: `--at: ${now}%` },
-    png(fx, screen, a, { class: 'pu-png pu-under' }),
-    h('div', { class: 'pu-over' }, png(fx, screen, b)),
-    bar,
-  );
-  const move = (to) => {
-    now = clamp(to);
-    wrap.style.setProperty('--at', `${now}%`);
-    bar.setAttribute('aria-valuenow', String(now));
-    bar.setAttribute('aria-valuetext', `${now}% shows v${a}`);
-    fx.swipeSet?.(now);
-  };
-  bar.addEventListener('keydown', (e) => {
-    const step = KEYS[e.key];
-    if (step !== undefined || e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      move(e.key === 'Home' ? 0 : e.key === 'End' ? 100 : now + step);
-    }
-  });
-  let dragging = false;
-  const pointAt = (e) => {
-    const r = wrap.getBoundingClientRect();
-    return r.width > 0 ? ((e.clientX - r.left) / r.width) * 100 : now;
-  };
-  wrap.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    wrap.setPointerCapture?.(e.pointerId);
-    move(pointAt(e));
-    bar.focus();
-    e.preventDefault();
-  });
-  wrap.addEventListener('pointermove', (e) => {
-    if (dragging) {
-      move(pointAt(e));
-    }
-  });
-  const stop = () => {
-    dragging = false;
-  };
-  wrap.addEventListener('pointerup', stop);
-  wrap.addEventListener('pointercancel', stop);
-  return wrap;
-}
-
-/** The versions of a swipe, in a strip of their own over it so they never cover the mockup: `a` left, `b` right. */
-export const swipeTags = (a, b) =>
-  h(
-    'div',
-    { class: 'pu-tags', 'data-item': 'swipe-tags' },
-    h('span', { class: 'pu-tag', 'data-side': 'a' }, `v${a}`, h('small', {}, ' left of the bar')),
-    h('span', { class: 'pu-tag', 'data-side': 'b' }, h('small', {}, 'right of the bar '), `v${b}`),
-  );
-
 /** The bar over the swipe: the version it is compared with, how to move it, and Close. */
 function compareBar(fx, at, a) {
   const others = list(at.mockup.versions).filter((v) => v.version !== at.shown);
+  const name = (v) => vLabel(at.mockup, v);
   const pick = h(
     'select',
-    { 'data-item': 'compare-with', 'aria-label': `Compare v${at.shown} with` },
+    { 'data-item': 'compare-with', 'aria-label': `Compare ${name(at.shown)} with` },
     ...others.map((v) =>
-      h('option', { value: String(v.version), selected: v.version === a ? true : null }, `v${v.version}`),
+      h('option', { value: String(v.version), selected: v.version === a ? true : null }, name(v.version)),
     ),
   );
   pick.value = String(a);
@@ -393,7 +326,7 @@ function compareBar(fx, at, a) {
   return h(
     'div',
     { class: 'pu-compare-bar' },
-    h('label', {}, h('span', {}, `v${at.shown} compared with`), pick),
+    h('label', {}, h('span', {}, `${name(at.shown)} compared with`), pick),
     h('span', { class: 'pf-note' }, 'Drag the bar, or move it with the arrow keys.'),
     button('compare-close', () => fx.compareTo?.(at.screen.id, null), { class: 'pf-act' }, 'Close compare'),
   );
@@ -405,11 +338,13 @@ function compareBar(fx, at, a) {
 function captionOf(session, at) {
   const v = list(at.mockup.versions).find((one) => one.version === at.shown) ?? {};
   const turn = list(session.mockupChat).findLast((c) => c.screen === at.screen.id && c.version === at.shown);
+  const name = (n) => vLabel(at.mockup, n);
+  const branched = v.parent && takeOfV(at.mockup, v.parent)?.id !== takeOfV(at.mockup, at.shown)?.id;
   const how = v.restored
-    ? `v${at.shown} restored from v${v.parent}`
+    ? `${name(at.shown)} restored from ${name(v.parent)}`
     : v.parent
-      ? `v${at.shown} drawn from v${v.parent}`
-      : `v${at.shown}, the first draw`;
+      ? `${name(at.shown)} ${branched ? 'branched' : 'drawn'} from ${name(v.parent)}`
+      : `${name(at.shown)}, the first draw`;
   const cost = Number(v.costUsd ?? turn?.costUsd) || 0;
   return [
     h('b', {}, how),
@@ -440,6 +375,9 @@ function screensStage(session, fx, at) {
     versions.find((v) => v.version === parent && v.version !== shown)?.version ??
     versions.findLast((v) => v.version !== shown)?.version;
   const comparing = fx.compare?.screen === screen.id && versions.length > 1;
+  if (shown > 0 && compareOn(mockup, fx, screen.id) && fx.opened?.screen !== screen.id) {
+    return takesStage(session, fx, at);
+  }
   let body;
   if (shown === 0) {
     body = h(
@@ -456,8 +394,8 @@ function screensStage(session, fx, at) {
       'div',
       { class: 'pu-compare' },
       compareBar(fx, at, a),
-      swipeTags(a, shown),
-      swipe(fx, screen, a, shown, fx.swipe ?? 50),
+      swipeTags(vLabel(mockup, a), vLabel(mockup, shown)),
+      swipe(fx, screen, a, shown, fx.swipe ?? 50, [vLabel(mockup, a), vLabel(mockup, shown)]),
     );
   } else {
     body = h(
@@ -473,7 +411,17 @@ function screensStage(session, fx, at) {
               'compare',
               () => fx.compareTo?.(screen.id, against),
               { class: 'pf-link' },
-              `Compare with v${against}`,
+              glyph('swipe'),
+              `Compare with ${vLabel(mockup, against)}${mockup.approved === against ? ', the approved one' : ''}`,
+            )
+          : null,
+        openTakes(mockup).length > 1
+          ? button(
+              'compare-takes',
+              () => fx.takesTo?.(screen.id, { off: false, mode: 'side' }),
+              { class: 'pf-link' },
+              glyph('takes'),
+              'Compare the takes',
             )
           : null,
       ),
@@ -496,7 +444,7 @@ function screensStage(session, fx, at) {
 /** One card of Components: the component drawn alone, its version and its approval. */
 function componentCard(session, fx, screen, focused) {
   const mockup = mockupOf(session, screen.id);
-  const newest = latestOf(mockup);
+  const newest = defaultShown(mockup);
   const v = mockup.approved || newest;
   const state = versionState(mockup, newest);
   const card = h(
@@ -504,7 +452,7 @@ function componentCard(session, fx, screen, focused) {
     {
       class: 'pu-comp',
       'data-screen': screen.id,
-      'data-state': stateOf(mockup),
+      'data-state': approvedNow(mockup) ? 'approved' : stateOf(mockup),
       'aria-current': focused ? 'true' : null,
       'aria-label': `${screen.title}: ${state.word}`,
     },
@@ -520,7 +468,7 @@ function componentCard(session, fx, screen, focused) {
       'div',
       { class: 'pu-comp-meta' },
       h('h3', {}, screen.title),
-      h('span', { class: 'pu-v' }, v > 0 ? `v${v}${mockup.approved ? ' approved' : ''}` : 'no version'),
+      h('span', { class: 'pu-v' }, v > 0 ? `${vLabel(mockup, v)}${mockup.approved ? ' approved' : ''}` : 'no version'),
       chipOf(state),
     ),
     h(
@@ -541,7 +489,7 @@ function componentCard(session, fx, screen, focused) {
               () => fx.approve?.(screen.id, newest),
               { class: 'pf-act primary', disabled: fx.saving || mockup.running ? true : null },
               glyph('check'),
-              `Approve v${newest}`,
+              `Approve ${vLabel(mockup, newest)}`,
             ),
       button(
         `focus:${screen.id}`,
@@ -626,7 +574,7 @@ function colourStage(session, fx) {
                   : { kind: 'done', word: 'reads' },
               ),
         ),
-        colourTable(session, fx, screen, fixes),
+        ...colourTables(session, fx, screen, fixes),
       );
     }),
   );

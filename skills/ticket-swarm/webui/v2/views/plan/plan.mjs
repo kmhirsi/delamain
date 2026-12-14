@@ -79,6 +79,13 @@ const state = {
   swipe: 50,
   uiMenu: false,
   /**
+   * The takes of a mockup (`plan-takes-view.mjs`): Compare of the takes of one screen `{ screen, mode, a, b, pick,
+   * off }`, whether the menu of the folded takes is open, and the Options of the ask bar `{ screen, n, from, hints }`.
+   */
+  takesView: null,
+  foldMenu: false,
+  options: null,
+  /**
    * The History of the whole plan (`plan-history.mjs`): whether it is open in place of the stage, the revision
    * compared with now, the part its table is filtered to, the answer of `GET /plan/compare` and its error.
    */
@@ -767,6 +774,50 @@ function frameActions(data) {
     approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
+    // The takes of a mockup (SPEC 5.12).
+    takesView: state.takesView,
+    foldMenu: state.foldMenu,
+    options: state.options,
+    takesTo: (screen, patch) => {
+      const now = state.takesView?.screen === screen ? state.takesView : { screen, mode: 'side' };
+      const pick = patch.pick ? { ...now.pick, ...patch.pick } : now.pick;
+      mine({ takesView: { ...now, off: false, ...patch, pick }, opened: null, compare: null });
+    },
+    foldMenuTo: (foldMenu) => mine({ foldMenu }),
+    foldTake: (screen, take, folded) => {
+      state.foldMenu = false;
+      void lensPost('/plan/mockup/fold', { screen, take, folded });
+    },
+    // Continue with a take: the others fold, its newest version shows, and Compare closes.
+    continueWith: (screen, take, v) => {
+      Object.assign(state, {
+        shown: { ...state.shown, [screen]: v },
+        takesView: { screen, mode: 'side', off: true },
+        opened: null,
+      });
+      void lensPost('/plan/mockup/fold', { screen, keep: take });
+    },
+    stopTake: (screen) => lensPost('/plan/mockup/stop', { screen }),
+    optionsTo: (screen) => mine({ options: screen ? { screen, n: null, from: 'shown', hints: [] } : null }),
+    optionsSet: (patch) => mine({ options: { ...state.options, ...patch } }),
+    // Typing in a line of the Options keeps it with no draw, as the ask bar does.
+    optionsType: (i, text) => {
+      if (state.options) {
+        const hints = [...(state.options.hints ?? [])];
+        hints[i] = text;
+        state.options = { ...state.options, hints };
+      }
+    },
+    drawTakes: (screen, { n, from, hints }) => {
+      Object.assign(state, {
+        options: null,
+        takesView: { screen, mode: 'side' },
+        shown: { ...state.shown, [screen]: undefined },
+        compare: null,
+      });
+      const takes = Array.from({ length: n }, (_, i) => ({ hint: String(hints?.[i] ?? '').trim() }));
+      void lensPost('/plan/mockup', { screen, takes, from }, 'sending');
+    },
     // A fix fills the ask bar and points it at the screen; nothing is sent until the owner sends it.
     prefill: (screen, text) => {
       mine({ askText: text, screen });
@@ -845,6 +896,7 @@ export function render(el, model, nav) {
     Object.assign(state, { edit: null, note: '', saving: false });
     Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
     Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
+    Object.assign(state, { takesView: null, foldMenu: false, options: null });
     Object.assign(state, { history: false, histRev: null, histPart: null, histData: null, histError: '' });
     state.sending = false;
     state.loading = false;
@@ -868,6 +920,8 @@ export function render(el, model, nav) {
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     [state.shown, state.compare, state.uiMenu],
+    // The lines of the Options are left out, as the text of the ask bar is.
+    [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
     [state.history, state.histRev, state.histPart, state.histData, state.histError],
     edits,
     state.quickWarnings,

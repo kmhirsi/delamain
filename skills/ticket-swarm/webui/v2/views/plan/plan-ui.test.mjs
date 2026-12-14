@@ -201,7 +201,7 @@ test('uiStage Screens: the mockup shown big with how it came, Compare with its p
   assert.equal(img.attrs.get('src'), '/plan/mockup.png?id=shelf&screen=home&v=3');
   assert.match(stage.textContent, /v3 drawn from v2 · \$0\.12 · your ask: “Make the shelf denser”/);
   const compare = item(stage, 'compare');
-  assert.equal(compare.textContent, 'Compare with v2');
+  assert.equal(compare.textContent, 'Compare with v2, the approved one');
   click(compare);
   assert.deepEqual(calls, [['home', 2]]);
   assert.equal(item(stage, 'save-checks'), undefined);
