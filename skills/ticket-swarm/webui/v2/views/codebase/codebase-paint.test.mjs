@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { LANGUAGES } from './codebase-language.mjs';
 import { headFit } from './codebase-paint.mjs';
 
 /** A row with a state of 100 in full and 10 as its icon, logos of 20, shares of 30 each, and a gap of 10. */
@@ -72,4 +74,24 @@ void test('a part with no state has its logos alone, and one with one language n
 void test('shares too small to read are left out, and the logos stay', () => {
   const fit = headFit(row(500, { shares: null }));
   assert.deepEqual([fit.state, fit.logos, fit.shares], ['full', 2, false]);
+});
+
+void test('the colours the canvas paints with are declared on the map embedded in another view too', () => {
+  const css = readFileSync(new URL('codebase.css', import.meta.url), 'utf8');
+  const names = ['cb-around', 'cb-logo-plate', ...LANGUAGES.map(({ id }) => `cb-lang-${id}`)];
+  for (const name of names) {
+    const at = css.indexOf(`--${name}:`);
+    assert.ok(at > 0, `--${name} is declared`);
+    const open = css.lastIndexOf('{', at);
+    const selectors = css
+      .slice(css.lastIndexOf('}', open) + 1, open)
+      .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
+      .split(',')
+      .map((one) => one.trim());
+    // The plan session and the Design view draw the map in `.cb-embed`, outside `.codebase`.
+    assert.ok(
+      selectors.includes('.codebase') && selectors.includes('.cb-embed'),
+      `--${name} on ${selectors.join(', ')}`,
+    );
+  }
 });
