@@ -96,3 +96,17 @@ test('the undrawn bar counts the mockups with no version and no turn; none when 
   assert.equal(undrawnBar({ mockups: [{ screen: 'map', versions: [], running: true }] }, [MAP], {}), null);
   assert.equal(undrawnBar(session, [MAP], {}), null);
 });
+
+test('a card whose image fails to load shows a note in its place, not a broken image', (t) => {
+  fakePage(t);
+  const card = mockupCard(MAP, { versions: [{ version: 1 }] }, { id: 'p1' });
+  const img = all(card).find((e) => e.tag === 'img');
+  assert.ok(img?.handlers.error, 'the image listens for its failure');
+  let replaced = null;
+  img.replaceWith = (note) => {
+    replaced = note;
+  };
+  img.handlers.error();
+  assert.match(replaced.textContent, /No preview image was rendered/u);
+  assert.match(replaced.attrs.get('class'), /no-png/u);
+});

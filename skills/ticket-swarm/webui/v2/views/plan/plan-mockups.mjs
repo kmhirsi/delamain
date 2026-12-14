@@ -34,13 +34,23 @@ export function mockupCard(screen, mockup, actions = {}) {
   const version = latestOf(mockup);
   const state = stateOf(mockup);
   const selected = actions.selected === screen.id;
+  const image = () => {
+    const img = h('img', {
+      class: 'mockup-png',
+      alt: `${screen.title}, version ${version}`,
+      src: `/plan/mockup.png?${query(actions.id, screen.id, version)}`,
+    });
+    // The HTML of a version can be saved while its render failed: say so, not a broken image.
+    img.addEventListener('error', () =>
+      img.replaceWith(
+        h('div', { class: 'mockup-png no-png' }, 'No preview image was rendered. Open shows the mockup itself.'),
+      ),
+    );
+    return img;
+  };
   const picture =
     version > 0 && actions.id
-      ? h('img', {
-          class: 'mockup-png',
-          alt: `${screen.title}, version ${version}`,
-          src: `/plan/mockup.png?${query(actions.id, screen.id, version)}`,
-        })
+      ? image()
       : state === 'to draw'
         ? h('div', { class: 'mockup-png to-draw' }, 'Not drawn yet')
         : h('div', { class: 'mockup-png drawing' }, orb({ role: 'designer', model: 'opus', size: 48 }));
