@@ -1,9 +1,11 @@
 // The frame of a plan session (SPEC 5.5): the rail of its parts on the left; on the right the stage of the part
 // picked, with its head (name, summary, state and its one main action), the side panel (Sign-off, History, Thread)
-// and the ask bar, scoped to that part. `fx` is what the frame reads and does (`plan.mjs`); every part is optional.
+// and the ask bar, scoped to that part; or, from History on the rail, the History of the whole plan. `fx` is what the
+// frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
+import { historyStage, partHistory } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
 import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
@@ -383,29 +385,6 @@ function receipt(fx, r) {
   );
 }
 
-/** The History tab: every revision of this part, newest first. Part 2 of the redesign compares and restores here. */
-function historyTab(session, part) {
-  const turns = turnsOf(session, part).toReversed();
-  return turns.length > 0
-    ? [
-        h('h3', {}, `${partName(part)} · ${plural(turns.length, 'revision')}`),
-        h(
-          'ol',
-          { class: 'pf-history-list', 'data-item': 'history-list' },
-          ...turns.map((r) =>
-            h(
-              'li',
-              { 'data-rev': String(r.n) },
-              h('b', {}, `r${r.n}`),
-              h('span', {}, ` ${r.by} · ${r.what || '—'}`),
-              r.costUsd ? h('small', {}, ` $${Number(r.costUsd).toFixed(2)}`) : null,
-            ),
-          ),
-        ),
-      ]
-    : [h('p', { class: 'pf-note' }, 'No revision of this part yet.')];
-}
-
 /** The side panel: Sign-off, History and Thread, one at a time. */
 function side(session, fx, part) {
   const tab = ['history', 'thread'].includes(fx.side) ? fx.side : 'signoff';
@@ -421,7 +400,7 @@ function side(session, fx, part) {
         ? [h('ol', { class: 'pf-turns' }, ...turns.map((r) => receipt(fx, r)))]
         : [h('p', { class: 'pf-note' }, 'No turn on this part yet.')]
       : tab === 'history'
-        ? historyTab(session, part)
+        ? partHistory(session, fx, part)
         : part === 'interview'
           ? interviewTab(session, fx)
           : signoffTab(session, fx, part);
@@ -542,6 +521,15 @@ export function planFrame(session, given = {}) {
     fx = { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null };
   }
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
+  // History of the whole plan takes the place of the stage; the rail stays, with no part current.
+  if (fx.history) {
+    return h(
+      'div',
+      { class: 'pf', 'data-part': 'history', 'data-lenses': lensesIn(session).join(' ') },
+      rail(session, fx, null),
+      historyStage(session, { ...fx, histNote: note }),
+    );
+  }
   return h(
     'div',
     { class: 'pf', 'data-part': part, 'data-lenses': lensesIn(session).join(' ') },

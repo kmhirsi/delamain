@@ -77,6 +77,16 @@ const state = {
   compare: null,
   swipe: 50,
   uiMenu: false,
+  /**
+   * The History of the whole plan (`plan-history.mjs`): whether it is open in place of the stage, the revision
+   * compared with now, the part its table is filtered to, the answer of `GET /plan/compare` and its error.
+   */
+  history: false,
+  histRev: null,
+  histPart: null,
+  histData: null,
+  histError: '',
+  histLoading: false,
   /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
   /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
@@ -641,9 +651,42 @@ function scrollTo(sub) {
   }, 50);
 }
 
+/**
+ * Reads revision `state.histRev` compared with the plan as it stands (`GET /plan/compare`); the answer is kept with
+ * the revision of the plan it was read at, so a new revision reads it again.
+ */
+async function loadCompare() {
+  const { key, histRev: rev } = state;
+  const at = state.data?.rev ?? 0;
+  if (!rev || state.histLoading) {
+    return;
+  }
+  state.histLoading = true;
+  let data = null;
+  let error = '';
+  try {
+    const response = await fetch(`/plan/compare?id=${encodeURIComponent(key)}&rev=${rev}`);
+    const body = await response.json().catch(() => ({}));
+    data = response.ok ? body : null;
+    error = response.ok ? '' : (body.error ?? `HTTP ${response.status}`);
+  } catch (e) {
+    error = e.message;
+  }
+  state.histLoading = false;
+  if (state.key !== key || state.histRev !== rev) {
+    return;
+  }
+  Object.assign(state, { histData: data ? { ...data, at } : null, histError: error });
+  redraw();
+}
+
 /** What the frame of a session reads and does (`plan-frame.mjs`): the actions of the lenses, and its own. */
 function frameActions(data) {
   const base = mockupActions(data);
+  // A restore or a turn makes a new revision: what the compare read is then old, and is read again.
+  if (state.history && state.histRev && state.histData && state.histData.at !== data.rev) {
+    void loadCompare();
+  }
   const mine = (patch) => {
     Object.assign(state, patch);
     redraw();
@@ -664,9 +707,15 @@ function frameActions(data) {
     compare: state.compare,
     swipe: state.swipe,
     uiMenu: state.uiMenu,
+    history: state.history,
+    histRev: state.histRev,
+    histPart: state.histPart,
+    histData: state.histData,
+    histError: state.histError,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
-      mine({ part, sub, openDiff: null, uiMenu: false, ...at, ...(part === state.part ? {} : { area: null }) });
+      const picked = { part, sub, openDiff: null, uiMenu: false, history: false };
+      mine({ ...picked, ...at, ...(part === state.part ? {} : { area: null }) });
       if (sub) {
         scrollTo(sub);
       }
@@ -680,6 +729,17 @@ function frameActions(data) {
     },
     askSend: (part, selected = base.selected, from = null) => askSend(part, selected, from),
     restore: (body) => lensPost('/plan/restore', body),
+    // The History of the whole plan (`plan-history.mjs`): open at a revision, pick one, filter, close.
+    historyOpen: (rev = null, part = null) => {
+      mine({ history: true, histRev: rev, histPart: part, histData: null, histError: '' });
+      void loadCompare();
+    },
+    histPick: (rev) => {
+      mine({ histRev: rev, histData: null, histError: '' });
+      void loadCompare();
+    },
+    histFilter: (histPart) => mine({ histPart }),
+    historyClose: () => mine({ history: false }),
     // The UI part (`plan-ui.mjs`).
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
@@ -770,6 +830,7 @@ export function render(el, model, nav) {
     Object.assign(state, { edit: null, note: '', saving: false });
     Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
     Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
+    Object.assign(state, { history: false, histRev: null, histPart: null, histData: null, histError: '' });
     state.sending = false;
     state.loading = false;
   }
@@ -792,6 +853,7 @@ export function render(el, model, nav) {
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     [state.shown, state.compare, state.uiMenu],
+    [state.history, state.histRev, state.histPart, state.histData, state.histError],
     edits,
     state.quickWarnings,
     state.modelState,

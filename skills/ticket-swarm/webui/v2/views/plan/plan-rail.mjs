@@ -292,7 +292,10 @@ function button(item, click, props, ...kids) {
 /** The cost of the session, in dollars. */
 export const costOf = (session) => `$${(Number(session.costUsd) || 0).toFixed(2)}`;
 
-/** The top of the rail: back to the sessions, the title, the model and the cost, and History at the newest revision. */
+/**
+ * The top of the rail: back to the sessions, the title, the model and the cost, and History at the newest revision,
+ * which opens the History of the whole plan in place of the stage.
+ */
 function top(session, actions) {
   return h(
     'div',
@@ -306,8 +309,8 @@ function top(session, actions) {
       h('span', {}, `Opus · ${costOf(session)}`),
       button(
         'history',
-        () => actions.sideTo?.('history'),
-        { class: 'pf-history', title: 'Every revision of the plan' },
+        () => (actions.history ? actions.historyClose?.() : actions.historyOpen?.()),
+        { class: 'pf-history', title: 'Every revision of the plan', 'aria-pressed': String(Boolean(actions.history)) },
         glyph('history'),
         'History · ',
         h('b', {}, `r${session.rev ?? 0}`),
