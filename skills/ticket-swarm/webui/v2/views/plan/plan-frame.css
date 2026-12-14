@@ -508,6 +508,41 @@ button.pf-link {
   overflow: auto;
 }
 
+/* Beside the side panel the stage has the height of its row: the mockup in it fits that height (`.pu-figure`). */
+@media (width > 60rem) {
+  .pf-work > .pf-main {
+    container-type: size;
+  }
+}
+
+/*
+ * A stage or a side panel with more below its foot fades out there, so what goes on under it reads as a scroll and
+ * not as cut off; scrolled to the end, or with nothing more, it does not fade.
+ */
+@property --pf-more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pf-more {
+  0%,
+  96% {
+    --pf-more: 2rem;
+  }
+
+  100% {
+    --pf-more: 0px;
+  }
+}
+
+.pf-work > .pf-main,
+.pf-side-body {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--pf-more)), transparent);
+  animation: pf-more linear both;
+  animation-timeline: scroll(self);
+}
+
 /* ---- The side panel: Sign-off, History and Thread. */
 .pf-side {
   display: flex;
@@ -1052,6 +1087,22 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-figure {
   margin: 0;
+}
+
+/*
+ * The mockup in focus scales to fit the stage: as tall as its height leaves for the caption and Add a screen under
+ * it, never under 16rem (a stage shorter than that scrolls). The caption takes the width of the picture.
+ * `.pf-main` is the container of `cqh`.
+ */
+.pu-stage[data-kind='screens'] > .pu-figure {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.pu-stage[data-kind='screens'] > .pu-figure > .pu-png {
+  width: auto;
+  max-width: 100%;
+  max-height: max(16rem, 100cqh - 4.75rem);
 }
 
 .pu-png {
@@ -2068,11 +2119,17 @@ button.pu-pick[aria-expanded='true'] {
   overflow: visible;
 }
 
+/* A letter is filled, not stroked: the stroke every svg takes as an icon would blot it. */
 .pu-track-name {
   fill: var(--muted);
+  stroke: none;
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pu-track-name[data-live='true'] {
+  fill: var(--text);
 }
 
 .pu-track-line,

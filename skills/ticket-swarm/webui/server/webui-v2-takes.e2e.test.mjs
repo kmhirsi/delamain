@@ -2,6 +2,7 @@
 // drawn has Stop, Continue with B folds the others, the History tab draws the track map with the folded takes and
 // Unfold, Branch makes a take from a version with the ask bar's words, and Approve D1 instead moves the approval.
 // A question in the History of the plan is answered in the dock and makes no revision.
+// The stage and the side panel clip nothing at 1440x800 and 1440x900: the mockup fits, the foot is above the dock.
 // End-to-end: a real server and browser, with a fake designer that plays recorded answers; no provider runs.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -233,4 +234,54 @@ test('a question in the History of the plan is answered in the dock and changes 
     [['What did r1 change?', 1]],
   );
   assert.deepEqual(errors, []);
+});
+
+/** The bottom of the stage and the side panel's body scrolled to their foot, of the last thing in each, and the top of the dock. */
+const feet = async (page) => {
+  const [main, side] = await page.evaluate(
+    (sels) =>
+      sels.map((sel) => {
+        const el = document.querySelector(sel);
+        el.scrollTop = el.scrollHeight;
+        let last = el;
+        while (last.lastElementChild) last = last.lastElementChild;
+        const bottom = el.getBoundingClientRect().bottom;
+        return { bottom, last: last.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight };
+      }),
+    ['.pf-work > .pf-main', '.pf-side-body'],
+  );
+  const dock = await page.locator('.pf-dock').evaluate((el) => el.getBoundingClientRect().top);
+  return { dock, main, side };
+};
+
+/** The UI part of the plan with its History tab open, in a page of 1440 by `height`. */
+async function uiPart(t, url, height) {
+  const page = await browser.newPage({ viewport: { width: 1440, height } });
+  t.after(() => page.close());
+  const at = (name) => page.locator(`[data-item="${name}"]`);
+  await page.goto(`${url}#/plan/${ID}`);
+  await at('part:ui').click();
+  await at('add-screen').waitFor();
+  await page.waitForFunction(() => document.querySelector('.pu-figure .pu-png')?.complete);
+  await at('side:history').click();
+  await at(`versions:${SCREEN.id}`).waitFor();
+  return { height, ...(await feet(page)) };
+}
+
+test('the stage clips nothing: the mockup fits above Add a screen, and the foot of the stage and the side panel is above the dock', async (t) => {
+  const { root, home } = places(t, 'clip');
+  await seed(home, root);
+  const { spawn } = fakeClaude([]);
+  const server = await startServer({ root, port: 0, home, exec: async () => ({ code: 0, out: '' }), spawn });
+  t.after(() => server.close());
+  await server.loaded?.();
+  const looks = await Promise.all([800, 900].map((height) => uiPart(t, server.url, height)));
+  for (const { height, dock, main, side } of looks) {
+    // The mockup scales to the stage: Add a screen shows under it with no scroll.
+    assert.ok(main.fits, `at ${height}: the stage needs no scroll`);
+    for (const [name, part] of Object.entries({ main, side })) {
+      assert.ok(part.last <= part.bottom + 0.5, `at ${height}: the last thing in ${name} can be scrolled into view`);
+      assert.ok(part.bottom <= dock + 0.5, `at ${height}: ${name} ends above the dock`);
+    }
+  }
 });
