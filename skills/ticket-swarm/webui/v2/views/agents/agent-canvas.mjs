@@ -306,7 +306,13 @@ function drawAsk(c) {
       h('small', {}, 'Change'),
       h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
     ),
-    h('label', { class: 'ac-ask-box' }, orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }), area),
+    // The assistant listens while it waits for you; while it works, the orb that writes in the chat is the one.
+    h(
+      'label',
+      { class: 'ac-ask-box' },
+      state.running ? null : orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }),
+      area,
+    ),
     h(
       'div',
       { class: 'ae-row' },
