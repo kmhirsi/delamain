@@ -411,7 +411,7 @@ function screensStage(session, fx, at) {
           ? button(
               'compare',
               () => fx.compareTo?.(screen.id, against),
-              { class: 'pf-link' },
+              { class: 'ghost pf-link' },
               glyph('swipe'),
               `Compare with ${vLabel(mockup, against)}${mockup.approved === against ? ', the approved one' : ''}`,
             )
@@ -420,7 +420,7 @@ function screensStage(session, fx, at) {
           ? button(
               'compare-takes',
               () => fx.takesTo?.(screen.id, { off: false, mode: 'side' }),
-              { class: 'pf-link' },
+              { class: 'ghost pf-link' },
               glyph('takes'),
               'Compare the takes',
             )
@@ -503,7 +503,7 @@ function componentCard(session, fx, screen, focused) {
       button(
         `focus:${screen.id}`,
         () => fx.focus?.(screen.id),
-        { class: 'pf-link', 'aria-pressed': String(focused) },
+        { class: 'ghost pf-link', 'aria-pressed': String(focused) },
         focused ? 'The ask bar talks about it' : 'Ask about it',
       ),
     ),

@@ -44,14 +44,6 @@
   white-space: nowrap;
 }
 
-.feature-head button:disabled {
-  opacity: 0.5;
-}
-
-.feature-head .behind {
-  color: var(--amber);
-}
-
 .catch-up {
   display: flex;
   flex-wrap: wrap;

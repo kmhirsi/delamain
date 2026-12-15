@@ -388,8 +388,9 @@ function componentsSection() {
         h('button', { type: 'button', class: 'primary' }, 'New feature'),
         h('button', { type: 'button', class: 'ghost' }, 'Discard'),
         h('button', { type: 'button', disabled: true }, 'Retry'),
+        h('button', { type: 'button', 'data-size': 'small' }, 'Add rule'),
       ],
-      'One primary button per screen. A button says the verb. A pressed one shows that it was sent until the answer.',
+      'One primary button per screen. A button says the verb. A small one sits in a dense row. A pressed one shows that it was sent until the answer.',
     ],
     [
       'Chips',

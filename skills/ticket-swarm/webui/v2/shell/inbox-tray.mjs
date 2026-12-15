@@ -61,7 +61,7 @@ function answers(item, tray, post) {
   });
   // A question takes its answer in words in the Inbox view.
   if (item.kind === 'question') {
-    const words = h('a', { class: 'ghost-link', href: itemHref(item) }, 'Answer in words');
+    const words = h('a', { class: 'button ghost', href: itemHref(item) }, 'Answer in words');
     words.addEventListener('click', () => tray.hidePopover());
     buttons.push(words);
   }

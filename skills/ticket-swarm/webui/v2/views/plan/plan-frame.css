@@ -397,7 +397,8 @@
   color: inherit;
 }
 
-.pf-link {
+/* A link of the plan; a button with this class is a ghost button of the shell, and the class only places it. */
+a.pf-link {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -406,13 +407,6 @@
   white-space: nowrap;
 }
 
-button.pf-link {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.pf-act,
 .pf-restore,
 .pf-undo,
 .pf-diff-link {
@@ -1754,7 +1748,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-close {
   gap: 0.375rem;
-  color: var(--muted);
 }
 
 .pu-figure figcaption .pf-link + .pf-link {
@@ -2008,8 +2001,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-options header .pf-link {
   margin-left: auto;
-  color: var(--muted);
-  font-size: 1rem;
 }
 
 .pu-options .pf-note {

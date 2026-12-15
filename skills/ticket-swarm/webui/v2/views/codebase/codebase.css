@@ -309,19 +309,8 @@
   margin-top: 0.5rem;
 }
 
-.cb-finding-plan {
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--radius-control);
-  background: var(--green);
-  color: var(--on-solid);
-  text-decoration: none;
-}
-
 .cb-findings .cb-more {
   margin: 0 0 0.4rem 1.2rem;
-  border: 0;
-  background: none;
-  color: var(--blue);
 }
 
 /* The number of a finding: a solid chip in the tone of its severity, as wide as two digits. */
@@ -902,15 +891,6 @@ svg.cb-key {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-}
-
-.cb-fix {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--text);
-  text-decoration: none;
 }
 
 .cb-panel dl {

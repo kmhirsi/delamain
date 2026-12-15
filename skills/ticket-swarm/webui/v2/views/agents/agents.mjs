@@ -84,7 +84,12 @@ function head(model, roles, { assist }) {
     // The name is the visible text; the title says what the press does.
     const el = h(
       'button',
-      { type: 'button', class: accent ? 'sm accent' : 'sm', title: `Ask an agent for a ${text.toLowerCase()}` },
+      {
+        type: 'button',
+        class: accent ? 'primary' : null,
+        'data-size': 'small',
+        title: `Ask an agent for a ${text.toLowerCase()}`,
+      },
       glyph('plus'),
       text,
     );

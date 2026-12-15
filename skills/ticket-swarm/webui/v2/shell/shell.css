@@ -77,7 +77,9 @@ body {
   font: var(--text-body)/1.4 var(--ui);
 }
 
+/* A button: default, primary or ghost, and a link drawn as one has the class `button`. */
 button,
+.button,
 .primary {
   display: inline-flex;
   align-items: center;
@@ -95,7 +97,15 @@ button,
 }
 
 button:disabled {
+  opacity: 0.5;
   cursor: default;
+}
+
+/* A small button, in a dense row: a card head, a toolbar, a list. */
+:is(button, .button, .primary)[data-size='small'] {
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: var(--text-small);
 }
 
 /* A control whose request waits for its answer shows it from the press on. */
@@ -198,10 +208,14 @@ button:disabled {
   }
 }
 
-button.ghost {
+:is(button, .button).ghost {
   border-color: transparent;
   background: none;
   color: var(--muted);
+}
+
+:is(button, .button).ghost:hover:not(:disabled) {
+  color: var(--text);
 }
 
 .primary {
@@ -1431,12 +1445,6 @@ main:has(> .hive) > .map {
   align-self: stretch;
   width: 2px;
   background: var(--line);
-}
-
-.orch-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
 }
 
 /* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */

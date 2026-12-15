@@ -612,7 +612,7 @@ function findingDetail(finding) {
     h(
       'div',
       { class: 'cb-finding-acts' },
-      h('a', { class: 'cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
+      h('a', { class: 'primary cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
       copy,
     ),
   );
@@ -676,7 +676,7 @@ function findingGroup(groups, at) {
   const rows = all ? group.rows : group.rows.slice(0, GROUP_ROWS);
   const more = all
     ? null
-    : h('button', { type: 'button', class: 'cb-more' }, `Show ${group.rows.length - rows.length} more`);
+    : h('button', { type: 'button', class: 'ghost cb-more' }, `Show ${group.rows.length - rows.length} more`);
   more?.addEventListener('click', () => {
     list.more.add(group.kind);
     list.draw();
