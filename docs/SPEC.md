@@ -55,12 +55,12 @@ One colour has one meaning. Text never uses a state colour alone: an icon or a w
 
 | Token      | Light / dark          | Meaning, and nothing else            |
 | ---------- | --------------------- | ------------------------------------ |
-| `--grey`   | `#636c76` / `#7d8590` | Blocked or held (dashed border)      |
+| `--grey`   | `#636c76` / `#858d98` | Blocked or held (dashed border)      |
 | `--text`   | `#1f2328` / `#e6edf3` | Ready: waits for a slot              |
 | `--blue`   | `#0969da` / `#4493f8` | In progress, live, the selected item |
 | `--purple` | `#8250df` / `#a371f7` | In review, PR                        |
 | `--green`  | `#1a7f37` / `#3fb950` | Done, PASS                           |
-| `--amber`  | `#9a6700` / `#d29922` | Needs you. v1 also used it for Ready |
+| `--amber`  | `#976500` / `#d29922` | Needs you. v1 also used it for Ready |
 | `--red`    | `#cf222e` / `#f85149` | FAIL, stopped, died                  |
 
 Each model has one colour. The colours sit in the gaps between the state colours. A model colour shows on four things only: the label of the model, the orb of an agent on that model, the cell of that agent in the hive mark (5.6) while it thinks, and the series of that model in a chart.
@@ -69,9 +69,9 @@ Each model has one colour. The colours sit in the gaps between the state colours
 | ---------- | --------------------- | ------ |
 | `--haiku`  | `#467500` / `#7fae28` | Haiku  |
 | `--sonnet` | `#04758a` / `#2aa9bd` | Sonnet |
-| `--opus`   | `#b5267a` / `#d24d96` | Opus   |
+| `--opus`   | `#b5267a` / `#de5a95` | Opus   |
 
-Each state and model colour has a contrast of 4.5:1 or more on the canvas of its theme, and each brand colour 3:1 or more; the UI view (5.15) shows the numbers and a unit test holds them. The three pass the palette validator in both themes (all pairs, colour-blind checks included). The label always shows the name or the letter, so the model never depends on colour alone.
+Each state and model colour, and the greys of text (`--muted`, `--faint`), has a contrast of 4.5:1 or more on each surface text sits on (canvas, panel and raised) in its theme, and each brand colour 3:1 or more; `--on-solid` has 4.5:1 on each solid state colour it is written on. The UI view (5.15) shows the worst surface of each and a unit test holds them. In dark the three model colours pass the palette validator (all pairs) in its floor band; in light they do not yet (#407). The label always shows the name or the letter, so the model never depends on colour alone.
 
 Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, line `#30363d` (light: `#eaeef2`, `#f6f8fa`, `#fff`, `#d0d7de`). A chart with one series uses blue.
 
@@ -878,7 +878,7 @@ The head has the title, one sentence, the audit of the colours and the theme swi
 
 - **Mark** (`#ui/mark`). The mark with its construction (the box of 48 × 48, the circle of each cell, the triangle of their middles), at 16, 20, 24, 32, 48 and 64 px, and the rules: the box is the clear space, 16 px is the least size, it pulses only while a run is live, and the brand colours are for the mark alone. Then where it goes (chrome, canvas, panel) and what not to do: one colour, turned, on a colour, outlined, stretched.
 - **Wordmark and lockups** (`#ui/lockups`). The horizontal lockup, the stacked one, the mark alone and the tab of the browser, each with its place. No tagline sits in a lockup.
-- **Colour** (`#ui/colour`). The states, the models and the brand colours as tables: the colour in light and in dark, its token, its one meaning, its value in each theme and its contrast on the canvas of that theme. A state or a model colour passes at 4.5:1, a brand colour at 3:1 (it is a shape, never text). Then the surfaces.
+- **Colour** (`#ui/colour`). The states, the models, the text greys and the brand colours as tables: the colour in light and in dark, its token, its one meaning, its value in each theme and its worst contrast in that theme, with the colour it was measured on. Each is measured on the canvas, a panel and a raised control; `--on-solid` is in the Text table and is measured on each solid state colour. A state, a model or a text colour passes at 4.5:1, a brand colour at 3:1 (it is a shape, never text). Then the surfaces.
 - **Type** (`#ui/type`). The two faces and a specimen of each size in use, with the three rules: sentence case, numbers to compare in the mono face, no italics.
 - **Space and shape** (`#ui/space`). The grid of 4 px, the three radii, the line and the one shadow.
 - **Components** (`#ui/components`). Buttons, chips, state marks, tier badges, round pips, orbs and the coin of a person, pills, the left colour bar, toasts and the section label, each with what it means and where it goes. The samples are inert: they do nothing when pressed.

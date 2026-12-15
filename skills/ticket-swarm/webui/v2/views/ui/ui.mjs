@@ -218,8 +218,8 @@ function colourSection(rows) {
           h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Colour in light and in dark')),
           h('th', { scope: 'col' }, 'Token'),
           h('th', { scope: 'col' }, 'Meaning, and nothing else'),
-          h('th', { scope: 'col' }, 'Light, on canvas'),
-          h('th', { scope: 'col' }, 'Dark, on canvas'),
+          h('th', { scope: 'col' }, 'Light, worst'),
+          h('th', { scope: 'col' }, 'Dark, worst'),
         ),
       ),
       h('tbody', {}, ...rows.filter((row) => row.group === group.id).map(colourRow)),
@@ -227,7 +227,7 @@ function colourSection(rows) {
   return section(
     'colour',
     'Colour',
-    'One colour has one meaning. Text never uses a state colour alone: an icon or a word goes with it. Each value is read from the stylesheet and measured on the canvas of its theme: text needs 4.5:1, the mark 3:1.',
+    'One colour has one meaning. Text never uses a state colour alone: an icon or a word goes with it. Each value is read from the stylesheet and measured on each colour it sits on in its theme (the canvas, a panel and a raised control; the solid state colours for --on-solid), and the worst is shown: text needs 4.5:1, the mark 3:1.',
     ...GROUPS.map(table),
     h(
       'p',
@@ -707,7 +707,11 @@ export function render(el, _model, nav) {
       h('span', { class: 'ui-grow' }),
       h(
         'span',
-        { class: 'chip', 'data-tone': audit.tone, title: 'Each colour, measured on the canvas of each theme' },
+        {
+          class: 'chip',
+          'data-tone': audit.tone,
+          title: 'Each colour, measured on each surface it sits on in each theme; the worst counts',
+        },
         audit.text,
       ),
       themeSwitch(),

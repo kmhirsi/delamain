@@ -81,19 +81,21 @@ test('every token the view shows is declared in the stylesheet of the shell', ()
   assert.equal(new Set(allTokens()).size, GROUPS.flatMap((g) => g.tokens).length + SURFACES.length);
 });
 
-test('every colour of the stylesheet passes on the canvas of both themes', () => {
+test('every colour of the stylesheet passes on each surface it sits on, in both themes', () => {
   const rows = measure(declared());
   for (const row of rows) {
     for (const scheme of ['light', 'dark']) {
-      const { ratio, ok } = row[scheme];
-      assert.ok(ok, `--${row.token} in ${scheme}: ${ratio?.toFixed(2)}:1 is under ${NEED[row.need]}:1`);
+      const { ratio, ok, on } = row[scheme];
+      assert.ok(ok, `--${row.token} in ${scheme}: ${ratio?.toFixed(2)}:1 on --${on} is under ${NEED[row.need]}:1`);
     }
   }
   assert.deepEqual(auditOf(rows), { text: `${rows.length} colours pass in light and dark`, tone: 'green' });
 });
 
+const surfaces = (colour) => ({ canvas: colour, panel: colour, raised: colour });
+
 test('the audit counts the checks that fail, and says when nothing was read', () => {
-  const values = { light: { canvas: '#fff', grey: '#ccc' }, dark: { canvas: '#000', grey: '#ccc' } };
+  const values = { light: { ...surfaces('#fff'), grey: '#ccc' }, dark: { ...surfaces('#000'), grey: '#ccc' } };
   const rows = measure(values).filter((row) => row.token === 'grey');
   assert.equal(rows[0].light.ok, false);
   assert.equal(rows[0].dark.ok, true);
@@ -103,6 +105,20 @@ test('the audit counts the checks that fail, and says when nothing was read', ()
     measure({}).every((row) => row.light.ratio === null && !row.light.ok),
     true,
   );
+});
+
+test('a colour keeps its worst surface, and --on-solid is measured on the solid state colours', () => {
+  const light = { canvas: '#ffffff', panel: '#ffffff', raised: '#eeeeee', blue: '#0969da', muted: '#767676' };
+  const muted = measure({ light, dark: light }).find((row) => row.token === 'muted');
+  assert.equal(muted.light.on, 'raised');
+  assert.equal(muted.light.ok, false);
+  assert.equal(Math.round(muted.light.ratio * 100), Math.round(contrast('#767676', '#eeeeee') * 100));
+  const solids = { grey: '#636c76', blue: '#0969da', purple: '#8250df', green: '#1a7f37', amber: '#976500' };
+  const onSolid = measure({ light: { ...solids, red: '#ff8080', 'on-solid': '#ffffff' } }).find(
+    (row) => row.token === 'on-solid',
+  );
+  assert.equal(onSolid.light.on, 'red');
+  assert.equal(onSolid.light.ok, false);
 });
 
 test('the tokens are written as CSS and as JSON', () => {

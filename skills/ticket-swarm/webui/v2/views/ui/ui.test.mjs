@@ -80,9 +80,9 @@ void test('the view has its nine sections, each named in the rail, and every col
     links,
     SECTIONS.map((id) => `#ui/${id}`),
   );
-  assert.equal(await page.locator('.ui-head .chip').textContent(), '13 colours pass in light and dark');
+  assert.equal(await page.locator('.ui-head .chip').textContent(), '16 colours pass in light and dark');
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
-  assert.equal(await page.locator('.ui-check').count(), 26);
+  assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
   assert.equal(await page.locator('.ui-samples button').count(), 4);
