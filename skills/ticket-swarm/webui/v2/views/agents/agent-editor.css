@@ -695,12 +695,6 @@ a.ae-sm {
   margin: 0;
 }
 
-.ac-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-body);
-}
-
 .ac-ask {
   display: grid;
   flex: none;

@@ -895,10 +895,18 @@ function framed(data) {
 function parts() {
   const { data, key } = state;
   if (!data) {
-    return [h('p', { class: 'plan-note' }, 'Reading the plan sessions.')];
+    return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan sessions.')];
   }
   if (data.error && !data.decisions) {
-    return [h('p', { class: 'plan-note' }, data.error, ' ', h('a', { href: '#plan' }, 'All sessions'))];
+    return [
+      h(
+        'p',
+        { class: 'banner', 'data-tone': 'red', role: 'alert' },
+        data.error,
+        ' ',
+        h('a', { href: '#plan' }, 'All sessions'),
+      ),
+    ];
   }
   if (!key) {
     return [index(ui, data.sessions ?? [])];

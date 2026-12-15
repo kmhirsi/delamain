@@ -58,6 +58,13 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
     status,
   );
 
+  /** Says `text` under the menu: a refusal in a red banner, anything else in a quiet line. */
+  const say = (text, refused = false) => {
+    status.className = refused ? 'banner repo-status' : 'repo-status';
+    status.dataset.tone = refused ? 'red' : '';
+    status.textContent = text;
+  };
+
   const busy = (on) => {
     for (const control of menu.querySelectorAll('button, input')) {
       control.disabled = on || control.dataset.current === 'true';
@@ -65,8 +72,7 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
   };
 
   const open = async (root, name) => {
-    status.dataset.tone = '';
-    status.textContent = `Opening ${name}…`;
+    say(`Opening ${name}…`);
     busy(true);
     const answer = await post('/repos/open', { root }, ask);
     if (answer.url) {
@@ -74,24 +80,21 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
       return;
     }
     busy(false);
-    status.dataset.tone = 'red';
-    status.textContent = answer.error;
+    say(answer.error, true);
   };
 
   /** Asks the Web UI of another repo to end, then draws the list again. */
   const stop = async (repo) => {
-    status.dataset.tone = '';
-    status.textContent = `Stopping ${repo.name}…`;
+    say(`Stopping ${repo.name}…`);
     busy(true);
     const answer = await post('/repos/stop', { root: repo.root }, ask);
     busy(false);
     if (answer.error) {
-      status.dataset.tone = 'red';
-      status.textContent = answer.error;
+      say(answer.error, true);
       return;
     }
     await draw();
-    status.textContent = `${repo.name} stopped.`;
+    say(`${repo.name} stopped.`);
   };
 
   const row = (repo) => {
@@ -125,8 +128,7 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
   };
 
   const draw = async () => {
-    status.textContent = '';
-    status.dataset.tone = '';
+    say('');
     try {
       const response = await ask('/repos');
       const { repos = [] } = await response.json();
@@ -135,7 +137,7 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
       list.replaceChildren(
         h(
           'p',
-          { class: 'repo-status', 'data-tone': 'red' },
+          { class: 'banner repo-status', 'data-tone': 'red' },
           'Delamain cannot read the list of repos. Reload the page.',
         ),
       );

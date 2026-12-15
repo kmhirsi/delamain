@@ -179,7 +179,7 @@ function editor(open, at) {
       { class: 'muted' },
       'Save writes the title, text, planned model and blockers to GitHub. Edit goes away once a stage starts.',
     ),
-    open.error ? h('p', { class: 'edit-error', role: 'alert' }, open.error) : null,
+    open.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, open.error) : null,
     h(
       'div',
       { class: 'edit-buttons' },
@@ -200,7 +200,11 @@ function warningBar(list = []) {
   if (list.length === 0) {
     return null;
   }
-  return h('ul', { class: 'ticket-warnings', 'aria-label': 'Warnings' }, ...list.map((w) => h('li', {}, w.text)));
+  return h(
+    'ul',
+    { class: 'banner ticket-warnings', 'aria-label': 'Warnings' },
+    ...list.map((w) => h('li', {}, w.text)),
+  );
 }
 
 function editButton(b, at) {
@@ -289,7 +293,9 @@ function diff({ diff: d }) {
     return [note('No diff: the ticket has no integration branch and no commit.')];
   }
   const lines = d.text.split('\n').map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
-  const cut = d.cut ? h('p', { class: 'cut-note' }, 'The diff is cut: only the first 2000 lines show.') : null;
+  const cut = d.cut
+    ? h('p', { class: 'banner cut-note', 'data-size': 'line' }, 'The diff is cut: only the first 2000 lines show.')
+    : null;
   return [cut, h('pre', { class: 'diff', tabindex: '0' }, ...lines)];
 }
 

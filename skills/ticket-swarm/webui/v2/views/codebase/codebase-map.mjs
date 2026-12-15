@@ -7,7 +7,7 @@ import { failureOf, refusalWords } from '../../shell/failure.mjs';
 const UPDATES = new Set(['map', 'not-on-the-map', 'gone-from-map']);
 
 /** The run on screen: it is kept while the view draws again. `diff` is null until the answer. */
-const state = { mode: null, busy: false, diff: null, cost: 0, note: '' };
+const state = { mode: null, busy: false, diff: null, cost: 0, note: '', failed: false };
 /** Draws the panel on screen again. */
 let paint = () => {};
 
@@ -27,12 +27,16 @@ async function ask(body) {
 }
 
 async function send(dryRun) {
-  Object.assign(state, { busy: true, note: dryRun ? 'The agent is reading the code…' : 'Writing the map…' });
+  Object.assign(state, {
+    busy: true,
+    failed: false,
+    note: dryRun ? 'The agent is reading the code…' : 'Writing the map…',
+  });
   paint();
   const answer = await ask({ mode: state.mode, dryRun });
   state.busy = false;
   if (answer.error) {
-    state.note = answer.error;
+    Object.assign(state, { note: answer.error, failed: true });
     // A refused Accept drops the diff: the server has no proposal for it any more.
     if (!dryRun) {
       state.diff = null;
@@ -77,7 +81,7 @@ const lineKind = (line) => {
 function proposal() {
   const lines = state.diff.split('\n').map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
   const discard = () => {
-    Object.assign(state, { diff: null, note: '' });
+    Object.assign(state, { diff: null, note: '', failed: false });
     paint();
   };
   return [
@@ -99,7 +103,13 @@ export function mapPanel(snapshot) {
   paint = () => {
     const items = [
       first ? action('Write the map', () => start('first'), state.busy) : null,
-      state.note ? h('p', { role: 'status' }, state.note) : null,
+      state.note
+        ? h(
+            'p',
+            { class: 'banner', 'data-size': 'line', 'data-tone': state.failed ? 'red' : 'blue', role: 'status' },
+            state.note,
+          )
+        : null,
       ...(state.diff === null ? [] : proposal()),
     ].filter(Boolean);
     el.hidden = items.length === 0;

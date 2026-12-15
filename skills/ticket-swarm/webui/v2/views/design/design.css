@@ -5,6 +5,13 @@
   height: 100%;
 }
 
+/* The page with no map fills the rest of the view. */
+.dz-empty {
+  flex: 1;
+  height: auto;
+  padding: var(--space-8);
+}
+
 .dz-head {
   display: flex;
   flex-wrap: wrap;
@@ -653,14 +660,11 @@
 .dz-place[data-absent] .dz-screen {
   border: 1px dashed var(--red);
   background: none;
-  display: grid;
-  place-items: center;
 }
 
+/* The words of an empty card are in px: the canvas scales them with the cards. */
 .dz-ghost {
-  margin: 0;
   padding: 12px;
-  text-align: center;
   color: var(--red);
   font-size: 12px;
 }
@@ -906,13 +910,9 @@
 }
 
 .dx-ghost {
-  display: grid;
-  height: 100%;
-  margin: 0;
   color: var(--dx-c);
   font-size: 28px;
   font-weight: 600;
-  place-items: center;
 }
 
 .dx-place figcaption {
@@ -1100,20 +1100,20 @@
   background: var(--blue);
 }
 
-/* The side of a place changed since its shot: the commits, the files, and a button that captures it again. */
+/* The side of a place changed since its shot: the commits, the files, and a button that captures it again. The shell
+   banner, amber, its parts one under the other. */
 .dz-side .dz-fresh {
+  display: block;
   margin: 0.25rem 0 0.75rem;
   padding: 0.5rem 0.625rem;
-  border: 1px solid color-mix(in srgb, var(--amber) 50%, var(--line));
-  border-left: 3px solid var(--amber);
-  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
+  font-size: inherit;
 }
 
 .dz-side .dz-fresh h3 {
   justify-content: space-between;
   margin: 0 0 0.25rem;
-  color: var(--amber);
+  color: var(--tone);
 }
 
 .dz-side .dz-fresh p {

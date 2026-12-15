@@ -19,7 +19,9 @@ function saved(sessions) {
     'section',
     { class: 'plan-saved' },
     h('h2', {}, 'Saved sessions'),
-    rows.length > 0 ? h('ul', {}, ...rows) : h('p', { class: 'plan-note' }, 'No saved session.'),
+    rows.length > 0
+      ? h('ul', {}, ...rows)
+      : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No saved session.'),
   );
 }
 

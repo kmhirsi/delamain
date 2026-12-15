@@ -258,9 +258,17 @@ function rowKids(catchUp, now) {
   ].filter(Boolean);
 }
 
+/** The tone of the banner of a catch-up: red when it failed or died, amber while it waits, blue otherwise. */
+const bannerTone = (phase) => ({ failed: 'red', died: 'red', waiting: 'amber' })[phase] ?? 'blue';
+
 /** The row of `catchUp`, from `parents[n].catchUp` of the model. */
+
 export function catchUpRow(catchUp, now = Date.now()) {
-  return h('section', { class: 'catch-up', 'data-phase': catchUp.phase }, ...rowKids(catchUp, now));
+  return h(
+    'section',
+    { class: 'banner catch-up', 'data-phase': catchUp.phase, 'data-tone': bannerTone(catchUp.phase) },
+    ...rowKids(catchUp, now),
+  );
 }
 
 /** Puts `catchUp` on row `el` in place: a panel or gate output the owner opened stays open. */
@@ -277,6 +285,7 @@ export function updateCatchUpRow(el, catchUp, now = Date.now()) {
     }
   }
   el.setAttribute('data-phase', catchUp.phase);
+  el.setAttribute('data-tone', bannerTone(catchUp.phase));
   el.replaceChildren(...kids);
   return el;
 }

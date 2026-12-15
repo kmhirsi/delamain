@@ -320,10 +320,14 @@ function storyLens(session, actions) {
     places.length + ways.length === 0
       ? null
       : journeysRead?.error
-        ? h('p', { class: 'plan-note' }, `▲ The map of the journeys could not be read (${journeysRead.error}).`)
+        ? h(
+            'p',
+            { class: 'banner', 'data-size': 'line' },
+            `▲ The map of the journeys could not be read (${journeysRead.error}).`,
+          )
         : journeysRead?.data
-          ? h('p', { class: 'plan-note' }, '▲ The journeys have no map to draw.')
-          : h('p', { class: 'plan-note' }, 'Drawing the map of the journeys…');
+          ? h('p', { class: 'banner', 'data-size': 'line' }, '▲ The journeys have no map to draw.')
+          : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Drawing the map of the journeys…');
   const outside = drawn?.outside ?? [];
   return h(
     'section',
@@ -376,7 +380,7 @@ function storyLens(session, actions) {
           { class: 'lens-table', 'aria-label': 'Stories it changes' },
           ...rows(story.stories, (one) => one.name),
         )
-      : h('p', { class: 'plan-note' }, 'It names no story of docs/STORIES.md.'),
+      : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no story of docs/STORIES.md.'),
     h(
       'table',
       { class: 'lens-table', 'aria-label': 'Places it changes' },
@@ -675,8 +679,12 @@ function codeLens(session, actions) {
   // The map of the code with the marks; the list by part stands in while it loads or when it cannot be read.
   const drawn = codeMap(session, actions);
   const mapNote = codeRead?.error
-    ? h('p', { class: 'plan-note' }, `▲ The map of the code could not be read (${codeRead.error}); the files by part:`)
-    : h('p', { class: 'plan-note' }, 'Drawing the map of the code…');
+    ? h(
+        'p',
+        { class: 'banner', 'data-size': 'line' },
+        `▲ The map of the code could not be read (${codeRead.error}); the files by part:`,
+      )
+    : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Drawing the map of the code…');
   const outside = drawn?.outside ?? [];
   const outsideCard =
     outside.length > 0
@@ -1003,7 +1011,7 @@ export function componentMockup(session, name) {
  */
 export function componentTiles(components, session = {}) {
   if (components.length === 0) {
-    return [h('p', { class: 'plan-note' }, 'It names no component.')];
+    return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no component.')];
   }
   return KINDS.flatMap(([kind, name, line]) => {
     const some = components.filter((c) => (CHIP[c.change] ?? 'same') === (CHIP[kind] ?? 'same'));
@@ -1045,7 +1053,7 @@ export function assetRows(assets) {
   if (assets.length === 0) {
     return h(
       'p',
-      { class: 'plan-note' },
+      { class: 'empty plan-note', 'data-size': 'line' },
       'It names no new asset: the icons, the marks and the fonts are those of the app.',
     );
   }
@@ -1195,7 +1203,7 @@ function uiLens(session, actions) {
         'lens-decisions',
         'Decisions',
         'The choices the mockups leave open. A choice takes the sign-off of the UI back.',
-        decisions.length > 0 ? null : h('p', { class: 'plan-note' }, 'No decision to take.'),
+        decisions.length > 0 ? null : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No decision to take.'),
         h('div', { class: 'lens-decisions' }, ...decisions.map(decision)),
       ),
     ),
@@ -1207,7 +1215,7 @@ export function lensView(session, actions, lens) {
   if (session.impactRunning || actions.impacting) {
     return h(
       'section',
-      { class: 'lens lens-empty', 'data-lens': lens, role: 'status' },
+      { class: 'lens lens-empty empty', 'data-lens': lens, role: 'status' },
       orb({ role: 'planner', model: 'opus', size: 40 }),
       h(
         'p',
@@ -1219,7 +1227,7 @@ export function lensView(session, actions, lens) {
   if (!session.impact) {
     return h(
       'section',
-      { class: 'lens lens-empty', 'data-lens': lens },
+      { class: 'lens lens-empty empty', 'data-lens': lens },
       h(
         'p',
         {},

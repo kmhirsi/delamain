@@ -62,8 +62,7 @@
 }
 
 /* The Retro card: what the last retro read, then its lessons. */
-.retro .retro-read,
-.retro .retro-error {
+.retro .retro-read {
   padding: 0.625rem 0.875rem;
   border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
@@ -71,7 +70,7 @@
 }
 
 .retro .retro-error {
-  color: var(--red);
+  margin: var(--space-3);
 }
 
 .lesson {
@@ -300,7 +299,6 @@
   padding: 0.875rem;
 }
 
-.viz-empty,
 .viz-note,
 .viz-key {
   color: var(--muted);

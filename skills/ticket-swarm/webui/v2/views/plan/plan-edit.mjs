@@ -171,7 +171,7 @@ export function editForm(ui, session, ticketId) {
     blockerPills(ui, tickets, form),
     textField(ui, form),
     specNote(ticket),
-    form.error ? h('p', { class: 'draft-warn', role: 'alert' }, form.error) : null,
+    form.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, form.error) : null,
     h(
       'div',
       { class: 'plan-actions' },
