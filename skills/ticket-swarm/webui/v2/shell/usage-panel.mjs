@@ -38,7 +38,7 @@ function windowBlock(w) {
   const bar = h(
     'div',
     {
-      class: 'usage-bar',
+      class: 'progress',
       'data-tone': w.tone,
       role: 'meter',
       'aria-label': w.label,
@@ -46,7 +46,7 @@ function windowBlock(w) {
       'aria-valuemax': '100',
       'aria-valuenow': String(w.percent),
     },
-    h('span', { class: 'usage-fill' }),
+    h('i'),
     w.pauseAt < 100 ? h('span', { class: 'usage-stop', title: `The swarm pauses at ${w.pauseAt}%` }) : null,
   );
   bar.style.setProperty('--used', `${w.used * 100}%`);

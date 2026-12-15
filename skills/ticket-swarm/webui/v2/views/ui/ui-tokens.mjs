@@ -183,4 +183,13 @@ export const COMPONENTS = [
   'Form field',
   'Empty state',
   'Segmented control',
+  'Menu',
+  'Switch',
+  'Stepper',
+  'Progress bar',
+  'Card',
+  'Tooltip',
+  'Count badge',
+  'Stat tile',
+  'Popover',
 ];

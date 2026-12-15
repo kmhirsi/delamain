@@ -1971,10 +1971,6 @@ button.pu-pick[aria-expanded='true'] {
   gap: 0.625rem;
   width: min(30rem, calc(100% - 2rem));
   padding: 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--panel);
-  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
   font-size: var(--text-body);
 }
 

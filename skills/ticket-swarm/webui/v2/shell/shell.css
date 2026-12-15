@@ -518,14 +518,6 @@ pre {
   position: absolute;
   top: -0.125rem;
   right: -0.25rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: var(--radius-node);
-  background: var(--amber);
-  color: var(--on-solid);
-  font: 700 0.625rem/1rem var(--ui);
-  text-align: center;
 }
 
 .cmd {
@@ -685,14 +677,6 @@ pre {
   position: absolute;
   right: 0.375rem;
   bottom: 0.375rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: var(--radius-node);
-  background: var(--amber);
-  color: var(--on-solid);
-  font: 700 0.625rem/1rem var(--ui);
-  text-align: center;
 }
 
 /* The Inbox and New feature are in the title bar: their two tabs show on a phone only. */
@@ -966,33 +950,6 @@ main {
   text-transform: uppercase;
 }
 
-.usage-bar {
-  position: relative;
-  height: 0.5rem;
-  border-radius: 0.25rem;
-  background: var(--line);
-}
-
-.usage-fill {
-  display: block;
-  width: var(--used);
-  height: 100%;
-  border-radius: inherit;
-  background: var(--blue);
-}
-
-.usage-bar[data-tone='green'] .usage-fill {
-  background: var(--green);
-}
-
-.usage-bar[data-tone='amber'] .usage-fill {
-  background: var(--amber);
-}
-
-.usage-bar[data-tone='red'] .usage-fill {
-  background: var(--red);
-}
-
 /* Where the swarm pauses. */
 .usage-stop {
   position: absolute;
@@ -1239,23 +1196,6 @@ main:has(> .hive) > .map {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.hive .step {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.hive .step button {
-  justify-content: center;
-  width: 1.375rem;
-  height: 1.375rem;
-  padding: 0;
-}
-
-.hive .step button:disabled {
-  opacity: 0.45;
 }
 
 .hive .refused {
@@ -1943,11 +1883,6 @@ main:has(> .hive) > .map {
   }
 }
 
-/* A stepper whose job runs: the count dims until the runner answers. */
-.step[aria-busy] b {
-  opacity: 0.55;
-}
-
 /* ---- The components of the UI view that the views share (SPEC 5.15). */
 
 /*
@@ -2026,4 +1961,446 @@ main:has(> .hive) > .map {
 .tabs [role='tab'] small {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* A menu: a details whose summary opens a list of actions under it. data-align='start' opens it to the right. */
+details.menu {
+  position: relative;
+}
+
+details.menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  list-style: none;
+  cursor: pointer;
+}
+
+details.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.menu > summary::after {
+  content: '▾';
+}
+
+details.menu > div {
+  display: grid;
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  gap: var(--space-1);
+  min-width: 10rem;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+
+details.menu[data-align='start'] > div {
+  right: auto;
+  left: 0;
+}
+
+/* A switch: a label with a checkbox of role switch, drawn as a track and a knob, then its words. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.switch > input {
+  flex: none;
+  position: relative;
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch > input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.switch > input:checked {
+  background: var(--blue);
+}
+
+.switch > input:checked::after {
+  left: calc(100% - 0.75rem - 2px);
+  background: var(--on-solid);
+}
+
+.switch > input:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.switch > input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.switch[data-invalid] > input {
+  outline: 1px solid var(--red);
+}
+
+/* A switch that fills its row: its words grow, a text at the right sits at the end. */
+.switch[data-fill] {
+  display: flex;
+}
+
+.switch[data-fill] > span:first-of-type {
+  display: grid;
+  flex: 1;
+}
+
+/*
+ * A stepper, of two kinds. A count with − and + to change it (span.stepper); it dims while its change is on its way
+ * (aria-busy). Or the steps of a job in their order (ol.stepper): a dot, a name and a time each, and data-s says
+ * done, run, wait, fail, loop, skip or todo.
+ */
+span.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+span.stepper > button {
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+}
+
+span.stepper > button:disabled {
+  opacity: 0.45;
+}
+
+.stepper[aria-busy] b {
+  opacity: 0.55;
+}
+
+ol.stepper {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol.stepper > li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 3.5rem;
+  position: relative;
+  color: var(--faint);
+  font-size: var(--text-label);
+}
+
+/* The link to the step before: green once that step is behind. */
+ol.stepper > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0.4375rem;
+  right: calc(50% + 0.625rem);
+  left: calc(-50% + 0.625rem);
+  height: 2px;
+  background: var(--line);
+}
+
+ol.stepper > li:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fail'], [data-s='loop'])::before {
+  background: var(--green);
+}
+
+ol.stepper > li > .dot {
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+ol.stepper > li:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fail'], [data-s='loop']) {
+  color: var(--text);
+}
+
+ol.stepper > li[data-s='done'] > .dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+ol.stepper > li[data-s='run'] > .dot {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+ol.stepper > li[data-s='wait'] > .dot {
+  border-color: var(--amber);
+}
+
+ol.stepper > li[data-s='fail'] > .dot {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+ol.stepper > li[data-s='loop'] > .dot {
+  border-color: var(--blue);
+  border-style: dashed;
+}
+
+ol.stepper > li[data-s='skip'] {
+  opacity: 0.45;
+}
+
+ol.stepper > li[data-s='skip'] > .dot {
+  border-style: dotted;
+}
+
+ol.stepper > li > small {
+  height: 0.8125rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ol.stepper > li:is([data-s='run'], [data-s='wait']) > .dot {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/*
+ * A progress bar: the share done, as a fill (an i, as wide as --used); data-tone colours it. With data-parts it is a
+ * track of parts instead, one i each: done parts are pale, the active one shimmers.
+ */
+.progress {
+  --fill: var(--blue);
+  --shine: #fff;
+  position: relative;
+  height: 0.375rem;
+  border-radius: 1rem;
+  background: var(--line);
+}
+
+.progress > i {
+  display: block;
+  width: var(--used, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fill);
+}
+
+.progress[data-tone='green'] {
+  --fill: var(--green);
+}
+
+.progress[data-tone='amber'] {
+  --fill: var(--amber);
+}
+
+.progress[data-tone='red'] {
+  --fill: var(--red);
+}
+
+.progress[data-parts] {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  background: none;
+}
+
+.progress[data-parts] > i {
+  width: auto;
+  background: var(--line);
+}
+
+.progress[data-parts] > .done {
+  background: color-mix(in srgb, var(--fill) 45%, var(--line));
+}
+
+.progress[data-parts] > .active {
+  background: linear-gradient(
+    90deg,
+    var(--fill) 0 40%,
+    color-mix(in srgb, var(--fill) 35%, var(--shine)) 50%,
+    var(--fill) 60%
+  );
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress[data-parts] > .active {
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* A card: a box of its own on a page, with a header row if it has one. A card that is one link is padded and lit on hover. */
+.card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.card > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 600;
+}
+
+.card > header :is(img, svg) {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.card > header :is(h2, h3) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+a.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+a.card:hover {
+  border-color: var(--muted);
+}
+
+a.card[data-lit] {
+  border-color: var(--blue);
+}
+
+/* A tooltip: words about the thing under the pointer, over the page; it takes no click. */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  max-width: 20rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
+/* A count badge: a small count on a button or a tab, amber unless data-tone says red, green or blue. */
+.badge {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-node);
+  background: var(--amber);
+  color: var(--on-solid);
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  text-align: center;
+}
+
+.badge[data-tone='red'] {
+  background: var(--red);
+}
+
+.badge[data-tone='green'] {
+  background: var(--green);
+}
+
+.badge[data-tone='blue'] {
+  background: var(--blue);
+}
+
+/* A stat tile: one number of a page, its name over it and a line under it; .good and .bad colour a change. */
+.stat {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.stat > h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.stat > strong {
+  display: block;
+  margin: var(--space-1) 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.stat > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.stat .good {
+  color: var(--green);
+}
+
+.stat .bad {
+  color: var(--red);
+}
+
+/* A popover: a panel that floats over the page from a control, until a click outside closes it. The view places it. */
+.popover {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
 }

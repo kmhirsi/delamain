@@ -527,7 +527,7 @@ export function optionsPanel(session, fx, at) {
   return h(
     'div',
     {
-      class: 'pu-options',
+      class: 'popover pu-options',
       role: 'dialog',
       'aria-label': 'Options: other takes of this screen',
       'data-item': 'options-panel',
