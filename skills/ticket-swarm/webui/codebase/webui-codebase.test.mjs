@@ -1,16 +1,34 @@
-// `GET /codebase` (#225): the snapshot of the last HEAD of main, on the shared fixture repo, over real HTTP.
+// `GET /codebase` (#225): the snapshot of the head of the viewed branch (#399), the checked-out one by default, and
+// `GET /branches`, the local branches the title bar offers, on the shared fixture repo, over real HTTP.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
+import { readArchitecture } from '../../health/architecture-record.mjs';
 import { pageRoutes } from '../server/webui-routes.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
     Reflect.deleteProperty(process.env, name);
   }
+}
+
+const gitIn = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+
+/** A second branch `side` of `root`, one commit ahead of main with a new file; gives its sha. */
+function sideBranch(root, { checkout = false } = {}) {
+  gitIn(root, 'checkout', '-q', '-b', 'side');
+  writeFileSync(path.join(root, 'helpers', 'side.mjs'), 'export const side = true;\n');
+  gitIn(root, 'add', '--', 'helpers/side.mjs');
+  gitIn(root, 'commit', '-q', '--no-verify', '-m', 'Side');
+  const sha = gitIn(root, 'rev-parse', 'HEAD');
+  if (!checkout) {
+    gitIn(root, 'checkout', '-q', 'main');
+  }
+  return sha;
 }
 
 const pathOf = (file) => (typeof file === 'string' ? file : (file?.path ?? file?.file ?? file?.name));
@@ -29,8 +47,8 @@ async function serve(t) {
     server.closeAllConnections();
     server.close();
   });
-  const get = async () => {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/codebase`, {
+  const get = async (route = '/codebase') => {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}${route}`, {
       signal: AbortSignal.timeout(50e3),
     });
     return { status: response.status, body: await response.json() };
@@ -38,7 +56,7 @@ async function serve(t) {
   return { ...repo, get };
 }
 
-test('GET /codebase returns the snapshot of the last HEAD of main', async (t) => {
+test('GET /codebase returns the snapshot of the checked-out HEAD', async (t) => {
   const { sha, get } = await serve(t);
   const { status, body } = await get();
   assert.equal(status, 200);
@@ -71,4 +89,57 @@ test('a second call on the same HEAD does not build the snapshot again', async (
   assert.equal(second.status, 200);
   assert.equal(second.body.sha, sha);
   assert.deepEqual(second.body, first.body);
+});
+
+test('GET /branches lists the local branches, the checked-out one and the default', async (t) => {
+  const { root, sha, get } = await serve(t);
+  const side = sideBranch(root);
+  const { status, body } = await get('/branches');
+  assert.equal(status, 200);
+  assert.equal(body.current, 'main');
+  assert.equal(body.default, 'main');
+  assert.equal(body.sha, sha);
+  assert.deepEqual(
+    body.branches.toSorted((a, b) => a.name.localeCompare(b.name)),
+    [
+      { name: 'main', sha },
+      { name: 'side', sha: side },
+    ],
+  );
+});
+
+test('GET /codebase?branch= gives the snapshot of that branch, and an unknown name is a 400', async (t) => {
+  const { root, sha, get } = await serve(t);
+  const side = sideBranch(root);
+  const viewed = await get('/codebase?branch=side');
+  assert.equal(viewed.status, 200);
+  assert.equal(viewed.body.sha, side);
+  assert.equal(viewed.body.branch, 'side');
+  assert.notEqual(readArchitecture(root)?.sha, side, 'the record on disk is of main only');
+  assert.ok(
+    viewed.body.files.some((row) => pathOf(row) === 'helpers/side.mjs'),
+    'the file of the side branch',
+  );
+  const checkedOut = await get('/codebase');
+  assert.equal(checkedOut.body.sha, sha, 'with no branch: the checked-out HEAD');
+  assert.ok(!checkedOut.body.files.some((row) => pathOf(row) === 'helpers/side.mjs'));
+  const names = ['nope', '--output=x', 'side^{tree}', 'main..side'];
+  const refused = await Promise.all(names.map((name) => get(`/codebase?branch=${encodeURIComponent(name)}`)));
+  for (const [i, answer] of refused.entries()) {
+    assert.equal(answer.status, 400, names[i]);
+    assert.match(answer.body.error, /no local branch/u, names[i]);
+  }
+});
+
+test('with no branch asked, the snapshot is of the checked-out branch, not of main', async (t) => {
+  const { root, sha, get } = await serve(t);
+  const side = sideBranch(root, { checkout: true });
+  const { body } = await get('/codebase');
+  assert.equal(body.sha, side);
+  assert.notEqual(body.sha, sha);
+  const branches = await get('/branches');
+  assert.equal(branches.body.current, 'side');
+  assert.equal(branches.body.default, 'main');
+  const main = await get('/codebase?branch=main');
+  assert.equal(main.body.sha, sha, 'main is still there to view');
 });

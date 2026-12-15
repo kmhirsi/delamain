@@ -1,4 +1,4 @@
-// The architecture record (SPEC 5.10): the snapshot of a HEAD of main that the Codebase view draws. It reads the
+// The architecture record (SPEC 5.10): the snapshot of a commit (the head of the viewed branch) that the Codebase view draws. It reads the
 // tracked files of that commit from git, so no checkout is needed: their lines, the parts and areas of the map doc,
 // the stories of the stories doc and the glossary terms of each part and area. The last snapshot is kept in
 // `.claude/swarm/architecture.json`, overwritten for each new HEAD.
