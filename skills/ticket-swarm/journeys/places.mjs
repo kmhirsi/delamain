@@ -46,6 +46,48 @@ const SURFACES = [
   ['div#provider-menu', 'provider', 'Provider menu', 'panel'],
 ];
 
+/**
+ * The folders under `webui/v2/` whose code draws a place that is not the view of its own name: the view a surface
+ * opens over, or the shell. A view `v` is drawn by `views/<v>/`, and a place a step names by the view it is `in`.
+ */
+const SOURCES = {
+  map: ['views/map/', 'views/home/'],
+  session: ['views/plan/'],
+  docs: ['views/health/'],
+  ticket: ['views/inspector/'],
+  orchestrator: ['views/inspector/'],
+  stage: ['views/agents/'],
+  command: ['shell/'],
+  delegate: ['views/feature/'],
+  question: ['views/inbox/'],
+  proof: ['views/inbox/'],
+  fix: ['views/inspector/', 'views/health/'],
+  debug: ['views/inspector/'],
+  ask: ['views/inspector/', 'views/agents/'],
+  tray: ['shell/'],
+  panel: ['shell/'],
+  provider: ['shell/'],
+};
+
+/** The ids of the views and of the surfaces: the places that no step has to name. */
+export const PLACE_IDS = [...Object.keys(VIEWS), ...SURFACES.map((surface) => surface[1])];
+
+/**
+ * The folders of the code that draws `place`, relative to `webui/v2/`, each ending in `/`; [] for a place of no
+ * known view. A change in one of them can change the shot of the place: its capture is then out of date.
+ * @param {{ id: string, in?: string }} place
+ * @returns {string[]}
+ */
+export function sourcesOf(place) {
+  if (Object.hasOwn(SOURCES, place.id)) {
+    return SOURCES[place.id];
+  }
+  if (Object.hasOwn(VIEWS, place.id)) {
+    return [`views/${place.id}/`];
+  }
+  return place.in && place.in !== place.id ? sourcesOf({ id: place.in }) : [];
+}
+
 /** The keys that work on every view: they are of the shell, not of the place they are pressed in. */
 const SHELL_KEYS = /^(view:|command$|panel$)/u;
 /** The most characters of the words of a use. */
