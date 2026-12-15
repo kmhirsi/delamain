@@ -142,15 +142,6 @@
   margin-top: 1rem;
 }
 
-.inbox-answers button {
-  height: 2.25rem;
-  padding: 0 0.875rem;
-}
-
-.inbox-answers button:disabled {
-  opacity: 0.5;
-}
-
 .inbox-detail h2 {
   margin: 1.5rem 0 0.5rem;
   color: var(--muted);
@@ -302,22 +293,6 @@ section:last-of-type > .tray-item:last-child {
   padding: 0 1rem 0.75rem 2.75rem;
 }
 
-.tray-item .inbox-answers :is(button, a) {
-  height: 1.75rem;
-  padding: 0 0.625rem;
-}
-
-.tray-item .ghost-link {
-  display: inline-flex;
-  align-items: center;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.tray-item .ghost-link:hover {
-  color: var(--text);
-}
-
 #inbox-tray footer {
   display: flex;
   align-items: center;
@@ -329,8 +304,4 @@ section:last-of-type > .tray-item:last-child {
   background: var(--chrome);
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-#inbox-tray footer button:disabled {
-  opacity: 0.5;
 }

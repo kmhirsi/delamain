@@ -77,9 +77,17 @@ export function segments(options, value, pick, label) {
   return h('span', { class: 'ae-seg', role: 'group', 'aria-label': label }, ...buttons);
 }
 
-/** A button of the class `kind` that runs `click`. */
-export function action(text, click, { kind = 'ae-sm', disabled = false, title = null, label = null } = {}) {
-  const el = h('button', { type: 'button', class: kind, disabled, title, 'aria-label': label }, ...[text].flat());
+/** A shell button of the kind `kind` (`primary`, `ghost` or none), small unless `size` says not, that runs `click`. */
+export function action(
+  text,
+  click,
+  { kind = null, size = 'small', disabled = false, title = null, label = null } = {},
+) {
+  const el = h(
+    'button',
+    { type: 'button', class: kind, 'data-size': size, disabled, title, 'aria-label': label },
+    ...[text].flat(),
+  );
   el.addEventListener('click', click);
   return el;
 }

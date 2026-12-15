@@ -51,7 +51,7 @@ function candidateCard(place, candidate, dismiss) {
     h('p', { class: 'cb-flags' }, h('span', {}, candidate.strength)),
     candidate.adr ? h('p', { class: 'cb-around' }, `Contradicts ${candidate.adr}`) : null,
     ...rows.map(([label, value]) => h('p', {}, h('strong', {}, `${label}: `), value)),
-    h('p', {}, h('a', { class: 'cb-fix', href: planHref(place, candidate) }, 'Plan a fix'), ' ', button),
+    h('p', {}, h('a', { class: 'button cb-fix', href: planHref(place, candidate) }, 'Plan a fix'), ' ', button),
   );
 }
 

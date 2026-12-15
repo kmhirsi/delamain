@@ -525,7 +525,7 @@ function dockTurns(session, fx, part) {
       h('b', {}, partName(part)),
       h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
       turns.length > 0
-        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'pf-link' }, 'Read the thread')
+        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'ghost pf-link' }, 'Read the thread')
         : null,
     ),
     last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,

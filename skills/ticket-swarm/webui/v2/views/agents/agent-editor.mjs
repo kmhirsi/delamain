@@ -46,14 +46,14 @@ function numbersOf({ runs, meanMs, meanCost, spawnTokens, compactions }) {
 
 function head(v) {
   const { agent, ctx } = v;
-  const close = action('✕', () => ctx.close?.(), { kind: 'ae-sm ae-ghost', label: 'Close' });
+  const close = action('✕', () => ctx.close?.(), { kind: 'ghost', label: 'Close' });
   const ask = ctx.assist ? action([glyph('spark'), 'Ask an agent…'], () => ctx.assist(v.name)) : null;
   // The file opens in VS Code, as the files of a ticket do.
   const file =
     ctx.root && agent.file
       ? h(
           'a',
-          { class: 'ae-sm ae-link', href: codeLink(ctx.root, agent.file), title: agent.file },
+          { class: 'button ae-link', 'data-size': 'small', href: codeLink(ctx.root, agent.file), title: agent.file },
           icon('file'),
           'Open file',
         )
@@ -97,7 +97,7 @@ function footer(v) {
           { class: 'ae-row' },
           h('span', { class: 'ae-status', role: 'status' }, ...(dirty ? [icon('need'), 'Changes not saved'] : [])),
           ctx.discard ? action('Discard', () => ctx.discard(), { disabled: !dirty }) : null,
-          ctx.save ? action('Save…', () => ctx.save(), { kind: 'ae-sm ae-accent', disabled: !dirty }) : null,
+          ctx.save ? action('Save…', () => ctx.save(), { kind: 'primary', disabled: !dirty }) : null,
         )
       : null;
   v.footDirty = dirty;
@@ -203,7 +203,7 @@ export function agentEditor(agent, ctx) {
     show: (tab) => show(tab),
     redraw: () => {
       const buttons = Object.keys(TABS).map((tab) => {
-        const button = action(capital(tab), () => show(tab), { kind: 'ae-tab' });
+        const button = action(capital(tab), () => show(tab), { kind: 'ae-tab', size: null });
         button.setAttribute('role', 'tab');
         button.setAttribute('aria-selected', String(tab === v.tab));
         return button;

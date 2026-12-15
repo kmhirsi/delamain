@@ -91,7 +91,7 @@ function checkBox(v, state) {
       'div',
       { class: 'ae-row' },
       action('Cancel', cancel),
-      action('Write file', () => void write(v), { kind: 'ae-sm ae-accent', disabled: errors.length > 0 || !diff }),
+      action('Write file', () => void write(v), { kind: 'primary', disabled: errors.length > 0 || !diff }),
     ),
   );
   return box;

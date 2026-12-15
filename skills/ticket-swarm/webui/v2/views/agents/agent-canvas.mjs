@@ -157,7 +157,7 @@ function keepButton(c) {
   ].find(Boolean);
   const off = Boolean(why) || state.running || state.keeping;
   return action(state.done ? 'Kept' : count === 0 ? 'Keep' : text, () => void keep(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: off,
     title: why || null,
   });
@@ -178,7 +178,7 @@ function drawHead(c) {
     draw(c);
   };
   const parts = [
-    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb' }),
+    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb', size: null }),
     h('span', { 'aria-hidden': 'true' }, '›'),
     h('h1', {}, ctx.target ? words.change : words.made),
     h('code', {}, draft?.name || ctx.target || ''),
@@ -296,7 +296,7 @@ function drawAsk(c) {
   });
   const asked = state.turns.filter((t) => t.by === 'owner').length;
   const sendButton = action(['Send ', h('kbd', {}, 'Ctrl ↵')], () => void send(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: state.running,
   });
   c.ask.replaceChildren(

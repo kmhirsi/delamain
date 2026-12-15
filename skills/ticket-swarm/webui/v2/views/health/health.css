@@ -120,13 +120,6 @@
   font-size: 1rem;
 }
 
-button.solid {
-  border-color: transparent;
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 600;
-}
-
 .health-groups {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));

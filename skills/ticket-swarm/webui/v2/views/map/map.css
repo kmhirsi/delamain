@@ -231,22 +231,6 @@
   padding: 0.25rem 0.75rem;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  height: 1.75rem;
-  padding: 0 0.625rem;
-  border-radius: var(--radius-control);
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.button.accent {
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 600;
-}
-
 .lane-error {
   max-width: 14rem;
   color: var(--red);

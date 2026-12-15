@@ -131,9 +131,9 @@ function findingsOf({ review }) {
 }
 
 /** The buttons of a row: its action, Review, and View on a context row and on the coding standards doc row. */
-function buttonsOf(check, blocks) {
+function buttonsOf(check) {
   const action = actionOf(check);
-  const first = action ? button(action.word, markOf(check), { primary: blocks, click: action.run }) : null;
+  const first = action ? button(action.word, markOf(check), { click: action.run }) : null;
   const page = DOC_PAGES[check.id];
   if (check.group !== 'context' && !page) {
     return first;
@@ -145,7 +145,7 @@ function buttonsOf(check, blocks) {
 
 function button(text, mark, { primary = false, click }) {
   const running = isBusy(state.busy, mark);
-  const props = { type: 'button', class: primary ? 'solid' : null, 'data-item': mark };
+  const props = { type: 'button', class: primary ? 'primary' : null, 'data-item': mark };
   if (running) {
     Object.assign(props, { disabled: true, 'aria-busy': 'true' });
   }
@@ -193,7 +193,7 @@ function row(check, { name = check.title, note = null, usage = null } = {}) {
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
     h('span', { class: 'check-icon', 'data-tone': status.tone, title: status.word }, icon(status.icon)),
     h('div', {}, title, usage ? usageBar(usage, status.tone) : null, facts),
-    buttonsOf(check, blocks),
+    buttonsOf(check),
     findingsOf(check),
   );
 }

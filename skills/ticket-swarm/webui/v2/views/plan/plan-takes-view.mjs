@@ -179,7 +179,7 @@ export function compareHead(fx, at) {
       button(
         'takes-close',
         () => fx.takesTo?.(screen.id, { off: true }),
-        { class: 'pf-link pu-close' },
+        { class: 'ghost pf-link pu-close' },
         h('span', { 'aria-hidden': 'true' }, '×'),
         'Close compare',
       ),
@@ -286,7 +286,7 @@ function takeCard(session, fx, at, take) {
       button(
         `take-fold:${take.id}`,
         () => fx.foldTake?.(screen.id, take.id, true),
-        { class: 'pf-link pu-fold', disabled: fx.saving || drawing ? true : null },
+        { class: 'ghost pf-link pu-fold', disabled: fx.saving || drawing ? true : null },
         glyph('fold'),
         'Fold',
       ),
@@ -387,7 +387,7 @@ function takesSide(fx, at, a, b) {
               : button(
                   `take-left:${t.id}`,
                   () => fx.takesTo?.(screen.id, { a: t.id, b: t.id === b.id ? a.id : b.id }),
-                  { class: 'pf-link' },
+                  { class: 'ghost pf-link' },
                   'Show left',
                 ),
             t.id === b.id
@@ -395,13 +395,13 @@ function takesSide(fx, at, a, b) {
               : button(
                   `take-right:${t.id}`,
                   () => fx.takesTo?.(screen.id, { b: t.id, a: t.id === a.id ? b.id : a.id }),
-                  { class: 'pf-link' },
+                  { class: 'ghost pf-link' },
                   'Show right',
                 ),
             button(
               `take-go:${t.id}`,
               () => fx.continueWith?.(screen.id, t.id, newestOfTake(t)),
-              { class: 'pf-link', disabled: fx.saving ? true : null },
+              { class: 'ghost pf-link', disabled: fx.saving ? true : null },
               `Continue with ${t.id}`,
             ),
           ),
@@ -532,7 +532,7 @@ export function optionsPanel(session, fx, at) {
       {},
       glyph('takes'),
       h('b', {}, more ? 'Options: more takes of this screen' : 'Options: other takes of this screen'),
-      button('options-close', () => fx.optionsTo?.(null), { class: 'pf-link', 'aria-label': 'Close' }, '×'),
+      button('options-close', () => fx.optionsTo?.(null), { class: 'ghost pf-link', 'aria-label': 'Close' }, '×'),
     ),
     more
       ? null

@@ -401,7 +401,7 @@ function discard() {
 function act(name, text, { click, mark = null, disabled = false, accent = false }) {
   const el = h(
     'button',
-    { type: 'button', class: `sm pipe-${name}${accent ? ' accent' : ''}`, disabled },
+    { type: 'button', class: `pipe-${name}${accent ? ' primary' : ''}`, 'data-size': 'small', disabled },
     mark ? glyph(mark) : null,
     text,
   );
