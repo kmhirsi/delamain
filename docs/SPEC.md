@@ -68,11 +68,11 @@ Each model has one colour. The colours sit in the gaps between the state colours
 
 | Token      | Light / dark          | Model  |
 | ---------- | --------------------- | ------ |
-| `--haiku`  | `#467500` / `#7fae28` | Haiku  |
-| `--sonnet` | `#04758a` / `#2aa9bd` | Sonnet |
-| `--opus`   | `#b5267a` / `#de5a95` | Opus   |
+| `--haiku`  | `#477502` / `#7dae1e` | Haiku  |
+| `--sonnet` | `#077a9a` / `#1a9dc7` | Sonnet |
+| `--opus`   | `#8b2766` / `#f94cb6` | Opus   |
 
-Each state and model colour, and the greys of text (`--muted`, `--faint`), has a contrast of 4.5:1 or more on each surface text sits on (canvas, panel and raised) in its theme, and each brand colour 3:1 or more; `--on-solid` has 4.5:1 on each solid state colour it is written on. The UI view (5.15) shows the worst surface of each and a unit test holds them. In dark the three model colours pass the palette validator (all pairs) in its floor band; in light they do not yet (#407). The label always shows the name or the letter, so the model never depends on colour alone.
+Each state and model colour, and the greys of text (`--muted`, `--faint`), has a contrast of 4.5:1 or more on each surface text sits on (canvas, panel and raised) in its theme, and each brand colour 3:1 or more; `--on-solid` has 4.5:1 on each solid state colour it is written on. The UI view (5.15) shows the worst surface of each and a unit test holds them. In both themes the three model colours pass the palette checks with every pair compared: OKLCH lightness in the band of the theme, chroma 0.10 or more, ΔE 15 or more apart for full colour vision and 8 or more under simulated protanopia and deuteranopia, and Opus ΔE 15 or more from red, so a model is never read as a failure. A unit test holds them (#407). The label always shows the name or the letter, so the model never depends on colour alone.
 
 Surfaces: chrome `#010409`, canvas `#0d1117` with a dot grid, panel `#161b22`, line `#30363d` (light: `#eaeef2`, `#f6f8fa`, `#fff`, `#d0d7de`). A chart with one series uses blue.
 
