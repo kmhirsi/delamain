@@ -541,6 +541,25 @@ function componentsSection() {
       ],
       'A view with nothing to show says so, and says what would fill it or when it was last full.',
     ],
+    [
+      'Segmented control',
+      [
+        h(
+          'span',
+          { class: 'seg', role: 'group', 'aria-label': 'Filters' },
+          h('button', { type: 'button', 'aria-pressed': 'true' }, 'All'),
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Live'),
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Needs you'),
+        ),
+        h(
+          'span',
+          { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Unit' },
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Ticket'),
+          h('button', { type: 'button', 'aria-pressed': 'true' }, 'Feature'),
+        ),
+      ],
+      'One of a few modes of the same view, in one box; the one on is raised. Tabs show views of one thing instead.',
+    ],
   ];
   return section(
     'components',
@@ -744,7 +763,7 @@ function setTheme(theme) {
 }
 
 function themeSwitch() {
-  const group = h('span', { class: 'ui-seg', role: 'group', 'aria-label': 'Theme of the app' });
+  const group = h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Theme of the app' });
   const sync = () => {
     for (const button of group.children) {
       button.setAttribute('aria-pressed', String(button.dataset.theme === themeNow()));

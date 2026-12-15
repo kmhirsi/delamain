@@ -204,7 +204,7 @@ function lensSwitch() {
   };
   return h(
     'div',
-    { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
+    { class: 'seg', role: 'group', 'aria-label': 'Lens' },
     lens('Structure', null),
     lens('Stories', 'stories'),
     lens('Code quality', 'quality'),
@@ -235,12 +235,12 @@ function langSwitch() {
   };
   return h(
     'div',
-    { class: 'cb-lens cb-lang', role: 'group', 'aria-label': 'Language' },
+    { class: 'seg', role: 'group', 'aria-label': 'Language' },
     pick(null, h('span', {}, 'All')),
     ...found.map((one) =>
       pick(
         one.id,
-        h('img', { src: logoOf(one.id), alt: '', width: 16, height: 16 }),
+        h('img', { class: 'cb-logo', src: logoOf(one.id), alt: '', width: 16, height: 16 }),
         h('span', {}, one.name),
         h('span', { class: 'cb-share', title: `${one.lines.toLocaleString('en-US')} lines` }, shareText(one.share)),
       ),
@@ -734,7 +734,7 @@ function layerButton(label, layer) {
 function layerSwitch() {
   const all = layerButton('Everything', null);
   const only = layerButton('Interfaces only', 'interfaces');
-  const el = h('div', { class: 'cb-lens', role: 'group', 'aria-label': 'Layer' }, all, only);
+  const el = h('div', { class: 'seg', role: 'group', 'aria-label': 'Layer' }, all, only);
   const show = (layer) => {
     all.setAttribute('aria-pressed', String(!layer));
     only.setAttribute('aria-pressed', String(layer));

@@ -371,7 +371,7 @@ function middle(session, screens, actions) {
   const counts = { story: null, code: fileCount || null, ui: screens.length || null };
   const tabs = h(
     'div',
-    { class: 'plan-toggle', role: 'group', 'aria-label': 'Middle column' },
+    { class: 'seg', role: 'group', 'aria-label': 'Middle column' },
     tabButton('tree', 'Design tree'),
     ...LENSES.filter(([name]) => tabShown(screens, name)).map(([name, text]) =>
       tabButton(name, counts[name] ? `${text} (${counts[name]})` : text),

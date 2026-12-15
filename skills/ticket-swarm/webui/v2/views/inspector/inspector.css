@@ -883,10 +883,6 @@
   align-items: center;
 }
 
-.orch-filter [aria-pressed='true'] {
-  border-color: var(--blue);
-}
-
 .orch-filter .total,
 .orch-session .spend {
   margin-left: auto;
@@ -1361,37 +1357,6 @@
   margin: 0;
   color: var(--red);
   font-size: var(--text-small);
-}
-
-.orch-modes {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  overflow: hidden;
-}
-
-.orch-modes button {
-  height: 1.5rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.orch-modes button + button {
-  border-left: 1px solid var(--line);
-}
-
-.orch-modes [aria-checked='true'] {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.orch-modes button:disabled {
-  opacity: 0.5;
 }
 
 .orch-stop {

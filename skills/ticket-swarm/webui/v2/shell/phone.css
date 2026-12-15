@@ -125,12 +125,8 @@
     padding: 0.5rem 0.75rem;
   }
 
-  .seg {
-    flex-wrap: wrap;
-  }
-
-  .seg button {
-    padding: 0 0.4375rem;
+  .seg > button {
+    padding: 0 var(--space-2);
   }
 
   .legend {

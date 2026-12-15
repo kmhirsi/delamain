@@ -1034,7 +1034,7 @@ function drawHead(focus, state, redraw) {
   };
   const targets = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Target' },
+    { class: 'seg', role: 'group', 'aria-label': 'Target' },
     ...kinds.map((kind) => {
       const captured = schemes.some((one) => maps[`${kind.id}-${one}`]);
       const title = !kind.target
@@ -1047,7 +1047,7 @@ function drawHead(focus, state, redraw) {
   );
   const colours = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Colour scheme' },
+    { class: 'seg', role: 'group', 'aria-label': 'Colour scheme' },
     ...schemes.map((one) =>
       seg(
         one[0].toUpperCase() + one.slice(1),
@@ -1062,7 +1062,7 @@ function drawHead(focus, state, redraw) {
   const load = loadOf({ load: focus.load }, view.perf);
   const loads = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Load' },
+    { class: 'seg', role: 'group', 'aria-label': 'Load' },
     ...timed.names.map((id) => {
       const have = timed.have.includes(id);
       const title = have

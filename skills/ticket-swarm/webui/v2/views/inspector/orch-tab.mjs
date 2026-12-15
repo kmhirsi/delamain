@@ -146,7 +146,11 @@ function filterBar(panel, feed, chats) {
     return el;
   });
   const estimate = feed.sessions.some((s) => s.estimate);
-  return h('div', { class: 'orch-filter' }, ...buttons, h('span', { class: 'total' }, money(feed.usd, estimate)));
+  const seg =
+    buttons.length > 0
+      ? h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Show' }, ...buttons)
+      : null;
+  return h('div', { class: 'orch-filter' }, seg, h('span', { class: 'total' }, money(feed.usd, estimate)));
 }
 
 /** The bubble of a message that the feed has not echoed yet. */
@@ -351,7 +355,7 @@ function drawHead(panel, d) {
 
 /** The segmented control of the permission mode; disabled for a Provider with none. */
 function modeControl(panel, d) {
-  const group = h('div', { class: 'orch-modes', role: 'radiogroup', 'aria-label': 'Permission mode' });
+  const group = h('div', { class: 'seg', 'data-size': 'small', role: 'radiogroup', 'aria-label': 'Permission mode' });
   for (const { id, name, title } of MODES) {
     const on = d.mode === id;
     const el = h(

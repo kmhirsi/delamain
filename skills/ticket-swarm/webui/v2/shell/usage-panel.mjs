@@ -31,7 +31,7 @@ function tabs(el, panel, model) {
     });
     return button;
   });
-  return h('div', { class: 'seg usage-tabs', role: 'group', 'aria-label': 'Provider' }, ...buttons);
+  return h('div', { class: 'seg', 'data-fill': true, role: 'group', 'aria-label': 'Provider' }, ...buttons);
 }
 
 function windowBlock(w) {

@@ -167,7 +167,7 @@ function providerSwitch(providers, picked, pick) {
     el.addEventListener('click', () => pick(p.id));
     return el;
   });
-  return h('span', { class: 'seg', role: 'group', 'aria-label': 'Provider' }, ...buttons);
+  return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Provider' }, ...buttons);
 }
 
 /**
