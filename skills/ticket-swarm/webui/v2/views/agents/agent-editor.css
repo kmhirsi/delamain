@@ -21,7 +21,7 @@
 .ae-sm {
   height: 1.5rem;
   padding: 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-sm.ae-ghost {
@@ -57,7 +57,7 @@ a.ae-sm {
   gap: 0.375rem;
   box-sizing: border-box;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--raised);
   color: var(--text);
   text-decoration: none;
@@ -87,7 +87,7 @@ a.ae-sm {
   border-radius: 1rem;
   background: color-mix(in srgb, var(--c) 12%, transparent);
   color: var(--c);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 400;
   white-space: nowrap;
 }
@@ -111,7 +111,7 @@ a.ae-sm {
 .ae-seg {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 
@@ -122,7 +122,7 @@ a.ae-sm {
   border-radius: 0;
   background: none;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-seg button + button {
@@ -137,7 +137,7 @@ a.ae-sm {
 
 .ae-only {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -155,7 +155,7 @@ a.ae-sm {
 .ae-errors {
   margin: 0;
   color: var(--red);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-errors {
@@ -185,7 +185,7 @@ a.ae-sm {
   flex: 1;
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -194,13 +194,13 @@ a.ae-sm {
 .ae-sec p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-sec small,
 .ae-foot small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ae-field {
@@ -208,7 +208,7 @@ a.ae-sm {
   grid-template-columns: 8.5rem minmax(0, 1fr);
   gap: 0.125rem 0.75rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-field > span:first-child {
@@ -225,7 +225,7 @@ a.ae-sm {
 .ac-card > header code {
   overflow: hidden;
   color: var(--muted);
-  font: 0.75rem var(--mono);
+  font: var(--text-small) var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -239,7 +239,7 @@ a.ae-sm {
   min-height: 1.75rem;
   padding: 0 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
   font: inherit;
@@ -282,7 +282,7 @@ a.ae-sm {
   grid-template-columns: auto 1fr auto;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* The checkbox stays in the page for the keyboard; the track shows its state. */
@@ -338,7 +338,7 @@ a.ae-sm {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .ae-tool {
@@ -346,7 +346,7 @@ a.ae-sm {
   padding: 0.0625rem 0.4375rem;
   background: none;
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 .ae-tool[aria-pressed='true'] {
@@ -363,7 +363,7 @@ a.ae-sm {
 .ae-rules {
   display: grid;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .ae-rules > div {
@@ -373,7 +373,7 @@ a.ae-sm {
   min-height: 1.625rem;
   padding: 0 0.5rem;
   border-top: 1px solid var(--line-soft);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 .ae-rules > div:first-child {
@@ -400,7 +400,7 @@ a.ae-sm {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-ctxbar {
@@ -436,7 +436,7 @@ a.ae-sm {
   grid-template-columns: 1fr auto;
   gap: 0.125rem 0.75rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-parts b {
@@ -450,18 +450,18 @@ a.ae-sm {
   width: 100%;
   padding: 0.5rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
-  font: 0.75rem/1.55 var(--mono);
+  font: var(--text-small)/1.55 var(--mono);
   resize: vertical;
 }
 
 .ae-preview {
   padding: 0.5rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
-  font-size: 0.8125rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
 }
 
 .ae-check {
@@ -482,9 +482,9 @@ a.ae-sm {
   margin: 0;
   padding: 0.5rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
-  font: 0.6875rem/1.5 var(--mono);
+  font: var(--text-label)/1.5 var(--mono);
   overflow: auto;
   white-space: pre;
 }
@@ -510,7 +510,7 @@ a.ae-sm {
 
 .ae-head h2 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .ae-head code {
@@ -520,11 +520,11 @@ a.ae-sm {
 .ae-head p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ae-head .ae-numbers {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -543,7 +543,7 @@ a.ae-sm {
   border-radius: 0;
   background: none;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ae-tab[aria-selected='true'] {
@@ -564,7 +564,7 @@ a.ae-sm {
   padding: 0.625rem 1rem;
   border-top: 1px solid var(--line);
   background: var(--panel);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-status {
@@ -599,7 +599,7 @@ a.ae-sm {
 
 .ac-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   white-space: nowrap;
 }
 
@@ -647,9 +647,9 @@ a.ae-sm {
   align-self: flex-end;
   max-width: 85%;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--raised);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   white-space: pre-wrap;
 }
 
@@ -657,7 +657,7 @@ a.ae-sm {
   display: grid;
   gap: 0.375rem;
   justify-items: start;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ac-say .markdown > * {
@@ -673,7 +673,7 @@ a.ae-sm {
   gap: 0.125rem;
   padding-left: 1.125rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-say button.ae-chip {
@@ -688,7 +688,7 @@ a.ae-sm {
   justify-items: center;
   padding: 1rem 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-chat .writing p {
@@ -698,7 +698,7 @@ a.ae-sm {
 .ac-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ac-ask {
@@ -711,7 +711,7 @@ a.ae-sm {
 
 .ac-ask small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-ask-box {
@@ -721,7 +721,7 @@ a.ae-sm {
   min-height: 3.5rem;
   padding: 0.4375rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
 }
 
@@ -736,7 +736,7 @@ a.ae-sm {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   resize: none;
 }
 
@@ -766,12 +766,12 @@ a.ae-sm {
   min-height: 2.5rem;
   padding: 0 0.875rem;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ac-card small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ac-body {
@@ -783,7 +783,7 @@ a.ae-sm {
 .ac-body p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-card > .ae-text,
@@ -795,7 +795,7 @@ a.ae-sm {
 .ac-lines {
   display: grid;
   padding: 0.5rem 0;
-  font: 0.75rem/1.55 var(--mono);
+  font: var(--text-small)/1.55 var(--mono);
 }
 
 .ac-lines > div {
@@ -837,8 +837,8 @@ a.ae-sm {
   gap: 0.0625rem 0.375rem;
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
 }
 
 .ac-kv[data-changed] {
@@ -870,7 +870,7 @@ a.ae-sm {
 
 .ac-kv s {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ac-kv s:empty {
@@ -908,7 +908,7 @@ a.ae-sm {
   margin: 0;
   padding: 0.625rem 0.875rem 0.75rem 2rem;
   border-top: 1px solid var(--line-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-keys {
@@ -957,5 +957,5 @@ a.ae-sm {
 .ae-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }

@@ -21,7 +21,7 @@
 
 .inbox-list h2 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
 }
 
 .inbox-row {
@@ -71,7 +71,7 @@
 .inbox-age,
 .inbox-sub {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .inbox-sub {
@@ -129,7 +129,7 @@
   max-height: 18rem;
   padding: 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -154,7 +154,7 @@
 .inbox-detail h2 {
   margin: 1.5rem 0 0.5rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -172,7 +172,7 @@
   gap: 0.25rem;
   margin-top: 1.5rem;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 @media (width < 900px) {
@@ -203,7 +203,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
@@ -231,18 +231,18 @@
 
 #inbox-tray h2 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
 }
 
 .tray-counts {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 #inbox-tray header a {
   margin-left: auto;
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 #inbox-tray p {
@@ -255,7 +255,7 @@
   margin: 0;
   padding: 0.625rem 1rem 0.25rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -328,7 +328,7 @@ section:last-of-type > .tray-item:last-child {
   border-radius: 0 0 0.5rem 0.5rem;
   background: var(--chrome);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 #inbox-tray footer button:disabled {

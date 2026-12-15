@@ -13,12 +13,12 @@
 
 .plan h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .plan h2 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .plan ul {
@@ -60,7 +60,7 @@
 
 .plan .back {
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan-chip {
@@ -68,7 +68,7 @@
   border-radius: 1rem;
   background: color-mix(in srgb, var(--blue) 14%, transparent);
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -123,7 +123,7 @@
   display: flex;
   gap: 0.5rem;
   padding: 0.125rem 0;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 
@@ -132,7 +132,7 @@
   gap: 0.625rem;
   align-items: center;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .lookup canvas {
@@ -180,7 +180,7 @@
   padding: 0.5rem 0.75rem;
   border-top: 1px solid var(--line-soft);
   background: color-mix(in srgb, var(--blue) 8%, transparent);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .rec p {
@@ -209,7 +209,7 @@
   gap: 0.5rem;
   align-items: center;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .answer-box {
@@ -229,7 +229,7 @@
 .plan .answer-box input,
 .plan textarea {
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   color: inherit;
   font: inherit;
 }
@@ -256,12 +256,12 @@
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--red);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .plan-note {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan-outline {
@@ -293,7 +293,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .tree-legend span {
@@ -342,10 +342,10 @@
   gap: 0;
   padding: 0 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: left;
 }
 
@@ -378,7 +378,7 @@
 
 .tree-node small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .plan .tree-node[data-status='settled'] {
@@ -486,13 +486,13 @@
 
 .plan .plan-ticket .draft-warn {
   color: var(--amber);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .plan-from h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -501,12 +501,12 @@
 .plan-from-item {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .markdown {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .markdown > * {
@@ -520,7 +520,7 @@
 .markdown h3,
 .markdown h4 {
   margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .plan .markdown ul,
@@ -546,7 +546,7 @@
 .markdown pre {
   padding: 0.5rem 0.75rem;
   overflow-x: auto;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--raised);
 }
 
@@ -572,7 +572,7 @@
 .plan .plan-outline h2,
 .plan .plan-saved h2 {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -626,7 +626,7 @@
   margin-bottom: 0.5rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: inherit;
   text-decoration: none;
@@ -665,8 +665,8 @@
   align-items: start;
   padding: 0.5rem 0.625rem;
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
+  border-radius: var(--radius-node);
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 
@@ -738,7 +738,7 @@
 .plan .quick-fields select {
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: inherit;
   font: inherit;
@@ -750,7 +750,7 @@
 
 .plan .rubric {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .rubric dt {
@@ -791,7 +791,7 @@
 .plan .plan-edit select {
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: inherit;
   font: inherit;
@@ -815,7 +815,7 @@
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .edit-pill button {
@@ -867,7 +867,7 @@
   display: flex;
   gap: 0.375rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .plan-steps button[aria-current='step'] {
@@ -914,7 +914,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .mockup-chat li {
@@ -943,7 +943,7 @@
   min-width: 0;
   padding: 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -975,11 +975,11 @@
 .mockup-meta h3 {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .mockup-version {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .mockup-state[data-state='approved'] {
@@ -1035,7 +1035,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .screen-form label.check {
@@ -1045,7 +1045,7 @@
 
 .mockup-files code {
   overflow-wrap: anywhere;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .mockups-step > .plan-outline {
@@ -1066,7 +1066,7 @@
 .signoff .so-label {
   margin-right: 0.25rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1078,10 +1078,10 @@
   align-items: center;
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .signoff .so b {
@@ -1120,7 +1120,7 @@
   align-items: flex-start;
   padding: 1rem;
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .lens-head {
@@ -1134,7 +1134,7 @@
 .lens-legend h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1142,7 +1142,7 @@
 
 .lens-line {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-approve {
@@ -1153,12 +1153,12 @@
 }
 
 .lens-link {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-story {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   line-height: 1.5;
 }
 
@@ -1168,13 +1168,13 @@
   gap: 0.5rem;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .lens-card h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-card p {
@@ -1186,7 +1186,7 @@
   padding: 0 0.5rem;
   border: 1px solid currentcolor;
   border-radius: 1rem;
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -1213,7 +1213,7 @@
 .lens-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-table td,
@@ -1226,7 +1226,7 @@
 
 .lens-table th {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -1237,7 +1237,7 @@
 .lens-table .lens-group td {
   padding-top: 0.75rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1246,7 +1246,7 @@
 .lens-why {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-why.fail,
@@ -1265,12 +1265,12 @@
 .lens-path {
   overflow-wrap: anywhere;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-num {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: right;
   white-space: nowrap;
 }
@@ -1290,7 +1290,7 @@
   flex-wrap: wrap;
   gap: 0.375rem 0.75rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* The warning that the Design capture is older than commits that changed places of the plan: the planner and the
@@ -1302,9 +1302,9 @@
   padding: 0.625rem 0.75rem;
   border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
   border-left: 4px solid var(--amber);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   line-height: 1.45;
 }
 
@@ -1323,7 +1323,7 @@
 
 .lens-fresh code {
   font-family: var(--mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-fresh-acts {
@@ -1349,7 +1349,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-code {
@@ -1424,9 +1424,9 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-legend li {
@@ -1468,7 +1468,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-map-wait {
@@ -1483,7 +1483,7 @@
   align-content: flex-start;
   padding: 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background:
     radial-gradient(circle, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px) 0 0 / 1rem 1rem,
     var(--canvas);
@@ -1497,13 +1497,13 @@
   padding: 0.5rem;
   border: 1px solid var(--line);
   border-left: 3px solid var(--amber);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
 }
 
 .lens-part h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-area {
@@ -1516,7 +1516,7 @@
   display: block;
   margin-bottom: 0.25rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .lens-files {
@@ -1531,7 +1531,7 @@
   border: 1px solid currentcolor;
   border-radius: 0.1875rem;
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .lens-file.c-new,
@@ -1569,7 +1569,7 @@
 .lens-ui-rail button {
   height: auto;
   padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-ui-main {
@@ -1634,7 +1634,7 @@
   align-items: center;
   padding: 0.375rem 0.625rem;
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   font-weight: 600;
 }
 
@@ -1653,7 +1653,7 @@
   grid-template-columns: auto 1fr auto;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-decision .lens-choice {
@@ -1712,7 +1712,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-extras li[data-ok='false'] code {
@@ -1773,7 +1773,7 @@
 .mockup-png.no-png {
   border-style: dashed;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .mockup-undrawn {
@@ -1787,5 +1787,5 @@
   border: 1px dashed var(--line);
   border-radius: 0.25rem;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }

@@ -17,7 +17,7 @@
 
 .health-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .health-head p,
@@ -38,7 +38,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border: 2px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   color: var(--text);
   font-weight: 700;
 }
@@ -60,7 +60,7 @@
 .health-hero,
 .health-group {
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
 }
 
@@ -144,7 +144,7 @@ button.solid {
 .health-group h2 {
   margin: 0;
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .health-group ul {
@@ -186,14 +186,14 @@ button.solid {
 
 .check h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .check p {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ask pre.fix-command,
@@ -203,7 +203,7 @@ button.solid {
   padding: 0.5rem 0.625rem;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
 }
 
@@ -247,7 +247,7 @@ button.solid {
 
 .provider-card {
   border: 1px solid var(--line-soft);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .health-group .provider-card header {
@@ -264,13 +264,13 @@ button.solid {
 
 .provider-card h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .provider-default {
   margin-left: auto;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .usage-bar {
@@ -306,7 +306,7 @@ button.solid {
   padding-left: 1rem;
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .check-findings a {
@@ -352,14 +352,14 @@ button.solid {
 .adr-meta,
 .docs-empty {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .docs pre {
   padding: 0.5rem 0.625rem;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   font-family: var(--mono);
 }

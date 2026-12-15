@@ -68,7 +68,7 @@
   height: auto;
   padding: 0 0.25rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   font: inherit;
@@ -116,7 +116,7 @@
   border: 1px solid var(--line);
   border-radius: 0.25rem;
   color: var(--text);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -137,7 +137,7 @@
   border-radius: 1rem;
   background: var(--panel);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -164,7 +164,7 @@ button.home-pass-open {
   height: 1.375rem;
   padding: 0 0.375rem;
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .home-talk {
@@ -180,7 +180,7 @@ button.home-pass-open {
 
 .home-who {
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -194,7 +194,7 @@ button.home-pass-open {
 }
 
 .home-text {
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   line-height: 1.5;
 }
 
@@ -206,7 +206,7 @@ button.home-pass-open {
   justify-self: end;
   max-width: 85%;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--raised);
 }
 
@@ -237,16 +237,16 @@ button.home-pass-open {
   max-width: 20rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-decoration: none;
 }
 
 .home-card b {
   color: var(--blue);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .home-thinking,
@@ -280,7 +280,7 @@ button.home-pass-open {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   resize: none;
   field-sizing: content;
 }
@@ -295,7 +295,7 @@ button.home-pass-open {
 .home-model {
   margin-right: auto;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .home-starters {
@@ -347,14 +347,14 @@ button.home-starter:hover {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
 .home-tile-line {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -412,7 +412,7 @@ button.home-starter:hover {
 .home-passport h3 {
   margin: 0.5rem 0 0;
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -430,7 +430,7 @@ button.home-starter:hover {
 .home-source {
   color: var(--faint);
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .home-target {
@@ -473,7 +473,7 @@ button.home-starter:hover {
   border-color: transparent;
   background: none;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .home-langs {
@@ -494,7 +494,7 @@ button.home-starter:hover {
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   list-style: none;
 }
 

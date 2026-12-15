@@ -17,7 +17,7 @@
 
 .ag-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   font-weight: 600;
 }
 
@@ -55,7 +55,7 @@
 :is(.ag-head, .ag-page, .pflow-box) .caps {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -87,7 +87,7 @@
   border-radius: 1rem;
   background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent);
   color: var(--c, var(--muted));
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -116,7 +116,7 @@
 :is(.ag-head, .ag-page, .pflow-box) button.sm {
   height: 1.5rem;
   padding: 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 :is(.ag-head, .ag-page) button.accent {
@@ -145,7 +145,7 @@
   flex: none;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .ag-page .seg button {
@@ -156,7 +156,7 @@
   border-radius: 0;
   background: none;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 400;
 }
 
@@ -301,7 +301,7 @@
 }
 
 .ag-page .small {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* ---------- the ladder as stairs: one step per rung, a FAIL climbs one step to the right ---------- */
@@ -317,7 +317,7 @@
   display: grid;
   gap: 0.25rem;
   min-width: 0;
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .step .flag {
@@ -352,12 +352,12 @@
 }
 
 .step .tread b {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .step .tread small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -393,7 +393,7 @@
   padding: 0.25rem 0.875rem 0.5rem;
   border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .stairs-x span {
@@ -416,7 +416,7 @@
   gap: 0.375rem;
   min-width: 0;
   padding: 0.625rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* The cost of a run stays on one line; the id of the model is cut instead. */
@@ -457,7 +457,7 @@
   align-items: center;
   padding: 0.375rem 0.875rem;
   border-top: 1px solid var(--line-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
@@ -490,7 +490,7 @@
 }
 
 .ag-rows b {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ag-rows .who {
@@ -504,7 +504,7 @@
 
 .ag-rows .at-work {
   color: var(--blue);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 400;
 }
 
@@ -558,7 +558,7 @@
 .ask input {
   padding: 0.25rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: inherit;
   font: inherit;

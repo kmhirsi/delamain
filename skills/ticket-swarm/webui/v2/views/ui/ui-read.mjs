@@ -1,7 +1,7 @@
 // What the page reads of the app's own styles (SPEC 5.15): the value of each token in each scheme, and the class names
 // of its stylesheets. The UI view and the UI lens of the Mockups step (SPEC 5.12) read the same values.
 import { h } from '../../shell/dom.mjs';
-import { SCHEMES, allTokens } from './ui-tokens.mjs';
+import { SCALE, SCHEMES, allTokens } from './ui-tokens.mjs';
 
 /**
  * The value of each token in each scheme, read from the stylesheet: `light-dark()` resolves only as the style of an
@@ -18,6 +18,13 @@ export function readTokens(el) {
     box.remove();
   }
   return values;
+}
+
+/** The value of each token of `SCALE` as the stylesheet writes it: `{ token: '0.375rem', … }`. */
+export function readScale(doc = document) {
+  const style = getComputedStyle(doc.documentElement);
+  const tokens = Object.values(SCALE).flatMap((list) => list.map(([token]) => token));
+  return Object.fromEntries(tokens.map((token) => [token, style.getPropertyValue(`--${token}`).trim()]));
 }
 
 /** The selector texts of the app's stylesheets, nested rules and media blocks included. */
