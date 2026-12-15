@@ -85,14 +85,14 @@ export function mockupCard(screen, mockup, actions = {}) {
       button('Versions', `versions:${screen.id}`, () => actions.versions?.(screen.id), { off: none }),
       state === 'to draw'
         ? button('Draw', `draw:${screen.id}`, () => actions.draw?.(screen.id), {
-            kind: 'solid',
+            kind: 'primary',
             off: Boolean(actions.sending),
           })
         : null,
       state === 'approved' || state === 'to draw'
         ? null
         : button('Approve', `approve:${screen.id}`, () => actions.approve?.(screen.id, version), {
-            kind: 'solid',
+            kind: 'primary',
             off: none || state === 'change asked',
           }),
     ),
@@ -171,7 +171,7 @@ export function screenForm(actions) {
     'form',
     { class: 'screen-form', 'aria-label': 'Add a screen' },
     ...rows,
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'screen-submit' }, 'Draw it'),
+    h('button', { type: 'submit', class: 'primary', 'data-item': 'screen-submit' }, 'Draw it'),
     button('Cancel', 'screen-cancel', () => actions.cancelScreen?.()),
   );
   form.addEventListener('submit', (e) => {
@@ -228,7 +228,7 @@ function changeBox(actions, screens, session) {
     input,
     h(
       'button',
-      { type: 'submit', class: 'solid', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
+      { type: 'submit', class: 'primary', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
       onLens ? 'Send to the planner' : 'Send to the designer',
     ),
   );
@@ -320,7 +320,7 @@ export function undrawnBar(session, screens, actions = {}) {
       `${undrawn.length} ${many ? 'mockups are' : 'mockup is'} not drawn yet: ${undrawn.map((s) => s.title).join(', ')}.`,
     ),
     button(many ? `Draw all ${undrawn.length}` : 'Draw it', 'draw-undrawn', () => actions.drawUndrawn?.(), {
-      kind: 'solid',
+      kind: 'primary',
       off: Boolean(actions.sending) || (session.mockups ?? []).some((m) => m.running),
     }),
   );

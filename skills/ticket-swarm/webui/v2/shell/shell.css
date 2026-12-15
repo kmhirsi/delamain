@@ -225,6 +225,10 @@ button:disabled {
   font-weight: 600;
 }
 
+.primary kbd {
+  border-color: currentcolor;
+}
+
 /*
  * A chip: a state, in the tone of that state (grey unless data-tone says other), and the words say it too. Tinted in
  * dark; in light a tint leaves its text under 4.5:1, so there it is an outline. A solid one (data-fill='solid') sits
