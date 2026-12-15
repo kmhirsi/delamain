@@ -2,6 +2,7 @@
 // colours with their meaning and their measured contrast, the type, the space, the components (drawn with the
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
+import { drawBranchButton, drawBranchMenu } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -383,6 +384,32 @@ const node = (tone, title, text, held) =>
     h('span', {}, text),
   );
 
+const BRANCH_WHY =
+  'The branch beside the repo name, drawn by the title bar itself: a branch that is not checked out gets an amber chip, in the bar and in the head of Codebase. Its menu lists the local branches and checks nothing out; on a phone it is Switch branch in the command box.';
+
+/** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
+function branchSample() {
+  const head = {
+    sha: '3f9c2a14e0',
+    current: 'feat/ui-rules',
+    default: 'main',
+    branches: [
+      { name: 'feat/ui-rules', sha: '3f9c2a14e0' },
+      { name: 'main', sha: '8b71d0c5aa' },
+      { name: 'fix/board-sync', sha: 'c04e9f2b13' },
+    ],
+  };
+  const storage = { getItem: () => 'main', setItem() {}, removeItem() {} };
+  const button = h('button', { type: 'button', class: 'mono repo branch' });
+  drawBranchButton(button, head, storage);
+  const menu = h('div', { class: 'popover ui-branch-pop' });
+  drawBranchMenu(menu, head, { storage });
+  return [
+    h('div', { class: 'titlebar ui-titlebar' }, h('span', { class: 'mono ui-titlebar-repo' }, 'delamain'), button),
+    menu,
+  ];
+}
+
 function componentsSection() {
   const samples = [
     [
@@ -700,6 +727,7 @@ function componentsSection() {
       [h('div', { class: 'popover ui-pop' }, h('p', {}, 'Nothing needs you.'))],
       'A panel that floats over the page from a control, until a click outside shuts it: the Inbox tray, the options of a take.',
     ],
+    ['Branch picker', branchSample(), BRANCH_WHY],
   ];
   return section(
     'components',

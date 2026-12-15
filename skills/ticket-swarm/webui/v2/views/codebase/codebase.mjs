@@ -1,6 +1,6 @@
 // The Codebase view of Web UI v2 (SPEC 5.10): the head, and the world of the repo on one canvas that pans on a
-// drag and zooms on the wheel. The snapshot of `GET /codebase` is read once for each HEAD of main
-// (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
+// drag and zooms on the wheel. The snapshot of `GET /codebase` is of the branch the title bar shows (the checked-out
+// one by default, `shell/branch-menu.mjs`), read once for each commit of it (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
 // kept while the view stays open.
 import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
 import { drawWorld } from './codebase-draw.mjs';
@@ -36,6 +36,7 @@ import { h, icon, s } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { branchName, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
@@ -47,7 +48,7 @@ const SLIP = 4;
 /** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
 const NARROW = '(max-width: 899px)';
 
-/** The snapshot with its world; `asked` is the HEAD of the last read. */
+/** The snapshot with its world; `asked` is the branch and commit of the last read (`askedOf`). */
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 /** The coverage run that this page asked for. */
 const coverage = { pending: false, error: null };
@@ -81,10 +82,14 @@ globalThis.addEventListener?.('hashchange', () => {
 /** The layout functions: the snapshot is laid out once, and each lens only takes its pins. */
 const LAYING = { layout: layoutWorld, pins: layoutPins };
 
-async function load(head, redraw) {
-  Object.assign(read, { asked: head, pending: true, error: null });
+/** The key of a read: the `branch` asked for (empty for the checked-out one) and its commit. */
+const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
+
+async function load(viewed, redraw) {
+  Object.assign(read, { asked: askedOf(viewed.query, viewed.sha), pending: true, error: null });
   try {
-    const response = await fetch('/codebase');
+    const query = viewed.query === null ? '' : `?branch=${encodeURIComponent(viewed.query)}`;
+    const response = await fetch(`/codebase${query}`);
     const body = await response.json();
     if (!response.ok) {
       throw new Error(body.error);
@@ -97,17 +102,19 @@ async function load(head, redraw) {
   redraw();
 }
 
-/** Reads the snapshot when there is none, or when main has a new HEAD. */
+/** Reads the snapshot when there is none, or when the branch it shows is another or has a new commit. */
 function readFor(model, redraw) {
-  const head = model.webui?.head ?? null;
-  const moved = head !== null && head !== read.asked && head !== read.snapshot?.sha;
+  const viewed = viewedBranch(model.webui?.head);
+  const asked = askedOf(viewed.query, viewed.sha);
+  const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
+  const moved = viewed.sha !== null && asked !== read.asked && asked !== snapshot;
   const none = read.snapshot === null && read.error === null;
-  // A coverage run changes the file states of the same HEAD.
+  // A coverage run changes the file states of the same commit.
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
   if (!read.pending && (none || moved || measured)) {
     read.measured = at;
-    void load(head, redraw);
+    void load(viewed, redraw);
   }
 }
 
@@ -134,7 +141,15 @@ function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
   const place = placeOf(arg);
   const { lens } = parseHash(location.hash).query;
-  const links = [h('a', { href: hashOf(null, { lens }) }, repo)];
+  const viewed = viewedBranch(model?.webui?.head);
+  // The branch is said here too, for a phone has no branch button: a branch that is not checked out gets its chip.
+  const branch = viewed.sha ? h('span', { class: 'ref', title: 'The branch the map is of' }, branchName(viewed)) : null;
+  const away = viewed.checkedOut ? null : h('span', { class: 'chip', 'data-tone': 'amber' }, 'not checked out');
+  const links = [
+    h('a', { href: hashOf(null, { lens }) }, repo),
+    ...(branch ? [' ', branch] : []),
+    ...(away ? [' ', away] : []),
+  ];
   if (place) {
     links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));
   }
@@ -488,7 +503,7 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      const review = panel?.kind === 'part' ? reviewSection(target) : null;
+      const review = panel?.kind === 'part' ? reviewSection({ ...target, branch: snapshot.branch ?? null }) : null;
       el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, review)] : []));
     }
   };

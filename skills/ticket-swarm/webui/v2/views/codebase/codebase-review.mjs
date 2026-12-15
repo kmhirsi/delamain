@@ -20,11 +20,11 @@ function planHref(place, candidate) {
   return `#plan?${new URLSearchParams(seed)}`;
 }
 
-async function ask({ part, area }) {
+async function ask({ part, area, branch }) {
   const response = await fetch('/codebase/review', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ part, ...(area && { area }) }),
+    body: JSON.stringify({ part, ...(area && { area }), ...(branch && { branch }) }),
   });
   const body = await response.json();
   if (!response.ok) {
@@ -77,21 +77,24 @@ function answerNodes(place, answer, redraw) {
 
 /**
  * The Review section of the panel of the place `{ part, area? }`.
- * @param {{ part: string, area?: string | null }} target
+ * @param {{ part: string, area?: string | null, branch?: string | null }} target the place, in the snapshot of
+ *   `branch` (the checked-out one with none)
  */
 export function reviewSection(target) {
   const place = target.area ? `${target.part} › ${target.area}` : target.part;
+  // Each branch has its own answers: its files may differ.
+  const key = target.branch ? `${target.branch}: ${place}` : place;
   const button = h('button', { type: 'button' }, 'Review');
   const out = h('div', { 'aria-live': 'polite' });
   const redraw = () => {
-    const answer = answers.get(place);
+    const answer = answers.get(key);
     out.replaceChildren(...(answer ? answerNodes(place, answer, redraw) : []));
   };
   button.addEventListener('click', async () => {
     button.disabled = true;
     out.replaceChildren(h('p', {}, 'Reviewing…'));
     try {
-      answers.set(place, await ask(target));
+      answers.set(key, await ask(target));
       redraw();
     } catch (error) {
       out.replaceChildren(h('p', { role: 'alert' }, failureOf(error)));

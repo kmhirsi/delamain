@@ -654,6 +654,23 @@ details.ui-menu > div {
   margin: 0;
 }
 
+/* The branch picker: the title bar as a strip, and its menu as it opens under the branch. */
+.ui-titlebar {
+  flex: none;
+  height: 2.5rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+}
+
+.ui-titlebar-repo {
+  color: var(--muted);
+}
+
+.ui-branch-pop {
+  width: 20rem;
+  padding: 0.5rem;
+}
+
 .ui-row .toast {
   box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
 }

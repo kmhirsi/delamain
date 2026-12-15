@@ -47,7 +47,7 @@ async function send(dryRun) {
     state.note = nothing ? 'The map has nothing to change.' : '';
   } else {
     state.diff = null;
-    state.note = 'docs/MAP.md is written. Commit it to main to see it on the map.';
+    state.note = 'docs/MAP.md is written. Commit it on the checked-out branch to see it on the map.';
   }
   paint();
 }

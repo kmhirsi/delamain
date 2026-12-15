@@ -429,14 +429,35 @@ pre {
   cursor: pointer;
 }
 
+/* The branch name, and its amber chip while the views show a branch that is not checked out. */
+.titlebar .branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.titlebar .branch .chip {
+  margin-left: 0.25rem;
+}
+
+.titlebar .branch svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 .titlebar .repo:hover,
-.app:has(#repo-menu:popover-open) .titlebar .repo {
+.app:has(#repo-menu:popover-open) #repo-name,
+.app:has(#branch-menu:popover-open) #branch-name {
   background: var(--raised);
   color: var(--text);
 }
 
-/* The menu of the repo name, a .popover: the repos that were opened, and a folder to open. */
-#repo-menu {
+/*
+ * The menu of the repo name, a .popover: the repos that were opened, and a folder to open. The menu of the branch
+ * name beside it lists the local branches in the same rows; the script puts it under its button.
+ */
+#repo-menu,
+#branch-menu {
   inset: 2.75rem auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
@@ -494,7 +515,8 @@ pre {
   cursor: pointer;
 }
 
-.repo-row:hover:not(:disabled) {
+.repo-row:hover:not(:disabled),
+.repo-row[aria-current='true'] {
   background: var(--raised);
 }
 

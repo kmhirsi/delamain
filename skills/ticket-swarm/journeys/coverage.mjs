@@ -23,6 +23,10 @@ export const COVERAGE = [
       shown('Command box: Delegate a feature', 'stopped/delegate'),
       shown('Command box: Retry a stopped ticket', 'stopped/command'),
       shown('Refresh: read GitHub and git again', 'tour/map'),
+      gap(
+        'Branch name and its menu: the local branch the views show, and Switch branch in the command box',
+        'No journey step opens it yet; the demo repo has one branch.',
+      ),
       shown('Inbox bell and its count', 'answer/asked'),
       shown('Inbox tray under the bell', 'answer/tray'),
       shown('New feature button', 'tour/plan'),
