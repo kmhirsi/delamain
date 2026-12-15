@@ -192,13 +192,6 @@
   gap: 0.75rem;
 }
 
-.viz-card {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-}
-
 .row-top,
 .row-low,
 .row-search {
@@ -211,23 +204,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
 }
 
-.viz-card {
+/* A card of a chart (a .card of the shell): its body fills it, and the head puts its switch at the right. */
+.insights .card {
   display: flex;
   flex-direction: column;
 }
 
-.viz-card > header {
-  display: flex;
+.insights .card > header {
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.viz-card h2 {
-  font-size: var(--text-body);
 }
 
 .viz-body {
