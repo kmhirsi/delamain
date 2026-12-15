@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { journeyFile, journeyRoutes } from './webui-journeys.mjs';
@@ -19,15 +19,20 @@ function repo(t, { report = true } = {}) {
   return root;
 }
 
+/** A git out of any repository. */
+const noGit = () => {
+  throw new Error('not a git repository');
+};
+
 /** A server of the journey routes of `root`; `spawned` lists the processes they start. */
-async function serve(t, root) {
+async function serve(t, root, git = noGit) {
   const spawned = [];
   const spawn = (command, args, options) => {
     const child = new EventEmitter();
     spawned.push({ command, args, options, child });
     return child;
   };
-  const routes = journeyRoutes({ root, spawn });
+  const routes = journeyRoutes({ root, spawn, git });
   const server = createServer((req, res) => {
     if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
       res.writeHead(418);
@@ -71,6 +76,7 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     at: null,
     running: false,
     perf: false,
+    freshness: null,
   });
   const post = () =>
     fetch(`${base}/journeys/run`, {
@@ -93,4 +99,78 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
   });
   assert.equal(foreign.status, 403);
   assert.equal(spawned.length, 1);
+});
+
+const V2 = 'skills/ticket-swarm/webui/v2/';
+const stamp = {
+  version: 1,
+  commit: 'c1',
+  at: '2026-12-01T10:00:00.000Z',
+  places: { plan: [`${V2}views/plan/`], command: [`${V2}shell/`] },
+  stories: {
+    'plan-a-feature': { commit: 'c1', at: '2026-12-01T10:00:00.000Z', places: ['plan'] },
+    'run-a-command': { commit: 'c1', at: '2026-12-01T10:00:00.000Z', places: ['command'] },
+  },
+};
+
+/** A git of the app at `world.head`, whose commits since c1 changed `world.files`; `calls` lists what it ran. */
+function appGit(world) {
+  const calls = [];
+  const git = (...args) => {
+    calls.push(args.join(' '));
+    if (args[0] === 'rev-parse') return `${world.head}\n`;
+    if (args[0] === 'log') return `\u0001${world.head}\n\n${world.files.join('\n')}\n`;
+    throw new Error(`unexpected git ${args.join(' ')}`);
+  };
+  return { git, calls };
+}
+
+void test('the status of a report with no stamp says it has none', async (t) => {
+  const { base } = await serve(t, repo(t), appGit({ head: 'h1', files: [] }).git);
+  const { freshness } = await (await fetch(`${base}/journeys/status`)).json();
+  assert.deepEqual(freshness, { stamp: null, head: 'h1', at: null, commitsSince: null, places: [], stale: [] });
+});
+
+void test('the status says which places changed since the capture, worked out again only for a new HEAD', async (t) => {
+  const root = repo(t);
+  const file = path.join(root, '.claude', 'journeys', 'capture.json');
+  writeFileSync(file, JSON.stringify(stamp));
+  const world = { head: 'h1', files: [`${V2}views/plan/plan.mjs`] };
+  const { git, calls } = appGit(world);
+  const { base } = await serve(t, root, git);
+  const status = async () => (await (await fetch(`${base}/journeys/status`)).json()).freshness;
+  const first = await status();
+  assert.deepEqual(first.stamp, { commit: 'c1', at: stamp.at });
+  assert.equal(first.head, 'h1');
+  assert.equal(first.commitsSince, 1);
+  assert.deepEqual(first.places, [
+    { id: 'plan', files: [`${V2}views/plan/plan.mjs`], commits: 1, stories: ['plan-a-feature'] },
+    { id: 'command', files: [], commits: 0, stories: [] },
+  ]);
+  assert.deepEqual(first.stale, ['plan-a-feature']);
+  const logs = () => calls.filter((call) => call.startsWith('log')).length;
+  assert.equal(logs(), 1);
+  await status();
+  assert.equal(logs(), 1, 'the same HEAD and stamp ask git for HEAD only');
+  world.head = 'h2';
+  world.files = [`${V2}shell/shell.css`];
+  assert.deepEqual((await status()).stale, ['run-a-command']);
+  assert.equal(logs(), 2, 'a new HEAD is worked out again');
+  writeFileSync(file, JSON.stringify({ ...stamp, commit: 'c2', stories: {} }));
+  utimesSync(file, new Date(), new Date(Date.now() + 5000));
+  assert.deepEqual((await status()).stamp, { commit: 'c2', at: stamp.at }, 'a new stamp is read again');
+});
+
+void test('a capture that runs outside the Web UI, such as the re-capture after a landing, counts as running', async (t) => {
+  const root = repo(t);
+  writeFileSync(path.join(root, '.claude', 'journeys.running.json'), JSON.stringify({ pid: process.pid, stories: [] }));
+  const { base, spawned } = await serve(t, root);
+  assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, true);
+  const run = await fetch(`${base}/journeys/run`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: '{}',
+  });
+  assert.equal(run.status, 409);
+  assert.equal(spawned.length, 0);
 });
