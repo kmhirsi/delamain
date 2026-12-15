@@ -187,7 +187,7 @@ a.ae-sm {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -262,7 +262,7 @@ a.ae-sm {
 
 .ae-inp em {
   color: var(--muted);
-  font-style: normal;
+  font-weight: 400;
 }
 
 .ae-field[data-invalid] > span:first-child,

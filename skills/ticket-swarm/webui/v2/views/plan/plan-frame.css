@@ -1462,7 +1462,7 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
 }
@@ -1949,7 +1949,8 @@ button.pu-pick[aria-expanded='true'] {
 .pu-takes-side h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

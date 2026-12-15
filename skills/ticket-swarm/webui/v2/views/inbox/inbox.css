@@ -155,6 +155,8 @@
   margin: 1.5rem 0 0.5rem;
   color: var(--muted);
   font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
