@@ -6,6 +6,7 @@ import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { NEED } from '../ui/ui-tokens.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
+import { screenNote } from './plan-fresh.mjs';
 import {
   checkComponents,
   colourFails,
@@ -434,6 +435,7 @@ function screensStage(session, fx, at) {
   return h(
     'div',
     { class: 'pu-stage', 'data-kind': 'screens', 'data-screen': screen.id },
+    screenNote(session, screen, fx.refresh),
     undrawnBar(session, views, fx),
     body,
     checks,

@@ -64,6 +64,8 @@ export { BUILTIN_PROFILES, unitOf } from './pipeline/pipeline-profiles.mjs';
 export { setUnitLine } from './run-files/text.mjs';
 export { optimizerRows, readEvents, openStarts } from './optimizer/optimizer-events.mjs';
 export { readLanding, landingFile } from './merge/landing.mjs';
+export { freshnessOf, readStamp, STAMP_FILE } from './merge/journeys-fresh.mjs';
+export { captureRunning, markRunning, runningFile } from './merge/recapture.mjs';
 export { autoMergeOn, setAutoMerge } from './commands/automerge.mjs';
 export { probeSelectors } from './merge/ui-checks.mjs';
 export { demoDir, demoRunning, milestoneName } from './demo/demo.mjs';

@@ -342,16 +342,18 @@ async function healthRun({ runHealth, changed }, { req, res }) {
  * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
  *   orch: ReturnType<import('../orchestrators/webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
  *   runHealth: (provider: string, check?: string) => Promise<void>,
- *   health: () => Promise<import('../../health/index.mjs').Health | null>, spawn?: Function, home?: string }} options
+ *   health: () => Promise<import('../../health/index.mjs').Health | null>, spawn?: Function, home?: string,
+ *   journeysGit?: (...args: string[]) => string }} options git in the checkout of the app, for the freshness of the
+ *   journeys (tests)
  */
 export function pageRoutes(options) {
-  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit } = options;
+  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit, journeysGit } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
-  const journeys = journeyRoutes({ root, spawn, changed });
+  const journeys = journeyRoutes({ root, spawn, changed, ...(journeysGit ? { git: journeysGit } : {}) });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/ui-check/accept': uiAccept({ root, changed }),
