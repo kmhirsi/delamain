@@ -328,21 +328,6 @@
   font-weight: 600;
 }
 
-.rate {
-  flex: 1;
-  height: 0.25rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: var(--line-soft);
-}
-
-.rate i {
-  display: block;
-  height: 100%;
-  border-radius: 1rem;
-  background: var(--blue);
-}
-
 /* ---------- the roster: one row per agent, or per unit ---------- */
 .ag-rows > div {
   display: grid;
@@ -411,18 +396,6 @@
 .ag-rows .own {
   gap: 0.25rem;
   overflow: hidden;
-}
-
-.ctxbar {
-  display: flex;
-  height: 0.375rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: var(--line-soft);
-}
-
-.ctxbar i {
-  background: var(--blue);
 }
 
 @media (width <= 60rem) {

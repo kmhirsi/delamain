@@ -168,7 +168,7 @@ function fileRow(session, f, area) {
       { class: 'pf-where' },
       [f.part, f.area].filter(Boolean).join(' · ') || 'outside the map',
       f.note ? ` · ${f.note}` : '',
-      unread(f) ? h('span', { class: 'lens-guess' }, 'not read') : null,
+      unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
       f.ok === false ? h('span', { class: 'lens-why fail' }, ` ▲ ${f.why}`) : null,
     ),
     since && typeof was === 'number' && at

@@ -251,8 +251,8 @@ function revisionRow(session, fx, r) {
       { class: 'ph-what' },
       r.what || '—',
       r.restored ? h('small', {}, ` · restored r${r.restored}`) : null,
-      now ? h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'now') : null,
-      picked && !now ? h('span', { class: 'ph-tag' }, 'compared with now') : null,
+      now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'now') : null,
+      picked && !now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'compared with now') : null,
     ),
     h('td', { class: 'ph-parts' }, ...list(r.parts).map((part) => partChip(r, part))),
     h('td', { class: 'ph-cost' }, r.costUsd ? money(r.costUsd) : '—'),
@@ -470,9 +470,9 @@ function versionRow(session, fx, m, v, shownV) {
   const name = vLabel(m, v.version);
   const time = timeOfV(session, m.screen, v.version);
   const tag = approved
-    ? h('span', { class: 'ph-tag', 'data-kind': 'done' }, 'approved')
+    ? h('span', { class: 'chip ph-tag', 'data-tone': 'green' }, 'approved')
     : here
-      ? h('span', { class: 'ph-tag', 'data-kind': 'ready' }, 'to approve')
+      ? h('span', { class: 'chip ph-tag', 'data-tone': 'amber' }, 'to approve')
       : null;
   const links = here
     ? []
@@ -511,7 +511,7 @@ function versionRow(session, fx, m, v, shownV) {
       time ? h('small', {}, ` ${time}`) : null,
       v.costUsd ? h('small', {}, ` · ${money(v.costUsd)}`) : null,
       here ? h('small', {}, ' · shown') : null,
-      branched ? h('span', { class: 'ph-tag', 'data-kind': 'from' }, `from ${vLabel(m, v.parent)}`) : null,
+      branched ? h('small', {}, ` · from ${vLabel(m, v.parent)}`) : null,
       tag,
     ),
     h('p', { class: 'ph-parent' }, vLine(session, m, v)),
@@ -612,7 +612,7 @@ export function partHistory(session, fx, part) {
                   'span',
                   { class: 'ph-links' },
                   ...(r.n === now
-                    ? [h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'now')]
+                    ? [h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'now')]
                     : [
                         button(
                           `compare-rev:${r.n}`,
