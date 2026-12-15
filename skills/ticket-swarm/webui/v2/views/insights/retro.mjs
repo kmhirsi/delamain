@@ -103,7 +103,7 @@ function previewOf(lesson, redraw) {
         state.preview = null;
         redraw();
       }),
-      button('Write it', { class: 'accent' }, () => void act({ id: lesson.id, status: 'applied' }, redraw)),
+      button('Write it', { class: 'primary' }, () => void act({ id: lesson.id, status: 'applied' }, redraw)),
     ),
   );
 }
@@ -116,7 +116,11 @@ function lessonOf(lesson, redraw) {
   const actions = open
     ? [
         button('Dismiss', {}, () => void act({ id: lesson.id, status: 'dismissed' }, redraw)),
-        button(label, { class: 'accent' }, () => void act({ id: lesson.id, status: 'applied', preview: true }, redraw)),
+        button(
+          label,
+          { class: 'primary' },
+          () => void act({ id: lesson.id, status: 'applied', preview: true }, redraw),
+        ),
       ]
     : [h('span', { class: 'lesson-done' }, label)];
   return h(
@@ -128,7 +132,7 @@ function lessonOf(lesson, redraw) {
     h(
       'div',
       { class: 'lesson-row' },
-      h('span', { class: 'chip' }, SCOPES[lesson.scope]),
+      h('span', { class: 'lesson-scope' }, SCOPES[lesson.scope]),
       h('span', { class: 'grow' }),
       ...actions,
     ),

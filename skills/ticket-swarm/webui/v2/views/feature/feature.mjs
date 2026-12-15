@@ -126,14 +126,14 @@ function headOf(feature, model, nav) {
     runnerChip(feature, model),
     ...providerTags(featureRuns(feature, model)),
     wrong ? h('span', { class: 'chip', 'data-tone': 'amber' }, wrong) : null,
-    h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
+    h('span', { class: 'ref', title: 'The branch the feature lands on' }, base),
     h(
       'span',
       { class: 'numbers' },
       `${done} of ${total} done · $${(costUsd ?? 0).toFixed(2)}`,
       optimizerUsd ? ` · optimizer $${optimizerUsd.toFixed(2)}` : '',
     ),
-    behind > 0 ? button(`${behind} behind main · Catch up`, { kind: 'behind', click: catchUp }) : null,
+    behind > 0 ? button(`${behind} behind main · Catch up`, { click: catchUp }) : null,
     ...proofControls(feature, model),
     pauseControl(key, run, nav.post),
     // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.

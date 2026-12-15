@@ -157,7 +157,7 @@ function keepButton(c) {
   ].find(Boolean);
   const off = Boolean(why) || state.running || state.keeping;
   return action(state.done ? 'Kept' : count === 0 ? 'Keep' : text, () => void keep(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: off,
     title: why || null,
   });
@@ -178,11 +178,11 @@ function drawHead(c) {
     draw(c);
   };
   const parts = [
-    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb' }),
+    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb', size: null }),
     h('span', { 'aria-hidden': 'true' }, '›'),
     h('h1', {}, ctx.target ? words.change : words.made),
     h('code', {}, draft?.name || ctx.target || ''),
-    h('span', { class: 'ae-chip', 'data-tone': 'amber' }, chip),
+    h('span', { class: 'chip', 'data-tone': 'amber' }, chip),
     h('span', { class: 'ae-grow' }),
     picks.length > 1 ? segments(picks, String(state.at), pick, 'Drafts') : null,
     action('Discard', () => ctx.close?.()),
@@ -207,7 +207,7 @@ function turnOf(c, turn) {
   const chip =
     turn.draft === undefined
       ? h('small', {}, 'The draft did not change.')
-      : action(`Draft ${numberOf(c, turn.draft)}`, show, { kind: 'ae-chip', title: 'Show this draft' });
+      : action(`Draft ${numberOf(c, turn.draft)}`, show, { title: 'Show this draft' });
   return h('div', { class: 'ac-say' }, h('div', { class: 'markdown' }, ...renderMarkdown(turn.text)), chip);
 }
 
@@ -296,7 +296,7 @@ function drawAsk(c) {
   });
   const asked = state.turns.filter((t) => t.by === 'owner').length;
   const sendButton = action(['Send ', h('kbd', {}, 'Ctrl ↵')], () => void send(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: state.running,
   });
   c.ask.replaceChildren(
@@ -304,7 +304,7 @@ function drawAsk(c) {
       'div',
       { class: 'ae-row' },
       h('small', {}, 'Change'),
-      h('span', { class: 'ae-chip', 'data-tone': 'blue' }, WORDS[kind].whole),
+      h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
     ),
     h('label', { class: 'ac-ask-box' }, orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }), area),
     h(
@@ -382,7 +382,7 @@ function definitionCard(c, draft, can) {
       h('b', {}, 'Definition'),
       file,
       h('span', { class: 'ae-grow' }),
-      ctx.target ? null : h('span', { class: 'ae-chip', 'data-tone': 'green' }, 'new file'),
+      ctx.target ? null : h('span', { class: 'chip', 'data-tone': 'green' }, 'new file'),
       segments(modes, mode, pick, 'Text view'),
     ],
     h(
@@ -486,7 +486,7 @@ function drawKeys(c, draft, place) {
   const chips = marks.map(([key, mark]) =>
     h(
       'span',
-      { class: 'ae-chip', 'data-tone': mark === 'old' ? 'red' : 'green', 'data-key': key },
+      { class: 'chip', 'data-tone': mark === 'old' ? 'red' : 'green', 'data-key': key },
       `${key}: ${KEY_TEXT[mark]}`,
     ),
   );
@@ -539,7 +539,7 @@ function unitCards(c, draft, can) {
         h('b', {}, 'Unit'),
         h('code', {}, `pipeline.json · profiles.${draft.name}`),
         h('span', { class: 'ae-grow' }),
-        ctx.target ? null : h('span', { class: 'ae-chip', 'data-tone': 'green' }, 'new unit'),
+        ctx.target ? null : h('span', { class: 'chip', 'data-tone': 'green' }, 'new unit'),
       ],
       h(
         'div',

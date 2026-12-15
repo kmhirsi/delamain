@@ -128,26 +128,13 @@
   gap: 0.375rem;
 }
 
-.home-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid var(--line-soft);
-  border-radius: 1rem;
-  background: var(--panel);
-  color: var(--text);
-  font-size: var(--text-small);
-  white-space: nowrap;
-}
-
 /* How a target is known, by the border of its chip: green for one a CI run tests, a line for a declared one,
    dashed for a guess. A dot means one thing in the app: a question waits for you. */
-.home-chip[data-proof='ci'] {
+.home-proof[data-proof='ci'] {
   border-color: var(--green);
 }
 
-.home-chip[data-proof='inferred'] {
+.home-proof[data-proof='inferred'] {
   border-style: dashed;
 }
 
@@ -286,17 +273,6 @@ button.home-pass-open {
   gap: 0.5rem;
 }
 
-button.home-starter {
-  border-radius: 1rem;
-  background: none;
-  color: var(--muted);
-}
-
-button.home-starter:hover {
-  border-color: var(--blue);
-  color: var(--text);
-}
-
 .home-row {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -410,9 +386,10 @@ button.home-starter:hover {
   gap: 0.375rem;
 }
 
-.home-proofs .home-chip {
-  border-color: transparent;
-  background: none;
+.home-proofs .home-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-label);
 }

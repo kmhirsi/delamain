@@ -427,7 +427,7 @@ function drawSections(panel, shut) {
 
 /** The panel as an element; `close` closes it. `review` is the agent review of a part or an area. */
 export function drawPanel(panel, close, review = null) {
-  const shut = h('button', { type: 'button', class: 'cb-shut', 'aria-label': 'Close the panel' }, '×');
+  const shut = h('button', { type: 'button', class: 'ghost cb-shut', 'aria-label': 'Close the panel' }, '×');
   shut.addEventListener('click', close);
   if (panel.sections) {
     return drawSections(panel, shut);
@@ -454,7 +454,7 @@ export function drawPanel(panel, close, review = null) {
       shut,
     ),
     h('p', { class: 'cb-flags' }, ...panel.flags.map((flag) => h('span', {}, flag))),
-    h('p', {}, h('a', { class: 'cb-fix', href: panel.plan }, 'Plan a fix')),
+    h('p', {}, h('a', { class: 'button cb-fix', href: panel.plan }, 'Plan a fix')),
     review,
     numbersList(panel),
     section(

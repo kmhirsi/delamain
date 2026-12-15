@@ -5,7 +5,7 @@ import { agentCanvas } from './agent-canvas.mjs';
 import { agentEditor, markAgentFields } from './agent-editor.mjs';
 import { hiveMark, liveByRole } from './agents-hive-mark.mjs';
 import { ladderCard } from './agents-ladder.mjs';
-import { chip, glyph } from './agents-marks.mjs';
+import { glyph } from './agents-marks.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
 import { h } from '../../shell/dom.mjs';
 import {
@@ -84,7 +84,12 @@ function head(model, roles, { assist }) {
     // The name is the visible text; the title says what the press does.
     const el = h(
       'button',
-      { type: 'button', class: accent ? 'sm accent' : 'sm', title: `Ask an agent for a ${text.toLowerCase()}` },
+      {
+        type: 'button',
+        class: accent ? 'primary' : null,
+        'data-size': 'small',
+        title: `Ask an agent for a ${text.toLowerCase()}`,
+      },
       glyph('plus'),
       text,
     );
@@ -97,7 +102,7 @@ function head(model, roles, { assist }) {
     h('h1', {}, 'Agents'),
     h('span', { class: 'muted' }, 'Who works, how each one runs, and what it costs.'),
     h('span', { class: 'grow' }),
-    status ? chip(`${count} at work · ${plural(free, 'free slot')}`, 'blue', dot) : null,
+    status ? h('span', { class: 'ag-at-work' }, dot, `${count} at work · ${plural(free, 'free slot')}`) : null,
     button('New unit', 'unit', false),
     button('New agent', 'agent', true),
   ].filter(Boolean);

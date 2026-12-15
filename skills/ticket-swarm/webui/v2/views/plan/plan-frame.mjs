@@ -6,7 +6,7 @@ import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
-import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
+import { glyph, kindChip, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { compareOn, optionsPanel } from './plan-takes-view.mjs';
@@ -59,9 +59,8 @@ export function summaryOf(session, part) {
   return `${plural(list(session.screens).length, 'screen')} · ${plural(list(impact.components).length, 'component')}`;
 }
 
-/** The chip of a state, an outline in the colour of its kind. */
-export const stateChip = (state) =>
-  h('span', { class: 'pf-chip', 'data-kind': state.kind }, mark(state.kind), state.word);
+/** The chip of a state, in the tone of its kind. */
+export const stateChip = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
 /**
  * The one main action of lens `lens`: take the signature back, sign again, or sign; off while something blocks it,
@@ -525,7 +524,7 @@ function dockTurns(session, fx, part) {
       h('b', {}, partName(part)),
       h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
       turns.length > 0
-        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'pf-link' }, 'Read the thread')
+        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'ghost pf-link' }, 'Read the thread')
         : null,
     ),
     last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,

@@ -210,10 +210,10 @@ export default {
         await scene('pr');
         await open('map');
       },
-      settle: `${lane} a.button.accent`,
+      settle: `${lane} a.primary[href]`,
       clip: true,
       caption: 'Every ticket is done. The feature is one pull request, ready for the owner.',
-      anchors: { lane, review: `${lane} a.button.accent` },
+      anchors: { lane, review: `${lane} a.primary[href]` },
       notes: [
         { on: 'lane', text: 'Three tickets done, with what the run cost.' },
         { on: 'review', text: 'The one thing the agents leave to a person: the merge.' },
@@ -222,10 +222,10 @@ export default {
     {
       id: 'shipped',
       action: 'merges the pull request on GitHub',
-      trigger: `${lane} a.button.accent`,
+      trigger: `${lane} a.primary[href]`,
       lands: '.shipped-line',
       go: async ({ press, scene }) => {
-        await press(`${lane} a.button.accent`);
+        await press(`${lane} a.primary[href]`);
         await scene('shipped');
       },
       settle: '.shipped-line',

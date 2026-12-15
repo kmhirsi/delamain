@@ -78,7 +78,7 @@ function blockerPills(ui, tickets, form) {
   const pills = form.blockedBy.map((id) => {
     const remove = () => set(form.blockedBy.filter((other) => other !== id));
     const props = { 'aria-label': `Remove blocker ${titleOf(id)}` };
-    return h('span', { class: 'edit-pill' }, titleOf(id), button('×', `unblock:${id}`, remove, props));
+    return h('span', { class: 'chip edit-pill' }, titleOf(id), button('×', `unblock:${id}`, remove, props));
   });
   const rest = tickets.filter((t) => t.id !== form.id && !form.blockedBy.includes(t.id));
   const add = h(
