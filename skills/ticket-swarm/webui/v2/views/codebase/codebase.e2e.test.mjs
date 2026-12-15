@@ -633,7 +633,7 @@ void test('the bar of a part has its sentence, terms and Zoom out', OPTIONS, asy
   await view.getByText(/Offers 3 names to 2 parts\.\s*1 of their 2 uses go(es)? around the interface/u).waitFor();
   await view.getByText('Keeps each save of a player on disk.').first().waitFor();
   await view
-    .getByText(/Numbers and review/u)
+    .getByText(/^Details$/u)
     .first()
     .waitFor();
   const term = view.locator('a[href^="#health/docs/glossary/"]', { hasText: 'Save' });
@@ -741,8 +741,8 @@ void test('?file= opens the panel of that file with its numbers, issues and Plan
     /issues/iu,
     /coverage/iu,
     /commits/iu,
-    /fan[- ]?in/iu,
-    /fan[- ]?out/iu,
+    /used by/iu,
+    /uses/iu,
     /interface/iu,
     /depth/iu,
     /unused exports/iu,
@@ -775,11 +775,11 @@ void test('a click on a file opens its panel, and closing keeps the camera and d
   assert.ok(Math.hypot(closed.x - opened.x, closed.y - opened.y) < 3, 'the camera does not move');
 });
 
-void test('Numbers and review opens the panel of a part with its names, users and numbers', OPTIONS, async (t) => {
+void test('Details opens the panel of a part with its names, users and numbers', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
   await page
     .locator('#view')
-    .getByRole('button', { name: /numbers and review/iu })
+    .getByRole('button', { name: /^details$/iu })
     .click();
   await page.locator('#view').getByText('loadSave').first().waitFor();
   const text = await panelText(page);
@@ -893,7 +893,7 @@ void test(
     const seed = new URLSearchParams(plan.slice(plan.indexOf('?')));
     assert.ok(seed.get('issues').includes(around), 'the seed has the finding');
     assert.equal(seed.get('skill'), 'improve-codebase-architecture');
-    assert.ok(await opened.getByRole('button', { name: 'Copy fix prompt' }).isVisible());
+    assert.ok(await opened.getByRole('button', { name: 'Copy the fix for an agent' }).isVisible());
     await page.evaluate(() => {
       location.hash = '#codebase';
     });
