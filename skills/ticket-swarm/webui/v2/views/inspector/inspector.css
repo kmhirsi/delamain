@@ -1703,12 +1703,6 @@ body.uic-shot #inspector {
   color: var(--red);
 }
 
-@keyframes gp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes gp-tick {
   from {
     opacity: 0;
@@ -1718,11 +1712,11 @@ body.uic-shot #inspector {
 
 @media (prefers-reduced-motion: no-preference) {
   .gate-panel [data-s='run'] > .dot {
-    animation: gp-spin 0.9s linear infinite;
+    animation: spin 0.9s linear infinite;
   }
 
   .gate-panel [data-s='wait'] > .dot {
-    animation: gp-spin 4s linear infinite;
+    animation: spin 4s linear infinite;
   }
 
   .gate-panel .ticker div {

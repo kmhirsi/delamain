@@ -85,8 +85,8 @@ void test('the view has its nine sections, each named in the rail, and every col
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
-  assert.equal(await page.locator('.ui-samples button').count(), 4);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 4);
+  assert.equal(await page.locator('.ui-samples button').count(), 10);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 10);
   assert.deepEqual(errors, []);
 });
 

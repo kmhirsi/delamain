@@ -176,4 +176,10 @@ export const COMPONENTS = [
   'Left colour bar',
   'Toasts',
   'Section label',
+  'Banner',
+  'Spinner',
+  'Dialog',
+  'Tabs',
+  'Form field',
+  'Empty state',
 ];

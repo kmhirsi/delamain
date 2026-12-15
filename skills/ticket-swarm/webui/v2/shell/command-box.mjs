@@ -18,7 +18,7 @@ function build() {
     spellcheck: 'false',
   });
   const list = h('div', { id: 'command-list', role: 'listbox', 'aria-label': 'Commands' });
-  const dialog = h('dialog', { class: 'command-box', 'aria-label': 'Command box' }, input, list);
+  const dialog = h('dialog', { class: 'dialog command-box', 'aria-label': 'Command box' }, input, list);
   // A click on the backdrop has the dialog itself as its target.
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) {

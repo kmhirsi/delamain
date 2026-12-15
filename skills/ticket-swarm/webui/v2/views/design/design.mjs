@@ -152,7 +152,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'running' },
-      h('i', { class: 'dz-spin', 'aria-hidden': 'true' }),
+      h('i', { class: 'spinner', 'aria-hidden': 'true' }),
       h('span', {}, what, how ? h('span', { class: 'dz-sub' }, ` ${how}`) : null),
     );
   }
@@ -292,7 +292,7 @@ function banner(state, redraw) {
   }
   const el = h(
     'div',
-    { class: 'dz-banner', role: 'status', 'data-state': mode },
+    { class: 'banner dz-banner', role: 'status', 'data-state': mode },
     h('div', { class: 'dz-text' }, ...text.flat()),
     h('div', { class: 'dz-acts' }, ...acts, close),
   );

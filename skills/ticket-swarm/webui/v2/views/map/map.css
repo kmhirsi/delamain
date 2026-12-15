@@ -792,31 +792,6 @@ a.commit:focus-visible > svg {
   }
 }
 
-.map-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.1875rem 0.625rem;
-  border: 1px solid var(--blue);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--blue) 8%, transparent);
-  color: var(--blue);
-  font-size: var(--text-small);
-  text-decoration: none;
-}
-
-.map-banner[data-phase='waiting'] {
-  border-color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 8%, transparent);
-  color: var(--amber);
-}
-
-.map-banner:is([data-phase='failed'], [data-phase='died']) {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 8%, transparent);
-  color: var(--red);
-}
-
 .map-banner .mini-steps {
   display: inline-flex;
   gap: 0.125rem;

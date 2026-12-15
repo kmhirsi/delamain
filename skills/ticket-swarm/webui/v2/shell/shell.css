@@ -115,13 +115,81 @@ button:disabled {
   border-top-color: transparent;
   border-radius: 50%;
   vertical-align: -0.05em;
-  animation: sent-spin 0.8s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
-@keyframes sent-spin {
+/* The one turn of everything that spins: a spinner, a control that waits, a gate that has no count yet. */
+@keyframes spin {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* A spinner: a wait of the page itself, beside the words that say what it waits for. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+/*
+ * A banner: what holds for a whole view or lane, in the tone of that state (amber unless data-tone says other),
+ * with what to do about it. The one-line form sits in a row, tinted, and is a link.
+ */
+.banner {
+  --tone: var(--amber);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  font-size: var(--text-section);
+  line-height: 1.45;
+}
+
+.banner[data-tone='blue'] {
+  --tone: var(--blue);
+}
+
+.banner[data-tone='red'] {
+  --tone: var(--red);
+}
+
+.banner b {
+  color: var(--tone);
+}
+
+.banner p {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+}
+
+.banner[data-size='line'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--tone);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  color: var(--tone);
+  font-size: var(--text-small);
+  line-height: inherit;
+  text-decoration: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -469,10 +537,9 @@ pre {
   color: var(--muted);
 }
 
-.command-box {
-  width: min(36rem, 90vw);
-  margin-top: 4rem;
-  padding: 0.5rem;
+/* A dialog: a question or a tool over the page, which waits until it is answered or shut. */
+.dialog {
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--panel);
@@ -480,8 +547,33 @@ pre {
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
 }
 
-.command-box::backdrop {
+.dialog::backdrop {
   background: rgb(0 0 0 / 30%);
+}
+
+.command-box {
+  width: min(36rem, 90vw);
+  margin-top: 4rem;
+  padding: var(--space-2);
+}
+
+/* A form field: its name over it, the control the width of its column, and a hint under it. */
+.field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.field :is(input, textarea, select) {
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body);
 }
 
 .command-box input {
@@ -1857,12 +1949,6 @@ main:has(> .hive) > .map {
   .gate.bubbles .bubble {
     transition: none;
     animation: none;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(270deg);
   }
 }
 
