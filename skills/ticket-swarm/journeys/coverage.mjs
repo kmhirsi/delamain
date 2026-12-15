@@ -27,6 +27,10 @@ export const COVERAGE = [
         'Branch name and its menu: the local branch the views show, and Switch branch in the command box',
         'No journey step opens it yet; the demo repo has one branch.',
       ),
+      gap(
+        'Branch strip under the title bar: Home, Health and Architecture on another branch, the other views on the checkout',
+        'The demo repo has one branch, so the strip never shows.',
+      ),
       shown('Inbox bell and its count', 'answer/asked'),
       shown('Inbox tray under the bell', 'answer/tray'),
       shown('New feature button', 'tour/plan'),

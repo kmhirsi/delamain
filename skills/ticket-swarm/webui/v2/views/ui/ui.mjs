@@ -2,7 +2,7 @@
 // colours with their meaning and their measured contrast, the type, the space, the components (drawn with the
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
-import { drawBranchButton, drawBranchMenu } from '../../shell/branch-menu.mjs';
+import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -385,7 +385,10 @@ const node = (tone, title, text, held) =>
   );
 
 const BRANCH_WHY =
-  'The branch beside the repo name, drawn by the title bar itself: a branch that is not checked out gets an amber chip, in the bar and in the head of Codebase. Its menu lists the local branches and checks nothing out; on a phone it is Switch branch in the command box.';
+  'The branch beside the repo name, drawn by the title bar itself: a branch that is not checked out gets an amber chip, in the bar and in the head of Codebase. Its menu lists the local branches, says which views follow, and checks nothing out; on a phone it is Switch branch in the command box.';
+
+const STRIP_WHY =
+  'One line under the title bar, owned by the shell, while the tab views a branch that is not checked out: Home, Health and Architecture show that branch, read from git, and the other views say they show the checkout. A quiet line, not a warning; its button goes back to the checkout. On Health, a row that is the same on every branch wears the grey this machine chip.';
 
 /** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
 function branchSample() {
@@ -407,6 +410,30 @@ function branchSample() {
   return [
     h('div', { class: 'titlebar ui-titlebar' }, h('span', { class: 'mono ui-titlebar-repo' }, 'delamain'), button),
     menu,
+  ];
+}
+
+/** The branch strip of the shell, on a view that follows the branch and on one that shows the checkout. */
+function stripSample() {
+  const head = {
+    sha: '3f9c2a14e0',
+    current: 'main',
+    default: 'main',
+    branches: [
+      { name: 'main', sha: '3f9c2a14e0' },
+      { name: 'feat/ui-rules', sha: '8b71d0c5aa' },
+    ],
+  };
+  const storage = { getItem: () => 'feat/ui-rules', setItem() {}, removeItem() {} };
+  const strip = (view) => {
+    const el = h('div', { class: 'branch-note ui-branch-note', role: 'note' });
+    drawBranchNote(el, head, view, { storage });
+    return el;
+  };
+  return [
+    strip('health'),
+    strip('agents'),
+    h('span', { class: 'chip', title: 'Read on this machine, the same on every branch' }, 'this machine'),
   ];
 }
 
@@ -728,6 +755,7 @@ function componentsSection() {
       'A panel that floats over the page from a control, until a click outside shuts it: the Inbox tray, the options of a take.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
+    ['Branch strip', stripSample(), STRIP_WHY],
   ];
   return section(
     'components',
