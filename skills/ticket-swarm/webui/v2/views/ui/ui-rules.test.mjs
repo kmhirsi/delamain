@@ -182,3 +182,12 @@ test('the ratchet counts what it says it counts', () => {
   assert.equal(COUNTS.border('border-left', '3px solid var(--amber)'), 1);
   assert.equal(COUNTS.border('border-radius', '3px'), 0);
 });
+
+test('no page shows a raw exception, a status code or an HTTP line: shell/failure.mjs says it in words', () => {
+  const sources = readdirSync(ROOT, { recursive: true }).filter(
+    (file) => file.endsWith('.mjs') && !file.endsWith('.test.mjs') && !file.endsWith('failure.mjs'),
+  );
+  const raw = /\berror\.message\b|answered \$\{|`HTTP \$\{/u;
+  const found = sources.filter((file) => raw.test(readFileSync(join(ROOT, file), 'utf8')));
+  assert.deepEqual(found, [], 'Show a failure with failureOf or refusalWords of shell/failure.mjs.');
+});

@@ -4,6 +4,7 @@ import { MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { reloadAgents } from './pipeline-editor.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const options = (values) => values.map((value) => h('option', { value }, value));
 
@@ -25,7 +26,7 @@ async function send(form) {
     const response = await fetch('/agents/new', { method: 'POST', headers, body });
     answer = await response.json();
   } catch (error) {
-    answer = { error: error.message };
+    answer = { error: failureOf(error) };
   }
   if (answer.error) {
     open(form, answer);

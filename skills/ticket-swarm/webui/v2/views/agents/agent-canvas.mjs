@@ -464,7 +464,8 @@ function drawFlow(c, draft, place, changes) {
   try {
     graph = c.ctx.draft ? flowOf(c.ctx.draft, draft) : h('p', {}, 'The pipeline is not read yet.');
   } catch (error) {
-    graph = h('p', { class: 'ae-error' }, `The flow cannot be drawn: ${error.message}`);
+    console.warn(error);
+    graph = h('p', { class: 'ae-error' }, 'The flow cannot be drawn from this pipeline. Check its stages.');
   }
   place.replaceChildren(graph);
   const lines = unitChanges(draft.unit);
@@ -517,8 +518,8 @@ function unitCards(c, draft, can) {
       draft.unit = unit;
       state.jsonError = '';
       refresh();
-    } catch (error) {
-      state.jsonError = `The JSON does not parse: ${error.message}`;
+    } catch {
+      state.jsonError = 'The JSON does not parse. Check its commas, quotes and brackets.';
     }
     bad.textContent = state.jsonError;
     edited(c);

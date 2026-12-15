@@ -2,6 +2,7 @@
 // and the gaps with their tickets. The import has no DOM access, so Node can test it.
 import { lineDiff } from '../agents/agent-diff.mjs';
 import { h } from '../../shell/dom.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** How often a viewer with a running demo reads again. */
 const POLL_MS = 5000;
@@ -245,7 +246,7 @@ async function demonstrate(view) {
     view.attempt = undefined;
     view.starting = Date.now() + 3 * POLL_MS;
   } catch (error) {
-    view.error = error.message;
+    view.error = failureOf(error);
   }
   view.seen = null;
   await load(view);
@@ -336,7 +337,7 @@ async function load(view) {
   try {
     data = await read(view);
   } catch (error) {
-    view.error = error.message;
+    view.error = failureOf(error);
     data = { list: [], chosen: null, running: false, proof: null };
   }
   if (open !== view || view.turn !== turn) {

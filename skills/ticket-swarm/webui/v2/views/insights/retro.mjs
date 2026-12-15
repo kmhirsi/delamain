@@ -2,6 +2,7 @@
 // Apply and Dismiss. Apply first shows the change; a second press writes it. The data comes from `GET /lessons`.
 import { h } from '../../shell/dom.mjs';
 import { money, plural } from './viz.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** How old the lessons can be before a draw reads them again. */
 const MAX_AGE = 30_000;
@@ -23,7 +24,7 @@ async function read(redraw) {
     state.error = response.ok ? null : body.error;
     state.data = response.ok ? body : state.data;
   } catch (error) {
-    state.error = error.message;
+    state.error = failureOf(error);
   }
   state.at = Date.now();
   state.pending = false;
@@ -42,7 +43,7 @@ async function send(path, body) {
     }
     state.failure = answer.error ?? `The request failed (${response.status}).`;
   } catch (error) {
-    state.failure = error.message;
+    state.failure = failureOf(error);
   }
   return null;
 }

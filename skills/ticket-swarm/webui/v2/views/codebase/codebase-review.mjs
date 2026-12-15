@@ -1,6 +1,7 @@
 // The agent review in the panel of a part or an area (SPEC 5.10). A review is asked only by the Review button; the
 // server keeps its answer until a file of the place changes. Dismiss hides a candidate while the page is open.
 import { h } from '../../shell/dom.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const SKILL = 'improve-codebase-architecture';
 
@@ -93,7 +94,7 @@ export function reviewSection(target) {
       answers.set(place, await ask(target));
       redraw();
     } catch (error) {
-      out.replaceChildren(h('p', { role: 'alert' }, error.message));
+      out.replaceChildren(h('p', { role: 'alert' }, failureOf(error)));
     }
     button.disabled = false;
   });

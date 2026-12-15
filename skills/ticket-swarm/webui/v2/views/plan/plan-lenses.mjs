@@ -10,6 +10,7 @@ import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
 import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 /** The lenses, in the order the owner signs them off, with the name of each. */
 export const LENSES = [
@@ -248,7 +249,7 @@ function journeysWorld(actions) {
           import('../design/design-canvas.mjs'),
         ]);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          throw new Error(refusalWords());
         }
         journeysRead = {
           at: status.at,
@@ -259,7 +260,7 @@ function journeysWorld(actions) {
           journeyCanvas: canvas.journeyCanvas,
         };
       } catch (error) {
-        journeysRead = { error: error.message };
+        journeysRead = { error: failureOf(error) };
       }
       actions.refresh?.();
     })();
@@ -456,7 +457,7 @@ function codeWorld(actions) {
         ]);
         const body = await response.json();
         if (!response.ok) {
-          throw new Error(body.error ?? `HTTP ${response.status}`);
+          throw new Error(refusalWords(body.error));
         }
         codeRead = {
           snapshot: body,
@@ -466,7 +467,7 @@ function codeWorld(actions) {
           mapCanvas: canvas.mapCanvas,
         };
       } catch (error) {
-        codeRead = { error: error.message };
+        codeRead = { error: failureOf(error) };
       }
       actions.refresh?.();
     })();
@@ -745,11 +746,11 @@ function deltaFor(actions, screen, v) {
       try {
         const response = await fetch(`/plan/mockup?${q}`);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          throw new Error(refusalWords());
         }
         deltas.set(key, { delta: deltaOf(await response.text(), await appOf()) });
       } catch (error) {
-        deltas.set(key, { error: error.message });
+        deltas.set(key, { error: failureOf(error) });
       }
       actions.refresh?.();
     })();

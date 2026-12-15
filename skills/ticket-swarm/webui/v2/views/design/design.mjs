@@ -40,6 +40,7 @@ import {
   staleWords,
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
@@ -216,7 +217,7 @@ function runBar(state, redraw) {
     try {
       await run();
     } catch (error) {
-      note.textContent = `Could not start the journeys: ${error.message}`;
+      note.textContent = `Could not start the journeys: ${failureOf(error)}`;
     }
     redraw();
   });
@@ -234,7 +235,7 @@ function runFrom(el, stories, redraw) {
     try {
       await run(stories);
     } catch (error) {
-      el.title = `Could not start the journeys: ${error.message}`;
+      el.title = `Could not start the journeys: ${failureOf(error)}`;
       el.disabled = false;
     }
     redraw();
