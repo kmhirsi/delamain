@@ -297,7 +297,9 @@ function talk(model) {
     ),
   );
   const thinking = chat.busy ? h('p', { class: 'home-thinking', role: 'status' }, 'Reading the repo…') : null;
-  const failed = chat.error ? h('p', { class: 'home-error', role: 'alert' }, chat.error) : null;
+  const failed = chat.error
+    ? h('p', { class: 'banner home-error', 'data-tone': 'red', role: 'alert' }, chat.error)
+    : null;
   return h(
     'div',
     { class: 'home-talk', 'aria-live': 'polite' },

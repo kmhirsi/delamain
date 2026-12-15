@@ -126,7 +126,7 @@ export function storyWarning(session, refresh) {
   if (mode === 'unknown') {
     return h(
       'div',
-      { class: 'lens-fresh', role: 'status', 'data-state': 'unknown' },
+      { class: 'banner lens-fresh', role: 'status', 'data-state': 'unknown' },
       h(
         'div',
         { class: 'lens-fresh-text' },
@@ -147,7 +147,7 @@ export function storyWarning(session, refresh) {
   const name = namer(session.impact);
   return h(
     'div',
-    { class: 'lens-fresh', role: 'status', 'data-state': 'stale' },
+    { class: 'banner lens-fresh', role: 'status', 'data-state': 'stale' },
     h(
       'div',
       { class: 'lens-fresh-text' },
@@ -200,7 +200,7 @@ export function screenNote(session, screen, refresh) {
   const one = changed.length === 1;
   return h(
     'div',
-    { class: 'lens-fresh pu-fresh', role: 'status', 'data-state': 'stale' },
+    { class: 'banner lens-fresh pu-fresh', role: 'status', 'data-state': 'stale' },
     h(
       'div',
       { class: 'lens-fresh-text' },

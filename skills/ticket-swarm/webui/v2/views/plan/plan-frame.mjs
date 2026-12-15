@@ -261,7 +261,7 @@ function signoffTab(session, fx, lens) {
     );
   }
   if (!session.impact) {
-    out.push(h('p', { class: 'pf-note' }, 'No impact yet: estimate it to sign this part.'));
+    out.push(h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No impact yet: estimate it to sign this part.'));
   }
   if (lens === 'ui') {
     out.push(...screenBlock(session, fx.uiAt));
@@ -335,7 +335,7 @@ function interviewTab(session, fx) {
             status === 'done' ? 'written' : (status ?? 'locked'),
           ),
         )
-      : [h('p', { class: 'pf-note' }, 'The outline comes with the first round.')]),
+      : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'The outline comes with the first round.')]),
     h('p', { class: 'pf-note' }, 'The tickets open once every part is signed: Create on the rail opens them.'),
   ];
 }
@@ -379,7 +379,7 @@ function side(session, fx, part) {
     tab === 'thread'
       ? turns.length > 0
         ? [h('ol', { class: 'pf-turns' }, ...turns.map((r) => receipt(fx, r)))]
-        : [h('p', { class: 'pf-note' }, 'No turn on this part yet.')]
+        : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No turn on this part yet.')]
       : tab === 'history'
         ? partHistory(session, fx, part)
         : part === 'interview'

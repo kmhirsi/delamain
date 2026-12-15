@@ -43,7 +43,7 @@ export function drawProviderMenu(menu, model, post) {
       h('p', {}, `${option.label} is unavailable: ${option.reason}`, option.fix ? h('code', {}, option.fix) : null),
     );
   const group = h('div', { class: 'seg', role: 'group', 'aria-label': 'Default Provider' }, ...buttons);
-  const turbo = warning ? h('p', { class: 'turbo-warning' }, `⚠ ${warning}`) : null;
+  const turbo = warning ? h('p', { class: 'banner', role: 'note' }, `⚠ ${warning}`) : null;
   menu.replaceChildren(
     h(
       'div',

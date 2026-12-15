@@ -483,8 +483,13 @@ function componentsSection() {
           h('button', { type: 'button', class: 'primary' }, 'Capture the screens'),
         ),
         h('span', { class: 'banner', 'data-size': 'line', 'data-tone': 'blue' }, 'Catching up: rebase · 2m'),
+        h(
+          'span',
+          { class: 'banner', 'data-size': 'line', 'data-tone': 'red' },
+          'The plan was not saved: the disk is full.',
+        ),
       ],
-      'What holds for a whole view or lane, and what to do about it. Amber by default; the one-line form sits in a row.',
+      'What holds for a whole view or lane, and what to do about it. Amber by default, blue for news, red for a failure; the one-line form sits in a row. An error under a field is not a banner: it is the hint of the field.',
     ],
     [
       'Spinner',
@@ -538,8 +543,9 @@ function componentsSection() {
           { class: 'empty' },
           h('div', {}, h('h1', {}, 'Nothing needs you'), h('p', {}, 'Last answer at 14:02.')),
         ),
+        h('p', { class: 'empty', 'data-size': 'line' }, 'No decision to take.'),
       ],
-      'A view with nothing to show says so, and says what would fill it or when it was last full.',
+      'A view with nothing to show says so, and says what would fill it or when it was last full. The one-line form stands where the items of an empty list or card would be.',
     ],
   ];
   return section(

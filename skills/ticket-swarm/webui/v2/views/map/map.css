@@ -699,17 +699,10 @@ a.commit:focus-visible > svg {
 }
 
 .no-feature {
-  display: grid;
   justify-items: center;
-  gap: 0.75rem;
-  padding: 3rem;
-  color: var(--muted);
-}
-
-.no-feature h2 {
-  margin: 0;
-  color: var(--text);
-  font-size: 1.25rem;
+  gap: var(--space-3);
+  height: auto;
+  padding: var(--space-8);
 }
 
 .graph > .mini,
