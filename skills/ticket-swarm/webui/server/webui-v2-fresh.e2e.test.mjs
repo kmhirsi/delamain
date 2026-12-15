@@ -1,0 +1,395 @@
+// How fresh the Design capture is, in a browser (SPEC 5.12, 5.14): the banner over the canvas of the Design view
+// with the places that changed since the capture, Show the N and the close that holds for that capture and HEAD;
+// the banner of a capture of unknown age; the head and the places while a capture runs; the head of a fresh
+// capture; the side of a stale place and its Re-capture; the warning of the Story lens with the old shots hatched;
+// and the note over a screen of the UI part, with Draw anyway.
+// End-to-end: a real server and browser over a seeded capture, with a fake git and a fake spawn; no capture runs.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { places as dirs } from '../../fixtures/plan-session.mjs';
+import { MAP } from '../v2/views/design/design-map.fixture.mjs';
+import { revise } from '../plan/webui-revisions.mjs';
+import { startServer } from './webui-server.mjs';
+
+const V2 = 'skills/ticket-swarm/webui/v2/';
+const STAMP = 'b044e0231234567';
+const AT = '2026-12-13T12:00:00.000Z';
+/** The folders of the code of each place of the map. */
+const FOLDERS = {
+  map: [`${V2}views/home/`],
+  plan: [`${V2}views/plan/`],
+  session: [`${V2}views/plan/`],
+  ticket: [`${V2}views/ticket/`],
+};
+// A 1x1 PNG: the shots of the places.
+// A third story, through the Map alone: the story a re-capture after a landing takes again in the running test.
+const GLANCE = {
+  id: 'glance',
+  story: 'Glance at the map',
+  about: 'What runs now.',
+  category: 'around',
+  screen: 'desktop',
+  steps: [
+    {
+      id: 'look',
+      action: 'does look',
+      caption: 'The look caption.',
+      shot: 'look.png',
+      place: 'map',
+      hops: [],
+      here: [],
+    },
+  ],
+};
+const STORIES = [...MAP.stories, GLANCE];
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+let browser;
+before(async () => {
+  browser = await launchBrowser();
+});
+after(async () => {
+  await closeBrowser(browser);
+});
+
+/** A capture of the map of the fixture under `root`: its report, map, shots, and its stamp unless `stamped` is false. */
+function seedCapture(root, { stamped = true } = {}) {
+  const dir = path.join(root, '.claude', 'journeys');
+  for (const one of MAP.places) {
+    mkdirSync(path.join(dir, path.dirname(one.shot)), { recursive: true });
+    writeFileSync(path.join(dir, one.shot), PNG);
+  }
+  writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Journeys</title>');
+  const map = {
+    ...MAP,
+    stories: STORIES,
+    places: MAP.places.map((one) => Object.assign(structuredClone(one), { controls: 0, gaps: [], spots: [] })),
+    target: 'desktop',
+    scheme: 'dark',
+  };
+  writeFileSync(
+    path.join(dir, 'map.json'),
+    JSON.stringify({
+      kinds: [{ id: 'desktop', name: 'Desktop app', target: true }],
+      schemes: ['dark'],
+      maps: { 'desktop-dark': map },
+    }),
+  );
+  if (stamped) {
+    const stories = Object.fromEntries(
+      STORIES.map((story) => [
+        story.id,
+        { commit: STAMP, at: AT, places: [...new Set(story.steps.map((s) => s.place))] },
+      ]),
+    );
+    writeFileSync(
+      path.join(dir, 'capture.json'),
+      JSON.stringify({ version: 1, commit: STAMP, at: AT, places: FOLDERS, stories }),
+    );
+  }
+}
+
+/**
+ * Git in the checkout of the app: `world.head`, and the commits since the stamp, newest first. By default 9 change
+ * the Plan views, 2 Home and 2 nothing the map shows.
+ */
+function fakeGit(world) {
+  return (...args) => {
+    if (args[0] === 'rev-parse') return `${world.head}\n`;
+    if (args[0] === 'log') {
+      return world.log.map(([sha, subject, files]) => `\u0001${sha}\u0002${subject}\n\n${files.join('\n')}\n`).join('');
+    }
+    throw new Error(`unexpected git ${args.join(' ')}`);
+  };
+}
+const commit = (n, folder) => [
+  `${String(n).padStart(4, '0')}abcdef${n}`,
+  `Change ${n} of ${folder}`,
+  [`${V2}${folder}file${n}.mjs`],
+];
+const STALE_LOG = [
+  ...Array.from({ length: 9 }, (_, n) => commit(n + 1, 'views/plan/')),
+  ...Array.from({ length: 2 }, (_, n) => commit(n + 20, 'views/home/')),
+  ...Array.from({ length: 2 }, (_, n) => commit(n + 30, 'docs/')),
+];
+
+/** A fake spawn of the capture: it records its stories and never ends until told. */
+function fakeSpawn() {
+  const spawned = [];
+  const spawn = (command, args) => {
+    const child = Object.assign(new EventEmitter(), { unref() {} });
+    spawned.push({ command, args, child });
+    return child;
+  };
+  return { spawn, spawned };
+}
+
+async function serve(t, name, { stamped = true, log = STALE_LOG } = {}) {
+  const { root, home } = dirs(t, name);
+  seedCapture(root, { stamped });
+  const world = { head: 'ea5dcdb1ffffffff', log };
+  const { spawn, spawned } = fakeSpawn();
+  const server = await startServer({
+    root,
+    port: 0,
+    home,
+    exec: async () => ({ code: 0, out: '' }),
+    spawn,
+    journeysGit: fakeGit(world),
+  });
+  t.after(async () => {
+    for (const one of spawned) one.child.emit('exit', 0);
+    await server.close();
+  });
+  await server.loaded?.();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  return { root, home, world, spawned, server, page, errors };
+}
+
+const text = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ').trim();
+
+test('a stale capture: the banner names the places that changed, Show the N, and its close holds for that HEAD', async (t) => {
+  const { world, server, page, errors } = await serve(t, 'fresh-stale');
+  await page.goto(`${server.url}#design`);
+  const banner = page.locator('.dz-banner');
+  await banner.waitFor();
+  assert.equal(
+    await text(banner.locator('.dz-text')),
+    'This map may be out of date. 13 commits landed since it was captured at b044e023, and 3 of its places changed: ' +
+      'Plan, Plan session and Map. Their shots show the app as it was on 13 Dec. Run journeys to capture them again ' +
+      '(a few minutes).',
+  );
+  assert.match(
+    await text(page.locator('.dz-head .dz-age')),
+    /^Captured \d+ days? ago at b044e023 · 13 commits since, 3 places changed$/,
+  );
+  assert.equal(await page.locator('.dz-age').getAttribute('data-state'), 'stale');
+  // The places that changed have a dashed frame and a badge; the Ticket inspector did not change.
+  assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
+  assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), '2 commits since capture');
+  assert.equal(await page.locator('.dz-place[data-id="ticket"]').getAttribute('data-stale'), null);
+  assert.equal(await page.locator('.dz-place[data-stale]').count(), 3);
+  // The side of the whole app lists them.
+  assert.equal(await text(page.locator('.dz-side .dz-fresh-head')), 'CHANGED SINCE CAPTURE 3 of 4 places');
+  assert.deepEqual(await page.locator('.dz-fresh-list li').evaluateAll((rows) => rows.map((row) => row.textContent)), [
+    'Plan9 commits · 9 files',
+    'Plan session9 commits · 9 files',
+    'Map2 commits · 2 files',
+  ]);
+  await banner.getByRole('button', { name: 'Show the 3' }).click();
+  // Close hides it for this capture and HEAD, also after a reload; a new HEAD brings it back.
+  await banner.getByRole('button', { name: 'Hide until the next commit' }).click();
+  await banner.waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('.dz-age').waitFor();
+  assert.equal(await page.locator('.dz-banner').count(), 0);
+  world.head = 'f00dfeed12345678';
+  world.log = [commit(40, 'views/plan/'), ...STALE_LOG];
+  await page.reload();
+  await page.locator('.dz-banner').waitFor();
+  assert.match(await text(page.locator('.dz-banner')), /14 commits landed/);
+  assert.deepEqual(errors, []);
+});
+
+test('the side of a stale place lists its commits and files, and Re-capture takes its stories again', async (t) => {
+  const { server, page, spawned, errors } = await serve(t, 'fresh-side');
+  await page.goto(`${server.url}#design?place=plan`);
+  const side = page.locator('.dz-side .dz-fresh');
+  await side.waitFor();
+  assert.equal(await text(side.locator('h3')), 'CHANGED SINCE CAPTURE 9 commits · 9 files');
+  assert.equal(
+    await text(side.locator('p')),
+    'This shot is from 13 Dec at b044e023. Since then these commits changed views/plan/:',
+  );
+  const rows = await side
+    .locator('ul')
+    .first()
+    .locator('li')
+    .evaluateAll((all) => all.map((row) => row.textContent));
+  assert.equal(rows.length, 7);
+  assert.equal(rows[0], '0001abcdChange 1 of views/plan/');
+  assert.equal(rows[6], 'and 3 more');
+  assert.match(await text(side.locator('summary')), /^9 files: file1\.mjs, file2\.mjs, file3\.mjs…$/);
+  await side.getByRole('button', { name: 'Re-capture its 1 story' }).click();
+  await page.locator('.dz-age[data-state="running"]').waitFor();
+  assert.deepEqual(spawned[0].args.slice(1), ['loop']);
+  assert.equal(await text(side.locator('button')), 'Re-capturing…');
+  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Re-capturing…');
+  assert.deepEqual(errors, []);
+});
+
+test('a capture from before the stamps has a banner of unknown age that asks for one full run', async (t) => {
+  const { server, page, spawned, errors } = await serve(t, 'fresh-unknown', { stamped: false });
+  await page.goto(`${server.url}#design`);
+  const banner = page.locator('.dz-banner');
+  await banner.waitFor();
+  assert.equal(await banner.getAttribute('data-state'), 'unknown');
+  assert.equal(
+    await text(banner.locator('.dz-text')),
+    'This map may be out of date. It was captured before captures were stamped, so the Design view cannot tell ' +
+      'which places changed since. Run journeys once to capture every story again (a few minutes).',
+  );
+  assert.equal(await banner.getByRole('button', { name: /^Show/ }).count(), 0);
+  assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
+  await banner.getByRole('button', { name: 'Run journeys' }).click();
+  await page.locator('.dz-age[data-state="running"]').waitFor();
+  assert.deepEqual(spawned[0].args.slice(1), []);
+  assert.equal(await text(page.locator('.dz-age')), 'Capturing every story…');
+  assert.equal(await page.locator('.dz-banner').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('while a re-capture after a landing runs, the head says how far it got and the places it redoes are blue', async (t) => {
+  const { root, server, page, errors } = await serve(t, 'fresh-running');
+  writeFileSync(
+    path.join(root, '.claude', 'journeys.running.json'),
+    JSON.stringify({ pid: process.pid, stories: ['glance'], since: new Date().toISOString(), parent: 400 }),
+  );
+  writeFileSync(path.join(root, '.claude', 'journeys.out'), 'desktop-dark: Glance at the map\n');
+  await page.goto(`${server.url}#design`);
+  const age = page.locator('.dz-age[data-state="running"]');
+  await age.waitFor();
+  assert.equal(await text(age), 'Re-capturing 1 story after #400 landed… 1 of 1 · Glance at the map');
+  const start = page.locator('[data-act="run-journeys"]');
+  assert.equal(await start.textContent(), 'Re-capturing…');
+  assert.equal(await start.isDisabled(), true);
+  assert.equal(await page.locator('.dz-banner').count(), 0);
+  // Map is on the story taken again: blue; the other stale places keep their amber badges.
+  assert.equal(await page.locator('.dz-place[data-id="map"]').getAttribute('data-stale'), 'running');
+  assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), 'Re-capturing…');
+  assert.equal(await page.locator('.dz-place[data-id="plan"]').getAttribute('data-stale'), '');
+  assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
+  assert.deepEqual(errors, []);
+});
+
+test('a fresh capture says so in the head, with no banner and no marks', async (t) => {
+  const { server, page, errors } = await serve(t, 'fresh-fresh', { log: STALE_LOG.slice(-2) });
+  await page.goto(`${server.url}#design`);
+  const age = page.locator('.dz-age[data-state="fresh"]');
+  await age.waitFor();
+  assert.match(await text(age), /^Captured \d+ days? ago at b044e023 · up to date$/);
+  assert.equal(await page.locator('.dz-banner').count(), 0);
+  assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
+  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Run journeys');
+  assert.deepEqual(errors, []);
+});
+
+const ID = 'fresh-0001';
+const SCREEN = {
+  id: 'plan-board',
+  title: 'Plan with the board',
+  view: 'plan',
+  width: 1440,
+  theme: 'dark',
+  exists: true,
+};
+
+/** A done plan session whose impact changes Plan and the Ticket inspector, with one screen over Plan. */
+function seedSession(home, root) {
+  let session = {
+    id: ID,
+    root,
+    idea: 'A board in Plan',
+    state: 'done',
+    provider: 'claude',
+    costUsd: 0.5,
+    decisions: [
+      {
+        id: 'screens',
+        question: 'Screens',
+        options: [JSON.stringify([SCREEN])],
+        after: [],
+        status: 'settled',
+        answer: JSON.stringify([SCREEN]),
+      },
+    ],
+    outline: [],
+    draft: {
+      title: 'Board',
+      body: '## What to build\nA board.',
+      tickets: [{ id: 'b', title: 'Board', body: 'The board.', model: 'Sonnet', blockedBy: [], screens: [SCREEN.id] }],
+    },
+    impact: {
+      story: { text: 'As an owner, I want a board in Plan.', stories: [] },
+      places: [
+        { id: 'plan', name: 'Plan', change: 'modify', note: 'A board', ok: true },
+        { id: 'ticket', name: 'Ticket inspector', change: 'modify', note: 'A link', ok: true },
+      ],
+      ways: [],
+      files: [],
+      interfaces: [],
+      components: [],
+      assets: [],
+      screens: [{ id: SCREEN.id, place: 'plan', name: 'Plan', ok: true }],
+      decisions: [],
+    },
+    choices: {},
+    signoff: {},
+    approved: {},
+    revisions: [],
+  };
+  session = revise(session, { by: 'planner', what: 'Wrote the draft', costUsd: 0.5, parts: ['story', 'code', 'ui'] });
+  const dir = path.join(home, '.claude', 'swarm-plan');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, `${ID}.json`), JSON.stringify(session));
+}
+
+test('the Story lens warns that places of the plan changed since the capture, and hatches their old shots', async (t) => {
+  const { root, home, server, page, spawned, errors } = await serve(t, 'fresh-story');
+  seedSession(home, root);
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await page.locator('[data-item="part:story"]').click();
+  const warn = page.locator('.lens[data-lens="story"] .lens-fresh');
+  await warn.waitFor();
+  assert.equal(
+    await text(warn.locator('.lens-fresh-text')),
+    'The Design map is 13 commits old; 1 place this plan changes has changed since. Plan was captured at b044e023 ' +
+      'on 13 Dec. The planner and the designer read those shots, so they may plan against screens that are gone.',
+  );
+  // It stands above the legend of the map.
+  assert.equal(
+    await page.locator('.lens[data-lens="story"] .lens-fresh + .lens-legend').count(),
+    1,
+    'the warning is right above the legend',
+  );
+  // The shots of the places that changed are greyed and hatched, with a neutral tag; the others are not.
+  await page.locator('.dx-place[data-id="plan"][data-stale]').waitFor();
+  assert.equal(await text(page.locator('.dx-place[data-id="plan"] .dx-old')), '◷ old shot · 13 Dec');
+  assert.equal(await page.locator('.dx-place[data-stale]').count(), 3);
+  assert.equal(await page.locator('.dx-place[data-id="ticket"]').getAttribute('data-stale'), null);
+  await warn.getByRole('button', { name: 'Run journeys' }).click();
+  await warn.getByRole('button', { name: 'Re-capturing…' }).waitFor();
+  assert.deepEqual(spawned[0].args.slice(1), ['loop']);
+  assert.deepEqual(errors, []);
+});
+
+test('a screen of the UI part whose view changed since the capture has a note; Draw anyway hides it for that screen', async (t) => {
+  const { root, home, server, page, errors } = await serve(t, 'fresh-ui');
+  seedSession(home, root);
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await page.locator('[data-item="part:ui"]').click();
+  const note = page.locator(`.pu-stage[data-screen="${SCREEN.id}"] > .pu-fresh`);
+  await note.waitFor();
+  assert.equal(
+    await text(note.locator('.lens-fresh-text')),
+    'Plan, the view this screen redraws, changed since the Design capture. Its shot is from 13 Dec (b044e023); ' +
+      '9 commits changed views/plan/ since. The designer starts from that shot.',
+  );
+  await note.getByRole('button', { name: 'Draw anyway' }).click();
+  await note.waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('[data-item="part:ui"]').click();
+  await page.locator(`.pu-stage[data-screen="${SCREEN.id}"]`).waitFor();
+  assert.equal(await page.locator('.pu-fresh').count(), 0);
+  assert.deepEqual(errors, []);
+});

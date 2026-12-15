@@ -24,6 +24,20 @@ import {
   wordsOf,
 } from './design-focus.mjs';
 import { BUBBLE, frameCamera, layoutMap, lineFrom, rectOf } from './design-layout.mjs';
+import {
+  agoOf,
+  andList,
+  dayOf,
+  folderLabel,
+  freshMode,
+  hideKey,
+  plural,
+  redoneOf,
+  runningLine,
+  short,
+  staleOf,
+  staleWords,
+} from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
@@ -59,6 +73,9 @@ const view = {
   speed: new Map(),
   // The time of each way for the load shown: how long the press that takes it took to show a change.
   ways: new Map(),
+  // The status of the journeys last read, and how to draw the view again: the side reads how fresh the capture is.
+  status: null,
+  redraw: null,
 };
 let timer = null;
 let turns = 0;
@@ -103,11 +120,12 @@ async function readPerf() {
   }
 }
 
-async function run() {
+/** Run the journeys: the `stories` named, or every story with none. */
+async function run(stories = []) {
   const response = await fetch('/journeys/run', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: '{}',
+    body: JSON.stringify(stories.length > 0 ? { stories } : {}),
   });
   if (!response.ok && response.status !== 409) {
     throw new Error((await response.json()).error);
@@ -119,22 +137,78 @@ const go = (hash) => {
   location.hash = hash;
 };
 
+/** The name of a place of the capture, on the map shown or from its id. */
+const nameOf = (id) => view.map?.places.find((one) => one.id === id)?.name ?? titled(id);
+
+/** The line of the head on how fresh the capture is: its age and commit, or how far the capture that runs got. */
+function ageLine(state) {
+  const mode = freshMode(state);
+  const fresh = state.freshness;
+  if (mode === 'running') {
+    const total = view.map?.stories.length ?? 0;
+    const { what, how } = runningLine(state.capture, total);
+    return h(
+      'span',
+      { class: 'dz-age', 'data-state': 'running' },
+      h('i', { class: 'dz-spin', 'aria-hidden': 'true' }),
+      h('span', {}, what, how ? h('span', { class: 'dz-sub' }, ` ${how}`) : null),
+    );
+  }
+  if (mode === 'none') {
+    return h('span', { class: 'dz-note' }, state.at ? `Captured ${new Date(state.at).toLocaleString()}.` : '');
+  }
+  const when = fresh?.stamp?.at ?? state.at;
+  const captured = ['Captured ', agoOf(when)];
+  if (mode === 'unknown') {
+    return h(
+      'span',
+      { class: 'dz-age', 'data-state': 'unknown' },
+      h('i', { class: 'dz-dot' }),
+      h(
+        'span',
+        {},
+        ...captured,
+        fresh?.stamp ? [' at ', h('code', {}, short(fresh.stamp.commit))] : [],
+        ' · age unknown',
+      ),
+    );
+  }
+  const at = [' at ', h('code', {}, short(fresh.stamp.commit))];
+  if (mode === 'fresh') {
+    return h(
+      'span',
+      { class: 'dz-age', 'data-state': 'fresh' },
+      h('i', { class: 'dz-dot' }),
+      h('span', {}, ...captured, ...at, ' · up to date'),
+    );
+  }
+  const stale = staleOf(fresh);
+  const mark = h(
+    'a',
+    { href: '#', 'data-act': 'mark-stale', title: 'Show them on the map' },
+    `${plural(stale.length, 'place')} changed`,
+  );
+  mark.addEventListener('click', (e) => {
+    e.preventDefault();
+    glideTo(cameraOn(stale.map((one) => one.id)));
+  });
+  return h(
+    'span',
+    { class: 'dz-age', 'data-state': 'stale' },
+    h('i', { class: 'dz-dot' }),
+    h('span', {}, ...captured, ...at, ` · ${plural(fresh.commitsSince, 'commit')} since, `, mark),
+  );
+}
+
 /** The button that runs the journeys, and the line beside it. */
 function runBar(state, redraw) {
+  const again = state.capture?.stories?.length > 0;
   const start = h(
     'button',
     { type: 'button', class: 'primary', disabled: state.running, 'data-act': 'run-journeys' },
-    state.running ? 'Running journeys…' : 'Run journeys',
+    state.running ? (again ? 'Re-capturing…' : 'Running journeys…') : 'Run journeys',
   );
-  const note = h(
-    'span',
-    { class: 'dz-note' },
-    state.running
-      ? 'Capturing every story in a demo repo; this takes a few minutes.'
-      : state.at
-        ? `Captured ${new Date(state.at).toLocaleString()}.`
-        : '',
-  );
+  const note = ageLine(state);
   start.addEventListener('click', async () => {
     start.disabled = true;
     try {
@@ -145,6 +219,137 @@ function runBar(state, redraw) {
     redraw();
   });
   return [note, start];
+}
+
+/** Where a warning on freshness closed by hand is kept: the capture and HEAD it was closed for. */
+const HIDDEN = 'webui.design.fresh-hidden';
+const hiddenFor = () => globalThis.localStorage?.getItem(HIDDEN) ?? null;
+
+/** Start a capture of `stories` from a button, and draw the view again; the button says why if it cannot. */
+function runFrom(el, stories, redraw) {
+  el.addEventListener('click', async () => {
+    el.disabled = true;
+    try {
+      await run(stories);
+    } catch (error) {
+      el.title = `Could not start the journeys: ${error.message}`;
+      el.disabled = false;
+    }
+    redraw();
+  });
+  return el;
+}
+
+/**
+ * The banner over the canvas when the map may be out of date: the commits since its capture and the places they
+ * changed, or a capture of unknown age. Closed by hand, it stays closed for this capture and HEAD.
+ */
+function banner(state, redraw) {
+  const mode = freshMode(state);
+  const fresh = state.freshness;
+  if ((mode !== 'stale' && mode !== 'unknown') || hiddenFor() === hideKey(fresh)) {
+    return null;
+  }
+  const close = h(
+    'button',
+    { type: 'button', class: 'dz-x', 'aria-label': 'Hide until the next commit', title: 'Hide until the next commit' },
+    '×',
+  );
+  let text;
+  let acts;
+  if (mode === 'stale') {
+    const words = staleWords(fresh, nameOf);
+    const ids = staleOf(fresh).map((one) => one.id);
+    const showAll = h('button', { type: 'button', 'data-act': 'show-stale' }, `Show the ${words.count}`);
+    showAll.addEventListener('click', () => glideTo(cameraOn(ids)));
+    text = [
+      h('b', {}, 'This map may be out of date.'),
+      ` ${words.commits} landed since it was captured at `,
+      h('code', {}, words.at),
+      `, and ${words.count} of its places changed: ${words.names}.`,
+      h(
+        'p',
+        {},
+        `Their shots show the app as it was on ${words.day}. Run journeys to capture them again (a few minutes).`,
+      ),
+    ];
+    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys');
+    acts = [showAll, runFrom(again, fresh.stale, redraw)];
+  } else {
+    text = [
+      h('b', {}, 'This map may be out of date.'),
+      fresh?.stamp
+        ? [' It was captured at ', h('code', {}, short(fresh.stamp.commit)), ', a commit git cannot read here,']
+        : ' It was captured before captures were stamped,',
+      ' so the Design view cannot tell which places changed since.',
+      h('p', {}, 'Run journeys once to capture every story again (a few minutes).'),
+    ];
+    acts = [
+      runFrom(h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys'), [], redraw),
+    ];
+  }
+  const el = h(
+    'div',
+    { class: 'dz-banner', role: 'status', 'data-state': mode },
+    h('div', { class: 'dz-text' }, ...text.flat()),
+    h('div', { class: 'dz-acts' }, ...acts, close),
+  );
+  close.addEventListener('click', () => {
+    globalThis.localStorage?.setItem(HIDDEN, hideKey(fresh));
+    el.remove();
+  });
+  return el;
+}
+
+/** Mark the places of the map that changed since the capture: a dashed frame and a badge, blue while redone. */
+function staleMarks(state) {
+  const fresh = state.freshness;
+  const stale = new Map(staleOf(fresh).map((one) => [one.id, one]));
+  const redone = state.running ? redoneOf(fresh, state.capture) : new Set();
+  for (const [id, card] of view.nodes.cards) {
+    card.querySelector('.dz-badge')?.remove();
+    const one = stale.get(id);
+    if (!one) {
+      card.removeAttribute('data-stale');
+      continue;
+    }
+    const running = redone.has(id);
+    card.setAttribute('data-stale', running ? 'running' : '');
+    card.querySelector('.dz-screen').append(
+      h(
+        'span',
+        {
+          class: 'dz-badge',
+          'data-state': running ? 'running' : 'stale',
+          title: `${plural(one.commits, 'commit')} changed ${plural(one.files.length, 'file')} of ${andList(one.folders.map(folderLabel))} since ${short(fresh.stamp.commit)}`,
+        },
+        running ? 'Re-capturing…' : `${plural(one.commits, 'commit')} since capture`,
+      ),
+    );
+  }
+}
+
+/**
+ * Show how fresh the capture is on the canvas and the side: the banner, the marks of the places that changed, and
+ * the side again when what is said of them changed and the focus did not.
+ */
+function freshen(state, redraw, moved) {
+  const { nodes } = view;
+  const key = JSON.stringify([state.freshness, state.capture, state.running, hiddenFor()]);
+  if (nodes.fresh === key) {
+    return;
+  }
+  const first = nodes.fresh === undefined;
+  nodes.fresh = key;
+  nodes.stage.querySelector('.dz-banner')?.remove();
+  const el = banner(state, redraw);
+  if (el) {
+    nodes.stage.append(el);
+  }
+  staleMarks(state);
+  if (!moved && !first) {
+    drawSide(view.shown);
+  }
 }
 
 /** The page with no map: no report yet, or one from before the map. */
@@ -991,6 +1196,109 @@ function storySide(story, focus) {
   ];
 }
 
+/** How many commits of the side to list before "and N more". */
+const LOGGED = 6;
+
+/**
+ * What changed in a place since its shot: the commits that changed the folders of its code and the files, with a
+ * button that captures again the stories through it; nothing for a place that did not change.
+ */
+function freshSide(one) {
+  const state = view.status;
+  const fresh = state?.freshness;
+  const mine = staleOf(fresh).find((p) => p.id === one.id);
+  if (!mine) {
+    return null;
+  }
+  const redone = state.running && redoneOf(fresh, state.capture).has(one.id);
+  const again = h(
+    'button',
+    { type: 'button', class: 'primary', 'data-act': 'recapture-place', disabled: state.running },
+    redone ? 'Re-capturing…' : `Re-capture its ${plural(mine.stories.length, 'story', 'stories')}`,
+  );
+  const more = mine.log.length - LOGGED;
+  return h(
+    'section',
+    { class: 'dz-fresh', 'data-state': redone ? 'running' : 'stale' },
+    h(
+      'h3',
+      {},
+      'Changed since capture',
+      h('small', {}, `${plural(mine.commits, 'commit')} · ${plural(mine.files.length, 'file')}`),
+    ),
+    h(
+      'p',
+      {},
+      `This shot is from ${dayOf(fresh.stamp.at)} at `,
+      h('code', {}, short(fresh.stamp.commit)),
+      '. Since then these commits changed ',
+      ...mine.folders.flatMap((folder, n) => [
+        n === 0 ? '' : n === mine.folders.length - 1 ? ' and ' : ', ',
+        h('code', {}, folderLabel(folder)),
+      ]),
+      ':',
+    ),
+    h(
+      'ul',
+      {},
+      ...mine.log
+        .slice(0, LOGGED)
+        .map((commit) =>
+          h('li', {}, h('code', {}, short(commit.sha)), h('span', { title: commit.subject }, commit.subject)),
+        ),
+      more > 0 ? h('li', {}, h('code', {}), h('span', { class: 'dz-note' }, `and ${more} more`)) : null,
+    ),
+    mine.files.length > 0
+      ? h(
+          'details',
+          {},
+          h(
+            'summary',
+            {},
+            `${plural(mine.files.length, 'file')}: ${mine.files
+              .slice(0, 3)
+              .map((file) => file.split('/').at(-1))
+              .join(', ')}${mine.files.length > 3 ? '…' : ''}`,
+          ),
+          h(
+            'ul',
+            {},
+            ...mine.files.map((file) => h('li', { class: 'dz-file' }, h('span', { title: file }, folderLabel(file)))),
+          ),
+        )
+      : null,
+    h('div', { class: 'dz-acts' }, runFrom(again, mine.stories, view.redraw)),
+  );
+}
+
+/** The places of the whole app that changed since the capture, with their commits and files. */
+function freshWhole(focus) {
+  const stale = staleOf(view.status?.freshness);
+  if (stale.length === 0) {
+    return [];
+  }
+  return [
+    h(
+      'h3',
+      { class: 'dz-fresh-head' },
+      'Changed since capture',
+      h('small', {}, `${stale.length} of ${view.map.places.length} places`),
+    ),
+    h(
+      'ul',
+      { class: 'dz-fresh-list' },
+      ...stale.map((one) =>
+        h(
+          'li',
+          { class: 'dz-slow', 'data-state': 'stale' },
+          h('a', { href: hashOf({ ...focus, place: one.id }, view.map) }, nameOf(one.id)),
+          h('small', {}, `${plural(one.commits, 'commit')} · ${plural(one.files.length, 'file')}`),
+        ),
+      ),
+    ),
+  ];
+}
+
 /** The side for a place: what it is for, what is done in it, its ways in and out, and the stories through it. */
 function placeSide(one, focus) {
   const { map } = view;
@@ -1013,6 +1321,7 @@ function placeSide(one, focus) {
   return [
     h('h2', {}, one.name, h('span', { class: 'dz-tag' }, one.kind)),
     one.shot ? h('img', { class: 'dz-shot', src: shotOf(one.shot), alt: '' }) : null,
+    freshSide(one),
     ...speedSide(one, focus),
     ...section('What it is for', `${shown} of ${one.features.length} shown`, ...featureRows(one.features, focus)),
     ...section('What is done here', one.actions.length, ...one.actions.map((words) => h('li', {}, words))),
@@ -1065,6 +1374,7 @@ function wholeSide(focus) {
       'Click a place for what it is for, or a control on its shot to do what it does. Pick a story to single out its ' +
         'path; walk it with the Left and Right keys, or let Play walk it.',
     ),
+    ...freshWhole(focus),
     ...speedWhole(focus),
     ...view.map.shell.flatMap((part) => section(part.area, null, ...featureRows(part.features, focus))),
   ];
@@ -1276,7 +1586,10 @@ export async function render(el, _model, nav) {
       stopAuto();
     }
     view.head = () => drawHead(view.shown, state, redraw);
+    view.redraw = redraw;
+    view.status = state;
     view.head();
+    freshen(state, redraw, moved);
     if (moved) {
       speed(focus);
       paint(focus);

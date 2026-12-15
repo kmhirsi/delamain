@@ -24,8 +24,11 @@ function control(text, title, act) {
   return el;
 }
 
-/** The card of a place: its shot, or a ghost for a new one, its name, and the badge of its change. */
-function card(one, rect, mark, shotOf, screens = []) {
+/**
+ * The card of a place: its shot, or a ghost for a new one, its name, and the badge of its change. `old` is the tag of
+ * a shot from before commits that changed the place, which greys and hatches it; null for a shot that is fresh.
+ */
+function card(one, rect, mark, shotOf, screens = [], old = null) {
   return h(
     'figure',
     {
@@ -33,6 +36,7 @@ function card(one, rect, mark, shotOf, screens = []) {
       'data-id': one.id,
       'data-kind': one.kind,
       'data-change': mark?.change ?? '',
+      ...(old && one.shot ? { 'data-stale': '' } : {}),
       title: mark ? `${one.name} (${mark.change})${mark.note ? `: ${mark.note}` : ''}` : one.name,
       style: `left: ${rect.x - rect.width / 2}px; top: ${rect.y - rect.height / 2}px; width: ${rect.width}px`,
     },
@@ -42,6 +46,7 @@ function card(one, rect, mark, shotOf, screens = []) {
       one.shot
         ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' })
         : h('p', { class: 'dx-ghost' }, one.ghost ? 'New place' : 'No shot'),
+      old && one.shot ? h('span', { class: 'dx-old' }, old) : null,
     ),
     h('figcaption', {}, h('b', {}, one.name), mark?.note ? h('small', {}, mark.note) : null),
     mark ? h('span', { class: 'dx-badge' }, `${SIGN[mark.change]} ${mark.change}`) : null,
@@ -106,11 +111,12 @@ function wires(map, layout, marks) {
 
 /**
  * A map of the journeys to embed, with the marks of a plan.
- * @param {{ map: object, marks: { places: Map, ways: Map }, shotOf: (file: string) => string, label: string }} options
- *   the map with the ghosts of `overlaidMap`, its marks, the url of a shot, and the name of the map
+ * @param {{ map: object, marks: { places: Map, ways: Map }, shotOf: (file: string) => string, label: string,
+ *   stale?: Map<string, string> }} options the map with the ghosts of `overlaidMap`, its marks, the url of a shot, the
+ *   name of the map, and the tag of each place whose shot is older than commits that changed it
  * @returns {{ el: HTMLElement, paint: () => void }}
  */
-export function journeyCanvas({ map, marks, shotOf, label }) {
+export function journeyCanvas({ map, marks, shotOf, label, stale = new Map() }) {
   const layout = layoutMap(map);
   const fit = rectOf(layout, markedIds(map, marks)) ?? rectOf(layout, [...layout.places.keys()]);
   const world = h(
@@ -118,7 +124,14 @@ export function journeyCanvas({ map, marks, shotOf, label }) {
     { class: 'dx-world' },
     groups(layout),
     ...map.places.map((one) =>
-      card(one, layout.places.get(one.id), marks.places.get(one.id), shotOf, marks.screens?.get(one.id)),
+      card(
+        one,
+        layout.places.get(one.id),
+        marks.places.get(one.id),
+        shotOf,
+        marks.screens?.get(one.id),
+        stale.get(one.id) ?? null,
+      ),
     ),
     wires(map, layout, marks),
   );

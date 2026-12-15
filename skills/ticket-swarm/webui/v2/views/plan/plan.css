@@ -1288,6 +1288,46 @@
   font-size: 0.75rem;
 }
 
+/* The warning that the Design capture is older than commits that changed places of the plan: the planner and the
+   designer read its shots. Above the map of the Story lens, and over a screen of the UI part. */
+.lens-fresh {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
+  border-left: 4px solid var(--amber);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--amber) 7%, var(--panel));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.lens-fresh-text {
+  flex: 1;
+}
+
+.lens-fresh-text b {
+  color: var(--amber);
+}
+
+.lens-fresh-text p {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+}
+
+.lens-fresh code {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.lens-fresh-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .lens-count {
   margin-left: auto;
   font-family: var(--mono);
