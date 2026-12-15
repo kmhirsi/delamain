@@ -344,7 +344,7 @@ function watchSwarm(root, changed) {
 }
 
 /** The orchestrators with their routes, the event streams and the control API. */
-async function parts({ root, exec, spawn, kill, home, quit }) {
+async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -382,7 +382,19 @@ async function parts({ root, exec, spawn, kill, home, quit }) {
   return {
     hub,
     act,
-    chat: pageRoutes({ root, exec, orch, health, changed: hub.schedule, saved, runHealth, spawn, home, quit }),
+    chat: pageRoutes({
+      root,
+      exec,
+      orch,
+      health,
+      changed: hub.schedule,
+      saved,
+      runHealth,
+      spawn,
+      home,
+      quit,
+      journeysGit,
+    }),
   };
 }
 
@@ -390,9 +402,10 @@ async function parts({ root, exec, spawn, kill, home, quit }) {
  * Start the Web UI server for the repo `root`. Port 0 takes a free port.
  * `exec` runs the `swarm.mjs` arguments of an action; the default starts the real command.
  * `spawn` and `kill` run and end the orchestrator processes; `home` holds the Claude Code projects folder.
+ * `journeysGit` runs git in the checkout of the app, for the freshness of the journeys (tests).
  * @param {{ root: string, port: number, exec?: import('./webui-control.mjs').Exec,
  *   spawn?: typeof import('node:child_process').spawn, kill?: (pid: number) => void, home?: string,
- *   quit?: () => void }} options
+ *   quit?: () => void, journeysGit?: (...args: string[]) => string }} options
  * @returns {Promise<{ url: string, loaded: () => Promise<void>, close: () => Promise<void> }>}
  */
 export async function startServer({ root, port, ...options }) {
