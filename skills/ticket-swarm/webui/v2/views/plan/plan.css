@@ -135,7 +135,7 @@
   font-size: var(--text-small);
 }
 
-.plan .lookup canvas {
+.plan .lookup :is(canvas, svg) {
   flex: none;
 }
 

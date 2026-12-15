@@ -147,7 +147,8 @@ function button(text, mark, { primary = false, click }) {
   const running = isBusy(state.busy, mark);
   const props = { type: 'button', class: primary ? 'solid' : null, 'data-item': mark };
   if (running) {
-    Object.assign(props, { disabled: true, 'aria-busy': 'true' });
+    // The shell wait of a control: dimmed, with its spinner.
+    Object.assign(props, { disabled: true, 'aria-busy': 'true', 'data-sent': '' });
   }
   const el = h('button', props, labelOf(text, running));
   el.addEventListener('click', click);

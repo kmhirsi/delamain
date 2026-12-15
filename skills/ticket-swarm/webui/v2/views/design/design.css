@@ -1001,12 +1001,9 @@
   color: var(--amber);
 }
 
-.dz-age .dz-dot {
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--amber);
+.dz-age .icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .dz-age code,
@@ -1018,10 +1015,6 @@
 
 .dz-age[data-state='fresh'] {
   color: var(--muted);
-}
-
-.dz-age[data-state='fresh'] .dz-dot {
-  background: var(--green);
 }
 
 .dz-age[data-state='running'] {

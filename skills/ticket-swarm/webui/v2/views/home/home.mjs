@@ -6,6 +6,7 @@ import { renderMarkdown } from '../../shell/markdown.mjs';
 import { providerBadge } from '../../shell/status.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { stateMark } from '../../shell/marks.mjs';
 
 const STORE = 'webui.home.chat';
 /** The most target chips of the passport line; the panel has them all. */
@@ -322,7 +323,12 @@ function box() {
   const badge = h('span', { class: 'home-model' });
   const fresh = h('button', { type: 'button', class: 'ghost home-new' }, 'New chat');
   const go = h('button', { type: 'submit', class: 'primary home-send' }, 'Send');
-  const form = h('form', { class: 'home-box' }, input, h('div', { class: 'home-box-bar' }, badge, fresh, go));
+  // A shell field: the box holds the text and the bar of its buttons as one control.
+  const form = h(
+    'form',
+    { class: 'field home-box' },
+    h('div', { class: 'field-box home-box-in' }, input, h('div', { class: 'home-box-bar' }, badge, fresh, go)),
+  );
   const submit = () => {
     const text = input.value;
     if (text.trim() && !state.chat.busy) {
@@ -354,6 +360,9 @@ function starters(fresh) {
   return h('div', { class: 'home-starters' }, ...pills);
 }
 
+/** The state mark of each tone of a tile: the shape says it too, not the colour alone. */
+const TILE_MARK = { amber: 'needs', green: 'done', red: 'stopped', blue: 'progress', purple: 'review' };
+
 /** The status row: one tile per view. A tile the agent just pointed at is lit. */
 function statusRow(model) {
   const lit = new Set((state.chat.messages.at(-1)?.shown ?? []).map((s) => s.view));
@@ -361,7 +370,7 @@ function statusRow(model) {
     h(
       'a',
       { class: 'home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
-      h('span', { class: 'home-tile-name' }, h('i', { class: 'home-dot', 'data-tone': t.tone }), t.name),
+      h('span', { class: 'home-tile-name' }, stateMark(TILE_MARK[t.tone] ?? 'todo', t.line), t.name),
       h('span', { class: 'home-tile-line' }, t.line),
     ),
   );

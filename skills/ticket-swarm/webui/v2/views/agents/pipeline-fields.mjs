@@ -22,8 +22,9 @@ export function button(name, { click, disabled = false, title = null }) {
   return el;
 }
 
+// A small shell field.
 const labelled = (label, path, control) =>
-  h('label', { class: 'pipe-field', 'data-field': path }, h('span', {}, label), control);
+  h('label', { class: 'field pipe-field', 'data-size': 'small', 'data-field': path }, h('span', {}, label), control);
 
 /** A text input of `value`; `set` takes each new text. */
 function text(value, { set, type = 'text', placeholder = null, disabled = false }) {

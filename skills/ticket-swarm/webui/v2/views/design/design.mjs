@@ -41,6 +41,7 @@ import {
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { stateMark } from '../../shell/marks.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
@@ -166,7 +167,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'unknown' },
-      h('i', { class: 'dz-dot' }),
+      stateMark('needs', 'Age unknown'),
       h(
         'span',
         {},
@@ -181,7 +182,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'fresh' },
-      h('i', { class: 'dz-dot' }),
+      stateMark('done', 'Up to date'),
       h('span', {}, ...captured, ...at, ' · up to date'),
     );
   }
@@ -198,7 +199,7 @@ function ageLine(state) {
   return h(
     'span',
     { class: 'dz-age', 'data-state': 'stale' },
-    h('i', { class: 'dz-dot' }),
+    stateMark('needs', 'Changed since'),
     h('span', {}, ...captured, ...at, ` · ${plural(fresh.commitsSince, 'commit')} since, `, mark),
   );
 }

@@ -141,22 +141,13 @@
   white-space: nowrap;
 }
 
-/* How a target is known: a full dot for one a CI run tests, a ring for a declared one, a dashed ring for a guess. */
-.home-chip::before {
-  content: '';
-  box-sizing: border-box;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border: 1px solid var(--muted);
-  border-radius: 50%;
-}
-
-.home-chip[data-proof='ci']::before {
+/* How a target is known, by the border of its chip: green for one a CI run tests, a line for a declared one,
+   dashed for a guess. A dot means one thing in the app: a question waits for you. */
+.home-chip[data-proof='ci'] {
   border-color: var(--green);
-  background: var(--green);
 }
 
-.home-chip[data-proof='inferred']::before {
+.home-chip[data-proof='inferred'] {
   border-style: dashed;
 }
 
@@ -259,27 +250,27 @@ button.home-pass-open {
   color: var(--red);
 }
 
+/* The chat box is a shell field whose box holds the text and the bar of its buttons. */
 .home-box {
-  display: grid;
   flex: none;
-  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: inherit;
+}
+
+.home-box .home-box-in {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
   border-radius: 0.875rem;
   background: var(--panel);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 
-.home-box:focus-within {
-  border-color: var(--blue);
-}
-
-.home-input {
+.home-box .field-box .home-input {
   min-height: 3.25rem;
   max-height: 12rem;
   padding: 0.875rem 1rem 0.25rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-size: var(--text-title);
   resize: none;
   field-sizing: content;
@@ -359,32 +350,9 @@ button.home-starter:hover {
   white-space: nowrap;
 }
 
-.home-dot {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.home-dot[data-tone='green'] {
-  background: var(--green);
-}
-
-.home-dot[data-tone='amber'] {
-  background: var(--amber);
-}
-
-.home-dot[data-tone='red'] {
-  background: var(--red);
-}
-
-.home-dot[data-tone='blue'] {
-  background: var(--blue);
-}
-
-.home-dot[data-tone='purple'] {
-  background: var(--purple);
+.home-tile-name .icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 /* The passport, in the inspector. */

@@ -575,13 +575,9 @@ a.mini:hover {
   font-size: var(--text-small);
 }
 
+/* The section label is a shell class; here it keeps its room above and below. */
 .caps {
   margin: 1rem 0 0.25rem;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .shipped-line {
@@ -797,36 +793,12 @@ a.commit:focus-visible > svg {
   gap: 0.125rem;
 }
 
-.map-banner .dot {
+.map-banner .mini-steps .icon {
   width: 0.75rem;
-  height: 0.1875rem;
-  border-radius: 0.125rem;
-  background: var(--line);
-}
-
-.map-banner .dot:is([data-s='done'], [data-s='skip']) {
-  background: var(--green);
-}
-
-.map-banner .dot:is([data-s='run'], [data-s='loop']) {
-  background: var(--blue);
-}
-
-.map-banner .dot[data-s='wait'] {
-  background: var(--amber);
-}
-
-.map-banner .dot[data-s='fail'] {
-  background: var(--red);
+  height: 0.75rem;
 }
 
 .map-banner .banner-pass {
   color: var(--muted);
   font-family: var(--mono);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .map-banner .dot:is([data-s='run'], [data-s='wait']) {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
 }
