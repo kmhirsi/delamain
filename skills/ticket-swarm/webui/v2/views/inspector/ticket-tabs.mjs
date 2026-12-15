@@ -8,6 +8,7 @@ import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
 import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { timeline } from './timeline.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
 const UI_TAB = 'UI check';
@@ -38,7 +39,7 @@ async function read({ key, n }) {
     const data = await response.json();
     return response.ok ? data : { error: data.error };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
@@ -337,7 +338,7 @@ function uiCheck(_detail, at) {
         uiChecks.set(at.id, data);
         show(data);
       } catch (error) {
-        body.replaceChildren(note(error.message));
+        body.replaceChildren(note(failureOf(error)));
       }
     })();
   }

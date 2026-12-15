@@ -8,6 +8,7 @@ import { markSelected, pendingRange } from './insights-range.mjs';
 import { retroCard, retroSeen } from './retro.mjs';
 import { providerNameOf } from '../../shell/status.mjs';
 import { emptyText, listenTips } from './viz.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** The id, the label and the span in words of each time range. */
 const RANGES = [
@@ -35,7 +36,7 @@ async function read(entry, query, redraw) {
     entry.error = response.ok ? null : body.error;
     entry.data = response.ok ? body : null;
   } catch (error) {
-    entry.error = error.message;
+    entry.error = failureOf(error);
   }
   entry.at = Date.now();
   entry.pending = false;

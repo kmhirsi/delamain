@@ -18,6 +18,7 @@ import { parseHash } from './router.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
+import { failureOf, refusalWords } from './failure.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 // `focus` is the ticket of a new route that waits for its node.
@@ -267,10 +268,10 @@ async function send(path, body) {
     const response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
     if (!response.ok) {
       const { error } = await response.json();
-      failure = { code: response.status, out: error };
+      failure = { code: response.status, out: refusalWords(error) };
     }
   } catch (error) {
-    failure = { code: 1, out: error.message };
+    failure = { code: 1, out: failureOf(error) };
   }
   if (failure) {
     const action = body.action ?? path.slice(1);

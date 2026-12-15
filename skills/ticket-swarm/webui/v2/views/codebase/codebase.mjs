@@ -35,6 +35,7 @@ import { workOf, workRow } from './codebase-work.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
@@ -90,7 +91,7 @@ async function load(head, redraw) {
     }
     Object.assign(read, { snapshot: body, world: worldFor(body, LAYING) });
   } catch (error) {
-    read.error = error.message;
+    read.error = failureOf(error);
   }
   read.pending = false;
   redraw();
@@ -315,7 +316,7 @@ async function measure(redraw) {
       throw new Error(body.error);
     }
   } catch (error) {
-    coverage.error = error.message;
+    coverage.error = failureOf(error);
   }
   coverage.pending = false;
   redraw();

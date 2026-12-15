@@ -4,6 +4,7 @@ import { h } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
 import { pickerState, providerPicker } from './provider-pick.mjs';
 import { presetTier, providerModels } from '../inspector/ticket-actions.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const NOTE_MAX = 8000;
 
@@ -107,7 +108,7 @@ async function confirmStart(fields, save) {
     }
     return await send('/action', delegateRequest(fields));
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 

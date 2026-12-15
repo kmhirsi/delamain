@@ -8,6 +8,7 @@ import { composerOf, countBefore, MODES, shownText, statusOf, stillPending } fro
 import { composer } from './orch-composer.mjs';
 import { feedModel, filterFeed, FILTERS } from './orch-feed.mjs';
 import { questionCard } from './question-card.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** A live orchestrator writes with no change of the model: its feed is read again after this time. */
 const LIVE_MS = 5000;
@@ -538,7 +539,7 @@ async function fetchFeed(panel) {
     const data = await response.json();
     panel.data = response.ok ? data : { error: data.error };
   } catch (error) {
-    panel.data = { error: error.message };
+    panel.data = { error: failureOf(error) };
   }
   draw(panel);
 }

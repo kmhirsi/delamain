@@ -3,6 +3,7 @@
 // `#health/docs/lines/<path>/<n>` shows the source of one doc with its line numbers, at line `n`.
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const PAGES = { rules: 'Rules', map: 'Map', glossary: 'Glossary', adr: 'ADRs', standards: 'Coding standards' };
 const TERM = /^\*\*(?<name>[^*]+)\*\*[ \t]*:/u;
@@ -157,7 +158,7 @@ async function fill(box, page, item, line) {
   try {
     shown = await content(page, item, line);
   } catch (error) {
-    shown = { nodes: [h('p', {}, error.message)] };
+    shown = { nodes: [h('p', {}, failureOf(error))] };
   }
   box.replaceChildren(...shown.nodes);
   shown.target?.scrollIntoView({ block: 'start' });

@@ -5,6 +5,7 @@ import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { providerBadge } from '../../shell/status.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const STORE = 'webui.home.chat';
 /** The most target chips of the passport line; the panel has them all. */
@@ -58,7 +59,7 @@ async function getJson(url) {
   const response = await fetch(url);
   const body = await response.json();
   if (!response.ok) {
-    throw new Error(body.error ?? `${url} answered ${response.status}`);
+    throw new Error(refusalWords(body.error));
   }
   return body;
 }
@@ -76,7 +77,7 @@ function read(model) {
         redraw();
       },
       (error) => {
-        state.passportError = error.message;
+        state.passportError = failureOf(error);
         redraw();
       },
     );
@@ -123,7 +124,7 @@ async function send(text) {
     chat.id = body.id ?? chat.id;
     chat.messages.push({ who: 'agent', text: body.reply, shown: body.shown ?? [] });
   } catch (error) {
-    chat.error = error.message;
+    chat.error = failureOf(error);
   }
   chat.busy = false;
   keepChat();

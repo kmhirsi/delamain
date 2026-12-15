@@ -7,6 +7,7 @@ import { queueBubble } from '../views/feature/node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
+import { failureOf } from './failure.mjs';
 
 /** The slot count sent for a run and not yet in the model, and why the last request failed. */
 const asked = { key: null, k: null, busy: false, error: null };
@@ -32,7 +33,7 @@ export function refusalOf(message) {
 
 /** Records a refusal on `ask` and clears it after a while, so it never outlives its news. */
 function refuse(ask, el, error) {
-  const text = refusalOf(error.message);
+  const text = refusalOf(failureOf(error));
   Object.assign(ask, { k: null, error: text });
   setTimeout(() => {
     if (ask.error === text) {

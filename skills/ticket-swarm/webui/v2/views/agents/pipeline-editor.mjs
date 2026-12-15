@@ -11,6 +11,7 @@ import { fitFlow, pipeFlow } from './pipeline-flow.mjs';
 import { changeList, errorPaths, unitPicker, viewOf } from './pipeline-picker.mjs';
 import { profileOf } from './pipeline-units.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /**
  * `saved` is the text of the pipeline on disk, `draft` the edited one; `checking` holds the number of the last
@@ -191,7 +192,7 @@ async function check() {
   try {
     ({ errors } = await send(true));
   } catch (error) {
-    errors = [{ field: '(server)', message: error.message }];
+    errors = [{ field: '(server)', message: failureOf(error) }];
   }
   if (own === state.checking) {
     state.checked = own;
@@ -304,7 +305,7 @@ async function write() {
       state.message = `Saved to ${FILE}. The file is not committed.`;
     }
   } catch (error) {
-    state.errors = [{ field: '(server)', message: error.message }];
+    state.errors = [{ field: '(server)', message: failureOf(error) }];
   }
   refresh();
 }
@@ -315,7 +316,7 @@ async function save() {
   try {
     answer = await hold(send(true));
   } catch (error) {
-    answer = { errors: [{ field: '(server)', message: error.message }] };
+    answer = { errors: [{ field: '(server)', message: failureOf(error) }] };
   }
   if (answer.errors.length > 0) {
     state.errors = answer.errors;
@@ -333,7 +334,7 @@ async function load() {
     const response = await fetch('/pipeline');
     answer = await response.json();
   } catch (error) {
-    answer = { error: error.message };
+    answer = { error: failureOf(error) };
   }
   if (answer.error || !editable(answer.pipeline)) {
     const why = answer.error ?? 'The editor cannot read this pipeline: edit the file by hand.';
@@ -368,7 +369,7 @@ export async function reloadAgents() {
       refresh();
     }
   } catch (error) {
-    console.error(error.message);
+    console.warn(error);
   }
 }
 

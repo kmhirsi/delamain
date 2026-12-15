@@ -1,6 +1,7 @@
 // The form parts that the agent inspector and the assistant canvas share: a labelled row, a text box with its
 // unit, a choice, a switch, a segmented choice and the mark of a Provider. The styles are in `agent-editor.css`.
 import { h, icon } from '../../shell/dom.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const PROVIDER_LABEL = { claude: 'Claude Code', antigravity: 'Antigravity' };
 
@@ -91,8 +92,8 @@ export async function request(url, body = null) {
   try {
     const response = await fetch(url, options);
     const answer = await response.json();
-    return response.ok ? answer : { error: answer?.error ?? `The server answered ${response.status}.` };
+    return response.ok ? answer : { error: refusalWords(answer?.error) };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }

@@ -1,6 +1,7 @@
 // The menu of the repo name: the repos the owner opened, and a folder to open. Each repo has its own Web UI server,
 // so to switch is to go to the address the server gives.
 import { h } from './dom.mjs';
+import { failureOf, refusalWords } from './failure.mjs';
 
 /** The folders above the repo, short enough for the menu: the end of a long path says more than its start. */
 export function shortPath(root, max = 44) {
@@ -25,9 +26,9 @@ async function post(path, body, ask) {
       body: JSON.stringify(body),
     });
     const answer = await response.json();
-    return response.ok ? answer : { error: answer.error ?? `The server answered ${response.status}.` };
+    return response.ok ? answer : { error: refusalWords(answer.error) };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 

@@ -7,6 +7,7 @@ import { isBusy, labelOf, pendingAction, settleAction } from './health-actions.m
 import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 import { healthSentence, providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const GROUPS = {
   context: 'Agent context',
@@ -80,7 +81,7 @@ async function openFile({ id, title }) {
     const response = await fetch(`/health-file?id=${encodeURIComponent(id)}`);
     detail = await response.json();
   } catch (error) {
-    detail = { error: error.message };
+    detail = { error: failureOf(error) };
   }
   const body = detail.error ? h('p', {}, detail.error) : h('pre', { class: 'fix-file' }, detail.text);
   ask(detail.file ?? title, [body], {});

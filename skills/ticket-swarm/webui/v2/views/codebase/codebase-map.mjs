@@ -1,6 +1,7 @@
 // Write the map and Update the map in the Codebase view (SPEC 5.10). A click asks for a dry run; its cost and the
 // diff of `docs/MAP.md` show, and the owner accepts or discards it. Nothing runs without a click.
 import { h } from '../../shell/dom.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 /** The findings that Update the map repairs, by their kind or the prefix of their id. */
 const UPDATES = new Set(['map', 'not-on-the-map', 'gone-from-map']);
@@ -19,9 +20,9 @@ async function ask(body) {
       body: JSON.stringify(body),
     });
     const answer = await response.json();
-    return response.ok ? answer : { error: answer?.error ?? `The server answered ${response.status}.` };
+    return response.ok ? answer : { error: refusalWords(answer?.error) };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
