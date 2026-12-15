@@ -422,7 +422,7 @@ function warning(session, screens) {
   return said.length > 0
     ? h(
         'p',
-        { class: 'draft-warn mockup-warning', role: 'status' },
+        { class: 'banner draft-warn mockup-warning', role: 'status' },
         `${said.join('; ')}: Create on the board stays off.`,
       )
     : null;

@@ -319,7 +319,7 @@ function runGc() {
 function warningRow({ id, text, command, blocking }) {
   return h(
     'li',
-    { 'data-check': id },
+    { class: 'banner', 'data-check': id },
     h(
       'div',
       { class: 'left-text' },

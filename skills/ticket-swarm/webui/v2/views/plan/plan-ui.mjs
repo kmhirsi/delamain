@@ -364,7 +364,11 @@ function screensStage(session, fx, at) {
     return h(
       'div',
       { class: 'pu-stage', 'data-kind': 'screens' },
-      h('p', { class: 'pf-note' }, 'No screen yet: add one, or ask the planner for the screens.'),
+      h(
+        'p',
+        { class: 'empty pf-note', 'data-size': 'line' },
+        'No screen yet: add one, or ask the planner for the screens.',
+      ),
       tail,
     );
   }
@@ -521,7 +525,7 @@ function componentsStage(session, fx, at) {
     opened ? frame(fx, opened, fx.opened.v) : null,
     at.pool.length > 0
       ? h('div', { class: 'pu-comps' }, ...at.pool.map((s) => componentCard(session, fx, s, s.id === at.screen?.id)))
-      : h('p', { class: 'pf-note' }, 'No component has a mockup of its own.'),
+      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No component has a mockup of its own.'),
     session.impact
       ? h(
           'section',
@@ -656,7 +660,11 @@ function assetsStage(session) {
     h('p', { class: 'pf-note' }, 'The icons, images and fonts the feature adds to the repo, each with what uses it.'),
     assets.length > 0
       ? h('div', { class: 'pu-assets' }, ...assets.map(assetCard))
-      : h('p', { class: 'pf-note' }, 'It names no new asset: the icons, the marks and the fonts are those of the app.'),
+      : h(
+          'p',
+          { class: 'empty pf-note', 'data-size': 'line' },
+          'It names no new asset: the icons, the marks and the fonts are those of the app.',
+        ),
   );
 }
 
@@ -694,7 +702,7 @@ export function uiStage(session, fx = {}) {
     h('p', { class: 'pf-note' }, 'The choices the mockups leave open. A choice takes the sign-off of the UI back.'),
     decisions.length > 0
       ? h('div', { class: 'lens-decisions' }, ...decisions.map((d) => decisionCard(session, fx, d)))
-      : h('p', { class: 'pf-note' }, 'No decision to take.'),
+      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No decision to take.'),
   );
 }
 

@@ -32,7 +32,7 @@ export function card({ id, title, extra = null }, body) {
   );
 }
 
-export const emptyText = (text) => h('p', { class: 'viz-empty' }, text);
+export const emptyText = (text) => h('p', { class: 'empty', 'data-size': 'line' }, text);
 
 /**
  * A card with the chart of a block, or its table when `tables` is true. `empty` says there is no data.

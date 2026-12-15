@@ -121,8 +121,8 @@
 }
 
 .cb-note {
+  height: auto;
   margin: auto;
-  color: var(--muted);
 }
 
 .cb-body {

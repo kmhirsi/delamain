@@ -22,8 +22,7 @@
 }
 
 .ag-none {
-  margin: 1rem 1.25rem;
-  color: var(--muted);
+  padding: var(--space-4);
 }
 
 /* ---------- the words both parts share ---------- */

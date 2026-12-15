@@ -45,7 +45,7 @@ function card(one, rect, mark, shotOf, screens = [], old = null) {
       { class: 'dx-screen', style: `height: ${rect.height - BUBBLE}px` },
       one.shot
         ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' })
-        : h('p', { class: 'dx-ghost' }, one.ghost ? 'New place' : 'No shot'),
+        : h('p', { class: 'empty dx-ghost' }, one.ghost ? 'New place' : 'No shot'),
       old && one.shot ? h('span', { class: 'dx-old' }, old) : null,
     ),
     h('figcaption', {}, h('b', {}, one.name), mark?.note ? h('small', {}, mark.note) : null),

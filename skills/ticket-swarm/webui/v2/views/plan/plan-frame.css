@@ -900,10 +900,6 @@ button.pf-link {
   font-size: var(--text-body);
 }
 
-.pf-warn {
-  color: var(--amber);
-}
-
 /* Under the map, its legend on one line. */
 .pf-code .lens-legend {
   display: flex;

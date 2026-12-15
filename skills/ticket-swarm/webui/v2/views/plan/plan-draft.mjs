@@ -18,7 +18,8 @@ function blockers(tickets, ticket) {
 }
 
 /** The warnings of a draft ticket, each in amber; nothing for none. */
-const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
+const warned = (ticket) =>
+  (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
 
 /**
  * The pending suggestion of a ticket with Keep and Discard; nothing for none. `full` also shows the suggested text.
@@ -189,7 +190,7 @@ function openWarnings(ui, session) {
     return [];
   }
   const text = `${total} open ${total === 1 ? 'warning' : 'warnings'}`;
-  const shown = h('span', { class: 'draft-warn', 'data-item': 'warning-count' }, text);
+  const shown = h('span', { class: 'banner draft-warn', 'data-size': 'line', 'data-item': 'warning-count' }, text);
   if (published) {
     return [shown];
   }
@@ -295,7 +296,7 @@ export function preview(ui, session, selected = null) {
   const started = done && ui.state.started.has(published.parent);
   const status = done && !started ? 'Todo' : null;
   const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
-  const empty = h('p', { class: 'plan-note' }, none);
+  const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, none);
   const items = (draft?.tickets ?? []).map((t) => choice(ui, session, t, { selected, status }));
   const first = done ? parentRow(session, status) : null;
   const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
@@ -316,7 +317,9 @@ export function preview(ui, session, selected = null) {
 
 function quickConfirm(ui) {
   const { title, body, model, unit } = ui.state.quick;
-  const lines = (ui.state.quickWarnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text));
+  const lines = (ui.state.quickWarnings ?? []).map((w) =>
+    h('p', { class: 'banner draft-warn', 'data-size': 'line' }, w.text),
+  );
   ask(
     'Create this ticket?',
     [
@@ -336,7 +339,7 @@ const quickWarned = (warnings) =>
     ? h(
         'ul',
         { class: 'quick-warnings', 'aria-label': 'Warnings' },
-        ...warnings.map((w) => h('li', { class: 'draft-warn' }, w.text)),
+        ...warnings.map((w) => h('li', { class: 'banner draft-warn', 'data-size': 'line' }, w.text)),
       )
     : null;
 

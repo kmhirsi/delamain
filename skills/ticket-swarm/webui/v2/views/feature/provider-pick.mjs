@@ -100,7 +100,7 @@ export function providerPicker(n, state, pick, toggle) {
   const modelsNote = modelsNoteOf(state);
   const locked = state.locked ? h('p', {}, icon('lock'), 'Locked until the run is finished') : null;
   const note = state.note ? h('p', {}, state.note) : null;
-  const warning = state.warning ? h('p', { class: 'turbo-warning' }, `⚠ ${state.warning}`) : null;
+  const warning = state.warning ? h('p', { class: 'banner', role: 'note' }, `⚠ ${state.warning}`) : null;
   return h(
     'div',
     { class: 'provider-pick' },

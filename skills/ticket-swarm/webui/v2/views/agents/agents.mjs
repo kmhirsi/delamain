@@ -177,7 +177,7 @@ function drawCanvas(el, model, { nav, deps }) {
         nav.redraw?.();
       });
     }
-    el.replaceChildren(h('p', { class: 'ag-none' }, 'Reading the pipeline.'));
+    el.replaceChildren(h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'Reading the pipeline.'));
     return;
   }
   const done = () => {
@@ -267,7 +267,7 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   if (!roster) {
     el.replaceChildren(
       h('header', { class: 'ag-head' }, ...head(model, [], { assist })),
-      h('p', { class: 'ag-none' }, 'No agent data yet.'),
+      h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'No agent data yet.'),
     );
     return;
   }
