@@ -108,33 +108,6 @@ a.ae-sm {
   --c: var(--red);
 }
 
-.ae-seg {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  overflow: hidden;
-}
-
-.ae-seg button {
-  height: 1.375rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.ae-seg button + button {
-  border-left: 1px solid var(--line);
-}
-
-.ae-seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
 .ae-only {
   color: var(--muted);
   font-size: var(--text-label);
@@ -245,61 +218,9 @@ a.ae-sm {
 }
 
 .ae-field[data-invalid] :is(.ae-inp, select),
-.ae-tools[data-invalid],
-.ae-sw[data-invalid] > i {
+.ae-tools[data-invalid] {
   border-color: var(--red);
   outline: 1px solid var(--red);
-}
-
-.ae-sw {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: var(--text-small);
-}
-
-/* The checkbox stays in the page for the keyboard; the track shows its state. */
-.ae-sw input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ae-sw > i {
-  position: relative;
-  width: 1.75rem;
-  height: 1rem;
-  border-radius: 1rem;
-  background: var(--line);
-}
-
-.ae-sw > i::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--text);
-}
-
-.ae-sw input:checked + i {
-  background: var(--blue);
-}
-
-.ae-sw input:checked + i::after {
-  left: calc(100% - 0.75rem - 2px);
-}
-
-.ae-sw input:focus-visible + i {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.ae-sw > span {
-  display: grid;
 }
 
 .ae-right {
@@ -500,30 +421,6 @@ a.ae-sm {
 .ae-head .ae-numbers {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
-}
-
-.ae-tabs {
-  display: flex;
-  gap: 1rem;
-  padding: 0 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.ae-tab {
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-body);
-}
-
-.ae-tab[aria-selected='true'] {
-  border-bottom-color: var(--amber);
-  color: var(--text);
-  font-weight: 600;
 }
 
 .ae-foot-place {

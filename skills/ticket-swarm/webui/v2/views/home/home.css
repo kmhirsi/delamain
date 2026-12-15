@@ -222,20 +222,11 @@ button.home-pass-open {
   margin-top: 0.375rem;
 }
 
-.home-card {
-  display: grid;
-  gap: 0.125rem;
+.home-cards > .card {
   max-width: 20rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--muted);
-  font-size: var(--text-small);
-  text-decoration: none;
 }
 
-.home-card b {
+.home-cards > .card b {
   color: var(--blue);
   font-size: var(--text-body);
 }
@@ -309,31 +300,14 @@ button.home-starter:hover {
 .home-row {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 1px;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border-top: 1px solid var(--line-soft);
-  background: var(--line-soft);
-}
-
-.home-tile {
-  display: grid;
-  gap: 0.125rem;
-  min-width: 0;
-  padding: 0.625rem 0.75rem 0.75rem;
   background: var(--chrome);
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-tile:hover {
-  background: var(--panel);
-}
-
-.home-tile[data-lit] {
-  background: var(--panel);
-  box-shadow: inset 0 2px 0 var(--blue);
 }
 
 .home-tile-name {
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 0.375rem;

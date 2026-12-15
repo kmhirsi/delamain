@@ -115,7 +115,7 @@ async function confirmStart(fields, save) {
 export function switchRow(label, checked, change, title) {
   const box = h('input', { type: 'checkbox', role: 'switch', 'aria-label': label, checked });
   box.addEventListener('change', () => change(box.checked));
-  return h('label', { class: 'delegate-switch', title }, box, ` ${label}`);
+  return h('label', { class: 'switch', title }, box, h('span', {}, label));
 }
 
 function healthBlock({ known, checks, warnings, blocker }) {

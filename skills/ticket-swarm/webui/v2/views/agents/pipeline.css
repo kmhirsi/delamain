@@ -13,15 +13,6 @@
   font-weight: 400;
 }
 
-.pipe-picker .seg .new {
-  padding-inline: 0.375rem;
-}
-
-.pipe-picker .seg .new .i {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
 .pipe-picker > button {
   height: 1.5rem;
   padding: 0 0.5rem;

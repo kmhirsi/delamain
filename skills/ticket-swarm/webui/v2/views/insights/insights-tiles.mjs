@@ -79,7 +79,7 @@ function tile({ id, name, shown, note, change }, span) {
   return h(
     'div',
     {
-      class: 'tile',
+      class: 'stat',
       'data-tile': id,
       'data-tip': tip,
       tabindex: '0',

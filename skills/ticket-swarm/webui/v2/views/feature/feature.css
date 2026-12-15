@@ -104,66 +104,9 @@
   color: var(--amber);
 }
 
-.catch-up .stepper {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cu-step {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1875rem;
-  min-width: 3.5rem;
-  position: relative;
-  font-size: var(--text-label);
-  color: var(--faint);
-}
-
-/* The link to the step before: green once that step is behind. */
-.cu-step + .cu-step::before {
-  content: '';
-  position: absolute;
-  top: 0.4375rem;
-  right: calc(50% + 0.625rem);
-  left: calc(-50% + 0.625rem);
-  height: 2px;
-  background: var(--line);
-}
-
-.cu-step:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fail'], [data-s='loop'])::before {
-  background: var(--green);
-}
-
-.cu-step .state-mark {
-  position: relative;
-  border-radius: 50%;
-  background: var(--panel);
-}
-
-.cu-step .gate {
+/* The mini gate mark takes the place of the dot of Gates while it runs. */
+ol.stepper > li > .gate {
   margin: -0.1875rem 0;
-}
-
-.cu-step:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fail'], [data-s='loop']) {
-  color: var(--text);
-}
-
-.cu-step[data-s='skip'] {
-  opacity: 0.45;
-}
-
-.cu-step small {
-  height: 0.8125rem;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  white-space: nowrap;
 }
 
 /* The panel: the running step, its gate and log on the left; merger and times on the right. */
@@ -272,39 +215,6 @@
   max-height: 14rem;
   overflow: auto;
   white-space: pre-wrap;
-}
-
-.menu {
-  position: relative;
-}
-
-.menu summary {
-  display: inline-flex;
-  align-items: center;
-  height: 1.75rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--raised);
-  list-style: none;
-  cursor: pointer;
-}
-
-.menu summary::after {
-  content: '▾';
-  margin-left: 0.375rem;
-}
-
-.menu > div {
-  display: grid;
-  position: absolute;
-  right: 0;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--panel);
 }
 
 .canvas {
@@ -464,25 +374,10 @@
   -webkit-line-clamp: 1;
 }
 
-.phases {
-  display: grid;
-  gap: 2px;
-}
-
-.phases i {
+/* The phase track of a node: a progress bar of parts in the colour of its state. */
+.node .progress {
+  --fill: var(--st);
   height: 0.25rem;
-  border-radius: 1rem;
-  background: var(--line);
-}
-
-.phases .done {
-  background: color-mix(in srgb, var(--st) 45%, var(--line));
-}
-
-.phases .active {
-  background: linear-gradient(90deg, var(--st) 0 40%, color-mix(in srgb, var(--st) 35%, #fff) 50%, var(--st) 60%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
 }
 
 .node-meta {
@@ -639,12 +534,6 @@
   gap: 0.5rem;
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-
 @keyframes halo {
   50% {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 28%, transparent);
@@ -652,7 +541,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .phases .active,
   .node[data-state='needs'] {
     animation: none;
   }

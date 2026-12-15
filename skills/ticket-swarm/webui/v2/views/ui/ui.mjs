@@ -565,6 +565,134 @@ function componentsSection() {
       ],
       'A view with nothing to show says so, and says what would fill it or when it was last full. The one-line form stands where the items of an empty list or card would be.',
     ],
+    [
+      'Segmented control',
+      [
+        h(
+          'span',
+          { class: 'seg', role: 'group', 'aria-label': 'Filters' },
+          h('button', { type: 'button', 'aria-pressed': 'true' }, 'All'),
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Live'),
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Needs you'),
+        ),
+        h(
+          'span',
+          { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Unit' },
+          h('button', { type: 'button', 'aria-pressed': 'false' }, 'Ticket'),
+          h('button', { type: 'button', 'aria-pressed': 'true' }, 'Feature'),
+        ),
+      ],
+      'One of a few modes of the same view, in one box; the one on is raised. Tabs show views of one thing instead.',
+    ],
+    [
+      'Menu',
+      [
+        h(
+          'details',
+          { class: 'menu ui-menu', 'data-align': 'start', open: true },
+          h('summary', {}, 'Retry'),
+          h(
+            'div',
+            {},
+            h('button', { type: 'button', class: 'ghost' }, 'With a stronger model'),
+            h('button', { type: 'button', class: 'ghost' }, 'From the first round'),
+          ),
+        ),
+      ],
+      'Actions that do not fit in the row, under one button. It opens under its button; data-align opens it to the right.',
+    ],
+    [
+      'Switch',
+      [
+        h(
+          'label',
+          { class: 'switch' },
+          h('input', { type: 'checkbox', role: 'switch', checked: true }),
+          h('span', {}, 'Auto merge'),
+        ),
+        h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch' }), h('span', {}, 'Optimizer')),
+      ],
+      'A setting that is on or off and takes effect at once. Blue when on; its name is at its right.',
+    ],
+    [
+      'Stepper',
+      [
+        h(
+          'span',
+          { class: 'stepper', role: 'group', 'aria-label': 'Slots' },
+          h('button', { type: 'button', class: 'ghost', 'aria-label': 'One slot less' }, '−'),
+          h('b', {}, '3'),
+          h('button', { type: 'button', class: 'ghost', 'aria-label': 'One slot more' }, '+'),
+        ),
+        h(
+          'ol',
+          { class: 'stepper ui-steps' },
+          h('li', { 'data-s': 'done' }, h('span', { class: 'dot' }), h('span', {}, 'Lock'), h('small', {}, '2s')),
+          h('li', { 'data-s': 'run' }, h('span', { class: 'dot' }), h('span', {}, 'Rebase'), h('small', {}, '1m')),
+          h('li', { 'data-s': 'todo' }, h('span', { class: 'dot' }), h('span', {}, 'Gates'), h('small', {})),
+        ),
+      ],
+      'A count to change by one, between − and +. Or the steps of a job in their order, the running one pulsing.',
+    ],
+    [
+      'Progress bar',
+      [
+        h('span', { class: 'progress ui-bar', 'data-tone': 'green' }, h('i', { style: '--used:62%' })),
+        h(
+          'span',
+          { class: 'progress ui-bar', 'data-parts': true, style: 'grid-template-columns:1fr 2fr 1fr' },
+          h('i', { class: 'done' }),
+          h('i', { class: 'active' }),
+          h('i'),
+        ),
+      ],
+      'How much of a whole is used or done. With parts, the phases of a ticket: done ones pale, the running one moving.',
+    ],
+    [
+      'Card',
+      [
+        h(
+          'article',
+          { class: 'card ui-card' },
+          h('header', {}, h('h3', {}, 'Claude')),
+          h('p', {}, 'Signed in. 40% of the week used.'),
+        ),
+        h('a', { class: 'card ui-card', href: '#ui' }, h('b', {}, 'Map'), h('span', {}, '3 runs live')),
+      ],
+      'A box of its own on a page: a provider, a tile of Home. A card that is one link is lit on hover.',
+    ],
+    [
+      'Tooltip',
+      [h('span', { class: 'tooltip ui-tip' }, '#13 · Sonnet · 2 rounds · $0.12')],
+      'Words about the thing under the pointer, over the page. It follows the pointer and takes no click.',
+    ],
+    [
+      'Count badge',
+      [
+        h('span', { class: 'badge' }, '3'),
+        h('span', { class: 'badge', 'data-tone': 'red' }, '2'),
+        h('span', { class: 'badge', 'data-tone': 'green' }, '96'),
+      ],
+      'A small count on a button or a tab: what waits in the Inbox, the score of Health, the failed UI checks.',
+    ],
+    [
+      'Stat tile',
+      [
+        h(
+          'div',
+          { class: 'stat ui-stat' },
+          h('h2', {}, 'Spend this week'),
+          h('strong', {}, '$4.12'),
+          h('p', {}, h('span', { class: 'good' }, '12% less'), ' than last week'),
+        ),
+      ],
+      'One number of a page: its name over it, and a line under it that says how it changed.',
+    ],
+    [
+      'Popover',
+      [h('div', { class: 'popover ui-pop' }, h('p', {}, 'Nothing needs you.'))],
+      'A panel that floats over the page from a control, until a click outside shuts it: the Inbox tray, the options of a take.',
+    ],
   ];
   return section(
     'components',
@@ -768,7 +896,7 @@ function setTheme(theme) {
 }
 
 function themeSwitch() {
-  const group = h('span', { class: 'ui-seg', role: 'group', 'aria-label': 'Theme of the app' });
+  const group = h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Theme of the app' });
   const sync = () => {
     for (const button of group.children) {
       button.setAttribute('aria-pressed', String(button.dataset.theme === themeNow()));

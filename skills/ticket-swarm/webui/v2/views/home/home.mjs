@@ -264,7 +264,7 @@ const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
 
 /** The card of a view the agent pointed at: its name, the reason, and the way there. */
 const shownCard = ({ view, why }) =>
-  h('a', { class: 'home-card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
+  h('a', { class: 'card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
 
 function messageEl({ who, text, shown = [] }) {
   const body = who === 'agent' ? renderMarkdown(text) : [h('p', {}, text)];
@@ -371,7 +371,7 @@ function statusRow(model) {
   const tiles = tilesOf(model, { drafts: state.drafts }).map((t) =>
     h(
       'a',
-      { class: 'home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
+      { class: 'card home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
       h('span', { class: 'home-tile-name' }, stateMark(TILE_MARK[t.tone] ?? 'todo', t.line), t.name),
       h('span', { class: 'home-tile-line' }, t.line),
     ),

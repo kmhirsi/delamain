@@ -325,7 +325,7 @@ export function phaseBar(pipeline, segments) {
   const cells = segments.map((segment) => h('i', { class: segment }));
   const shares = phasesOf(pipeline).map(({ kind }) => `${SHARES[kind] ?? 1}fr`);
   const columns = `grid-template-columns:${shares.join(' ')}`;
-  return h('span', { class: 'phases', 'aria-hidden': 'true', style: columns }, ...cells);
+  return h('span', { class: 'progress', 'data-parts': true, 'aria-hidden': 'true', style: columns }, ...cells);
 }
 
 /** The places of a ticket in progress, each with its `Part › Area` name and the link to its area; none when done. */

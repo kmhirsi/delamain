@@ -2,7 +2,7 @@
 // The view shows no data of a run: every step is a press on the page itself.
 // The shape of a step is in `idea-to-merge.mjs`.
 const rail = (id) => `.ui-rail a[href="#ui/${id}"]`;
-const theme = (name) => `.ui-seg button[data-theme="${name}"]`;
+const theme = (name) => `[aria-label="Theme of the app"] button[data-theme="${name}"]`;
 const named = (label) => `.ui-assets [aria-label="${label}"], .ui-assets button:has-text("${label}")`;
 
 /** A step that goes to the section `id` by the rail. */
@@ -41,7 +41,12 @@ export default {
       id: 'rules',
       action: 'The owner opens the UI rules',
       caption: 'The rules of the interface, with the mark first.',
-      anchors: { audit: '.ui-head .chip', theme: '.ui-seg', rail: '.ui-rail', mark: '.ui-mark-big' },
+      anchors: {
+        audit: '.ui-head .chip',
+        theme: '[aria-label="Theme of the app"]',
+        rail: '.ui-rail',
+        mark: '.ui-mark-big',
+      },
       notes: [
         { on: 'audit', text: 'Each colour is measured on the canvas of both themes.' },
         { on: 'theme', text: 'The theme of the whole app.' },

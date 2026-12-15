@@ -426,28 +426,10 @@
   text-align: center;
 }
 
-.plan-toggle {
-  display: flex;
-  gap: 0.25rem;
+/* The switch of the middle column sits centred over it. */
+.plan :is(.plan-mockups, .plan-ticket) > .seg {
   align-self: center;
-  max-width: 100%;
-}
-
-.plan .plan-toggle button {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.plan .plan-toggle button[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-}
-
-.plan-toggle button:first-child {
-  flex: none;
+  width: auto;
 }
 
 .plan-ticket {
@@ -463,10 +445,6 @@
   width: 100%;
   max-width: 44rem;
   margin-inline: auto;
-}
-
-.plan .plan-ticket > .plan-toggle {
-  justify-content: center;
 }
 
 .plan-ticket article,
@@ -770,7 +748,6 @@
 }
 
 .plan-actions,
-.edit-tabs,
 .edit-blockers {
   display: flex;
   flex-wrap: wrap;
@@ -831,10 +808,6 @@
   padding: 0 0.125rem;
   border: 0;
   background: none;
-}
-
-.edit-tabs [aria-pressed='true'] {
-  border-color: var(--blue);
 }
 
 .draft-list .draft-edited {
