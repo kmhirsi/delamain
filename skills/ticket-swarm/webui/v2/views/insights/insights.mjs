@@ -131,7 +131,7 @@ export function render(el, model, nav) {
     main,
     retro,
   );
-  const tip = h('div', { class: 'viz-tip', role: 'tooltip', hidden: true });
+  const tip = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
   listenTips(body, tip);
   el.replaceChildren(headOf(query, nav.redraw), body, tip);
 }

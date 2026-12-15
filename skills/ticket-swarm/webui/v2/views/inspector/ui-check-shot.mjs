@@ -12,7 +12,7 @@ const tab = h(
   'button',
   { type: 'button', role: 'tab', 'aria-selected': 'true' },
   'UI check',
-  failed > 0 ? h('span', { class: 'badge', 'data-badge': 'ui-check' }, String(failed)) : null,
+  failed > 0 ? h('span', { class: 'badge', 'data-tone': 'red', 'data-badge': 'ui-check' }, String(failed)) : null,
 );
 document
   .getElementById('inspector')

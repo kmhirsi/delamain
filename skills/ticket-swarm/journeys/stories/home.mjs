@@ -100,9 +100,9 @@ export default {
     {
       id: 'tile',
       action: 'presses the tile of Execution',
-      trigger: '.home-tile[href="#map"]',
+      trigger: '.home-row .card[href="#map"]',
       lands: '.lane',
-      go: ({ tap }) => tap('.home-tile[href="#map"]'),
+      go: ({ tap }) => tap('.home-row .card[href="#map"]'),
       settle: '.lane',
       caption: 'A tile opens its view. The Map shows the feature that runs.',
     },

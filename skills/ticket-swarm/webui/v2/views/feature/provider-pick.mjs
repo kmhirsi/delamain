@@ -67,7 +67,7 @@ function backupSwitch(n, state, toggle) {
       box.checked = !wanted;
     }
   });
-  return h('label', { class: 'backup-switch' }, box, 'use backup');
+  return h('label', { class: 'switch' }, box, h('span', {}, 'use backup'));
 }
 
 /**

@@ -599,29 +599,6 @@
   display: none;
 }
 
-/* The target and the colour scheme of the map: one of each is on. */
-.dz-seg {
-  display: inline-flex;
-}
-
-.dz-seg button {
-  border-radius: 0;
-  margin-left: -1px;
-  color: var(--muted);
-}
-
-.dz-seg button[aria-pressed='true'] {
-  color: var(--text);
-  border-color: var(--blue);
-  position: relative;
-  z-index: 1;
-}
-
-.dz-seg button:disabled {
-  opacity: 0.45;
-  text-decoration: line-through;
-}
-
 /* What the target does not reach of the reference, or should have and was not walked. */
 .dz-lacks,
 .dz-story small[data-state='failed'],

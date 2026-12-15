@@ -170,8 +170,8 @@ function usageOf(detail) {
 
 function usageBar({ used, resets }, tone) {
   const label = `Plan usage: ${used}% used, resets ${resets}`;
-  const bar = h('i', { style: `width:${Math.min(100, used)}%` });
-  return h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
+  const bar = h('i', { style: `--used:${Math.min(100, used)}%` });
+  return h('div', { class: 'progress', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
 }
 
 /** The link to the CI run of a check, as the parts to add after its facts. */
@@ -211,11 +211,8 @@ function budget({ name, used, limit, remaining, reset }) {
   }
   const resets = localTime(reset * 1000);
   const label = `${name}: ${used} of ${limit} used, resets ${resets}`;
-  const bar = h('i', { style: `width:${Math.min(100, share)}%` });
-  return [
-    h('p', {}, label),
-    h('div', { class: 'usage-bar', role: 'img', 'aria-label': label, 'data-tone': tone }, bar),
-  ];
+  const bar = h('i', { style: `--used:${Math.min(100, share)}%` });
+  return [h('p', {}, label), h('div', { class: 'progress', role: 'img', 'aria-label': label, 'data-tone': tone }, bar)];
 }
 
 function waitsLine({ count, last }) {
@@ -231,7 +228,7 @@ function apiCard(check) {
   const body = check.budgets ? [...check.budgets.flatMap(budget), waitsLine(check.waits)] : [h('p', {}, check.detail)];
   return h(
     'article',
-    { class: 'provider-card', 'data-card': check.id },
+    { class: 'card', 'data-card': check.id },
     h('header', {}, h('h3', {}, check.title)),
     h(
       'ul',
@@ -261,7 +258,7 @@ function card(id, checks, { model, main }) {
   });
   return h(
     'article',
-    { class: 'provider-card', 'data-provider': id },
+    { class: 'card', 'data-provider': id },
     h(
       'header',
       {},

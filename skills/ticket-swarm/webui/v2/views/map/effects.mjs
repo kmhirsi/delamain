@@ -144,7 +144,7 @@ function dispatched(item, view, node) {
 }
 
 function phase(item, view, node) {
-  const active = node.querySelector('.phases > .active');
+  const active = node.querySelector('.progress > .active');
   const frames = [{ transform: 'scaleY(1)' }, { transform: 'scaleY(2.5)' }, { transform: 'scaleY(1)' }];
   animate(item, active, { part: 'segment', frames });
   animate(item, node, { part: 'node', frames: ring('blue') });

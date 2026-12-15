@@ -105,7 +105,7 @@ function stepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   return element('div', 'slots', element('span', 'caps'), step, waits, element('span', 'c-red refused'));
 }
 
@@ -177,7 +177,7 @@ function gatesStepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   step.title = 'Lowering the count does not stop a running gate; a raise lets a waiting gate in at once.';
   return element(
     'div',
@@ -256,7 +256,7 @@ function filesStepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   step.title = 'How many test files one gate runs at once; a change applies to the next gate.';
   const auto = button('auto', { label: 'Files per gate: the default', click: async () => changeFiles(el, 'default') });
   const warn = element('span', 'c-red warn');

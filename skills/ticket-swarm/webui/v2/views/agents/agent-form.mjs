@@ -66,9 +66,8 @@ export function toggle(on, label, { hint = null, right = null, set, path = null,
   const words = h('span', {}, h('b', {}, label), hint ? h('small', {}, ...[hint].flat().filter(Boolean)) : null);
   return h(
     'label',
-    { class: 'ae-sw', 'data-field': path },
+    { class: 'switch', 'data-fill': true, 'data-field': path },
     input,
-    h('i', { 'aria-hidden': 'true' }),
     words,
     right ? h('span', { class: 'ae-right' }, right) : null,
   );
@@ -81,7 +80,7 @@ export function segments(options, value, pick, label) {
     el.addEventListener('click', () => pick(v));
     return el;
   });
-  return h('span', { class: 'ae-seg', role: 'group', 'aria-label': label }, ...buttons);
+  return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': label }, ...buttons);
 }
 
 /** A button of the class `kind` that runs `click`. */

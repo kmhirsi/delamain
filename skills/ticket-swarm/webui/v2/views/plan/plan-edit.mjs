@@ -101,7 +101,7 @@ function textField(ui, form) {
         form.tab = name;
         ui.redraw();
       },
-      { 'aria-pressed': String(tab === name) },
+      { role: 'tab', 'aria-selected': String(tab === name) },
     );
   const area = () => {
     const props = { 'aria-label': 'Text', 'data-item': 'edit-body', rows: 16, maxlength: 20_000 };
@@ -114,7 +114,7 @@ function textField(ui, form) {
     {},
     h(
       'div',
-      { class: 'edit-tabs', role: 'group', 'aria-label': 'Text view' },
+      { class: 'tabs', role: 'tablist', 'aria-label': 'Text view' },
       side('write', 'Write'),
       side('preview', 'Preview'),
     ),

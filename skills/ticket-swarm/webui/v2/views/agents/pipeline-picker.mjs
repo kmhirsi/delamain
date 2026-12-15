@@ -75,7 +75,7 @@ export function unitPicker(state, actions) {
   return [
     h(
       'span',
-      { class: 'seg', role: 'group', 'aria-label': 'Unit' },
+      { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Unit' },
       entry(null, 'Default', 'Default: the pipeline as written'),
       ...units.map(([name, profile]) => entry(name, name, aboutOf(profile))),
       blank,

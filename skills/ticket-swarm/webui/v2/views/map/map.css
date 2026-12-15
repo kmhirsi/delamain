@@ -16,41 +16,13 @@
   background: var(--canvas);
 }
 
-.seg {
-  display: inline-flex;
-}
-
-.seg button {
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-}
-
-.seg button + button {
-  border-left: 0;
-}
-
-.seg button:first-child {
-  border-radius: 0.375rem 0 0 0.375rem;
-}
-
-.seg button:last-child {
-  border-radius: 0 0.375rem 0.375rem 0;
-}
-
-.seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* A filter that keeps nothing. */
-.seg button[data-empty] b {
-  display: none;
-}
-
-.seg button b {
+/* The count of a filter, hidden when the filter keeps nothing. */
+.map-head .seg b {
   color: var(--blue);
+}
+
+.map-head .seg [data-empty] b {
+  display: none;
 }
 
 /* The state colours as dots: each has its word as a tooltip. */
@@ -344,13 +316,8 @@
   display: block;
 }
 
-.provider-pick .backup-switch {
-  display: inline-flex;
-  align-items: center;
+.provider-pick .switch {
   align-self: flex-end;
-  gap: 0.375rem;
-  font-size: var(--text-small);
-  cursor: pointer;
 }
 
 .graph {
@@ -429,7 +396,9 @@ a.mini:hover {
   white-space: nowrap;
 }
 
-.mini .phases i {
+/* The phase track of a mini node: thinner, in the colour of its state. */
+.mini .progress {
+  --fill: var(--st);
   height: 0.1875rem;
 }
 

@@ -247,12 +247,6 @@
   opacity: 0.5;
 }
 
-.insp-actions .menu > div {
-  right: auto;
-  left: 0;
-  z-index: 10;
-}
-
 .timeline {
   display: grid;
   gap: 0.75rem;
@@ -829,11 +823,6 @@
   align-items: center;
 }
 
-.orch-head .menu > div {
-  z-index: 3;
-  min-width: 10rem;
-}
-
 .orch-switches {
   display: grid;
   gap: 0.5rem;
@@ -854,10 +843,6 @@
   display: flex;
   gap: 0.25rem;
   align-items: center;
-}
-
-.orch-filter [aria-pressed='true'] {
-  border-color: var(--blue);
 }
 
 .orch-filter .total,
@@ -1318,37 +1303,6 @@
   margin: 0;
   color: var(--red);
   font-size: var(--text-small);
-}
-
-.orch-modes {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  overflow: hidden;
-}
-
-.orch-modes button {
-  height: 1.5rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.orch-modes button + button {
-  border-left: 1px solid var(--line);
-}
-
-.orch-modes [aria-checked='true'] {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.orch-modes button:disabled {
-  opacity: 0.5;
 }
 
 .orch-stop {

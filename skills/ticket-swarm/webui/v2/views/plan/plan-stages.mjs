@@ -24,7 +24,7 @@ function button(item, click, props, ...kids) {
 export function seg(name, choices, now, pick, extra = {}) {
   return h(
     'div',
-    { class: 'pf-seg', role: 'group', 'aria-label': name, ...extra },
+    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
     ...choices.map(([key, ...text]) =>
       button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
     ),

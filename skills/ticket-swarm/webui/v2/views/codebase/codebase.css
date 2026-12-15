@@ -26,54 +26,7 @@
   text-decoration: none;
 }
 
-/* The lenses: one control of four, each with its icon, its name and its count. */
-.cb-lens {
-  display: inline-flex;
-  gap: 0.125rem;
-  padding: 0.125rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-}
-
-.cb-lens button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 1.75rem;
-  padding: 0 0.625rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.cb-lens button:hover {
-  color: var(--text);
-}
-
-.cb-lens svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.cb-lens [aria-pressed='true'] {
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.cb-lens [aria-pressed='true'] svg {
-  color: var(--blue);
-}
-
+/* A count on a lens: amber or red when the lens finds something. */
 .cb-count {
   min-width: 1.125rem;
   padding: 0 0.3125rem;
@@ -96,15 +49,8 @@
   color: var(--red);
 }
 
-/* The filter by language: the lens control again, with the logo of each language on a light plate. */
-.cb-lang {
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-
-.cb-lang img {
-  width: 1rem;
-  height: 1rem;
+/* The logo of a language, on a light plate. */
+.cb-logo {
   border-radius: 0.1875rem;
   background: var(--cb-logo-plate);
 }
@@ -512,17 +458,9 @@
   background: var(--canvas);
 }
 
-.cb-embed-tip {
+/* The tooltip of the map sits in the map: the pointer gives its place in the box. */
+.cb-embed > .tooltip {
   position: absolute;
-  z-index: 1;
-  max-width: 22rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  color: var(--text);
-  font-size: var(--text-small);
-  pointer-events: none;
 }
 
 .cb-embed-controls {
