@@ -88,7 +88,7 @@ export function checksList(screen, checks, actions = {}) {
   const gather = () => [...rows.querySelectorAll('.check-row')].map(checkOf);
   const add = h('button', { type: 'button', 'data-item': 'add-check' }, 'Add a check');
   add.addEventListener('click', () => rows.append(row({ id: `check-${rows.children.length + 1}`, kind: 'present' })));
-  const save = h('button', { type: 'button', class: 'solid', 'data-item': 'save-checks' }, 'Save checks');
+  const save = h('button', { type: 'button', class: 'primary', 'data-item': 'save-checks' }, 'Save checks');
   save.addEventListener('click', () => actions.save?.(screen.id, gather()));
   const dropped = actions.dropped ?? [];
   return h(
