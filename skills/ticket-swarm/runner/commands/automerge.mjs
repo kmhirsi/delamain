@@ -12,6 +12,7 @@ import { demoDir, demoRunning } from '../demo/demo.mjs';
 import { readJson } from '../files.mjs';
 import { hiddenSpawn } from '../run-files/hidden.mjs';
 import { keepBeat, readLanding, writeLanding } from '../merge/landing.mjs';
+import { recaptureAfterLanding } from '../merge/recapture.mjs';
 import { opt } from './options.mjs';
 import { latestProof } from '../demo/proof.mjs';
 import { git, gitOk } from '../run-files/proc.mjs';
@@ -113,6 +114,7 @@ export const AUTO_MERGE_DEPS = {
   raise,
   latestProof,
   startDemo: startPrDemo,
+  recapture: recaptureAfterLanding,
   sleep: (ms) => sleep(ms),
   now: () => Date.now(),
   log: (line) => console.log(line),
@@ -401,6 +403,12 @@ async function mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciT
   }
   writeLanding(root, parent, { step: 'merged', state: 'done', reason: null });
   d.closeParent(cfg, parent, `Merged into ${main} by auto merge: ${pr.url}`);
+  // The journeys of the places the feature changed are captured again in the background; never a reason to hold.
+  try {
+    d.recapture({ cfg, parent, tip: `refs/remotes/origin/${main}` });
+  } catch {
+    // The Design view says its capture is stale until one runs.
+  }
   return { result: 'merged', reason: `${head} merged into ${main} at ${sha.slice(0, 8)}` };
 }
 
