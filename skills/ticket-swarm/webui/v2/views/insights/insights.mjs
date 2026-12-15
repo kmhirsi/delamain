@@ -72,7 +72,7 @@ function filter(label, options, { query, key }) {
 
 function headOf(query, redraw) {
   const pressed = String(page.tables);
-  const button = h('button', { type: 'button', class: 'table-toggle', 'aria-pressed': pressed }, 'Table view');
+  const button = h('button', { type: 'button', class: 'table-toggle toggle', 'aria-pressed': pressed }, 'Table view');
   button.addEventListener('click', () => {
     page.tables = !page.tables;
     redraw();

@@ -343,7 +343,11 @@ function top(session, actions) {
       button(
         'history',
         () => (actions.history ? actions.historyClose?.() : actions.historyOpen?.()),
-        { class: 'pf-history', title: 'Every revision of the plan', 'aria-pressed': String(Boolean(actions.history)) },
+        {
+          class: 'pf-history toggle',
+          title: 'Every revision of the plan',
+          'aria-pressed': String(Boolean(actions.history)),
+        },
         glyph('history'),
         'History · ',
         h('b', {}, `r${session.rev ?? 0}`),

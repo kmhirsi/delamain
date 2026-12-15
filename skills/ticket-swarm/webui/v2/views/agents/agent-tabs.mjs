@@ -166,7 +166,7 @@ function toolChips(v) {
       );
       v.redraw();
     };
-    return action(tool, flip, { kind: 'ae-tool', size: null });
+    return action(tool, flip, { kind: 'ae-tool toggle', size: null });
   });
   for (const [i, chip] of chips.entries()) {
     chip.setAttribute('aria-pressed', String(on.has(all[i])));

@@ -701,11 +701,6 @@ svg.cb-key {
   margin-bottom: 0.5rem;
 }
 
-.cb-stories [aria-pressed='true'] {
-  background: var(--raised);
-  font-weight: 600;
-}
-
 .cb-steps {
   padding-left: 1.5rem;
 }

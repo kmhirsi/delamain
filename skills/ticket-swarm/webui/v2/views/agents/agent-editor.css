@@ -166,12 +166,6 @@
   font: var(--text-label) var(--mono);
 }
 
-.ae-tool[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
-  background: color-mix(in srgb, var(--blue) 12%, transparent);
-  color: var(--text);
-}
-
 .ae-tools > small,
 .ae-tools > [data-size='small'] {
   margin-left: auto;

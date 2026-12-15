@@ -134,12 +134,6 @@
   color: var(--text);
 }
 
-.pf-history[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: var(--blue);
-}
-
 .pf-parts {
   display: flex;
   flex: 1;

@@ -229,6 +229,13 @@ button:disabled {
   border-color: currentcolor;
 }
 
+/* A toggle: one button that stays pressed while what it shows is on (aria-pressed). A group of them is a .seg. */
+.toggle[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--blue) 12%, var(--raised));
+  color: var(--text);
+}
+
 /*
  * A chip: a state, in the tone of that state (grey unless data-tone says other), and the words say it too. Tinted in
  * dark; in light a tint leaves its text under 4.5:1, so there it is an outline. A solid one (data-fill='solid') sits
