@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { COVERAGE } from './coverage.mjs';
 import { writeRepo, writeScene } from './demo.mjs';
 import { reportOf } from './interactions.mjs';
-import { CATEGORIES, absentOf, mapOf } from './places.mjs';
+import { CATEGORIES, absentOf, mapOf, sourcesOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
@@ -425,7 +425,18 @@ export async function main(argv) {
   writeFileSync(path.join(out, 'interactions.json'), `${JSON.stringify(interactions, null, 2)}\n`);
   // The maps of the Design view: for each variant built in the folder, the places of its journeys and the ways
   // between them.
-  writeFileSync(path.join(out, 'map.json'), `${JSON.stringify(mapsOf(out, known))}\n`);
+  const maps = mapsOf(out, known);
+  writeFileSync(path.join(out, 'map.json'), `${JSON.stringify(maps)}\n`);
+  // The stamp: the commit of the app each story was captured at, and the code of each place. A story counts as
+  // captured only when every variant of it was.
+  const stamp = stampOf({
+    maps,
+    built: variants.length === VARIANTS.length ? names : [],
+    previous: readStamp(out),
+    ...codeOf(HERE),
+    at: new Date().toISOString(),
+  });
+  writeFileSync(path.join(out, STAMP), `${JSON.stringify(stamp, null, 2)}\n`);
   const index = fill('index.html', '__JOURNEYS__', { journeys: listed, coverage: COVERAGE, interactions });
   writeFileSync(path.join(out, 'index.html'), index);
   console.log(`wrote ${path.join(out, 'index.html')}`);
@@ -482,6 +493,65 @@ export function mapsOf(out, known) {
     schemes: SCHEMES,
     maps,
   };
+}
+
+/** The stamp of the capture in the journeys folder: `capture.json`. */
+export const STAMP = 'capture.json';
+
+/** The stamp in the journeys folder `out`; null with none, or one that cannot be read. */
+function readStamp(out) {
+  try {
+    return JSON.parse(readFileSync(path.join(out, STAMP), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The code the capture is of, the app in the checkout of `dir`: its commit, and the folder of `webui/v2/` relative
+ * to the top of that checkout, as git names paths (`skills/ticket-swarm/webui/v2/`). A commit of null out of git.
+ */
+export function codeOf(dir, run = spawnSync) {
+  const git = (...args) => {
+    const r = run('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true });
+    return r.status === 0 ? String(r.stdout).trim() : null;
+  };
+  const top = git('rev-parse', '--show-toplevel');
+  const commit = git('rev-parse', 'HEAD');
+  const v2 = path.join(dir, '..', 'webui', 'v2');
+  const prefix = top ? `${path.relative(top, v2).split(path.sep).join('/')}/` : 'skills/ticket-swarm/webui/v2/';
+  return { commit, prefix };
+}
+
+/**
+ * The stamp of a capture, `capture.json`: when it ran and at which commit of the app, and for the freshness of the
+ * Design view and the re-capture after a landing, the places each story went through and the folders of the code
+ * of each place, as git names them (`prefix` + the folder under `webui/v2/`).
+ * A story of `built` is stamped `commit` and `at`; another keeps its stamp of `previous`, or has none (null).
+ * @param {{ maps: { maps: Record<string, { stories: object[], places: object[] }> }, built: string[],
+ *   previous: object | null, commit: string | null, prefix: string, at: string }} input
+ * @returns {{ version: 1, commit: string | null, at: string, places: Record<string, string[]>,
+ *   stories: Record<string, { commit: string | null, at: string | null, places: string[] }> }}
+ */
+export function stampOf({ maps, built, previous, commit, prefix, at }) {
+  const places = {};
+  const through = {};
+  for (const map of Object.values(maps.maps)) {
+    for (const place of map.places.filter((one) => !one.absent)) {
+      places[place.id] ??= sourcesOf(place).map((folder) => `${prefix}${folder}`);
+    }
+    for (const story of map.stories) {
+      const went = story.steps.filter((step) => step.state === 'walked' || step.state === 'failed');
+      through[story.id] = [...new Set([...(through[story.id] ?? []), ...went.map((step) => step.place)])];
+    }
+  }
+  const stamped = {};
+  for (const [id, ids] of Object.entries(through)) {
+    const before = previous?.stories?.[id];
+    const stamp = built.includes(id) ? { commit, at } : { commit: before?.commit ?? null, at: before?.at ?? null };
+    stamped[id] = { ...stamp, places: ids.toSorted() };
+  }
+  return { version: 1, commit, at, places, stories: stamped };
 }
 
 /** What the index says of a journey built by an earlier run; null when the folder holds none. */

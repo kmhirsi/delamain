@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATEGORIES, absentOf, mapOf, placeOfHash, wordsOf } from './places.mjs';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { CATEGORIES, PLACE_IDS, absentOf, mapOf, placeOfHash, sourcesOf, wordsOf } from './places.mjs';
 
 const act = (step, view, label, area, effect = {}) => ({
   kind: 'pointer',
@@ -285,4 +287,21 @@ test('a way that no control of the shot of its place takes starts where its step
   assert.deepEqual(spot.box, trigger);
   assert.equal(spot.to, 'plan');
   assert.equal(spot.story, journey.id);
+});
+
+test('each place has the folders of its code, and each folder is in webui/v2', () => {
+  const v2 = path.join(import.meta.dirname, '..', 'webui', 'v2');
+  for (const id of PLACE_IDS) {
+    const folders = sourcesOf({ id });
+    assert.ok(folders.length > 0, `${id} has no folder`);
+    for (const folder of folders) assert.ok(existsSync(path.join(v2, folder)), `${id}: no ${folder}`);
+  }
+  assert.deepEqual(sourcesOf({ id: 'plan' }), ['views/plan/']);
+  assert.deepEqual(sourcesOf({ id: 'command' }), ['shell/']);
+});
+
+test('a place that a step names has the folders of the place it is in, and an unknown one has none', () => {
+  assert.deepEqual(sourcesOf({ id: 'plan-take', name: 'A take', kind: 'panel', in: 'plan' }), ['views/plan/']);
+  assert.deepEqual(sourcesOf({ id: 'nowhere' }), []);
+  assert.deepEqual(sourcesOf({ id: 'loop', in: 'loop' }), []);
 });
