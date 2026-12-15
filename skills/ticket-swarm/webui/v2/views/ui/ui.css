@@ -614,7 +614,7 @@
   padding: var(--space-4) var(--space-6);
 }
 
-.ui-menu > div {
+details.ui-menu > div {
   position: static;
 }
 

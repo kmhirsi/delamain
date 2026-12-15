@@ -228,7 +228,7 @@ test('a question in the History of the plan is answered in the dock and changes 
   await at('ask').fill('What did r1 change?');
   await at('ask-send').click();
   await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
-  assert.match(await at('questions').textContent(), /Reading the History from r1/u);
+  assert.match(await at('questions').textContent(), /Reading the history from r1/u);
   release();
   await page.waitForFunction(() =>
     document.querySelector('[data-item="questions"]')?.textContent.includes('nothing changed since'),
