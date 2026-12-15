@@ -2151,8 +2151,8 @@ details.menu[data-align='start'] > div {
 
 /*
  * A stepper, of two kinds. A count with − and + to change it (span.stepper); it dims while its change is on its way
- * (aria-busy). Or the steps of a job in their order (ol.stepper): a dot, a name and a time each, and data-s says
- * done, run, wait, fail, loop, skip or todo.
+ * (aria-busy). Or the steps of a job in their order (ol.stepper): a state mark (stepMark), a name and a time each,
+ * and data-s says done, run, wait, fail, loop, skip or todo. No dot: a dot means only that a question waits.
  */
 span.stepper {
   display: inline-flex;
@@ -2211,16 +2211,7 @@ ol.stepper > li:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fa
   background: var(--green);
 }
 
-ol.stepper > li > .dot {
-  box-sizing: border-box;
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-}
-
-/* A state mark in place of the dot (the catch-up row) covers the link behind it. */
+/* The state mark of a step covers the link behind it. */
 ol.stepper > li > .state-mark {
   position: relative;
   border-radius: 50%;
@@ -2231,36 +2222,8 @@ ol.stepper > li:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fa
   color: var(--text);
 }
 
-ol.stepper > li[data-s='done'] > .dot {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-ol.stepper > li[data-s='run'] > .dot {
-  border-color: var(--blue);
-  background: var(--blue);
-}
-
-ol.stepper > li[data-s='wait'] > .dot {
-  border-color: var(--amber);
-}
-
-ol.stepper > li[data-s='fail'] > .dot {
-  border-color: var(--red);
-  background: var(--red);
-}
-
-ol.stepper > li[data-s='loop'] > .dot {
-  border-color: var(--blue);
-  border-style: dashed;
-}
-
 ol.stepper > li[data-s='skip'] {
   opacity: 0.45;
-}
-
-ol.stepper > li[data-s='skip'] > .dot {
-  border-style: dotted;
 }
 
 ol.stepper > li > small {
@@ -2269,12 +2232,6 @@ ol.stepper > li > small {
   font-family: var(--mono);
   font-size: var(--text-label);
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  ol.stepper > li:is([data-s='run'], [data-s='wait']) > .dot {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
 }
 
 /*
