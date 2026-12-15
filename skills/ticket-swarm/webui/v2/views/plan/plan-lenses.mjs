@@ -8,6 +8,7 @@ import { orb } from '../../shell/marks.mjs';
 import { assetRow, check, section, tile } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
+import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 
 /** The lenses, in the order the owner signs them off, with the name of each. */
@@ -225,6 +226,12 @@ const schemeNow = () =>
 
 /** The maps of the journeys; the Design modules load with them, so a plan that never opens Story loads none. */
 function journeysWorld(actions) {
+  // A new capture is a new map: it is read again, and each embed drawn again.
+  const now = journeysStatus(actions.refresh);
+  if (journeysRead?.at && now?.at && now.at !== journeysRead.at) {
+    journeysRead = null;
+    storyEmbeds.clear();
+  }
   if (!journeysRead && typeof fetch === 'function') {
     journeysRead = { loading: true };
     void (async () => {
@@ -244,6 +251,7 @@ function journeysWorld(actions) {
           throw new Error(`HTTP ${response.status}`);
         }
         journeysRead = {
+          at: status.at,
           data: await response.json(),
           shotOf: (file) => `/journeys/${file}?at=${at}`,
           variantOf: focus.variantOf,
@@ -267,7 +275,9 @@ function storyMap(session, actions) {
     return null;
   }
   const { places, ways } = session.impact;
+  const stale = oldShots(journeysStatus(actions.refresh));
   const key = JSON.stringify([
+    [...stale],
     variant.key,
     places.map((p) => [p.id, p.change, p.note]),
     ways.map((w) => [w.from, w.to, w.change]),
@@ -280,6 +290,7 @@ function storyMap(session, actions) {
       ...overlaid,
       shotOf: read.shotOf,
       label: 'The changes of the plan on the map of the journeys',
+      stale,
     });
     embed = { key, ...map, outside: overlaid.outside };
     storyEmbeds.set(session.id, embed);
@@ -321,6 +332,7 @@ function storyLens(session, actions) {
       '#design',
     ]),
     h('p', { class: 'lens-story' }, story.text || 'The planner wrote no story.'),
+    storyWarning(session, actions.refresh),
     h(
       'div',
       { class: 'lens-legend' },
