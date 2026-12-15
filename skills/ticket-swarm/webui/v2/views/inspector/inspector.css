@@ -1417,7 +1417,7 @@ body.uic-shot #inspector {
   min-width: 0;
 }
 
-.gate-panel .cmds .dot {
+.gate-panel .cmds .state-mark {
   grid-column: 1;
   justify-self: center;
 }
@@ -1480,34 +1480,6 @@ body.uic-shot #inspector {
   display: none;
 }
 
-.gate-panel .dot {
-  box-sizing: border-box;
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 1.5px solid var(--line);
-  border-radius: 50%;
-}
-
-.gate-panel [data-s='run'] > .dot {
-  border-color: var(--blue);
-  border-top-color: transparent;
-}
-
-.gate-panel [data-s='done'] > .dot {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-.gate-panel [data-s='fail'] > .dot {
-  border-color: var(--red);
-  background: var(--red);
-}
-
-.gate-panel [data-s='wait'] > .dot {
-  border-style: dashed;
-  border-color: var(--amber);
-}
-
 .gate-panel [data-s='wait'] > .t {
   color: var(--amber);
 }
@@ -1543,14 +1515,6 @@ body.uic-shot #inspector {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gate-panel [data-s='run'] > .dot {
-    animation: spin 0.9s linear infinite;
-  }
-
-  .gate-panel [data-s='wait'] > .dot {
-    animation: spin 4s linear infinite;
-  }
-
   .gate-panel .ticker div {
     animation: gp-tick 0.3s ease;
   }

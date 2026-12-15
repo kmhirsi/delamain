@@ -837,3 +837,55 @@ details.ui-menu > div {
     background: var(--panel);
   }
 }
+
+/* Approved exceptions: each kept piece and each kind of the ratchet, a card of the list with its chip. */
+.ui-exc {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ui-exc > li {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  font-size: var(--text-small);
+}
+
+.ui-exc p {
+  margin: var(--space-1) 0;
+}
+
+.ui-exc-head,
+.ui-exc summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-exc summary {
+  cursor: pointer;
+}
+
+.ui-exc-head .chip,
+.ui-exc summary .chip {
+  margin-left: auto;
+}
+
+.ui-exc-count {
+  color: var(--muted);
+}
+
+.ui-exc-values {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 20rem;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}

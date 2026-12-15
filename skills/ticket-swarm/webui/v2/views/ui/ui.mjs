@@ -4,9 +4,12 @@
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { h } from '../../shell/dom.mjs';
 import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
+import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
@@ -36,6 +39,7 @@ const RAIL = [
     ],
   ],
   ['Files', [['assets', 'Assets']]],
+  ['Exceptions', [['exceptions', 'Approved exceptions']]],
 ];
 const THEMES = [
   ['system', 'System'],
@@ -882,6 +886,125 @@ function assetsSection(values) {
 
 const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
 
+// ---- Exceptions
+
+/** Where the stylesheets of the app are served: a stylesheet's name in the rules is its path under it. */
+const V2 = '/v2/';
+
+/** The rules of every stylesheet the page loads from the app, read again from the server, as the rule test reads them. */
+async function loadedRules() {
+  const hrefs = [...document.styleSheets]
+    .map((sheet) => sheet.href && new URL(sheet.href))
+    .filter((url) => url && url.origin === location.origin && url.pathname.startsWith(V2));
+  const texts = await Promise.all(
+    hrefs.map(async (url) => {
+      const answer = await fetch(url);
+      if (!answer.ok) {
+        throw new Error(`The stylesheet ${url.pathname.slice(V2.length)} could not be read again.`);
+      }
+      return rulesOf(await answer.text(), url.pathname.slice(V2.length));
+    }),
+  );
+  return texts.flat();
+}
+
+/** One kind of the ratchet: its count now against the approved count, and each value written by hand. */
+function kindRow(kind, found) {
+  const mine = found.filter((one) => one.kind === kind);
+  const count = countsOf(mine)[kind];
+  const approved = BASELINE[kind];
+  const [tone, word] =
+    count > approved
+      ? ['red', `${count - approved} over the approved ${approved}`]
+      : count < approved
+        ? ['blue', `${approved - count} under: lower the approved count`]
+        : ['amber', 'Approved exception'];
+  return h(
+    'li',
+    { 'data-kind': kind },
+    h(
+      'details',
+      {},
+      h(
+        'summary',
+        {},
+        h('b', {}, KINDS[kind]),
+        h('span', { class: 'ui-exc-count' }, `${count} written by hand`),
+        h('span', { class: 'chip', 'data-tone': tone }, word),
+      ),
+      h(
+        'ul',
+        { class: 'ui-exc-values' },
+        ...mine.map(({ file, selector, property, value }) =>
+          h('li', {}, h('code', {}, file), ' ', h('b', {}, selector), ' ', h('code', {}, `${property}: ${value}`)),
+        ),
+      ),
+    ),
+  );
+}
+
+/** The kinds of the ratchet, read from the stylesheets the page loads, into `list`; a banner over it if one is over. */
+async function fillRatchet(list, banner) {
+  try {
+    const found = handWritten(await loadedRules());
+    list.replaceChildren(...Object.keys(KINDS).map((kind) => kindRow(kind, found)));
+    const counts = countsOf(found);
+    const over = Object.keys(KINDS).filter((kind) => counts[kind] > BASELINE[kind]);
+    if (over.length > 0) {
+      banner.hidden = false;
+      banner.replaceChildren(
+        h('b', {}, 'Not approved: '),
+        `${over.map((kind) => KINDS[kind].toLowerCase()).join(', ')} written by hand beyond what was approved. Use a token of the rules above.`,
+      );
+    }
+  } catch (error) {
+    list.replaceChildren(h('li', {}, failureOf(error)));
+  }
+}
+
+function exceptionsSection() {
+  const list = h(
+    'ul',
+    { class: 'ui-exc', 'aria-label': 'Written by hand, by kind' },
+    h('li', {}, 'Reading the stylesheets…'),
+  );
+  const banner = h('p', { class: 'banner', 'data-tone': 'red', role: 'alert', hidden: true });
+  void fillRatchet(list, banner);
+  return section(
+    'exceptions',
+    'Approved exceptions',
+    `What breaks a rule above and is kept, approved by the owner on ${APPROVAL.date} under ${APPROVAL.ticket}. Nothing else may: a new one fails the rule test (\`views/ui/ui-rules.test.mjs\`), and the list lives in \`views/ui/ui-exceptions.mjs\`.`,
+    banner,
+    h('h3', { class: 'ui-label' }, 'Pieces a view keeps of its own'),
+    h(
+      'ul',
+      { class: 'ui-exc' },
+      ...KEPT.map(({ selector, file, view, why }) =>
+        h(
+          'li',
+          { 'data-kept': selector },
+          h(
+            'div',
+            { class: 'ui-exc-head' },
+            h('b', {}, view),
+            h('code', {}, selector),
+            h('span', { class: 'chip', 'data-tone': 'amber' }, 'Approved exception'),
+          ),
+          h('p', {}, ...rich(why)),
+          h('code', {}, file),
+        ),
+      ),
+    ),
+    h('h3', { class: 'ui-label' }, 'Values written by hand'),
+    h(
+      'p',
+      { class: 'ui-note' },
+      'Read now from the stylesheets this page loads. Each count may only go down; open a kind for each value, and replace it with a token when its stylesheet is next touched.',
+    ),
+    list,
+  );
+}
+
 // ---- The view
 
 function themeNow() {
@@ -1002,6 +1125,7 @@ export function render(el, _model, nav) {
         motionSection(),
         wordsSection(),
         assetsSection(values),
+        exceptionsSection(),
       ),
     ),
   );
