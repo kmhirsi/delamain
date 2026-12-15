@@ -32,6 +32,7 @@ test('the words of a warning: short commits, plurals, lists of names, days and a
   assert.equal(plural(3, 'story', 'stories'), '3 stories');
   assert.equal(andList(['Plan']), 'Plan');
   assert.equal(andList(['Plan', 'Home', 'Design']), 'Plan, Home and Design');
+  assert.equal(andList(['Plan', 'Home', 'Design', 'Map'], 2), 'Plan, Home and 2 more');
   assert.equal(dayOf('2026-12-13T12:00:00Z'), '13 Dec');
   const now = Date.parse('2026-12-15T12:00:00Z');
   assert.equal(agoOf('2026-12-15T11:59:40Z', now), 'just now');
