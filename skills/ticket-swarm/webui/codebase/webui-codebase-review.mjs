@@ -224,19 +224,21 @@ export async function reviewPlace({ root, part, area, snapshot, run = joined }) 
 }
 
 /**
- * The handler of `POST /codebase/review` with `{ part, area? }` for the repo `root`.
+ * The handler of `POST /codebase/review` with `{ part, area?, branch? }` for the repo `root`: the place in the snapshot
+ * of `branch`, the branch the page shows (the checked-out one with none).
  * @param {{ root: string }} options
  */
 export function codebaseReviewRoute({ root }) {
   return async (req, res) => {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-      const { part, area } = (await readBody(req)) ?? {};
-      if (typeof part !== 'string' || !part || (area !== undefined && typeof area !== 'string')) {
+      const { part, area, branch = null } = (await readBody(req)) ?? {};
+      const named = branch === null || typeof branch === 'string';
+      if (typeof part !== 'string' || !part || (area !== undefined && typeof area !== 'string') || !named) {
         reply(res, 400, { error: 'Send a part, and an area for one area of it.' });
         return;
       }
-      const snapshot = await codebaseOf(root);
+      const snapshot = await codebaseOf(root, { branch: branch || null });
       const record = lastQualityRecord(root);
       const lenses = lensesOf(snapshot, { records: record?.sha === snapshot.sha ? [record] : [] });
       reply(res, 200, await reviewPlace({ root, part, area, snapshot: { ...snapshot, lenses } }));
