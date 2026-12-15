@@ -88,6 +88,7 @@ function world(over = {}) {
     checkReads: [],
     proofReads: [],
     demos: [],
+    recaptures: [],
   };
   let clock = 0;
   // GitHub lags behind a push: for `w.lag` reads after the head moves, it still reports OLD.
@@ -184,6 +185,13 @@ function world(over = {}) {
     startDemo: (...args) => {
       calls.demos.push(args);
     },
+    recapture: (args) => {
+      calls.recaptures.push(args);
+      calls.order.push('recapture');
+      if (w.recaptureFails) {
+        throw new Error('no capture today');
+      }
+    },
     catchUp: (root, n, ref) => {
       calls.catchUp.push({ n, ref });
       if (w.catchUpCode === 0) {
@@ -260,6 +268,29 @@ void test('after the merge, the commits are confirmed on the default branch befo
   assert.ok(merged >= 0 && fetched > merged, `origin is fetched again after the merge: ${order.join(' | ')}`);
   assert.ok(landed > fetched, 'the merged head is checked against origin/main after the fetch');
   assert.ok(closed > landed, 'the parent closes only after that check');
+});
+
+void test('after the parent closes, the journeys it changed are captured again, from the default branch', async () => {
+  const r = await run({});
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.equal(r.calls.recaptures.length, 1);
+  assert.equal(r.calls.recaptures[0].parent, PARENT);
+  assert.equal(r.calls.recaptures[0].tip, 'refs/remotes/origin/main');
+  const { order } = r.calls;
+  assert.ok(order.indexOf('recapture') > order.indexOf('close'), order.join(' | '));
+});
+
+void test('a re-capture that fails does not stop the merge', async () => {
+  const r = await run({ recaptureFails: true });
+  assert.equal(r.out.result, 'merged', r.out.reason);
+  assert.equal(r.calls.closed.length, 1);
+  assert.deepEqual(r.calls.raised, []);
+});
+
+void test('a PR held before the merge starts no re-capture', async () => {
+  const r = await run({ mergeCode: 1 });
+  assert.equal(r.out.result, 'held');
+  assert.deepEqual(r.calls.recaptures, []);
 });
 
 void test('UNKNOWN mergeable state is read again until GitHub settles it', async () => {
