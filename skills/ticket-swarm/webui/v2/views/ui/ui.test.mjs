@@ -9,9 +9,21 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+import { BASELINE, KEPT } from './ui-exceptions.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
-const SECTIONS = ['mark', 'lockups', 'colour', 'type', 'space', 'components', 'motion', 'words', 'assets'];
+const SECTIONS = [
+  'mark',
+  'lockups',
+  'colour',
+  'type',
+  'space',
+  'components',
+  'motion',
+  'words',
+  'assets',
+  'exceptions',
+];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -68,7 +80,7 @@ async function open(t, hash, { theme = 'dark' } = {}) {
   return { page, errors };
 }
 
-void test('the view has its nine sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
+void test('the view has its ten sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
   const { page, errors } = await open(t, '#ui');
   const ids = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
   assert.deepEqual(
@@ -87,6 +99,26 @@ void test('the view has its nine sections, each named in the rail, and every col
   // The samples are pictures: no control of them can be reached.
   assert.equal(await page.locator('.ui-samples button').count(), 21);
   assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 21);
+  assert.deepEqual(errors, []);
+});
+
+void test('the approved exceptions are marked, and the page counts what the rule test counts', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui/exceptions');
+  const kept = page.locator('#ui-exceptions [data-kept]');
+  assert.deepEqual(
+    await kept.evaluateAll((all) => all.map((el) => el.dataset.kept)),
+    KEPT.map(({ selector }) => selector),
+  );
+  assert.deepEqual(new Set(await kept.locator('.chip').allTextContents()), new Set(['Approved exception']));
+  const kinds = page.locator('#ui-exceptions [data-kind]');
+  await kinds.first().waitFor();
+  const counts = await kinds.evaluateAll((all) =>
+    Object.fromEntries(
+      all.map((el) => [el.dataset.kind, Number.parseInt(el.querySelector('.ui-exc-count').textContent)]),
+    ),
+  );
+  assert.deepEqual(counts, BASELINE, 'the stylesheets the page loads are the ones the rule test reads');
+  assert.equal(await page.locator('#ui-exceptions .banner').isHidden(), true);
   assert.deepEqual(errors, []);
 });
 

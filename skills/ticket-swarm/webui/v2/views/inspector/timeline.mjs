@@ -2,7 +2,7 @@
 import { h } from '../../shell/dom.mjs';
 import { roundFlow } from './flow.mjs';
 import { clockText, etaText, gateMark, updateGateMark } from '../feature/gate-mark.mjs';
-import { orb, tierBadge } from '../../shell/marks.mjs';
+import { orb, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { elapsed, gatePlace } from '../feature/node.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { placeText, waitedText } from '../../shell/status.mjs';
@@ -116,12 +116,12 @@ function cmdEnd(c, state, gate) {
 
 const ORDER = { done: 0, fail: 0, run: 1, wait: 1, todo: 2 };
 
-/** A row of the panel: its dot, its words, its end and its own bar. */
+/** A row of the panel: the state mark of its step, its words, its end and its own bar. */
 const cmdRow = (state, words, end, pct) =>
   h(
     'li',
     { 'data-s': state },
-    h('span', { class: 'dot', 'aria-hidden': 'true' }),
+    stepMark(state, words),
     h('span', { class: 'cmd' }, words),
     h('span', { class: 't' }, end),
     h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `--p: ${pct}%` })),
