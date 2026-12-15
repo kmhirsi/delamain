@@ -428,19 +428,13 @@ pre {
   color: var(--text);
 }
 
-/* The menu of the repo name: the repos that were opened, and a folder to open. */
+/* The menu of the repo name, a .popover: the repos that were opened, and a folder to open. */
 #repo-menu {
   inset: 2.75rem auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;
-  margin: 0;
   padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 .repo-label {
@@ -990,50 +984,24 @@ main {
   stroke-width: 1.25;
 }
 
-/* The used share of the plan, on the badge. */
-.mini-bar {
-  display: block;
-  overflow: hidden;
+/* The used share of the plan, on the badge: a .progress. */
+#usage {
   width: 2.25rem;
-  height: 0.25rem;
-  margin-left: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--line);
+  margin-left: var(--space-1);
 }
 
-.mini-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--blue);
-}
-
-.mini-bar[data-tone='amber'] > span {
-  background: var(--amber);
-}
-
-.mini-bar[data-tone='red'] > span {
-  background: var(--red);
-}
-
-.mini-bar[hidden],
+#usage[hidden],
 #usage-text[hidden] {
   display: none;
 }
 
-/* The Provider usage panel, above the badge. */
+/* The Provider usage panel, a .popover above the badge. */
 #provider-menu {
   inset: auto auto 1.75rem 0.5rem;
   width: min(25.25rem, calc(100vw - 1rem));
   max-height: calc(100vh - 5rem);
   overflow: auto;
-  margin: 0;
   padding: 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 #usage-panel {

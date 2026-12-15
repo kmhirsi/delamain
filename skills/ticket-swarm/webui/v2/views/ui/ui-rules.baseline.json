@@ -1,8 +1,8 @@
 {
-  "radius": 90,
-  "shadow": 25,
+  "radius": 89,
+  "shadow": 23,
   "fontSize": 60,
   "offGrid": 413,
-  "colour": 26,
+  "colour": 24,
   "border": 42
 }

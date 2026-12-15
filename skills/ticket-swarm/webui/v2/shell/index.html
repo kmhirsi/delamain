@@ -156,7 +156,7 @@
           title="Plan usage and the default Provider"
         >
           <span id="status-logo"></span><span id="status-provider-name"></span>
-          <span class="mini-bar" id="usage" hidden><span id="usage-fill"></span></span>
+          <span class="progress" id="usage" hidden><i></i></span>
           <span id="usage-text" hidden></span>
         </button>
         <span id="status-live"></span>
@@ -166,7 +166,7 @@
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
         <span class="last" id="status-last"></span>
       </footer>
-      <div id="provider-menu" popover aria-label="Provider usage">
+      <div id="provider-menu" class="popover" popover aria-label="Provider usage">
         <div id="usage-panel"></div>
         <details class="provider-change">
           <summary>Change the default Provider</summary>
@@ -174,7 +174,7 @@
         </details>
       </div>
       <div id="inbox-tray" class="popover" popover aria-label="Inbox"></div>
-      <div id="repo-menu" popover aria-label="Repos"></div>
+      <div id="repo-menu" class="popover" popover aria-label="Repos"></div>
     </div>
   </body>
 </html>
