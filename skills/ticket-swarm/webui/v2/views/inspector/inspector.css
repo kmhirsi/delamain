@@ -411,7 +411,8 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.6875rem;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -444,7 +445,8 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.6875rem;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -490,10 +492,6 @@
 
 .branch-state[data-state='stale'] {
   color: var(--amber);
-}
-
-.branch-state[data-state='pending'] {
-  font-style: italic;
 }
 
 .branch-actions {
@@ -666,7 +664,8 @@
 .question-popup header small {
   color: var(--amber);
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
+  font-size: 0.6875rem;
   text-transform: uppercase;
 }
 

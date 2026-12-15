@@ -39,6 +39,15 @@
   box-sizing: border-box;
 }
 
+/* No italics (SPEC 5.15): emphasis is weight 600. Zero specificity, so a class can still set its own weight. */
+:where(em, i, cite, var, dfn, address) {
+  font-style: normal;
+}
+
+:where(em) {
+  font-weight: 600;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -276,7 +285,7 @@ pre {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1144,6 +1153,7 @@ main:has(> .hive) > .map {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1634,7 +1644,6 @@ main:has(> .hive) > .map {
   margin: 0;
   color: var(--muted);
   font-size: 0.8125rem;
-  font-style: italic;
 }
 
 /* The gate mark: a flask in a progress ring, while the runner tests a ticket (gate-mark.mjs). */
