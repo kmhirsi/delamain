@@ -136,7 +136,13 @@ export function catchUpBanner(catchUp) {
   const dots = steps.map((s) => h('i', { class: 'dot', 'data-s': s.state, title: s.name }));
   return h(
     'a',
-    { class: 'map-banner', 'data-phase': phase, 'aria-label': `Catch-up: ${text}` },
+    {
+      class: 'banner map-banner',
+      'data-size': 'line',
+      'data-tone': { waiting: 'amber', failed: 'red', died: 'red' }[phase] ?? 'blue',
+      'data-phase': phase,
+      'aria-label': `Catch-up: ${text}`,
+    },
     h('span', { class: 'mini-steps' }, ...dots),
     h('span', { class: 'banner-text' }, text),
     pass > 1 ? h('span', { class: 'banner-pass' }, `pass ${pass}`) : null,

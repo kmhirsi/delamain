@@ -610,6 +610,31 @@
   font-size: var(--text-label);
 }
 
+.ui-row .banner:not([data-size]) {
+  max-width: 32rem;
+}
+
+.ui-dialog {
+  width: 20rem;
+}
+
+.ui-dialog p {
+  margin: 0 0 var(--space-3);
+}
+
+.ui-row .tabs {
+  min-width: 16rem;
+}
+
+.ui-row .field {
+  min-width: 10rem;
+  align-self: start;
+}
+
+.ui-row .empty {
+  padding: var(--space-4) var(--space-6);
+}
+
 .ui-row .toast {
   box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
 }

@@ -467,6 +467,80 @@ function componentsSection() {
       [h('span', { class: 'ui-label' }, 'Own settings'), h('span', { class: 'ui-label' }, 'Context at spawn')],
       '11 px capitals over a table or a group. Never the title of a page.',
     ],
+    [
+      'Banner',
+      [
+        h(
+          'div',
+          { class: 'banner', role: 'status' },
+          h(
+            'div',
+            {},
+            h('b', {}, 'The map may be out of date.'),
+            ' 14 commits landed since the last capture.',
+            h('p', {}, 'Run journeys to capture every story again.'),
+          ),
+          h('button', { type: 'button', class: 'primary' }, 'Run journeys'),
+        ),
+        h('span', { class: 'banner', 'data-size': 'line', 'data-tone': 'blue' }, 'Catching up: rebase · 2m'),
+      ],
+      'What holds for a whole view or lane, and what to do about it. Amber by default; the one-line form sits in a row.',
+    ],
+    [
+      'Spinner',
+      [h('span', { class: 'spinner' }), h('span', { class: 'ui-why' }, 'Reading the captures')],
+      'The page waits for an answer. The words beside it say for what; a control that waits spins in itself.',
+    ],
+    [
+      'Dialog',
+      [
+        h(
+          'div',
+          { class: 'dialog ui-dialog' },
+          h('p', {}, 'Stop the run of #13? Its agents stop now.'),
+          h(
+            'div',
+            { class: 'ui-row' },
+            h('button', { type: 'button', class: 'primary' }, 'Stop'),
+            h('button', { type: 'button', class: 'ghost' }, 'Keep running'),
+          ),
+        ),
+      ],
+      'A question or a tool over the page, which waits until it is answered or shut. Escape shuts it.',
+    ],
+    [
+      'Tabs',
+      [
+        h(
+          'div',
+          { class: 'tabs', role: 'tablist' },
+          h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, 'Output'),
+          h('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, 'Diff'),
+          h('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, 'Checks'),
+        ),
+      ],
+      'Views of one thing, side by side. The one shown is underlined in blue.',
+    ],
+    [
+      'Form field',
+      [
+        h('label', { class: 'field' }, 'Branch', h('input', { type: 'text', value: 'parent/12' })),
+        h('label', { class: 'field' }, 'Model', h('select', {}, h('option', {}, 'Sonnet'), h('option', {}, 'Opus'))),
+        h('label', { class: 'field' }, 'Note', h('textarea', { rows: '2' }, 'Keep the old route.')),
+      ],
+      'Its name over it, in sentence case; a hint or an error under it, in words.',
+    ],
+    [
+      'Empty state',
+      [
+        h(
+          'div',
+          { class: 'empty' },
+          h('div', {}, h('h1', {}, 'Nothing needs you'), h('p', {}, 'Last answer at 14:02.')),
+        ),
+      ],
+      'A view with nothing to show says so, and says what would fill it or when it was last full.',
+    ],
   ];
   return section(
     'components',
@@ -506,6 +580,11 @@ function motionSection() {
         show: orb({ model: 'sonnet', role: 'coder', size: 32 }),
         name: 'An orb that thinks',
         text: 'It moves while its agent runs, and is still when the agent waits.',
+      }),
+      tile({
+        show: h('span', { class: 'spinner' }),
+        name: 'A wait',
+        text: 'One turn every 0.9 s, while the page waits for an answer. Still with reduced motion.',
       }),
       tile({
         show: h('span', { class: 'ui-flash' }, '#15 Remember the choice'),
