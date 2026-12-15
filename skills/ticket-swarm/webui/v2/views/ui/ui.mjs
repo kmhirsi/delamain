@@ -3,7 +3,7 @@
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { h } from '../../shell/dom.mjs';
-import { humanCoin, orb, pips, stateMark, tierBadge } from '../../shell/marks.mjs';
+import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
@@ -629,12 +629,12 @@ function componentsSection() {
         h(
           'ol',
           { class: 'stepper ui-steps' },
-          h('li', { 'data-s': 'done' }, h('span', { class: 'dot' }), h('span', {}, 'Lock'), h('small', {}, '2s')),
-          h('li', { 'data-s': 'run' }, h('span', { class: 'dot' }), h('span', {}, 'Rebase'), h('small', {}, '1m')),
-          h('li', { 'data-s': 'todo' }, h('span', { class: 'dot' }), h('span', {}, 'Gates'), h('small', {})),
+          h('li', { 'data-s': 'done' }, stepMark('done', 'Lock'), h('span', {}, 'Lock'), h('small', {}, '2s')),
+          h('li', { 'data-s': 'run' }, stepMark('run', 'Rebase'), h('span', {}, 'Rebase'), h('small', {}, '1m')),
+          h('li', { 'data-s': 'todo' }, stepMark('todo', 'Gates'), h('span', {}, 'Gates'), h('small', {})),
         ),
       ],
-      'A count to change by one, between − and +. Or the steps of a job in their order, the running one pulsing.',
+      'A count to change by one, between − and +. Or the steps of a job in their order, each with the state mark of its step.',
     ],
     [
       'Progress bar',

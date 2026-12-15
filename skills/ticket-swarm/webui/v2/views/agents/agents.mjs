@@ -8,6 +8,7 @@ import { ladderCard } from './agents-ladder.mjs';
 import { glyph } from './agents-marks.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
 import { h } from '../../shell/dom.mjs';
+import { stateMark } from '../../shell/marks.mjs';
 import {
   closeSettings,
   discardPipeline,
@@ -96,13 +97,13 @@ function head(model, roles, { assist }) {
     el.addEventListener('click', () => assist(kind));
     return el;
   };
-  const dot = h('span', { class: count > 0 ? 'dot live' : 'dot' });
+  const mark = count > 0 ? stateMark('progress', 'Agents at work') : stateMark('todo', 'No agent at work');
   return [
     hiveMark({ roles, hive: { ...hive, agents: hive?.agents ?? [] }, free, models: model?.provider?.models }),
     h('h1', {}, 'Agents'),
     h('span', { class: 'muted' }, 'Who works, how each one runs, and what it costs.'),
     h('span', { class: 'grow' }),
-    status ? h('span', { class: 'ag-at-work' }, dot, `${count} at work · ${plural(free, 'free slot')}`) : null,
+    status ? h('span', { class: 'ag-at-work' }, mark, `${count} at work · ${plural(free, 'free slot')}`) : null,
     button('New unit', 'unit', false),
     button('New agent', 'agent', true),
   ].filter(Boolean);
