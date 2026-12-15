@@ -26,7 +26,14 @@ export const only = (id, text = 'only', why = null) =>
  */
 export function field(label, control, { hint = null, path = null, tag = 'label' } = {}) {
   const small = hint ? h('small', {}, ...[hint].flat().filter(Boolean)) : null;
-  return h(tag, { class: 'ae-field', 'data-field': path }, h('span', {}, label), control, small);
+  // A small shell field, laid out as a row of the editor.
+  return h(
+    tag,
+    { class: 'field ae-field', 'data-size': 'small', 'data-field': path },
+    h('span', {}, label),
+    control,
+    small,
+  );
 }
 
 /** A text box of `value` with its `unit`; `set` takes each typed text. */
@@ -34,7 +41,7 @@ export function textBox(value, { set, unit = null, placeholder = null, disabled 
   const input = h('input', { placeholder, disabled, spellcheck: 'false', autocomplete: 'off', 'aria-label': name });
   input.value = value ?? '';
   input.addEventListener('input', () => set(input.value));
-  return h('span', { class: 'ae-inp' }, input, unit ? h('em', {}, unit) : null);
+  return h('span', { class: 'field-box ae-inp' }, input, unit ? h('em', {}, unit) : null);
 }
 
 /** A choice of `options` (`[value, label]` pairs). A value that is not in them stays as a choice. */

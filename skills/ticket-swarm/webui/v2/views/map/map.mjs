@@ -278,11 +278,7 @@ function shippedLine(line, model) {
   const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
   const name = `Orchestrator #${n}`;
   const feed = orchestrated
-    ? h(
-        'a',
-        { class: 'commit-orch', href: `#feature/${n}?tab=orch`, title: name, 'aria-label': name },
-        icon('question'),
-      )
+    ? h('a', { class: 'commit-orch', href: `#feature/${n}?tab=orch`, title: name, 'aria-label': name }, icon('feed'))
     : null;
   return h('div', { class: 'shipped-line' }, commit, feed);
 }

@@ -1506,12 +1506,6 @@ button.pu-pick[aria-expanded='true'] {
   white-space: nowrap;
 }
 
-.ph-by .orb {
-  display: inline-block;
-  margin-right: 0.375rem;
-  vertical-align: -0.125rem;
-}
-
 .ph-what small {
   color: var(--muted);
 }

@@ -432,28 +432,16 @@ pre {
 }
 
 .repo-row-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   color: var(--muted);
   font-size: var(--text-small);
 }
 
-.repo-row-state::before {
-  content: '';
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-right: 0.375rem;
-  border: 1px solid var(--grey);
-  border-radius: 50%;
-}
-
-.repo-row[data-running='true'] .repo-row-state::before {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-.repo-row[data-current='true'] .repo-row-state::before {
-  border-color: var(--blue);
-  background: var(--blue);
+.repo-row-state .icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .repo-row-path {
@@ -575,6 +563,56 @@ pre {
   color: var(--text);
   font: inherit;
   font-size: var(--text-body);
+}
+
+/* The states of a field (#413): blue in focus, red when its value is wrong. A small field is the dense form of
+   an editor row. A field box holds a control and its unit as one control. */
+.field :is(input, textarea, select):focus-visible,
+.field .field-box:focus-within {
+  border-color: var(--blue);
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.field[data-size='small'] :is(input, textarea, select),
+.field[data-size='small'] .field-box {
+  min-height: 1.75rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
+}
+
+.field .field-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.field .field-box :is(input, textarea, select),
+.field[data-size='small'] .field-box :is(input, textarea, select) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The section label: the small capital name over a group. */
+.caps {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .command-box input {
@@ -999,10 +1037,6 @@ main {
 
 .usage-window .caps {
   color: var(--text);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .usage-bar {
@@ -1268,11 +1302,6 @@ main:has(> .hive) > .map {
 
 .hive .caps {
   margin: 0;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .hive .step {

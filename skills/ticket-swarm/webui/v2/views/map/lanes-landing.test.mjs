@@ -260,10 +260,9 @@ for (const [name, graph] of GRAPHS) {
 
 // --- the catch-up banner on the Map -----------------------------------------------------------------
 
+// The step marks: each keeps its step state as data-s.
 const dotsOf = (node) =>
-  typeof node === 'string'
-    ? []
-    : [...(/dot/u.test(node.attrs.get('class') ?? '') ? [node] : []), ...node.children.flatMap(dotsOf)];
+  typeof node === 'string' ? [] : [...(node.attrs.has('data-s') ? [node] : []), ...node.children.flatMap(dotsOf)];
 const stateOf = (dot) => [...dot.attrs.values()].join(' ');
 
 const bannerOf = (t, catchUp) => {

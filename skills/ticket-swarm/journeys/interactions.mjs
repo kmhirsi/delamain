@@ -131,7 +131,7 @@ const INSTANCE = new Set([
 ]);
 /** Classes that say a state or a look, not what the control is. */
 const LOOK =
-  /^(?:is-|has-)|^(?:active|on|off|open|closed|selected|current|focus|hover|busy|done|live|ghost|primary|secondary|tool|small|big|mono|wide|phone|desk|icon|quiet|danger|warn|ok)$/u;
+  /^(?:is-|has-)|^(?:active|on|off|open|closed|selected|current|focus|hover|busy|done|live|ghost|primary|secondary|tool|small|big|mono|wide|phone|desk|icon|quiet|danger|warn|ok|dialog)$/u;
 
 const classOf = (classes = []) => classes.find((c) => !LOOK.test(c) && !/\d/u.test(c)) ?? null;
 

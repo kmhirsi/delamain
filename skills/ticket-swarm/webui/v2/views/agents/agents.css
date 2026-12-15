@@ -53,11 +53,6 @@
 
 :is(.ag-head, .ag-page, .pflow-box) .caps {
   margin: 0;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 :is(.ag-head, .ag-page) .row {
@@ -553,18 +548,7 @@
   }
 }
 
-/* The dialog of the old New agent form. */
-.ask input {
-  padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
-}
-
-.ask [aria-invalid='true'],
+/* The error of the New agent form; its fields are shell fields. */
 .ask .agent-error {
-  border-color: var(--red);
   color: var(--red);
 }

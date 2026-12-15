@@ -2,6 +2,7 @@
 // so to switch is to go to the address the server gives.
 import { h } from './dom.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
+import { stateMark } from './marks.mjs';
 
 /** The folders above the repo, short enough for the menu: the end of a long path says more than its start. */
 export function shortPath(root, max = 44) {
@@ -110,7 +111,12 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
         disabled: repo.current,
       },
       h('span', { class: 'repo-row-name' }, repo.name),
-      h('span', { class: 'repo-row-state' }, stateOf(repo)),
+      h(
+        'span',
+        { class: 'repo-row-state' },
+        stateMark(repo.current || repo.running ? 'progress' : 'todo', stateOf(repo)),
+        stateOf(repo),
+      ),
       h('span', { class: 'repo-row-path mono' }, shortPath(repo.root)),
     );
     button.addEventListener('click', () => void open(repo.root, repo.name));

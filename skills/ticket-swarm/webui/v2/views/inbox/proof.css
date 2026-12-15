@@ -4,14 +4,6 @@ dialog.proof {
   max-width: none;
   max-height: calc(100dvh - 2rem);
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  color: var(--text);
-}
-
-dialog.proof::backdrop {
-  background: rgb(0 0 0 / 50%);
 }
 
 .proof-box {

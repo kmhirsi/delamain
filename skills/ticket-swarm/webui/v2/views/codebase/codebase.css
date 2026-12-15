@@ -196,15 +196,9 @@
   white-space: nowrap;
 }
 
-.cb-filter {
-  width: 100%;
+/* The filter is a small shell field. */
+.cb-find {
   margin-bottom: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--canvas);
-  color: var(--text);
-  font: inherit;
 }
 
 .cb-groups section {

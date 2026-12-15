@@ -1,6 +1,7 @@
 // The catch-up row of the Feature view: the merge of the default branch into the parent. It is no ticket.
 // A stepper of the runner's steps (`runner/merge/catchup.mjs`), and a panel that opens on a click with the running step.
 import { h } from '../../shell/dom.mjs';
+import { stepMark } from '../../shell/marks.mjs';
 import { keptGateMark } from './gate-mark.mjs';
 
 const TONES = { done: 'green', failed: 'red', died: 'red', waiting: 'amber' };
@@ -156,14 +157,14 @@ function panelFacts({ base, commits, newCommits, sha, overlap }) {
 /** The place of the gate marks of a catch-up, the same on each redraw. */
 const markPlace = ({ base }) => `catchup#${base ?? ''}`;
 
-/** One step of the stepper: its dot, name and time; Gates holds the mini gate mark while it runs. */
+/** One step of the stepper: its state mark, name and time; Gates holds the mini gate mark while it runs. */
 function stepEl(step, catchUp) {
   const mark = step.id === 'gates' && step.state === 'run' && catchUp.gate;
   const sub = step.id === 'resync' && (catchUp.pass ?? 1) > 1 ? `pass ${catchUp.pass} of ${PASSES}` : step.time;
   return h(
     'li',
     { class: 'cu-step', 'data-step': step.id, 'data-s': step.state },
-    mark ? keptGateMark(markPlace(catchUp), catchUp.gate, { size: 'mini' }) : h('span', { class: 'dot' }),
+    mark ? keptGateMark(markPlace(catchUp), catchUp.gate, { size: 'mini' }) : stepMark(step.state, step.name),
     h('span', { class: 'name' }, step.name),
     h('small', {}, sub),
   );
@@ -185,9 +186,7 @@ function commandsEl({ gate, cmds = [] }) {
   return h(
     'ol',
     { class: 'cu-cmds' },
-    ...list.map((cmd, i) =>
-      h('li', { 'data-s': state(i) }, h('span', { class: 'dot' }), h('code', { title: cmd }, cmd)),
-    ),
+    ...list.map((cmd, i) => h('li', { 'data-s': state(i) }, stepMark(state(i)), h('code', { title: cmd }, cmd))),
   );
 }
 

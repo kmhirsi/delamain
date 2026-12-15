@@ -84,7 +84,8 @@ function lookup(d) {
   return h(
     'p',
     { class: 'lookup', title: text },
-    orb({ role: 'reviewer', model: 'opus', size: 32, still: !open }),
+    // An orb while the agent looks the fact up; once it is found, the agent thinks no more.
+    open ? orb({ role: 'reviewer', model: 'opus', size: 32 }) : icon('pass'),
     h('span', {}, text),
   );
 }
