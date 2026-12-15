@@ -135,6 +135,35 @@ export function jsonOf(values) {
   return `${JSON.stringify(tokens, null, 2)}\n`;
 }
 
+/**
+ * The tokens of shape, space and type (SPEC 5.15): `[token, what it is for]`. The values are read from the stylesheet,
+ * as the colours are; `ui-rules.test.mjs` keeps the stylesheets from writing them out by hand.
+ */
+export const SCALE = {
+  radius: [
+    ['radius-control', 'A control'],
+    ['radius-node', 'A node'],
+    ['radius-card', 'A lane, a card'],
+  ],
+  space: [
+    ['space-1', 'Inside a control'],
+    ['space-2', 'Inside a control'],
+    ['space-3', 'Inside a control, between parts'],
+    ['space-4', 'Between parts, around a view'],
+    ['space-6', 'Between sections'],
+    ['space-8', 'Between sections'],
+  ],
+  text: [
+    ['text-title', 'A view title'],
+    ['text-section', 'A section'],
+    ['text-body', 'Body'],
+    ['wordmark', 'The wordmark'],
+    ['text-small', 'Small, machine'],
+    ['text-label', 'A section label, a key'],
+  ],
+  shadow: [['shadow-float', 'The toast: the one thing that floats']],
+};
+
 /** The components of the UI view (`#ui/components`), in its order: the names a plan's UI lens checks against. */
 export const COMPONENTS = [
   'Buttons',

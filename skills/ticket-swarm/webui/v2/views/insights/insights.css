@@ -10,7 +10,7 @@
 
 .insights-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .insights-head .table-toggle {
@@ -26,7 +26,7 @@
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .seg a {
@@ -67,7 +67,7 @@
   padding: 0.625rem 0.875rem;
   border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .retro .retro-error {
@@ -87,13 +87,13 @@
 .lesson h3 {
   flex: 1;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lesson p,
 .lesson-done {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lesson-row {
@@ -118,13 +118,13 @@
   gap: 0.375rem;
   padding: 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--raised);
 }
 
 .lesson-change pre {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -206,7 +206,7 @@
 
 .insights .plan-usage small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-extra {
@@ -226,7 +226,7 @@
 .viz-card {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
 }
 
@@ -236,7 +236,7 @@
 
 .tile h2 {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 400;
 }
 
@@ -249,7 +249,7 @@
 
 .tile p {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .tile .good {
@@ -288,7 +288,7 @@
 }
 
 .viz-card h2 {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .viz-body {
@@ -304,14 +304,14 @@
 .viz-note,
 .viz-key {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-legend {
   display: flex;
   gap: 0.75rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-legend li::before {
@@ -336,7 +336,7 @@
   width: 2.5rem;
   height: 11rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .y-axis span {
@@ -364,7 +364,7 @@
   height: 1.25rem;
   padding-top: 0.25rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -400,7 +400,7 @@
 
 .columns.single .stack b {
   margin-bottom: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .bars {
@@ -447,7 +447,7 @@
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--series) 12%, transparent);
   color: color-mix(in srgb, var(--series) 65%, var(--text));
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 400;
 }
 
@@ -477,7 +477,7 @@
 .dots li > span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: right;
   text-overflow: ellipsis;
 }
@@ -515,7 +515,7 @@
   grid-column: 2;
   height: 1rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .x-axis span {
@@ -546,7 +546,7 @@
 
 .viz-table thead th {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-tip {
@@ -555,10 +555,10 @@
   max-width: 20rem;
   padding: 0.375rem 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--raised);
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 25%);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   pointer-events: none;
 }
 

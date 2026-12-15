@@ -14,7 +14,7 @@
 
 .ui-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .ui-head p {
@@ -30,7 +30,7 @@
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .ui-seg button {
@@ -38,7 +38,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-seg button + button {
@@ -63,7 +63,7 @@
   gap: 0.125rem;
   align-self: start;
   padding: 1rem 0.75rem 1rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-rail a {
@@ -86,7 +86,7 @@
 .ui-label {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -113,13 +113,13 @@
 
 .ui-section > h2 {
   margin: 0 0 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
 }
 
 .ui-section > h3 {
   margin: 1.25rem 0 0.5rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-lead {
@@ -130,13 +130,13 @@
 
 .ui code {
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 .ui-note {
   margin: 0.5rem 0 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-rules {
@@ -163,7 +163,7 @@
 .ui-card,
 .ui-tile {
   border: 1px solid var(--line-soft);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
 }
 
@@ -201,7 +201,7 @@
 
 .ui-tile figcaption {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-tile figcaption b {
@@ -275,10 +275,10 @@
   margin: 0;
   padding: 1.25rem 1.25rem 0.75rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
   text-align: center;
 }
 
@@ -312,7 +312,7 @@
   gap: 1.5rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
 }
 
@@ -324,7 +324,7 @@
   justify-items: center;
   margin: 0;
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 /* The lockups. */
@@ -342,7 +342,7 @@
 }
 
 .ui-lockup.stacked .brand-name {
-  font-size: 0.875rem;
+  font-size: var(--text-section);
 }
 
 .ui-lockups {
@@ -358,7 +358,7 @@
   border-bottom: 0;
   border-radius: 0.5rem 0.5rem 0 0;
   background: var(--raised);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* Colour. */
@@ -367,7 +367,7 @@
   margin-top: 0.75rem;
   border-collapse: separate;
   border-spacing: 0 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   table-layout: fixed;
 }
 
@@ -387,7 +387,7 @@
 .ui-words caption {
   padding: 0 0 0.25rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
@@ -397,7 +397,7 @@
 .ui-colours thead th {
   padding: 0 0.5rem;
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 500;
   text-align: left;
 }
@@ -450,16 +450,16 @@
 }
 
 .ui-check b {
-  font: 600 0.6875rem var(--mono);
+  font: 600 var(--text-label) var(--mono);
 }
 
 .ui-check-word {
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ui-check-on {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ui-check[data-ok='true'] .ui-check-word {
@@ -484,15 +484,15 @@
   margin: 0;
   padding: 0.5rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-surface i {
   height: 2.5rem;
   border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--c);
 }
 
@@ -506,7 +506,7 @@
 .ui-samples {
   margin: 0;
   border: 1px solid var(--line-soft);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
 }
 
@@ -534,7 +534,7 @@
 
 .ui-specimens dt {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-specimens dd,
@@ -544,23 +544,23 @@
 
 .ui-how {
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
   text-align: right;
 }
 
 .ui-t-title {
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   font-weight: 600;
 }
 
 .ui-t-section {
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   font-weight: 600;
 }
 
 .ui-t-small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* Space and shape. */
@@ -581,7 +581,7 @@
 
 .ui-radii figure {
   justify-items: start;
-  font: 0.75rem var(--ui);
+  font: var(--text-small) var(--ui);
 }
 
 .ui-radii i {
@@ -594,7 +594,7 @@
 
 /* Components. */
 .ui-samples dt {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -607,7 +607,7 @@
 
 .ui-why {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ui-row .toast {
@@ -621,9 +621,9 @@
   padding: 0.375rem 0.5rem 0.375rem 0.625rem;
   border: 1px solid var(--line);
   border-left: 3px solid var(--tone);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ui-node.held {
@@ -646,7 +646,7 @@
 
 .ui-flash {
   padding: 0.25rem 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--blue) 12%, transparent);
   box-shadow: inset 0 0 0 2px var(--blue);
 }
@@ -655,7 +655,7 @@
 .ui-words {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-words :is(td, th) {
@@ -667,7 +667,7 @@
 
 .ui-words th {
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -697,9 +697,9 @@
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line-soft);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ui-asset-icon {
@@ -789,7 +789,7 @@
     display: block;
     margin-bottom: 0.375rem;
     border: 1px solid var(--line-soft);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-node);
     background: var(--panel);
   }
 }

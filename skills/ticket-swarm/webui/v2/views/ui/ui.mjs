@@ -7,8 +7,8 @@ import { humanCoin, orb, pips, stateMark, tierBadge } from '../../shell/marks.mj
 import { parseHash } from '../../shell/router.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
-import { readTokens } from './ui-read.mjs';
-import { GROUPS, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
+import { readScale, readTokens } from './ui-read.mjs';
+import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
 /** The sections of the view, by group of the rail: `[id, name]`. The address of one is `#ui/<id>`. */
 const RAIL = [
@@ -250,16 +250,46 @@ function colourSection(rows) {
   );
 }
 
-function typeSection() {
+/** A token of shape, space or type with the value the stylesheet gives it: `--text-body 0.8125rem`. */
+const scaled = (scale, token) => `--${token} ${scale[token] || '(not read)'}`;
+
+/** The pixels of a length in rem or px, as the 4 px grid counts them. */
+const pixels = (length) => (length.endsWith('rem') ? Number.parseFloat(length) * 16 : Number.parseFloat(length));
+
+function typeSection(scale) {
   const specimens = [
-    ['Wordmark', h('span', { class: 'brand-name' }, 'Delamain'), '700 · 0.77 rem · 0.14 em · capitals'],
-    ['View title', h('span', { class: 'ui-t-title' }, 'Agents'), '600 · 15 px'],
-    ['Section', h('span', { class: 'ui-t-section' }, 'Run settings'), '600 · 14 px'],
-    ['Body', 'Each limit moves one step at a time, and the run follows at once.', '400 · 13 px / 1.4'],
-    ['Small', h('span', { class: 'ui-t-small' }, 'Numbers of the last 30 days'), '400 · 12 px · muted'],
-    ['Section label', h('span', { class: 'ui-label' }, 'Context at spawn'), '600 · 11 px · capitals'],
-    ['Machine', h('span', { class: 'mono' }, 'parent/12 · #318 · $0.24 · 00:14 · npm run check'), 'mono · 12 px'],
-    ['Key', h('span', {}, h('kbd', {}, 'Ctrl K'), ' ', h('kbd', {}, 'Esc')), 'mono · 11 px · raised'],
+    [
+      'Wordmark',
+      h('span', { class: 'brand-name' }, 'Delamain'),
+      `700 · ${scaled(scale, 'wordmark')} · 0.14 em · capitals`,
+    ],
+    ['View title', h('span', { class: 'ui-t-title' }, 'Agents'), `600 · ${scaled(scale, 'text-title')}`],
+    ['Section', h('span', { class: 'ui-t-section' }, 'Run settings'), `600 · ${scaled(scale, 'text-section')}`],
+    [
+      'Body',
+      'Each limit moves one step at a time, and the run follows at once.',
+      `400 · ${scaled(scale, 'text-body')} / 1.4`,
+    ],
+    [
+      'Small',
+      h('span', { class: 'ui-t-small' }, 'Numbers of the last 30 days'),
+      `400 · ${scaled(scale, 'text-small')} · muted`,
+    ],
+    [
+      'Section label',
+      h('span', { class: 'ui-label' }, 'Context at spawn'),
+      `600 · ${scaled(scale, 'text-label')} · 0.06 em · capitals`,
+    ],
+    [
+      'Machine',
+      h('span', { class: 'mono' }, 'parent/12 · #318 · $0.24 · 00:14 · npm run check'),
+      `mono · ${scaled(scale, 'text-small')}`,
+    ],
+    [
+      'Key',
+      h('span', {}, h('kbd', {}, 'Ctrl K'), ' ', h('kbd', {}, 'Esc')),
+      `mono · ${scaled(scale, 'text-label')} · raised`,
+    ],
   ];
   return section(
     'type',
@@ -280,17 +310,11 @@ function typeSection() {
   );
 }
 
-function spaceSection() {
-  const steps = [4, 8, 12, 16, 24, 32];
-  const radii = [
-    ['0.375rem', '6 px · a control'],
-    ['0.5rem', '8 px · a node'],
-    ['0.75rem', '12 px · a lane, a card'],
-  ];
+function spaceSection(scale) {
   return section(
     'space',
     'Space and shape',
-    'A grid of 4 px. Three radii, one per kind of thing. One line weight. Depth comes from the surface, not from a shadow.',
+    'A grid of 4 px, from `--space-1` to `--space-8`. Three radii, one per kind of thing. One line weight. Depth comes from the surface, not from a shadow. Each value is read from the stylesheet.',
     h(
       'div',
       { class: 'ui-two' },
@@ -301,8 +325,13 @@ function spaceSection() {
         h(
           'div',
           { class: 'ui-ruler' },
-          ...steps.map((px) =>
-            h('figure', {}, h('i', { style: `width: ${px}px; height: ${px}px` }), h('figcaption', {}, String(px))),
+          ...SCALE.space.map(([token]) =>
+            h(
+              'figure',
+              { title: scaled(scale, token) },
+              h('i', { style: `width: var(--${token}); height: var(--${token})` }),
+              h('figcaption', {}, String(pixels(scale[token] ?? ''))),
+            ),
           ),
         ),
         h(
@@ -318,15 +347,20 @@ function spaceSection() {
         h(
           'div',
           { class: 'ui-radii' },
-          ...radii.map(([radius, text]) =>
-            h('figure', {}, h('i', { style: `border-radius: ${radius}` }), h('figcaption', {}, text)),
+          ...SCALE.radius.map(([token, use]) =>
+            h(
+              'figure',
+              {},
+              h('i', { style: `border-radius: var(--${token})` }),
+              h('figcaption', {}, h('code', {}, `--${token}`), ` · ${pixels(scale[token] ?? '')} px · ${use}`),
+            ),
           ),
         ),
         h(
           'p',
           { class: 'ui-note' },
           ...rich(
-            'A line is 1 px of `--line`; inside a card it is `--line-soft`. The toast is the one thing with a shadow: it floats.',
+            'A line is 1 px of `--line`; inside a card it is `--line-soft`. The toast is the one thing with a shadow, `--shadow-float`: it floats.',
           ),
         ),
       ),
@@ -694,6 +728,7 @@ export function render(el, _model, nav) {
     return;
   }
   const values = readTokens(el);
+  const scale = readScale();
   const rows = measure(values);
   const audit = auditOf(rows);
   const root = h(
@@ -726,8 +761,8 @@ export function render(el, _model, nav) {
         markSection(),
         lockupSection(),
         colourSection(rows),
-        typeSection(),
-        spaceSection(),
+        typeSection(scale),
+        spaceSection(scale),
         componentsSection(),
         motionSection(),
         wordsSection(),
