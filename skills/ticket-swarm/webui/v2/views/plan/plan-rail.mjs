@@ -307,6 +307,24 @@ function button(item, click, props, ...kids) {
 }
 
 /** The cost of the session, in dollars. */
+/** The tone of the chip of each kind of state. */
+const KIND_TONES = {
+  signed: 'green',
+  done: 'green',
+  ok: 'green',
+  changed: 'amber',
+  asking: 'blue',
+  waiting: 'blue',
+  ready: 'blue',
+  info: 'blue',
+  blocked: 'grey',
+  fail: 'red',
+};
+
+/** The chip of a state of kind `kind`, in the tone of that kind; `kids` are its mark and its words. */
+export const kindChip = (kind, ...kids) =>
+  h('span', { class: 'chip', 'data-tone': KIND_TONES[kind] ?? 'grey', 'data-kind': kind }, ...kids);
+
 export const costOf = (session) => `$${(Number(session.costUsd) || 0).toFixed(2)}`;
 
 /**

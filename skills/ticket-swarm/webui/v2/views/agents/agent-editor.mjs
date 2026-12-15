@@ -78,8 +78,8 @@ function head(v) {
     h(
       'div',
       { class: 'ae-row' },
-      agent.access ? h('span', { class: 'ae-chip' }, agent.access) : null,
-      v.unit ? h('span', { class: 'ae-chip', 'data-tone': 'blue' }, `Unit ${v.unit}`) : null,
+      agent.access ? h('span', { class: 'chip' }, agent.access) : null,
+      v.unit ? h('span', { class: 'chip', 'data-tone': 'blue' }, `Unit ${v.unit}`) : null,
     ),
     h('p', { class: 'ae-numbers' }, numbersOf(agent)),
     actions.length > 0 ? h('div', { class: 'ae-row ae-actions' }, ...actions) : null,

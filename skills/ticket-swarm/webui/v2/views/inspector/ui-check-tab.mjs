@@ -21,7 +21,11 @@ function head(data) {
   return h(
     'div',
     { class: 'uic-head' },
-    h('span', { class: 'uic-chip', 'data-verdict': data.verdict }, `UI review · round ${data.round} · ${data.verdict}`),
+    h(
+      'span',
+      { class: 'chip', 'data-tone': data.verdict === 'FAIL' ? 'red' : 'green', 'data-verdict': data.verdict },
+      `UI review · round ${data.round} · ${data.verdict}`,
+    ),
     parts.length > 0 ? h('span', { class: 'muted' }, parts.join(' · ')) : null,
   );
 }

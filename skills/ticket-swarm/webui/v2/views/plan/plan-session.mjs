@@ -67,7 +67,7 @@ export function card(ui, session, d) {
   return h(
     'article',
     { class: 'question', 'data-question': d.id, 'aria-label': `${q}: ${d.question}` },
-    h('header', {}, h('span', { class: 'plan-chip' }, q), h('h2', {}, d.question)),
+    h('header', {}, h('span', { class: 'chip', 'data-tone': 'blue' }, q), h('h2', {}, d.question)),
     choices.length > 0 ? h('div', { class: 'options' }, ...choices) : null,
     rec,
   );
@@ -151,7 +151,7 @@ function changeRound(session, entry, index) {
     { class: 'round change', 'data-item': `change:${index}`, 'data-round': 'change' },
     icon('pass'),
     h('b', {}, `Change: ${entry.comment}`),
-    h('span', { class: 'plan-chip' }, target),
+    h('span', { class: 'chip', 'data-tone': 'blue' }, target),
   );
 }
 
@@ -241,7 +241,7 @@ function changeBox(ui, session) {
   box.ticket = ticket;
   box.pill.replaceChildren(
     button(name, 'change-target', {
-      kind: 'plan-chip target',
+      kind: 'target',
       off: !ticket && !state.ticket,
       extra: { title: ticket ? 'Ask for a change of the whole draft' : 'Ask for a change of the selected ticket' },
       click: () => {
@@ -364,7 +364,7 @@ export function conversation(ui, session) {
   const round = Math.max(1, ...session.decisions.map((d) => d.round ?? 1));
   const phase = session.state === 'done' ? 'Grill · done' : `Grill · round ${round}`;
   const heading = h('h1', {}, titleOf(session));
-  const head = h('header', {}, heading, h('span', { class: 'plan-chip' }, phase));
+  const head = h('header', {}, heading, h('span', { class: 'chip', 'data-tone': 'blue' }, phase));
   return h(
     'section',
     { class: 'plan-session' },

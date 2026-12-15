@@ -63,20 +63,6 @@
   font-size: var(--text-small);
 }
 
-.plan-chip {
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-  font-size: var(--text-small);
-  white-space: nowrap;
-}
-
-.plan-chip[data-state='done'] {
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-  color: var(--green);
-}
-
 .plan .plan-session > .idea {
   padding: 0.5rem 0.75rem;
   border-radius: 0.625rem;
@@ -808,16 +794,6 @@
   align-items: start;
 }
 
-.edit-pill {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  font-size: var(--text-small);
-}
-
 .plan .edit-pill button {
   height: auto;
   min-width: 0;
@@ -839,6 +815,7 @@
   color: var(--amber);
 }
 
+/* The holder of the button that picks what a change is of: only a place in the row. */
 .change-box .change-pill {
   display: contents;
 }
@@ -980,15 +957,6 @@
 
 .mockup-version {
   font-size: var(--text-small);
-}
-
-.mockup-state[data-state='approved'] {
-  color: var(--green);
-}
-
-.mockup-state[data-state='to approve'],
-.mockup-state[data-state='change asked'] {
-  color: var(--amber);
 }
 
 .mockup-open,
@@ -1179,35 +1147,6 @@
 
 .lens-card p {
   margin: 0;
-}
-
-.lens-chip {
-  display: inline-block;
-  padding: 0 0.5rem;
-  border: 1px solid currentcolor;
-  border-radius: 1rem;
-  font-size: var(--text-label);
-  white-space: nowrap;
-}
-
-.lens-chip.c-new {
-  color: var(--green);
-}
-
-.lens-chip.c-ext {
-  color: var(--blue);
-}
-
-.lens-chip.c-mod {
-  color: var(--amber);
-}
-
-.lens-chip.c-del {
-  color: var(--red);
-}
-
-.lens-chip.c-same {
-  color: var(--muted);
 }
 
 .lens-table {

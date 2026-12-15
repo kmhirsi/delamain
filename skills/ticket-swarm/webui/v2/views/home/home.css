@@ -128,35 +128,22 @@
   gap: 0.375rem;
 }
 
-.home-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid var(--line-soft);
-  border-radius: 1rem;
-  background: var(--panel);
-  color: var(--text);
-  font-size: var(--text-small);
-  white-space: nowrap;
-}
-
 /* How a target is known: a full dot for one a CI run tests, a ring for a declared one, a dashed ring for a guess. */
-.home-chip::before {
+.home-proof::before {
   content: '';
+  flex: none;
   box-sizing: border-box;
   width: 0.4375rem;
   height: 0.4375rem;
-  border: 1px solid var(--muted);
+  border: 1px solid currentcolor;
   border-radius: 50%;
 }
 
-.home-chip[data-proof='ci']::before {
-  border-color: var(--green);
-  background: var(--green);
+.home-proof[data-proof='ci']::before {
+  background: currentcolor;
 }
 
-.home-chip[data-proof='inferred']::before {
+.home-proof[data-proof='inferred']::before {
   border-style: dashed;
 }
 
@@ -303,17 +290,6 @@ button.home-pass-open {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-}
-
-button.home-starter {
-  border-radius: 1rem;
-  background: none;
-  color: var(--muted);
-}
-
-button.home-starter:hover {
-  border-color: var(--blue);
-  color: var(--text);
 }
 
 .home-row {
@@ -469,9 +445,10 @@ button.home-starter:hover {
   gap: 0.375rem;
 }
 
-.home-proofs .home-chip {
-  border-color: transparent;
-  background: none;
+.home-proofs .home-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-label);
 }

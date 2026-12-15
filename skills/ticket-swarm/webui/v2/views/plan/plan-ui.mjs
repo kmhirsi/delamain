@@ -17,7 +17,7 @@ import {
   openDecisions,
 } from './plan-lenses.mjs';
 import { frame, latestOf, screenForm, stateOf, undrawnBar } from './plan-mockups.mjs';
-import { glyph, mark } from './plan-rail.mjs';
+import { glyph, kindChip, mark } from './plan-rail.mjs';
 import { png, swipe, swipeTags } from './plan-shot.mjs';
 import { approvedNow, defaultShown, hasTakes, newestOfTake, openTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { branchChip, compareHead, compareOn, headTakes, takesStage } from './plan-takes-view.mjs';
@@ -125,7 +125,7 @@ export function versionState(mockup, v) {
   };
 }
 
-const chipOf = (state) => h('span', { class: 'pf-chip', 'data-kind': state.kind }, mark(state.kind), state.word);
+const chipOf = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
 // ---- The head
 
@@ -638,9 +638,8 @@ export function assetCard(asset) {
       ),
       fails && asset.why ? h('span', { class: 'pu-asset-why' }, asset.why) : null,
     ),
-    h(
-      'span',
-      { class: 'pf-chip', 'data-kind': fails ? 'fail' : change === 'remove' ? 'changed' : 'done' },
+    kindChip(
+      fails ? 'fail' : change === 'remove' ? 'changed' : 'done',
       mark(fails ? 'fail' : change === 'remove' ? 'changed' : 'ok'),
       fails ? `${change} · fails` : change,
     ),

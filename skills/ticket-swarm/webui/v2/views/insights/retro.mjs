@@ -128,7 +128,7 @@ function lessonOf(lesson, redraw) {
     h(
       'div',
       { class: 'lesson-row' },
-      h('span', { class: 'chip' }, SCOPES[lesson.scope]),
+      h('span', { class: 'lesson-scope' }, SCOPES[lesson.scope]),
       h('span', { class: 'grow' }),
       ...actions,
     ),
