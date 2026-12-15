@@ -79,7 +79,7 @@ test('a landing that changed a view captures again only the stories through it, 
     { parent: 12, line: 'journeys.recapture {"stories":["plan-a-feature"],"reason":"changed: plan"}' },
   ]);
   assert.ok(
-    calls.git.some((call) => call === `log --format=%x01%H --name-only c1..f00dfeed1234`),
+    calls.git.some((call) => call === `log --format=%x01%H%x02%s --name-only c1..f00dfeed1234`),
     calls.git.join(' | '),
   );
 });
@@ -161,6 +161,9 @@ test('the marker of a capture counts only while its process lives', (t) => {
   assert.equal(captureRunning(root), null);
   markRunning(root, process.pid, ['plan-a-feature']);
   assert.deepEqual(captureRunning(root).stories, ['plan-a-feature']);
+  assert.equal(captureRunning(root).parent, undefined, 'a capture from the Web UI has no feature');
+  markRunning(root, process.pid, ['plan-a-feature'], 400);
+  assert.equal(captureRunning(root).parent, 400, 'the re-capture after a landing names the feature');
   markRunning(root, 2 ** 30, ['plan-a-feature']);
   assert.equal(captureRunning(root), null);
 });

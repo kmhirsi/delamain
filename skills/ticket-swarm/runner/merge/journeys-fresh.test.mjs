@@ -17,8 +17,8 @@ const stamp = {
   },
 };
 
-/** A log entry as `git log --format=%x01%H --name-only` prints it. */
-const entry = (sha, ...files) => `\u0001${sha}\n\n${files.join('\n')}\n`;
+/** A log entry as `git log --format=%x01%H%x02%s --name-only` prints it, with the subject `Commit <sha>`. */
+const entry = (sha, ...files) => `\u0001${sha}\u0002Commit ${sha}\n\n${files.join('\n')}\n`;
 
 /** A git that knows HEAD and the logs from each commit to it; anything else throws, as git does. */
 function fakeGit(logs, calls = []) {
@@ -60,9 +60,23 @@ test('each place counts the commits since the capture of its stories that change
   assert.equal(fresh.at, stamp.at);
   assert.equal(fresh.commitsSince, 2);
   assert.deepEqual(fresh.places, [
-    { id: 'command', files: [`${V2}shell/router.mjs`, `${V2}shell/shell.css`], commits: 1, stories: ['run-a-command'] },
-    { id: 'plan', files: [`${V2}views/plan/plan.mjs`], commits: 1, stories: ['plan-a-feature'] },
-    { id: 'map', files: [], commits: 0, stories: [] },
+    {
+      id: 'command',
+      files: [`${V2}shell/router.mjs`, `${V2}shell/shell.css`],
+      commits: 1,
+      log: [{ sha: 'c2', subject: 'Commit c2' }],
+      folders: [`${V2}shell/`],
+      stories: ['run-a-command'],
+    },
+    {
+      id: 'plan',
+      files: [`${V2}views/plan/plan.mjs`],
+      commits: 1,
+      log: [{ sha: 'h9', subject: 'Commit h9' }],
+      folders: [`${V2}views/plan/`],
+      stories: ['plan-a-feature'],
+    },
+    { id: 'map', files: [], commits: 0, log: [], folders: [`${V2}views/map/`], stories: [] },
   ]);
   assert.deepEqual(fresh.stale, ['plan-a-feature', 'run-a-command']);
   assert.equal(calls.filter((call) => call.startsWith('log')).length, 2, 'one log per commit of the stamp');
