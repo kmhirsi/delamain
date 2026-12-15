@@ -11,6 +11,7 @@ import { focusMark, listenKeys } from './keys.mjs';
 import { h, icon } from './dom.mjs';
 import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
+import { branchMenu, drawBranchButton } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -134,6 +135,7 @@ function renderBars() {
   // A repo with no tracker has no `owner/name`: the name of its folder stands for it.
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
   byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
+  drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
   drawInboxTray(byId('inbox-tray'), model, { post });
@@ -291,6 +293,7 @@ const app = {
   },
   panel: togglePanel,
   repos: () => byId('repo-menu').showPopover(),
+  branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
@@ -302,6 +305,14 @@ function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
+  // A new branch to show draws the title bar and the view again: nothing else changes, and no other tab.
+  branchMenu(byId('branch-menu'), {
+    head: () => state.model?.webui.head,
+    changed: () => {
+      renderBars();
+      void renderView();
+    },
+  });
   listenKeys({
     view: () => state.route.view,
     // An open modal dialog keeps its keys; the question pop-up does not block the page.

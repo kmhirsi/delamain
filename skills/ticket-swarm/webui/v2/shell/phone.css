@@ -72,8 +72,12 @@
     height: 2px;
   }
 
-  /* The repo menu is a sheet under the title bar, with rows a finger can press; its way here is the Home head. */
-  #repo-menu {
+  /*
+   * The repo menu is a sheet under the title bar, with rows a finger can press; its way here is the Home head. The
+   * branch menu is the same sheet; its way here is Switch branch in the command box.
+   */
+  #repo-menu,
+  #branch-menu {
     inset: 2.75rem 0.5rem auto;
     width: auto;
     max-height: calc(100dvh - 9rem);

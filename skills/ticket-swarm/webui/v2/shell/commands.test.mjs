@@ -206,6 +206,14 @@ void test('Switch repo opens the repo menu, which a phone has no title bar name 
   assert.deepEqual(calls.repos, [true]);
 });
 
+void test('Switch branch opens the branch menu, which a phone has no title bar button for', () => {
+  const opened = [];
+  const [command] = matchCommands('switch branch', model());
+  assert.equal(command.label, 'Switch branch');
+  command.run({ go() {}, open() {}, panel() {}, post() {}, branches: () => opened.push(true) });
+  assert.deepEqual(opened, [true]);
+});
+
 void test('issueUrl is the GitHub issue of the repo, and null with no repo', () => {
   assert.equal(issueUrl('owner/name', 92), 'https://github.com/owner/name/issues/92');
   assert.equal(issueUrl(null, 92), null);

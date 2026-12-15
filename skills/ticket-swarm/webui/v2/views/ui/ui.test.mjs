@@ -97,8 +97,8 @@ void test('the view has its ten sections, each named in the rail, and every colo
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
-  assert.equal(await page.locator('.ui-samples button').count(), 21);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 21);
+  assert.equal(await page.locator('.ui-samples button').count(), 25);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 25);
   assert.deepEqual(errors, []);
 });
 
@@ -154,6 +154,8 @@ void test(
     });
     assert.equal(kept, true);
     await page.goto(page.url().replace(/#.*$/u, '#ui/nope'));
+    // A new hash alone loads no page: wait for the rail to mark a section again.
+    await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash !== '#ui/assets');
     assert.deepEqual(await current(), ['#ui/mark'], 'an unknown section is the first one');
   },
 );

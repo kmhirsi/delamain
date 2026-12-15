@@ -53,6 +53,10 @@ const ICONS = {
     'M12 10.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM4 5.5v5M12 10.5V6.25c0-1.5-1-2.5-2.5-2.5H8',
     'M9.75 1.75 7.75 3.75l2 2',
   ],
+  branch: [
+    'M4.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 5v6',
+    'M11.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 5.5c0 3-7 2.25-7 5.5',
+  ],
 };
 
 // The Providers with a logo in `shell/logos/`: the files their owners publish, never redrawn or recoloured.
