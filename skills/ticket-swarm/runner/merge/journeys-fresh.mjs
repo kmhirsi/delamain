@@ -15,16 +15,20 @@ export function readStamp(root) {
   return stamp?.version === 1 && stamp.stories && stamp.places ? stamp : null;
 }
 
-/** The commits of `git log` from `since` to `head`, each with the files it changed; null when git cannot say. */
+/**
+ * The commits of `git log` from `since` to `head`, newest first, each with its subject and the files it changed;
+ * null when git cannot say.
+ */
 function commitsOf(git, since, head) {
   try {
-    const out = git('log', '--format=%x01%H', '--name-only', `${since}..${head}`);
+    const out = git('log', '--format=%x01%H%x02%s', '--name-only', `${since}..${head}`);
     return out
       .split('\u0001')
       .filter((chunk) => chunk.trim())
       .map((chunk) => {
-        const [sha, ...files] = chunk.split('\n').map((line) => line.trim());
-        return { sha, files: files.filter(Boolean) };
+        const [first, ...files] = chunk.split('\n').map((line) => line.trim());
+        const [sha, subject = ''] = first.split('\u0002');
+        return { sha, subject, files: files.filter(Boolean) };
       });
   } catch {
     return null;
@@ -33,7 +37,7 @@ function commitsOf(git, since, head) {
 
 /**
  * The freshness of a capture: for each place it shows, the commits since the capture of the stories through it that
- * changed the folders of its code, and the files they changed.
+ * changed the folders of its code (`log`, newest first, with their subjects), and the files they changed.
  * `git(...args)` runs git in the checkout of the app and gives its output (it throws on failure); `head` is the
  * commit to compare with. A place has `commits: null` when git cannot tell, such as a stamp of a commit that this
  * checkout does not have. `stale` lists the stories that go through a place with commits since their capture.
@@ -41,7 +45,7 @@ function commitsOf(git, since, head) {
  * @param {(...args: string[]) => string} git
  * @returns {{ stamp: { commit: string | null, at: string } | null, head: string | null, at: string | null,
  *   commitsSince: number | null, places: { id: string, files: string[], commits: number | null,
- *   stories: string[] }[], stale: string[] }}
+ *   log: { sha: string, subject: string }[], folders: string[], stories: string[] }[], stale: string[] }}
  */
 export function freshnessOf(stamp, git, head = 'HEAD') {
   let sha = null;
@@ -64,6 +68,7 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
   const stale = new Set();
   const places = Object.entries(stamp.places).map(([id, folders]) => {
     const through = stories.filter(([, story]) => story.places.includes(id));
+    // The commits that changed the place, newest first: the log of the oldest commit holds every other one.
     const changed = new Map();
     let known = false;
     const staleHere = [];
@@ -73,10 +78,10 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
       known = true;
       const touching = log.filter((one) => one.files.some((file) => folders.some((folder) => file.startsWith(folder))));
       for (const one of touching) {
-        changed.set(
-          one.sha,
-          one.files.filter((file) => folders.some((folder) => file.startsWith(folder))),
-        );
+        changed.set(one.sha, {
+          subject: one.subject,
+          files: one.files.filter((file) => folders.some((folder) => file.startsWith(folder))),
+        });
       }
       if (touching.length > 0) {
         staleHere.push(story);
@@ -85,8 +90,10 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
     }
     return {
       id,
-      files: [...new Set([...changed.values()].flat())].toSorted(),
+      files: [...new Set([...changed.values()].flatMap((one) => one.files))].toSorted(),
       commits: known ? changed.size : null,
+      log: [...changed].map(([hash, one]) => ({ sha: hash, subject: one.subject })),
+      folders,
       stories: staleHere.toSorted(),
     };
   });

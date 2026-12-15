@@ -77,6 +77,7 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     running: false,
     perf: false,
     freshness: null,
+    capture: null,
   });
   const post = () =>
     fetch(`${base}/journeys/run`, {
@@ -88,7 +89,10 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
   assert.equal(spawned.length, 1);
   assert.match(spawned[0].args[0], /capture\.mjs$/u);
   assert.equal(spawned[0].options.cwd, root);
-  assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, true);
+  const busy = await (await fetch(`${base}/journeys/status`)).json();
+  assert.equal(busy.running, true);
+  assert.deepEqual(busy.capture.stories, [], 'every story');
+  assert.equal(busy.capture.parent, null);
   assert.equal((await post()).status, 409, 'a second run waits for the first');
   spawned[0].child.emit('exit', 0);
   assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, false);
@@ -119,7 +123,7 @@ function appGit(world) {
   const git = (...args) => {
     calls.push(args.join(' '));
     if (args[0] === 'rev-parse') return `${world.head}\n`;
-    if (args[0] === 'log') return `\u0001${world.head}\n\n${world.files.join('\n')}\n`;
+    if (args[0] === 'log') return `\u0001${world.head}\u0002Change ${world.head}\n\n${world.files.join('\n')}\n`;
     throw new Error(`unexpected git ${args.join(' ')}`);
   };
   return { git, calls };
@@ -144,8 +148,15 @@ void test('the status says which places changed since the capture, worked out ag
   assert.equal(first.head, 'h1');
   assert.equal(first.commitsSince, 1);
   assert.deepEqual(first.places, [
-    { id: 'plan', files: [`${V2}views/plan/plan.mjs`], commits: 1, stories: ['plan-a-feature'] },
-    { id: 'command', files: [], commits: 0, stories: [] },
+    {
+      id: 'plan',
+      files: [`${V2}views/plan/plan.mjs`],
+      commits: 1,
+      log: [{ sha: 'h1', subject: 'Change h1' }],
+      folders: [`${V2}views/plan/`],
+      stories: ['plan-a-feature'],
+    },
+    { id: 'command', files: [], commits: 0, log: [], folders: [`${V2}shell/`], stories: [] },
   ]);
   assert.deepEqual(first.stale, ['plan-a-feature']);
   const logs = () => calls.filter((call) => call.startsWith('log')).length;
@@ -173,4 +184,49 @@ void test('a capture that runs outside the Web UI, such as the re-capture after 
   });
   assert.equal(run.status, 409);
   assert.equal(spawned.length, 0);
+});
+
+void test('POST /journeys/run captures the stories its body names, and refuses anything but story ids', async (t) => {
+  const root = repo(t);
+  const { base, spawned } = await serve(t, root);
+  const post = (body) =>
+    fetch(`${base}/journeys/run`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await post({ stories: ['--out', 'x'] })).status, 400);
+  assert.equal((await post({ stories: 'plan-a-feature' })).status, 400);
+  assert.equal(spawned.length, 0);
+  const run = await post({ stories: ['plan-a-feature', 'run-a-command'] });
+  assert.equal(run.status, 202);
+  assert.deepEqual(spawned[0].args.slice(1), ['plan-a-feature', 'run-a-command']);
+  assert.deepEqual((await run.json()).capture.stories, ['plan-a-feature', 'run-a-command']);
+  spawned[0].child.emit('exit', 0);
+});
+
+void test('the status says how far a capture got, and which landing started it', async (t) => {
+  const root = repo(t);
+  writeFileSync(
+    path.join(root, '.claude', 'journeys.running.json'),
+    JSON.stringify({ pid: process.pid, stories: ['a', 'b', 'c'], since: '2026-12-15T10:00:00.000Z', parent: 400 }),
+  );
+  const { base } = await serve(t, root);
+  const capture = async () => (await (await fetch(`${base}/journeys/status`)).json()).capture;
+  assert.deepEqual(await capture(), {
+    stories: ['a', 'b', 'c'],
+    parent: 400,
+    since: '2026-12-15T10:00:00.000Z',
+    n: 0,
+    story: null,
+  });
+  const out = [
+    'desktop-dark: Plan a feature',
+    '  step one',
+    'mobile-dark: Plan a feature',
+    'desktop-dark: Run a command',
+  ];
+  writeFileSync(path.join(root, '.claude', 'journeys.out'), `${out.join('\n')}\n`);
+  const { n, story } = await capture();
+  assert.deepEqual({ n, story }, { n: 2, story: 'Run a command' }, 'the furthest variant counts');
 });

@@ -19,7 +19,7 @@ const CAPTURE_MS = 45 * 60e3;
 /** True unless the board config turns `swarm.recapture` off. */
 export const recaptureOn = (cfg) => cfg?.swarm?.recapture !== false;
 
-/** The marker of a capture that runs, under the repo root: `{ pid, stories, since }`. */
+/** The marker of a capture that runs, under the repo root: `{ pid, stories, since }`, and `parent` after a landing. */
 export const runningFile = (root) => path.join(root, '.claude', 'journeys.running.json');
 
 /** The marker of the capture that runs under `root`; null when none runs (or its process is gone). */
@@ -28,11 +28,15 @@ export function captureRunning(root) {
   return marker && Number.isInteger(marker.pid) && processAlive(marker.pid) ? marker : null;
 }
 
-/** Write the marker of a capture by `pid`; a failed write is ignored. */
-export function markRunning(root, pid, stories) {
+/**
+ * Write the marker of a capture by `pid` of `stories` (none for all); `parent` is the feature whose landing started
+ * it. A failed write is ignored.
+ */
+export function markRunning(root, pid, stories, parent = null) {
   try {
     mkdirSync(path.dirname(runningFile(root)), { recursive: true });
-    writeFileSync(runningFile(root), `${JSON.stringify({ pid, stories, since: new Date().toISOString() })}\n`);
+    const marker = { pid, stories, since: new Date().toISOString(), ...(parent ? { parent } : {}) };
+    writeFileSync(runningFile(root), `${JSON.stringify(marker)}\n`);
   } catch {
     // Without the marker a second capture can start; nothing else needs it.
   }
@@ -135,7 +139,7 @@ async function main(argv) {
   });
   const { root, at, parent } = values;
   const started = Date.now();
-  markRunning(root, process.pid, stories);
+  markRunning(root, process.pid, stories, Number(parent) || null);
   const wt = path.join(root, '.claude', 'worktrees', `journeys-${at.slice(0, 8)}`);
   const outFile = path.join(root, '.claude', 'journeys.out');
   let code = null;
