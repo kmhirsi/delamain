@@ -244,7 +244,7 @@ function alerts({ key, base, lines, tickets, died, old, closed }) {
   const asked = old ? [] : ticketAlerts({ key, lines, tickets, rerun });
   const list = asked.filter((a) => !closed.has(a.ticket));
   if (died) {
-    const text = 'The runner died: no live heartbeat, and the log has no FINISHED line.';
+    const text = 'The runner crashed: no live heartbeat, and the log has no FINISHED line.';
     const id = alertId(key, { t: lines.at(-1)?.t, kind: 'died', ticket: null });
     list.unshift({ id, kind: 'died', ticket: null, text, command: rerun });
   }

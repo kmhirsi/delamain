@@ -317,7 +317,7 @@ function interviewTab(session, fx) {
   return [
     effects.length > 0
       ? h('h3', {}, 'If you send this answer')
-      : sideCard('done', 'Every question is settled', 'Ask the planner below to change the draft.'),
+      : sideCard('done', 'You answered every question', 'Ask the planner below to change the draft.'),
     ...effects.map(([kind, title, line], i) => {
       const el = sideCard(kind, title, line);
       // The first card says the answer being typed: the ask bar writes it there as it changes.

@@ -133,7 +133,11 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
       list.replaceChildren(...repos.map(row));
     } catch {
       list.replaceChildren(
-        h('p', { class: 'repo-status', 'data-tone': 'red' }, 'The list of repos could not be read.'),
+        h(
+          'p',
+          { class: 'repo-status', 'data-tone': 'red' },
+          'Delamain cannot read the list of repos. Reload the page.',
+        ),
       );
     }
   };

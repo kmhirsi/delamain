@@ -367,7 +367,7 @@ function modeControl(panel, d) {
     group.append(el);
   }
   if (d.mode === null) {
-    group.title = 'This Provider has no permission modes';
+    group.title = 'This provider has no permission modes';
   }
   return group;
 }

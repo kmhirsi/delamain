@@ -139,7 +139,7 @@ function alertItems(run, { now, titleOf, asks, closed, answered }) {
     });
 }
 
-/** The item of a run whose runner died. */
+/** The item of a run whose runner crashed. */
 function diedItem(run) {
   return {
     id: `${run.key}|died`,
@@ -147,7 +147,7 @@ function diedItem(run) {
     key: run.key,
     ticket: null,
     title: `Run ${run.key}`,
-    reason: 'The runner died: no live heartbeat, and the log has no FINISHED line.',
+    reason: 'The runner crashed: no live heartbeat, and the log has no FINISHED line.',
     detail: `The runner of ${run.key} stopped. Restart it to go on.`,
     at: run.changedAt,
     deadline: null,

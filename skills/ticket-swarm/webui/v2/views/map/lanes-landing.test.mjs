@@ -108,9 +108,9 @@ const titles = (node) =>
 const dump = (node) =>
   typeof node === 'string' ? node : { attrs: [...node.attrs], children: node.children.map(dump) };
 
-/** The "PR → main" node of a graph. */
+/** The "PR to main" node of a graph. */
 function landOf(graph) {
-  const node = graph.children.find((child) => /^\s*PR (?:→|#)/u.test(textOf(child).trim()));
+  const node = graph.children.find((child) => /^\s*PR (?:to main|#)/u.test(textOf(child).trim()));
   assert.ok(node, 'the graph has no PR node');
   return node;
 }

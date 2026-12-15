@@ -183,7 +183,7 @@ export function questionTurns(session, { asked = null, n = 2 } = {}) {
           h(
             'span',
             { class: 'pf-what', 'data-state': 'reading' },
-            `Reading the History${asked.rev ? ` from r${asked.rev}` : ''}…`,
+            `Reading the history${asked.rev ? ` from r${asked.rev}` : ''}…`,
           ),
         ),
       ]

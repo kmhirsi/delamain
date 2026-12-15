@@ -271,7 +271,7 @@ function brief({ brief: b }, at) {
     b.error ? note(b.error) : null,
     part('Ticket', prose(b.body, 'No text.')),
     part('Acceptance', items.length > 0 ? h('ul', { class: 'accept' }, ...items) : note('None')),
-    part('Test seam', prose(b.seam, 'None')),
+    part('Where to test', prose(b.seam, 'None')),
     part('Blocked by', ticketLinks(b.blockedBy, at)),
     part('Blocks', ticketLinks(b.blocks, at)),
   ];

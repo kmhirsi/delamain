@@ -59,12 +59,12 @@ async function runJourneys(stories, refresh) {
   refresh?.();
 }
 
-/** The Run journeys button of a warning: it captures again the stories through the stale places, or every story. */
+/** The Capture the screens button of a warning: it captures again the stories through the stale places, or every story. */
 function runButton(item, status, stories, refresh) {
   const el = h(
     'button',
     { type: 'button', class: 'pf-act primary', 'data-item': item, disabled: status.running ? true : null },
-    status.running ? 'Re-capturing…' : 'Run journeys',
+    status.running ? 'Re-capturing…' : 'Capture the screens',
   );
   el.addEventListener('click', () => {
     el.disabled = true;
@@ -134,7 +134,7 @@ export function storyWarning(session, refresh) {
         h(
           'p',
           {},
-          'The planner and the designer read its shots, so they may plan against screens that are gone. Run journeys once to capture every story again.',
+          'The planner and the designer read its shots, so they may plan against screens that are gone. Capture the screens once to update every story.',
         ),
       ),
       h('div', { class: 'lens-fresh-acts' }, runButton('fresh-run', status, [], refresh)),

@@ -53,7 +53,7 @@ const LINES = {
   map: (model) => {
     const died = (model.runs ?? []).filter((r) => r.died && !r.old).length;
     if (died > 0) {
-      return { line: plural(died, 'runner died', 'runners died'), tone: 'red' };
+      return { line: plural(died, 'runner crashed', 'runners crashed'), tone: 'red' };
     }
     const live = features(model, 'live').length;
     const review = features(model, 'pr').length;

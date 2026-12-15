@@ -173,7 +173,7 @@ function togglePassport() {
 function passLine() {
   const { passport, passportError } = state;
   if (!passport) {
-    const words = passportError ? `The passport could not be read: ${passportError}` : 'Reading the repo…';
+    const words = passportError ? `Delamain cannot read the passport: ${passportError}` : 'Reading the repo…';
     return h('p', { class: 'home-pass', role: 'status' }, words);
   }
   const about = passport.about ? sentence(passport.about) : 'This repo has no README paragraph yet.';

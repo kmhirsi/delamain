@@ -106,7 +106,7 @@ export function notesOf(data, provider = null) {
     notes.push(TURBO_WARNING);
   }
   if (provider?.capabilities?.interactivePermissions === false) {
-    notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'this Provider'}.`);
+    notes.push(`Tool approvals are policy-governed on ${provider.displayName ?? 'this provider'}.`);
   }
   if (data?.readOnly) {
     notes.push('Attached session: you can read it, not write to it.');

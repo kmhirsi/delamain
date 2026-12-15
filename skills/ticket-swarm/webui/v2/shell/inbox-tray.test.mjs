@@ -89,9 +89,9 @@ void test('the PR item of the tray has "See proof", then "Review PR"', () => {
 
 for (const [demo, shows] of [
   ['running', 'Demonstrating…'],
-  ['PASS', 'PASS'],
-  ['GAPS', 'GAPS'],
-  ['BLOCKED', 'BLOCKED'],
+  ['PASS', 'Passed'],
+  ['GAPS', 'Gaps'],
+  ['BLOCKED', 'Blocked'],
 ]) {
   void test(`the PR item shows "${shows}" in the Inbox view for the demo ${demo}`, (t) => {
     assert.ok(viewOf(t, prItem(demo)).textContent.includes(shows));
@@ -104,7 +104,7 @@ for (const [demo, shows] of [
 
 void test('a PR item with no demo shows no verdict and no "Demonstrating…"', (t) => {
   for (const el of [viewOf(t, prItem(null)), trayOf(prItem(null))]) {
-    assert.doesNotMatch(el.textContent, /Demonstrating|PASS|GAPS|BLOCKED|null/u);
+    assert.doesNotMatch(el.textContent, /Demonstrating|Passed|Gaps|Blocked|null/u);
   }
 });
 

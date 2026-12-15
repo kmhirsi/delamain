@@ -211,7 +211,7 @@ export const COVERAGE = [
     features: [
       shown('Structure lens: parts, tiers, contracts', 'codebase/structure'),
       shown('To look at: findings by kind, and the filter', 'codebase/structure'),
-      shown('Fly to a finding; Copy fix prompt', 'codebase/finding'),
+      shown('Fly to a finding; Copy the fix for an agent', 'codebase/finding'),
       shown('Stories lens: a story as a path through the code', 'codebase/stories'),
       shown('Code quality lens; Measure coverage', 'codebase/quality'),
       shown('Security lens', 'codebase/security'),

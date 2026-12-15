@@ -10,7 +10,7 @@ const SOUNDS = {
       [880, 0.16, 0.22],
     ],
   },
-  died: { label: 'Runner died', gain: 0.15, notes: [[520, 0, 0.6, 160]] },
+  died: { label: 'Runner crashed', gain: 0.15, notes: [[520, 0, 0.6, 160]] },
 };
 /** An item of these kinds has the same id each time: it is new again after it left the inbox. */
 const REPEATS = /^cleanup$|\|died$/u;

@@ -17,9 +17,9 @@ export const GROUPS = [
       ['text', 'Ready: waits for a slot', 'text'],
       ['blue', 'In progress, live, the selected item', 'text'],
       ['purple', 'In review, PR', 'text'],
-      ['green', 'Done, PASS', 'text'],
+      ['green', 'Done, passed', 'text'],
       ['amber', 'Needs you', 'text'],
-      ['red', 'FAIL, stopped, died', 'text'],
+      ['red', 'Failed, stopped, crashed', 'text'],
     ],
   },
   {

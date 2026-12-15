@@ -19,7 +19,7 @@ export const inboxCount = (model) => model.inbox?.length ?? 0;
 function redText(model) {
   const died = model.runs.filter((r) => r.died && !r.old).length;
   if (died > 0) {
-    return plural(died, 'runner died', 'runners died');
+    return plural(died, 'runner crashed', 'runners crashed');
   }
   const stopped = model.run?.tickets.filter((T) => STOPPED.has(T.phase)).length ?? 0;
   // The stopped ticket may be one of a run that is not selected.
@@ -129,10 +129,10 @@ export function waitedText(ms) {
 export function lockWaitText({ name, since, ahead }, now = Date.now()) {
   const lock = name === 'browser' ? 'browser' : 'test';
   if (Number.isInteger(ahead)) {
-    return `${placeText(ahead)} for the ${lock} lock`;
+    return `${placeText(ahead)} in the ${lock} queue`;
   }
   const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
-  return `waiting for ${lock} lock · ${minutes} min`;
+  return `waiting in the ${lock} queue · ${minutes} min`;
 }
 
 /** What the runner does at a gate in the status bar, by the label of its progress file. */
@@ -151,7 +151,7 @@ const runnerText = ({ ticket, label, gate }) =>
 
 /** A wait of `hive.waits`: `#315 2nd for lock`, or `#315 waits for lock` with no place in line. */
 const waitText = ({ ticket, ahead }) =>
-  `#${ticket} ${Number.isInteger(ahead) ? `${placeText(ahead)} for lock` : 'waits for lock'}`;
+  `#${ticket} ${Number.isInteger(ahead) ? `${placeText(ahead)} in the queue` : 'waits in the queue'}`;
 
 /**
  * The agents segment: the agents at work, then the gates the runner has in progress and the lock waits

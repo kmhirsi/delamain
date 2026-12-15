@@ -213,7 +213,7 @@ export function landNode(feature, landing, endGates = feature.endGates ?? null) 
       'data-end': end?.phase ?? null,
       title: end?.title ?? tooltip,
     },
-    h('b', {}, icon('pr'), ready ? `PR #${pr.n}` : 'PR → main'),
+    h('b', {}, icon('pr'), ready ? `PR #${pr.n}` : 'PR to main'),
     ...(bars ? [bars] : []),
     ...(end?.ring ? [h('span', { class: 'bees end-ring' }, h('span', { class: 'bee gate-bee' }, end.ring))] : []),
     h('span', { class: end ? 'end-line' : null }, end?.text ?? landing?.label ?? line),

@@ -594,7 +594,7 @@ async function askedAndAnswered(root, call) {
   );
 }
 
-// "Runner died" alerts only when the orchestrator cannot restart the runner.
+// "Runner crashed" alerts only when the orchestrator cannot restart the runner.
 
 const ORCH_PID = 5555;
 const orchAlive = (pid) => pid === ORCH_PID;
@@ -657,13 +657,13 @@ for (const [name, options, died] of [
   ['a longer swarm.diedGraceSec keeps a live orchestrator quiet', { ago: 300, orch: 'live', grace: 900 }, false],
   ['a shorter swarm.diedGraceSec alerts sooner', { ago: 90, orch: 'live', grace: 30 }, true],
 ]) {
-  void test(`runner died: ${name}`, (t) => {
+  void test(`runner crashed: ${name}`, (t) => {
     assertDied(staleRoot(t, options), died, { orchestrated: Boolean(options.orch) });
   });
 }
 
 for (const orch of ['live', null]) {
-  void test(`runner died: a stop and restart is quiet (${orch ?? 'no'} orchestrator)`, (t) => {
+  void test(`runner crashed: a stop and restart is quiet (${orch ?? 'no'} orchestrator)`, (t) => {
     const stopped = [startLine(1800), `${stampBefore(10)} FINISHED: #203 critical`];
     assertDied(staleRoot(t, { ago: 10, orch, lines: stopped }), false);
     // The orchestrator restarted it: START is logged, the new heartbeat is not there yet.
@@ -671,10 +671,10 @@ for (const orch of ['live', null]) {
   });
 }
 
-void test('docs/SPEC.md says when "The runner died" applies', () => {
+void test('docs/SPEC.md says when "The runner crashed" applies', () => {
   const spec = readFileSync(new URL('../../../../docs/SPEC.md', import.meta.url), 'utf8');
-  const row = spec.split(/\r?\n/u).find((line) => /^\|\s*The runner died\s*\|/u.test(line));
-  assert.ok(row, 'no "The runner died" row');
+  const row = spec.split(/\r?\n/u).find((line) => /^\|\s*The runner crashed\s*\|/u.test(line));
+  assert.ok(row, 'no "The runner crashed" row');
   assert.match(row, /orchestrator/iu);
   assert.match(row, /grace|diedGraceSec/iu);
 });

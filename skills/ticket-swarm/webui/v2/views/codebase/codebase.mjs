@@ -455,7 +455,7 @@ const NO_PANEL = { file: null, panel: null, out: null, data: null };
 
 /** Opens the panel of the part in focus. */
 function numbersButton() {
-  const el = h('button', { type: 'button' }, 'Numbers and review');
+  const el = h('button', { type: 'button' }, 'Details');
   el.addEventListener('click', () => {
     const route = parseHash(location.hash);
     location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL, panel: 'numbers' });
@@ -590,7 +590,7 @@ const fileLine = (file) => {
 /** What an open row says under its title: the sentence, its names and files, and the ways to a fix. */
 function findingDetail(finding) {
   const seed = seedOf(finding);
-  const copy = h('button', { type: 'button' }, 'Copy fix prompt');
+  const copy = h('button', { type: 'button' }, 'Copy the fix for an agent');
   copy.addEventListener('click', () => {
     void navigator.clipboard?.writeText(seedIdea(seed)).then(() => {
       copy.textContent = 'Copied';

@@ -84,9 +84,9 @@ for (const [step, bars] of [
   ['tests', ['done', 'bad', 'wait', 'wait']],
   ['ci', ['done', 'done', 'bad', 'wait']],
 ]) {
-  void test(`a stale beat on the running step ${step} reads "runner died" in red`, () => {
+  void test(`a stale beat on the running step ${step} reads "runner crashed" in red`, () => {
     const view = landingView(record(step, 'run', { since: 10 * MINUTE, beat: 3 * MINUTE }), NOW);
-    assert.deepEqual(view, { bars, label: 'runner died', tone: 'bad', chip: 'held' });
+    assert.deepEqual(view, { bars, label: 'runner crashed', tone: 'bad', chip: 'held' });
   });
 }
 

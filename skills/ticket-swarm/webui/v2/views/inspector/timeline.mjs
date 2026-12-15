@@ -10,9 +10,9 @@ import { placeText, waitedText } from '../../shell/status.mjs';
 const STAGES = ['build', 'merge', 'gates', 'review'];
 
 const VERDICTS = {
-  pass: { tone: 'green', text: '✓ PASS' },
-  fail: { tone: 'red', text: '✕ FAIL' },
-  soft: { tone: 'amber', text: '≈ soft FAIL' },
+  pass: { tone: 'green', text: '✓ Passed' },
+  fail: { tone: 'red', text: '✕ Failed' },
+  soft: { tone: 'amber', text: '≈ Small fixes' },
 };
 
 const MARKS = { ok: '✓', bad: '✕', active: '●', todo: '○', skip: '⊖' };
@@ -177,7 +177,7 @@ function waitingCmd(ticket) {
     return wait.cmd;
   }
   const cmds = lastCmds(ticket);
-  return cmds.find((cmd) => /\btest\b/u.test(cmd)) ?? cmds[0] ?? `${lockOf(wait)} lock`;
+  return cmds.find((cmd) => /\btest\b/u.test(cmd)) ?? cmds[0] ?? `${lockOf(wait)} queue`;
 }
 
 /** The amber dashed row of the command that waits for the lock, `lock` at its end. */
@@ -187,7 +187,7 @@ const waitRow = (ticket) => cmdRow('wait', waitingCmd(ticket), 'lock', 0);
 function subOf(ticket) {
   const { gate, lockWait } = ticket;
   if (!gate) {
-    return `${lockOf(lockWait)} lock · ${lineOf(lockWait)} · waited ${waitedText(waitedMsOf(lockWait))}`;
+    return `${lockOf(lockWait)} queue · ${lineOf(lockWait)} · waited ${waitedText(waitedMsOf(lockWait))}`;
   }
   const so = `${clockText(gate.sinceMs ?? gate.elapsedMs)} so far`;
   const left = gate.end ? '' : etaText(gate.eta);
@@ -353,7 +353,7 @@ function softNote(round, next) {
     return null;
   }
   if (next && !sameTier(next.tier, round.tier)) {
-    return h('p', { class: 'soft-note' }, 'Soft FAILs in a row: the tier climbed.');
+    return h('p', { class: 'soft-note' }, 'Small fixes in a row: the next round uses a stronger model.');
   }
   const cause =
     round.stage === 'gates'
@@ -410,7 +410,7 @@ function waitedNote(waited) {
 export function timeline(ticket, live, pipeline, models, post) {
   const history = ticket.history ?? [];
   const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline, models }));
-  const none = h('p', { class: 'muted' }, 'No round is recorded.');
+  const none = h('p', { class: 'muted' }, 'No round has run yet.');
   const rows = cards.length > 0 ? cards.toReversed() : [none];
   const answers = (ticket.optimizer ?? []).toReversed().map((answer) => optimizerRow(answer, post));
   return h('div', { class: 'timeline' }, ...[waitedNote(ticket.waited), ...answers, ...rows].filter(Boolean));

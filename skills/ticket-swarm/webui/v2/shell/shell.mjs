@@ -71,7 +71,7 @@ async function renderView() {
   }
 }
 
-// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner died` need a draw.
+// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner crashed` need a draw.
 setInterval(() => {
   if (state.model?.features?.some((f) => f.landing?.state === 'run')) {
     void renderView();
@@ -254,7 +254,7 @@ function notice(text, tone, withOutput) {
 /** What a command that was taken says; the rest say only its name. */
 const TAKEN = {
   pause: 'Paused: the running agents stop now.',
-  drain: 'Draining: the running agents finish, then the run ends.',
+  drain: 'Finishing: the running agents finish, then the run ends.',
   resume: 'Resumed.',
   retry: 'Retry started.',
   catchup: 'Catching up with the base branch.',

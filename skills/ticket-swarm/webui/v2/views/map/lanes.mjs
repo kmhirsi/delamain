@@ -108,7 +108,7 @@ function chipOf({ feature, mine, live, died }) {
     return { tone: 'grey', text: 'restarting' };
   }
   if (died) {
-    return { tone: 'red', text: `runner died ${age(died.changedAt)}`.trim() };
+    return { tone: 'red', text: `runner crashed ${age(died.changedAt)}`.trim() };
   }
   if (feature.pr?.state === 'OPEN') {
     return { tone: 'purple', text: `PR #${feature.pr.n} waits for you` };

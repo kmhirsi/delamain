@@ -209,7 +209,7 @@ function runBar(state, redraw) {
   const start = h(
     'button',
     { type: 'button', class: 'primary', disabled: state.running, 'data-act': 'run-journeys' },
-    state.running ? (again ? 'Re-capturing…' : 'Running journeys…') : 'Run journeys',
+    state.running ? (again ? 'Capturing again…' : 'Capturing the screens…') : 'Capture the screens',
   );
   const note = ageLine(state);
   start.addEventListener('click', async () => {
@@ -217,7 +217,7 @@ function runBar(state, redraw) {
     try {
       await run();
     } catch (error) {
-      note.textContent = `Could not start the journeys: ${failureOf(error)}`;
+      note.textContent = `Could not start the capture: ${failureOf(error)}`;
     }
     redraw();
   });
@@ -235,7 +235,7 @@ function runFrom(el, stories, redraw) {
     try {
       await run(stories);
     } catch (error) {
-      el.title = `Could not start the journeys: ${failureOf(error)}`;
+      el.title = `Could not start the capture: ${failureOf(error)}`;
       el.disabled = false;
     }
     redraw();
@@ -273,10 +273,10 @@ function banner(state, redraw) {
       h(
         'p',
         {},
-        `Their shots show the app as it was on ${words.day}. Run journeys to capture them again (a few minutes).`,
+        `Their shots show the app as it was on ${words.day}. Capture the screens again to update them (a few minutes).`,
       ),
     ];
-    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys');
+    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens');
     acts = [showAll, runFrom(again, fresh.stale, redraw)];
   } else {
     text = [
@@ -285,10 +285,14 @@ function banner(state, redraw) {
         ? [' It was captured at ', h('code', {}, short(fresh.stamp.commit)), ', a commit git cannot read here,']
         : ' It was captured before captures were stamped,',
       ' so the Design view cannot tell which places changed since.',
-      h('p', {}, 'Run journeys once to capture every story again (a few minutes).'),
+      h('p', {}, 'Capture the screens once to update every story (a few minutes).'),
     ];
     acts = [
-      runFrom(h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys'), [], redraw),
+      runFrom(
+        h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens'),
+        [],
+        redraw,
+      ),
     ];
   }
   const el = h(
