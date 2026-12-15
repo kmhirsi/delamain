@@ -162,7 +162,7 @@ function stepEl(step, catchUp) {
   const sub = step.id === 'resync' && (catchUp.pass ?? 1) > 1 ? `pass ${catchUp.pass} of ${PASSES}` : step.time;
   return h(
     'li',
-    { class: 'cu-step', 'data-step': step.id, 'data-s': step.state },
+    { 'data-step': step.id, 'data-s': step.state },
     mark ? keptGateMark(markPlace(catchUp), catchUp.gate, { size: 'mini' }) : h('span', { class: 'dot' }),
     h('span', { class: 'name' }, step.name),
     h('small', {}, sub),

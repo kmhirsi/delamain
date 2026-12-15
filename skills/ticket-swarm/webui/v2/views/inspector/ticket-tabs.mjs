@@ -365,7 +365,11 @@ function tabBar(redraw, feature, ui) {
     };
     const button = h('button', props, text);
     if (name === UI_TAB && ui.failed > 0) {
-      button.replaceChildren(name, ' ', h('span', { class: 'badge', 'data-badge': 'ui-check' }, String(ui.failed)));
+      button.replaceChildren(
+        name,
+        ' ',
+        h('span', { class: 'badge', 'data-tone': 'red', 'data-badge': 'ui-check' }, String(ui.failed)),
+      );
     }
     button.addEventListener('click', () => {
       chosen = name;

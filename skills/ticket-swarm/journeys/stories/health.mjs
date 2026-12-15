@@ -41,7 +41,7 @@ export default {
         health: '.delegate-health',
         model: 'dialog.delegate select',
         provider: 'dialog.delegate .provider-pick',
-        switches: 'dialog.delegate .delegate-switch',
+        switches: 'dialog.delegate .switch',
         note: 'dialog.delegate textarea',
         confirm: 'dialog.delegate button.primary',
       },
@@ -61,12 +61,12 @@ export default {
       trigger: 'dialog.delegate select',
       go: async ({ page }) => {
         await page.locator('dialog.delegate select[aria-label="Orchestrator model"]').selectOption({ index: 1 });
-        const switches = page.locator('dialog.delegate .delegate-switch input');
+        const switches = page.locator('dialog.delegate .switch input');
         await inOrder([0, 1], (at) => switches.nth(at).click());
       },
       clip: true,
       caption: 'Each choice changes the form only. Nothing starts until the owner confirms.',
-      anchors: { model: 'dialog.delegate select', switches: 'dialog.delegate .delegate-switch' },
+      anchors: { model: 'dialog.delegate select', switches: 'dialog.delegate .switch' },
       notes: [
         { on: 'model', text: 'The orchestrator takes the model that the owner picked.' },
         { on: 'switches', text: 'Auto merge and the optimizer, for this feature alone.' },

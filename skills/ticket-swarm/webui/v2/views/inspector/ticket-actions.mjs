@@ -34,7 +34,7 @@ function retryControl(ticket, act, models) {
     return button('Retry', { disabled: true, title: 'Only a stopped ticket can retry' });
   }
   const { n } = ticket;
-  const menu = h('details', { class: 'menu' }, h('summary', { 'data-act': 'Retry' }, 'Retry'));
+  const menu = h('details', { class: 'menu', 'data-align': 'start' }, h('summary', { 'data-act': 'Retry' }, 'Retry'));
   // The menu closes first: the inspector does not redraw while a menu is open.
   const item = (text, args) => {
     const click = () => {
@@ -52,7 +52,11 @@ function retryControl(ticket, act, models) {
 function testJobsControl(ticket, cpus, act) {
   const current = ticket.testJobs ?? null;
   const label = `Test files at once: ${current ?? 'Default'}`;
-  const menu = h('details', { class: 'menu' }, h('summary', { 'data-act': 'Test files at once' }, label));
+  const menu = h(
+    'details',
+    { class: 'menu', 'data-align': 'start' },
+    h('summary', { 'data-act': 'Test files at once' }, label),
+  );
   const item = (text, value) =>
     button(text, {
       click: () => {

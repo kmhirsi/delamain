@@ -239,28 +239,6 @@
   min-width: 0;
 }
 
-.ag-page .card {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--panel);
-}
-
-.ag-page .card > header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid var(--line-soft);
-  font-weight: 600;
-}
-
-.ag-page .card > header h2 {
-  margin: 0;
-  font-size: inherit;
-  font-weight: 600;
-}
-
 .ag-page .card > header .plain {
   font-weight: 400;
 }

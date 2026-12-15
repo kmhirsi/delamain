@@ -247,12 +247,6 @@
   opacity: 0.5;
 }
 
-.insp-actions .menu > div {
-  right: auto;
-  left: 0;
-  z-index: 10;
-}
-
 .timeline {
   display: grid;
   gap: 0.75rem;
@@ -854,11 +848,6 @@
 
 .orch-status[data-status='working'] .orch-dot {
   animation: orch-pulse 1.2s ease-in-out infinite;
-}
-
-.orch-head .menu > div {
-  z-index: 3;
-  min-width: 10rem;
 }
 
 .orch-switches {

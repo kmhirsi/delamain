@@ -59,9 +59,8 @@ export function toggle(on, label, { hint = null, right = null, set, path = null,
   const words = h('span', {}, h('b', {}, label), hint ? h('small', {}, ...[hint].flat().filter(Boolean)) : null);
   return h(
     'label',
-    { class: 'ae-sw', 'data-field': path },
+    { class: 'switch', 'data-fill': true, 'data-field': path },
     input,
-    h('i', { 'aria-hidden': 'true' }),
     words,
     right ? h('span', { class: 'ae-right' }, right) : null,
   );

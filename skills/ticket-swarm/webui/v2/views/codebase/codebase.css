@@ -464,17 +464,9 @@
   background: var(--canvas);
 }
 
-.cb-embed-tip {
+/* The tooltip of the map sits in the map: the pointer gives its place in the box. */
+.cb-embed > .tooltip {
   position: absolute;
-  z-index: 1;
-  max-width: 22rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  color: var(--text);
-  font-size: var(--text-small);
-  pointer-events: none;
 }
 
 .cb-embed-controls {
