@@ -36,6 +36,7 @@ import {
   runningLine,
   short,
   staleOf,
+  staleRanked,
   staleWords,
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
@@ -139,6 +140,7 @@ const go = (hash) => {
 
 /** The name of a place of the capture, on the map shown or from its id. */
 const nameOf = (id) => view.map?.places.find((one) => one.id === id)?.name ?? titled(id);
+const kindOf = (id) => view.map?.places.find((one) => one.id === id)?.kind;
 
 /** The line of the head on how fresh the capture is: its age and commit, or how far the capture that runs got. */
 function ageLine(state) {
@@ -258,7 +260,7 @@ function banner(state, redraw) {
   let text;
   let acts;
   if (mode === 'stale') {
-    const words = staleWords(fresh, nameOf);
+    const words = staleWords(fresh, nameOf, kindOf);
     const ids = staleOf(fresh).map((one) => one.id);
     const showAll = h('button', { type: 'button', 'data-act': 'show-stale' }, `Show the ${words.count}`);
     showAll.addEventListener('click', () => glideTo(cameraOn(ids)));
@@ -1273,7 +1275,7 @@ function freshSide(one) {
 
 /** The places of the whole app that changed since the capture, with their commits and files. */
 function freshWhole(focus) {
-  const stale = staleOf(view.status?.freshness);
+  const stale = staleRanked(view.status?.freshness, kindOf);
   if (stale.length === 0) {
     return [];
   }

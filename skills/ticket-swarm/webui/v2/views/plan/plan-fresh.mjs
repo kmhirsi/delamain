@@ -2,7 +2,17 @@
 // journeys, so a plan whose places changed since their capture says so, above the map of the Story lens and over a
 // screen of the UI part. Reads `GET /journeys/status` once and again while a capture runs.
 import { h } from '../../shell/dom.mjs';
-import { andList, dayOf, folderLabel, freshMode, hideKey, plural, short, staleOf } from '../design/design-fresh.mjs';
+import {
+  andList,
+  dayOf,
+  folderLabel,
+  freshMode,
+  hideKey,
+  NAMED,
+  plural,
+  short,
+  staleOf,
+} from '../design/design-fresh.mjs';
 
 /** How often the status is read again while a capture runs, and else at most. */
 const POLL = 3000;
@@ -149,7 +159,10 @@ export function storyWarning(session, refresh) {
       h(
         'p',
         {},
-        `${andList(changed.map((one) => name(one.id)))} ${changed.length === 1 ? 'was' : 'were'} captured at `,
+        `${andList(
+          changed.map((one) => name(one.id)),
+          NAMED,
+        )} ${changed.length === 1 ? 'was' : 'were'} captured at `,
         h('code', {}, short(fresh.stamp.commit)),
         ` on ${dayOf(fresh.stamp.at)}. The planner and the designer read those shots, so they may plan against screens that are gone.`,
       ),
@@ -194,7 +207,10 @@ export function screenNote(session, screen, refresh) {
       h(
         'b',
         {},
-        `${andList(changed.map((p) => name(p.id)))}, the ${one ? 'view' : 'views'} this screen redraws, changed since the Design capture.`,
+        `${andList(
+          changed.map((p) => name(p.id)),
+          NAMED,
+        )}, the ${one ? 'view' : 'views'} this screen redraws, changed since the Design capture.`,
       ),
       h(
         'p',

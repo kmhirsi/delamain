@@ -1328,6 +1328,10 @@
   gap: 0.5rem;
 }
 
+.lens-fresh-acts button:disabled {
+  opacity: 0.55;
+}
+
 .lens-count {
   margin-left: auto;
   font-family: var(--mono);

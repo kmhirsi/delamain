@@ -1108,6 +1108,12 @@
   cursor: pointer;
 }
 
+/* A start of a capture is off while one runs, and reads so. */
+[data-act='run-journeys']:disabled,
+.dz-fresh button:disabled {
+  opacity: 0.55;
+}
+
 /* A place changed since the capture: a dashed amber frame and a badge on its corner, blue while it is captured
    again. The marks of the speed are solid and say how a press answers: these are dashed and say "since capture". */
 .dz-place[data-stale] .dz-screen {
