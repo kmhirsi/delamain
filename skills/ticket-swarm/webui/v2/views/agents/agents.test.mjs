@@ -234,10 +234,11 @@ void test('the head has the hive mark with the agents at work and the free slots
   assert.match(rowText(el, 'coder'), /2 at work/u);
 });
 
-void test('with no agent at work, no cell is lit and no dot is live', async () => {
+void test('with no agent at work, no cell is lit and the count is not in progress', async () => {
   const { el } = await draw(pageModel());
   assert.equal(el.querySelectorAll('.lit').length, 0);
-  assert.equal(el.querySelectorAll('.live').length, 0);
+  assert.equal(el.querySelectorAll('.ag-at-work .c-blue').length, 0);
+  assert.equal(el.querySelectorAll('.ag-at-work .state-mark').length, 1);
 });
 
 void test('the ladder names the models with the labels of the Provider', async () => {

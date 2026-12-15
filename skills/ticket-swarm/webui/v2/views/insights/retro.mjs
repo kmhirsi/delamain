@@ -160,7 +160,7 @@ export function retroCard({ range, redraw }) {
   const failure = state.failure ?? state.error;
   return h(
     'section',
-    { class: 'viz-card retro', 'aria-label': 'Retro', 'aria-busy': String(state.running) },
+    { class: 'card retro', 'aria-label': 'Retro', 'aria-busy': String(state.running) },
     h('header', {}, h('h2', {}, 'Retro'), run),
     h('p', { class: 'retro-read' }, summaryOf(data?.retro)),
     failure ? h('p', { class: 'banner retro-error', 'data-tone': 'red', role: 'alert' }, failure) : null,

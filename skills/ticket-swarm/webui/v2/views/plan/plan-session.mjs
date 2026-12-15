@@ -56,7 +56,7 @@ export function card(ui, session, d) {
         { class: 'rec' },
         h('p', {}, h('b', {}, 'Recommended: '), d.recommended),
         button(['Accept', h('kbd', {}, 'Y')], `accept:${d.id}`, {
-          kind: 'solid',
+          kind: 'primary',
           off: ui.state.sending,
           extra: { 'data-accept': d.id },
           click: () => void ui.send(acceptAnswers([d])),
@@ -179,7 +179,7 @@ function acceptAll(ui, session) {
     'div',
     { class: 'accept-all' },
     button(`Accept all ${open.length} recommended`, 'accept-all', {
-      kind: 'solid',
+      kind: 'primary',
       off: ui.state.sending,
       click: () => void ui.send(acceptAnswers(open)),
     }),

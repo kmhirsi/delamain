@@ -225,6 +225,10 @@ button:disabled {
   font-weight: 600;
 }
 
+.primary kbd {
+  border-color: currentcolor;
+}
+
 /*
  * A chip: a state, in the tone of that state (grey unless data-tone says other), and the words say it too. Tinted in
  * dark; in light a tint leaves its text under 4.5:1, so there it is an outline. A solid one (data-fill='solid') sits
@@ -424,19 +428,13 @@ pre {
   color: var(--text);
 }
 
-/* The menu of the repo name: the repos that were opened, and a folder to open. */
+/* The menu of the repo name, a .popover: the repos that were opened, and a folder to open. */
 #repo-menu {
   inset: 2.75rem auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;
-  margin: 0;
   padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 .repo-label {
@@ -986,50 +984,24 @@ main {
   stroke-width: 1.25;
 }
 
-/* The used share of the plan, on the badge. */
-.mini-bar {
-  display: block;
-  overflow: hidden;
+/* The used share of the plan, on the badge: a .progress. */
+#usage {
   width: 2.25rem;
-  height: 0.25rem;
-  margin-left: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--line);
+  margin-left: var(--space-1);
 }
 
-.mini-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--blue);
-}
-
-.mini-bar[data-tone='amber'] > span {
-  background: var(--amber);
-}
-
-.mini-bar[data-tone='red'] > span {
-  background: var(--red);
-}
-
-.mini-bar[hidden],
+#usage[hidden],
 #usage-text[hidden] {
   display: none;
 }
 
-/* The Provider usage panel, above the badge. */
+/* The Provider usage panel, a .popover above the badge. */
 #provider-menu {
   inset: auto auto 1.75rem 0.5rem;
   width: min(25.25rem, calc(100vw - 1rem));
   max-height: calc(100vh - 5rem);
   overflow: auto;
-  margin: 0;
   padding: 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 #usage-panel {
@@ -2179,8 +2151,8 @@ details.menu[data-align='start'] > div {
 
 /*
  * A stepper, of two kinds. A count with − and + to change it (span.stepper); it dims while its change is on its way
- * (aria-busy). Or the steps of a job in their order (ol.stepper): a dot, a name and a time each, and data-s says
- * done, run, wait, fail, loop, skip or todo.
+ * (aria-busy). Or the steps of a job in their order (ol.stepper): a state mark (stepMark), a name and a time each,
+ * and data-s says done, run, wait, fail, loop, skip or todo. No dot: a dot means only that a question waits.
  */
 span.stepper {
   display: inline-flex;
@@ -2239,16 +2211,7 @@ ol.stepper > li:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fa
   background: var(--green);
 }
 
-ol.stepper > li > .dot {
-  box-sizing: border-box;
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-}
-
-/* A state mark in place of the dot (the catch-up row) covers the link behind it. */
+/* The state mark of a step covers the link behind it. */
 ol.stepper > li > .state-mark {
   position: relative;
   border-radius: 50%;
@@ -2259,36 +2222,8 @@ ol.stepper > li:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fa
   color: var(--text);
 }
 
-ol.stepper > li[data-s='done'] > .dot {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-ol.stepper > li[data-s='run'] > .dot {
-  border-color: var(--blue);
-  background: var(--blue);
-}
-
-ol.stepper > li[data-s='wait'] > .dot {
-  border-color: var(--amber);
-}
-
-ol.stepper > li[data-s='fail'] > .dot {
-  border-color: var(--red);
-  background: var(--red);
-}
-
-ol.stepper > li[data-s='loop'] > .dot {
-  border-color: var(--blue);
-  border-style: dashed;
-}
-
 ol.stepper > li[data-s='skip'] {
   opacity: 0.45;
-}
-
-ol.stepper > li[data-s='skip'] > .dot {
-  border-style: dotted;
 }
 
 ol.stepper > li > small {
@@ -2297,12 +2232,6 @@ ol.stepper > li > small {
   font-family: var(--mono);
   font-size: var(--text-label);
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  ol.stepper > li:is([data-s='run'], [data-s='wait']) > .dot {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
 }
 
 /*

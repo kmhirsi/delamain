@@ -699,18 +699,6 @@ a.pf-link {
   border-color: var(--blue);
 }
 
-.pf-scope {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-  font-size: var(--text-small);
-  line-height: 1.25rem;
-}
-
 /* ---- Interview as a thread: settled questions one line, the open one a card, the waiting ones dashed. */
 .pf-thread-stage {
   display: flex;
@@ -1449,20 +1437,7 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 .ph-tag {
-  --c: var(--blue);
-  display: inline-block;
-  margin-left: 0.5rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  color: var(--c);
-  font-size: var(--text-small);
-  line-height: 1.25rem;
-  white-space: nowrap;
-}
-
-.ph-tag[data-kind='done'] {
-  --c: var(--green);
+  margin-left: var(--space-2);
 }
 
 .ph-foot {
@@ -1536,14 +1511,6 @@ button.pu-pick[aria-expanded='true'] {
   margin-left: 0;
 }
 
-.ph-tag[data-kind='ready'] {
-  --c: var(--amber);
-}
-
-.ph-tag[data-kind='from'] {
-  --c: var(--muted);
-}
-
 /* A folded take keeps its versions: a dashed row with its badge, its name, how many versions, and Unfold. */
 .ph-versions li.ph-folded {
   flex-direction: row;
@@ -1563,24 +1530,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .ph-parent {
   color: var(--muted);
-}
-
-/* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
-.pf .lens-guess {
-  --c: var(--amber);
-}
-
-:root[data-theme='light'] :is(.pf-scope, .ph-tag, .pf .lens-guess) {
-  background: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
-}
-
-/* The same when the system asks for light and the owner picked no theme. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) :is(.pf-scope, .ph-tag, .pf .lens-guess) {
-    background: none;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
-  }
 }
 
 @media (width <= 60rem) {

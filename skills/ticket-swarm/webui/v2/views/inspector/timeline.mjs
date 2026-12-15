@@ -254,7 +254,7 @@ export function gatePanel(ticket) {
     h(
       'div',
       { class: 'gp-main' },
-      h('div', { class: 'gp-head' }, h('b', { class: 'gp-title' }), ' ', h('span', { class: 'verdict chip' })),
+      h('div', { class: 'gp-head' }, h('b', { class: 'gp-title' }), ' ', h('span', { class: 'chip' })),
       h('p', { class: 'gp-sub' }),
       h('ul', { class: 'cmds', 'aria-label': 'Gate commands' }),
     ),
@@ -367,8 +367,11 @@ function softNote(round, next) {
 }
 
 function verdictChip({ verdict, stage }) {
-  const own = VERDICTS[verdict] ?? { tone: stage === 'review' ? 'purple' : 'blue', text: `● ${stage ?? 'build'}` };
-  return h('span', { class: 'verdict', 'data-tone': own.tone }, own.text);
+  const own = VERDICTS[verdict] ?? {
+    tone: stage === 'review' ? 'purple' : 'blue',
+    text: `Running · ${stage ?? 'build'}`,
+  };
+  return h('span', { class: 'chip', 'data-tone': own.tone }, own.text);
 }
 
 function card(round, { ticket, next, live, pipeline, models }) {

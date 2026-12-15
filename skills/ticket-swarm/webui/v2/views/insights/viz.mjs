@@ -26,7 +26,7 @@ export function table(head, rows) {
 export function card({ id, title, extra = null }, body) {
   return h(
     'section',
-    { class: 'viz-card', 'data-block': id, 'aria-label': title },
+    { class: 'card', 'data-block': id, 'aria-label': title },
     h('header', {}, h('h2', {}, title), extra),
     h('div', { class: 'viz-body' }, ...body),
   );

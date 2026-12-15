@@ -108,11 +108,9 @@
   margin-left: var(--space-2);
 }
 
+/* The place the list is of: a note, so plain text. */
 .cb-scope {
   overflow: hidden;
-  padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
   color: var(--muted);
   font-size: var(--text-small);
   text-overflow: ellipsis;

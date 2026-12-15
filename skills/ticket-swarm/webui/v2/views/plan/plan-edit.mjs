@@ -161,7 +161,11 @@ export function editForm(ui, session, ticketId) {
   }
   const form = ui.state.edit;
   const title = h('input', { type: 'text', id: 'edit-title', 'data-item': 'edit-title', maxlength: 250 });
-  const save = h('button', { type: 'submit', class: 'solid', 'data-item': 'save', disabled: ui.state.saving }, 'Save');
+  const save = h(
+    'button',
+    { type: 'submit', class: 'primary', 'data-item': 'save', disabled: ui.state.saving },
+    'Save',
+  );
   const el = h(
     'form',
     { class: 'plan-edit', 'data-ticket': ticketId, 'aria-label': 'Edit ticket' },

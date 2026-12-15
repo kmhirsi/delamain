@@ -75,7 +75,7 @@
   display: none;
 }
 
-/* The mini gate mark takes the place of the dot of Gates while it runs. */
+/* The mini gate mark takes the place of the state mark of Gates while it runs. */
 ol.stepper > li > .gate {
   margin: -0.1875rem 0;
 }
