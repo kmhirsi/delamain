@@ -4,7 +4,7 @@
 import { h, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { takeFacts } from './plan-lenses.mjs';
-import { glyph, mark } from './plan-rail.mjs';
+import { glyph, kindChip, mark } from './plan-rail.mjs';
 import { overlay, png, swipe, swipeTags } from './plan-shot.mjs';
 import {
   answerWords,
@@ -122,7 +122,7 @@ export function branchChip(mockup, v) {
   }
   return h(
     'span',
-    { class: 'pf-chip pu-branched', 'data-kind': 'info' },
+    { class: 'chip pu-branched', 'data-tone': 'blue', 'data-kind': 'info' },
     glyph('branch'),
     `branched from ${vLabel(mockup, parent)}`,
   );
@@ -258,11 +258,11 @@ function takeCard(session, fx, at, take) {
       takeBadge(take.id),
       h('b', {}, takeName(take)),
       drawing
-        ? h('span', { class: 'pf-chip', 'data-kind': 'waiting' }, mark('waiting'), 'drawing')
+        ? kindChip('waiting', mark('waiting'), 'drawing')
         : v === newest && !approved
-          ? h('span', { class: 'pf-chip', 'data-kind': 'info' }, 'just drawn')
+          ? kindChip('info', 'just drawn')
           : null,
-      approved ? h('span', { class: 'pf-chip', 'data-kind': 'done' }, mark('done'), 'approved') : null,
+      approved ? kindChip('done', mark('done'), 'approved') : null,
       take.versions.length > 1 ? cardStepper(fx, at, take, v) : h('span', { class: 'pu-label' }, vLabel(mockup, v)),
     ),
     button(
@@ -315,12 +315,7 @@ function pendingCard(fx, at, take) {
       {},
       takeBadge(take.id),
       h('b', {}, takeName(take)),
-      h(
-        'span',
-        { class: 'pf-chip', 'data-kind': drawing ? 'waiting' : 'blocked' },
-        mark(drawing ? 'waiting' : 'blocked'),
-        drawing ? 'drawing' : 'waits',
-      ),
+      kindChip(drawing ? 'waiting' : 'blocked', mark(drawing ? 'waiting' : 'blocked'), drawing ? 'drawing' : 'waits'),
     ),
     h(
       'div',

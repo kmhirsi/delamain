@@ -77,27 +77,25 @@
   min-width: 0;
 }
 
-:is(.ag-head, .ag-page, .pflow-box) .chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.3rem;
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent);
-  color: var(--c, var(--muted));
-  font-size: var(--text-label);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 :is(.ag-head, .ag-page) .dot {
   flex: none;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: currentcolor;
+}
+
+/* How many agents work now: a note, so text, with the dot that is live while one works. */
+.ag-head .ag-at-work {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ag-head .ag-at-work .dot.live {
+  color: var(--blue);
 }
 
 :is(.ag-head, .ag-page, .pflow-box) .mp {

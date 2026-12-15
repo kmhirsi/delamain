@@ -74,26 +74,10 @@
   color: var(--blue);
 }
 
+/* A count is a chip of the shell; here it only keeps its width when the number is one digit. */
 .cb-count {
+  justify-content: center;
   min-width: 1.125rem;
-  padding: 0 0.3125rem;
-  border-radius: 0.5625rem;
-  background: var(--line);
-  color: var(--text);
-  font-size: var(--text-label);
-  font-weight: 600;
-  line-height: 1.125rem;
-  text-align: center;
-}
-
-.cb-count[data-tone='amber'] {
-  background: color-mix(in srgb, var(--amber) 28%, var(--panel));
-  color: var(--amber);
-}
-
-.cb-count[data-tone='red'] {
-  background: color-mix(in srgb, var(--red) 28%, var(--panel));
-  color: var(--red);
 }
 
 /* The filter by language: the lens control again, with the logo of each language on a light plate. */
@@ -175,14 +159,8 @@
   margin: 0;
 }
 
-.cb-count {
-  margin-left: 0.4rem;
-  padding: 0 0.45rem;
-  border-radius: 1rem;
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 600;
+.cb-list-head .cb-count {
+  margin-left: var(--space-2);
 }
 
 .cb-scope {
@@ -346,22 +324,10 @@
   color: var(--blue);
 }
 
+/* The number of a finding: a solid chip in the tone of its severity, as wide as two digits. */
 .cb-n {
-  flex: 0 0 auto;
+  justify-content: center;
   min-width: 1.5rem;
-  border-radius: 1rem;
-  background: var(--amber);
-  color: var(--on-solid);
-  font-weight: 700;
-  text-align: center;
-}
-
-.cb-n.error {
-  background: var(--red);
-}
-
-.cb-n.info {
-  background: var(--blue);
 }
 
 .cb-modular {
@@ -439,14 +405,6 @@
 .cb-work li {
   display: flex;
   gap: 0.5rem;
-}
-
-.cb-ticket {
-  border-radius: 1rem;
-  padding: 0 0.5rem;
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 700;
 }
 
 /* The colours of the map that the canvas and the legend share; the map embedded in another view (`.cb-embed`) needs

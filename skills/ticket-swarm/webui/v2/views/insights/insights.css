@@ -91,7 +91,8 @@
 }
 
 .lesson p,
-.lesson-done {
+.lesson-done,
+.lesson-scope {
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -438,17 +439,6 @@
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--blue) var(--heat), var(--panel));
   font-weight: 600;
-}
-
-.model-chip {
-  display: inline-block;
-  padding: 0 0.375rem;
-  border: 1px solid var(--series);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--series) 12%, transparent);
-  color: color-mix(in srgb, var(--series) 65%, var(--text));
-  font-size: var(--text-small);
-  font-weight: 400;
 }
 
 .sr-only {

@@ -75,39 +75,6 @@ a.ae-sm {
   stroke-linejoin: round;
 }
 
-.ae-chip {
-  --c: var(--muted);
-
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-  color: var(--c);
-  font-size: var(--text-label);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.ae-chip[data-tone='blue'] {
-  --c: var(--blue);
-}
-
-.ae-chip[data-tone='green'] {
-  --c: var(--green);
-}
-
-.ae-chip[data-tone='amber'] {
-  --c: var(--amber);
-}
-
-.ae-chip[data-tone='red'] {
-  --c: var(--red);
-}
-
 .ae-seg {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -674,12 +641,6 @@ a.ae-sm {
   padding-left: 1.125rem;
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-.ac-say button.ae-chip {
-  --c: var(--green);
-
-  cursor: pointer;
 }
 
 .ac-chat .writing {

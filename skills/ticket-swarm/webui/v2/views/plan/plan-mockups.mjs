@@ -29,6 +29,9 @@ function button(text, item, click, { kind = null, off = false } = {}) {
   return el;
 }
 
+/** The tone of the chip of each state of a mockup: blue unless named here. */
+const STATE_TONES = { approved: 'green', 'to approve': 'amber', 'change asked': 'amber' };
+
 /** One card: the PNG, the title, `v<k> · <width> px`, the state chip, and Open, Versions and Approve. */
 export function mockupCard(screen, mockup, actions = {}) {
   const version = latestOf(mockup);
@@ -72,7 +75,7 @@ export function mockupCard(screen, mockup, actions = {}) {
       { class: 'mockup-meta' },
       h('h3', {}, screen.title),
       h('span', { class: 'mockup-version' }, `v${version} · ${screen.width} px`),
-      h('span', { class: 'plan-chip mockup-state', 'data-state': state }, state),
+      h('span', { class: 'chip mockup-state', 'data-tone': STATE_TONES[state] ?? 'blue', 'data-state': state }, state),
       h('span', { class: 'mockup-checks-count' }, coverage(mockup.checks)),
     ),
     h(
@@ -221,7 +224,7 @@ function changeBox(actions, screens, session) {
   const form = h(
     'form',
     { class: 'answer-box change-box mockup-change' },
-    h('span', { class: 'change-pill plan-chip' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
+    h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
     input,
     h(
       'button',

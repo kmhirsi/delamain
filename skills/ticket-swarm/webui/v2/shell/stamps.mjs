@@ -67,7 +67,13 @@ function tag(view, entry, kind) {
   const text = [named ? `#${entry.ticket}` : null, entry.from, entry.text].filter(Boolean).join(' · ');
   const el = h(
     'span',
-    { class: entry.row ? 'stamp row' : 'stamp', 'data-key': key, 'data-kind': kind, title: text },
+    {
+      class: entry.row ? 'chip stamp row' : 'chip stamp',
+      'data-tone': kind === 'read' ? 'grey' : 'blue',
+      'data-key': key,
+      'data-kind': kind,
+      title: text,
+    },
     kind === 'read' ? icon('eye') : null,
     h('span', { class: 'cut' }, text),
   );

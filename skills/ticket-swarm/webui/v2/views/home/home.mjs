@@ -161,8 +161,18 @@ function hero(model, fresh) {
 /** The first sentence of `text`. */
 const sentence = (text) => /^.*?[.!?](?=\s|$)/su.exec(text)?.[0] ?? text;
 
+/** A target as a chip, green when a CI run tests it, with the mark of how it is known. */
 const chip = ({ value, proof, source }) =>
-  h('span', { class: 'home-chip', 'data-proof': proof, title: `${PROOF[proof]}: ${source}` }, value);
+  h(
+    'span',
+    {
+      class: 'chip home-proof',
+      'data-tone': proof === 'ci' ? 'green' : null,
+      'data-proof': proof,
+      title: `${PROOF[proof]}: ${source}`,
+    },
+    value,
+  );
 
 function togglePassport() {
   state.open = !state.open;
@@ -242,7 +252,7 @@ function passportPanel() {
     h(
       'p',
       { class: 'home-proofs' },
-      ...Object.entries(PROOF).map(([proof, words]) => h('span', { class: 'home-chip', 'data-proof': proof }, words)),
+      ...Object.entries(PROOF).map(([proof, words]) => h('span', { class: 'home-proof', 'data-proof': proof }, words)),
     ),
     h('h3', {}, 'Made of'),
     madeOf.languages.length > 0 ? bar : null,

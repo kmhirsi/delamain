@@ -84,27 +84,6 @@
   display: none;
 }
 
-.catch-up .chip {
-  padding: 0 0.5rem;
-  border: 1px solid currentColor;
-  border-radius: 0.625rem;
-  font-size: var(--text-small);
-  white-space: nowrap;
-  color: var(--blue);
-}
-
-.catch-up .chip[data-tone='green'] {
-  color: var(--green);
-}
-
-.catch-up .chip[data-tone='red'] {
-  color: var(--red);
-}
-
-.catch-up .chip[data-tone='amber'] {
-  color: var(--amber);
-}
-
 .catch-up .stepper {
   display: flex;
   flex: 1;

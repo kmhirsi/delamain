@@ -126,7 +126,7 @@ function headOf(feature, model, nav) {
     runnerChip(feature, model),
     ...providerTags(featureRuns(feature, model)),
     wrong ? h('span', { class: 'chip', 'data-tone': 'amber' }, wrong) : null,
-    h('span', { class: 'chip', 'data-tone': 'grey' }, h('code', {}, base)),
+    h('span', { class: 'ref', title: 'The branch the feature lands on' }, base),
     h(
       'span',
       { class: 'numbers' },

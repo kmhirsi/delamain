@@ -370,7 +370,7 @@ function spaceSection(scale) {
 
 // ---- Expression
 
-const chip = (tone, text) => h('span', { class: 'chip', 'data-tone': tone }, text);
+const chip = (tone, text, fill = null) => h('span', { class: 'chip', 'data-tone': tone, 'data-fill': fill }, text);
 const node = (tone, title, text, held) =>
   h(
     'span',
@@ -400,8 +400,9 @@ function componentsSection() {
         chip('purple', 'PR to main'),
         chip('red', 'stopped'),
         chip(null, 'held'),
+        chip('amber', 'changed', 'solid'),
       ],
-      'The tone is the state, and the words say it too.',
+      'A chip is a state: the tone is the state, and the words say it too. A note is plain text, not a chip. A solid chip (data-fill="solid") sits on a picture or a canvas.',
     ],
     [
       'State marks',
@@ -623,6 +624,7 @@ function wordsSection() {
     ['Hexagon cell', 'An agent of the swarm, in the hive'],
     ['Coloured label', 'A model: Haiku, Sonnet or Opus'],
     ['Person icon', 'A person'],
+    ['Chip', 'A state, in its tone and in words'],
     ['Pill', 'A git ref or a PR'],
     ['Line', '"blocked by", from blocker to blocked'],
     ['Left colour bar', 'The state of the work'],

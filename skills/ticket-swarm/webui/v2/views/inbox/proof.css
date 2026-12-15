@@ -34,6 +34,11 @@ dialog.proof::backdrop {
   font-size: 1rem;
 }
 
+/* The milestone of the proof: a note beside the title, so plain text. */
+.proof-head .proof-milestone {
+  color: var(--muted);
+}
+
 .proof-head .grow {
   flex: 1;
 }

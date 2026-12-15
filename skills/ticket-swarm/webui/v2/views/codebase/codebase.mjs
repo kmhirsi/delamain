@@ -111,6 +111,9 @@ function readFor(model, redraw) {
   }
 }
 
+/** The tone of the number of a finding, by its severity. */
+const SEVERITY_TONES = { warning: 'amber', error: 'red', info: 'blue' };
+
 const plural = (value, word) => `${value.toLocaleString('en-US')} ${word}${value === 1 ? '' : 's'}`;
 
 /** `7 parts · 36 files · 7,638 lines · 7 stories`. */
@@ -192,7 +195,11 @@ function lensSwitch() {
       icon(value ?? 'structure'),
       h('span', {}, label),
       count && count.n > 0
-        ? h('span', { class: 'cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` }, `${count.n}`)
+        ? h(
+            'span',
+            { class: 'chip cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` },
+            `${count.n}`,
+          )
         : null,
     );
     el.addEventListener('click', () => {
@@ -620,7 +627,15 @@ function findingRow(finding) {
   const row = h(
     'button',
     { type: 'button', class: 'cb-finding', 'aria-expanded': String(open) },
-    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h(
+      'span',
+      {
+        class: `chip cb-n ${finding.severity ?? 'warning'}`,
+        'data-fill': 'solid',
+        'data-tone': SEVERITY_TONES[finding.severity] ?? 'amber',
+      },
+      finding.n ?? '–',
+    ),
     h('span', { class: 'cb-finding-title' }, titleOf(finding)),
     finding.measure ? h('span', { class: 'cb-finding-measure' }, finding.measure) : null,
   );
@@ -651,7 +666,7 @@ function findingGroup(groups, at) {
     'button',
     { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
     h('span', { class: 'cb-group-name' }, group.name),
-    h('span', { class: 'cb-count' }, group.rows.length),
+    h('span', { class: 'chip cb-count' }, group.rows.length),
   );
   head.addEventListener('click', () => {
     list.picked.set(group.kind, !open);
@@ -711,7 +726,7 @@ function listItems(snapshot, place, lens) {
     h(
       'div',
       { class: 'cb-list-head' },
-      h('h2', {}, 'To look at', h('span', { class: 'cb-count' }, found.length)),
+      h('h2', {}, 'To look at', h('span', { class: 'chip cb-count' }, found.length)),
       h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
     ),
     found.length > 0 ? filter : null,
