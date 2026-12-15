@@ -75,7 +75,7 @@ export function drawUsagePanel(el, model) {
   const windows =
     panel.windows.length > 0
       ? panel.windows.map(windowBlock)
-      : [h('p', { class: 'usage-empty' }, `No plan usage reading for ${name} yet.`)];
+      : [h('p', { class: 'empty', 'data-size': 'line' }, `No plan usage reading for ${name} yet.`)];
   const history = h('a', { href: '#insights' }, 'Usage history');
   history.addEventListener('click', () => el.closest('[popover]')?.hidePopover());
   // `replaceChildren` writes a null as the text "null": a single Provider has no tabs.

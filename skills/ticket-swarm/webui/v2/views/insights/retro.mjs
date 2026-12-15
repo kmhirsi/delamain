@@ -159,7 +159,7 @@ export function retroCard({ range, redraw }) {
     { class: 'viz-card retro', 'aria-label': 'Retro', 'aria-busy': String(state.running) },
     h('header', {}, h('h2', {}, 'Retro'), run),
     h('p', { class: 'retro-read' }, summaryOf(data?.retro)),
-    failure ? h('p', { class: 'retro-error', role: 'alert' }, failure) : null,
+    failure ? h('p', { class: 'banner retro-error', 'data-tone': 'red', role: 'alert' }, failure) : null,
     shown.length > 0 ? h('ul', { class: 'lessons' }, ...shown.map((l) => lessonOf(l, redraw))) : null,
   );
 }

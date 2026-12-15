@@ -250,13 +250,13 @@
 }
 
 .plan-error {
-  display: flex;
-  gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--red);
-  border-radius: var(--radius-node);
+}
+
+.plan-error p {
+  margin: 0;
+  color: inherit;
 }
 
 .plan-note {
@@ -484,11 +484,6 @@
   justify-content: space-between;
 }
 
-.plan .plan-ticket .draft-warn {
-  color: var(--amber);
-  font-size: var(--text-small);
-}
-
 .plan .plan-from h3 {
   margin: 0;
   color: var(--muted);
@@ -696,10 +691,22 @@
   text-align: left;
 }
 
-/* A lesson warning of a draft ticket (SPEC 5.5): amber, so that it stands out from the why line. */
-.draft-list .draft-warn,
-.plan-actions .draft-warn {
-  color: var(--amber);
+/* A lesson warning of a draft ticket (SPEC 5.5): the one-line banner, amber, one under the other. */
+.draft-warn[data-size='line'] {
+  justify-self: start;
+}
+
+:is(p, li).draft-warn[data-size='line'] {
+  display: flex;
+  width: fit-content;
+}
+
+.quick-warnings {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .draft-suggestion .draft-text {
@@ -1117,7 +1124,8 @@
 }
 
 .lens-empty {
-  align-items: flex-start;
+  align-items: center;
+  height: auto;
   padding: 1rem;
   border: 1px dashed var(--line);
   border-radius: var(--radius-node);
@@ -1296,29 +1304,11 @@
 /* The warning that the Design capture is older than commits that changed places of the plan: the planner and the
    designer read its shots. Above the map of the Story lens, and over a screen of the UI part. */
 .lens-fresh {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
-  border-left: 4px solid var(--amber);
-  border-radius: var(--radius-node);
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
-  font-size: var(--text-section);
-  line-height: 1.45;
 }
 
 .lens-fresh-text {
   flex: 1;
-}
-
-.lens-fresh-text b {
-  color: var(--amber);
-}
-
-.lens-fresh-text p {
-  margin: 0.125rem 0 0;
-  color: var(--muted);
 }
 
 .lens-fresh code {

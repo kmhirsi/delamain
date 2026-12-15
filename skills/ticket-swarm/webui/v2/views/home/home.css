@@ -249,14 +249,13 @@ button.home-pass-open {
   font-size: var(--text-body);
 }
 
-.home-thinking,
-.home-error {
+.home-thinking {
   margin: 0;
   color: var(--muted);
 }
 
 .home-error {
-  color: var(--red);
+  margin: 0;
 }
 
 .home-box {

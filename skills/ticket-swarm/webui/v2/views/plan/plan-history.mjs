@@ -277,10 +277,10 @@ function compareSide(session, fx) {
   const cmp = fx.histData?.from === rev ? fx.histData : null;
   const head = h('h3', {}, `r${rev} compared with now`);
   if (fx.histError) {
-    return [head, h('p', { class: 'pf-note', role: 'status' }, fx.histError)];
+    return [head, h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, fx.histError)];
   }
   if (!cmp) {
-    return [head, h('p', { class: 'pf-note' }, `Reading r${rev}…`)];
+    return [head, h('p', { class: 'empty pf-note', 'data-size': 'line' }, `Reading r${rev}…`)];
   }
   const cards = compareCards(session, cmp);
   const moved = cards.filter((c) => c.changed);
@@ -415,7 +415,11 @@ export function historyStage(session, fx = {}) {
               ),
               h('tbody', {}, ...rows.map((r) => revisionRow(session, fx, r))),
             )
-          : h('p', { class: 'pf-note' }, filter ? `No revision changed ${partName(filter)}.` : 'No revision yet.'),
+          : h(
+              'p',
+              { class: 'empty pf-note', 'data-size': 'line' },
+              filter ? `No revision changed ${partName(filter)}.` : 'No revision yet.',
+            ),
         h(
           'p',
           { class: 'ph-foot' },
@@ -640,7 +644,7 @@ export function partHistory(session, fx, part) {
             ),
           ),
         ]
-      : [h('p', { class: 'pf-note' }, 'No revision of this part yet.')];
+      : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No revision of this part yet.')];
   // On UI the versions of the mockups come first: they are what the owner picks among.
   return part === 'ui' ? [...versionLists(session, fx), ...out] : out;
 }

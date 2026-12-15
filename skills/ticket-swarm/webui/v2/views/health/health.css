@@ -212,14 +212,15 @@ button.solid {
   overflow-wrap: anywhere;
 }
 
-/* What finished work left behind: one row per warning. */
-.health-left li {
-  display: flex;
+/* What finished work left behind: one banner per warning. */
+.health-group .health-left {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.health-left .banner {
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border-top: 1px solid var(--line-soft);
-  border-left: 0.25rem solid var(--amber);
 }
 
 .left-text {

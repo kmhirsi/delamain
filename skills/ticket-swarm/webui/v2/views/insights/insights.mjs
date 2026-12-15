@@ -114,9 +114,10 @@ export function render(el, model, nav) {
     return;
   }
   page.shown = loading ? page.shown : null;
+  const failed = error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error) : null;
   const parts = data
     ? blocksOf(data, { model, span: range.span, redraw: nav.redraw })
-    : [emptyText(error ?? 'Reading the numbers.')];
+    : [failed ?? emptyText('Reading the numbers.')];
   const main = h('div', { class: 'insights-main' }, ...parts);
   const retro = retroCard({ range: range.id, redraw: nav.redraw });
   const body = h(

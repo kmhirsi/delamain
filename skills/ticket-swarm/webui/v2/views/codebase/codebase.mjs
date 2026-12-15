@@ -1086,8 +1086,15 @@ export function render(el, model, nav) {
     next.append(mapPanel(read.snapshot), made.bar, made.el, made.row, outline(read.snapshot));
   }
   if (read.error || !read.world) {
-    const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
-    next.append(h('p', { class: 'cb-note' }, message));
+    next.append(
+      read.error
+        ? h(
+            'p',
+            { class: 'banner cb-note', 'data-tone': 'red', role: 'alert' },
+            `The codebase was not read: ${read.error}`,
+          )
+        : h('p', { class: 'empty cb-note' }, 'Reading the codebase…'),
+    );
   }
   el.replaceChildren(next);
   canvas?.sync(model);

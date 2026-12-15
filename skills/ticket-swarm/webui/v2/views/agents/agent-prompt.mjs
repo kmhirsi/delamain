@@ -150,7 +150,7 @@ function fileSection(v) {
     state.mode === 'preview' ? h('div', { class: 'markdown ae-preview' }, ...renderMarkdown(state.text)) : area,
     count,
     can ? null : h('small', {}, whyNot),
-    state.error ? h('p', { class: 'ae-error', role: 'alert' }, state.error) : null,
+    state.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, state.error) : null,
     h('div', { class: 'ae-row' }, h('small', {}, state.message), save),
     box,
   );

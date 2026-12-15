@@ -97,7 +97,7 @@ export function proposalOf(b, at) {
   if (!fix) {
     return [];
   }
-  const error = fix.error ? h('p', { class: 'edit-error', role: 'alert' }, fix.error) : null;
+  const error = fix.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, fix.error) : null;
   if (fix.body === null) {
     return [error];
   }

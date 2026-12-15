@@ -139,7 +139,9 @@ function specSection(body, name) {
     'div',
     { class: 'plan-from-item', 'data-section': name },
     h('b', {}, name.replace(/^\s*#+\s*/u, '')),
-    text === null ? h('p', { class: 'plan-note' }, 'The spec has no such section.') : markdown(text),
+    text === null
+      ? h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'The spec has no such section.')
+      : markdown(text),
   );
 }
 
@@ -177,7 +179,7 @@ export function specNote({ againstSpec = [] }) {
   }
   const said = againstSpec.map((text) => `"${text}"`).join(', ');
   const text = `Your edit goes against the spec, which says ${said}. The spec is not changed.`;
-  return h('p', { class: 'draft-warn', role: 'note' }, text);
+  return h('p', { class: 'banner draft-warn', role: 'note' }, text);
 }
 
 /** Edit and Drop. */
@@ -207,7 +209,7 @@ function warningBox(ui, session, ticket) {
   if (list.length === 0) {
     return [];
   }
-  const lines = list.map((w) => h('p', { class: 'draft-warn' }, w.text));
+  const lines = list.map((w) => h('p', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
   if (session.published) {
     return lines;
   }

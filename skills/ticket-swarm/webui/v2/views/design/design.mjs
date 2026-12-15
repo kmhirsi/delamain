@@ -364,12 +364,12 @@ function emptyPage(el, state, redraw) {
   const text = state.report
     ? h(
         'p',
-        { class: 'viz-empty' },
+        { class: 'empty dz-empty' },
         'This report was captured before the map of the journeys. Run the journeys again to draw it, or ',
         h('a', { href: REPORT, target: '_blank', rel: 'noopener' }, 'open the report'),
         '.',
       )
-    : h('p', { class: 'viz-empty' }, 'No journeys yet. Run them to capture what a person does with the app.');
+    : h('p', { class: 'empty dz-empty' }, 'No journeys yet. Run them to capture what a person does with the app.');
   el.replaceChildren(
     h(
       'section',
@@ -647,7 +647,9 @@ function placeCard(one, rect, map) {
       'div',
       { class: 'dz-screen', style: `height: ${rect.height - BUBBLE}px` },
       one.shot ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' }) : null,
-      one.absent ? h('p', { class: 'dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName())) : null,
+      one.absent
+        ? h('p', { class: 'empty dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName()))
+        : null,
       ...(one.gaps ?? []).map(gapBox),
       ...(one.spots ?? []).map((spot, n) => spotButton(spot, n, map)),
     ),
@@ -1226,7 +1228,7 @@ function freshSide(one) {
   const more = mine.log.length - LOGGED;
   return h(
     'section',
-    { class: 'dz-fresh', 'data-state': redone ? 'running' : 'stale' },
+    { class: 'banner dz-fresh', 'data-state': redone ? 'running' : 'stale' },
     h(
       'h3',
       {},

@@ -301,7 +301,7 @@ function answerBox(ui, session) {
 function failure(ui, session) {
   return h(
     'div',
-    { class: 'plan-error', role: 'alert' },
+    { class: 'banner plan-error', 'data-tone': 'red', role: 'alert' },
     h('p', {}, session.error),
     button('Try again', 'retry', { off: ui.state.sending, click: () => void ui.send({}) }),
   );
@@ -377,7 +377,7 @@ export function conversation(ui, session) {
       ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
       : null,
     !waiting && session.error ? failure(ui, session) : null,
-    session.state === 'done' ? h('p', { class: 'plan-note' }, 'No question is left.') : null,
+    session.state === 'done' ? h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No question is left.') : null,
     waiting ? null : acceptAll(ui, session),
     waiting ? null : answerBox(ui, session),
   );
@@ -396,7 +396,7 @@ export function outline({ outline: sections }, ...more) {
     mark.setAttribute('aria-label', known);
     return h('li', { 'data-status': known }, h('span', {}, String(title)), mark);
   });
-  const empty = h('p', { class: 'plan-note' }, 'The outline comes with the first round.');
+  const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'The outline comes with the first round.');
   return h(
     'section',
     { class: 'plan-outline' },

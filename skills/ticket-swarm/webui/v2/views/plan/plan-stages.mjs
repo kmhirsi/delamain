@@ -137,7 +137,10 @@ function strip(impact) {
     ' ',
     h('span', { class: 'lens-minus' }, `−${n.removed}`),
     ` · ${plural(n.parts, 'part')} · ${plural(n.interfaces, 'interface')} · ${plural(n.assets, 'asset')}`,
-    n.unread > 0 ? h('span', { class: 'pf-warn' }, ` ▲ ${plural(n.unread, 'file')} not read`) : null,
+    n.unread > 0 ? ' ' : null,
+    n.unread > 0
+      ? h('span', { class: 'banner pf-warn', 'data-size': 'line' }, `▲ ${plural(n.unread, 'file')} not read`)
+      : null,
   );
 }
 

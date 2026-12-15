@@ -339,7 +339,7 @@ function header(counts) {
 const noFeature = () =>
   h(
     'div',
-    { class: 'no-feature' },
+    { class: 'empty no-feature' },
     h('h2', {}, 'No feature yet'),
     h('a', { class: 'primary', href: '#plan' }, 'New feature'),
   );
@@ -386,7 +386,7 @@ function draw(el, model, nav) {
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);
-  const body = waits ? h('p', { class: 'no-feature' }, 'Loading') : trunk(model, lanes, nav);
+  const body = waits ? h('p', { class: 'empty no-feature' }, 'Loading') : trunk(model, lanes, nav);
   const map = h('div', { class: 'map' }, header(counts), waits ? null : pendingNote(['stale'], model), body);
   // The hive bar stays in place: a moved or new one would drop the focus of its stepper.
   const old = el.querySelector(':scope > .map');

@@ -197,7 +197,7 @@ function turnOf(c, turn) {
     return h('div', { class: 'ac-msg' }, turn.text);
   }
   if (turn.by === 'error') {
-    return h('p', { class: 'ae-error', role: 'alert' }, turn.text);
+    return h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, turn.text);
   }
   const show = () => {
     c.state.at = turn.draft;
@@ -217,7 +217,7 @@ function drawChat(c) {
   const first = ctx.target ? `Say what to change of ${ctx.target}.` : start;
   const empty = h(
     'p',
-    { class: 'ac-note' },
+    { class: 'empty', 'data-size': 'line' },
     `${first} The assistant writes a draft. Nothing is written until you keep it.`,
   );
   c.chat.replaceChildren(
@@ -465,7 +465,11 @@ function drawFlow(c, draft, place, changes) {
     graph = c.ctx.draft ? flowOf(c.ctx.draft, draft) : h('p', {}, 'The pipeline is not read yet.');
   } catch (error) {
     console.warn(error);
-    graph = h('p', { class: 'ae-error' }, 'The flow cannot be drawn from this pipeline. Check its stages.');
+    graph = h(
+      'p',
+      { class: 'banner', 'data-tone': 'red' },
+      'The flow cannot be drawn from this pipeline. Check its stages.',
+    );
   }
   place.replaceChildren(graph);
   const lines = unitChanges(draft.unit);
@@ -573,11 +577,16 @@ function drawDoc(c) {
   const draft = shown(c);
   if (!draft) {
     const text = c.state.failure || 'The draft comes with the first answer of the assistant.';
-    c.doc.replaceChildren(h('p', { class: 'ac-note' }, text));
+    const props = c.state.failure
+      ? { class: 'banner', 'data-tone': 'red', role: 'alert' }
+      : { class: 'empty', 'data-size': 'line' };
+    c.doc.replaceChildren(h('p', props, text));
     return;
   }
   const can = isLast(c) && !c.state.running;
-  const earlier = isLast(c) ? null : h('p', { class: 'ac-note' }, 'An earlier draft: it does not change.');
+  const earlier = isLast(c)
+    ? null
+    : h('p', { class: 'banner', 'data-size': 'line', 'data-tone': 'blue' }, 'An earlier draft: it does not change.');
   const cards =
     c.kind === 'agent' ? [definitionCard(c, draft, can), settingsCard(c, draft, can)] : unitCards(c, draft, can);
   c.doc.replaceChildren(earlier ?? '', ...cards, checksCard(c));

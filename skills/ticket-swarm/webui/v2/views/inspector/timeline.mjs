@@ -353,13 +353,17 @@ function softNote(round, next) {
     return null;
   }
   if (next && !sameTier(next.tier, round.tier)) {
-    return h('p', { class: 'soft-note' }, 'Small fixes in a row: the next round uses a stronger model.');
+    return h(
+      'p',
+      { class: 'banner soft-note', 'data-size': 'line' },
+      'Small fixes in a row: the next round uses a stronger model.',
+    );
   }
   const cause =
     round.stage === 'gates'
       ? 'a repo gate failed, mostly a mismatch of coder and tester, not a weak model'
       : 'the review found only small, new findings';
-  return h('p', { class: 'soft-note' }, `The tier does not climb: ${cause}.`);
+  return h('p', { class: 'banner soft-note', 'data-size': 'line' }, `The tier does not climb: ${cause}.`);
 }
 
 function verdictChip({ verdict, stage }) {
