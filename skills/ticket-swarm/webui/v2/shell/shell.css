@@ -330,6 +330,7 @@ pre {
   display: grid;
   grid-template:
     'title title title' 2.75rem
+    'act note insp' auto
     'act main insp' minmax(0, 1fr)
     'act panel panel' auto
     'status status status' 1.5rem / 3rem minmax(0, 1fr) auto;
@@ -443,6 +444,43 @@ pre {
 .titlebar .branch svg {
   width: 0.875rem;
   height: 0.875rem;
+}
+
+/*
+ * The strip under the title bar while the views show a branch that is not checked out: whether the open view shows
+ * that branch or the checkout, and a button back to the checkout. A quiet line, not a warning: nothing is wrong.
+ */
+.branch-note {
+  display: flex;
+  grid-area: note;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.branch-note[hidden] {
+  display: none;
+}
+
+.branch-note p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.75;
+}
+
+.branch-note > svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.branch-note > button {
+  flex: none;
 }
 
 .titlebar .repo:hover,

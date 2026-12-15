@@ -7,6 +7,7 @@ import { providerBadge } from '../../shell/status.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { stateMark } from '../../shell/marks.mjs';
+import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STORE = 'webui.home.chat';
 /** The most target chips of the passport line; the panel has them all. */
@@ -65,14 +66,25 @@ async function getJson(url) {
   return body;
 }
 
-/** Reads the passport, again when the repo is at another commit, and once the drafts of the Planning view. */
+/**
+ * Reads the passport of the viewed branch, again when it is another branch or at another commit, and once the drafts
+ * of the Planning view.
+ */
 function read(model) {
-  const head = model?.webui?.head?.sha ?? model?.webui?.head ?? null;
-  const at = typeof head === 'string' ? head : JSON.stringify(head);
+  const viewed = viewedBranch(model?.webui?.head);
+  const at = `${viewed.query ?? ''}@${viewed.sha}`;
   if (state.head !== at) {
+    // Another branch: its passport is not the one shown, so the line waits for it.
+    if (state.head?.split('@')[0] !== at.split('@')[0]) {
+      state.passport = null;
+    }
     state.head = at;
-    getJson('/passport').then(
+    getJson(`/passport${branchQuery(viewed)}`).then(
       (passport) => {
+        // A late answer of a branch no longer viewed is dropped.
+        if (state.head !== at) {
+          return;
+        }
         state.passport = passport;
         state.passportError = null;
         redraw();

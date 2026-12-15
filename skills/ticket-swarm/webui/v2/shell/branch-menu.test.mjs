@@ -4,9 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BRANCH_KEY,
+  FOLLOWING,
   FOLLOWS,
   branchMenu,
   branchName,
+  branchQuery,
+  drawBranchNote,
   branchState,
   chooseBranch,
   drawBranchButton,
@@ -152,4 +155,46 @@ void test('branchMenu draws the menu each time it opens, from the model of that 
   assert.equal(menu.all().filter((el) => el.className === 'repo-row').length, 2, 'no draw on close');
   menu.fire('toggle', { newState: 'open' });
   assert.equal(menu.all().filter((el) => el.className === 'repo-row').length, 3);
+});
+
+void test('the branch parameter of a read: none for the checked-out branch, encoded after ? or &', () => {
+  assert.equal(branchQuery(viewedBranch(head, storage())), '');
+  const other = { ...head, branches: [...head.branches, { name: 'feat/a b', sha: 'ccccccc' }] };
+  assert.equal(branchQuery(viewedBranch(other, storage('feat/a b'))), '?branch=feat%2Fa%20b');
+  assert.equal(branchQuery(viewedBranch(head, storage('main')), '&'), '&branch=main');
+});
+
+void test('Home, Health and Architecture follow the branch, and the menu says so', () => {
+  assert.deepEqual([...FOLLOWING], ['home', 'health', 'codebase']);
+  assert.match(FOLLOWS, /^Home, Health and Architecture follow the branch/u);
+});
+
+/** All the words of `el`, its text nodes included, in one line. */
+const wordsOf = (el) => el.textContent.replaceAll(/\s+/gu, ' ').trim();
+
+void test('the strip is hidden on the checkout; on another branch it says what the open view shows', () => {
+  const strip = document.createElement('div');
+  drawBranchNote(strip, head, 'health', { storage: storage() });
+  assert.equal(strip.hidden, true, 'nothing to say on the checked-out branch');
+  drawBranchNote(strip, head, 'health', { storage: storage('main') });
+  assert.equal(strip.hidden, false);
+  assert.equal(strip.dataset.follows, 'true');
+  assert.match(wordsOf(strip), /Health shows main not checked out, read from git without a checkout\./u);
+  drawBranchNote(strip, head, 'map', { storage: storage('main') });
+  assert.equal(strip.dataset.follows, 'false');
+  assert.match(wordsOf(strip), /Execution shows the checkout, feat\/x, not main\./u);
+  drawBranchNote(strip, head, 'agents', { storage: storage('main') });
+  assert.match(wordsOf(strip), /not main: it edits the agent files there\./u);
+});
+
+void test('the button of the strip goes back to the checked-out branch and redraws', () => {
+  const kept = storage('main');
+  const strip = document.createElement('div');
+  let changed = 0;
+  drawBranchNote(strip, head, 'inbox', { storage: kept, changed: () => (changed += 1) });
+  const back = strip.all().find((el) => el.tagName?.toLowerCase() === 'button');
+  assert.equal(back.textContent.trim(), 'View feat/x');
+  back.fire('click');
+  assert.equal(kept.getItem(BRANCH_KEY), null);
+  assert.equal(changed, 1);
 });

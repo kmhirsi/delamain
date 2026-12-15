@@ -175,6 +175,12 @@
   font-size: var(--text-body);
 }
 
+/* On a branch that is not checked out: the row is of this machine, the same on every branch. */
+.check h3 .chip {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
 .check p {
   margin: 0;
   overflow-wrap: anywhere;
