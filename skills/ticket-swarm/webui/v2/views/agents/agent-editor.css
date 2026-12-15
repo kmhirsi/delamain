@@ -18,52 +18,7 @@
   gap: 0.125rem;
 }
 
-.ae-sm {
-  height: 1.5rem;
-  padding: 0 0.5rem;
-  font-size: var(--text-small);
-}
-
-.ae-sm.ae-ghost {
-  border-color: transparent;
-  background: none;
-  color: var(--muted);
-}
-
-.ae-sm.ae-ghost:hover {
-  color: var(--text);
-}
-
-.ae-sm.ae-accent {
-  border-color: transparent;
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 600;
-}
-
-/* A button that would do nothing looks off. */
-.ae-sm:disabled,
-.ae-sm.ae-accent:disabled {
-  border-color: var(--line);
-  background: none;
-  color: var(--faint);
-  font-weight: 400;
-}
-
-/* A link that looks as a button: it opens a file of the repo. */
-a.ae-sm {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--raised);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.ae-sm svg,
+:is(.ae-head, .ae-foot) :is(button, .button) svg,
 .ae-status svg {
   flex: none;
   width: 0.875rem;
@@ -73,39 +28,6 @@ a.ae-sm {
   stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.ae-chip {
-  --c: var(--muted);
-
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-  color: var(--c);
-  font-size: var(--text-label);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.ae-chip[data-tone='blue'] {
-  --c: var(--blue);
-}
-
-.ae-chip[data-tone='green'] {
-  --c: var(--green);
-}
-
-.ae-chip[data-tone='amber'] {
-  --c: var(--amber);
-}
-
-.ae-chip[data-tone='red'] {
-  --c: var(--red);
 }
 
 .ae-only {
@@ -251,7 +173,7 @@ a.ae-sm {
 }
 
 .ae-tools > small,
-.ae-tools > .ae-sm {
+.ae-tools > [data-size='small'] {
   margin-left: auto;
 }
 
@@ -545,12 +467,6 @@ a.ae-sm {
   padding-left: 1.125rem;
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-.ac-say button.ae-chip {
-  --c: var(--green);
-
-  cursor: pointer;
 }
 
 .ac-chat .writing {

@@ -32,8 +32,11 @@ const CHIP = {
   reused: 'same',
 };
 
+/** The tone of the chip of each kind of change. */
+const TONES = { new: 'green', ext: 'blue', mod: 'amber', del: 'red', same: 'grey' };
+
 /** A chip of one change: new, extend, modify, remove or reused. */
-export const chip = (change) => h('span', { class: `lens-chip c-${CHIP[change] ?? 'same'}` }, change);
+export const chip = (change) => h('span', { class: 'chip', 'data-tone': TONES[CHIP[change] ?? 'same'] }, change);
 
 /** The line under an item that does not check, or nothing. */
 const why = (one) =>
@@ -643,7 +646,13 @@ function codeLens(session, actions) {
       h(
         'div',
         { class: 'lens-part' },
-        h('h3', {}, part, ' ', h('span', { class: 'lens-chip c-mod' }, `${[...areas.values()].flat().length} files`)),
+        h(
+          'h3',
+          {},
+          part,
+          ' ',
+          h('span', { class: 'chip', 'data-tone': 'amber' }, `${[...areas.values()].flat().length} files`),
+        ),
         ...[...areas].map(([area, rows]) =>
           h(
             'div',
@@ -873,7 +882,7 @@ function colourRows(delta, fixes = null) {
         c.colour,
         c.colour,
         c.colour,
-        [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'not a token'), ` used ${c.count}×`],
+        [h('span', { class: 'chip', 'data-tone': c.ok ? 'grey' : 'red' }, 'not a token'), ` used ${c.count}×`],
         [cell('light', c.colour, c.light), cell('dark', c.colour, c.dark)],
       ),
       ...(c.ok ? [] : fixRow('raw', c.colour)),
@@ -1136,7 +1145,7 @@ export function screenPlaces(session) {
         h('b', {}, screen.title ?? screen.id),
         ' at ',
         at ? h('span', { class: 'lens-place-name' }, at.name ?? at.place) : h('i', {}, 'no place yet'),
-        at?.fresh ? h('span', { class: 'lens-chip c-new' }, 'new place') : null,
+        at?.fresh ? h('span', { class: 'chip', 'data-tone': 'green' }, 'new place') : null,
         bad ? why(bad) : null,
       );
     }),

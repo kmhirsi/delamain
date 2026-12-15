@@ -190,7 +190,7 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
     ? chip(`Unit ${unit.name}: ${used.map((m) => modelName(m, models)).join(', then ')}`, 'green')
     : null;
   const context = { stats, models, provider, used, roles: roster.roles };
-  const other = stats ? null : h('span', { class: 'chip' }, 'The numbers are of the default Provider only');
+  const other = stats ? null : h('span', { class: 'muted' }, 'The numbers are of the default Provider only');
   return h(
     'section',
     { class: 'card ladder-card' },

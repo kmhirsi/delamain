@@ -126,7 +126,7 @@ function actionOf(feature, action) {
   if (action === 'review') {
     const { url } = feature.pr;
     const href = /^https?:/u.test(url) ? url : null;
-    return h('a', { class: 'button accent', href, target: '_blank', rel: 'noopener' }, 'Review PR');
+    return h('a', { class: 'primary', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
   // A failing blocking check is named here; the dialog asks to delegate anyway.
   const why = view.blocker ? `"${view.blocker.title}" fails` : null;

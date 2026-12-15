@@ -392,44 +392,13 @@
   margin-left: auto;
 }
 
-.pf-chip {
-  --c: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  color: var(--c);
-  font-size: var(--text-small);
-  line-height: 1.375rem;
-  white-space: nowrap;
-}
-
-.pf-chip .pf-mark {
+/* The mark of a state in its chip takes the tone of the chip. */
+.chip .pf-mark {
   color: inherit;
 }
 
-.pf-chip[data-kind='signed'],
-.pf-chip[data-kind='done'] {
-  --c: var(--green);
-}
-
-.pf-chip[data-kind='changed'] {
-  --c: var(--amber);
-}
-
-.pf-chip[data-kind='asking'],
-.pf-chip[data-kind='waiting'],
-.pf-chip[data-kind='ready'] {
-  --c: var(--blue);
-}
-
-.pf-chip[data-kind='blocked'] {
-  --c: var(--grey);
-}
-
-.pf-link {
+/* A link of the plan; a button with this class is a ghost button of the shell, and the class only places it. */
+a.pf-link {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -438,13 +407,6 @@
   white-space: nowrap;
 }
 
-button.pf-link {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.pf-act,
 .pf-restore,
 .pf-undo,
 .pf-diff-link {
@@ -912,10 +874,6 @@ button.pf-link {
 }
 
 /* ---- The UI part (`plan-ui.mjs`): where in the UI, the screen in focus and its versions, the swipe, the kinds. */
-.pf-chip[data-kind='fail'] {
-  --c: var(--red);
-}
-
 .pu-head {
   position: relative;
 }
@@ -1249,7 +1207,7 @@ button.pu-pick[aria-expanded='true'] {
   font-size: var(--text-small);
 }
 
-.pu-comp-meta .pf-chip {
+.pu-comp-meta .chip {
   margin-left: auto;
 }
 
@@ -1323,7 +1281,7 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--red);
 }
 
-.pu-asset .pf-chip {
+.pu-asset .chip {
   flex: none;
 }
 
@@ -1612,14 +1570,14 @@ button.pu-pick[aria-expanded='true'] {
   --c: var(--amber);
 }
 
-:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
+:root[data-theme='light'] :is(.pf-scope, .ph-tag, .pf .lens-guess) {
   background: none;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
 }
 
 /* The same when the system asks for light and the owner picked no theme. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
+  :root:not([data-theme='dark']) :is(.pf-scope, .ph-tag, .pf .lens-guess) {
     background: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
   }
@@ -1706,10 +1664,6 @@ button.pu-pick[aria-expanded='true'] {
   left: auto;
 }
 
-.pf-chip[data-kind='info'] {
-  --c: var(--blue);
-}
-
 .pu-branched .pf-glyph {
   width: 0.875rem;
   height: 0.875rem;
@@ -1722,7 +1676,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-close {
   gap: 0.375rem;
-  color: var(--muted);
 }
 
 .pu-figure figcaption .pf-link + .pf-link {
@@ -1972,8 +1925,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-options header .pf-link {
   margin-left: auto;
-  color: var(--muted);
-  font-size: 1rem;
 }
 
 .pu-options .pf-note {

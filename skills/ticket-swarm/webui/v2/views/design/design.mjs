@@ -327,7 +327,9 @@ function staleMarks(state) {
       h(
         'span',
         {
-          class: 'dz-badge',
+          class: 'chip dz-badge',
+          'data-fill': 'solid',
+          'data-tone': running ? 'blue' : 'amber',
           'data-state': running ? 'running' : 'stale',
           title: `${plural(one.commits, 'commit')} changed ${plural(one.files.length, 'file')} of ${andList(one.folders.map(folderLabel))} since ${short(fresh.stamp.commit)}`,
         },
@@ -668,6 +670,16 @@ function placeCard(one, rect, map) {
 
 const titled = (id) => id[0].toUpperCase() + id.slice(1);
 
+const SPEED_TONES = { ok: 'green', warn: 'amber', bad: 'red' };
+
+/** A number of the speed of a place, as a chip in the tone of its state. */
+const speedChip = (chip) =>
+  h(
+    'span',
+    { class: 'chip', 'data-fill': 'solid', 'data-tone': SPEED_TONES[chip.state], 'data-state': chip.state },
+    chip.text,
+  );
+
 /** The mark of a press that did not answer at once, over its control on the shot. */
 function pressMark(problem) {
   const { x, y, w, h: high } = problem.box;
@@ -690,9 +702,7 @@ function speed(focus) {
     for (const old of card.querySelectorAll('.dz-press')) {
       old.remove();
     }
-    card
-      .querySelector('.dz-chips')
-      .replaceChildren(...(one ? chipsOf(one) : []).map((chip) => h('i', { 'data-state': chip.state }, chip.text)));
+    card.querySelector('.dz-chips').replaceChildren(...(one ? chipsOf(one) : []).map(speedChip));
     if (one?.worst && one.worst !== 'ok') {
       card.dataset.speed = one.worst;
     } else {

@@ -480,7 +480,7 @@ function versionRow(session, fx, m, v, shownV) {
         button(
           `compare-v:${m.screen}:${v.version}`,
           () => fx.compareTo?.(m.screen, v.version),
-          { class: 'pf-link', title: `Compare ${name} with ${vLabel(m, shownV)}, the version shown` },
+          { class: 'ghost pf-link', title: `Compare ${name} with ${vLabel(m, shownV)}, the version shown` },
           glyph('swipe'),
           'Compare',
         ),
@@ -489,14 +489,14 @@ function versionRow(session, fx, m, v, shownV) {
           : button(
               `restore-v:${m.screen}:${v.version}`,
               () => fx.restoreVersion?.(m.screen, v.version),
-              { class: 'pf-link', disabled: busy, title: `Copy ${name} forward in its take; no turn runs` },
+              { class: 'ghost pf-link', disabled: busy, title: `Copy ${name} forward in its take; no turn runs` },
               glyph('undo'),
               'Restore',
             ),
         button(
           `branch-v:${m.screen}:${v.version}`,
           () => fx.branch?.(m.screen, v.version),
-          { class: 'pf-link', disabled: busy, title: `A new take from ${name}, with what the ask bar says` },
+          { class: 'ghost pf-link', disabled: busy, title: `A new take from ${name}, with what the ask bar says` },
           glyph('branch'),
           'Branch',
         ),
@@ -530,7 +530,7 @@ function foldedRow(fx, m, take) {
     button(
       `unfold:${m.screen}:${take.id}`,
       () => fx.foldTake?.(m.screen, take.id, false),
-      { class: 'pf-link', disabled: fx.saving ? true : null },
+      { class: 'ghost pf-link', disabled: fx.saving ? true : null },
       'Unfold',
     ),
   );
@@ -617,14 +617,14 @@ export function partHistory(session, fx, part) {
                         button(
                           `compare-rev:${r.n}`,
                           () => fx.historyOpen?.(r.n, part),
-                          { class: 'pf-link' },
+                          { class: 'ghost pf-link' },
                           'Compare',
                         ),
                         button(
                           `restore-rev:${part}:${r.n}`,
                           () => fx.restore?.({ rev: r.n, part }),
                           {
-                            class: 'pf-link',
+                            class: 'ghost pf-link',
                             disabled: fx.saving ? true : null,
                             title: `${name} as it stood at r${r.n}, as a new revision`,
                           },

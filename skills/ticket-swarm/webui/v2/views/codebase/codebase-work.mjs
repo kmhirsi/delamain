@@ -40,7 +40,7 @@ function workItem({ n, roles, places }) {
   return h(
     'li',
     {},
-    h('span', { class: 'cb-ticket' }, `#${n}`),
+    h('span', { class: 'chip', 'data-fill': 'solid', 'data-tone': 'blue' }, `#${n}`),
     roles.length > 0 ? h('span', {}, roles.join(', ')) : null,
     ...places.map(({ part, area }) => h('a', { href: hashOf({ part, area }) }, `${part} › ${area}`)),
   );

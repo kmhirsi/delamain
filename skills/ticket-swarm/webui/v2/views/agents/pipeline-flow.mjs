@@ -259,7 +259,7 @@ function card(place, stage, { mark, look }) {
 function insert(point, add) {
   const menu = h('details', { class: 'ins', style: `left:${point.x}px;top:${MID}px` });
   const option = (kind, text) => {
-    const el = h('button', { type: 'button', class: 'sm' }, text);
+    const el = h('button', { type: 'button', 'data-size': 'small' }, text);
     el.addEventListener('click', () => {
       menu.open = false;
       add(kind, point);

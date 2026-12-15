@@ -202,7 +202,8 @@ function causesBlock({ causes }) {
 
 // ---- Planned model and model that passed ----
 
-const chip = (model) => h('span', { class: 'model-chip', 'data-model': model }, capital(model));
+/** The label of a model: its colour and its name. */
+const chip = (model) => h('span', { class: `mp ${model}` }, capital(model));
 
 function countCell(n, max, text) {
   const heat = n > 0 ? 12 + Math.round((33 * n) / max) : 0;

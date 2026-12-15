@@ -337,8 +337,8 @@ function findingList(findings) {
     h(
       'li',
       {},
-      h('span', { class: 'tag' }, role),
-      severity ? h('span', { class: 'tag severity', 'data-severity': severity }, severity) : null,
+      h('span', { class: 'chip' }, role),
+      severity ? h('span', { class: 'chip', 'data-tone': 'amber', 'data-severity': severity }, severity) : null,
       h('span', { class: 'finding' }, text),
     ),
   );
