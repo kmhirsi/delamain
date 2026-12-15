@@ -200,7 +200,7 @@ function tailOf(panel, feed, d) {
         h(
           'li',
           { class: 'orch-working', role: 'status' },
-          h('i', { class: 'orch-dots', 'aria-hidden': 'true' }),
+          h('span', { class: 'spinner', 'aria-hidden': 'true' }),
           'working…',
         ),
       );
@@ -327,7 +327,8 @@ function drawHead(panel, d) {
   const chip = h(
     'span',
     { class: 'chip orch-status', 'data-tone': TONES[id], 'data-status': id, role: 'status' },
-    h('i', { class: 'orch-dot' }),
+    // A spinner while the orchestrator works; the tone and the words say every other state.
+    id === 'working' ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : null,
     label,
   );
   const back = ['dead', 'stopped'].includes(id)

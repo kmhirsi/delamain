@@ -714,7 +714,7 @@ function listItems(snapshot, place, lens) {
       h('h2', {}, 'To look at', h('span', { class: 'cb-count' }, found.length)),
       h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
     ),
-    found.length > 0 ? filter : null,
+    found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
     body,
   ];
 }

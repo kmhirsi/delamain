@@ -35,6 +35,9 @@ test('a hash keeps its view and the choices of its query, not its ids', () => {
 
 test('a surface is told by its classes, what a panel shows and the words of a heading', () => {
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['ask', 'delegate'] }), 'dialog.ask.delegate');
+  // The shell class of every dialog tells none of them apart.
+  assert.equal(surfaceKey({ tag: 'dialog', cls: ['dialog', 'ask', 'delegate'] }), 'dialog.ask.delegate');
+  assert.equal(surfaceKey({ tag: 'dialog', cls: ['dialog', 'command-box'] }), 'dialog.command-box');
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['ask'], title: 'Debug #14 Dark mode' }), 'dialog.ask "Debug"');
   assert.equal(
     surfaceKey({ tag: 'aside', id: 'inspector', shows: { tag: 'div', cls: ['orch'] } }),

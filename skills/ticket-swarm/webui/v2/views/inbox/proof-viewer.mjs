@@ -206,7 +206,7 @@ function keys(dialog, event) {
 }
 
 function frame(parent, milestone) {
-  const dialog = h('dialog', { class: 'proof', 'aria-label': `Proof of #${parent} (${milestone})` });
+  const dialog = h('dialog', { class: 'dialog proof', 'aria-label': `Proof of #${parent} (${milestone})` });
   dialog.addEventListener('keydown', (event) => keys(dialog, event));
   // A click on the dialog itself is a click on the backdrop: the box fills the dialog.
   dialog.addEventListener('click', (event) => {

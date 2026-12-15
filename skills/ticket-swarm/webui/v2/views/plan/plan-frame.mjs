@@ -3,7 +3,6 @@
 // and the ask bar, scoped to that part; or, from History on the rail, the History of the whole plan. `fx` is what the
 // frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
@@ -575,7 +574,6 @@ function dock(session, fx, part) {
   const form = h(
     'form',
     { class: 'pf-ask' },
-    orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 22 }),
     h('span', { class: 'pf-scope' }, `@ ${scope.scope}`),
     input,
     options,

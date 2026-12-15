@@ -368,16 +368,12 @@
   font-size: var(--text-small);
 }
 
+/* A form in a shell dialog. */
 .ask {
   width: min(32rem, 90vw);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  color: var(--text);
 }
 
-.ask form,
-.ask .field {
+.ask form {
   display: grid;
   gap: 0.5rem;
 }
@@ -397,8 +393,8 @@
   justify-content: flex-end;
 }
 
-.ask textarea,
-.ask select {
+/* A control of the form that has no field of its own. */
+.ask :is(textarea, select):not(.field *) {
   padding: 0.25rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -407,13 +403,8 @@
   font: inherit;
 }
 
-.delegate h3 {
+.delegate h3.caps {
   margin: 0;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .delegate p {
@@ -639,7 +630,6 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.3);
 }
 
 .question-popup[open] {
@@ -843,17 +833,6 @@
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
-}
-
-.orch-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--tone);
-}
-
-.orch-status[data-status='working'] .orch-dot {
-  animation: orch-pulse 1.2s ease-in-out infinite;
 }
 
 .orch-head .menu > div {
@@ -1205,14 +1184,6 @@
   color: var(--muted);
 }
 
-.orch-dots {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--green);
-  animation: orch-pulse 1.2s ease-in-out infinite;
-}
-
 .orch-caret {
   display: inline-block;
   width: 0.5rem;
@@ -1223,12 +1194,6 @@
   animation: orch-blink 1s steps(2) infinite;
 }
 
-@keyframes orch-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
 @keyframes orch-blink {
   50% {
     opacity: 0;
@@ -1236,9 +1201,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orch-dots,
-  .orch-caret,
-  .orch-status[data-status='working'] .orch-dot {
+  .orch-caret {
     animation: none;
   }
 }

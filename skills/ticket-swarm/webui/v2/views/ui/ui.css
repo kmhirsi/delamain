@@ -631,6 +631,10 @@
   align-self: start;
 }
 
+.ui-row .caps {
+  margin: 0;
+}
+
 .ui-row .empty {
   padding: var(--space-4) var(--space-6);
 }

@@ -4,7 +4,6 @@
 // parent and Restore. Nothing here deletes: a restore copies a revision, or a version, forward. `fx` is what the
 // frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
@@ -246,14 +245,7 @@ function revisionRow(session, fx, r) {
       ),
     ),
     h('td', { class: 'ph-time' }, clock(r)),
-    h(
-      'td',
-      { class: 'ph-by' },
-      r.by === 'you'
-        ? null
-        : orb({ role: r.by === 'designer' ? 'designer' : 'planner', model: 'opus', size: 14, still: true }),
-      byName(r.by),
-    ),
+    h('td', { class: 'ph-by' }, byName(r.by)),
     h(
       'td',
       { class: 'ph-what' },

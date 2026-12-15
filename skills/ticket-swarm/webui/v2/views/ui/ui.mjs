@@ -405,8 +405,20 @@ function componentsSection() {
     ],
     [
       'State marks',
-      ['blocked', 'ready', 'progress', 'review', 'done', 'needs', 'stopped'].map((state) => stateMark(state)),
-      'One icon per state: the shape differs, not only the colour.',
+      [
+        'blocked',
+        'ready',
+        'progress',
+        'review',
+        'done',
+        'needs',
+        'stopped',
+        'failed',
+        'waiting',
+        'skipped',
+        'todo',
+      ].map((state) => stateMark(state)),
+      'One icon per state: the shape differs, not only the colour. A step of the pipeline uses the same marks.',
     ],
     [
       'Tier badge',
@@ -464,7 +476,7 @@ function componentsSection() {
     ],
     [
       'Section label',
-      [h('span', { class: 'ui-label' }, 'Own settings'), h('span', { class: 'ui-label' }, 'Context at spawn')],
+      [h('span', { class: 'caps' }, 'Own settings'), h('span', { class: 'caps' }, 'Context at spawn')],
       '11 px capitals over a table or a group. Never the title of a page.',
     ],
     [
@@ -527,8 +539,14 @@ function componentsSection() {
         h('label', { class: 'field' }, 'Branch', h('input', { type: 'text', value: 'parent/12' })),
         h('label', { class: 'field' }, 'Model', h('select', {}, h('option', {}, 'Sonnet'), h('option', {}, 'Opus'))),
         h('label', { class: 'field' }, 'Note', h('textarea', { rows: '2' }, 'Keep the old route.')),
+        h(
+          'label',
+          { class: 'field', 'data-size': 'small' },
+          'Timeout',
+          h('span', { class: 'field-box' }, h('input', { type: 'text', value: '30' }), h('span', {}, 'min')),
+        ),
       ],
-      'Its name over it, in sentence case; a hint or an error under it, in words.',
+      'Its name over it, in sentence case; a hint or an error under it, in words. A small field is the dense row of an editor; a box holds a value and its unit.',
     ],
     [
       'Empty state',

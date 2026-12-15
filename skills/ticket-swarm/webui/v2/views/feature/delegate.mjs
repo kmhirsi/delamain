@@ -127,7 +127,7 @@ function healthBlock({ known, checks, warnings, blocker }) {
   return h(
     'section',
     { class: 'delegate-health', 'aria-label': 'Health' },
-    h('h3', {}, 'Health'),
+    h('h3', { class: 'caps' }, 'Health'),
     blocker ? null : h('p', {}, summary),
     h(
       'ul',
@@ -182,7 +182,7 @@ export function openDelegate(parent, { model, done = () => {} }) {
   let busy = false;
   let error = null;
   const form = h('form', {});
-  const dialog = h('dialog', { class: 'ask delegate' }, form);
+  const dialog = h('dialog', { class: 'dialog ask delegate' }, form);
   const read = () => delegateModel(parent, model(), picked);
   const keep = (values) => Object.assign(picked, values);
   let drawn = null;
