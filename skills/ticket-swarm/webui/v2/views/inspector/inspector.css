@@ -1267,11 +1267,6 @@
   align-items: center;
 }
 
-.uic-bar button[aria-pressed='true'] {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-
 .uic-themes {
   display: inline-flex;
   gap: 0.375rem;

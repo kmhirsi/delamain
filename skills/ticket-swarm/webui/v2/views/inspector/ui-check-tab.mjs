@@ -31,7 +31,7 @@ function head(data) {
 }
 
 const button = (label, on, act, click) => {
-  const b = h('button', { type: 'button', 'aria-pressed': String(on), 'data-act': act }, label);
+  const b = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(on), 'data-act': act }, label);
   b.addEventListener('click', click);
   return b;
 };

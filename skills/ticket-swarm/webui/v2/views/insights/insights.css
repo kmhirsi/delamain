@@ -17,11 +17,6 @@
   margin-left: auto;
 }
 
-.table-toggle[aria-pressed='true'] {
-  border-color: var(--blue);
-  box-shadow: inset 0 -2px var(--blue);
-}
-
 .insights {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
