@@ -111,7 +111,7 @@ function rateRow(stat, tier) {
     return row(muted('Round pass rate'), muted('no rounds in the last 30 days', 'cut'));
   }
   const rate = share(stat.passed, stat.rounds);
-  const bar = h('div', { class: 'rate' }, h('i', { style: `width:${rate}%;background:var(--${tier})` }));
+  const bar = h('div', { class: 'progress grow', style: `--used:${rate}%;--fill:var(--${tier})` }, h('i'));
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', `Round pass rate ${rate}%`);
   return row(

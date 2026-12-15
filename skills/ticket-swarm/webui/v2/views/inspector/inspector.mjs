@@ -27,6 +27,9 @@ const STATE_NAMES = {
   stopped: 'Stopped',
 };
 
+/** The tone of the state chip of each state; blocked, held and ready are grey. */
+const STATE_TONES = { progress: 'blue', review: 'purple', done: 'green', needs: 'amber', stopped: 'red' };
+
 /** Each attempt with its Provider; a switch with its time and reason. Null with no recorded attempt. */
 function attemptList(ticket, model) {
   const { attempts = [] } = ticket;
@@ -83,7 +86,12 @@ function headOf(ticket, { feature, model, nav }) {
       )
     : null;
   const numbers = [`$${(costUsd ?? 0).toFixed(2)}`, planned ? `planned ${planned}` : null].filter(Boolean);
-  const state = h('span', { class: 'insp-state', 'data-state': look }, stateMark(look), STATE_NAMES[look]);
+  const state = h(
+    'span',
+    { class: 'chip insp-state', 'data-state': look, 'data-tone': STATE_TONES[look] },
+    stateMark(look),
+    STATE_NAMES[look],
+  );
   const gap = h('span', { class: 'grow' });
   const top = h('div', { class: 'insp-line' }, state, h('code', {}, `#${n}`), gap, link, close);
   const count = h('span', {}, `Round ${round ?? 0}`);

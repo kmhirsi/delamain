@@ -430,7 +430,7 @@ function fileRows(parts) {
             'td',
             { class: 'lens-path' },
             f.path,
-            unread(f) ? h('span', { class: 'lens-guess' }, 'not read') : null,
+            unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
             why(f),
           ),
           h('td', { class: 'lens-num' }, f.delta === null ? '' : sign(f.delta)),

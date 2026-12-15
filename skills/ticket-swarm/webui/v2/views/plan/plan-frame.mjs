@@ -573,7 +573,7 @@ function dock(session, fx, part) {
   const form = h(
     'form',
     { class: 'pf-ask' },
-    h('span', { class: 'pf-scope' }, `@ ${scope.scope}`),
+    h('span', { class: 'chip pf-scope', 'data-tone': 'blue' }, `@ ${scope.scope}`),
     input,
     options,
     h(
