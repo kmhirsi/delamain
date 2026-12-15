@@ -398,22 +398,8 @@
   border-radius: var(--radius-node);
 }
 
-.pipe-field {
-  display: grid;
-  gap: 0.25rem;
-  font-size: var(--text-small);
-}
-
-.pipe-field input,
-.pipe-field select,
-.pipe-field textarea {
+.pipe-field :is(input, select, textarea) {
   min-width: 0;
-  padding: 0.25rem 0.375rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
 }
 
 .pipe-settings [data-invalid] > :is(input, select, textarea),

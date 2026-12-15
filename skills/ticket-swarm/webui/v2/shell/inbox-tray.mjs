@@ -161,7 +161,7 @@ function markRead() {
 }
 
 const section = (name, tone, rows) =>
-  rows.length > 0 ? h('section', {}, h('h3', { class: 'tray-section', 'data-tone': tone }, name), ...rows) : null;
+  rows.length > 0 ? h('section', {}, h('h3', { class: 'caps tray-section', 'data-tone': tone }, name), ...rows) : null;
 
 /** Draws the Inbox items of `model` in `tray`; `post(path, body)` sends an answer. An unchanged tray stays. */
 export function drawInboxTray(tray, model, { post }) {

@@ -74,7 +74,7 @@ export function ask(title, body, { label = null, submit, disabled = false, also 
   const main = label ? h('button', { type: 'submit', class: 'primary', disabled }, label) : null;
   const other = also ? h('button', { type: 'button' }, also.label) : null;
   const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, other, main));
-  const dialog = h('dialog', { class: 'ask' }, form);
+  const dialog = h('dialog', { class: 'dialog ask' }, form);
   cancel.addEventListener('click', () => dialog.close());
   other?.addEventListener('click', () => {
     dialog.close();

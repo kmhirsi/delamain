@@ -79,6 +79,10 @@ const ICONS = {
   alert: '<path d="M8 2 14.5 13.5h-13zM8 6.5V10M8 11.9v.2"/>',
   stop: '<circle cx="8" cy="8" r="6.25"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/>',
   person: '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.5-3 2.5-4 5-4s4.5 1 5 4"/>',
+  fail: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75M8 10.9v.2"/>',
+  clock: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.25 1.5"/>',
+  skip: '<circle cx="8" cy="8" r="6.25"/><path d="M5.25 8h5.5"/>',
+  todo: '<circle cx="8" cy="8" r="6.25"/>',
 };
 
 function icon(name) {
@@ -99,15 +103,43 @@ const STATES = {
   done: { icon: 'done', tone: 'green', text: 'Done' },
   needs: { icon: 'alert', tone: 'amber', text: 'Needs you' },
   stopped: { icon: 'stop', tone: 'red', text: 'Stopped' },
+  failed: { icon: 'fail', tone: 'red', text: 'Failed' },
+  waiting: { icon: 'clock', tone: 'amber', text: 'Waiting' },
+  skipped: { icon: 'skip', tone: 'grey', text: 'Skipped' },
+  todo: { icon: 'todo', tone: 'grey', text: 'Not started' },
 };
 
 /**
- * The state icon of a ticket. While a model works on the ticket, a view shows the orb in its place.
+ * The state icon of a ticket or a step. While a model works on the ticket, a view shows the orb in its place.
+ * `text` names the state in place of its own word, for the tooltip and the screen reader.
  * @param {keyof typeof STATES} state
+ * @param {string} [text]
  */
-export function stateMark(state) {
-  const { icon: name, tone, text } = STATES[state];
-  return describe(element('span', `state-mark c-${tone}`, icon(name)), text);
+export function stateMark(state, text) {
+  const { icon: name, tone, text: word } = STATES[state];
+  return describe(element('span', `state-mark c-${tone}`, icon(name)), text ?? word);
+}
+
+/** The mark state of each state of a step of the pipeline (catch-up and its banner). */
+const STEPS = {
+  done: 'done',
+  run: 'progress',
+  loop: 'progress',
+  wait: 'waiting',
+  fail: 'failed',
+  skip: 'skipped',
+  todo: 'todo',
+};
+
+/**
+ * The state mark of a pipeline step: `done`, `run`, `loop`, `wait`, `fail`, `skip` or `todo`. The step state
+ * stays on the mark as `data-s`. `name` names the step in the tooltip, before its state.
+ */
+export function stepMark(stepState, name) {
+  const state = STEPS[stepState] ?? 'todo';
+  const mark = stateMark(state, name ? `${name}: ${STATES[state].text}` : undefined);
+  mark.setAttribute('data-s', stepState);
+  return mark;
 }
 
 /**

@@ -251,17 +251,13 @@
   color: var(--muted);
 }
 
-.tray-section {
+/* The section label of the shell, with the room of the tray. */
+.caps.tray-section {
   margin: 0;
   padding: 0.625rem 1rem 0.25rem;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
-.tray-section[data-tone='amber'] {
+.caps.tray-section[data-tone='amber'] {
   color: var(--amber);
 }
 

@@ -2,6 +2,7 @@
 // action. No DOM.
 import { stepperOf } from '../feature/catch-up.mjs';
 import { h } from '../../shell/dom.mjs';
+import { stepMark } from '../../shell/marks.mjs';
 import { landingView } from '../../../inbox/webui-landing.mjs';
 
 const DONE = new Set(['done', 'closed', 'Done']);
@@ -121,7 +122,7 @@ function chipOf({ feature, mine, live, died }) {
 }
 
 /**
- * The mini stepper banner of a parent that is catching up: a dot per step (the running one pulses), then the
+ * The mini stepper banner of a parent that is catching up: a state mark per step, then the
  * running step with its time, `pass N` in a re-sync, and for an end that failed or died the step it failed at.
  */
 export function catchUpBanner(catchUp) {
@@ -133,7 +134,7 @@ export function catchUpBanner(catchUp) {
   const text = [ended ? `${phase === 'died' ? 'Died' : 'Failed'} at ${now.name}` : now.name, sub]
     .filter(Boolean)
     .join(' · ');
-  const dots = steps.map((s) => h('i', { class: 'dot', 'data-s': s.state, title: s.name }));
+  const dots = steps.map((s) => stepMark(s.state, s.name));
   return h(
     'a',
     {
