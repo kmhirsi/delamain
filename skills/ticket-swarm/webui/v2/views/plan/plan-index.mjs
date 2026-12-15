@@ -46,7 +46,7 @@ function newFeature({ state, start }) {
     { class: 'plan-new' },
     h('label', { for: 'plan-idea' }, 'The idea'),
     box,
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'start' }, 'Start the grill session'),
+    h('button', { type: 'submit', class: 'primary', 'data-item': 'start' }, 'Start the grill session'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();

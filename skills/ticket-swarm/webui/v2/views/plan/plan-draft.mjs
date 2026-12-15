@@ -139,7 +139,7 @@ function createButton(ui, session) {
   const disabled = open || total === 0 || ui.state.publishing || waiting;
   const create = h(
     'button',
-    { type: 'button', class: 'solid', 'data-item': 'create', disabled },
+    { type: 'button', class: 'primary', 'data-item': 'create', disabled },
     ui.state.publishing ? 'Creating…' : text,
   );
   create.addEventListener('click', () => confirmCreate(ui, session));
@@ -176,7 +176,7 @@ function withoutButton(ui, session) {
 /** Delegate: off until the draft is fully on the board, and after this page started it. */
 function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
-  const props = { type: 'button', class: published?.complete ? 'solid' : null, 'data-item': 'delegate' };
+  const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
   const el = h('button', { ...props, disabled: !ready }, 'Delegate');
   el.addEventListener('click', () => ui.delegate(published.parent));
   return el;
@@ -394,7 +394,11 @@ export function quickForm(ui) {
       state.quick.unit = unit;
       ui.warnQuick();
     }),
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
+    h(
+      'button',
+      { type: 'submit', class: 'primary', 'data-item': 'quick', disabled: state.publishing },
+      'Create ticket',
+    ),
   );
   const rubric = h(
     'dl',

@@ -208,7 +208,7 @@ function head(session, actions, lens, title, line, [linkText, href]) {
       { class: 'lens-approve' },
       link(linkText, href),
       button(label, `signoff:${lens}`, () => actions.signoff?.(lens, !signed), {
-        kind: signed ? null : 'solid',
+        kind: signed ? null : 'primary',
         off: Boolean(actions.saving) || (!signed && left.length > 0),
         pressed: String(signed),
       }),
@@ -430,7 +430,7 @@ function fileRows(parts) {
             'td',
             { class: 'lens-path' },
             f.path,
-            unread(f) ? h('span', { class: 'lens-guess' }, 'not read') : null,
+            unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
             why(f),
           ),
           h('td', { class: 'lens-num' }, f.delta === null ? '' : sign(f.delta)),
@@ -1243,7 +1243,7 @@ export function lensView(session, actions, lens) {
         'No impact yet. One planner turn writes the story the feature serves, the places of the app it changes, the files it edits and the components it adds; code checks each one against the repo.',
       ),
       button('Estimate the impact', 'estimate-impact', () => actions.impact?.(''), {
-        kind: 'solid',
+        kind: 'primary',
         off: Boolean(actions.sending),
       }),
     );

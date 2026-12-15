@@ -171,7 +171,7 @@ function renderBadge(model, text, { share, usageName }) {
   const percent = `${Math.round((used ?? 0) * 100)}%`;
   byId('usage').hidden = used === null;
   byId('usage-text').hidden = used === null;
-  byId('usage-fill').style.width = percent;
+  byId('usage').style.setProperty('--used', percent);
   const tones = [
     [0.9, 'red'],
     [0.75, 'amber'],
