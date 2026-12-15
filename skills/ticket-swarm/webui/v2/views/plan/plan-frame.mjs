@@ -390,7 +390,7 @@ function side(session, fx, part) {
     { class: 'pf-side', 'aria-label': `${partName(part)}: ${tab}` },
     h(
       'div',
-      { class: 'pf-tabs', role: 'tablist' },
+      { class: 'tabs', role: 'tablist' },
       ...tabs.map(([key, text, n]) =>
         button(
           `side:${key}`,

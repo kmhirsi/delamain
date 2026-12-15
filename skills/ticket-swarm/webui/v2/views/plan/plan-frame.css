@@ -454,38 +454,6 @@ button.pf-link {
   white-space: nowrap;
 }
 
-.pf-seg {
-  display: inline-flex;
-  flex: none;
-}
-
-.pf-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.75rem;
-  border-radius: 0;
-}
-
-.pf-seg button:first-child {
-  border-radius: 0.375rem 0 0 0.375rem;
-}
-
-.pf-seg button:last-child {
-  border-radius: 0 0.375rem 0.375rem 0;
-}
-
-.pf-seg button + button {
-  margin-left: -1px;
-}
-
-.pf-seg button[aria-pressed='true'] {
-  z-index: 1;
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: var(--blue);
-}
-
 .pf-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
@@ -550,35 +518,6 @@ button.pf-link {
   gap: 0.625rem;
   min-width: 0;
   min-height: 0;
-}
-
-.pf-tabs {
-  display: flex;
-  flex: none;
-  gap: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.pf-tabs button {
-  height: 1.875rem;
-  margin-bottom: -1px;
-  padding: 0 0.125rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-}
-
-.pf-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--blue);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.pf-tabs small {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .pf-side-body {
@@ -1786,7 +1725,6 @@ button.pu-pick[aria-expanded='true'] {
   height: 0.875rem;
 }
 
-.pu-modes .pf-glyph,
 .pu-figure figcaption .pf-glyph {
   width: 0.875rem;
   height: 0.875rem;
@@ -2064,7 +2002,7 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--muted);
 }
 
-.pu-opt-row .pf-seg {
+.pu-opt-row .seg {
   justify-self: start;
 }
 

@@ -178,7 +178,7 @@ export function agentEditor(agent, ctx) {
   const unit = ctx.unit ?? null;
   const resolver = (ctx.draft?.stages ?? []).some((s) => s?.kind === 'merge' && s.resolver === name);
   const body = h('div', { class: 'ae-body' });
-  const tabs = h('div', { class: 'ae-tabs', role: 'tablist' });
+  const tabs = h('div', { class: 'tabs', role: 'tablist' });
   const foot = h('div', { class: 'ae-foot-place' });
   const el = h('div', { class: 'ae', 'data-agent': name }, null, tabs, body, foot);
   const v = {
@@ -203,7 +203,7 @@ export function agentEditor(agent, ctx) {
     show: (tab) => show(tab),
     redraw: () => {
       const buttons = Object.keys(TABS).map((tab) => {
-        const button = action(capital(tab), () => show(tab), { kind: 'ae-tab' });
+        const button = action(capital(tab), () => show(tab), { kind: null });
         button.setAttribute('role', 'tab');
         button.setAttribute('aria-selected', String(tab === v.tab));
         return button;

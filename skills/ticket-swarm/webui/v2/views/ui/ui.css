@@ -26,31 +26,6 @@
   flex: 1;
 }
 
-.ui-seg {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-}
-
-.ui-seg button {
-  height: 1.5rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: var(--text-small);
-}
-
-.ui-seg button + button {
-  border-left: 1px solid var(--line);
-}
-
-.ui-seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--blue);
-  font-weight: 600;
-}
-
 .ui-body {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);

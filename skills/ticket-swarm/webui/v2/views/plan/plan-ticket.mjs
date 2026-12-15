@@ -104,7 +104,7 @@ export function switcher(ui, session, ticketId, shown) {
   };
   return h(
     'div',
-    { class: 'plan-toggle', role: 'group', 'aria-label': 'Middle column' },
+    { class: 'seg', role: 'group', 'aria-label': 'Middle column' },
     side('tree', 'Design tree'),
     side('ticket', `${nameOf(session, ticket)}: ${ticket.title}`),
   );

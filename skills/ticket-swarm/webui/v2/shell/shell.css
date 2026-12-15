@@ -929,31 +929,6 @@ main {
   font-size: var(--text-small);
 }
 
-.usage-tabs {
-  display: flex;
-  align-self: stretch;
-}
-
-.usage-tabs button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-}
-
-.usage-tabs :is(img, svg) {
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: contain;
-}
-
-.usage-tabs svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
-}
-
 .tab-default {
   color: var(--green);
   font-size: var(--text-label);
@@ -1971,4 +1946,84 @@ main:has(> .hive) > .map {
 /* A stepper whose job runs: the count dims until the runner answers. */
 .step[aria-busy] b {
   opacity: 0.55;
+}
+
+/* ---- The components of the UI view that the views share (SPEC 5.15). */
+
+/*
+ * A segmented control: one of a few modes of the same view, side by side in one box; the one on is raised. Its parts
+ * are buttons (aria-pressed), links (aria-current) or radios (aria-checked). data-size='small' fits a row of small
+ * controls; data-fill spreads it over its row.
+ */
+.seg {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.seg > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.seg > :is(button, a) + :is(button, a) {
+  border-left: 1px solid var(--line);
+}
+
+.seg > :is(button, a):hover:not(:disabled) {
+  color: var(--text);
+}
+
+.seg > :is([aria-pressed='true'], [aria-current='true'], [aria-checked='true']) {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.seg > :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.seg :is(img, svg) {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: contain;
+}
+
+.seg[data-size='small'] > :is(button, a) {
+  height: 1.5rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
+}
+
+.seg[data-fill] {
+  display: flex;
+}
+
+.seg[data-fill] > :is(button, a) {
+  flex: 1;
+}
+
+/* A count in a tab: muted, after its name. */
+.tabs [role='tab'] small {
+  color: var(--muted);
+  font-weight: 400;
 }

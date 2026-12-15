@@ -16,41 +16,13 @@
   background: var(--canvas);
 }
 
-.seg {
-  display: inline-flex;
-}
-
-.seg button {
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-}
-
-.seg button + button {
-  border-left: 0;
-}
-
-.seg button:first-child {
-  border-radius: 0.375rem 0 0 0.375rem;
-}
-
-.seg button:last-child {
-  border-radius: 0 0.375rem 0.375rem 0;
-}
-
-.seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* A filter that keeps nothing. */
-.seg button[data-empty] b {
-  display: none;
-}
-
-.seg button b {
+/* The count of a filter, hidden when the filter keeps nothing. */
+.map-head .seg b {
   color: var(--blue);
+}
+
+.map-head .seg [data-empty] b {
+  display: none;
 }
 
 /* The state colours as dots: each has its word as a tooltip. */

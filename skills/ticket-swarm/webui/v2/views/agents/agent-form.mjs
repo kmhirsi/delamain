@@ -74,7 +74,7 @@ export function segments(options, value, pick, label) {
     el.addEventListener('click', () => pick(v));
     return el;
   });
-  return h('span', { class: 'ae-seg', role: 'group', 'aria-label': label }, ...buttons);
+  return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': label }, ...buttons);
 }
 
 /** A button of the class `kind` that runs `click`. */

@@ -94,7 +94,7 @@ export default {
       clip: true,
       caption: 'The session with its draft: the spec, the tickets, and one ticket in full.',
       anchors: {
-        toggle: '.plan-toggle',
+        toggle: '[aria-label="Middle column"]',
         ticket: '[data-item="edit"]',
         drop: '[data-item="drop"]',
         preview: '.draft-open',
@@ -144,7 +144,7 @@ export default {
         title: '#edit-title',
         model: '.edit-model',
         blockers: '.edit-blockers',
-        tabs: '.edit-tabs',
+        tabs: '[aria-label="Text view"]',
         save: '[data-item="save"]',
       },
       notes: [

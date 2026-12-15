@@ -139,41 +139,6 @@
   vertical-align: -0.125rem;
 }
 
-/* A switch of a few choices: the pressed one is raised. */
-.ag-page .seg {
-  display: inline-flex;
-  flex: none;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-}
-
-.ag-page .seg button {
-  height: auto;
-  padding: 0.1875rem 0.625rem;
-  border: 0;
-  border-right: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 400;
-}
-
-.ag-page .seg button:last-child {
-  border: 0;
-}
-
-.ag-page .seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.ag-page .seg .plogo {
-  margin-right: -0.075rem;
-}
-
 /* ---------- the hive mark: a honeycomb, one cell per agent ---------- */
 .hive-mark {
   flex: none;

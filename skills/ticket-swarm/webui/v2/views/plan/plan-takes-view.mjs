@@ -165,7 +165,7 @@ export function compareHead(fx, at) {
     right: [
       h(
         'div',
-        { class: 'pf-seg pu-modes', role: 'group', 'aria-label': 'Compare the takes' },
+        { class: 'seg', role: 'group', 'aria-label': 'Compare the takes' },
         ...modes.map(([key, icon, text]) =>
           button(
             `takes-mode:${key}`,
@@ -552,7 +552,7 @@ export function optionsPanel(session, fx, at) {
       h('span', {}, more ? 'Takes to add' : 'Takes in all'),
       h(
         'div',
-        { class: 'pf-seg', role: 'group', 'aria-label': more ? 'Takes to add' : 'Takes in all' },
+        { class: 'seg', role: 'group', 'aria-label': more ? 'Takes to add' : 'Takes in all' },
         ...(more ? [1, 2] : [2, 3]).map((n) =>
           button(`takes-n:${n}`, () => set({ n }), { 'aria-pressed': String((more ? k : k + 1) === n) }, String(n)),
         ),
@@ -564,7 +564,7 @@ export function optionsPanel(session, fx, at) {
       h('span', {}, 'Start from'),
       h(
         'div',
-        { class: 'pf-seg', role: 'group', 'aria-label': 'Start from' },
+        { class: 'seg', role: 'group', 'aria-label': 'Start from' },
         button(
           'takes-from:shown',
           () => set({ from: 'shown' }),

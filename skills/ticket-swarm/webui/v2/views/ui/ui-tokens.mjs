@@ -182,4 +182,5 @@ export const COMPONENTS = [
   'Tabs',
   'Form field',
   'Empty state',
+  'Segmented control',
 ];

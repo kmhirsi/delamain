@@ -85,8 +85,8 @@ void test('the view has its nine sections, each named in the rail, and every col
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
-  assert.equal(await page.locator('.ui-samples button').count(), 10);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 10);
+  assert.equal(await page.locator('.ui-samples button').count(), 15);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 15);
   assert.deepEqual(errors, []);
 });
 
@@ -128,7 +128,7 @@ void test(
 
 void test('the theme switch sets the theme of the app and keeps it', OPTIONS, async (t) => {
   const { page } = await open(t, '#ui');
-  const pressed = () => page.locator('.ui-seg button[aria-pressed="true"]').allTextContents();
+  const pressed = () => page.locator('[aria-label="Theme of the app"] button[aria-pressed="true"]').allTextContents();
   const theme = () =>
     page.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem('webui.theme')]);
   assert.deepEqual(await pressed(), ['System']);
