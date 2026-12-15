@@ -457,6 +457,11 @@
   font-size: 0.6875rem;
 }
 
+.ui-check-on {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
 .ui-check[data-ok='true'] .ui-check-word {
   color: var(--green);
 }

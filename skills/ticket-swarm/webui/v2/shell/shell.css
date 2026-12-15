@@ -1,16 +1,16 @@
 /* The tokens of docs/SPEC.md section 2, and the shell of the Delamain Web UI. */
 :root {
   color-scheme: light dark;
-  --grey: light-dark(#636c76, #7d8590);
+  --grey: light-dark(#636c76, #858d98);
   --text: light-dark(#1f2328, #e6edf3);
   --blue: light-dark(#0969da, #4493f8);
   --purple: light-dark(#8250df, #a371f7);
   --green: light-dark(#1a7f37, #3fb950);
-  --amber: light-dark(#9a6700, #d29922);
+  --amber: light-dark(#976500, #d29922);
   --red: light-dark(#cf222e, #f85149);
   --haiku: light-dark(#467500, #7fae28);
   --sonnet: light-dark(#04758a, #2aa9bd);
-  --opus: light-dark(#b5267a, #d24d96);
+  --opus: light-dark(#b5267a, #de5a95);
   --brand-haiku: light-dark(#4c8c00, #82c91e);
   --brand-sonnet: light-dark(#0891b2, #22b8cf);
   --brand-opus: light-dark(#c2255c, #e64980);
@@ -20,8 +20,8 @@
   --raised: light-dark(#f3f5f8, #1c2128);
   --line: light-dark(#d0d7de, #30363d);
   --line-soft: light-dark(#e4e8ec, #21262d);
-  --muted: light-dark(#59636e, #8d96a0);
-  --faint: light-dark(#818b98, #6e7681);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
   --on-solid: light-dark(#fff, #0d1117);
   --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;

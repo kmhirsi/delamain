@@ -32,6 +32,15 @@ export const GROUPS = [
     ],
   },
   {
+    id: 'text',
+    name: 'Text',
+    tokens: [
+      ['muted', 'Secondary text', 'text'],
+      ['faint', 'A hint, a section label', 'text'],
+      ['on-solid', 'Text on a solid state colour: a primary button, a badge', 'text', 'solids'],
+    ],
+  },
+  {
     id: 'brand',
     name: 'Brand',
     tokens: [
@@ -42,7 +51,7 @@ export const GROUPS = [
   },
 ];
 
-/** The surfaces and the greys of text and lines: `[token, what it is for]`. */
+/** The surfaces and the greys of lines: `[token, what it is for]`. */
 export const SURFACES = [
   ['chrome', 'Title bar, activity bar, status bar'],
   ['canvas', 'A view, with a dot grid'],
@@ -50,23 +59,42 @@ export const SURFACES = [
   ['raised', 'A control, a key cap'],
   ['line', 'A border'],
   ['line-soft', 'A border inside a card'],
-  ['muted', 'Secondary text'],
-  ['faint', 'A hint, a section label'],
 ];
 
 /** The two colour schemes, in the order a value is written: light, then dark. */
 export const SCHEMES = ['light', 'dark'];
 /**
- * Each token of `GROUPS` measured on the canvas of each scheme. `values` is `{ light: { token: colour }, dark: … }`.
- * A row is `{ token, meaning, need, group, light: { hex, ratio, ok }, dark: … }`.
+ * What a token is measured on: text and the mark sit on the canvas, a panel or a raised control; `--on-solid` sits on
+ * each solid state colour.
+ */
+export const BEHIND = {
+  surfaces: ['canvas', 'panel', 'raised'],
+  solids: ['grey', 'blue', 'purple', 'green', 'amber', 'red'],
+};
+
+/**
+ * Each token of `GROUPS` measured on each colour it sits on, in each scheme; the row keeps the worst.
+ * `values` is `{ light: { token: colour }, dark: … }`. A row is
+ * `{ token, meaning, need, group, light: { hex, ratio, ok, on }, dark: … }`, where `on` names the colour of the worst.
  */
 export function measure(values) {
   return GROUPS.flatMap((group) =>
-    group.tokens.map(([token, meaning, need]) => {
+    group.tokens.map(([token, meaning, need, behind = 'surfaces']) => {
       const row = { token, meaning, need, group: group.id };
       for (const scheme of SCHEMES) {
-        const ratio = contrast(values[scheme]?.[token], values[scheme]?.canvas);
-        row[scheme] = { hex: hexOf(values[scheme]?.[token]), ratio, ok: ratio !== null && ratio >= NEED[need] };
+        let worst = { ratio: null, on: BEHIND[behind][0] };
+        for (const on of BEHIND[behind]) {
+          const ratio = contrast(values[scheme]?.[token], values[scheme]?.[on]);
+          if (ratio === null) {
+            worst = { ratio: null, on };
+            break;
+          }
+          if (worst.ratio === null || ratio < worst.ratio) {
+            worst = { ratio, on };
+          }
+        }
+        const { ratio, on } = worst;
+        row[scheme] = { hex: hexOf(values[scheme]?.[token]), ratio, ok: ratio !== null && ratio >= NEED[need], on };
       }
       return row;
     }),

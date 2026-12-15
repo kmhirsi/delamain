@@ -37,8 +37,8 @@ export function tile({ show, name, text, verdict, bg, style }) {
   );
 }
 
-/** The contrast of one colour on the canvas of `scheme`, against what `need` (text or mark) asks. */
-export function check(scheme, { hex, ratio, ok }, need) {
+/** The worst contrast of one colour in `scheme`, on what it sits on, against what `need` (text or mark) asks. */
+export function check(scheme, { hex, ratio, ok, on }, need) {
   const said = ratio === null ? 'not read' : `${ratio.toFixed(2)}:1`;
   const word = ok ? 'passes' : 'fails';
   return h(
@@ -46,10 +46,11 @@ export function check(scheme, { hex, ratio, ok }, need) {
     {
       class: 'ui-check',
       'data-ok': String(ok),
-      title: `${scheme}: ${said} on the canvas, ${word} as ${need} (${NEED[need]}:1)`,
+      title: `${scheme}: ${said} on --${on}, its worst, ${word} as ${need} (${NEED[need]}:1)`,
     },
     h('code', {}, hex),
     h('b', {}, said),
+    h('span', { class: 'ui-check-on' }, `on ${on}`),
     h('span', { class: 'ui-check-word' }, ok ? 'pass' : 'fail'),
   );
 }
