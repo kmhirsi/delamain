@@ -94,7 +94,7 @@ function labelOf(gate) {
     fail: 'failed',
   }[mode];
   if (mode === 'waiting') {
-    return `Waiting for the test lock: ${lineText(gate)}`;
+    return `Waiting in the test queue: ${lineText(gate)}`;
   }
   return `Runner testing${gate?.cmd ? ` ${gate.cmd}` : ''}: ${what}`;
 }

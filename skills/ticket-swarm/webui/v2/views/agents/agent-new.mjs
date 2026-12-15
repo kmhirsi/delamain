@@ -33,7 +33,7 @@ async function send(form) {
     return;
   }
   void reloadAgents();
-  ask('Agent written', [h('p', {}, `${answer.file} is written. It is not committed.`)], {});
+  ask('Agent saved', [h('p', {}, `Delamain wrote ${answer.file}. Commit it when you are ready.`)], {});
 }
 
 function open(form, refused = {}) {

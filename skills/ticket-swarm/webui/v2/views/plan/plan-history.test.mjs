@@ -408,7 +408,7 @@ test('the History ask bar shows the questions and answers, read only with their 
     now.map((li) => li.attrs.get('data-item')),
     ['question', 'answering'],
   );
-  assert.match(now[1].textContent, /Reading the History from r3…/u);
+  assert.match(now[1].textContent, /Reading the history from r3…/u);
   assert.equal(questionTurns(session()).length, 0);
   assert.equal(item(planFrame(session(), { history: true }), 'questions'), undefined, 'no list with no question');
 });

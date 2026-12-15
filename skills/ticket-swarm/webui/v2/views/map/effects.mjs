@@ -216,7 +216,7 @@ function needs(item, view, node) {
   animate(item, chip, { part: 'chip', frames: grow(1.25) });
 }
 
-/** The chip of the lane pops; when the runner died, the branch line turns red. */
+/** The chip of the lane pops; when the runner crashed, the branch line turns red. */
 function laneChange(item, view, lane) {
   // The head of the Feature view has no branch line.
   if (item.type === 'died' && lane.matches('.lane')) {

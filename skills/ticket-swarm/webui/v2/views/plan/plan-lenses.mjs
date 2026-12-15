@@ -865,7 +865,7 @@ function colourRows(delta, fixes = null) {
         c.colour,
         c.colour,
         c.colour,
-        [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'no token'), ` used ${c.count}×`],
+        [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'not a token'), ` used ${c.count}×`],
         [cell('light', c.colour, c.light), cell('dark', c.colour, c.dark)],
       ),
       ...(c.ok ? [] : fixRow('raw', c.colour)),

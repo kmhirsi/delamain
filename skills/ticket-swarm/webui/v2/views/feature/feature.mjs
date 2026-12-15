@@ -66,7 +66,7 @@ function pauseControl(key, run, post) {
   const drain = act('drain', {});
   const items = [
     button('Pause now', { click: now }),
-    button('Drain', { title: 'The running agents finish, then the run ends', click: drain }),
+    button('Finish, then stop', { title: 'The running agents finish, then the run ends', click: drain }),
   ];
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }

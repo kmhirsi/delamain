@@ -253,7 +253,7 @@ void test('the ladder names the models with the labels of the Provider', async (
 
 void test('the header of the ladder says after how many soft FAILs a tier climbs', async () => {
   const { el } = await draw(pageModel());
-  assert.match(el.querySelector('.ladder-card').textContent, /or 3 soft FAILs, climbs one step/u);
+  assert.match(el.querySelector('.ladder-card').textContent, /or 3 with small fixes, climbs one step/u);
 });
 
 void test('the Provider switch shows the models of the other Provider, without the numbers of the first', async () => {

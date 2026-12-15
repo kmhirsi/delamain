@@ -33,7 +33,7 @@ export function statusOf({ live = false, busy = false, state = null, started = t
   }
   switch (state) {
     case 'dead': {
-      return { id: 'dead', label: 'dead' };
+      return { id: 'dead', label: 'crashed' };
     }
     case 'stopped': {
       return { id: 'stopped', label: 'stopped' };
@@ -72,7 +72,7 @@ export function composerOf(status, { shipped = false, chats = true, liveInput = 
     : 'Message the orchestrator. It is queued until the turn ends.';
   const placeholder = status.id === 'working' ? working : 'Message the orchestrator';
   const hints = {
-    dead: 'The orchestrator died. Sending brings it back with your message.',
+    dead: 'The orchestrator crashed. Sending brings it back with your message.',
     stopped: 'The orchestrator is stopped. Sending brings it back with your message.',
   };
   return {

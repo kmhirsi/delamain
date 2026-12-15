@@ -603,15 +603,15 @@ function lockModel(lockWait) {
 const waitOf = (name) => ({ name, since: new Date(Date.now() - 4 * 60e3 - 5000).toISOString() });
 
 for (const [name, words] of [
-  ['gates', 'waiting for test lock'],
-  ['browser', 'waiting for browser lock'],
+  ['gates', 'waiting in the test queue'],
+  ['browser', 'waiting in the browser queue'],
 ]) {
   void test(`a ticket that waits for the ${name} lock says so on its node and in the status bar`, async (t) => {
     withFakeDom(t);
     const { statusTexts } = await import('./status.mjs');
     const { ticketNode } = await import('../views/feature/node.mjs');
     const { model, ticket } = lockModel(waitOf(name));
-    const label = name === 'gates' ? words : 'browser lock';
+    const label = words;
     const { agents } = statusTexts(model);
     assert.ok(agents.includes(label), agents);
     assert.doesNotMatch(agents, /runner testing/u);
@@ -628,7 +628,7 @@ void test('a ticket with no lock wait reads as runner testing', async (t) => {
   const { model, ticket } = lockModel(null);
   assert.match(statusTexts(model).agents, /runner testing #201/u);
   const node = ticketNode(ticket, { feature: { n: 200, tickets: [ticket] }, model, selected: null });
-  assert.doesNotMatch(node.textContent, /waiting for|browser lock/u);
+  assert.doesNotMatch(node.textContent, /waiting in|browser queue/u);
 });
 
 for (const [who, pid, waits] of [

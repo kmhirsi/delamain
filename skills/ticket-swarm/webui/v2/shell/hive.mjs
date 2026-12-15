@@ -125,7 +125,7 @@ function fill(box, el) {
     : 'Only a live run can change its slots.';
   // The runner has not taken the shown count yet.
   waits.hidden = !run.live || k === run.slots.now;
-  waits.textContent = waits.hidden ? '' : `pending: ${run.slots.now} → ${k}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${run.slots.now} to ${k}`;
   markBusy(step, waits, asked.busy, 'applying…');
   refused.hidden = !asked.error;
   refused.textContent = asked.error ?? '';
@@ -199,7 +199,7 @@ function fillGates(box, el) {
   less.disabled = off || k <= 1;
   more.disabled = off || k >= gates.max;
   waits.hidden = k === gates.now;
-  waits.textContent = waits.hidden ? '' : `${gates.now} → ${k}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${gates.now} to ${k}`;
   markBusy(step, waits, off, 'applying…');
   refused.hidden = !gatesAsked.error;
   refused.textContent = gatesAsked.error ?? '';
@@ -286,7 +286,7 @@ function fillFiles(box, el) {
   more.disabled = off || eff >= files.max;
   auto.disabled = off || k === null;
   waits.hidden = k === files.now;
-  waits.textContent = waits.hidden ? '' : `${files.now ?? 'auto'} → ${k ?? 'auto'}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${files.now ?? 'auto'} to ${k ?? 'auto'}`;
   markBusy(step, waits, off, 'applying…');
   refused.hidden = !filesAsked.error;
   refused.textContent = filesAsked.error ?? '';

@@ -6,7 +6,7 @@ import { card, money, percent, table } from './viz.mjs';
 /** `better` is the direction of a good change: 1 up, -1 down. A tile with none shows no change. */
 const TILES = {
   spend: { name: 'Spend', show: money, better: -1, tip: 'The cost of all agent runs in the range.' },
-  landed: { name: 'Tickets landed', show: String, tip: 'The tickets with a PASS in the range.' },
+  landed: { name: 'Tickets landed', show: String, tip: 'The tickets that passed review in the range.' },
   firstPass: {
     name: 'First-pass rate',
     show: percent,
@@ -14,7 +14,7 @@ const TILES = {
     tip: 'The share of landed tickets that passed in round 1.',
   },
   roundsToPass: {
-    name: 'Rounds to PASS',
+    name: 'Rounds to pass',
     show: (n) => n.toFixed(1),
     better: -1,
     tip: 'The mean number of rounds of a landed ticket.',

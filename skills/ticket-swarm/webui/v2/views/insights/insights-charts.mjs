@@ -231,10 +231,10 @@ function matrixBlock({ plannedPassed }) {
   const note = `Rows: planned. Columns: passed. Right of the diagonal: planned too low. ${climbed} of ${plural(all, 'ticket')} climbed.`;
   return {
     id: 'planned',
-    title: 'Planned model → model that passed',
+    title: 'Planned model, and the model that passed',
     empty: all === 0,
     chart: () => [matrix(plannedPassed), h('p', { class: 'viz-note' }, note)],
-    head: ['Planned → passed', ...models.map((m) => capital(m))],
+    head: ['Planned, passed', ...models.map((m) => capital(m))],
     rows: () => models.map((m, i) => [capital(m), counts[i]].flat()),
   };
 }

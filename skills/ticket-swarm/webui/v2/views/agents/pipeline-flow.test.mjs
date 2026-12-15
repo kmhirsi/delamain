@@ -115,9 +115,9 @@ void test('loopTexts names a stage only after the first of its kind', () => {
     { id: 'ui-review', tone: 'hard' },
   ];
   assert.deepEqual(loopTexts(loops, { back: { who: 'all-workers' }, softFails: 3 }), [
-    '≈ soft FAIL · the output goes back · a step after 3',
-    '✕ FAIL · back to all workers · one step up',
-    '✕ ui-review FAIL · back to all workers · one step up',
+    '≈ small fixes · the output goes back · a step after 3',
+    '✕ failed · back to all workers · one step up',
+    '✕ ui-review failed · back to all workers · one step up',
   ]);
   assert.match(loopTexts(loops)[1], /back to the roles in the findings/u);
 });

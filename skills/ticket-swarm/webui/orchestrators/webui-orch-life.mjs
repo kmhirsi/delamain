@@ -84,7 +84,7 @@ function chipOf(feature, { runs, orchestrator }) {
   const own = runs.filter((r) => !r.old && ownRun(feature.n).test(r.key));
   const died = own.some((r) => r.died) && !own.some((r) => r.live);
   return died && orchestrator && handles(orchestrator)
-    ? { tone: 'red', text: 'runner died · orchestrator on it' }
+    ? { tone: 'red', text: 'runner crashed · orchestrator on it' }
     : null;
 }
 

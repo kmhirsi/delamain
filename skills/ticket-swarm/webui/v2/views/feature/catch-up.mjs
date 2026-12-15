@@ -10,8 +10,8 @@ const PASSES = 5;
 
 /** The steps of the stepper, in order: `step` is the runner step (`mark`), or the phase for Lock and Done. */
 const STEPS = [
-  { id: 'lock', name: 'Lock', step: 'waiting' },
-  { id: 'deps', name: 'Deps', step: 'deps' },
+  { id: 'lock', name: 'Queue', step: 'waiting' },
+  { id: 'deps', name: 'Packages', step: 'deps' },
   { id: 'merge', name: 'Merge', step: 'merging' },
   { id: 'conflicts', name: 'Conflicts', step: 'merger' },
   { id: 'gates', name: 'Gates', step: 'gates' },
@@ -127,8 +127,8 @@ function titleOf(catchUp) {
   const { phase, base = 'the parent branch', ref, newCommits, pass = 1 } = catchUp;
   const from = fromOf(ref);
   const titles = {
-    waiting: `Waiting for the ${catchUp.waitingOn?.name ?? ''} lock`.replace('the  lock', 'a lock'),
-    deps: 'Installing deps',
+    waiting: `Waiting in the ${catchUp.waitingOn?.name ?? ''} queue`.replace('the  queue', 'a queue'),
+    deps: 'Installing packages',
     merging: `Merging ${from} into ${base}`,
     merger: 'The merger settles the conflicts',
     gates: pass > 1 ? `Gates on the merge, pass ${pass} of ${PASSES}` : 'Gates on the merge',
@@ -137,7 +137,7 @@ function titleOf(catchUp) {
     done: `${base} is up to date with ${from}`,
   };
   const step = STEPS.find((s) => s.step === currentOf(catchUp))?.name ?? 'Merge';
-  return titles[phase] ?? `${phase === 'died' ? 'Died' : 'Failed'} at ${step}`;
+  return titles[phase] ?? `${phase === 'died' ? 'Crashed' : 'Failed'} at ${step}`;
 }
 
 /** The facts of the panel: the base, the sha it moved to and the new commits. */

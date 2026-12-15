@@ -88,7 +88,7 @@ function stopStep(last, stopped) {
   const count = Number.isFinite(stopped) ? small(`${stopped} ${stopped === 1 ? 'ticket' : 'tickets'}`) : null;
   return h(
     'div',
-    { class: 'step stop', title: 'A FAIL on the last rung stops the ticket.' },
+    { class: 'step stop', title: 'A failed review on the last rung stops the ticket.' },
     h('span', { class: 'flag' }),
     h(
       'div',
@@ -200,7 +200,7 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
       h('h2', {}, 'Ladder'),
       providerSwitch(providers, provider, pick),
       unitChip,
-      h('span', { class: 'muted cut plain' }, `A review FAIL, or ${softFails} soft FAILs, climbs one step.`),
+      h('span', { class: 'muted cut plain' }, `A failed review, or ${softFails} with small fixes, climbs one step.`),
       h('span', { class: 'grow' }),
       other,
       h('span', { class: 'row muted plain small' }, pill('human'), ' never swarmed'),

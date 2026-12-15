@@ -586,7 +586,7 @@ async function catchUpText(t, lines, options) {
   return (await catchUpView(t, lines, options)).el.textContent;
 }
 
-const STEP_NAMES = ['Lock', 'Deps', 'Merge', 'Conflicts', 'Gates', 'Re-sync', 'Land', 'Done'];
+const STEP_NAMES = ['Queue', 'Packages', 'Merge', 'Conflicts', 'Gates', 'Re-sync', 'Land', 'Done'];
 
 const namesEveryStep = (node) => STEP_NAMES.every((name) => node.textContent.includes(name));
 

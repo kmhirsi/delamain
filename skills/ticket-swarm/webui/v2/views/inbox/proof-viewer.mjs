@@ -12,9 +12,9 @@ const KINDS = { png: 'image', webm: 'video', txt: 'text' };
 /** The words and tone of the badge of a demo: `running`, or a verdict. */
 const BADGES = {
   running: { text: 'Demonstrating…', tone: 'blue' },
-  PASS: { text: 'PASS', tone: 'green' },
-  GAPS: { text: 'GAPS', tone: 'amber' },
-  BLOCKED: { text: 'BLOCKED', tone: 'red' },
+  PASS: { text: 'Passed', tone: 'green' },
+  GAPS: { text: 'Gaps', tone: 'amber' },
+  BLOCKED: { text: 'Blocked', tone: 'red' },
 };
 
 /** The badge of the demo of a milestone; null with none. */

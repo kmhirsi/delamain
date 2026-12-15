@@ -108,7 +108,7 @@ void test('the rows of the interface part list each name with its relying parts 
 
 void test('the rows of a file hold its grade, numbers and issues, and no time to fix', () => {
   const text = JSON.stringify(panelOf(snapshot, { file: FILE }));
-  for (const word of [/coverage/iu, /fan[-_ ]?in/iu, /fan[-_ ]?out/iu, /depth/iu, /unused/iu, /commit/iu]) {
+  for (const word of [/coverage/iu, /used by/iu, /\buses\b/iu, /depth/iu, /unused/iu, /commit/iu]) {
     assert.match(text, word);
   }
   assert.match(text, /"C"|grade C\b/iu);

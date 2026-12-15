@@ -169,7 +169,7 @@ function backFields(target, editing) {
   const recheck = choice(back.recheck ?? '', ['all', 'from-failed'], (v) => set('recheck', blankless(v)), 'default');
   return [
     labelled(
-      'After a FAIL, who works',
+      'After a failed review, who works',
       `${target.path('back')}.who`,
       text(joined(back.who), { set: who, placeholder }),
     ),
@@ -182,7 +182,11 @@ function failField(target, editing) {
     target.set('fail', value);
     editing.changed();
   };
-  return labelled('A FAIL is', target.path('fail'), choice(target.get().fail ?? 'soft', ['soft', 'hard'], set));
+  return labelled(
+    'A failed review is',
+    target.path('fail'),
+    choice(target.get().fail ?? 'soft', ['soft', 'hard'], set),
+  );
 }
 
 function gateFields(target, editing) {

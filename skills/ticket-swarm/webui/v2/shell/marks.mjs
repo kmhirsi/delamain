@@ -38,10 +38,10 @@ export function tierLabel(tier, planned) {
 }
 
 const PIPS = {
-  fail: { mark: '✕', name: 'FAIL' },
-  soft: { mark: '≈', name: 'soft FAIL' },
+  fail: { mark: '✕', name: 'Failed' },
+  soft: { mark: '≈', name: 'Small fixes' },
   running: { mark: '●', name: 'running' },
-  pass: { mark: '✓', name: 'PASS' },
+  pass: { mark: '✓', name: 'Passed' },
 };
 
 /**
