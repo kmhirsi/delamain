@@ -72,7 +72,7 @@ test('the brand colours are only in the mark', () => {
 // The counting is in ui-ratchet.mjs, shared with the Exceptions of the UI view; the approved counts are BASELINE of
 // ui-exceptions.mjs.
 
-test('the stylesheets write no more radii, shadows, font sizes, off-grid lengths, colours or borders by hand than the baseline', () => {
+test('the stylesheets write no more radii, shadows, font sizes, spaces, colours or borders by hand than the baseline', () => {
   const counts = countsOf(handWritten(rules()));
   const baseline = Object.fromEntries(Object.keys(counts).map((name) => [name, BASELINE[name] ?? 0]));
   const over = Object.keys(counts).filter((name) => counts[name] > baseline[name]);
@@ -90,12 +90,16 @@ test('the ratchet counts what it says it counts', () => {
   assert.equal(COUNTS.shadow('box-shadow', 'var(--shadow-float)'), 0);
   assert.equal(COUNTS.shadow('box-shadow', 'inset 3px 0 var(--amber)'), 0);
   assert.equal(COUNTS.shadow('box-shadow', '0 0 0 2px var(--blue)'), 0);
+  assert.equal(COUNTS.shadow('box-shadow', '0 0 0 var(--bar) color-mix(in srgb, var(--blue) 25%, transparent)'), 0);
   assert.equal(COUNTS.fontSize('font', '600 0.6875rem var(--mono)'), 1);
   assert.equal(COUNTS.fontSize('font-size', 'var(--text-body)'), 0);
-  assert.equal(COUNTS.offGrid('padding', '0.375rem 0.5rem'), 1);
-  assert.equal(COUNTS.offGrid('gap', '0.625rem'), 1);
-  assert.equal(COUNTS.offGrid('margin', 'var(--space-2) 1px 2px'), 2);
-  assert.equal(COUNTS.offGrid('width', '3px'), 0);
+  assert.equal(COUNTS.space('padding', '0.375rem 0.5rem'), 2);
+  assert.equal(COUNTS.space('gap', 'var(--space-2)'), 0);
+  assert.equal(COUNTS.space('margin', 'var(--space-2) 1px 0 2px'), 1);
+  assert.equal(COUNTS.space('margin-top', '-1px'), 0);
+  assert.equal(COUNTS.space('padding', 'calc(var(--space-4) + var(--space-half))'), 0);
+  assert.equal(COUNTS.space('width', '3px'), 0);
+  assert.equal(COUNTS.border('border-left', 'var(--bar) solid var(--amber)'), 0);
   assert.equal(COUNTS.colour('color', '#fff'), 1);
   assert.equal(COUNTS.colour('background', 'rgb(0 0 0 / 30%)'), 1);
   assert.equal(COUNTS.colour('--cb-around', '#123456'), 0);

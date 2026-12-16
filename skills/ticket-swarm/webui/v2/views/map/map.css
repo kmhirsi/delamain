@@ -10,8 +10,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.5rem 1rem;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
 }
@@ -28,14 +28,14 @@
 /* The state colours as dots: each has its word as a tooltip. */
 .legend {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
 .legend i {
@@ -46,13 +46,13 @@
 
 .trunk {
   position: relative;
-  margin: 1rem 1.25rem 1.5rem 2.75rem;
-  padding-left: 1.75rem;
-  border-left: 2px solid var(--line);
+  margin: var(--space-4) var(--space-5) var(--space-6) var(--space-8);
+  padding-left: var(--space-8);
+  border-left: var(--bar) solid var(--line);
 }
 
 .trunk-head {
-  margin: 0 0 0.75rem -2.5rem;
+  margin: 0 0 var(--space-3) calc(-1 * var(--space-8));
 }
 
 .lane {
@@ -60,9 +60,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem 1.25rem;
-  margin-bottom: 0.75rem;
-  padding: 0.625rem 0.75rem;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--panel) 45%, transparent);
@@ -93,9 +93,9 @@
   left: calc(-1.75rem - 2px);
   width: 1.75rem;
   height: 50%;
-  border-bottom: 2px solid var(--branch, var(--line));
-  border-left: 2px solid var(--branch, var(--line));
-  border-bottom-left-radius: 0.875rem;
+  border-bottom: var(--bar) solid var(--branch, var(--line));
+  border-left: var(--bar) solid var(--branch, var(--line));
+  border-bottom-left-radius: var(--radius-card);
 }
 
 .lane[data-kind='live'],
@@ -125,13 +125,13 @@
 .lane-head {
   display: grid;
   flex: none;
-  gap: 0.375rem;
+  gap: var(--space-2);
   width: 15rem;
 }
 
 .lane-title {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: inherit;
   font-size: var(--text-section);
   font-weight: 600;
@@ -155,17 +155,17 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .state-bar {
   display: flex;
-  gap: 2px;
+  gap: var(--space-half);
   height: 0.375rem;
 }
 
 .state-bar i {
-  border-radius: 1rem;
+  border-radius: var(--radius-card);
 }
 
 .lane-numbers {
@@ -177,14 +177,14 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.375rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 /* The hive of a lane, along its bottom: its orchestrator, its slot stepper and its slots. */
 .lane-hive {
   flex: 0 0 100%;
-  margin: 0 -0.75rem -0.625rem;
+  margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
   border-top: 1px solid var(--line-soft);
   cursor: default;
 }
@@ -200,7 +200,7 @@
 
 .lane-hive > .hive > div {
   min-height: 2.75rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
 }
 
 .lane-error {
@@ -213,7 +213,7 @@
   display: flex;
   flex-direction: column;
   align-items: inherit;
-  gap: 0.25rem;
+  gap: var(--space-1);
   max-width: 18rem;
   text-align: right;
   cursor: default;
@@ -222,7 +222,7 @@
 .provider-pick button {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
@@ -231,7 +231,7 @@
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
-  margin-right: 0.25rem;
+  margin-right: var(--space-1);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.25;
@@ -315,10 +315,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  gap: 0.125rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.625rem;
+  gap: var(--space-half);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
   border: 1px solid var(--line);
-  border-left: 0.25rem solid var(--state);
+  border-left: var(--bar) solid var(--state);
   border-radius: var(--radius-node);
   background: var(--panel);
   color: inherit;
@@ -333,7 +333,7 @@ a.mini:hover {
 
 .mini-title {
   display: flex;
-  gap: 0.3rem;
+  gap: var(--space-1);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -351,12 +351,12 @@ a.mini:hover {
   z-index: 2;
   top: -0.75rem;
   right: -0.5rem;
-  gap: 0.125rem;
+  gap: var(--space-half);
   pointer-events: none;
 }
 
 .bee {
-  padding: 0.125rem;
+  padding: var(--space-half);
   border-radius: 50%;
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--line);
@@ -454,7 +454,7 @@ a.mini:hover {
 .loose {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   max-width: 55rem;
 }
 
@@ -468,10 +468,10 @@ a.mini:hover {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.125rem;
-  padding: 0 0.625rem;
+  gap: var(--space-half);
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
   color: var(--muted);
   font-size: var(--text-label);
@@ -481,20 +481,20 @@ a.mini:hover {
 .land b {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
   color: var(--text);
   font-size: var(--text-small);
 }
 
 /* The section label is a shell class; here it keeps its room above and below. */
 .caps {
-  margin: 1rem 0 0.25rem;
+  margin: var(--space-4) 0 var(--space-1);
 }
 
 .shipped-line {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 /* One column per number: the Shipped lines read as a table. */
@@ -506,9 +506,9 @@ a.mini:hover {
   grid-auto-columns: max-content;
   grid-auto-flow: column;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   height: 1.75rem;
-  padding-right: 0.5rem;
+  padding-right: var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
   text-decoration: none;
@@ -664,13 +664,13 @@ a.commit:focus-visible > svg {
 
 .land-bars {
   display: flex;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .land-bars i {
   width: 1rem;
   height: 0.25rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-card);
   background: var(--line);
 }
 
@@ -694,7 +694,7 @@ a.commit:focus-visible > svg {
 
 .map-banner .mini-steps {
   display: inline-flex;
-  gap: 0.125rem;
+  gap: var(--space-half);
 }
 
 .map-banner .mini-steps .icon {

@@ -36,7 +36,7 @@ import { h, icon, s } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
-import { branchName, viewedBranch } from '../../shell/branch-menu.mjs';
+import { branchPill, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
@@ -88,8 +88,7 @@ const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
 async function load(viewed, redraw) {
   Object.assign(read, { asked: askedOf(viewed.query, viewed.sha), pending: true, error: null });
   try {
-    const query = viewed.query === null ? '' : `?branch=${encodeURIComponent(viewed.query)}`;
-    const response = await fetch(`/codebase${query}`);
+    const response = await fetch(`/codebase${branchQuery(viewed)}`);
     const body = await response.json();
     if (!response.ok) {
       throw new Error(body.error);
@@ -143,12 +142,9 @@ function crumbs(model, arg) {
   const { lens } = parseHash(location.hash).query;
   const viewed = viewedBranch(model?.webui?.head);
   // The branch is said here too, for a phone has no branch button: a branch that is not checked out gets its chip.
-  const branch = viewed.sha ? h('span', { class: 'ref', title: 'The branch the map is of' }, branchName(viewed)) : null;
-  const away = viewed.checkedOut ? null : h('span', { class: 'chip', 'data-tone': 'amber' }, 'not checked out');
   const links = [
     h('a', { href: hashOf(null, { lens }) }, repo),
-    ...(branch ? [' ', branch] : []),
-    ...(away ? [' ', away] : []),
+    ...(viewed.sha ? [' ', ...branchPill(viewed, 'The branch the map is of')] : []),
   ];
   if (place) {
     links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));

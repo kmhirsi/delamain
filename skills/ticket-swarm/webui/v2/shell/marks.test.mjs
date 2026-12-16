@@ -1,7 +1,9 @@
 // The shared marks of Web UI v2: the orb pattern of a role, the tier badge and the round pips (SPEC 2, 4.1, 4.3, 4.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATTERNS, roundPips, tierLabel } from './marks.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { ORB_PATTERNS, PATTERNS, roundPips, tierLabel } from './marks.mjs';
 
 void test('each role has its orb pattern', () => {
   const roles = {
@@ -82,4 +84,13 @@ void test('an agent that waits for the lock has its own orb pattern, not the bre
   assert.notEqual(pattern, 'breathing');
   const others = Object.entries(PATTERNS).filter(([role]) => role !== 'lock');
   assert.ok(!others.some(([, p]) => p === pattern), `${pattern} is the pattern of another role`);
+});
+
+void test('the UI view shows every pattern of the orb engine, none more and none less', () => {
+  const engine = readFileSync(path.join(import.meta.dirname, '../../../vendor/thinking-orbs/engine.es.js'), 'utf8');
+  const block = /\{\s*working: "orbits",[^}]*\}/.exec(engine);
+  assert.ok(block, 'the pattern map of the engine is found');
+  const names = [...block[0].matchAll(/(\w+):\s*"/g)].map((m) => m[1]);
+  assert.deepEqual(new Set(ORB_PATTERNS), new Set(names));
+  assert.equal(ORB_PATTERNS.length, names.length, 'no pattern is listed twice');
 });

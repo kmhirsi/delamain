@@ -3,14 +3,14 @@ import { EFFORTS } from '../../../../runner/interface-ladder.mjs';
 import { STATES, ticketState } from '../map/lanes.mjs';
 import { modelName, tierLabel } from '../../shell/marks.mjs';
 
-/** The tier in words: `Haiku high`, `Human`, or empty. */
+/** The tier in words: `Tier 1 high`, `Human`, or empty. */
 function tierWords({ tier, planned }, models) {
   const { model, bars } = tierLabel(tier, planned);
   return model ? [modelName(model, models), EFFORTS[bars - 1]].filter(Boolean).join(' ') : '';
 }
 
 /**
- * The full label of a node: `#316, Feature graph, in review, round 3, Haiku high`.
+ * The full label of a node: `#316, Feature graph, in review, round 3, Tier 1 high`.
  * @param {object} ticket a ticket of the view model
  * @param {object[]} [siblings] the tickets of its graph: an open one among its blockers makes it blocked
  * @param {{ tier: string, label: string }[]} [models] those of the Provider of its run

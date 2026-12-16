@@ -1,7 +1,7 @@
 // The small marks of the Agents view: an icon, the logo of a Provider, the label of a model and a chip. The styles
 // are in `agents.css`. The import has no DOM access.
 import { h, icon, s } from '../../shell/dom.mjs';
-import { modelName } from '../../shell/marks.mjs';
+import { modelName, tierClass } from '../../shell/marks.mjs';
 
 // Icons on a 16 px grid. Fixed texts, not data.
 const PATHS = {
@@ -43,12 +43,12 @@ export function plogo(provider) {
   return el;
 }
 
-/** The label of the model of `tier`, with its name in the `models` of a Provider; `human`: a person. */
+/** The label of `tier`, its number in the colour of the tier; `human`: a person. */
 export function pill(tier, models) {
   if (tier === 'human') {
     return h('span', { class: 'mp', title: 'A person does this' }, glyph('person'), 'Human');
   }
-  return h('span', { class: `mp ${tier}` }, modelName(tier, models));
+  return h('span', { class: `mp ${tierClass(tier) ?? ''}` }, modelName(tier, models));
 }
 
 /** A chip with `text`, in the tone of state `tone` when it has one. */

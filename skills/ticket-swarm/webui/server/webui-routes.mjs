@@ -19,6 +19,7 @@ import { hereRoute, openRoute, quitRoute, reposRoute, stopRoute } from '../home/
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
+import { branchHealthRoute } from '../health/webui-branch-health.mjs';
 import { journeyRoutes } from './webui-journeys.mjs';
 import { lessonRoutes } from '../insights/webui-lesson-routes.mjs';
 import { pipelineRoutes } from '../agents/webui-pipeline-routes.mjs';
@@ -27,6 +28,7 @@ import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from '../model/webui-roster.mjs';
 import { editTicket, fixTicket, ticketDetail, uiCheckOf } from '../model/webui-ticket.mjs';
 import { acceptShot, lastShotOf, waiveCheck } from './webui-ui-accept.mjs';
+import { onTree } from './webui-tree.mjs';
 
 const SCOPES = new Set(['repo', 'all']);
 
@@ -334,7 +336,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 /**
  * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
  * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
- * `POST /health-run`, `GET /context-docs`, `GET /codebase`, `GET /branches`, `POST /codebase/map`, `POST /codebase/review`,
+ * `POST /health-run`, `GET /health`, `GET /context-docs`, `GET /codebase`, `GET /branches`, `POST /codebase/map`, `POST /codebase/review`,
  * `POST /codebase/coverage`, `GET /passport`, `POST /home/chat`, `GET /repos`, `GET /repos/here`, `POST /repos/open`, `POST /repos/stop`, `POST /repos/quit`, `GET /journeys/...`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
  * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
  * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
@@ -375,8 +377,11 @@ export function pageRoutes(options) {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
-    '/health-file': async (request) => healthFile({ root, health }, request),
-    '/context-docs': (request) => docsRoute({ root }, request),
+    // Health and Home read the branch the page views (SPEC 5.1): its tree, made without a checkout.
+    '/health': own(branchHealthRoute({ root, health })),
+    // `own` first: another host name makes no tree.
+    '/health-file': own(onTree(root, async (request) => healthFile({ root: request.tree.root, health }, request))),
+    '/context-docs': own(onTree(root, (request) => docsRoute({ root: request.tree.root }, request))),
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root }, request)),
     '/codebase': own(codebaseRoute({ root })),

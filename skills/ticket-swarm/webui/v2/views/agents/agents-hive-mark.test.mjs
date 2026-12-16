@@ -61,7 +61,7 @@ void test('the centre is the orchestrator: lit in the colour of its model while 
   assert.deepEqual(hiveCore({ orchestrator: { model: 'opus', count: 1 } }, models), {
     lit: true,
     tone: 'opus',
-    title: 'Orchestrator: thinks on Carbon',
+    title: 'Orchestrator: thinks on Tier 3',
   });
   assert.deepEqual(hiveCore({ orchestrator: { model: null, count: 1 } }), {
     lit: true,

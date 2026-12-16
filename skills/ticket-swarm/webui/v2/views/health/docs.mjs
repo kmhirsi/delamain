@@ -1,6 +1,7 @@
 // The docs reader of the Health view: `#health/docs[/<page>[/<item>]]`. A page is `rules`, `map`, `glossary`,
 // `adr` or `standards`; an item is a glossary term or the file name of an ADR.
 // `#health/docs/lines/<path>/<n>` shows the source of one doc with its line numbers, at line `n`.
+import { branchQuery } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -91,8 +92,11 @@ function article(doc) {
   return h('article', { 'data-doc': doc.path }, h('p', { class: 'docs-path' }, meta), ...renderMarkdown(doc.text));
 }
 
+/** The branch the reader shows, as the `branch` parameter of its reads; empty for the checked-out one. */
+let onBranch = '';
+
 async function read(query) {
-  const response = await fetch(`/context-docs${query}`);
+  const response = await fetch(`/context-docs${query}${query ? onBranch.replace('?', '&') : onBranch}`);
   const body = await response.json();
   if (body.error) {
     throw new Error(body.error);
@@ -164,15 +168,16 @@ async function fill(box, page, item, line) {
   shown.target?.scrollIntoView({ block: 'start' });
 }
 
-/** Draws the reader into `el`; `path` is the route after `docs`. */
-export function renderDocs(el, [page = '', item = '', line = '']) {
+/** Draws the reader into `el`; `path` is the route after `docs`; `viewed` the branch it reads (the checkout by default). */
+export function renderDocs(el, [page = '', item = '', line = ''], viewed = { query: null }) {
   // The index would list the pages of the nav a second time: the bare address opens the first page.
   if (page === '') {
     location.replace('#health/docs/rules');
     return;
   }
   const wanted = decoded(item);
-  const seen = `${page}/${wanted}/${line}`;
+  onBranch = branchQuery(viewed);
+  const seen = `${page}/${wanted}/${line}${onBranch}`;
   // A new model must not redraw: the search text and the scroll position stay.
   if (el.querySelector(':scope > .docs')?.dataset.seen === seen) {
     return;

@@ -130,6 +130,9 @@ test('the tokens are written as CSS and as JSON', () => {
   const json = JSON.parse(jsonOf(values));
   assert.deepEqual(json.blue, { light: '#0969da', dark: '#4493f8' });
   assert.deepEqual(Object.keys(json), allTokens());
+  const scale = { 'space-2': '0.5rem', bar: '0.1875rem' };
+  assert.match(cssOf(values, scale), / {2}--space-2: 0\.5rem;\n {2}--bar: 0\.1875rem;\n\}/u);
+  assert.deepEqual(JSON.parse(jsonOf(values, scale))['space-2'], { value: '0.5rem' });
 });
 
 test('COMPONENTS names each component of the UI view, in its order', () => {

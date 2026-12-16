@@ -17,7 +17,8 @@ export const h = (tag, props = {}, ...kids) => fill(document.createElement(tag),
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
-const ICONS = {
+/** Every icon of the app by name, each the paths of a 16 px grid. */
+export const ICONS = {
   // The lenses of the Codebase view.
   structure: ['M2.75 2.5h4.5v3.75h-4.5z', 'M8.75 9.75h4.5v3.75h-4.5z', 'M5 6.25v3.4c0 1.1.9 2 2 2h1.75'],
   stories: [
@@ -30,6 +31,7 @@ const ICONS = {
   // A Provider with no logo.
   provider: ['M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9z', 'M6 8h4'],
   external: ['M9.25 2.75h4v4M13.25 2.75 7.5 8.5', 'M11.5 9.5v3.75H2.75V4.5H6.5'],
+  download: ['M8 2v8.25M4.75 7 8 10.25 11.25 7', 'M2.75 11.5v1.75h10.5V11.5'],
   lock: ['M3.5 7.25h9v6.25h-9z', 'M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25'],
   eye: [
     'M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8z',
@@ -60,7 +62,8 @@ const ICONS = {
 };
 
 // The Providers with a logo in `shell/logos/`: the files their owners publish, never redrawn or recoloured.
-const LOGOS = new Set(['claude', 'antigravity']);
+/** The Providers that have a logo in `shell/logos`, a PNG each. */
+export const LOGOS = new Set(['claude', 'antigravity']);
 
 const shape = (paths) =>
   s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...paths.map((d) => s('path', { d })));

@@ -12,8 +12,8 @@
   z-index: 9;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
 }
@@ -23,7 +23,7 @@
   overflow: hidden;
   min-width: 12rem;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -66,7 +66,7 @@
 .catch-up .cu-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   cursor: pointer;
   list-style: none;
 }
@@ -77,16 +77,16 @@
 
 /* The mini gate mark takes the place of the state mark of Gates while it runs. */
 ol.stepper > li > .gate {
-  margin: -0.1875rem 0;
+  margin: calc(-1 * var(--space-half)) 0;
 }
 
 /* The panel: the running step, its gate and log on the left; merger and times on the right. */
 .cu-panel {
   display: grid;
   grid-template-columns: 1fr 20rem;
-  gap: 1rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -96,21 +96,21 @@ ol.stepper > li > .gate {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.625rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .cu-gate {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .cu-cmds,
 .cu-ticker {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -121,7 +121,7 @@ ol.stepper > li > .gate {
 .cu-cmds li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--faint);
 }
 
@@ -135,8 +135,8 @@ ol.stepper > li > .gate {
 }
 
 .cu-ticker {
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.25rem;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-mark);
   background: var(--raised);
   color: var(--muted);
 }
@@ -148,8 +148,8 @@ ol.stepper > li > .gate {
 .cu-detail {
   display: grid;
   align-content: start;
-  gap: 0.625rem;
-  padding-left: 1rem;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
   border-left: 1px solid var(--line-soft);
 }
 
@@ -168,7 +168,7 @@ ol.stepper > li > .gate {
 .cu-times {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   font-family: var(--mono);
   font-size: var(--text-small);
@@ -215,11 +215,11 @@ ol.stepper > li > .gate {
   position: absolute;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
-  gap: 0.375rem;
+  gap: var(--space-2);
   overflow: hidden;
-  padding: 0.5rem 0.625rem 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-left: 0.25rem solid var(--st);
+  border-left: var(--bar) solid var(--st);
   border-radius: var(--radius-node);
   background: var(--panel);
   color: inherit;
@@ -283,7 +283,7 @@ ol.stepper > li > .gate {
 .node-title {
   display: flex;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-width: 0;
   font-weight: 600;
   line-height: 1.25;
@@ -313,7 +313,7 @@ ol.stepper > li > .gate {
 
 .node-phase {
   display: grid;
-  gap: 0.1875rem;
+  gap: var(--space-half);
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-label);
@@ -322,7 +322,7 @@ ol.stepper > li > .gate {
 
 .node-places {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-label);
@@ -338,7 +338,7 @@ ol.stepper > li > .gate {
 /* A node has a fixed height: the places line takes the second line of the title. */
 .node:has(> .node-places) {
   grid-template-rows: auto auto auto 1fr auto;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .node:has(> .node-places) .node-name {
@@ -355,7 +355,7 @@ ol.stepper > li > .gate {
   display: flex;
   align-self: end;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -366,9 +366,9 @@ ol.stepper > li > .gate {
 
 .node-foot {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
-  padding-top: 0.3125rem;
+  padding-top: var(--space-1);
   border-top: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: var(--text-label);
@@ -394,9 +394,9 @@ ol.stepper > li > .gate {
 .chat {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: 100%;
-  padding: 0.75rem;
+  padding: var(--space-3);
 }
 
 .chat header,
@@ -404,13 +404,13 @@ ol.stepper > li > .gate {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .chat h2 {
   flex: 1;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
 }
 
 .chat select {
@@ -432,7 +432,7 @@ ol.stepper > li > .gate {
 }
 
 .chat .msg {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -441,13 +441,13 @@ ol.stepper > li > .gate {
   width: fit-content;
   max-width: 88%;
   margin-left: auto;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.625rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-node);
   background: var(--raised);
 }
 
 .chat .msg.step {
-  margin-bottom: 0.375rem;
+  margin-bottom: var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -461,7 +461,7 @@ ol.stepper > li > .gate {
 
 .chat details pre {
   max-height: 14rem;
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   overflow: auto;
   white-space: pre-wrap;
 }
@@ -476,15 +476,15 @@ ol.stepper > li > .gate {
 .chat-send {
   display: flex;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .chat-send textarea {
   flex: 1;
   resize: vertical;
-  padding: 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--canvas);
   color: inherit;
   font: inherit;
@@ -496,18 +496,19 @@ ol.stepper > li > .gate {
 
 .confirm h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
 }
 
 .confirm div {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 @keyframes halo {
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 28%, transparent);
+    --halo: color-mix(in srgb, var(--amber) 28%, transparent);
+    box-shadow: 0 0 0 var(--bar) var(--halo);
   }
 }
 

@@ -1,7 +1,7 @@
 // The tickets of the Plan view (SPEC 5.5): the preview of the draft with its create button, and the quick ticket
 // form. Each tracker write comes after a dialog that shows what it makes.
 import { h } from '../../shell/dom.mjs';
-import { tierBadge, unitMark } from '../../shell/marks.mjs';
+import { tierBadge, tierName, unitMark } from '../../shell/marks.mjs';
 import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
@@ -325,7 +325,7 @@ function quickConfirm(ui) {
     [
       h('p', {}, h('b', {}, title)),
       h('p', { class: 'draft-text' }, body),
-      h('p', {}, `Planned model: ${model}`),
+      h('p', {}, `Planned model: ${tierName(model)}`),
       unit ? h('p', {}, `Unit: ${unit}`) : null,
       ...lines,
     ],
@@ -366,7 +366,7 @@ export function quickForm(ui) {
   const model = h(
     'select',
     { id: 'quick-model', 'data-item': 'quick-model' },
-    ...TICKET_MODELS.map((m) => h('option', {}, m)),
+    ...TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m))),
   );
   // Typing asks the warnings again, once it stops; the warnings never block the ticket.
   title.addEventListener('input', () => ui.warnQuick());
@@ -403,7 +403,7 @@ export function quickForm(ui) {
   const rubric = h(
     'dl',
     { class: 'rubric', 'aria-label': 'Which planned model' },
-    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, name), h('dd', {}, when)]),
+    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, tierName(name)), h('dd', {}, when)]),
   );
   const form = h('form', { class: 'plan-quick' }, fields, rubric);
   form.addEventListener('submit', (e) => {

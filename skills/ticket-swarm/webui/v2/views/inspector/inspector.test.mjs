@@ -236,9 +236,9 @@ void test('a selected ticket opens the inspector with title, tier, rung, cost an
   assert.match(text, /Feature graph: ticket nodes and edges/u);
   assert.match(text, /rung 2 of 9/iu);
   assert.match(text, /7 left before a stop/iu);
-  assert.match(text, /haiku\W+high/iu);
+  assert.match(text, /tier 1\W+high/iu);
   assert.match(text, /\$1\.10/u);
-  assert.match(text, /planned haiku/iu);
+  assert.match(text, /planned tier 1/iu);
   assert.deepEqual(errors, []);
 });
 
@@ -300,7 +300,7 @@ void test('Retry sends the retry action of the run', OPTIONS, async (t) => {
 
 void test('Retry on a model sends the retry action with the model', OPTIONS, async (t) => {
   const { page, inspector, sent } = await open(t);
-  const model = () => control(page.locator('body'), /^\W*(?:retry on )?opus\W*$/iu);
+  const model = () => control(page.locator('body'), /^\W*(?:retry on )?tier 3\W*$/iu);
   // The menu opens from "on a model", or from Retry itself.
   const opener = control(inspector, /on (?:a )?model/iu);
   if (await opener.isVisible()) {

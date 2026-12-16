@@ -11,7 +11,7 @@ import { focusMark, listenKeys } from './keys.mjs';
 import { h, icon } from './dom.mjs';
 import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
-import { branchMenu, drawBranchButton } from './branch-menu.mjs';
+import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -54,6 +54,7 @@ async function renderView() {
   }
   const view = byId('view');
   view.dataset.view = route.view;
+  drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
   // A new draw replaces the nodes: the focus stays on the same one.
   const mark = focusMark(view);
   stage.before(view);
@@ -301,18 +302,17 @@ const app = {
   },
 };
 
+// A new branch to show draws the title bar and the view again: nothing else changes, and no other tab.
+function branchChanged() {
+  renderBars();
+  void renderView();
+}
+
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
-  // A new branch to show draws the title bar and the view again: nothing else changes, and no other tab.
-  branchMenu(byId('branch-menu'), {
-    head: () => state.model?.webui.head,
-    changed: () => {
-      renderBars();
-      void renderView();
-    },
-  });
+  branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
     view: () => state.route.view,
     // An open modal dialog keeps its keys; the question pop-up does not block the page.

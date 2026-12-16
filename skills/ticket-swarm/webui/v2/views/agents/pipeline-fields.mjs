@@ -2,6 +2,7 @@
 // `data-field`, so an error of the server can mark it.
 import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { canMove, moveStage } from './pipeline-draft.mjs';
 import { baseTarget, unitTarget } from './pipeline-target.mjs';
 import { profileOf, unitEdit, unitFlow } from './pipeline-units.mjs';
@@ -42,10 +43,10 @@ function area(list, { set, placeholder = null }) {
 }
 
 /** A choice of `values`; a value that is not in them stays as a choice. With `blank`, an empty one comes first. */
-function choice(value, values, set, blank = null) {
+function choice(value, values, set, blank = null, name = (v) => v) {
   const known = blank === null ? values : ['', ...values];
   const all = known.includes(value) || value === undefined ? known : [value, ...known];
-  const el = h('select', {}, ...all.map((v) => h('option', { value: v }, v === '' ? blank : v)));
+  const el = h('select', {}, ...all.map((v) => h('option', { value: v }, v === '' ? blank : name(v))));
   el.value = value ?? all[0];
   el.addEventListener('change', () => set(el.value));
   return el;
@@ -101,7 +102,7 @@ function agentBox(k, { target, editing }) {
     disabled: !target.ownAgent(k),
   });
   const definition = choice(agent.agent, editing.agents, (value) => set('agent', value));
-  const model = choice(agent.model ?? '', MODELS, (value) => set('model', blankless(value)), 'ladder');
+  const model = choice(agent.model ?? '', MODELS, (value) => set('model', blankless(value)), 'ladder', tierName);
   const effort = choice(agent.effort ?? '', EFFORTS, (value) => set('effort', blankless(value)), 'ladder');
   return h(
     'fieldset',

@@ -2,11 +2,35 @@
 // colours with their meaning and their measured contrast, the type, the space, the components (drawn with the
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
-import { drawBranchButton, drawBranchMenu } from '../../shell/branch-menu.mjs';
-import { h } from '../../shell/dom.mjs';
-import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
+import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
+import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
+import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
+import {
+  ORB_PATTERNS,
+  PATTERNS,
+  STATES,
+  humanCoin,
+  orb,
+  pips,
+  stateMark,
+  stepMark,
+  tierBadge,
+  tierName,
+} from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { row as healthRow } from '../health/health.mjs';
+import { gateMark } from '../feature/gate-mark.mjs';
+import { queueBubble } from '../feature/node.mjs';
+import { RUNNER_WORDS, runnerCell } from '../../shell/hive.mjs';
+import { drawInboxTray } from '../../shell/inbox-tray.mjs';
+import { STATUS, orchCells } from '../../shell/orch-cell.mjs';
+import { drawProviderMenu } from '../../shell/provider-menu.mjs';
+import { providerTag } from '../../shell/provider-mark.mjs';
+import { renderMarkdown } from '../../shell/markdown.mjs';
+import { repoMenu } from '../../shell/repo-menu.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { stampOf } from '../../shell/stamps.mjs';
+import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
@@ -35,6 +59,7 @@ const RAIL = [
     'Expression',
     [
       ['components', 'Components'],
+      ['orbs', 'Orbs and the gate'],
       ['motion', 'Motion and sound'],
       ['words', 'Words'],
     ],
@@ -66,7 +91,7 @@ function markSection() {
   return section(
     'mark',
     'Mark',
-    'Three hexagon cells, one per model tier, rising from Haiku to Sonnet to Opus. The cells are the hive: the same shape the Agents view draws for each agent at work. The Opus cell carries the dot.',
+    'Three hexagon cells, one per model tier, rising from Tier 1 to Tier 2 to Tier 3. The cells are the hive: the same shape the Agents view draws for each agent at work. The Tier 3 cell carries the dot.',
     h(
       'div',
       { class: 'ui-mark-stage' },
@@ -87,8 +112,8 @@ function markSection() {
         rules(
           'The cells sit in a box of 48 × 48 with 2.6 units between them. The box is the clear space: nothing else comes inside it.',
           '16 px is the smallest size. Below it the gutters close and the dot is lost.',
-          'The mark rests still. It pulses, Haiku then Sonnet then Opus, only while a run is live, and never under `prefers-reduced-motion`.',
-          'The brand colours (`--brand-haiku`, `--brand-sonnet`, `--brand-opus`) are for the mark alone. A ticket, an orb and a chart keep the model colours.',
+          'The mark rests still. It pulses, Tier 1 then Tier 2 then Tier 3, only while a run is live, and never under `prefers-reduced-motion`.',
+          'The brand colours (`--brand-tier-1`, `--brand-tier-2`, `--brand-tier-3`) are for the mark alone. A ticket, an orb and a chart keep the tier colours.',
         ),
       ),
     ),
@@ -120,7 +145,7 @@ function markSection() {
       tile({
         show: mark({ px: 40, class: 'turned' }),
         name: 'Turned',
-        text: 'Haiku stays bottom left, Opus at the right.',
+        text: 'Tier 1 stays bottom left, Tier 3 at the right.',
         verdict: 'no',
       }),
       tile({
@@ -204,7 +229,9 @@ function colourRow(row) {
     ),
     h('th', { scope: 'row' }, h('code', {}, `--${row.token}`)),
     h('td', {}, row.meaning),
-    ...SCHEMES.map((scheme) => h('td', {}, check(scheme, row[scheme], row.need))),
+    ...SCHEMES.map((scheme) =>
+      h('td', { 'data-label': scheme === 'light' ? 'Light' : 'Dark' }, check(scheme, row[scheme], row.need)),
+    ),
   );
 }
 
@@ -237,7 +264,7 @@ function colourSection(rows) {
     h(
       'p',
       { class: 'ui-note' },
-      'A model colour shows on four things only: the label of the model, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
+      'A tier colour shows on four things only: the label of the tier, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
     ),
     h('h3', {}, 'Surfaces'),
     h(
@@ -315,25 +342,26 @@ function typeSection(scale) {
   );
 }
 
+/** A card of the Space and shape section: a label, then what it shows. */
+const card = (label, ...body) => h('div', { class: 'ui-card' }, h('h3', { class: 'ui-label' }, label), ...body);
+
 function spaceSection(scale) {
   return section(
     'space',
     'Space and shape',
-    'A grid of 4 px, from `--space-1` to `--space-8`. Three radii, one per kind of thing. One line weight. Depth comes from the surface, not from a shadow. Each value is read from the stylesheet.',
+    'A grid of 4 px, from `--space-1` to `--space-8`, with a half step for a small control. A radius per kind of thing. Two line weights. Depth comes from the surface; only what floats over the page has a shadow. Each value is read from the stylesheet, and a stylesheet writes these tokens, never a length of its own.',
     h(
       'div',
-      { class: 'ui-two' },
-      h(
-        'div',
-        { class: 'ui-card' },
-        h('h3', { class: 'ui-label' }, 'Grid'),
+      { class: 'ui-shape' },
+      card(
+        'Grid',
         h(
           'div',
           { class: 'ui-ruler' },
           ...SCALE.space.map(([token]) =>
             h(
               'figure',
-              { title: scaled(scale, token) },
+              { title: `${scaled(scale, token)}` },
               h('i', { style: `width: var(--${token}); height: var(--${token})` }),
               h('figcaption', {}, String(pixels(scale[token] ?? ''))),
             ),
@@ -342,13 +370,11 @@ function spaceSection(scale) {
         h(
           'p',
           { class: 'ui-note' },
-          'Gaps of 4, 8 and 12 inside a control; 12 and 16 between parts; 16 around a view.',
+          'Gaps of 4, 8 and 12 inside a control; 12 and 16 between parts; 16 around a view; 24 and 32 between sections. 2 only inside a small control.',
         ),
       ),
-      h(
-        'div',
-        { class: 'ui-card' },
-        h('h3', { class: 'ui-label' }, 'Radius'),
+      card(
+        'Radius',
         h(
           'div',
           { class: 'ui-radii' },
@@ -357,15 +383,52 @@ function spaceSection(scale) {
               'figure',
               {},
               h('i', { style: `border-radius: var(--${token})` }),
-              h('figcaption', {}, h('code', {}, `--${token}`), ` · ${pixels(scale[token] ?? '')} px · ${use}`),
+              h(
+                'figcaption',
+                {},
+                h('code', {}, `--${token}`),
+                h('span', {}, `${pixels(scale[token] ?? '')} px · ${use}`),
+              ),
             ),
           ),
         ),
+      ),
+      card(
+        'Line and depth',
         h(
-          'p',
-          { class: 'ui-note' },
-          ...rich(
-            'A line is 1 px of `--line`; inside a card it is `--line-soft`. The toast is the one thing with a shadow, `--shadow-float`: it floats.',
+          'div',
+          { class: 'ui-lines' },
+          h(
+            'figure',
+            {},
+            h('i', { class: 'ui-line-one' }),
+            h(
+              'figcaption',
+              {},
+              h('code', {}, '1px'),
+              h('span', {}, 'A line: `--line`, or `--line-soft` inside a card'),
+            ),
+          ),
+          ...SCALE.line.map(([token, use]) =>
+            h(
+              'figure',
+              {},
+              h('i', { class: 'ui-line-bar' }),
+              h(
+                'figcaption',
+                {},
+                h('code', {}, `--${token}`),
+                h('span', {}, `${pixels(scale[token] ?? '')} px · ${use}`),
+              ),
+            ),
+          ),
+          ...SCALE.shadow.map(([token, use]) =>
+            h(
+              'figure',
+              {},
+              h('i', { class: 'ui-line-float' }),
+              h('figcaption', {}, h('code', {}, `--${token}`), h('span', {}, use)),
+            ),
           ),
         ),
       ),
@@ -385,7 +448,222 @@ const node = (tone, title, text, held) =>
   );
 
 const BRANCH_WHY =
-  'The branch beside the repo name, drawn by the title bar itself: a branch that is not checked out gets an amber chip, in the bar and in the head of Codebase. Its menu lists the local branches and checks nothing out; on a phone it is Switch branch in the command box.';
+  'The branch beside the repo name, drawn by the title bar itself: a branch that is not checked out gets an amber chip, in the bar and in the head of Codebase. Its menu lists the local branches, says which views follow, and checks nothing out; on a phone it is Switch branch in the command box.';
+
+const STRIP_WHY =
+  'One line under the title bar, owned by the shell, while the tab views a branch that is not checked out: Home, Health and Architecture show that branch, read from git, and the other views say they show the checkout. A quiet line, not a warning; its button goes back to the checkout. On Health, a row that is the same on every branch wears the grey this machine chip.';
+
+/** A sample of what an agent writes, for the markdown sample. */
+const MARKDOWN_SAMPLE = [
+  '### Round 2',
+  '',
+  'The tester found **one** gap: the `--bar` token was missing.',
+  '',
+  '- add the token to `shell.css`',
+  '- run `npm run check`',
+  '',
+  '> Keep the radius of a card at 12 px.',
+].join('\n');
+
+/** The gate of each runner label: a count, a guess from a past run, and a pass. */
+const RUNNER_GATES = {
+  gates: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
+  catchup: { mode: 'estimate', pct: 40, eta: 95e3, cmd: 'npm run check' },
+  end: { mode: 'pass', pct: 100, total: 412, cmd: 'npm test' },
+};
+
+/** The cell of an orchestrator, full or compact, drawn by the hive. */
+const hiveCell = (orch, compact) => orchCells({ hive: { orchestrators: [orch] } }, { compact, redraw() {} })[0];
+
+/** One orchestrator in each state, and one runner at each gate, in hive bars that do not stick to the page. */
+function hiveSample() {
+  const orchs = Object.keys(STATUS).map((state, i) => ({
+    parent: 402 + i,
+    state,
+    tokens: 182e3,
+    costUsd: 1.24,
+    lastAction: state === 'turn' ? 'started #415' : STATUS[state],
+  }));
+  const runners = Object.keys(RUNNER_WORDS).map((label, i) =>
+    runnerCell({ ticket: 318 + i, label, gate: RUNNER_GATES[label] }),
+  );
+  return [
+    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, false)), ...runners),
+    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, true))),
+  ];
+}
+
+/** A stamp as the shell draws it, in its place instead of on a node. */
+function stampSample(entry, kind, options) {
+  const el = stampOf(entry, kind, options);
+  el.classList.add('ui-stamp');
+  return el;
+}
+
+const AGO = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
+const SOON = (minutes) => new Date(Date.now() + minutes * 60e3).toISOString();
+const PR_SAMPLE = 'https://github.com/owner/name/pull/9';
+
+/** The Inbox tray of `data`, drawn by the shell as a picture. */
+function trayOf(data) {
+  const el = h('div', { class: 'popover ui-tray' });
+  drawInboxTray(el, data, { post: () => Promise.resolve(true), sample: true });
+  return el;
+}
+
+/** The Inbox tray with things that need the owner and things for information, and the tray with neither. */
+function trayPictures() {
+  const model = {
+    inbox: [
+      {
+        id: 'p12|permission',
+        kind: 'permission',
+        key: 'p12',
+        ticket: 15,
+        title: 'Allow npm install',
+        reason: 'The coder wants to run it in its worktree.',
+        at: AGO(7),
+        deadline: SOON(24),
+        fallback: 'Deny',
+        answers: [
+          { label: 'Allow', action: { action: 'allow', key: 'p12' } },
+          { label: 'Deny', action: { action: 'deny', key: 'p12' } },
+        ],
+      },
+      {
+        id: 'p12|question',
+        kind: 'question',
+        key: 'p12',
+        ticket: 16,
+        title: 'Keep the old route?',
+        reason: 'The tester found two routes.',
+        at: AGO(52),
+        answers: [{ label: 'Keep it', action: { action: 'answer', key: 'p12' } }],
+      },
+      {
+        id: 'p9|pr',
+        kind: 'pr',
+        key: 'p9',
+        ticket: null,
+        title: 'Dark mode',
+        reason: 'All 4 tickets are done.',
+        at: AGO(130),
+        answers: [{ label: 'Review PR', action: { url: PR_SAMPLE } }],
+      },
+    ],
+    shipped: [{ n: 8, title: 'Remember the layout', total: 3, rounds: 4, costUsd: 2.4, closedAt: AGO(95) }],
+    hive: { optimizers: [{ key: 'p12', ticket: 17, since: AGO(12), reason: 'It ran for 3 rounds' }] },
+  };
+  return [trayOf(model), trayOf({ inbox: [], shipped: [], hive: {} })];
+}
+
+/** The repo menu with a repo open here, one that runs, one that does not, and a refused open, from a fake server. */
+function repoPictures() {
+  const repos = [
+    { name: 'delamain', root: 'C:\\Users\\Khalil\\Documents\\repos\\delamain', current: true, running: true },
+    { name: 'tracker', root: 'C:\\Users\\Khalil\\Documents\\repos\\tracker', current: false, running: true },
+    { name: 'notes', root: 'C:\\Users\\Khalil\\Documents\\repos\\notes', current: false, running: false },
+  ];
+  const ask = (url) =>
+    Promise.resolve(
+      url === '/repos'
+        ? { ok: true, json: () => Promise.resolve({ repos }) }
+        : { ok: false, json: () => Promise.resolve({ error: 'There is no git repo in that folder.' }) },
+    );
+  const menu = (refuse) => {
+    const el = h('div', { class: 'popover ui-repo-pop' });
+    const { draw } = repoMenu(el, { ask, go() {} });
+    // The refusal comes from the menu itself: a folder is typed and sent, and the fake server turns it down.
+    void draw().then(() => {
+      if (refuse) {
+        el.querySelector('.repo-path').value = 'C:\\no\\repo';
+        el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+    return el;
+  };
+  return [menu(false), menu(true)];
+}
+
+const NOW_PLUS = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();
+
+const PLAN_PROVIDERS = [
+  { id: 'claude', displayName: 'Claude Code' },
+  { id: 'antigravity', displayName: 'Antigravity' },
+];
+
+/** A plan window as the stream of a Provider names it, `used` of it spent. */
+const windowOf = (name, used, extra) => ({ name, used, spendUsd: used * 40, resetsAt: NOW_PLUS(4), ...extra });
+
+/** The model of the shell with these plan windows of the default Provider. */
+const planModel = (windows) => ({
+  providers: PLAN_PROVIDERS,
+  defaultProvider: 'claude',
+  backupProvider: 'antigravity',
+  planUsage: [{ provider: 'claude', weekUsd: 31.4, windows }],
+  status: { providers: [{ provider: 'claude', spendPerHour: 3.2 }] },
+});
+
+/** The usage panel of `data`, on the tab of Provider `chosen`, drawn by the shell as a picture. */
+function usagePanelOf(data, chosen) {
+  const el = h('div', { class: 'popover ui-usage-pop' });
+  const inner = h('div', { class: 'ui-usage' });
+  drawUsagePanel(inner, data, { sample: true, chosen });
+  el.append(inner);
+  return el;
+}
+
+/** The usage panel: windows in every tone with their stop lines, and a Provider with no reading. */
+function usagePictures() {
+  return [
+    usagePanelOf(
+      planModel([
+        windowOf('five_hour', 0.42, { pauseAt: 90 }),
+        windowOf('seven_day', 0.78),
+        windowOf('seven_day_opus', 0.3),
+      ]),
+      'claude',
+    ),
+    usagePanelOf(planModel([windowOf('five_hour', 0.93, { pauseAt: 90 }), windowOf('seven_day', 0.96)]), 'claude'),
+    usagePanelOf(planModel([]), 'antigravity'),
+  ];
+}
+
+/** The three tiers of a Provider, the last as the CLI lists it or not. */
+const tiersOf = (listed) => [
+  { tier: 'haiku', model: 'haiku', label: 'Tier 1', listed: true },
+  { tier: 'sonnet', model: 'sonnet', label: 'Tier 2', listed: true },
+  { tier: 'opus', model: 'opus', label: 'Tier 3', listed },
+];
+
+/** The Provider menu of `providers`, drawn by the shell as a picture. */
+function providerMenuOf(providers, defaultProvider) {
+  const el = h('div', { class: 'popover ui-provider-pop' });
+  drawProviderMenu(el, { providers, defaultProvider }, () => Promise.resolve(true));
+  return el;
+}
+
+/** The Provider menu: the default selected, one unavailable with its fix, and one in Turbo mode. */
+function providerPictures() {
+  const claude = { id: 'claude', displayName: 'Claude Code', available: true, models: tiersOf(true) };
+  const antigravity = {
+    id: 'antigravity',
+    displayName: 'Antigravity',
+    available: false,
+    reason: 'its CLI is not on the PATH',
+    fix: 'agy --version',
+    models: [],
+  };
+  const turbo = {
+    ...antigravity,
+    available: true,
+    reason: null,
+    mode: 'turbo',
+    models: tiersOf(false),
+    modelsSource: 'defaults',
+  };
+  return [providerMenuOf([claude, antigravity], 'claude'), providerMenuOf([claude, turbo], 'antigravity')];
+}
 
 /** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
 function branchSample() {
@@ -407,6 +685,45 @@ function branchSample() {
   return [
     h('div', { class: 'titlebar ui-titlebar' }, h('span', { class: 'mono ui-titlebar-repo' }, 'delamain'), button),
     menu,
+  ];
+}
+
+/** The branch strip of the shell, on a view that follows the branch and on one that shows the checkout. */
+function stripSample() {
+  const head = {
+    sha: '3f9c2a14e0',
+    current: 'main',
+    default: 'main',
+    branches: [
+      { name: 'main', sha: '3f9c2a14e0' },
+      { name: 'feat/ui-rules', sha: '8b71d0c5aa' },
+    ],
+  };
+  const storage = { getItem: () => 'feat/ui-rules', setItem() {}, removeItem() {} };
+  const strip = (view) => {
+    const el = h('div', { class: 'branch-note ui-branch-note', role: 'note' });
+    drawBranchNote(el, head, view, { storage });
+    return el;
+  };
+  return [
+    strip('health'),
+    strip('agents'),
+    h(
+      'section',
+      { class: 'health-group ui-branch-row' },
+      h(
+        'ul',
+        {},
+        healthRow({
+          id: 'node',
+          group: 'tools',
+          status: 'pass',
+          title: 'Node on the PATH',
+          detail: 'v22.21.1',
+          machine: true,
+        }),
+      ),
+    ),
   ];
 }
 
@@ -439,19 +756,7 @@ function componentsSection() {
     ],
     [
       'State marks',
-      [
-        'blocked',
-        'ready',
-        'progress',
-        'review',
-        'done',
-        'needs',
-        'stopped',
-        'failed',
-        'waiting',
-        'skipped',
-        'todo',
-      ].map((state) => stateMark(state)),
+      Object.keys(STATES).map((state) => stateMark(state)),
       'One icon per state: the shape differs, not only the colour. A step of the pipeline uses the same marks.',
     ],
     [
@@ -463,7 +768,7 @@ function componentsSection() {
         tierBadge(null, 'Sonnet', { mini: true }),
         tierBadge(null, 'Human'),
       ],
-      'The colour and the name are the model, the bars the effort, and ↑ the rungs above the plan.',
+      'The colour and the name are the tier, the bars the effort, and ↑ the rungs above the plan.',
     ],
     [
       'Round pips',
@@ -482,7 +787,7 @@ function componentsSection() {
         humanCoin(),
         humanCoin({ due: true }),
       ],
-      'An orb is an agent that thinks: its colour is the model, its pattern the role. A coin is a person.',
+      'An orb is an agent that thinks: its colour is the tier, its pattern the role. A coin is a person. Every pattern, motion and size is under Orbs and the gate.',
     ],
     [
       'Pills',
@@ -576,7 +881,7 @@ function componentsSection() {
       'Form field',
       [
         h('label', { class: 'field' }, 'Branch', h('input', { type: 'text', value: 'parent/12' })),
-        h('label', { class: 'field' }, 'Model', h('select', {}, h('option', {}, 'Sonnet'), h('option', {}, 'Opus'))),
+        h('label', { class: 'field' }, 'Tier', h('select', {}, h('option', {}, 'Tier 2'), h('option', {}, 'Tier 3'))),
         h('label', { class: 'field' }, 'Note', h('textarea', { rows: '2' }, 'Keep the old route.')),
         h(
           'label',
@@ -628,7 +933,7 @@ function componentsSection() {
           h(
             'div',
             {},
-            h('button', { type: 'button', class: 'ghost' }, 'With a stronger model'),
+            h('button', { type: 'button', class: 'ghost' }, 'With a higher tier'),
             h('button', { type: 'button', class: 'ghost' }, 'From the first round'),
           ),
         ),
@@ -687,17 +992,17 @@ function componentsSection() {
       [
         h(
           'article',
-          { class: 'card ui-card' },
+          { class: 'card ui-card-sample' },
           h('header', {}, h('h3', {}, 'Claude')),
           h('p', {}, 'Signed in. 40% of the week used.'),
         ),
-        h('a', { class: 'card ui-card', href: '#ui' }, h('b', {}, 'Map'), h('span', {}, '3 runs live')),
+        h('a', { class: 'card ui-card-sample', href: '#ui' }, h('b', {}, 'Map'), h('span', {}, '3 runs live')),
       ],
       'A box of its own on a page: a provider, a tile of Home. A card that is one link is lit on hover.',
     ],
     [
       'Tooltip',
-      [h('span', { class: 'tooltip ui-tip' }, '#13 · Sonnet · 2 rounds · $0.12')],
+      [h('span', { class: 'tooltip ui-tip' }, '#13 · Tier 2 · 2 rounds · $0.12')],
       'Words about the thing under the pointer, over the page. It follows the pointer and takes no click.',
     ],
     [
@@ -727,7 +1032,79 @@ function componentsSection() {
       [h('div', { class: 'popover ui-pop' }, h('p', {}, 'Nothing needs you.'))],
       'A panel that floats over the page from a control, until a click outside shuts it: the Inbox tray, the options of a take.',
     ],
+    [
+      'Gate mark',
+      [
+        gateMark({ mode: 'count', pct: 62, done: 62, total: 100 }, { size: 'big' }),
+        gateMark({ mode: 'estimate', pct: 40, eta: 95e3 }),
+        gateMark({ mode: 'pass', total: 412 }),
+        gateMark({ mode: 'fail' }),
+        gateMark({ mode: 'unknown', elapsedMs: 72e3 }),
+        gateMark({ mode: 'waiting', ahead: 1 }, { size: 'mini' }),
+      ],
+      'The runner testing a ticket: a ring round a flask that fills as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or an hourglass while it waits for the lock. Every mode at each size is under Orbs and the gate.',
+    ],
+    [
+      'Queue bubble',
+      [queueBubble({ name: 'test', ahead: 0 }), queueBubble({ name: 'test', ahead: 2 })],
+      'A ticket waiting for the test lock: its place in line and a dot for each wait before it.',
+    ],
+    [
+      'Stamp',
+      [
+        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch' }, 'change'),
+        stampSample({ ticket: 13, from: 'reviewer', text: 'read the diff' }, 'read'),
+        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch', row: true }, 'change', { named: true }),
+      ],
+      'What an agent just did to a ticket, on the top border of its node for a moment: blue for a change, grey with an eye for a read. On a row, a lane or a fold it names its ticket. With reduced motion the node is lit in its place.',
+    ],
+    [
+      'Hive cells',
+      hiveSample(),
+      'The bar under the Map: the orchestrator of each feature in its ring, in each state (taking a turn, idle, stopped, ended, which offers Bring back), a small cell of the same on a narrow bar, then the runner at each gate (gates, catch-up, end gates) with its small gate mark and bar. A click opens the chat or the ticket.',
+    ],
+    [
+      'Provider tag',
+      [
+        providerTag({ id: 'claude', displayName: 'Claude Code' }),
+        providerTag({ id: 'antigravity', displayName: 'Antigravity', mode: 'turbo' }),
+      ],
+      'Which provider runs a feature or a chat: its icon and name, and its mode. Turbo is a warning, for it asks no permission.',
+    ],
+    [
+      'Rendered markdown',
+      [h('div', { class: 'markdown ui-markdown' }, ...renderMarkdown(MARKDOWN_SAMPLE))],
+      'What an agent or a doc writes, drawn by the shell: headings, lists, code, quotes and links, in the type of the page.',
+    ],
+    [
+      'Icons',
+      Object.keys(ICONS).map((name) =>
+        h('figure', { class: 'ui-icon', 'data-icon': name }, icon(name), h('figcaption', {}, name)),
+      ),
+      'Every icon of the app, by its name, on a 16 px grid in the colour of the text around it. A Provider with a logo shows the logo; the neutral icon is the one with no logo.',
+    ],
+    [
+      'Inbox tray',
+      trayPictures(),
+      'What waits for the owner, under the bell: the items that need an answer, each with its plain answers and its timer, then what is for information, and when nothing needs the owner a line that says so.',
+    ],
+    [
+      'Repo menu',
+      repoPictures(),
+      'The repos that were opened: the one open here, one that runs (it has Stop) and one that does not, and a folder to open. A refusal shows in a red banner under the menu.',
+    ],
+    [
+      'Usage panel',
+      usagePictures(),
+      'The plan windows of a Provider: blue for a short window, green for a week, amber from 75%, red at the stop; a line says when the swarm stops. A Provider with no reading says so.',
+    ],
+    [
+      'Provider menu',
+      providerPictures(),
+      'The default Provider: the one selected is pressed, one that cannot run is off, with why and how to fix it. Turbo shows a warning, for it asks no permission. Each Provider lists its tiers.',
+    ],
     ['Branch picker', branchSample(), BRANCH_WHY],
+    ['Branch strip', stripSample(), STRIP_WHY],
   ];
   return section(
     'components',
@@ -749,6 +1126,146 @@ function componentsSection() {
   );
 }
 
+// ---- Orbs and the gate
+
+/** Whose work each pattern of the orb is. */
+const ORB_WORK = {
+  working: 'Coder: writes the code of a ticket',
+  composing: 'Tester: writes the tests of a ticket',
+  searching: 'Reviewer: reads the branch against its ticket',
+  weaving: 'Merger: settles a merge that stopped on conflicts',
+  solving: 'Optimizer: splits a ticket that ran too long',
+  connecting: 'Orchestrator: runs the turns of a feature',
+  shaping: 'An agent that waits for a lock',
+  listening: 'Claude waits for you: the answer box of Plan, the ask box of an assistant',
+  breathing: 'No role: the mark of a role, and the brand',
+};
+const MODEL_NAMES = ['haiku', 'sonnet', 'opus'];
+/** The sizes of the orb, in px, and where each one is. */
+const ORB_SIZES = [
+  [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
+  [22, 'An agent of a stage card (Agents)'],
+  [24, 'The brand in the title bar; listening in the ask box of the assistant'],
+  [28, 'An agent row (Agents); listening in the answer box (Plan)'],
+  [32, 'The running round (Inspector); a fact lookup (Plan); the head of the agent inspector'],
+  [40, 'A cell of the hive bar; the orchestrator of a lane'],
+  [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
+];
+/** The modes of the gate mark: `[mode, what it says, a gate in that mode]`. */
+const GATE_MODES = [
+  [
+    'count',
+    'The tests are counted: the share of the files that passed',
+    { mode: 'count', pct: 62, done: 62, total: 100 },
+  ],
+  ['estimate', 'Guessed from a past run, with the time left', { mode: 'estimate', pct: 40, eta: 95e3 }],
+  ['unknown', 'No count and no past run: a spinning arc and the time', { mode: 'unknown', elapsedMs: 72e3 }],
+  ['waiting', 'Waits for the test lock: its place in line', { mode: 'waiting', ahead: 1 }],
+  ['pass', 'Passed: a full green ring and a tick', { mode: 'pass', total: 412 }],
+  ['fail', 'Failed: a red ring, stopped where it was', { mode: 'fail', pct: 71 }],
+];
+const GATE_SIZES = [
+  ['mini', '20 px: a mini node'],
+  ['node', '30 px: the state icon of a node'],
+  ['big', '108 px: the Inspector'],
+];
+
+/** The role whose pattern `pattern` is, for the name of its orb; the pattern itself for one that is no role. */
+const roleOf = (pattern) => Object.keys(PATTERNS).find((role) => PATTERNS[role] === pattern) ?? pattern;
+
+/** A table of the UI view: its caption, the heads of its columns, and its rows. */
+const grid = (caption, heads, rows) =>
+  h(
+    'table',
+    { class: 'ui-grid' },
+    h('caption', {}, caption),
+    h('thead', {}, h('tr', {}, ...heads.map((head) => h('th', { scope: 'col' }, head)))),
+    h('tbody', {}, ...rows),
+  );
+
+function orbsSection() {
+  const patterns = ORB_PATTERNS.map((pattern) =>
+    h(
+      'tr',
+      { 'data-pattern': pattern },
+      h('th', { scope: 'row' }, h('code', {}, pattern)),
+      h('td', {}, ORB_WORK[pattern]),
+      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role: roleOf(pattern), pattern, size: 32 }))),
+    ),
+  );
+  const gates = GATE_MODES.map(([mode, text, gate]) =>
+    h(
+      'tr',
+      { 'data-mode': mode },
+      h('th', { scope: 'row' }, h('code', {}, mode)),
+      h('td', {}, text),
+      ...GATE_SIZES.map(([size]) => h('td', {}, gateMark(gate, { size }))),
+    ),
+  );
+  return section(
+    'orbs',
+    'Orbs and the gate',
+    'Every pattern of the orb, in each tier, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
+    h(
+      'div',
+      { class: 'ui-grid-wrap', inert: true },
+      grid('The pattern is the work', ['Pattern', 'Whose work', ...MODEL_NAMES.map(tierName)], patterns),
+    ),
+    h(
+      'div',
+      { class: 'ui-tiles', inert: true },
+      tile({
+        show: orb({ model: 'sonnet', role: 'coder', size: 40 }),
+        name: 'At work',
+        text: 'Its agent runs: the orb moves at full speed.',
+      }),
+      tile({
+        show: orb({ model: 'sonnet', role: 'coder', size: 40, idle: true }),
+        name: 'Slowed',
+        text: 'The run is paused, or the agent waits for a lock: a tenth of the speed.',
+      }),
+      tile({
+        show: orb({ model: 'sonnet', role: 'orchestrator', size: 40, still: true }),
+        name: 'Held',
+        text: 'A stopped or dead orchestrator holds one frame. The speed eases between states; it never jumps.',
+      }),
+      tile({
+        show: orb({ role: 'orchestrator', size: 40 }),
+        name: 'No tier',
+        text: 'Blue: the brand, or an agent whose tier is not known.',
+      }),
+      tile({
+        show: orb({ role: 'coder', size: 40, plain: true, still: true }),
+        name: 'The mark of a role',
+        text: 'White and still: a role with no agent at work (Agents).',
+      }),
+    ),
+    h(
+      'div',
+      { class: 'ui-orb-sizes', inert: true },
+      ...ORB_SIZES.map(([size, where]) =>
+        h(
+          'figure',
+          { class: 'ui-orb-size', 'data-size': String(size) },
+          h('div', { class: 'ui-show' }, orb({ model: 'opus', role: 'reviewer', size })),
+          h('figcaption', {}, h('b', {}, `${size} px`), where),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'ui-grid-wrap', inert: true },
+      grid('The gate is a ring, not an orb', ['Mode', 'What it says', 'Mini', 'Node', 'Big'], gates),
+    ),
+    rules(
+      'The colour is the tier, the pattern the work. An orb is never a spinner: a load, a gate or a git command is not thinking.',
+      'Below 20 px the dots do not read. A small orb gets more ink.',
+      'The runner is no model: a ticket at its gates has the gate mark, never an orb.',
+      'One loop paints every orb, and stops while the tab is hidden.',
+    ),
+  );
+}
+
 function motionSection() {
   return section(
     'motion',
@@ -760,7 +1277,7 @@ function motionSection() {
       tile({
         show: lockup({ live: true, wordmark: false }),
         name: 'The mark, while a run is live',
-        text: 'Haiku, Sonnet, Opus: one cascade every 2.1 s.',
+        text: 'Tier 1, Tier 2, Tier 3: one cascade every 2.1 s.',
         bg: 'chrome',
       }),
       tile({
@@ -808,7 +1325,7 @@ function wordsSection() {
   const shapes = [
     ['Orb', 'An AI agent that thinks now'],
     ['Hexagon cell', 'An agent of the swarm, in the hive'],
-    ['Coloured label', 'A model: Haiku, Sonnet or Opus'],
+    ['Coloured label', 'A tier: Tier 1, Tier 2 or Tier 3'],
     ['Person icon', 'A person'],
     ['Chip', 'A state, in its tone and in words'],
     ['Pill', 'A git ref or a PR'],
@@ -848,8 +1365,13 @@ function copyButton(label, text) {
   return button;
 }
 
-const download = (label, name, href) =>
-  h('a', { class: 'ui-download', 'data-kind': name, href, download: name, 'aria-label': label }, 'Download');
+const download = (label, name, href, text = 'Download') =>
+  h(
+    'a',
+    { class: 'button ui-download', 'data-kind': name, href, download: name, 'aria-label': label },
+    icon('download'),
+    text,
+  );
 const dataUrl = (type, text) => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
 
 async function markText() {
@@ -860,12 +1382,12 @@ async function markText() {
   return answer.text();
 }
 
-function assetsSection(values) {
+function assetsSection(values, scale) {
   const lockupOf = (scheme) =>
     lockupSvg({
-      h: hexOfToken(values, scheme, 'brand-haiku'),
-      s: hexOfToken(values, scheme, 'brand-sonnet'),
-      o: hexOfToken(values, scheme, 'brand-opus'),
+      h: hexOfToken(values, scheme, 'brand-tier-1'),
+      s: hexOfToken(values, scheme, 'brand-tier-2'),
+      o: hexOfToken(values, scheme, 'brand-tier-3'),
       text: hexOfToken(values, scheme, 'text'),
     });
   const swatch = h(
@@ -902,17 +1424,55 @@ function assetsSection(values) {
         download('Download the light lockup', 'delamain-lockup-light.svg', dataUrl('image/svg+xml', lockupOf('light'))),
       ),
       assetRow(
+        h('img', { src: logoOf('javascript'), alt: '', width: 24, height: 24 }),
+        'Language logos',
+        'The logo of each language the Codebase view names, beside its share of the lines. Each is the file of devicon v2.16.0 (MIT licence), unchanged: `views/codebase/logos/`. A new language takes the devicon file of the same name.',
+        logoStrip(LANGUAGES.map(({ id, name }) => ({ name, src: logoOf(id) }))),
+      ),
+      assetRow(
+        h('img', { src: '/v2/shell/logos/claude.png', alt: '', width: 24, height: 24 }),
+        'Provider logos',
+        'The logo of each Provider, as its maker draws it, on its tag and in the Provider menu: `shell/logos/`. A Provider with no logo gets the neutral icon.',
+        logoStrip([...LOGOS].map((id) => ({ name: id, src: `/v2/shell/logos/${id}.png` }))),
+      ),
+      assetRow(
         swatch,
         'Tokens',
-        `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark.`,
-        copyButton('Copy the tokens as CSS', () => cssOf(values)),
-        copyButton('Copy the tokens as JSON', () => jsonOf(values)),
+        `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark, and its scale of shape, space and type.`,
+        copyButton('Copy the tokens as CSS', () => cssOf(values, scale)),
+        copyButton('Copy the tokens as JSON', () => jsonOf(values, scale)),
+        download('Download the tokens as CSS', 'delamain-tokens.css', dataUrl('text/css', cssOf(values, scale)), 'CSS'),
+        download(
+          'Download the tokens as JSON',
+          'delamain-tokens.json',
+          dataUrl('application/json', jsonOf(values, scale)),
+          'JSON',
+        ),
       ),
     ),
   );
 }
 
 const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
+
+/** Every logo of a group, by its name, each a link that downloads its file. */
+const logoStrip = (logos) =>
+  h(
+    'ul',
+    { class: 'ui-logos' },
+    ...logos.map(({ name, src }) =>
+      h(
+        'li',
+        {},
+        h(
+          'a',
+          { href: src, download: src.split('/').pop(), 'aria-label': `Download the logo of ${name}` },
+          h('img', { src, alt: '', width: 32, height: 32 }),
+          h('span', {}, name),
+        ),
+      ),
+    ),
+  );
 
 // ---- Exceptions
 
@@ -946,7 +1506,9 @@ function kindRow(kind, found) {
       ? ['red', `${count - approved} over the approved ${approved}`]
       : count < approved
         ? ['blue', `${approved - count} under: lower the approved count`]
-        : ['amber', 'Approved exception'];
+        : count === 0
+          ? ['green', 'None']
+          : ['amber', 'Approved exception'];
   return h(
     'li',
     { 'data-kind': kind },
@@ -1027,7 +1589,7 @@ function exceptionsSection() {
     h(
       'p',
       { class: 'ui-note' },
-      'Read now from the stylesheets this page loads. Each count may only go down; open a kind for each value, and replace it with a token when its stylesheet is next touched.',
+      'Read now from the stylesheets this page loads, each kind against its approved count. The approved count of each kind is 0: a stylesheet writes a token of the rules above, never a value of its own, and the rule test fails on the first one.',
     ),
     list,
   );
@@ -1150,9 +1712,10 @@ export function render(el, _model, nav) {
         typeSection(scale),
         spaceSection(scale),
         componentsSection(),
+        orbsSection(),
         motionSection(),
         wordsSection(),
-        assetsSection(values),
+        assetsSection(values, scale),
         exceptionsSection(),
       ),
     ),

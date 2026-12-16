@@ -163,20 +163,25 @@ function markRead() {
 const section = (name, tone, rows) =>
   rows.length > 0 ? h('section', {}, h('h3', { class: 'caps tray-section', 'data-tone': tone }, name), ...rows) : null;
 
-/** Draws the Inbox items of `model` in `tray`; `post(path, body)` sends an answer. An unchanged tray stays. */
-export function drawInboxTray(tray, model, { post }) {
+/**
+ * Draws the Inbox items of `model` in `tray`; `post(path, body)` sends an answer. An unchanged tray stays. A
+ * `sample` is a picture of the tray in the UI view: it reads and writes none of the state of the real tray.
+ */
+export function drawInboxTray(tray, model, { post, sample = false }) {
   const items = model?.inbox ?? [];
-  const notices = trayNotices(model, { readAt: storedReadAt() });
-  state.redraw = () => {
-    state.seen = null;
-    drawInboxTray(tray, model, { post });
-  };
-  const reading = sourcePending('stale', model);
-  const seen = JSON.stringify([items, notices, [...state.pending], Math.floor(Date.now() / MINUTE), reading]);
-  if (state.seen === seen) {
-    return;
+  const notices = trayNotices(model, { readAt: sample ? 0 : storedReadAt() });
+  const reading = sample ? false : sourcePending('stale', model);
+  if (!sample) {
+    state.redraw = () => {
+      state.seen = null;
+      drawInboxTray(tray, model, { post });
+    };
+    const seen = JSON.stringify([items, notices, [...state.pending], Math.floor(Date.now() / MINUTE), reading]);
+    if (state.seen === seen) {
+      return;
+    }
+    state.seen = seen;
   }
-  state.seen = seen;
   const all = h('a', { href: '#inbox' }, 'Open full page');
   all.addEventListener('click', () => tray.hidePopover());
   const counts = `${items.length} need${items.length === 1 ? 's' : ''} you · ${notices.length} for information`;
