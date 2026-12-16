@@ -33,13 +33,13 @@
     { "name": "asan", "configurePreset": "asan", "targets": ["calc_test"] }
   ],
   "testPresets": [
-    { "name": "default", "configurePreset": "default", "output": { "outputOnFailure": true } },
+    { "name": "default", "configurePreset": "default", "output": { "outputOnFailure": true }, "execution": { "timeout": 60 } },
     {
       "name": "cov",
       "configurePreset": "cov",
-      "output": { "outputOnFailure": true },
+      "output": { "outputOnFailure": true }, "execution": { "timeout": 60 },
       "filter": { "include": { "name": "Covered" } }
     },
-    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } }
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true }, "execution": { "timeout": 60 } }
   ]
 }
