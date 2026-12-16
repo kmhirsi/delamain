@@ -95,6 +95,8 @@ test('the passport of a git repo: name, README paragraph, targets, files, histor
   assert.match(passport.madeOf.since, /^\d{4}-\d{2}-\d{2}$/u);
   assert.equal(passport.madeOf.licence, 'MIT');
   assert.deepEqual(passport.madeOf.languages, [{ name: 'JavaScript', share: 1 }]);
+  assert.equal(passport.support.level, 'supported');
+  assert.equal(passport.support.languages[0].pack.id, 'javascript');
 });
 
 test('a folder that is no git repo and has no manifest still has a passport', async (t) => {
@@ -113,6 +115,7 @@ test('a folder that is no git repo and has no manifest still has a passport', as
   assert.equal(passport.madeOf.people, null);
   assert.equal(passport.madeOf.licence, 'Apache-2.0');
   assert.deepEqual(passport.madeOf.languages, [{ name: 'C', share: 1 }]);
+  assert.equal(passport.support.level, 'unsupported', 'no git repo');
 });
 
 test('an empty folder has a passport with its folder name and no target', async (t) => {
@@ -160,4 +163,28 @@ void test('a README line of one or two words is no About', () => {
   assert.equal(readmeOf('# Thing\n\nhi\n').about, null);
   assert.equal(readmeOf('# Thing\n\nTODO later\n').about, null);
   assert.equal(readmeOf('# Thing\n\nA small tool for things.\n').about, 'A small tool for things.');
+});
+
+void test('the support level counts every language of 10% or more, not only the five largest', async (t) => {
+  const files = { 'a.py': '', 'b.py': '', 'c.py': '', 'd.py': '', 'e.go': '', 'f.rs': '', 'g.rb': '', 'h.php': '' };
+  const root = repo(t, { ...files, 'i.lua': '', 'j.proto': '' }, { git: true });
+
+  const { madeOf, support } = await passportOf(root);
+
+  assert.equal(madeOf.languages.length, 5);
+  assert.equal(support.languages.length, 7);
+  assert.equal(support.level, 'best');
+  assert.deepEqual(
+    support.languages.filter((row) => row.counted).map((row) => row.name),
+    ['Python', 'Go', 'Lua', 'PHP', 'Protocol Buffers', 'Ruby', 'Rust'],
+  );
+});
+
+void test('a repo of a GUI-only language is unsupported', async (t) => {
+  const root = repo(t, { 'main.vi': '', 'sub.vi': '' }, { git: true });
+
+  const { support } = await passportOf(root);
+
+  assert.equal(support.level, 'unsupported');
+  assert.match(support.reason, /LabVIEW/u);
 });

@@ -1,0 +1,8 @@
+{
+  "name": "stack-typescript-clean",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ms": "2.1.3"
+  }
+}

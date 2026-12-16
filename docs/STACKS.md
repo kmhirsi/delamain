@@ -1,0 +1,50 @@
+# Stacks and support
+
+Delamain says, on the passport of every repo, how well it supports that repo: **Supported**, **Best effort** or **Unsupported**. The level comes from the languages the repo is made of and from the standards packs Delamain has verified. The code is `skills/ticket-swarm/health/stacks.mjs`; it is pure, and the passport (`webui/home/webui-passport.mjs`) and Health read it.
+
+## Support levels
+
+| Level       | When                                                                                                                   | What runs                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Supported   | Every language with at least 10% of the code files has a verified standards pack.                                      | Every check: the checks of every repo and each language pack.                   |
+| Best effort | Any other git repo.                                                                                                    | The checks of every repo; a language with no verified pack has none of its own. |
+| Unsupported | A folder that is not a git repo, or a repo whose main language builds only in a GUI tool (LabVIEW, Simulink, Scratch). | Nothing Delamain can promise.                                                   |
+
+**The 10% rule.** A language counts when it has at least 10% of the code files of the repo. A smaller language (a build script, a few config files) does not lower the level; the passport names it under "Under 10% of the code, not counted". The share is of all the languages, not of the five the passport line shows.
+
+**Companions.** HTML, CSS, Vue and Svelte are checked by the TypeScript and JavaScript packs. They need no pack of their own when the repo has TypeScript or JavaScript.
+
+## Standards packs
+
+A standards pack names the tools that gate one language, one per gate: format, lint, types, tests, coverage and security.
+
+| Pack             | Format           | Lint               | Types                 | Tests                 | Coverage       | Security    | Verified |
+| ---------------- | ---------------- | ------------------ | --------------------- | --------------------- | -------------- | ----------- | -------- |
+| TypeScript       | Prettier         | oxlint             | tsc strict            | Vitest, Playwright    | V8 to lcov     | osv-scanner | yes      |
+| JavaScript       | Prettier         | oxlint             | tsc --checkJs (JSDoc) | node --test           | V8 to lcov     | osv-scanner | yes      |
+| Python           | ruff format      | ruff check         | mypy                  | pytest                | coverage.py    | pip-audit   | yes      |
+| Go               | gofmt, goimports | golangci-lint      | the compiler          | go test -race         | go test -cover | govulncheck | not yet  |
+| Rust             | rustfmt          | clippy -D warnings | the compiler          | cargo nextest         | cargo llvm-cov | cargo deny  | not yet  |
+| C++ and C        | clang-format     | clang-tidy         | -Wall -Werror         | GoogleTest with ctest | llvm-cov       | ASan, UBSan | not yet  |
+| Protocol Buffers | buf format       | buf lint           | buf breaking          |                       |                |             | not yet  |
+
+**Verified.** A pack is verified when its fixture repo proves, in CI on Linux, Windows and macOS, that every gate runs and fails when it should. Each verified pack has `skills/ticket-swarm/fixtures/stacks/<pack>/clean` (every gate passes) and `broken` (every gate fails), and the `stacks` job of `.github/workflows/ci.yml` runs `skills/ticket-swarm/health/stacks.e2e.test.mjs` on the three systems. A pack is marked verified in `stacks.mjs` only with that job green; `stacks.test.mjs` fails when a verified pack has no fixture or no job.
+
+Go and Rust are verified next, then C++ and Protocol Buffers.
+
+## Checks of every repo
+
+These run on any git repo, whatever it is made of:
+
+| Check                 | Tool                           |
+| --------------------- | ------------------------------ |
+| Secrets               | gitleaks                       |
+| Known vulnerabilities | osv-scanner                    |
+| Suppressions          | comment patterns               |
+| Coverage              | an lcov or Cobertura report    |
+| CI state              | the CI runs                    |
+| Docs and board        | the README, docs and the board |
+
+## On the passport
+
+The passport line has the level as a badge after the kind. The passport panel has a **Support** section: the level and its reason, one row per counted language (its logo, its share, its level and its pack's tool for each gate), the languages under 10%, the checks that do not run and why, and the checks of every repo.

@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { reply } from '../server/webui-http.mjs';
 import { onTree } from '../server/webui-tree.mjs';
+import { supportOf } from '../../health/stacks.mjs';
 import { targetsOf } from './webui-passport-targets.mjs';
 
 /** The longest a git command of the passport may run: the history of a large repo is slow to count. */
@@ -72,6 +73,11 @@ const LANGUAGES = {
   exs: 'Elixir',
   hs: 'Haskell',
   sql: 'SQL',
+  proto: 'Protocol Buffers',
+  // Languages whose code is drawn in a GUI tool: a repo of them is unsupported (docs/STACKS.md).
+  vi: 'LabVIEW',
+  slx: 'Simulink',
+  sb3: 'Scratch',
 };
 const LANGUAGE_MAX = 5;
 
@@ -174,8 +180,11 @@ export function nameOf(title, root) {
   return head && head.length <= NAME_MAX ? head : folder;
 }
 
-/** The languages of `files` by their share of the files with a known extension, largest first. */
-export function languagesOf(files) {
+/**
+ * The languages of `files` by their share of the files with a known extension, largest first: all of them, or the
+ * `most` largest. Docs and config files have no language and count for none.
+ */
+export function languagesOf(files, { most = LANGUAGE_MAX } = {}) {
   const counts = new Map();
   for (const file of files) {
     const name = LANGUAGES[path.extname(file).slice(1).toLowerCase()];
@@ -186,7 +195,7 @@ export function languagesOf(files) {
   const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
   return [...counts]
     .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, LANGUAGE_MAX)
+    .slice(0, most)
     .map(([name, n]) => ({ name, share: n / total }));
 }
 
@@ -219,7 +228,7 @@ async function gitFacts(root) {
   const listed = await gitOut(root, ['ls-files']);
   if (listed === null) {
     // No git repo: there is no history to ask for.
-    return { files: walkedFiles(root), commits: null, people: null, since: null };
+    return { git: false, files: walkedFiles(root), commits: null, people: null, since: null };
   }
   const [count, people, first] = await Promise.all([
     gitOut(root, ['rev-list', '--count', 'HEAD']),
@@ -227,6 +236,7 @@ async function gitFacts(root) {
     gitOut(root, ['log', '--reverse', '--format=%cs', '--max-parents=0', 'HEAD']),
   ]);
   return {
+    git: true,
     files: listed.split('\n').filter(Boolean),
     commits: count === null ? null : Number(count.trim()) || null,
     people: people === null ? null : people.split('\n').filter((line) => line.trim()).length || null,
@@ -242,10 +252,11 @@ async function gitFacts(root) {
  * @returns {Promise<{ name: string, about: string | null, aboutSource: string | null, kind: string,
  *   targets: import('./webui-passport-targets.mjs').TargetRow[],
  *   madeOf: { languages: { name: string, share: number }[], files: number, commits: number | null,
- *     people: number | null, since: string | null, licence: string | null } }>}
+ *     people: number | null, since: string | null, licence: string | null },
+ *   support: ReturnType<typeof supportOf> }>}
  */
 export async function passportOf(root, { home = root } = {}) {
-  const { files, commits, people, since } = await gitFacts(root);
+  const { git, files, commits, people, since } = await gitFacts(root);
   const known = new Set(files);
   const manifest =
     known.has('package.json') || existsSync(path.join(root, 'package.json')) ? jsonOf(root, 'package.json') : null;
@@ -268,6 +279,8 @@ export async function passportOf(root, { home = root } = {}) {
       since,
       licence: licenceOf(root, known, manifest),
     },
+    // Every language counts here, not only the largest: a language of 10% of the code may be the sixth.
+    support: supportOf({ languages: languagesOf(files, { most: Infinity }), git }),
   };
 }
 

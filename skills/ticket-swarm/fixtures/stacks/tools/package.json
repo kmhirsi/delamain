@@ -1,0 +1,12 @@
+{
+  "name": "delamain-stack-tools",
+  "private": true,
+  "description": "The tools of the JavaScript and TypeScript standards packs, for the stack fixtures (docs/STACKS.md).",
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "oxlint": "1.98.0",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

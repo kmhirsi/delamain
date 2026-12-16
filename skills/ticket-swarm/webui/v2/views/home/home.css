@@ -465,3 +465,178 @@ button.home-pass-open {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* The pictures of the passport: a platform or language logo, or the icon of a kind of device, a line of text high. */
+.home-ink {
+  display: inline-block;
+  background: currentcolor;
+  mask: center / contain no-repeat;
+}
+
+.home-ink[data-logo='apple'] {
+  mask-image: url('/v2/views/codebase/logos/apple.svg');
+}
+
+.home-ink[data-logo='rust'] {
+  mask-image: url('/v2/views/codebase/logos/rust.svg');
+}
+
+.home-glyph {
+  display: inline-flex;
+  flex: none;
+}
+
+.home-logo,
+.home-glyph svg,
+.home-support-badge svg,
+.home-support svg,
+.home-missing svg,
+.home-everywhere svg {
+  object-fit: contain;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.home-legend li::before {
+  margin-right: 0;
+}
+
+/* The support of the repo: the level and its reason, each counted language with its pack, and what runs or not. */
+.home-support {
+  --tone: var(--grey);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  border-radius: var(--radius-mark);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+.home-support svg {
+  margin-top: var(--space-half);
+  color: var(--tone);
+}
+
+.home-support[data-tone='green'] {
+  --tone: var(--green);
+}
+
+.home-support[data-tone='amber'] {
+  --tone: var(--amber);
+}
+
+.home-support[data-tone='red'] {
+  --tone: var(--red);
+}
+
+.home-stacks,
+.home-missing,
+.home-everywhere {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+.home-stack {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.home-stack-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-body);
+}
+
+.home-stack-head .home-logo {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.home-stack-head .chip {
+  margin-left: auto;
+}
+
+.home-share {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-gates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+}
+
+.home-gates div {
+  display: grid;
+}
+
+.home-gates dt {
+  color: var(--faint);
+  font-size: var(--text-label);
+}
+
+.home-gates dd {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-passport h4 {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.home-missing li,
+.home-everywhere li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.home-missing svg,
+.home-everywhere svg {
+  margin-top: var(--space-half);
+}
+
+.home-missing svg {
+  color: var(--amber);
+}
+
+.home-everywhere svg {
+  color: var(--green);
+}
+
+.home-missing b,
+.home-everywhere b {
+  color: var(--text);
+}

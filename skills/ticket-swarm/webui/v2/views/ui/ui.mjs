@@ -5,6 +5,7 @@
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
 import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
 import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
+import { LANGUAGE_LOGOS, PLATFORM_LOGOS, logoFile } from '../home/home-logos.mjs';
 import {
   ORB_PATTERNS,
   PATTERNS,
@@ -1430,6 +1431,18 @@ function assetsSection(values, scale) {
         logoStrip(LANGUAGES.map(({ id, name }) => ({ name, src: logoOf(id) }))),
       ),
       assetRow(
+        h('img', { src: logoFile('rust'), alt: '', width: 24, height: 24 }),
+        'More language logos',
+        'The logo of each other language the passport names, beside its share and its standards pack: `views/home/home-logos.mjs`, the same devicon files.',
+        logoStrip(passportLanguages()),
+      ),
+      assetRow(
+        h('img', { src: logoFile('linux'), alt: '', width: 24, height: 24 }),
+        'Platform logos',
+        'The logo of each system, runtime and package the passport names where a repo runs. A kind of device with no logo (phone, desktop, browser, terminal, server, chip) takes an icon.',
+        logoStrip(PLATFORM_LOGOS.map(({ file, name }) => ({ name, src: logoFile(file) }))),
+      ),
+      assetRow(
         h('img', { src: '/v2/shell/logos/claude.png', alt: '', width: 24, height: 24 }),
         'Provider logos',
         'The logo of each Provider, as its maker draws it, on its tag and in the Provider menu: `shell/logos/`. A Provider with no logo gets the neutral icon.',
@@ -1454,6 +1467,19 @@ function assetsSection(values, scale) {
 }
 
 const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
+
+/** The languages of the passport whose logo the Codebase view does not show already, each logo file once. */
+function passportLanguages() {
+  const shown = new Set(LANGUAGES.map(({ id }) => logoOf(id)));
+  const seen = new Map();
+  for (const [name, file] of Object.entries(LANGUAGE_LOGOS)) {
+    const src = logoFile(file);
+    if (!shown.has(src) && !seen.has(src)) {
+      seen.set(src, { name, src });
+    }
+  }
+  return [...seen.values()];
+}
 
 /** Every logo of a group, by its name, each a link that downloads its file. */
 const logoStrip = (logos) =>

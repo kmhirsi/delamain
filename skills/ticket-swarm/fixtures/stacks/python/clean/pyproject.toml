@@ -1,0 +1,13 @@
+[project]
+name = "stack-python"
+version = "0.0.0"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+
+[tool.mypy]
+strict = true
