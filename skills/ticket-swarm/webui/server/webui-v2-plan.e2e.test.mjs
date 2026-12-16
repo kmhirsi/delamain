@@ -397,7 +397,7 @@ void test('the selected ticket shows title, model, blockers, what it blocks and 
   await select(2);
   const text = await textOf(middle);
   assert.ok(text.includes(TITLES[1]), `title: ${text}`);
-  assert.match(text, tierWords('opus'));
+  assert.match(text, tierWords('tier3'));
   assert.ok(text.includes(TITLES[0]), `its blocker: ${text}`);
   assert.ok(text.includes(TITLES[2]), `what it blocks: ${text}`);
   assert.ok(!text.includes(TITLES[3]), `an unrelated ticket: ${text}`);
@@ -936,8 +936,8 @@ void test('the confirm dialog says it does not start the swarm and lists each ti
   for (const warning of warningsOf(session)) {
     assert.ok(text.includes(warning.text), `the warning "${warning.text}": ${text}`);
   }
-  const models = await dialog.getByRole('img', { name: tierWords('opus') }).count();
-  assert.ok(models > 0 || tierWords('opus').test(text), 'the model of each ticket');
+  const models = await dialog.getByRole('img', { name: tierWords('tier3') }).count();
+  assert.ok(models > 0 || tierWords('tier3').test(text), 'the model of each ticket');
   assert.equal(await dialog.getByRole('button', { name: 'Create on the board', exact: true }).count(), 1);
   assert.equal(await dialog.getByRole('button', { name: /create and start/iu }).count(), 0);
   assert.deepEqual(errors, []);
