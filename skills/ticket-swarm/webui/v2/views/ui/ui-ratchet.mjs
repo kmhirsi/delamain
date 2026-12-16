@@ -41,6 +41,20 @@ export function rulesOf(source, file) {
 const LENGTH = /(?<![\w.-])(-?\d*\.?\d+)(rem|px)\b/gu;
 const HAS_LENGTH = /(?<![\w.-])-?\d*\.?\d+(?:rem|px)\b/u;
 const COLOUR = /#[\da-f]{3,8}\b|\b(rgb|hsl|oklch|oklab|lab|lch)a?\(/iu;
+/** The parts of a list value split at its top-level commas, not at those inside a function. */
+const topLevel = (value) => {
+  const parts = [''];
+  let depth = 0;
+  for (const char of value) {
+    depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+    if (char === ',' && depth === 0) {
+      parts.push('');
+    } else {
+      parts[parts.length - 1] += char;
+    }
+  }
+  return parts;
+};
 const outsideVar = (value) => value.replaceAll(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/gu, '');
 
 /** What each rule of the ratchet counts in one declaration. */
@@ -52,7 +66,7 @@ export const COUNTS = {
   shadow: (property, value) =>
     property === 'box-shadow' &&
     !/^(none|var\(--shadow-float\))$/u.test(value) &&
-    value.split(/,(?![^(]*\))/u).some((one) => !/^\s*inset\b/u.test(one) && !/^\s*0 0 0 /u.test(one))
+    topLevel(value).some((one) => !/^\s*inset\b/u.test(one) && !/^\s*0 0 0 /u.test(one))
       ? 1
       : 0,
   // A font size written as a length, in font-size or in the font shorthand, not as one of the type tokens.
@@ -67,12 +81,12 @@ export const COUNTS = {
     [...value.matchAll(LENGTH)].some(([, n, unit]) => !(n === '1' && unit === 'px'))
       ? 1
       : 0,
-  // A length of margin, padding or gap that is off the grid of 4 px.
-  offGrid: (property, value) =>
+  // A length of margin, padding or gap written out, not a space token (or a calc of them). Zero is free, and so is
+  // one pixel, which makes up for a line beside the box.
+  space: (property, value) =>
     /^(margin|padding)(-[\w-]+)?$|^(row-|column-)?gap$/u.test(property)
-      ? [...outsideVar(value).matchAll(LENGTH)].filter(
-          ([, n, unit]) => (Number(n) * (unit === 'rem' ? 16 : 1)) % 4 !== 0,
-        ).length
+      ? [...outsideVar(value).matchAll(LENGTH)].filter(([, n, unit]) => !(Math.abs(Number(n)) === 1 && unit === 'px'))
+          .length
       : 0,
 };
 
@@ -81,7 +95,7 @@ export const KINDS = {
   radius: 'Radius not a token',
   shadow: 'Shadow not the token',
   fontSize: 'Font size not a token',
-  offGrid: 'Space off the 4 px grid',
+  space: 'Space not a token',
   colour: 'Colour outside a token',
   border: 'Border not 1 px',
 };

@@ -23,16 +23,27 @@
   --muted: light-dark(#59636e, #9198a1);
   --faint: light-dark(#676f7a, #838a93);
   --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --scrim: rgb(0 0 0 / 30%);
+  --scrim-deep: rgb(0 0 0 / 85%);
   --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
-  /* The shape, the space and the type of SPEC 5.15: three radii, a grid of 4 px, six sizes and one shadow. */
+  /*
+   * The shape, the space and the type of SPEC 5.15: a radius per kind of thing, a grid of 4 px with a half step, a
+   * scale of type, two line weights and one shadow. A stylesheet writes these, never a length of its own.
+   */
+  --radius-mark: 0.25rem;
   --radius-control: 0.375rem;
   --radius-node: 0.5rem;
   --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --space-half: 0.125rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --text-label: 0.6875rem;
@@ -41,6 +52,9 @@
   --text-body: 0.8125rem;
   --text-section: 0.875rem;
   --text-title: 0.9375rem;
+  --text-heading: 1.25rem;
+  --text-display: 1.5rem;
+  --bar: 0.1875rem;
   --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
@@ -83,9 +97,9 @@ button,
 .primary {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: 1.75rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--raised);
@@ -104,7 +118,7 @@ button:disabled {
 /* A small button, in a dense row: a card head, a toolbar, a list. */
 :is(button, .button, .primary)[data-size='small'] {
   height: 1.5rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   font-size: var(--text-small);
 }
 
@@ -121,7 +135,7 @@ button:disabled {
   width: 0.7em;
   height: 0.7em;
   margin-right: 0.4em;
-  border: 2px solid currentcolor;
+  border: var(--bar) solid currentcolor;
   border-top-color: transparent;
   border-radius: 50%;
   vertical-align: -0.05em;
@@ -141,7 +155,7 @@ button:disabled {
   flex: none;
   width: 0.75rem;
   height: 0.75rem;
-  border: 2px solid var(--line);
+  border: var(--bar) solid var(--line);
   border-top-color: var(--blue);
   border-radius: 50%;
 }
@@ -162,9 +176,9 @@ button:disabled {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line));
-  border-left: 4px solid var(--tone);
+  border-left: var(--bar) solid var(--tone);
   border-radius: var(--radius-node);
   background: var(--panel);
   font-size: var(--text-section);
@@ -184,7 +198,7 @@ button:disabled {
 }
 
 .banner p {
-  margin: 0.125rem 0 0;
+  margin: var(--space-half) 0 0;
   color: var(--muted);
 }
 
@@ -192,7 +206,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.1875rem 0.625rem;
+  padding: var(--space-half) var(--space-2);
   border: 1px solid var(--tone);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--tone) 8%, transparent);
@@ -220,8 +234,8 @@ button:disabled {
 
 .primary {
   border-color: transparent;
-  background: light-dark(#1f883d, #238636);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -248,10 +262,11 @@ button:disabled {
   flex: none;
   align-items: center;
   gap: var(--space-1);
-  padding: 0.0625rem 0.5rem;
-  border-radius: 1rem;
+  padding: 1px var(--space-2);
+  --chip-ring: light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent);
+  border-radius: var(--radius-pill);
   background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent));
-  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent);
+  box-shadow: inset 0 0 0 1px var(--chip-ring);
   color: var(--tone);
   font-size: var(--text-label);
   font-weight: 600;
@@ -289,8 +304,8 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   height: 1.375rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--text);
   color: var(--canvas);
   font: 600 var(--text-label) var(--mono);
@@ -313,10 +328,10 @@ svg {
 }
 
 kbd {
-  padding: 0 0.3rem;
+  padding: 0 var(--space-1);
   border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 0.25rem;
+  border-bottom-width: var(--bar);
+  border-radius: var(--radius-mark);
   font: var(--text-label) var(--mono);
 }
 
@@ -341,8 +356,8 @@ pre {
   display: flex;
   grid-area: title;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.75rem;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -351,7 +366,7 @@ pre {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.4375rem;
+  gap: var(--space-2);
 }
 
 .brand-mark {
@@ -374,7 +389,7 @@ pre {
 }
 
 .brand-name {
-  font-size: 0.77rem;
+  font-size: var(--wordmark);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -421,7 +436,7 @@ pre {
 
 .titlebar .repo {
   height: auto;
-  padding: 0.125rem 0.375rem;
+  padding: var(--space-half) var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -434,11 +449,11 @@ pre {
 .titlebar .branch {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .titlebar .branch .chip {
-  margin-left: 0.25rem;
+  margin-left: var(--space-1);
 }
 
 .titlebar .branch svg {
@@ -500,11 +515,11 @@ pre {
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;
-  padding: 0.5rem;
+  padding: var(--space-2);
 }
 
 .repo-label {
-  padding: 0.375rem 0.5rem 0.25rem;
+  padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
@@ -515,15 +530,15 @@ pre {
 .repo-list {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-half);
+  margin-bottom: var(--space-2);
 }
 
 /* A running repo of another Web UI has its Stop beside its row. */
 .repo-item {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .repo-item .repo-row {
@@ -533,7 +548,7 @@ pre {
 
 .repo-stop {
   height: 1.5rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   font-size: var(--text-small);
 }
 
@@ -541,9 +556,9 @@ pre {
   display: grid;
   height: auto;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   align-items: baseline;
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -573,7 +588,7 @@ pre {
 .repo-row-state {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -594,14 +609,14 @@ pre {
 
 .repo-open {
   display: flex;
-  gap: 0.375rem;
-  padding: 0 0.5rem 0.375rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .repo-path {
   flex: 1;
   min-width: 0;
-  padding: 0.3125rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -612,13 +627,13 @@ pre {
 
 .repo-status {
   margin: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
 }
 
 .repo-status:not(:empty) {
-  padding-bottom: 0.375rem;
+  padding-bottom: var(--space-2);
 }
 
 .banner.repo-status {
@@ -629,7 +644,7 @@ pre {
 /* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */
 .titlebar .tool {
   position: relative;
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   font-size: var(--text-small);
 }
 
@@ -664,16 +679,16 @@ pre {
   border-radius: var(--radius-card);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-float);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 30%);
+  background: var(--scrim);
 }
 
 .command-box {
   width: min(36rem, 90vw);
-  margin-top: 4rem;
+  margin-top: calc(var(--space-8) * 2);
   padding: var(--space-2);
 }
 
@@ -749,7 +764,7 @@ pre {
 .command-box input {
   width: 100%;
   height: 2.25rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -759,13 +774,13 @@ pre {
 
 .command-box [role='listbox'] {
   max-height: 20rem;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   overflow-y: auto;
 }
 
 .command-box [role='option'] {
   overflow: hidden;
-  padding: 0.375rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-control);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -783,7 +798,7 @@ pre {
 
 .command-box p {
   margin: 0;
-  padding: 0.375rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   color: var(--muted);
 }
 
@@ -802,8 +817,8 @@ pre {
   grid-area: act;
   flex-direction: column;
   align-items: center;
-  gap: 0.125rem;
-  padding: 0.375rem 0;
+  gap: var(--space-half);
+  padding: var(--space-2) 0;
   border-right: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -826,7 +841,7 @@ pre {
   flex: none;
   width: 1.25rem;
   height: 1px;
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   background: var(--line-soft);
 }
 
@@ -883,11 +898,11 @@ main {
 .empty :is(h1, h2) {
   margin: 0;
   color: var(--text);
-  font-size: 1.25rem;
+  font-size: var(--text-heading);
 }
 
 .empty a:not(.primary) {
-  margin: 0 0.5rem;
+  margin: 0 var(--space-2);
   color: var(--blue);
 }
 
@@ -922,14 +937,14 @@ main {
 
 .tabs {
   display: flex;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--line-soft);
 }
 
 .tabs [role='tab'] {
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--bar) solid transparent;
   border-radius: 0;
   background: none;
   color: var(--muted);
@@ -948,7 +963,7 @@ main {
   flex: 1;
   overflow: auto;
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   white-space: pre-wrap;
 }
 
@@ -957,9 +972,9 @@ main {
   display: flex;
   grid-area: status;
   align-items: stretch;
-  gap: 1rem;
+  gap: var(--space-4);
   overflow: hidden;
-  padding-right: 0.75rem;
+  padding-right: var(--space-3);
   border-top: 1px solid var(--line-soft);
   background: var(--chrome);
   color: var(--muted);
@@ -970,7 +985,7 @@ main {
 .statusbar > a {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: inherit;
   white-space: nowrap;
   text-decoration: none;
@@ -978,12 +993,12 @@ main {
 
 /* "1 run live · 3 agents": one segment to the eye. */
 .statusbar > #status-agents {
-  margin-left: -1rem;
+  margin-left: calc(-1 * var(--space-4));
 }
 
 .statusbar > #status-agents::before {
   content: '·';
-  margin: 0 0.125rem 0 0.375rem;
+  margin: 0 var(--space-half) 0 var(--space-2);
 }
 
 .statusbar > :is(#status-pipeline, #status-origin) {
@@ -1006,7 +1021,7 @@ main {
 }
 
 .statusbar > #lead {
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   background: var(--tone);
   color: var(--on-solid);
   font-weight: 600;
@@ -1015,10 +1030,10 @@ main {
 .statusbar > .provider-badge {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: auto;
-  margin: 0 -0.5rem;
-  padding: 0 0.5rem;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 0;
   background: none;
@@ -1068,13 +1083,13 @@ main {
   width: min(25.25rem, calc(100vw - 1rem));
   max-height: calc(100vh - 5rem);
   overflow: auto;
-  padding: 0.875rem;
+  padding: var(--space-4);
 }
 
 #usage-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: var(--space-4);
   font-size: var(--text-small);
 }
 
@@ -1091,14 +1106,14 @@ main {
 .usage-window {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .usage-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--muted);
 }
 
@@ -1126,7 +1141,7 @@ main {
 }
 
 .usage-week {
-  padding-top: 0.625rem;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line-soft);
 }
 
@@ -1135,7 +1150,7 @@ main {
 }
 
 #usage-panel .usage-note {
-  padding: 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -1148,8 +1163,8 @@ main {
 }
 
 .provider-change {
-  margin-top: 0.875rem;
-  padding-top: 0.625rem;
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line-soft);
   font-size: var(--text-small);
 }
@@ -1160,7 +1175,7 @@ main {
 }
 
 .provider-change[open] summary {
-  margin-bottom: 0.625rem;
+  margin-bottom: var(--space-2);
 }
 
 #provider-menu .provider-pick {
@@ -1176,7 +1191,7 @@ main {
 .provider-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--text-small);
   white-space: nowrap;
@@ -1264,9 +1279,9 @@ main:has(> .hive) > .map {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 3.375rem;
-  padding: 0.4375rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-right: 1px solid var(--line-soft);
   font-size: var(--text-small);
 }
@@ -1279,7 +1294,7 @@ main:has(> .hive) > .map {
 .hive .who b {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   font-weight: 600;
 }
 
@@ -1304,7 +1319,7 @@ main:has(> .hive) > .map {
 .hive > .runner .gate {
   --size: 2rem;
 
-  margin: 0.25rem;
+  margin: var(--space-1);
 }
 
 .hive .slot-bar {
@@ -1312,8 +1327,8 @@ main:has(> .hive) > .map {
   overflow: hidden;
   width: 10rem;
   height: 2px;
-  margin-top: 0.25rem;
-  border-radius: 2px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-mark);
   background: var(--line);
 }
 
@@ -1340,8 +1355,8 @@ main:has(> .hive) > .map {
 .hive .ring {
   width: 2rem;
   height: 2rem;
-  margin: 0.25rem;
-  border: 1.5px dashed var(--grey);
+  margin: var(--space-1);
+  border: 1px dashed var(--grey);
   border-radius: 50%;
 }
 
@@ -1355,9 +1370,9 @@ main:has(> .hive) > .map {
 
 /* A slot change the runner has not taken yet. */
 .hive .waits {
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px dashed var(--grey);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   color: var(--muted);
   font-size: var(--text-label);
 }
@@ -1372,8 +1387,8 @@ main:has(> .hive) > .map {
   position: relative;
   flex: none;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.4375rem 0.625rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   color: inherit;
   font-size: var(--text-small);
   text-decoration: none;
@@ -1402,8 +1417,8 @@ main:has(> .hive) > .map {
 .orch-ring {
   display: inline-flex;
   flex: none;
-  padding: 0.125rem;
-  border: 2px solid transparent;
+  padding: var(--space-half);
+  border: var(--bar) solid transparent;
   border-radius: 50%;
 }
 
@@ -1427,7 +1442,7 @@ main:has(> .hive) > .map {
 
 .hive > .orch-more {
   align-self: center;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -1513,7 +1528,7 @@ main:has(> .hive) > .map {
 .tier {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -1523,11 +1538,11 @@ main:has(> .hive) > .map {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
   height: 1.125rem;
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--c) 15%, transparent);
   color: var(--c);
   font: 600 var(--text-label)/1 var(--ui);
@@ -1552,11 +1567,11 @@ main:has(> .hive) > .map {
   top: -0.6875rem;
   right: -0.5rem;
   align-items: center;
-  gap: 0.1875rem;
+  gap: var(--space-half);
   min-width: 1.5rem;
   height: 1.5rem;
-  padding: 0 0.3125rem;
-  border: 2px solid var(--canvas);
+  padding: 0 var(--space-1);
+  border: var(--bar) solid var(--canvas);
   border-radius: var(--radius-card);
   background: var(--coin);
   box-shadow: 0 0 0 1px var(--coin);
@@ -1578,6 +1593,7 @@ main:has(> .hive) > .map {
 
 @media (prefers-reduced-motion: no-preference) {
   .human-coin.due {
+    --halo: color-mix(in srgb, var(--coin) 35%, transparent);
     animation: coin 2s ease-in-out infinite;
   }
 }
@@ -1586,7 +1602,7 @@ main:has(> .hive) > .map {
   50% {
     box-shadow:
       0 0 0 1px var(--coin),
-      0 0 0.875rem var(--coin);
+      0 0 0 var(--space-1) var(--halo);
   }
 }
 
@@ -1595,13 +1611,13 @@ main:has(> .hive) > .map {
   display: inline-flex;
   flex: none;
   align-items: flex-end;
-  gap: 0.125rem;
+  gap: var(--space-half);
   height: 0.75rem;
 }
 
 .eff i {
   width: 0.1875rem;
-  border-radius: 1px;
+  border-radius: var(--radius-mark);
   background: color-mix(in srgb, var(--c) 30%, transparent);
 }
 
@@ -1630,7 +1646,7 @@ main:has(> .hive) > .map {
 
 .pips {
   display: inline-flex;
-  gap: 0.125rem;
+  gap: var(--space-half);
   font: 700 var(--text-small)/1 var(--mono);
 }
 
@@ -1682,7 +1698,7 @@ main:has(> .hive) > .map {
   z-index: 5;
   box-sizing: border-box;
   height: 20px;
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   visibility: hidden;
   background: var(--panel);
   box-shadow:
@@ -1721,13 +1737,13 @@ main:has(> .hive) > .map {
   bottom: 2.5rem;
   z-index: 30;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .toast {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--green);
+  border-left: var(--bar) solid var(--green);
   border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--text);
@@ -1743,24 +1759,24 @@ main:has(> .hive) > .map {
 }
 
 .toast button {
-  margin-left: 0.5rem;
+  margin-left: var(--space-2);
 }
 
 /* The unit of a ticket: its select, and its name on a card. */
 .unit-picker {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   justify-items: start;
 }
 
 .unit-picker label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .unit-picker select {
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -1777,7 +1793,7 @@ main:has(> .hive) > .map {
 }
 
 .unit-name {
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   font-size: var(--text-small);
@@ -1915,20 +1931,20 @@ main:has(> .hive) > .map {
   position: absolute;
   inset: 0;
   place-content: center;
-  padding-top: 1.375rem;
+  padding-top: var(--space-6);
   line-height: 1.15;
   text-align: center;
 }
 
 .gate[data-size='big'] .gate-text {
   font-family: var(--mono);
-  font-size: 1.125rem;
+  font-size: var(--text-heading);
 }
 
 .gate[data-size='big'] .gate-sub {
   display: block;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-label);
 }
 
 .gate.spin .arc {
@@ -1973,10 +1989,10 @@ main:has(> .hive) > .map {
 .queue-bubble {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.375rem;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--amber);
   font-size: var(--text-label);
@@ -1987,7 +2003,7 @@ main:has(> .hive) > .map {
 
 .queue-bubble .queue {
   display: inline-flex;
-  gap: 0.1875rem;
+  gap: var(--space-half);
 }
 
 .queue-bubble .queue i {
@@ -2166,7 +2182,7 @@ details.menu[data-align='start'] > div {
   width: 1.75rem;
   height: 1rem;
   margin: 0;
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   background: var(--line);
   appearance: none;
   cursor: pointer;
@@ -2310,7 +2326,7 @@ ol.stepper > li > small {
   --shine: #fff;
   position: relative;
   height: 0.375rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   background: var(--line);
 }
 
@@ -2337,7 +2353,7 @@ ol.stepper > li > small {
 .progress[data-parts] {
   display: grid;
   grid-auto-flow: column;
-  gap: 2px;
+  gap: var(--space-half);
   background: none;
 }
 
@@ -2482,7 +2498,7 @@ a.card[data-lit] {
 .stat > strong {
   display: block;
   margin: var(--space-1) 0;
-  font-size: 1.5rem;
+  font-size: var(--text-display);
   line-height: 1.2;
 }
 

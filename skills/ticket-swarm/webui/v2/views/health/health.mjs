@@ -215,8 +215,11 @@ function runLink({ url }) {
   return url?.startsWith('https://') ? [' · ', h('a', { href: url, target: '_blank', rel: 'noopener' }, 'CI run')] : [];
 }
 
-/** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
-function row(check, { name = check.title, note = null, usage = null } = {}) {
+/**
+ * One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. The UI view draws one
+ * as its sample of the "this machine" chip.
+ */
+export function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
   const blocks = check.blocking && check.status === 'fail';
   const word = h('span', { class: 'sr-only' }, ` (${status.word})`);

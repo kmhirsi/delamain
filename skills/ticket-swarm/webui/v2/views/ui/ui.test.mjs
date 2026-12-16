@@ -118,6 +118,12 @@ void test('the approved exceptions are marked, and the page counts what the rule
     ),
   );
   assert.deepEqual(counts, BASELINE, 'the stylesheets the page loads are the ones the rule test reads');
+  const none = Object.keys(BASELINE).filter((kind) => BASELINE[kind] === 0);
+  assert.deepEqual(
+    await page.locator(`#ui-exceptions [data-kind] .chip`, { hasText: /^None$/u }).count(),
+    none.length,
+    'a kind with no value written by hand says None, in green',
+  );
   assert.equal(await page.locator('#ui-exceptions .banner').isHidden(), true);
   assert.deepEqual(errors, []);
 });

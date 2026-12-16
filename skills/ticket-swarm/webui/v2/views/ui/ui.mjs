@@ -3,9 +3,16 @@
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { row as healthRow } from '../health/health.mjs';
+import { gateMark } from '../feature/gate-mark.mjs';
+import { queueBubble } from '../feature/node.mjs';
+import { runnerCell } from '../../shell/hive.mjs';
+import { orchCells } from '../../shell/orch-cell.mjs';
+import { providerTag } from '../../shell/provider-mark.mjs';
+import { renderMarkdown } from '../../shell/markdown.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
@@ -204,7 +211,9 @@ function colourRow(row) {
     ),
     h('th', { scope: 'row' }, h('code', {}, `--${row.token}`)),
     h('td', {}, row.meaning),
-    ...SCHEMES.map((scheme) => h('td', {}, check(scheme, row[scheme], row.need))),
+    ...SCHEMES.map((scheme) =>
+      h('td', { 'data-label': scheme === 'light' ? 'Light' : 'Dark' }, check(scheme, row[scheme], row.need)),
+    ),
   );
 }
 
@@ -315,25 +324,26 @@ function typeSection(scale) {
   );
 }
 
+/** A card of the Space and shape section: a label, then what it shows. */
+const card = (label, ...body) => h('div', { class: 'ui-card' }, h('h3', { class: 'ui-label' }, label), ...body);
+
 function spaceSection(scale) {
   return section(
     'space',
     'Space and shape',
-    'A grid of 4 px, from `--space-1` to `--space-8`. Three radii, one per kind of thing. One line weight. Depth comes from the surface, not from a shadow. Each value is read from the stylesheet.',
+    'A grid of 4 px, from `--space-1` to `--space-8`, with a half step for a small control. A radius per kind of thing. Two line weights. Depth comes from the surface; only what floats over the page has a shadow. Each value is read from the stylesheet, and a stylesheet writes these tokens, never a length of its own.',
     h(
       'div',
-      { class: 'ui-two' },
-      h(
-        'div',
-        { class: 'ui-card' },
-        h('h3', { class: 'ui-label' }, 'Grid'),
+      { class: 'ui-shape' },
+      card(
+        'Grid',
         h(
           'div',
           { class: 'ui-ruler' },
           ...SCALE.space.map(([token]) =>
             h(
               'figure',
-              { title: scaled(scale, token) },
+              { title: `${scaled(scale, token)}` },
               h('i', { style: `width: var(--${token}); height: var(--${token})` }),
               h('figcaption', {}, String(pixels(scale[token] ?? ''))),
             ),
@@ -342,13 +352,11 @@ function spaceSection(scale) {
         h(
           'p',
           { class: 'ui-note' },
-          'Gaps of 4, 8 and 12 inside a control; 12 and 16 between parts; 16 around a view.',
+          'Gaps of 4, 8 and 12 inside a control; 12 and 16 between parts; 16 around a view; 24 and 32 between sections. 2 only inside a small control.',
         ),
       ),
-      h(
-        'div',
-        { class: 'ui-card' },
-        h('h3', { class: 'ui-label' }, 'Radius'),
+      card(
+        'Radius',
         h(
           'div',
           { class: 'ui-radii' },
@@ -357,15 +365,52 @@ function spaceSection(scale) {
               'figure',
               {},
               h('i', { style: `border-radius: var(--${token})` }),
-              h('figcaption', {}, h('code', {}, `--${token}`), ` · ${pixels(scale[token] ?? '')} px · ${use}`),
+              h(
+                'figcaption',
+                {},
+                h('code', {}, `--${token}`),
+                h('span', {}, `${pixels(scale[token] ?? '')} px · ${use}`),
+              ),
             ),
           ),
         ),
+      ),
+      card(
+        'Line and depth',
         h(
-          'p',
-          { class: 'ui-note' },
-          ...rich(
-            'A line is 1 px of `--line`; inside a card it is `--line-soft`. The toast is the one thing with a shadow, `--shadow-float`: it floats.',
+          'div',
+          { class: 'ui-lines' },
+          h(
+            'figure',
+            {},
+            h('i', { class: 'ui-line-one' }),
+            h(
+              'figcaption',
+              {},
+              h('code', {}, '1px'),
+              h('span', {}, 'A line: `--line`, or `--line-soft` inside a card'),
+            ),
+          ),
+          ...SCALE.line.map(([token, use]) =>
+            h(
+              'figure',
+              {},
+              h('i', { class: 'ui-line-bar' }),
+              h(
+                'figcaption',
+                {},
+                h('code', {}, `--${token}`),
+                h('span', {}, `${pixels(scale[token] ?? '')} px · ${use}`),
+              ),
+            ),
+          ),
+          ...SCALE.shadow.map(([token, use]) =>
+            h(
+              'figure',
+              {},
+              h('i', { class: 'ui-line-float' }),
+              h('figcaption', {}, h('code', {}, `--${token}`), h('span', {}, use)),
+            ),
           ),
         ),
       ),
@@ -389,6 +434,33 @@ const BRANCH_WHY =
 
 const STRIP_WHY =
   'One line under the title bar, owned by the shell, while the tab views a branch that is not checked out: Home, Health and Architecture show that branch, read from git, and the other views say they show the checkout. A quiet line, not a warning; its button goes back to the checkout. On Health, a row that is the same on every branch wears the grey this machine chip.';
+
+/** A sample of what an agent writes, for the markdown sample. */
+const MARKDOWN_SAMPLE = [
+  '### Round 2',
+  '',
+  'The tester found **one** gap: the `--bar` token was missing.',
+  '',
+  '- add the token to `shell.css`',
+  '- run `npm run check`',
+  '',
+  '> Keep the radius of a card at 12 px.',
+].join('\n');
+
+/** One orchestrator and one runner, in a hive bar that does not stick to the page. */
+function hiveSample() {
+  const model = {
+    hive: {
+      orchestrators: [{ parent: 402, state: 'turn', tokens: 182e3, costUsd: 1.24, lastAction: 'started #415' }],
+    },
+  };
+  const runner = runnerCell({
+    ticket: 318,
+    label: 'gates',
+    gate: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
+  });
+  return h('div', { class: 'hive ui-hive' }, ...orchCells(model, { redraw() {} }), runner);
+}
 
 /** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
 function branchSample() {
@@ -433,7 +505,22 @@ function stripSample() {
   return [
     strip('health'),
     strip('agents'),
-    h('span', { class: 'chip', title: 'Read on this machine, the same on every branch' }, 'this machine'),
+    h(
+      'section',
+      { class: 'health-group ui-branch-row' },
+      h(
+        'ul',
+        {},
+        healthRow({
+          id: 'node',
+          group: 'tools',
+          status: 'pass',
+          title: 'Node on the PATH',
+          detail: 'v22.21.1',
+          machine: true,
+        }),
+      ),
+    ),
   ];
 }
 
@@ -714,11 +801,11 @@ function componentsSection() {
       [
         h(
           'article',
-          { class: 'card ui-card' },
+          { class: 'card ui-card-sample' },
           h('header', {}, h('h3', {}, 'Claude')),
           h('p', {}, 'Signed in. 40% of the week used.'),
         ),
-        h('a', { class: 'card ui-card', href: '#ui' }, h('b', {}, 'Map'), h('span', {}, '3 runs live')),
+        h('a', { class: 'card ui-card-sample', href: '#ui' }, h('b', {}, 'Map'), h('span', {}, '3 runs live')),
       ],
       'A box of its own on a page: a provider, a tile of Home. A card that is one link is lit on hover.',
     ],
@@ -753,6 +840,57 @@ function componentsSection() {
       'Popover',
       [h('div', { class: 'popover ui-pop' }, h('p', {}, 'Nothing needs you.'))],
       'A panel that floats over the page from a control, until a click outside shuts it: the Inbox tray, the options of a take.',
+    ],
+    [
+      'Gate mark',
+      [
+        gateMark({ mode: 'count', pct: 62, done: 62, total: 100 }, { size: 'big' }),
+        gateMark({ mode: 'estimate', pct: 40, eta: 95e3 }),
+        gateMark({ mode: 'pass', total: 412 }),
+        gateMark({ mode: 'fail' }),
+        gateMark({ mode: 'waiting', ahead: 1 }, { size: 'mini' }),
+      ],
+      'The runner testing a ticket: a ring round a flask that fills as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or an hourglass while it waits for the lock.',
+    ],
+    [
+      'Queue bubble',
+      [queueBubble({ name: 'test', ahead: 0 }), queueBubble({ name: 'test', ahead: 2 })],
+      'A ticket waiting for the test lock: its place in line and a dot for each wait before it.',
+    ],
+    [
+      'Stamp',
+      [
+        h(
+          'span',
+          { class: 'chip stamp ui-stamp', 'data-tone': 'blue', 'data-kind': 'act' },
+          h('span', { class: 'cut' }, 'coder · opened a branch'),
+        ),
+        h(
+          'span',
+          { class: 'chip stamp ui-stamp', 'data-tone': 'grey', 'data-kind': 'read' },
+          icon('eye'),
+          h('span', { class: 'cut' }, 'reviewer · read the diff'),
+        ),
+      ],
+      'What an agent just did to a ticket, on the top border of its node for a moment: blue for an act, grey with an eye for a read. With reduced motion the node is lit in its place.',
+    ],
+    [
+      'Hive cells',
+      [hiveSample()],
+      'The bar under the Map: the orchestrator of each feature in its ring, then the runner with its small gate mark and bar. A click opens the chat or the ticket.',
+    ],
+    [
+      'Provider tag',
+      [
+        providerTag({ id: 'claude', displayName: 'Claude Code' }),
+        providerTag({ id: 'antigravity', displayName: 'Antigravity', mode: 'turbo' }),
+      ],
+      'Which provider runs a feature or a chat: its icon and name, and its mode. Turbo is a warning, for it asks no permission.',
+    ],
+    [
+      'Rendered markdown',
+      [h('div', { class: 'markdown ui-markdown' }, ...renderMarkdown(MARKDOWN_SAMPLE))],
+      'What an agent or a doc writes, drawn by the shell: headings, lists, code, quotes and links, in the type of the page.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],
@@ -876,8 +1014,13 @@ function copyButton(label, text) {
   return button;
 }
 
-const download = (label, name, href) =>
-  h('a', { class: 'ui-download', 'data-kind': name, href, download: name, 'aria-label': label }, 'Download');
+const download = (label, name, href, text = 'Download') =>
+  h(
+    'a',
+    { class: 'button ui-download', 'data-kind': name, href, download: name, 'aria-label': label },
+    icon('download'),
+    text,
+  );
 const dataUrl = (type, text) => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
 
 async function markText() {
@@ -888,7 +1031,7 @@ async function markText() {
   return answer.text();
 }
 
-function assetsSection(values) {
+function assetsSection(values, scale) {
   const lockupOf = (scheme) =>
     lockupSvg({
       h: hexOfToken(values, scheme, 'brand-haiku'),
@@ -932,9 +1075,16 @@ function assetsSection(values) {
       assetRow(
         swatch,
         'Tokens',
-        `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark.`,
-        copyButton('Copy the tokens as CSS', () => cssOf(values)),
-        copyButton('Copy the tokens as JSON', () => jsonOf(values)),
+        `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark, and its scale of shape, space and type.`,
+        copyButton('Copy the tokens as CSS', () => cssOf(values, scale)),
+        copyButton('Copy the tokens as JSON', () => jsonOf(values, scale)),
+        download('Download the tokens as CSS', 'delamain-tokens.css', dataUrl('text/css', cssOf(values, scale)), 'CSS'),
+        download(
+          'Download the tokens as JSON',
+          'delamain-tokens.json',
+          dataUrl('application/json', jsonOf(values, scale)),
+          'JSON',
+        ),
       ),
     ),
   );
@@ -974,7 +1124,9 @@ function kindRow(kind, found) {
       ? ['red', `${count - approved} over the approved ${approved}`]
       : count < approved
         ? ['blue', `${approved - count} under: lower the approved count`]
-        : ['amber', 'Approved exception'];
+        : count === 0
+          ? ['green', 'None']
+          : ['amber', 'Approved exception'];
   return h(
     'li',
     { 'data-kind': kind },
@@ -1055,7 +1207,7 @@ function exceptionsSection() {
     h(
       'p',
       { class: 'ui-note' },
-      'Read now from the stylesheets this page loads. Each count may only go down; open a kind for each value, and replace it with a token when its stylesheet is next touched.',
+      'Read now from the stylesheets this page loads, each kind against its approved count. The approved count of each kind is 0: a stylesheet writes a token of the rules above, never a value of its own, and the rule test fails on the first one.',
     ),
     list,
   );
@@ -1180,7 +1332,7 @@ export function render(el, _model, nav) {
         componentsSection(),
         motionSection(),
         wordsSection(),
-        assetsSection(values),
+        assetsSection(values, scale),
         exceptionsSection(),
       ),
     ),
