@@ -30,12 +30,13 @@ import { snapshot } from '../model/webui-model.mjs';
 import { startServer } from '../server/webui-server.mjs';
 import { REASONS } from '../../runner/worktrees/stale.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { flakyFile, recordFlaky, dismissFlaky } from '../../runner/merge/flaky.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/inbox', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const PID = 4242;
-const KINDS = new Set(['permission', 'question', 'stop', 'died', 'pr', 'cleanup']);
+const KINDS = new Set(['permission', 'question', 'stop', 'died', 'pr', 'cleanup', 'flaky']);
 
 const remove = (root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
@@ -742,3 +743,40 @@ for (const [name, verdict, loops, labels] of [
     );
   });
 }
+
+const at = (m) => new Date(`2026-11-20T11:${m}:00.000Z`);
+
+void test('flaky test files make one Flaky tests item that names each file, its hits and tickets', (t) => {
+  const { root } = fixture(t);
+  recordFlaky(root, { files: ['lib/a.test.mjs'], ticket: 7, key: 'p1', cmd: 'npm test', output: 'boom', now: at(10) });
+  recordFlaky(root, {
+    files: ['lib/a.test.mjs', 'lib/b.test.mjs'],
+    ticket: 9,
+    key: 'p1',
+    cmd: 'npm test',
+    output: 'x',
+    now: at(20),
+  });
+  const flaky = view(root).inbox.filter((i) => i.kind === 'flaky');
+  assert.equal(flaky.length, 1);
+  assert.match(flaky[0].detail, /lib\/a\.test\.mjs: 2 hits, tickets #7 #9/u);
+  assert.match(flaky[0].detail, /lib\/b\.test\.mjs: 1 hits, tickets #9/u);
+  assert.equal(flaky[0].at, at(20).toISOString());
+  const argvs = flaky[0].answers.map((a) => toArgv(a.action, null, {}));
+  assert.deepEqual(argvs, [
+    ['flaky', '--issues'],
+    ['flaky', '--dismiss'],
+  ]);
+  dismissFlaky(root);
+  assert.equal(view(root).inbox.filter((i) => i.kind === 'flaky').length, 0);
+});
+
+void test('an unreadable flaky record shows as a Flaky tests item that says so, and the inbox still loads', (t) => {
+  const { root } = fixture(t);
+  mkdirSync(path.dirname(flakyFile(root)), { recursive: true });
+  writeFileSync(flakyFile(root), '{ not json');
+  const flaky = view(root).inbox.filter((i) => i.kind === 'flaky');
+  assert.equal(flaky.length, 1);
+  assert.match(flaky[0].reason, /could not be read/u);
+  assert.deepEqual(flaky[0].answers, []);
+});

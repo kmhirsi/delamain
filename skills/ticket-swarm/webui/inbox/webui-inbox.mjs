@@ -9,6 +9,8 @@ import {
   processAlive,
   readJson,
   readText,
+  readFlaky,
+  openFlaky,
   alertId,
   holdId,
   ticketAlerts,
@@ -17,7 +19,7 @@ import { TIERS, tierTitle } from '../../runner/interface-ladder.mjs';
 import { answeredIds, stampTime } from '../../runner/interface-decisions.mjs';
 
 const LETTERS = 'ABCDEFHILMNPQRSTUVWXYZ';
-const ANSWERS = new Set(['answer', 'retry', 'split', 'restart', 'gc']);
+const ANSWERS = new Set(['answer', 'retry', 'split', 'restart', 'gc', 'flaky']);
 const UNDATED = new Date(0).toISOString();
 
 const newest = (times) => times.filter(Boolean).toSorted().at(-1) ?? UNDATED;
@@ -199,7 +201,52 @@ function cleanupItem(stale) {
   };
 }
 
-export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
+const ticketList = (f) => f.tickets.map((n) => `#${n}`).join(' ');
+
+function flakyItem(flaky) {
+  if (flaky.error) {
+    return {
+      id: 'flaky',
+      kind: 'flaky',
+      key: null,
+      ticket: null,
+      title: 'Flaky tests',
+      reason: 'The flaky test record could not be read',
+      detail: flaky.error,
+      at: null,
+      deadline: null,
+      answers: [],
+    };
+  }
+  if (flaky.length === 0) {
+    return null;
+  }
+  return {
+    id: 'flaky',
+    kind: 'flaky',
+    key: null,
+    ticket: null,
+    title: 'Flaky tests',
+    reason: `${flaky.length} test files failed in a gate and then passed`,
+    detail: flaky.map((f) => `${f.file}: ${f.hits} hits, tickets ${ticketList(f)}`).join('\n'),
+    at: newest(flaky.map((f) => f.last)),
+    deadline: null,
+    answers: [
+      { letter: 'A', label: 'Open issues', action: { key: null, action: 'flaky', args: { issues: true } } },
+      { letter: 'B', label: 'Dismiss', action: { key: null, action: 'flaky', args: { dismiss: true } } },
+    ],
+  };
+}
+
+function flakyOf(root) {
+  try {
+    return openFlaky(readFlaky(root));
+  } catch (error) {
+    return { error: error.message };
+  }
+}
+
+export function inboxModel({ runs = [], features, stale = [], flaky = [], now, ...known }) {
   const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [], proofs = {} } = known;
   const cards = [...(features?.features ?? []), { tickets: features?.loose ?? [] }].flatMap((f) => f.tickets ?? []);
   const titleOf = (n) => cards.find((t) => t.n === n)?.title ?? `#${n}`;
@@ -220,6 +267,10 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
   const cleanup = cleanupItem(stale);
   if (cleanup) {
     items.push(cleanup);
+  }
+  const flakyCard = flakyItem(flaky);
+  if (flakyCard) {
+    items.push(flakyCard);
   }
   return items.toSorted((a, b) => String(b.at).localeCompare(String(a.at)));
 }
@@ -265,7 +316,18 @@ export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, 
   const { pidAlive = processAlive } = live;
   const orchestrators = live.orchestrators ?? storedOrchestrators(root, pidAlive);
   const proofs = Object.fromEntries((features.features ?? []).map((f) => [f.n, listProofs(root, f.n)]));
-  const inbox = inboxModel({ runs, features, stale: aged, now, closed, asks, answered, orchestrators, proofs });
+  const inbox = inboxModel({
+    runs,
+    features,
+    stale: aged,
+    flaky: flakyOf(root),
+    now,
+    closed,
+    asks,
+    answered,
+    orchestrators,
+    proofs,
+  });
   markAsking(features, inbox);
   markOrchestration(features, { dir, runs, orchestrators, now, pidAlive });
   return { ...features, inbox, answeredAt: lastAnswer(dir) };

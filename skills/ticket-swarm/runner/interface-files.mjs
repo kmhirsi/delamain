@@ -22,6 +22,7 @@ export {
   testSlots,
   waitTotals,
 } from './commands/lockrecord.mjs';
+export { readFlaky, openFlaky } from './merge/flaky.mjs';
 export { fileCache } from './run-files/file-cache.mjs';
 export { readRuns, staleList } from './worktrees/gc.mjs';
 export { leftBehind } from './worktrees/stale.mjs';

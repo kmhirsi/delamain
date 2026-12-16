@@ -47,6 +47,14 @@ void test('gc maps to the gc command; a dry run passes --dry', () => {
   assert.deepEqual(argv('gc', { dry: true }), ['gc', '--dry']);
 });
 
+void test('flaky maps to flaky --issues or flaky --dismiss, exactly one of the two', () => {
+  assert.deepEqual(toArgv({ key: null, action: 'flaky', args: { issues: true } }, null, {}), ['flaky', '--issues']);
+  assert.deepEqual(toArgv({ key: null, action: 'flaky', args: { dismiss: true } }, null, {}), ['flaky', '--dismiss']);
+  for (const args of [{}, { issues: true, dismiss: true }, { issues: 'yes' }]) {
+    assert.throws(() => toArgv({ key: null, action: 'flaky', args }, null, {}));
+  }
+});
+
 void test('debug maps to the debug command and keeps the prompt as one argument', () => {
   const prompt = 'Look at "x.ts" && echo $(whoami)\nThen the tests.';
   const plain = argv('debug', { n: 201, prompt });
