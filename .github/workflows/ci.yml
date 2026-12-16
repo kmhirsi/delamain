@@ -29,10 +29,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TOOLS: skills/ticket-swarm/fixtures/stacks/tools
       OSV_SCANNER: v2.7.1
+      GOLANGCI_LINT: v2.16.0
+      GOVULNCHECK: v1.11.0
+      GO_TEST_COVERAGE: v2.23.1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,4 +62,21 @@ jobs:
           curl -sfL -o "$RUNNER_TEMP/osv/$exe" "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER/$asset"
           chmod +x "$RUNNER_TEMP/osv/$exe"
           echo "$RUNNER_TEMP/osv" >> "$GITHUB_PATH"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install the Go pack tools
+        shell: bash
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT
+          go install golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK
+          go install github.com/vladopajic/go-test-coverage/v2@$GO_TEST_COVERAGE
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest,cargo-llvm-cov,cargo-deny
       - run: node --test skills/ticket-swarm/health/stacks-proof.mjs
