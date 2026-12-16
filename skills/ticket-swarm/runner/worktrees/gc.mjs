@@ -1,5 +1,3 @@
-// Remove what finished work left behind: the worktrees and branches that `stale.mjs` calls stale, and the
-// `.tmp-demo/` clones of demos that ended.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../../update-gh-board/board.mjs';
@@ -14,20 +12,12 @@ import { CATCH_UP_WORKTREE, TICKET_BRANCH, TICKET_WORKTREE, roleBranch, staleIte
 const lines = (text) => text.split(/\r?\n/u).filter(Boolean);
 const ENDED = new Set(['done', 'closed']);
 
-/**
- * True while the process of heartbeat `alive` exists, even with a late beat: a runner busy in a sync call beats
- * late, and gc must not take its work then (on p161 a gc removed two worktrees of a running p187 ticket).
- */
 export const runnerHeld = (alive, pidAlive = processAlive) =>
   runnerLive(alive, new Date(), pidAlive) || Boolean(alive?.pid && pidAlive(alive.pid));
 
 const stateFiles = (dir) => listFiles(dir).filter((f) => f.endsWith('.json') && !REQUEST_FILE.test(f));
 const aliveOf = (dir, f) => readJson(path.join(dir, `${f.slice(0, -'.json'.length)}.alive`));
 
-/**
- * The runs of the swarm folder: key, base, tickets, whether a runner holds it now (`live`), and whether its
- * process may still run (`held`).
- */
 export function readRuns(dir) {
   return stateFiles(dir).flatMap((f) => {
     const state = readJson(path.join(dir, f));
@@ -40,11 +30,9 @@ export function readRuns(dir) {
   });
 }
 
-/** True when a run whose runner may still run has a state file that cannot be read now: its tickets are unknown. */
 export const unknownHeldRun = (dir) =>
   stateFiles(dir).some((f) => !readJson(path.join(dir, f))?.tickets && runnerHeld(aliveOf(dir, f)));
 
-/** The ticket numbers that a runner that may still run, or a live `debug` agent, may work on now. */
 function busyTickets(dir, runs) {
   const busy = new Set();
   for (const run of runs.filter((r) => r.held)) {
@@ -63,7 +51,6 @@ function busyTickets(dir, runs) {
   return busy;
 }
 
-/** True when a base holds `ref`: as an ancestor, or its changes (a squash leaves no ancestor). */
 function baseCheck(root, runs) {
   const remote = gitOk(root, 'symbolic-ref', '-q', 'refs/remotes/origin/HEAD')
     ? git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
@@ -78,7 +65,6 @@ function baseCheck(root, runs) {
       return true;
     }
     try {
-      // A conflict fails the command: the base does not hold the changes then.
       const [tree] = lines(git(root, 'merge-tree', '--write-tree', base, ref));
       return tree === git(root, 'rev-parse', `${base}^{tree}`);
     } catch {
@@ -97,7 +83,6 @@ function baseCheck(root, runs) {
   };
 }
 
-/** The registered worktrees of the repo, split into the swarm's own and the branches the others hold. */
 function readTrees(root) {
   const home = path.resolve(root, '.claude', 'worktrees');
   const own = [];
@@ -113,7 +98,6 @@ function readTrees(root) {
       foreign.add(w.branch);
       continue;
     }
-    // A folder with no .git is a leftover: git there would act on the main checkout.
     const checkout = existsSync(path.join(dir, '.git'));
     own.push({
       ...w,
@@ -125,7 +109,6 @@ function readTrees(root) {
   return { own, foreign };
 }
 
-/** The wip refs, and of those the ones that hold the present tip of their branch. */
 function readWipRefs(root) {
   const all = lines(git(root, 'for-each-ref', '--format=%(refname)', 'refs/swarm/wip/'));
   const holding = all.filter((ref) => {
@@ -142,7 +125,6 @@ function readWipRefs(root) {
   return { all, holding };
 }
 
-/** The input of `staleItems` for the repo of `cfg`, without what a live runner may use now. */
 function staleInput(cfg) {
   const { root } = cfg;
   const dir = path.join(root, '.claude', 'swarm');
@@ -153,12 +135,10 @@ function staleInput(cfg) {
   const idle = (w) => {
     const parent = CATCH_UP_WORKTREE.exec(w.name)?.groups.n;
     if (parent) {
-      // Only the catch-up runner uses it. Its heartbeat is there before its state file.
       return !runnerLive(readJson(path.join(dir, `p${parent}-catchup.alive`)));
     }
     return !busy.has(Number(TICKET_WORKTREE.exec(w.name).groups.n));
   };
-  // A run that may still run, with a state file caught half-written: none of its tickets is known, so nothing goes.
   const unknown = unknownHeldRun(dir);
   const worktrees = unknown ? [] : own.filter((w) => idle(w));
   const held = new Set([...foreign, ...own.filter((w) => !idle(w)).map((w) => w.branch)]);
@@ -177,7 +157,6 @@ function staleInput(cfg) {
       .filter(([, T]) => !ENDED.has(T.phase))
       .map(([n]) => Number(n)),
   );
-  // The run of a ticket: a live one that holds it, else any that does.
   const byLive = runs.toSorted((a, b) => Number(a.live) - Number(b.live));
   const runOf = Object.fromEntries(byLive.flatMap((r) => Object.keys(r.tickets).map((n) => [n, r.key])));
   return {
@@ -192,7 +171,6 @@ function staleInput(cfg) {
   };
 }
 
-/** The stale and kept items of the repo: what `gc` and the Web UI show. */
 export const staleList = (cfg) => staleItems(staleInput(cfg));
 
 const itemName = (item) => (item.path ? path.basename(item.path) : item.branch);
@@ -202,14 +180,12 @@ function itemText(item) {
   return `${itemName(item)}${branch}: ${item.reason}`;
 }
 
-/** Remove the folder a failed removal left for `branch`: it has no .git. False when it is in use. */
 function removeLeftover(cfg, branch) {
   const { n, role = 'merge' } = TICKET_BRANCH.exec(branch).groups;
   const p = path.join(cfg.root, '.claude', 'worktrees', `t${n}-${role}`);
   return existsSync(path.join(p, '.git')) || removeWorktree(cfg.root, cfg.swarm?.shareDeps, p);
 }
 
-/** Remove the worktree (dependency links first), then its ticket branch. Any other branch stays. */
 function removeItem(cfg, item) {
   const { root } = cfg;
   if (item.path && !removeWorktree(root, cfg.swarm?.shareDeps, item.path)) {
@@ -225,10 +201,6 @@ function removeItem(cfg, item) {
   return `removed ${itemText(item)}`;
 }
 
-/**
- * Drop the wip refs of closed tickets. A ref stays while its ticket has a kept item, or while it alone
- * holds commits that no base has.
- */
 function gcWipRefs(cfg, items, dry) {
   const { root } = cfg;
   const inBase = baseCheck(root, readRuns(path.join(root, '.claude', 'swarm')));
@@ -247,10 +219,6 @@ function gcWipRefs(cfg, items, dry) {
   return out;
 }
 
-/**
- * Remove the stale worktrees and branches. `dry` only lists them. `only` (a worktree or branch name)
- * limits the run to that one item.
- */
 export function gc(cfg, { dry = false, only } = {}) {
   const { root } = cfg;
   const all = staleList(cfg);

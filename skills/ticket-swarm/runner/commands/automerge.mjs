@@ -1,5 +1,3 @@
-// `swarm.mjs automerge <parent>`: merge a finished parent's PR into the default branch, with fixed checks.
-// Opt-in through `swarm.autoMerge` in the board config, or `--on` for one call; else the PR stays for the owner.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,14 +16,11 @@ import { latestProof } from '../demo/proof.mjs';
 import { git, gitOk } from '../run-files/proc.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
-/** A merge decision stays in the Web UI for a week. */
 const DECISION_MIN = 7 * 24 * 60;
 const POLL_MS = 30e3;
 
-/** True when the board config turns auto merge on. Off by default. */
 export const autoMergeOn = (cfg) => cfg?.swarm?.autoMerge === true;
 
-/** The board config text with `swarm.autoMerge` set to `on`; the rest of the file stays as it is. */
 export function withAutoMerge(text, on) {
   const cfg = JSON.parse(text);
   const value = on ? 'true' : 'false';
@@ -43,24 +38,21 @@ export function withAutoMerge(text, on) {
   return `${JSON.stringify(cfg, null, 2)}\n`;
 }
 
-/** Turn `swarm.autoMerge` of the board config of repo `root` on or off. */
 export function setAutoMerge(root, on) {
   if (typeof on !== 'boolean') {
     throw new TypeError('The autoMerge setting must be true or false.');
   }
   const file = configPath(root);
   const next = withAutoMerge(readFileSync(file, 'utf8'), on);
-  JSON.parse(next); // never write a config that cannot be read
+  JSON.parse(next);
   writeFileSync(file, next);
 }
 
-/** A `gh` call that never throws: its exit code and output. */
 function ghCall(args) {
   const r = spawnSync('gh', args, { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 });
   return { code: r.status ?? 1, out: (r.stdout ?? '').trim(), err: `${r.stderr ?? ''}${r.error ?? ''}`.trim() };
 }
 
-/** Run `swarm.mjs catchup <parent> --from <ref>` from the repo root. */
 function runCatchUp(root, parent, ref) {
   const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
   const r = spawnSync(process.execPath, [swarm, 'catchup', String(parent), '--from', ref], {
@@ -72,7 +64,6 @@ function runCatchUp(root, parent, ref) {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() };
 }
 
-/** Raise a decision in the Web UI for run `p<parent>`. */
 function raise(cfg, parent, text) {
   const dir = path.join(cfg.root, '.claude', 'swarm');
   return createRequest(dir, {
@@ -85,13 +76,9 @@ function raise(cfg, parent, text) {
   });
 }
 
-/**
- * Start `swarm.mjs demo <parent> --at pr`, detached, unless a demo of the PR milestone runs now: a second call
- * while it runs starts none. True when this call started one.
- */
 function startPrDemo(cfg, parent) {
   if (demoRunning(readJson(path.join(demoDir(cfg.root, parent, 'pr'), 'demo.json')))) {
-    return false;
+    return 'runs';
   }
   const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
   const child = hiddenSpawn(process.execPath, [swarm, 'demo', String(parent), '--at', 'pr'], {
@@ -99,9 +86,9 @@ function startPrDemo(cfg, parent) {
     detached: true,
     stdio: 'ignore',
   });
-  child.on('error', () => {}); // a demo that does not start is seen on the next call: no proof yet
+  child.on('error', () => {});
   child.unref();
-  return true;
+  return child.pid ? 'started' : 'failed';
 }
 
 export const AUTO_MERGE_DEPS = {
@@ -120,12 +107,6 @@ export const AUTO_MERGE_DEPS = {
   log: (line) => console.log(line),
 };
 
-/**
- * The proof gate of the PR at `head` (the head after catch-up), when `swarm.demonstrator` is on. `go`: the setting
- * is off, the owner accepted this head at the loop cap, or its newest proof is PASS. `wait`: no proof of this head
- * yet, so a demo of the PR starts (once). `held`: the newest proof reads GAPS or BLOCKED, and an Inbox decision
- * names that verdict; the landing record is held with it.
- */
 export async function proofGate({ cfg, parent, head }, d) {
   if (!demonstratorOn(cfg)) {
     return 'go';
@@ -137,7 +118,9 @@ export async function proofGate({ cfg, parent, head }, d) {
   const proof = d.latestProof(root, parent, 'pr', { head });
   if (!proof) {
     d.log(`#${parent} automerge: no proof of ${head.slice(0, 8)} yet`);
-    await d.startDemo(cfg, parent);
+    if ((await d.startDemo(cfg, parent)) === 'failed') {
+      d.log(`#${parent} automerge: the demo of ${head.slice(0, 8)} did not start`);
+    }
     return 'wait';
   }
   if (proof.verdict === 'PASS') {
@@ -149,7 +132,6 @@ export async function proofGate({ cfg, parent, head }, d) {
   return 'held';
 }
 
-/** The default branch of origin after a fetch: what origin/HEAD names, else origin's `main` or `master`. */
 function originDefault(d, root) {
   try {
     return d.git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//u, '');
@@ -170,7 +152,6 @@ function ghJson(d, args) {
   return JSON.parse(r.out || 'null');
 }
 
-/** The open PR from `parent/<parent>`; null when none. */
 function findPr(d, cfg, head) {
   const list = ghJson(d, ['pr', 'list', '--repo', cfg.repo, '--head', head, '--state', 'open', '--json', PR_FIELDS]);
   return list?.[0] ?? null;
@@ -178,7 +159,6 @@ function findPr(d, cfg, head) {
 
 const viewPr = (d, cfg, n) => ghJson(d, ['pr', 'view', String(n), '--repo', cfg.repo, '--json', PR_FIELDS]);
 
-/** Whether the blocker's commits are on the default branch: its parent branch is merged, else it is closed. */
 function blockerLanded(d, root, blocker, main) {
   const ref = `refs/remotes/origin/parent/${blocker.number}`;
   if (d.gitOk(root, 'rev-parse', '-q', '--verify', ref)) {
@@ -187,10 +167,6 @@ function blockerLanded(d, root, blocker, main) {
   return blocker.state === 'CLOSED';
 }
 
-/**
- * The CI state of PR `n`: `green`, `failed`, `missing` or `timeout`. Pending checks are polled; a PR with
- * no checks gets `graceMs` for them to show up. `seen` gets the checks of each poll.
- */
 async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
   const start = d.now();
   for await (const _ of loopWhile()) {
@@ -221,10 +197,6 @@ async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
   }
 }
 
-/**
- * Wait until PR `n` reads with head `sha`: right after a push GitHub can still report the old head and its
- * checks. Returns false when it does not within `timeoutMs`.
- */
 async function waitForHead(d, cfg, n, sha, { timeoutMs }) {
   const start = d.now();
   for await (const _ of loopWhile()) {
@@ -238,7 +210,6 @@ async function waitForHead(d, cfg, n, sha, { timeoutMs }) {
   }
 }
 
-/** The mergeable state of PR `n`; GitHub computes it lazily, so UNKNOWN is read again a few times. */
 async function mergeableOf(d, cfg, n) {
   for await (const _ of loopWhile((i) => i < 10)) {
     const pr = viewPr(d, cfg, n);
@@ -250,7 +221,6 @@ async function mergeableOf(d, cfg, n) {
   return viewPr(d, cfg, n);
 }
 
-/** Bring the parent branch up to the default branch and push it. Returns the new head, or a hold reason. */
 function catchUpParent(d, { cfg, parent, head, main, pr }) {
   const root = cfg.root;
   const local = `refs/heads/${head}`;
@@ -271,11 +241,6 @@ function catchUpParent(d, { cfg, parent, head, main, pr }) {
   return { sha: d.git(root, 'rev-parse', local) };
 }
 
-/**
- * The fixed checks and the merge; `on: true` stands in for the setting in this call only.
- * Returns `{ result, reason }`: `off` (setting off, nothing done), `wait`
- * (children or blocking parents not done yet), `held` (a decision is raised, the PR stays open) or `merged`.
- */
 export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciGraceMin = 5, on = false } = {}) {
   const d = { ...AUTO_MERGE_DEPS, ...deps };
   if (on !== true && !autoMergeOn(cfg)) {
@@ -283,10 +248,8 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   }
   const root = cfg.root;
   const head = `parent/${parent}`;
-  // The step and checks of the landing record, as far as this call got.
   const at = { step: 'ci', checks: [] };
   const hold = (reason, pr) => {
-    // A catch-up records how far it got itself: its gates may have been running.
     const step = at.step === 'catchup' && readLanding(root, parent)?.step === 'tests' ? 'tests' : at.step;
     writeLanding(root, parent, { step, state: 'held', reason, checks: at.checks });
     d.raise(
@@ -336,7 +299,6 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   }
 }
 
-/** Catch up when behind, wait for CI, then merge PR `pr` and close the parent. Records each step. */
 async function mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciTimeoutMin, ciGraceMin }) {
   const root = cfg.root;
   const step = (name) => {
@@ -403,16 +365,12 @@ async function mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciT
   }
   writeLanding(root, parent, { step: 'merged', state: 'done', reason: null });
   d.closeParent(cfg, parent, `Merged into ${main} by auto merge: ${pr.url}`);
-  // The journeys of the places the feature changed are captured again in the background; never a reason to hold.
   try {
     d.recapture({ cfg, parent, tip: `refs/remotes/origin/${main}` });
-  } catch {
-    // The Design view says its capture is stale until one runs.
-  }
+  } catch {}
   return { result: 'merged', reason: `${head} merged into ${main} at ${sha.slice(0, 8)}` };
 }
 
-/** `automerge <parent> [--on] [--ci-timeout <min>]`: prints `OFF|WAIT|HELD|MERGED <reason>`. */
 export async function automergeCommand(cfg, a) {
   const parent = Number(a[0]);
   if (!parent) {

@@ -1,5 +1,3 @@
-// A question about the History (SPEC 5.5): `POST /plan/question` runs one planner turn that answers in words and
-// changes nothing of the plan; the answer and its cost are kept with the session.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLAUDE_SESSION, asks, init, result, startedPlan, valuesOf } from '../../fixtures/plan-session.mjs';
@@ -25,7 +23,6 @@ const draftOf = (tickets) => ({ title: 'Layout', body: '## Storage rules\n\nSave
 
 const FIRST = [init, asks({ questions: [STORAGE] }), result()].join('');
 const DRAFT = [init, asks({ questions: [], draft: draftOf([ticket('one'), ticket('two')]) }), result()].join('');
-// The planner calls the plan tool all the same, with another draft: a question keeps the plan as it is.
 const ANSWER = [
   init,
   asks({ questions: [], draft: draftOf([ticket('other', { title: 'Not kept' })]) }),
@@ -33,7 +30,6 @@ const ANSWER = [
 ].join('');
 const FAILED = [init, result({ is_error: true, result: 'boom-marker', total_cost_usd: 0.02 })].join('');
 
-/** A session with its draft after one answered round; `rest` plays after it. */
 async function withDraft(t, rest) {
   const got = await startedPlan(t, 'question', [FIRST, DRAFT, ...rest], DRAFT);
   const answered = await got.server.post('/plan/answer', {
@@ -45,7 +41,6 @@ async function withDraft(t, rest) {
   return { ...got, session: answered.body };
 }
 
-/** What a question must leave as it was. */
 const planOf = (s) => ({
   draft: s.draft,
   decisions: s.decisions,

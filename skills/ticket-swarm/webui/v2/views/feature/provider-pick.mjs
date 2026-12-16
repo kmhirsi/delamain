@@ -1,11 +1,7 @@
-// The Provider picker of the Delegate dialog and of a live lane: `pickerState` (no DOM) builds its state, and
-// `providerPicker` draws it.
 import { h, icon } from '../../shell/dom.mjs';
 
-/** What the **Turbo** mode of a Provider means. */
 export const TURBO_WARNING = 'Turbo: every action is approved, only the deny list is refused.';
 
-/** What a Provider with these `capabilities` does not do; null when it does all. */
 function noteOf(provider) {
   const { interactivePermissions, proactiveUsage } = provider?.capabilities ?? {};
   const gaps = [
@@ -15,11 +11,6 @@ function noteOf(provider) {
   return gaps.length > 0 ? `${provider.displayName}: ${gaps.join(' and ')}.` : null;
 }
 
-/**
- * The picker: `lockedProvider` (the saved one of an unfinished run) wins over `selected` (the choice of the
- * operator), which wins over `defaultProvider`. The "use backup" switch (`backup` of the state) is `backup` (the
- * choice of the operator or of the run), else `defaultBackup` of the repo; absent when neither is given.
- */
 export function pickerState(input) {
   const { providers = [], defaultProvider, lockedProvider = null, selected = null } = input;
   const backup = input.backup ?? input.defaultBackup;
@@ -48,7 +39,6 @@ export function pickerState(input) {
   };
 }
 
-/** The "use backup" switch; null with no `toggle` or no backup in `state`. */
 function backupSwitch(n, state, toggle) {
   if (!toggle || typeof state.backup !== 'boolean') {
     return null;
@@ -60,7 +50,6 @@ function backupSwitch(n, state, toggle) {
     'aria-label': `Use backup for #${n}`,
     checked: state.backup,
   });
-  // The switch shows the value the repo really has: a refused change puts it back.
   box.addEventListener('change', async () => {
     const wanted = box.checked;
     if ((await toggle(wanted)) === false) {
@@ -70,9 +59,6 @@ function backupSwitch(n, state, toggle) {
   return h('label', { class: 'switch' }, box, h('span', {}, 'use backup'));
 }
 
-/**
- * The elements of the picker of feature `n`; `pick(id)` runs on a choice, `toggle(on)` on the backup switch (false from it: the change was refused, and the switch goes back).
- */
 export function providerPicker(n, state, pick, toggle) {
   const buttons = state.options.map((option) => {
     const button = h(
@@ -115,7 +101,6 @@ export function providerPicker(n, state, pick, toggle) {
   );
 }
 
-/** The model lines of a Provider card: label, mapped ID, and a mark on an unlisted one. */
 export function modelLines(state) {
   return (state.models ?? []).map((m) =>
     h(
@@ -133,7 +118,6 @@ export function modelLines(state) {
   );
 }
 
-/** The note under the models when the CLI gave no list. */
 export function modelsNoteOf(state) {
   return state.modelsNote ? h('p', { class: 'models-note' }, state.modelsNote) : null;
 }

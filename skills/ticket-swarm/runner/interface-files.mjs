@@ -1,4 +1,3 @@
-// Interface of the Runner: its run files and state, and the pipeline file. Other parts import these names from here, not from the files.
 export {
   readJson,
   writeAtomic,
@@ -41,8 +40,6 @@ export {
   knownUnits,
 } from './pipeline/pipeline.mjs';
 
-/** @typedef {import('./pipeline/pipeline-copy.mjs').Stage} Stage */
-/** @typedef {import('./pipeline/pipeline-copy.mjs').WebuiPipeline} WebuiPipeline */
 export { DEBUG_ROLES } from './commands/debug.mjs';
 export { textDiff, pipelineText } from './pipeline/pipeline-text.mjs';
 export {
@@ -71,6 +68,3 @@ export { probeSelectors } from './merge/ui-checks.mjs';
 export { demoDir, demoRunning, milestoneName } from './demo/demo.mjs';
 export { readState } from './demo/demo-gaps.mjs';
 export { mockupLines } from './merge/ui-review.mjs';
-/** @typedef {import('./run-files/gitparse.mjs').Worktree} Worktree */
-/** @typedef {import('./worktrees/stale.mjs').StaleItem} StaleItem */
-/** @typedef {import('./run-files/file-cache.mjs').FileCache} FileCache */

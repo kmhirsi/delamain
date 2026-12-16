@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The way back and the ladder come from the pipeline: the real runner and git, a fake agent runner and tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -14,8 +11,6 @@ import {
   counts,
   closed,
 } from '../../fixtures/pipeline-ladder-harness.mjs';
-
-// --- who works again ---
 
 void test('roles-in-findings: only the role a finding names works again', OPTIONS, async (t) => {
   const run = await runSwarm(t, {

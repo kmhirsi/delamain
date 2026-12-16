@@ -1,4 +1,3 @@
-// A runner started by the Web UI's hidden host inherits its variables; the commands it runs must not.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HOST_PID_ENV, INBOX_ENV } from './hidden.mjs';

@@ -1,5 +1,3 @@
-// The in-app docs reader of Web UI v2 (#140): View on each Agent context row, in a browser. The tests read only
-// what the owner sees: the button, the headings, the text, a search box and the deep link of a glossary term.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +12,6 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'other-docs', 'coding-standards-doc'];
 
-/** Markup that must never run or stay: each part would set `window.pwned`. */
 const HOSTILE = [
   '<script>window.pwned = 1;</script>',
   '<img src="/nope.png" onerror="window.pwned = 2">',
@@ -43,7 +40,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** A copy of the fixture with the docs, and the real context checks of them as its recorded health. */
 function repo(t) {
   const root = tempDir(t, 'webui-docs-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -91,7 +87,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The ready v2 page at `hash`, on its own server. */
 async function open(t, hash = '#health') {
   const home = tempDir(t, 'webui-docs-home-');
   const server = await startServer({ root: repo(t), port: 0, exec, spawn, home });
@@ -113,7 +108,6 @@ const viewButton = (page, id) => {
   return row.getByRole('button', { name }).or(row.getByRole('link', { name }));
 };
 
-/** The Health view, then View on the row `id`. */
 async function view(t, id) {
   const page = await open(t);
   await viewButton(page, id).click();
@@ -122,9 +116,7 @@ async function view(t, id) {
 
 const shows = (page, text) => page.getByText(text).first().waitFor({ state: 'visible' });
 
-/** Nothing of the hostile markup ran, and none of it stays in the page. */
 async function assertHarmless(page) {
-  // An image or SVG handler runs after the draw.
   await page.waitForTimeout(500);
   const found = await page.evaluate(() => {
     const all = [...document.querySelectorAll('*')];

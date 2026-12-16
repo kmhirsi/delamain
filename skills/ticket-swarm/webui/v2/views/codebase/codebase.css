@@ -1,4 +1,3 @@
-/* The Codebase view (SPEC 5.10): the head, the canvas and its world. */
 .codebase {
   display: flex;
   flex-direction: column;
@@ -26,13 +25,11 @@
   text-decoration: none;
 }
 
-/* A count is a chip of the shell; here it only keeps its width when the number is one digit. */
 .cb-count {
   justify-content: center;
   min-width: 1.125rem;
 }
 
-/* The logo of a language, on a light plate. */
 .cb-logo {
   border-radius: var(--radius-mark);
   background: var(--cb-logo-plate);
@@ -66,7 +63,6 @@
   min-width: 0;
 }
 
-/* The findings of the lens for the place in focus, each with the number of its pin. */
 .cb-findings {
   width: 18.5rem;
   overflow: auto;
@@ -108,7 +104,6 @@
   margin-left: var(--space-2);
 }
 
-/* The place the list is of: a note, so plain text. */
 .cb-scope {
   overflow: hidden;
   color: var(--muted);
@@ -117,7 +112,6 @@
   white-space: nowrap;
 }
 
-/* The filter is a small shell field. */
 .cb-find {
   margin-bottom: var(--space-2);
 }
@@ -250,7 +244,6 @@
   margin: 0 0 var(--space-2) var(--space-5);
 }
 
-/* The number of a finding: a solid chip in the tone of its severity, as wide as two digits. */
 .cb-n {
   justify-content: center;
   min-width: 1.5rem;
@@ -260,7 +253,6 @@
   margin: 0;
 }
 
-/* The head and the health bar of the Code quality lens. */
 .cb-coverage {
   max-width: 40rem;
   overflow-wrap: anywhere;
@@ -297,7 +289,6 @@
   background: var(--red);
 }
 
-/* The row of the agents at work, under the map. */
 .cb-work {
   display: flex;
   flex-wrap: wrap;
@@ -333,8 +324,6 @@
   gap: var(--space-2);
 }
 
-/* The colours of the map that the canvas and the legend share; the map embedded in another view (`.cb-embed`) needs
-   them too, or its files paint in the colour of the text. */
 .codebase,
 .cb-embed {
   --cb-around: light-dark(#bc4c00, #f0883e);
@@ -349,7 +338,6 @@
   --cb-lang-python: color-mix(in srgb, #a371f7 28%, var(--raised));
 }
 
-/* The canvas paints the world in the colours of the theme (`codebase-paint.mjs`). */
 .cb-canvas {
   --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
   --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
@@ -392,7 +380,6 @@
   text-align: center;
 }
 
-/* The map embedded in another view (codebase-canvas.mjs): the Code lens of the Review step. */
 .cb-embed {
   position: relative;
   overflow: hidden;
@@ -402,7 +389,6 @@
   background: var(--canvas);
 }
 
-/* The tooltip of the map sits in the map: the pointer gives its place in the box. */
 .cb-embed > .tooltip {
   position: absolute;
 }
@@ -426,7 +412,6 @@
   text-align: center;
 }
 
-/* The legend of the lens, over the controls: closed until its button opens it, and it scrolls when it is long. */
 .cb-legend {
   position: absolute;
   bottom: 4rem;
@@ -474,7 +459,6 @@
   line-height: 1.3;
 }
 
-/* A sample of the legend: a line by default, in the colour `--key`. */
 .cb-key {
   --key: var(--muted);
   flex: none;
@@ -512,7 +496,6 @@ svg.cb-key {
   --key: var(--blue);
 }
 
-/* The edge of a part in the colour of its state. */
 .cb-key[data-key^='state-'] {
   width: 0;
   height: 1rem;
@@ -558,7 +541,6 @@ svg.cb-key {
   border-top-style: dashed;
 }
 
-/* A file, a tint or a pin: a small box or a dot. */
 .cb-key[data-key^='file-'],
 .cb-key[data-key^='tint-'] {
   width: 1.5rem;
@@ -626,7 +608,6 @@ svg.cb-key {
   --key: var(--blue);
 }
 
-/* The bar of the place in focus. */
 .cb-bar {
   display: flex;
   align-items: center;
@@ -656,7 +637,6 @@ svg.cb-key {
   gap: var(--space-1) var(--space-4);
 }
 
-/* The Stories lens: its bar and its list lie over the canvas, so a switch of the lens moves nothing. */
 .cb-story-bar,
 .cb-side {
   position: absolute;
@@ -730,8 +710,6 @@ svg.cb-key {
   background: var(--raised);
 }
 
-/* The outline without the canvas (`codebase-outline.mjs`): shown under 900 px, beside a canvas that is hidden from
-   assistive technology there; at 900 px and over the canvas alone. */
 .cb-outline {
   display: none;
 }
@@ -741,7 +719,6 @@ svg.cb-key {
     flex: 0 0 45%;
   }
 
-  /* The outline lists the findings there. */
   .cb-findings {
     display: none;
   }
@@ -765,7 +742,6 @@ svg.cb-key {
   padding-left: var(--space-5);
 }
 
-/* The panel of a file or a part, over the right of the canvas (`codebase-panel.mjs`). */
 .cb-panel {
   position: absolute;
   top: 0;

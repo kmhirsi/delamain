@@ -1,4 +1,3 @@
-// The command `restart <key>`: start the runner of a dead run again.
 import { closeSync, openSync } from 'node:fs';
 import path from 'node:path';
 import { SELF } from '../loop/agents.mjs';
@@ -7,7 +6,6 @@ import { hiddenSpawn } from '../run-files/hidden.mjs';
 import { logLines, rerunArgv } from '../run-files/runlog.mjs';
 import { heartbeat } from '../../agent-streams/stream/stream.mjs';
 
-/** Run `swarm.mjs <argv>` in `root`, detached, with its output appended to `file`. Returns its pid. */
 function launch(root, argv, file) {
   const out = openSync(file, 'a');
   try {
@@ -24,10 +22,6 @@ function launch(root, argv, file) {
   }
 }
 
-/**
- * Start the runner of run `key` again with its rerun command. It outlives this process, and its output goes to
- * `<key>.out`. Its first heartbeat is written here, so a second restart finds it live.
- */
 export function restart(cfg, [key]) {
   const dir = path.join(cfg.root, '.claude', 'swarm');
   const file = (ext) => path.join(dir, `${key}.${ext}`);

@@ -1,4 +1,3 @@
-// The round history in the Web UI view model, from a state file as the runner writes it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,7 +8,6 @@ import { snapshot } from './webui-model.mjs';
 
 const N = 100;
 
-/** The ticket of the view model for a run whose state file holds `ticket`. */
 function viewTicket(t, ticket) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-history-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

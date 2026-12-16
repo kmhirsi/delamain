@@ -1,6 +1,3 @@
-// The quality record of each new HEAD of main: grades, churn, hotspots and the architecture counts, from the files
-// in git and the git log. Git and `jscpd` run for real on a fixture repo; CI is faked. No test runs and no lock is
-// taken, so the record has no coverage.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -20,7 +17,6 @@ import {
 
 test('a fixture history gives the churn and the hotspot of each file', async (t) => {
   const root = repo(t);
-  // Older than 90 days: not part of the churn.
   commit(root, { 'src/hot.js': source(1, 1), 'src/old.js': source(1, 1) }, 200);
   commit(root, { 'src/hot.js': source(1, 2) }, 120);
   commit(root, { 'src/hot.js': source(1, 3), 'src/two.js': source(2, 1), 'src/clean.js': source(0, 1) }, 60);
@@ -61,7 +57,6 @@ test('the record has the HEAD, the time, the grades and the issues of each file,
 test('the grades read the files in git at the HEAD, not the checkout', async (t) => {
   const root = repo(t);
   commit(root, { 'src/a.js': source(1) }, 1);
-  // Work that is not committed: neither its issues nor its new file count.
   write(root, { 'src/a.js': source(3), 'src/b.js': source(2) });
   const [record] = await runUntil(schedule(root, fakeWorld()), root);
   assert.equal(fileOf(record, 'src/a.js').issues.length, 1);

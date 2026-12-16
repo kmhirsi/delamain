@@ -1,4 +1,3 @@
-// `POST /health-run` (#199): the optional `check` of the run. And `close`, which waits for the reads in progress.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';

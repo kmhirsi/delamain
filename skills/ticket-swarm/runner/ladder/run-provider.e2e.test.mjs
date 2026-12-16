@@ -1,5 +1,3 @@
-// The Provider of a run and of each ticket attempt: chosen with `--provider`, saved in the state, kept by a resume.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -192,7 +190,6 @@ void test('catch-up uses the Provider saved in the run of the parent', OPTIONS, 
   git(root, 'checkout', '-q', 'main');
   commitFile(root, 'clash.txt', 'main side\n');
   seedState(root, `p${PARENT}`, { base: branch, provider: 'standin', phases: ['done'] });
-  // The fake merger does not settle the conflict, so the catch-up stops.
   await assert.rejects(
     async () => STARTS.catchup({ cfg: configOf(root, { ...FLAT }), current: 'main' }, [String(PARENT)]),
     /not settled/u,

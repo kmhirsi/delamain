@@ -1,7 +1,3 @@
-// The Structure findings of the architecture record that come from uses (SPEC 5.10), in the order of the spec. Each is
-// a sentence that names the files. `health.architecture.rules` of `board.json` is a list of
-// `{ from, deny, except?, exceptFrom?, why }`.
-// Each part gets one Structure state, the worst that applies.
 import { healthConfig } from '../context/context.mjs';
 import { THRESHOLDS } from '../quality/quality.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
@@ -30,7 +26,6 @@ const globRegex = (glob) =>
     'u',
   );
 
-/** True when `spec` (a part, an area or a path glob) holds `file`. */
 function holds(spec, file) {
   return (
     spec === file.part ||
@@ -40,15 +35,10 @@ function holds(spec, file) {
   );
 }
 
-/** True when one of `specs` (a spec or a list of specs) holds `file`. */
 const holdsAny = (specs, file) => [specs].flat().some((spec) => holds(spec, file));
 
 const folderOf = (file) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.');
 
-/**
- * The place a folder counts as for a scattered area. A skill must stay at `skills/<name>/`, and a fixture tree is a copy of a
- * whole repo: neither can move, so each such root counts as one place (`skills/` and the `fixtures` folder).
- */
 const placeOf = (folder) => {
   if (/^skills\/[^/]+(\/|$)/u.test(folder) && !folder.includes('/fixtures')) {
     return folder.startsWith('skills/ticket-swarm') ? folder : 'skills/*';
@@ -59,7 +49,6 @@ const placeOf = (folder) => {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const list = (items) => items.join(', ');
 
-/** The file-level imports between two files of the places: `{ file, target, names }`. */
 function linksOf(snapshot) {
   if (Array.isArray(snapshot.links)) {
     return snapshot.links;
@@ -69,7 +58,6 @@ function linksOf(snapshot) {
   );
 }
 
-/** A cycle of `edges` (`Map<node, Map<node, link[]>>`): the ring of its first strongly connected component. */
 function ringsOf(edges) {
   const rings = [];
   const seen = new Set();
@@ -112,16 +100,6 @@ function cycleFinding(kind, ring, edges) {
   return { names, closing, files: [...new Set(files)] };
 }
 
-/**
- * The Structure findings that come from uses, in the order of the spec.
- * @param {object} snapshot the architecture snapshot
- * @param {Array<{ from: string, deny: string, except?: string|string[], exceptFrom?: string|string[], why?: string }>} rules
- *   an import whose target matches `except` does not break the rule, nor an import whose importing file matches
- *   `exceptFrom`
- * @param {Array<{ term: string, avoid?: string[] }>} glossary
- * @returns {Array<{ id: string, lens: 'structure', severity: string, text: string, files: string[], parts: string[],
- *   place: string }>}
- */
 export function structureFindings(snapshot, rules = [], glossary = []) {
   const files = snapshot.files ?? [];
   const byPath = new Map(files.map((file) => [file.path, file]));
@@ -129,8 +107,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   const interfaces = snapshot.interfaces ?? [];
   const uses = snapshot.uses ?? [];
   const out = [];
-  // `brief` is the finding for a list: a short `title`, its `measure` in a few words, the `weight` that ranks it
-  // among those of its kind, and the `names` it is about, when it is about names.
   const add = (id, severity, text, fileList, parts, place, brief = {}) =>
     out.push({
       id,
@@ -144,7 +120,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       place,
     });
 
-  // 1. Rule break
   for (const rule of rules) {
     const broken = links.filter(
       (one) =>
@@ -173,7 +148,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     );
   }
 
-  // 2. Use around an interface, one for each pair of parts
   const pairs = new Map();
   for (const use of uses.filter((one) => one.around)) {
     const key = `${use.user}\n${use.part}`;
@@ -194,7 +168,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     );
   }
 
-  // 5. No interface
   for (const face of interfaces.filter((one) => !one.hasInterface && !one.top && one.reached?.length > 0)) {
     const counted = face.reached.reduce(
       (sum, one) => sum + (typeof one.names === 'number' ? one.names : one.names.length),
@@ -215,7 +188,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     );
   }
 
-  // 7. Names offered and not used
   for (const face of interfaces.filter((one) => one.unused?.length > 0)) {
     add(
       `unused:${face.part}`,
@@ -233,7 +205,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     );
   }
 
-  // 9. Cycle, between parts and between areas of one part
   const cycles = [];
   const graph = (key) => {
     const edges = new Map();
@@ -274,7 +245,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     );
   }
 
-  // 10. Relies on too much
   const partNames = (snapshot.parts ?? []).map((part) => part.name);
   const bases = new Set(interfaces.filter((one) => one.base).map((one) => one.part));
   for (const name of partNames) {
@@ -295,7 +265,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     }
   }
 
-  // 11. Scattered area
   for (const area of snapshot.areas ?? []) {
     if (area.part === NOT_ON_THE_MAP) {
       continue;
@@ -335,8 +304,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
     }
   }
 
-  // 13. Files not on the map, and avoided words
-  // A snapshot of architectureOf already holds them as structure findings, in place of the map findings.
   const unmapped = (snapshot.findings ?? []).filter(
     (one) => one.kind === 'not-on-the-map' || (one.lens === 'structure' && one.id.startsWith('map:')),
   );
@@ -383,7 +350,6 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   return out;
 }
 
-/** The state of each part, the worst that applies. */
 export function stateOf(part, findings, snapshot) {
   const mine = findings.filter((one) => one.parts.includes(part));
   const face = (snapshot.interfaces ?? []).find((one) => one.part === part);
@@ -402,7 +368,6 @@ export function stateOf(part, findings, snapshot) {
   return STATES.clear;
 }
 
-/** The rules of `board.json` of `root`. */
 export const rulesOf = (root) => {
   const rules = healthConfig(root).architecture?.rules;
   return Array.isArray(rules) ? rules.filter((rule) => rule?.from && rule?.deny) : [];
@@ -443,7 +408,6 @@ const make = (kind, severity, row, rank, text, measure) => ({
   score: rank,
 });
 
-/** The worst issue of a file as a sentence: the one furthest above its threshold. */
 export function worstIssue(issues = []) {
   const worst = issues.toSorted((a, b) => overBy(b) - overBy(a))[0];
   if (!worst) {
@@ -455,12 +419,6 @@ export function worstIssue(issues = []) {
 
 const percent = (ratio) => `${Math.round(ratio * 100)}%`;
 
-/**
- * The findings of the Code quality lens, in order: fix first, needs work, thinly tested, thin modules, unused
- * exports, each group with the worst first.
- * @param {{ files?: object[], exports?: object[], interfaces?: object[] }} snapshot
- * @param {Array<{ files?: object[] }>} records the quality records, the last one is read
- */
 export function qualityFindings(snapshot, records = []) {
   const rows = records.at(-1)?.files ?? [];
   const needs = rows.filter((row) => NEEDS_WORK.has(row.grade) && (row.issues ?? []).length > 0);
@@ -498,7 +456,6 @@ export function qualityFindings(snapshot, records = []) {
   return out;
 }
 
-/** The hidden pairs of the snapshot as findings of the Structure lens, in the shape of the other Structure findings. */
 export function pairFindings(snapshot) {
   return (snapshot.pairs ?? []).map((pair) => ({
     id: `pair:${pair.a}|${pair.b}`,
@@ -549,7 +506,6 @@ function thinModules(snapshot) {
   return found;
 }
 
-/** The names of each file that no import takes: read from the exports and the links of every file. */
 function unusedExports(snapshot) {
   const taken = new Map();
   for (const link of snapshot.links ?? []) {
@@ -583,14 +539,12 @@ function unusedExports(snapshot) {
   return found;
 }
 
-/** The findings of each lens of a HEAD: Structure (each finding once, hidden pairs among them), Code quality and Security. */
 export function lensesOf(snapshot, { records = [] } = {}) {
   const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
   const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
   return { structure, quality: qualityFindings(snapshot, records), security: snapshot.security ?? [] };
 }
 
-/** The counts of a snapshot for the record of its HEAD (SPEC 5.10). */
 export function architectureCounts(snapshot, quality) {
   const count = (prefix) => (snapshot.findings ?? []).filter((one) => one.id?.startsWith(prefix)).length;
   const interfaces = snapshot.interfaces ?? [];

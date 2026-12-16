@@ -1,4 +1,3 @@
-// `repo-gates` reads the latest CI run of main (ticket #182) instead of running `swarm.checks`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,12 +10,10 @@ import { gatesMode } from './ci-state.mjs';
 const MINUTE = 60e3;
 const SHA_1 = 'a1b2c3d4'.repeat(5);
 const SHA_2 = 'e5f6a7b8'.repeat(5);
-/** The HEAD of the local main, which is behind `origin/main`: CI is read for the latter. */
 const SHA_LOCAL = '9'.repeat(40);
 const GATES = ['gate-one --all', 'gate-two'];
 const RUN_URL = 'https://github.com/acme/widget/actions/runs/4242';
 const FAILED_JOB = 'check (windows-latest)';
-/** A program that runs tests or gates, or makes the gates worktree. */
 const TEST_PROCESS = /^(?:gate-one|gate-two|npm|npx)\b|^node\b.*\s--test\b|\bworktree add\b|\bcheckout --detach\b/u;
 
 function repo(t, { swarm = {}, workflow = true } = {}) {
@@ -36,7 +33,6 @@ function repo(t, { swarm = {}, workflow = true } = {}) {
 
 const only = (row, fields) => (fields ? Object.fromEntries(fields.split(',').map((f) => [f, row[f]])) : row);
 
-/** The fake `gh`. Like the real one, `--json` gives only the fields that were asked. */
 function gh(line, world) {
   if (!/\brun (?:list|view)\b|actions\/runs/u.test(line)) {
     return /\blist\b/u.test(line) ? '[]' : '{}';
@@ -86,14 +82,12 @@ function git(line, world) {
     return `${world.head}\trefs/heads/main\n`;
   }
   if (/\brev-parse\b|\bshow-ref\b|\blog\b.*%H/u.test(line)) {
-    // In local mode the gates run for the local main, as before.
     const remote = line.includes('origin/') || world.local;
     return `${remote ? world.head : SHA_LOCAL}\n`;
   }
   return '';
 }
 
-/** `head` is the HEAD of `origin/main`, `run` the latest CI run on main (null for none). */
 function fakeWorld(changes = {}) {
   const world = {
     head: SHA_1,
@@ -135,7 +129,6 @@ function start(t, changes, setup) {
   return { world, schedule };
 }
 
-/** Ticks, lets the work finish and gives the `repo-gates` check. */
 async function gates(schedule) {
   schedule.tick();
   await sleep(300);
@@ -153,7 +146,6 @@ function noLocalRun(world) {
   assert.ok(!world.locks.includes('gates'), 'the gates lock was taken');
 }
 
-/** Neither green nor red: CI has no verdict. */
 function undecided(check) {
   assert.ok(check.status !== 'pass' && check.status !== 'fail', `${check.status}: ${check.detail}`);
 }

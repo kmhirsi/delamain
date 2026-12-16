@@ -28,6 +28,6 @@ Delamain is the example repo: what it learns, other repos take over. So it names
 
 ## Consequences
 
-- Delamain itself stays plain JavaScript with JSDoc types; this ADR does not start a migration.
+- Delamain itself stays plain JavaScript, with no comments and so no JSDoc types (`docs/agents/coding-standards.md`); this ADR does not start a migration.
 - The passport says how well Delamain supports a repo, by the standards pack of each language (`docs/STACKS.md`). TypeScript, JavaScript and Python have verified packs; Go, Rust, C++ and protobuf are verified next. Python is not in the table, but a repo in it can be Supported.
 - A new repo that takes Delamain over starts on this stack.

@@ -1,4 +1,3 @@
-// The shared installs: which of them a checkout links to.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';

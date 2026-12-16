@@ -1,5 +1,3 @@
-// The Refresh button of the Web UI: `refreshAll()` of the cache, `POST /refresh` and what the button shows.
-// The slow tests of this subject are in webui-refresh.e2e.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -17,15 +15,9 @@ async function until(ok, message) {
   }
 }
 
-// The cache, with a fake source.
-
 const none = async () => [];
 const noHealth = async () => null;
 
-/**
- * A fake source. `data` is what the next read gives, `broken` names the reads that fail, `holds` names the reads that
- * wait for `release`. `log` has a `start` and an `end` entry per read.
- */
 function fakeSource() {
   const data = {
     branches: [{ name: 'old', remote: false }],

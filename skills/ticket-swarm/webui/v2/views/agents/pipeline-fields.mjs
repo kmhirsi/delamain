@@ -1,18 +1,9 @@
-// The settings of one stage or of one unit, in the inspector. Each control has the path of its field in
-// `data-field`, so an error of the server can mark it.
 import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { canMove, moveStage } from './pipeline-draft.mjs';
 import { baseTarget, unitTarget } from './pipeline-target.mjs';
 import { profileOf, unitEdit, unitFlow } from './pipeline-units.mjs';
-
-/**
- * @typedef {{ draft: any, unit: string | null, apply: (draft: any) => void, agents: string[],
- *   changed: () => void, redraw: () => void, select: (i: number | 'unit' | null) => void }} Editing
- * `changed` follows a value, `redraw` a change of the parts of the stage, and `select` shows another stage.
- * With a `unit`, `apply` takes the new draft.
- */
 
 const KIND_NAMES = { work: 'Work', merge: 'Merge', gates: 'Gates', review: 'Review', land: 'Land' };
 const WHO = new Set(['roles-in-findings', 'all-workers']);
@@ -23,11 +14,9 @@ export function button(name, { click, disabled = false, title = null }) {
   return el;
 }
 
-// A small shell field.
 const labelled = (label, path, control) =>
   h('label', { class: 'field pipe-field', 'data-size': 'small', 'data-field': path }, h('span', {}, label), control);
 
-/** A text input of `value`; `set` takes each new text. */
 function text(value, { set, type = 'text', placeholder = null, disabled = false }) {
   const el = h('input', { type, placeholder, disabled, spellcheck: 'false', autocomplete: 'off' });
   el.value = value ?? '';
@@ -42,7 +31,6 @@ function area(list, { set, placeholder = null }) {
   return el;
 }
 
-/** A choice of `values`; a value that is not in them stays as a choice. With `blank`, an empty one comes first. */
 function choice(value, values, set, blank = null, name = (v) => v) {
   const known = blank === null ? values : ['', ...values];
   const all = known.includes(value) || value === undefined ? known : [value, ...known];
@@ -52,7 +40,6 @@ function choice(value, values, set, blank = null, name = (v) => v) {
   return el;
 }
 
-/** A name input. When the user leaves it, it shows the name that is held: the edit can refuse a typed one. */
 function nameInput(value, { set, read, disabled }) {
   const el = text(value, { set, disabled });
   el.addEventListener('change', () => {
@@ -117,7 +104,6 @@ function agentBox(k, { target, editing }) {
   );
 }
 
-/** The agents of the base stage that the unit removes, each with a button that restores it. */
 function removedAgents(target, editing) {
   if (!target.unit) {
     return [];
@@ -156,7 +142,6 @@ function agentList(target, editing) {
   );
 }
 
-/** Who works again after a FAIL of a check stage, and which check stages run then. */
 function backFields(target, editing) {
   const set = (key, value) => {
     target.set('back', JSON.parse(JSON.stringify({ ...target.get().back, [key]: value })));
@@ -247,7 +232,6 @@ const FIELDS = {
   land: () => [h('p', {}, 'The runner squashes and closes the ticket. This stage has no settings.')],
 };
 
-/** Move and remove, for a `gates` or `review` stage. A unit cannot move a stage. */
 function placeButtons(i, { target, editing }) {
   const move = (by, label) => {
     const click = () => {
@@ -258,7 +242,6 @@ function placeButtons(i, { target, editing }) {
   };
   const remove = () => {
     target.removeStage();
-    // A stage that a unit drops stays selected, so that it can be restored.
     editing.select(target.unit && !target.added ? i : null);
   };
   const field = target.unit ? `profiles.${target.unit}.drop` : null;
@@ -278,7 +261,6 @@ function header(title, editing) {
 
 const errorList = () => h('ul', { class: 'pipe-errors', 'aria-live': 'polite' });
 
-/** A stage that the unit drops: only the way back. */
 function droppedSettings(i, stage, editing) {
   const restore = () => {
     editing.apply(unitEdit(editing.draft, editing.unit, { op: 'restoreStage', id: stage.id }));
@@ -296,7 +278,6 @@ function droppedSettings(i, stage, editing) {
   ];
 }
 
-/** The elements of the settings of stage `i` of the draft, or of the unit that is picked. */
 export function stageSettings(i, editing) {
   const view = editing.unit ? unitFlow(editing.draft, editing.unit) : null;
   const stage = (view?.stages ?? editing.draft.stages)[i];
@@ -324,7 +305,6 @@ export function stageSettings(i, editing) {
   ].filter(Boolean);
 }
 
-/** `role=model` lines as the `pin` object. */
 const pins = (value) =>
   Object.fromEntries(
     lines(value).map((line) => {
@@ -333,7 +313,6 @@ const pins = (value) =>
     }),
   );
 
-/** The ladder keys that the unit replaces; a blank one is that of the pipeline. */
 function ladderFields(profile, editing) {
   const field = `profiles.${editing.unit}.ladder`;
   const ladder = profile.ladder ?? {};
@@ -366,7 +345,6 @@ function ladderFields(profile, editing) {
   );
 }
 
-/** The elements of the settings of the unit that is picked. */
 export function unitSettings(editing) {
   const profile = profileOf(editing.draft, editing.unit);
   const field = `profiles.${editing.unit}`;

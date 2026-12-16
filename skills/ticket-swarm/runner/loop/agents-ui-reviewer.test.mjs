@@ -1,4 +1,3 @@
-// The `swarm-ui-reviewer` agent: a read-only reviewer whose verdict examples the runner can read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,14 +14,12 @@ const frontmatter = () => {
 
 const field = (name) => new RegExp(`^${name}:[ \\t]*(.*)$`, 'mu').exec(frontmatter())?.[1].trim();
 
-// `tools: A, B`, `tools: [A, B]` or a YAML list under `tools:`.
 const tools = () => {
   const match = /^tools:[ \t]*(.*(?:\n[ \t]*-[ \t].*)*)/mu.exec(frontmatter());
   assert.ok(match, 'the frontmatter lists the tools');
   return match[1].match(/[A-Za-z_][\w*()-]*/gu) ?? [];
 };
 
-// The JSON objects in fenced blocks that carry a verdict.
 const examples = () =>
   [...read().matchAll(/^[ \t]*```[a-z]*\n([\s\S]*?)^[ \t]*```/gmu)]
     .map((match) => match[1])

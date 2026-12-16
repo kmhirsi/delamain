@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import { SwarmBase } from './base.mjs';
 
-/** The later-gates line of a runner whose `swarm` section is `sw`. */
 const laterLine = (sw) => SwarmBase.prototype.laterGatesLine.call({ sw });
 
 void test('an agent is told to skip a full gate that only the parent runs, even when its ticket names it', () => {

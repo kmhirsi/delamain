@@ -1,4 +1,3 @@
-// After each orchestrator spend record, the parent's board Cost is its children's Cost plus orchestrator spend.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, promises, writeFileSync, writeSync } from 'node:fs';
@@ -13,7 +12,6 @@ const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const writes = [];
-// The server reaches the board through `exec`: `board.mjs json` answers, `board.mjs cost` records.
 const exec = async ([script, command, n, usd]) => {
   if (script === 'board.mjs' && command === 'json') {
     const children = Object.entries(CHILDREN).map(([child, cost]) => ({ n: Number(child), cost }));
@@ -104,7 +102,6 @@ void test('an orchestrator record sets the parent Cost; ticket costs stay', { ti
   for (const run of exits) {
     run(0);
   }
-  // 1.5 + 2.25 of the children, and 1.60 of the orchestrator.
   const want = 5.35;
   const right = () => Math.abs((writes.findLast((w) => w.n === PARENT)?.usd ?? 0) - want) < 0.005;
   await until(right);

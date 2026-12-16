@@ -1,13 +1,5 @@
-// The JSON-RPC plumbing of a stdio MCP server whose tools only check their input: the plan session's `ask` and
-// the Agents view's `propose`. Each server gives its name, its tools and the check of a call.
 import { createInterface } from 'node:readline';
 
-/**
- * The line handler of a tool server: the JSON-RPC answer to one line, or null for a notification or a line that
- * is not JSON.
- * @param {{ name: string, tools: object[], check: (args: object) => { isError: boolean, text: string } }} server
- * @returns {(line: string) => object | null}
- */
 export function toolServer({ name, tools, check }) {
   const methods = {
     initialize: ({ protocolVersion }) => ({
@@ -40,7 +32,6 @@ export function toolServer({ name, tools, check }) {
   };
 }
 
-/** Answer each line of stdin on stdout with `answerLine`, and exit when stdin ends. */
 export function serveLines(answerLine) {
   createInterface({ input: process.stdin }).on('line', (line) => {
     const reply = answerLine(line);

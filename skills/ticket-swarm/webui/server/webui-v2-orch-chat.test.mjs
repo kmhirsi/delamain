@@ -1,6 +1,3 @@
-// The Orchestrator tab as a conversation: the composer, Stop, the mode, images, Markdown, the stream of the turn and
-// the states of the process. The orchestrator is a fake: a record that names this process as its pid, a stream that
-// the test appends to and an inbox file that the server writes the owner's lines to. SPEC section 5.9.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,9 +13,7 @@ const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 800 };
 const SESSION = 'sess-live';
-/** A pid that no process has. */
 const GONE = 999_999;
-/** A 1x1 PNG. */
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 const exec = async () => {
@@ -46,7 +41,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -71,10 +65,6 @@ const RESULT = line({ type: 'result', subtype: 'success', result: 'done', total_
 const delta = (text) =>
   line({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } });
 
-/**
- * The records of a fake orchestrator of #312: a stream that ends inside a turn (it works) or after a result (it
- * waits), the process of this test as its pid (or a gone one), and an inbox.
- */
 function writeOrchestrator(root, { chats = true, busy = true, alive = true, provider = 'claude', extra = '' } = {}) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   mkdirSync(dir, { recursive: true });
@@ -90,7 +80,6 @@ function writeOrchestrator(root, { chats = true, busy = true, alive = true, prov
   writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ chats }));
   return {
     stream: path.join(root, stream),
-    /** The lines that the server wrote to the inbox of the process. */
     inbox: () =>
       readFileSync(`${path.join(root, stream)}.in.jsonl`, 'utf8')
         .split('\n')
@@ -99,7 +88,6 @@ function writeOrchestrator(root, { chats = true, busy = true, alive = true, prov
   };
 }
 
-/** Marks the feature as shipped on the board of the fixture. */
 function closeParent(root) {
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
@@ -122,7 +110,6 @@ async function until(check, what, ms = 15e3) {
   }
 }
 
-/** The page of #312 with the Orchestrator tab open. */
 async function open(t, options = {}) {
   const { viewport = DESKTOP, closed = false, ...fake } = options;
   const root = tempDir(t, 'webui-orch-chat-');
@@ -151,7 +138,6 @@ async function open(t, options = {}) {
   await page.goto(`${server.url.replace(/\/$/u, '')}/#feature/312?tab=orch`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   const inspector = page.locator('#inspector');
-  // With the chats off there is no text to wait for: the status chip is there.
   await (
     fake.chats === false
       ? inspector.locator('.orch-status')
@@ -162,7 +148,6 @@ async function open(t, options = {}) {
 }
 
 const sent = (posts, action) => posts.filter((p) => p.action === action);
-/** The text of each message line of the inbox. */
 const words = (inbox) =>
   inbox.filter((m) => m.type === 'user').map((m) => m.message.content.find((c) => c.type === 'text')?.text);
 
@@ -182,7 +167,6 @@ void test(
     await s.box.fill('Hold the graph ticket first');
     await s.box.press('Enter');
     const bubble = s.inspector.locator('.orch-msg.you.pending');
-    // The text is read in the same check that sees the bubble: on a slow runner it may be gone by a second read.
     const pending = await s.page.waitForFunction(
       () => document.querySelector('#inspector .orch-msg.you.pending')?.textContent,
     );
@@ -215,7 +199,6 @@ void test('Stop turn interrupts only while the turn runs', OPTIONS, async (t) =>
   await stop.click();
   await until(() => s.inbox().some((m) => m.request?.subtype === 'interrupt'), 'no interrupt line in the inbox');
   assert.equal(sent(s.posts, 'interrupt').length, 1);
-  // The turn ends: the button goes, and nothing posts another interrupt.
   appendFileSync(s.stream, RESULT);
   await stop.waitFor({ state: 'detached' });
   assert.equal(await s.inspector.locator('.orch-status[data-status="waiting"]').count(), 1, 'the chip says it waits');
@@ -251,7 +234,6 @@ void test('the permission mode toggle shows the mode and posts a change', OPTION
   assert.equal(await radio('Auto').getAttribute('aria-checked'), 'false');
 });
 
-/** Pastes an image file into the box, as the clipboard does. */
 async function paste(box, { name = 'shot.png', type = 'image/png', data = PNG } = {}) {
   await box.evaluate(
     (el, file) => {
@@ -273,7 +255,6 @@ void test('a pasted image shows as a thumbnail and goes as base64; it can be rem
   assert.equal(await thumb.count(), 0, 'the thumbnail is removed');
   await paste(s.box);
   await thumb.waitFor({ state: 'visible' });
-  // An image alone is a message.
   await s.inspector.getByRole('button', { name: 'Send' }).click();
   await until(() => s.inbox().some((m) => JSON.stringify(m).includes(PNG)), 'the image did not reach the inbox');
   const [post] = sent(s.posts, 'send');
@@ -348,7 +329,6 @@ void test('the composer keeps its focus, caret and draft when the feed draws aga
   await s.box.evaluate((el) => el.setSelectionRange(4, 4));
   appendFileSync(s.stream, said('A second look at the graph'));
   await s.inspector.getByText('A second look at the graph').waitFor({ state: 'visible' });
-  // A tick of the poll, and a model refresh, both draw again.
   await sleep(2500);
   const state = await s.box.evaluate((el) => ({
     focused: document.activeElement === el,
@@ -392,7 +372,6 @@ void test('a dead orchestrator shows Bring back and sending brings it back first
   await s.box.fill('pick it up again');
   await s.box.press('Enter');
   await until(() => sent(s.posts, 'bring-back').length === 1, 'sending did not bring it back');
-  // The fake machine starts no process: the post is refused, and the message is not lost.
   await s.inspector.locator('.orch-msg.you.pending[data-status="failed"]').waitFor({ state: 'visible' });
   await s.inspector.getByRole('button', { name: 'Edit' }).click();
   assert.equal(await s.box.inputValue(), 'pick it up again', 'Edit puts the message back in the composer');

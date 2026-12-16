@@ -1,4 +1,3 @@
-// The Orchestrator and its chats run on the run's Provider, and each chat remembers it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, promises, readFileSync, writeFileSync, writeSync } from 'node:fs';
@@ -12,7 +11,6 @@ import { inputLine } from '../../providers/index.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 
-// A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
@@ -21,7 +19,6 @@ const CLAUDE_SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const STAND_IN_SESSION = '9f8e7d6c-5555-4666-8777-888899990000';
 
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -55,7 +52,6 @@ function clearEnv(t) {
 
 const line = (value) => `${JSON.stringify(value)}\n`;
 
-/** The argument that follows `flag`. */
 const after = (argv, flag) => {
   assert.ok(argv.includes(flag), `no ${flag} in ${argv.join(' ')}`);
   return argv[argv.indexOf(flag) + 1];
@@ -71,12 +67,10 @@ function assertClaudeArgv(argv) {
   assert.ok(!argv.includes('--policy'), argv.join(' '));
 }
 
-/** The stand-in is run as Claude Code is; its model ID and prompt tell it apart. */
 function assertStandInArgv(argv) {
   assertClaudeArgv(argv);
 }
 
-/** A repo whose board names a fake binary for each Provider. `defaultTo` changes the default Provider. */
 function makeRepo(t, provider = 'claude', root = tempDir(t, 'orch-provider-')) {
   clearEnv(t);
   const bins = tempDir(t, 'orch-provider-bin-');
@@ -95,7 +89,6 @@ function makeRepo(t, provider = 'claude', root = tempDir(t, 'orch-provider-')) {
   return { root, claude, standin, defaultTo };
 }
 
-/** A `spawn` that starts no process: each turn writes the stream of its CLI and lives until `end()`. */
 function fakeCli(repo) {
   const turns = [];
   const spawn = (command, argv, options) => {
@@ -128,7 +121,6 @@ const start = (orch, parent, more = {}) => orch.act({ action: 'start', parent, m
 const recordFile = (root, parent) => path.join(root, '.claude', 'swarm', 'orch', `p${parent}.json`);
 const recordOf = (root, parent) => JSON.parse(readFileSync(recordFile(root, parent), 'utf8'));
 
-/** The saved state of run `p<parent>`, with one ticket per phase. */
 function seedRun(root, parent, provider, phases) {
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
@@ -297,7 +289,6 @@ void test('a record with no provider takes the default', (t) => {
   assertStandInArgv(s.turns[0].argv);
 });
 
-/** One interactive Claude Code session under `home`. */
 function writeSessions(home, root) {
   const claude = projectDir(home, root);
   mkdirSync(claude, { recursive: true });
@@ -311,7 +302,6 @@ for (const repoDefault of ['claude', 'standin']) {
   void test(`sessions of both Providers are listed and read on a ${repoDefault} repo`, (t) => {
     const s = setup(t, repoDefault);
     writeSessions(s.home, s.root);
-    // The stand-in reads the Claude folder, so it lists that session a second time.
     const sessions = s.orch.sessions();
     assert.deepEqual(
       sessions.map((x) => [x.id, x.provider, x.title]).toSorted((a, b) => a[1].localeCompare(b[1])),
@@ -336,7 +326,6 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-/** The server on a copy of the fixture, with fake CLIs and no real process. */
 async function webui(t) {
   const root = tempDir(t, 'orch-provider-web-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -388,11 +377,8 @@ void test('the orchestrate-parent skill takes --provider and passes it to swarm.
   assert.match(text, /swarm\.mjs run <parent>[^`\n]*--provider/u);
 });
 
-// --- #79: the Orchestrator on Antigravity ---
-
 const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';
 
-/** A repo whose default Provider is Antigravity, with a fake `agy`. */
 function makeAgyRepo(t) {
   const saved = process.env.AGY_BIN;
   delete process.env.AGY_BIN;
@@ -417,7 +403,6 @@ function makeAgyRepo(t) {
   return { ...repo, agy, defaultTo };
 }
 
-/** A `spawn` that starts no process: each turn writes an `agy` stream and lives until `end()`. */
 function fakeAgy() {
   const turns = [];
   const spawn = (command, argv, options) => {
@@ -490,7 +475,6 @@ void test('the chat of an Antigravity Orchestrator shows its messages and busy s
   );
 });
 
-/** The run gets the updater switch, and loses nothing of the environment of this process. */
 function assertAgyEnv(env, more = {}) {
   assert.equal(env?.AGY_CLI_DISABLE_AUTO_UPDATE, 'true', 'agy starts with its updater off');
   for (const [name, value] of Object.entries({ PATH: process.env.PATH ?? process.env.Path, ...more })) {
@@ -505,7 +489,6 @@ const turnVars = (parent) => ({
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: '150000',
 });
 
-/** Names that differ between two environments: a failure must not print the values. */
 const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
 
 void test('an Antigravity Orchestrator turn runs agy with its updater off and keeps its environment', (t) => {
@@ -531,9 +514,6 @@ void test('a Claude Code Orchestrator turn gets the environment it had', (t) => 
   assert.deepEqual(differs(envs[0], expected), []);
 });
 
-// --- #88: the Orchestrator follows a Provider switch ---
-
-/** The state of run `p<parent>` of priority `claude` and backup stand-in: each ticket is `[phase, provider]`. */
 function seedSwitchRun(root, parent, tickets) {
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
@@ -547,7 +527,6 @@ function seedSwitchRun(root, parent, tickets) {
   writeFileSync(path.join(dir, `p${parent}.json`), JSON.stringify({ ...state, tickets: Object.fromEntries(entries) }));
 }
 
-/** A Claude Code Orchestrator of #42 whose first turn ended, with its run all on the priority. */
 function orchestratorOnPriority(t) {
   const s = setup(t, 'claude');
   seedSwitchRun(s.root, 42, [['running', 'claude']]);
@@ -556,14 +535,12 @@ function orchestratorOnPriority(t) {
   return s;
 }
 
-/** `drain` is the periodic look of the server; each turn it started ends before the next look. */
 function look(s) {
   const before = s.turns.length;
   s.orch.drain();
   return s.turns.slice(before);
 }
 
-/** The Orchestrator of #42 after its swarm switched to the backup, with that turn ended. */
 function orchestratorOnBackup(t) {
   const s = orchestratorOnPriority(t);
   seedSwitchRun(s.root, 42, [
@@ -595,7 +572,6 @@ void test('a switch starts a new Orchestrator session on the backup with the par
   assert.equal(recordOf(s.root, 42).provider, 'standin');
   assert.equal(s.orch.list().find((o) => o.parent === 42).provider, 'standin');
 
-  // One switch, one session.
   assert.equal(look(s).length, 0);
   turn.end();
   assert.equal(look(s).length, 0);
@@ -627,12 +603,10 @@ void test('the Orchestrator returns to the priority once no ticket runs on the b
   assert.equal(look(s).length, 0);
 });
 
-/** True when `chat` shows a message that says `text`. */
 const has = (chat, text) => Boolean(chat?.messages.some((m) => m.text === text));
 
 void test('the session from before a switch stays readable', (t) => {
   const s = orchestratorOnPriority(t);
-  // Claude Code keeps the transcript of the session in its projects folder.
   const folder = projectDir(s.home, s.root);
   mkdirSync(folder, { recursive: true });
   const said = { role: 'assistant', content: [{ type: 'text', text: 'reply 1' }] };

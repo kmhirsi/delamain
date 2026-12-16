@@ -1,4 +1,3 @@
-// The Inbox tray: which answers of an item it sends itself, and how the Inbox shows the proof of an item.
 import { FakeEl } from '../views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +57,6 @@ function trayOf(item) {
   return tray;
 }
 
-/** The Inbox view with `item` open. Its refresh timer never runs. */
 function viewOf(t, item) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   FakeEl.prototype.scrollIntoView = () => {};
@@ -68,7 +66,6 @@ function viewOf(t, item) {
   return el;
 }
 
-/** The buttons and links of `el` for the two answers of the PR item, as their labels in document order. */
 const ctas = (el) =>
   el
     .all()

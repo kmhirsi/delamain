@@ -16,7 +16,6 @@ const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 
 const CONFIG = { owner: 'acme', number: 9, repo: 'acme/widget', projectId: 'PVT_acme', fields: {} };
 
-/** A temporary repo with a board config that names two gate commands. */
 function repo(t, { swarm = {}, files: extra = {} } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'health-run-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -37,10 +36,8 @@ function repo(t, { swarm = {}, files: extra = {} } = {}) {
 
 const failure = (message) => Object.assign(new Error(message), { code: 1, status: 1, out: '', stderr: message });
 
-/** The merged branches of the broken repo: one left behind, a parent of an open issue and a ticket branch. */
 const BROKEN_MERGED = ['old-work', 'parent/298', 'ticket/301'];
 
-/** `main` and the merged branches `names`, none in a worktree, in the form that the command asks for. */
 function mergedRows(line, names) {
   const format = /--format=(?<format>\S+)/u.exec(line)?.groups.format;
   const row = (name) =>
@@ -48,7 +45,6 @@ function mergedRows(line, names) {
       ? format
           .replaceAll('%(refname:short)', name)
           .replaceAll('%(refname)', `refs/heads/${name}`)
-          // Each other field is empty: no branch has a worktree.
           .replaceAll(/%\([^)]*\)/gu, '')
           .replaceAll('%09', '\t')
       : `  ${name}`;
@@ -56,7 +52,6 @@ function mergedRows(line, names) {
   return `${rows.join('\n')}\n`;
 }
 
-/** The answer of the fake `git`. */
 function git(line, world) {
   const behind = world.broken ? 3 : 0;
   if (/\bstatus\b/u.test(line)) {
@@ -81,7 +76,6 @@ function git(line, world) {
   return '';
 }
 
-/** The answer of the fake `gh` about issues: those in `world.closed` are closed, each other one is open. */
 function issues(line, world) {
   if (world.noIssues) {
     throw failure('gh: the issues were not read');
@@ -99,7 +93,6 @@ function issues(line, world) {
   return asked ? `${state}\n` : JSON.stringify({ number, state, closed: done });
 }
 
-/** The answer of the fake `gh`. */
 function gh(line, world) {
   if (/\bissue (?:list|view)\b|\/issues\/\d/u.test(line)) {
     return issues(line, world);
@@ -140,10 +133,6 @@ async function held(body, release) {
   }
 }
 
-/**
- * The fake world: a clock, a lock and `exec`. A gate command answers with a promise, as a slow program does.
- * `world.hang` keeps that promise open; `world.red` names a gate that fails.
- */
 function fakeWorld(changes = {}) {
   const world = {
     head: SHA_1,
@@ -162,7 +151,6 @@ function fakeWorld(changes = {}) {
       }
       return world.red === gate ? Promise.reject(failure(`${gate} exited with 1`)) : Promise.resolve('ok\n');
     }
-    // The swarm programs come first: their paths hold ".claude".
     if (/stale-list\.mjs|swarm\.mjs"? gc\b/u.test(line)) {
       return JSON.stringify(world.stale ?? []);
     }
@@ -184,7 +172,6 @@ function fakeWorld(changes = {}) {
     return '';
   };
   world.now = () => world.time;
-  // The seam does not fix the shape of `lock`: it holds while its callback runs, or until the release call.
   world.lock = async (...args) => {
     world.held += 1;
     const release = () => {
@@ -199,9 +186,7 @@ function fakeWorld(changes = {}) {
 const gateRuns = (world, gate) => world.calls.filter((c) => c.line.includes(gate.split(' ')[0]));
 const logins = (world) => world.calls.filter((c) => /\bgh(?:\.exe)? auth status\b/u.test(c.line)).length;
 
-/** Let the pending work of the schedule finish. `tick` is not awaited: a slow gate must not hold it. */
 async function tick(schedule) {
-  // A rejected tick fails the test as an unhandled rejection.
   void schedule.tick();
   await sleep(150);
 }
@@ -221,7 +206,6 @@ async function start(t, changes, setup) {
 const text = (c) => `${c.id} ${c.title}`;
 const listed = (checks) => checks.map((c) => `${c.group}/${c.id}=${c.status}: ${c.detail}`).join('; ');
 
-/** The group that holds a check which matches `anchor`, as the list of its checks. */
 function groupOf(result, anchor) {
   const hit = result.checks.find((c) => anchor.test(text(c)));
   assert.ok(hit, `no check matches ${anchor}: ${listed(result.checks)}`);
@@ -411,7 +395,6 @@ void test('default claude provider checks claude CLI, probes plan-usage, and val
   flagged(runtimeCheck(runChecks({ root: missingClaudeSkills, exec, only: 'runtime' }), 'webui-skills'));
 });
 
-/** An empty home folder and no `AGY_BIN`, so the machine of the test adds no skill and no CLI. */
 function isolate(t) {
   const home = mkdtempSync(path.join(tmpdir(), 'health-home-'));
   const names = ['HOME', 'USERPROFILE', 'AGY_BIN'];
@@ -431,7 +414,6 @@ function isolate(t) {
   });
 }
 
-/** A repo whose `agy` is a fake file named in its board config. */
 function agyRepo(t, files = {}) {
   isolate(t);
   const root = repo(t, { files: { 'agy-fake': '', ...files } });
@@ -440,7 +422,6 @@ function agyRepo(t, files = {}) {
   return root;
 }
 
-/** `agy`: `missing` runs nothing; `signedOut` answers `--version` only. */
 function agyExec({ missing = false, signedOut = false } = {}) {
   const calls = [];
   const envs = [];
@@ -557,13 +538,10 @@ void test('every agy start of the health checks has its updater off', (t) => {
   }
 });
 
-// Per-Provider runtime checks (#131). A check run for a Provider names it in `provider` or in its id
-// (`<check>@<provider>`); either form counts.
 const PER_PROVIDER = ['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills'];
 const baseId = (c) => c.id.split('@')[0];
 const providerTag = (c) => c.provider ?? c.id.split('@')[1];
 
-/** A machine with no agent CLI: an empty home, install folder and PATH, and no `AGY_BIN` or `CLAUDE_BIN`. */
 function bareMachine(t) {
   isolate(t);
   const empty = mkdtempSync(path.join(tmpdir(), 'health-path-'));
@@ -586,7 +564,6 @@ function bareMachine(t) {
   });
 }
 
-/** A repo with the skills of both CLIs and a board config whose `swarm` adds `swarm`. */
 function providersRepo(t, swarm) {
   const files = { 'agy-fake': '', ...skillFiles('.claude/skills'), ...skillFiles('.agents/skills') };
   const root = repo(t, { files });
@@ -595,10 +572,6 @@ function providersRepo(t, swarm) {
   return root;
 }
 
-/**
- * Claude and agy signed in. `agyFails` makes agy fail to run; `agyOnPath` false makes `where`/`which agy` find
- * nothing.
- */
 function bothExec({ agyFails = false, agyOnPath = true } = {}) {
   const calls = [];
   const exec = (command, args = []) => {
@@ -634,7 +607,6 @@ function tagged(result, id, provider) {
   return hits[0];
 }
 
-/** A repo whose config names claude as the default and antigravity as the backup, with a fake `agy`. */
 function bothRepo(t) {
   isolate(t);
   const root = providersRepo(t, {});
@@ -676,7 +648,6 @@ void test('a failing agy agent-cli blocks only when antigravity is the named pro
   assert.ok(onAgy.blocking >= 1, listed(onAgy.checks));
 });
 
-/** An `exec` that finds no program. */
 const noCli = (cmd) => {
   throw failure(`${cmd}: command not found`);
 };

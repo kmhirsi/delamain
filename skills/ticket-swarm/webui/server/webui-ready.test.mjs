@@ -1,11 +1,9 @@
-// Which view can show once which sources are read: `readyFor(view, read)`, fed by the real cache as the server feeds it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { dataCache } from '../model/webui-cache.mjs';
 import { sourcesOf } from './webui-ready.mjs';
 
-/** `readyFor` lives in webui-ready.mjs, or in webui-server.mjs. */
 async function loadReadyFor() {
   const mods = await Promise.all(
     ['./webui-ready.mjs', './webui-server.mjs'].map((file) => import(file).catch(() => ({}))),
@@ -20,7 +18,6 @@ const readyFor = await loadReadyFor();
 
 const NAMES = ['worktrees', 'peers', 'stale', 'closed', 'branches', 'features', 'board', 'health'];
 
-/** A source whose reads in `holds` wait until `release(name)`; `data` is what each read gives. */
 function heldSource(held, data = {}) {
   const holds = new Set(held);
   const waiting = new Map();
@@ -54,7 +51,6 @@ function heldSource(held, data = {}) {
   return { source, release };
 }
 
-/** Starts every read of `cache`; the held ones stay pending. */
 function startAll(cache) {
   for (const part of [cache.closed, cache.branches, cache.features, cache.stale, cache.health]) {
     void part.refresh(true);
@@ -63,10 +59,8 @@ function startAll(cache) {
   void cache.refreshBoard(7, false);
 }
 
-/** The read state the server sends as `webui.read`: the cache's state plus the read state of each source. */
 const readOf = (cache) => ({ ...cache.readState(), sources: sourcesOf(cache, 7, cache.board(7)) });
 
-/** Lets the reads that are not held end. */
 const settle = () => sleep(50);
 
 void test('the map and feature views show before health, stale and the board are read', async () => {

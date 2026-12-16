@@ -1,6 +1,3 @@
-// `POST /codebase/review` (SPEC 5.10): a cheap read-only agent reviews the files of a part or an area with the
-// architecture skill and returns candidates. It runs only on a request; the answer is cached until a file of the
-// place changes.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,9 +15,7 @@ import {
 import { codebaseOf } from './webui-codebase.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 
-/** The kind of the cache key of an architecture review. */
 const KIND = 'architecture';
-/** The skill whose words the architecture skill takes. */
 const VOCABULARY = 'codebase-design';
 const STRENGTHS = ['Strong', 'Worth exploring', 'Speculative'];
 const TEXT_FIELDS = ['title', 'problem', 'solution', 'benefits', 'before', 'after'];
@@ -44,12 +39,10 @@ const SCHEMA = {
   required: ['candidates'],
 };
 
-/** One review per key at a time: a second request for a running one joins it. */
 const joined = probeRunner();
 
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 
-/** The part or area of the snapshot with its files; throws when the snapshot has no such place. */
 function placeOf(snapshot, part, area) {
   const found = area
     ? (snapshot.areas ?? []).find((one) => one.part === part && one.name === area)
@@ -64,7 +57,6 @@ function placeOf(snapshot, part, area) {
   return { name: area ? `${part} › ${area}` : part, part, area, info: found, files };
 }
 
-/** The hash of the names and the content of `files`; a file that is gone counts as such. */
 function hashOf(root, files) {
   const hash = createHash('sha256');
   for (const file of files) {
@@ -138,7 +130,6 @@ function promptOf(root, snapshot, place) {
     .join('\n\n');
 }
 
-/** The files of the repo that the `Read` calls of a stream name. */
 function readsOf(root, out) {
   const files = new Set();
   for (const line of String(out ?? '').split('\n')) {
@@ -179,12 +170,6 @@ function answerOf(entry, files, cached) {
   };
 }
 
-/**
- * The review of the part `part`, or of its area `area`: the cached answer while no file of the place changes, else
- * one run. `run` has the signature of `cachedRun`. A failed run is not kept.
- * @param {{ root: string, part: string, area?: string, snapshot: any, run?: Function }} options
- * @returns {Promise<{ candidates: object[], read: string[], cost: number, cached: boolean }>}
- */
 export async function reviewPlace({ root, part, area, snapshot, run = joined }) {
   const place = placeOf(snapshot, part, area);
   const id = area ? `${part}/${area}` : part;
@@ -223,11 +208,6 @@ export async function reviewPlace({ root, part, area, snapshot, run = joined }) 
   return answer;
 }
 
-/**
- * The handler of `POST /codebase/review` with `{ part, area?, branch? }` for the repo `root`: the place in the snapshot
- * of `branch`, the branch the page shows (the checked-out one with none).
- * @param {{ root: string }} options
- */
 export function codebaseReviewRoute({ root }) {
   return async (req, res) => {
     try {

@@ -1,4 +1,3 @@
-// The default Provider of the repo (#57): POST /settings { provider } writes swarm.provider to the board config.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,12 +16,10 @@ const SKILL_NAMES = readdirSync(path.join(import.meta.dirname, '..', '..', '..')
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-// Loaded in each test, so a missing export fails each test that needs it and not the whole file.
 const setDefault = async (root, id) =>
   (await import('../orchestrators/webui-orch-default.mjs')).setDefaultProvider(root, id);
 
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -47,7 +44,6 @@ function write(file, text = '') {
   writeFileSync(file, text);
 }
 
-/** A copy of the Web UI fixture with a board config whose `swarm` holds `swarm`. */
 function makeRepo(t, swarm = {}) {
   const root = tempDir(t, 'provider-default-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -63,7 +59,6 @@ function makeRepo(t, swarm = {}) {
   return { root, initial, text, config };
 }
 
-/** The config with no Provider choice and no overrides: what a change of default must keep. */
 function others(cfg) {
   const changed = new Set(['provider', 'providers', 'modelMap', 'coAuthor']);
   const swarm = Object.fromEntries(Object.entries(cfg.swarm).filter(([key]) => !changed.has(key)));
@@ -149,7 +144,6 @@ const spawn = () => {
   throw new Error('no process is spawned for a setting');
 };
 
-/** A server on the repo that starts no process. */
 async function webui(t, repo) {
   const home = tempDir(t, 'provider-default-home-');
   const server = await startServer({ root: repo.root, port: 0, exec, spawn, kill: () => {}, home });
@@ -168,7 +162,6 @@ async function webui(t, repo) {
   return { url, post };
 }
 
-/** The first model of a new event stream that has the features. */
 async function modelOf(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 10e3);
@@ -228,7 +221,6 @@ void test('after a change the badge and the Web UI data follow the new default',
   assert.equal(after.provider.displayName, 'Stand-in');
 });
 
-/** An empty PATH and install folder: no agent CLI of the machine of the test joins the checks. */
 function noHostClis(t) {
   const empty = tempDir(t, 'provider-default-path-');
   const names = ['PATH', 'Path', 'LOCALAPPDATA'];

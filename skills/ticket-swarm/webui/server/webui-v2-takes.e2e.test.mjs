@@ -1,9 +1,3 @@
-// The takes of a mockup in the plan session, in a browser (SPEC 5.5, 5.12): Options draws two takes, the one being
-// drawn has Stop, Continue with B folds the others, the History tab draws the track map with the folded takes and
-// Unfold, Branch makes a take from a version with the ask bar's words, and Approve D1 instead moves the approval.
-// A question in the History of the plan is answered in the dock and makes no revision.
-// The stage and the side panel clip nothing at 1440x800 and 1440x900: the mockup fits, the foot is above the dock.
-// End-to-end: a real server and browser, with a fake designer that plays recorded answers; no provider runs.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +28,6 @@ const checks = [
   }),
 ].join('');
 
-/** A question of the interview, settled with `answer`. */
 const settled = (id, question, answer) => ({ id, question, options: [answer], after: [], status: 'settled', answer });
 
 let browser;
@@ -45,9 +38,7 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** A done session with a draft, its impact and three versions of one screen, all take A. */
 async function seed(home, root) {
-  // One after the other: each draw takes the next version number.
   await ['a1', 'a2', 'a3'].reduce(
     (done, marker) => done.then(() => saveMockup({ home, id: ID, screen: SCREEN.id, html: doc(marker) })),
     Promise.resolve(),
@@ -104,7 +95,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   const { root, home } = places(t, 'takes');
   await seed(home, root);
   let releaseC;
-  // B1 (v4), C1 (v5) once released, the checks of B1, D1 (v6) branched from A3, the checks of D1.
   const { calls, spawn } = fakeClaude([
     drawn('b1', 0.14),
     { wait: new Promise((resolve) => (releaseC = resolve)), output: drawn('c1', 0.12) },
@@ -125,7 +115,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
 
   await page.goto(`${server.url}#/plan/${ID}`);
   await at('part:ui').click();
-  // Options: 3 takes in all from the version shown, a line each; Draw sends those lines.
   await at('options').click();
   await at('takes-n:3').click();
   await at('take-hint:B').fill('Chips in one line');
@@ -147,12 +136,10 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
     ],
   );
 
-  // Continue with B folds A and C, and B1 shows.
   await at('take-go:B').click();
   await page.waitForFunction(() => document.querySelector('[data-item="takes-folded"]')?.textContent.includes('+2'));
   assert.equal(await word(), 'B1 to approve');
 
-  // The History tab: the track map, B1 to approve, A and C as dashed rows; Unfold brings A back.
   await at('side:history').click();
   await at('track-map').waitFor();
   const rows = at(`versions:${SCREEN.id}`).locator(':scope > li');
@@ -162,12 +149,10 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await page.waitForFunction(() => document.querySelectorAll('li.ph-folded').length === 1);
   assert.equal(saved().takes[SCREEN.id].find((x) => x.id === 'A').folded, false);
 
-  // Approve B1 (a checks turn runs), then Branch from B1 with nothing typed: the ask bar asks for words.
   await at('side:signoff').click();
   await at(`approve:${SCREEN.id}:4`).click();
   await page.waitForFunction((n) => !document.querySelector(`[data-item="approve:${n}:4"]`), SCREEN.id);
   assert.equal(saved().approved[SCREEN.id], 4);
-  // B1 is shown and has no links: Branch from A3 with nothing typed asks for words in the ask bar.
   await at('side:history').click();
   assert.equal(await at(`branch-v:${SCREEN.id}:4`).count(), 0);
   await at(`branch-v:${SCREEN.id}:3`).click();
@@ -176,7 +161,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await at('ask').fill('Two a row, roomier');
   await at(`branch-v:${SCREEN.id}:3`).click();
   await page.waitForFunction((n) => document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`), SCREEN.id);
-  // The file of v6 shows before the turn ends and the session keeps its parent: wait for the session.
   const kept = (tries) =>
     saved().mockupVersions?.[SCREEN.id]?.[6] || tries === 0
       ? Promise.resolve()
@@ -190,7 +174,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
     (n) => /D1.*from A3/u.test(document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`)?.textContent ?? ''),
     SCREEN.id,
   );
-  // The approval stays on B1 until Approve D1 instead moves it.
   assert.equal(saved().approved[SCREEN.id], 4);
   await at(`approve:${SCREEN.id}:6`).waitFor();
   assert.equal(await at(`approve:${SCREEN.id}:6`).textContent(), 'Approve D1 instead');
@@ -245,7 +228,6 @@ test('a question in the History of the plan is answered in the dock and changes 
   assert.deepEqual(errors, []);
 });
 
-/** The bottom of the stage and the side panel's body scrolled to their foot, of the last thing in each, and the top of the dock. */
 const feet = async (page) => {
   const [main, side] = await page.evaluate(
     (sels) =>
@@ -263,7 +245,6 @@ const feet = async (page) => {
   return { dock, main, side };
 };
 
-/** The UI part of the plan with its History tab open, in a page of 1440 by `height`. */
 async function uiPart(t, url, height) {
   const page = await browser.newPage({ viewport: { width: 1440, height } });
   t.after(() => page.close());
@@ -286,7 +267,6 @@ test('the stage clips nothing: the mockup fits above Add a screen, and the foot 
   await server.loaded?.();
   const looks = await Promise.all([800, 900].map((height) => uiPart(t, server.url, height)));
   for (const { height, dock, main, side } of looks) {
-    // The mockup scales to the stage: Add a screen shows under it with no scroll.
     assert.ok(main.fits, `at ${height}: the stage needs no scroll`);
     for (const [name, part] of Object.entries({ main, side })) {
       assert.ok(part.last <= part.bottom + 0.5, `at ${height}: the last thing in ${name} can be scrolled into view`);

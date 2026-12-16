@@ -1,11 +1,7 @@
-// The story `Read the rules of the interface` of docs/STORIES.md, on the demo repo (`../demo.mjs`, scene `tour`).
-// The view shows no data of a run: every step is a press on the page itself.
-// The shape of a step is in `idea-to-merge.mjs`.
 const rail = (id) => `.ui-rail a[href="#ui/${id}"]`;
 const theme = (name) => `[aria-label="Theme of the app"] button[data-theme="${name}"]`;
 const named = (label) => `.ui-assets [aria-label="${label}"], .ui-assets button:has-text("${label}")`;
 
-/** A step that goes to the section `id` by the rail. */
 const to = (id, name, caption, extra = {}) => ({
   id,
   action: `picks ${name}`,
@@ -16,7 +12,6 @@ const to = (id, name, caption, extra = {}) => ({
   ...extra,
 });
 
-/** A step that presses the control of the Assets with the name `label`. */
 const asset = (id, label, caption) => ({
   id,
   action: `presses ${label}`,

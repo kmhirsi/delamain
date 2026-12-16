@@ -1,17 +1,12 @@
-// The reader of the stories doc (`docs/STORIES.md`, SPEC 5.10): a `##` heading is a surface, a `###` heading a
-// story with its text, and a numbered list its steps, each with the file in backticks and an optional frame.
-
 const STEP = /^\s*(?<n>\d+)[.)]\s+(?<text>.*)$/u;
 const PART = /^Part:\s*(?<part>.+?)\.?$/u;
 
-/** The id of a story: its name in lower case, with dashes. */
 export const storyId = (name) =>
   name
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/gu, '');
 
-/** A step of a numbered line: its text, the file in backticks and the caption after `Frame:`. */
 function stepOf(n, line) {
   let text = line;
   let frame = null;
@@ -31,20 +26,12 @@ function stepOf(n, line) {
   return { n, text: prose, file, frame };
 }
 
-/** The part a surface heading names: a `Part:` line, or the text in brackets at the end of the heading. */
 function headingOf(line) {
   const name = line.replace(/^##\s+/u, '').trim();
   const bracket = /^(?<name>.+?)\s*\((?<part>[^)]+)\)$/u.exec(name);
   return bracket ? { name: bracket.groups.name, part: bracket.groups.part.trim() } : { name, part: null };
 }
 
-/**
- * The surfaces of the stories doc `text`, each with the part it belongs to and its stories in order. A story with
- * no steps is valid.
- * @param {string} text
- * @returns {{ surfaces: Array<{ name: string, part: string | null, stories: Array<{ id: string, name: string,
- *   text: string, steps: Array<{ n: number, text: string, file: string | null, frame: string | null }> }> }> }}
- */
 export function readStories(text) {
   const surfaces = [];
   let story = null;

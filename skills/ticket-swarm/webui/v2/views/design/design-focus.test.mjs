@@ -95,7 +95,6 @@ test('the way of the next step starts at what that step presses, on the shot of 
   const map = { ...MAP, stories };
   const focus = (hash) => focusOf(parseHash(hash), map);
   assert.deepEqual(startOf(MAP.edges[1], map, focus('#design/loop?step=idea')), trigger);
-  // Another step, another way, no story: the way starts where the layout put it.
   assert.equal(startOf(MAP.edges[1], map, focus('#design/loop')), null);
   assert.equal(startOf(MAP.edges[2], map, focus('#design/loop?step=idea')), null);
   assert.equal(startOf(MAP.edges[1], map, focus('#design')), null);

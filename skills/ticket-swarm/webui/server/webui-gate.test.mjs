@@ -1,4 +1,3 @@
-// The blocking gate of Delegate: a blocking fail refuses a new run unless the owner overrides it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -14,7 +13,6 @@ import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
 const GATE = { id: 'standards-main', title: 'Standards on main' };
 
-/** A check of the health result. */
 const check = ({ id, title, status, blocking }) => ({
   id,
   group: 'standards',
@@ -24,7 +22,6 @@ const check = ({ id, title, status, blocking }) => ({
   detail: `detail of ${id}`,
 });
 
-/** One blocking check fails; a warning is not blocking. */
 const HEALTH = {
   checks: [
     check({ id: GATE.id, title: GATE.title, status: 'fail', blocking: true }),
@@ -35,9 +32,7 @@ const HEALTH = {
   blocking: 1,
 };
 
-/** A child process that ends well, with no output. */
 function fakeChild() {
-  // A child process is an EventEmitter.
   const child = Object.assign(new EventEmitter(), {
     pid: 999_999,
     stdin: new PassThrough(),
@@ -58,16 +53,12 @@ function fakeChild() {
   return child;
 }
 
-/** No process ends in these tests, so none is killed. */
 const noKill = () => assert.fail('a test ends a process');
 
-/** A runner that ends well, with no output. */
 const quietSpawn = () => fakeChild();
 
-/** The model of a Server-Sent Events block; null for a named event. */
 const modelOf = (block) => (block.startsWith('data: ') ? JSON.parse(block.slice('data: '.length)) : null);
 
-/** The first model of the event stream that has the health result. */
 async function healthModel(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 10e3);
@@ -91,7 +82,6 @@ async function healthModel(url) {
   }
 }
 
-/** The fixture: a repo with the health result, an optional dead or live run, and the fake runners. */
 async function gateServer(t, { run } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -111,12 +101,10 @@ async function gateServer(t, { run } = {}) {
     return { code: 0, out: '' };
   };
   const spawn = (command, args, options) => {
-    // A live Orchestrator gets its prompt in its inbox file once it started.
     const inbox = options?.env?.SWARM_INBOX;
     ran.push([command, ...(Array.isArray(args) ? args : []), ...(inbox ? [`inbox:${inbox}`] : [])].join(' '));
     return fakeChild();
   };
-  /** The text of each line that the runs got, with the inbox files read now. */
   const lines = () =>
     ran.map((line) => {
       const inbox = /inbox:(?<file>\S+\.in\.jsonl)/u.exec(line)?.groups.file;
@@ -138,10 +126,8 @@ async function gateServer(t, { run } = {}) {
   return { root, post, ran, lines };
 }
 
-/** The start of a new run of parent 315: the body that the Web UI posts to /action. */
 const start = (extra = {}) => ({ action: 'start', parent: 315, model: 'opus', ...extra });
 
-/** Waits until the log of the root has a line; returns the log text. */
 async function actionLog(root) {
   const file = path.join(root, '.claude', 'swarm', 'actions.jsonl');
   const end = Date.now() + 5000;
@@ -243,16 +229,12 @@ void test('a restart of a live run keeps its own refusal, not the gate', { timeo
   assert.ok(!text.includes(GATE.title), text);
 });
 
-// --- a fresh health result ---
-
-/** A health result with these checks. */
 const result = (...checks) => ({
   checks,
   score: 50,
   blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
 });
 
-/** Rewrites the recorded data: the next recheck reads this health result. */
 const record = (root, health) => writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health }));
 
 const gate = (status) => check({ ...GATE, status, blocking: true });
@@ -282,7 +264,6 @@ void test('a start that still fails is refused and names the fresh check', { tim
   assert.deepEqual(ran, []);
 });
 
-/** `POST /action` of `control` alone: `saved` is the saved health result, `recheck` gives the fresh one. */
 async function controlServer(t, { saved, recheck }) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-control-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -346,7 +327,6 @@ void test('a start with a saved fail runs one recheck and judges its result', { 
   assert.deepEqual(calls.started, [315]);
 });
 
-/** A recheck that fails to run. */
 function brokenRecheck() {
   throw new Error('recheck-failed-marker');
 }

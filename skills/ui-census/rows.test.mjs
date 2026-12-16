@@ -1,4 +1,3 @@
-// Unit tests for rows.mjs: reading an explorer's answer, checking its rows against the shard, and checking a folder of shards.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

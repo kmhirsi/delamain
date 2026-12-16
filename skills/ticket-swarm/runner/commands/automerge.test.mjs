@@ -1,4 +1,3 @@
-// Auto merge of a finished parent (#45): fixed checks with faked git, gh and process spawns.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -23,7 +22,6 @@ const cfgOf = (on = true, root = 'C:/fake/root', demonstrator = true) => ({
   swarm: { autoMerge: on, demonstrator },
 });
 
-/** A demo proof record of the PR milestone at `head`, with `verdict`. */
 const proofOf = (head, verdict = 'PASS') => ({
   version: 1,
   parent: PARENT,
@@ -39,7 +37,6 @@ const proofOf = (head, verdict = 'PASS') => ({
   gaps: [],
 });
 
-/** A temp repo root, with the loop-cap state `accepted` (a head) for the PR milestone when given. */
 function rootWith(t, accepted) {
   const root = mkdtempSync(path.join(tmpdir(), 'automerge-proof-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -51,10 +48,6 @@ function rootWith(t, accepted) {
   return root;
 }
 
-/**
- * A fake world: origin's default branch is `main`, PR #7 is open from `parent/45` against `main` with head
- * OLD, which already holds `main`, CI is green and the PR is mergeable. `over` changes any of it.
- */
 function world(over = {}) {
   const w = {
     base: 'main',
@@ -71,7 +64,6 @@ function world(over = {}) {
     mergeCode: 0,
     landsOnMerge: true,
     lag: 0,
-    // the demo proof of a head: a PASS of that head by default; `over.proof(head)` gives another, or null
     proof: (head) => proofOf(head),
     ...over,
   };
@@ -91,7 +83,6 @@ function world(over = {}) {
     recaptures: [],
   };
   let clock = 0;
-  // GitHub lags behind a push: for `w.lag` reads after the head moves, it still reports OLD.
   const ghHead = () => {
     if (w.head !== OLD && w.lag > 0) {
       w.lag -= 1;
@@ -152,7 +143,6 @@ function world(over = {}) {
       if (verb === 'checks') {
         const at = ghHead();
         calls.checksAt.push(at);
-        // the old head's checks stay green on GitHub until it reports the pushed head
         const now = at !== w.head ? GREEN : w.checks.length > 1 ? w.checks.shift() : w.checks[0];
         calls.checkReads.push({
           sha: at,
@@ -228,8 +218,6 @@ function assertHeld({ out, calls }, pattern) {
 
 const noMerge = ({ calls }) => assert.equal(calls.merges.length, 0, 'the PR is not merged');
 
-// --- the setting -------------------------------------------------------------------------------------
-
 void test('with swarm.autoMerge off, nothing is checked, merged or raised', async () => {
   for await (const cfg of [cfgOf(false), { root: 'C:/r', repo: 'o/r' }, { root: 'C:/r', repo: 'o/r', swarm: {} }]) {
     const r = await run({}, cfg);
@@ -240,8 +228,6 @@ void test('with swarm.autoMerge off, nothing is checked, merged or raised', asyn
     assert.deepEqual(r.calls.closed, []);
   }
 });
-
-// --- merged -------------------------------------------------------------------------------------------
 
 void test('a finished parent with green CI merges into the default branch and is closed', async () => {
   const r = await run({});
@@ -298,8 +284,6 @@ void test('UNKNOWN mergeable state is read again until GitHub settles it', async
   assert.equal(r.out.result, 'merged', r.out.reason);
 });
 
-// --- base branch --------------------------------------------------------------------------------------
-
 void test('a PR that targets another branch than the default one is held, never merged', async () => {
   const r = await run({ base: 'parent/41' });
   assertHeld(r, /parent\/41/u);
@@ -318,8 +302,6 @@ void test('a failed fetch holds the merge', async () => {
   assertHeld(r, /fetch/u);
   noMerge(r);
 });
-
-// --- children and blockers ----------------------------------------------------------------------------
 
 void test('open children, Human ones included, make the merge wait', async () => {
   for await (const children of [
@@ -367,8 +349,6 @@ void test('a blocker parent whose commits are on the default branch lets the mer
   });
   assert.equal(r.out.result, 'merged', r.out.reason);
 });
-
-// --- catch-up -----------------------------------------------------------------------------------------
 
 void test('a parent behind the default branch is caught up, pushed and its checks rerun before merging', async () => {
   const r = await run({
@@ -430,8 +410,6 @@ void test('a failed push after the catch-up holds the merge', async () => {
   noMerge(r);
 });
 
-// --- CI -----------------------------------------------------------------------------------------------
-
 void test('failing CI holds the merge and names the failed checks', async () => {
   const r = await run({
     checks: [
@@ -465,8 +443,6 @@ void test('pending CI is polled until it turns green', async () => {
   assert.equal(r.out.result, 'merged', r.out.reason);
 });
 
-// --- mergeability and the merge -----------------------------------------------------------------------
-
 void test('a PR with conflicts is held, not merged', async () => {
   const r = await run({ mergeable: ['CONFLICTING'] });
   assertHeld(r, /not mergeable/u);
@@ -484,8 +460,6 @@ void test('commits missing from the default branch after the merge keep the pare
   assertHeld(r, /not on main/u);
 });
 
-// --- decisions in the Web UI --------------------------------------------------------------------------
-
 void test('a held merge writes a decision the Web UI lists for the parent', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'automerge-'));
   t.after(async () => {
@@ -501,8 +475,6 @@ void test('a held merge writes a decision the Web UI lists for the parent', asyn
   assert.equal(found[0].ticket, PARENT);
   assert.match(JSON.stringify(found[0]), /CI failed/u);
 });
-
-// --- withAutoMerge / setAutoMerge ---------------------------------------------------------------------
 
 void test('withAutoMerge sets swarm.autoMerge and keeps the rest of the config', () => {
   const cases = [
@@ -543,13 +515,8 @@ void test('setAutoMerge writes the board config and refuses a non-boolean', (t) 
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.autoMerge, false);
 });
 
-// --- `--on`: auto merge for one call (#95) -------------------------------------------------------------
-
-// --- the demonstrator proof at the PR head ------------------------------------------------------------
-
-/** Fake deps of `proofGate`: `proof(head)` is the latest proof of a head, null for none. */
-function gateDeps(proof) {
-  const calls = { reads: [], demos: 0, raised: [] };
+function gateDeps(proof, demo = 'started') {
+  const calls = { reads: [], demos: 0, raised: [], logs: [] };
   const d = {
     latestProof: (root, parent, milestone, { head }) => {
       calls.reads.push({ root, parent, milestone, head });
@@ -557,11 +524,14 @@ function gateDeps(proof) {
     },
     startDemo: () => {
       calls.demos += 1;
+      return demo;
     },
     raise: (cfg, parent, text) => {
       calls.raised.push(text);
     },
-    log: () => {},
+    log: (line) => {
+      calls.logs.push(line);
+    },
   };
   return { calls, d };
 }
@@ -576,6 +546,16 @@ void test('proofGate: no proof of the head starts a demo once and waits', async 
   assert.ok(
     calls.reads.some((r) => r.root === cfg.root && r.parent === PARENT && r.milestone === 'pr' && r.head === NEW),
     JSON.stringify(calls.reads),
+  );
+});
+
+void test('proofGate: a demo that does not start is logged, and the merge waits', async (t) => {
+  const cfg = gateCfg(rootWith(t));
+  const { calls, d } = gateDeps(() => null, 'failed');
+  assert.equal(await proofGate({ cfg, parent: PARENT, head: NEW }, d), 'wait');
+  assert.ok(
+    calls.logs.some((line) => line.includes(`the demo of ${NEW.slice(0, 8)} did not start`)),
+    JSON.stringify(calls.logs),
   );
 });
 
@@ -684,7 +664,6 @@ void test('with swarm.demonstrator off, the merge needs no proof and no demo', a
 const SWARM = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
 const BOARD_TEXT = `${JSON.stringify({ repo: 'o/r', swarm: { autoMerge: false } }, null, 2)}\n`;
 
-/** A temp repo root (no git) whose board config has auto merge off. */
 function offRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'automerge-on-'));
   t.after(async () => {
@@ -756,13 +735,11 @@ void test('automerge --on gets past the setting and leaves the board config unch
   const cfg = cfgOf(false, root);
   await automergeCommand(cfg, [String(PARENT)]);
   assert.match(lines.at(-1), /^OFF /u);
-  // the temp root is no git repo, so the first check (fetch origin) fails before any gh call
   await automergeCommand(cfg, [String(PARENT), '--on', '--ci-timeout', '1']);
   assert.match(lines.at(-1), /^HELD .*fetch/u);
   assert.equal(readFileSync(file, 'utf8'), BOARD_TEXT);
 });
 
-/** Whether a Claude Code Bash permission rule covers `command`: `x:*` is a prefix, `*` any text. */
 function covers(rule, command) {
   const body = /^Bash\((?<body>.*)\)$/u.exec(rule)?.groups.body;
   if (body === undefined) {
@@ -773,7 +750,6 @@ function covers(rule, command) {
   if (rest.length === 0) {
     return command === first || (prefix && command.startsWith(`${first} `));
   }
-  // the literal parts appear in order; the first and, without `:*`, the last are anchored
   if (!command.startsWith(first)) {
     return false;
   }
@@ -793,7 +769,6 @@ void test('swarm worker agents cannot run automerge', () => {
     `node "${SELF}" automerge ${PARENT}`,
     `node "${SELF}" automerge ${PARENT} --on`,
     `node .claude/skills/ticket-swarm/swarm.mjs automerge ${PARENT} --on`,
-    // `lock` runs any command and is allowed to workers
     `node "${SELF}" lock -- node "${SELF}" automerge ${PARENT} --on`,
   ];
   for (const command of commands) {
@@ -802,7 +777,6 @@ void test('swarm worker agents cannot run automerge', () => {
       `no deny rule covers: ${command}`,
     );
   }
-  // the deny rules leave the commands workers need
   for (const command of [`node "${SELF}" deps`, `node "${SELF}" lock -- npm test`]) {
     assert.ok(
       AGENT_ALLOW.some((rule) => covers(rule, command)),
@@ -826,7 +800,6 @@ void test('swarm agents cannot run a test suite, only one test file or the lock 
       `no deny rule covers: ${command}`,
     );
   }
-  // one test file is not denied, and neither is the lock command that runs a suite for the runner's shared resource
   for (const command of ['node --test skills/a/lib.test.mjs', `node "${SELF}" lock -- npm test`]) {
     assert.ok(!AGENT_DENY.some((rule) => covers(rule, command)), command);
   }
@@ -835,8 +808,6 @@ void test('swarm agents cannot run a test suite, only one test file or the lock 
     'AGENT_ALLOW covers the lock command',
   );
 });
-
-// --- documentation of `--on` and `--auto` --------------------------------------------------------------
 
 const skill = (name) => readFileSync(path.join(import.meta.dirname, '..', '..', '..', name, 'SKILL.md'), 'utf8');
 
@@ -849,7 +820,6 @@ void test('the swarm.mjs help names --on for automerge', () => {
 void test('the skills describe --auto, its limits and --on', () => {
   const orchestrate = skill('orchestrate-parent');
   assert.match(orchestrate, /--auto\b/u);
-  // The skill may name the command and the flag in separate code spans on one line.
   assert.match(orchestrate, /automerge <parent>[^\n]*--on\b/u);
   for (const limit of [/swarm\.allow/u, /by hand/u, /HELD/u, /exhausted/iu, /Human/u, /swarm\.mjs ask/u]) {
     assert.match(orchestrate, limit);

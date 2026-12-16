@@ -1,9 +1,6 @@
-// The small marks of the Agents view: an icon, the logo of a Provider, the label of a model and a chip. The styles
-// are in `agents.css`. The import has no DOM access.
 import { h, icon, s } from '../../shell/dom.mjs';
 import { modelName, tierClass } from '../../shell/marks.mjs';
 
-// Icons on a 16 px grid. Fixed texts, not data.
 const PATHS = {
   plus: '<path d="M8 3v10M3 8h10"/>',
   chev: '<path d="M6 3.5 10.5 8 6 12.5"/>',
@@ -24,14 +21,12 @@ const PATHS = {
   done: '<circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/>',
 };
 
-/** The icon `name` in the current colour, or in the colour `tone`. */
 export function glyph(name, tone = null) {
   const svg = s('svg', { class: tone ? `i c-${tone}` : 'i', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
   svg.innerHTML = PATHS[name];
   return svg;
 }
 
-/** The logo of the Provider `{ id, displayName }`: the file its owner publishes, with its name. */
 export function plogo(provider) {
   const el = icon(`provider-${provider.id}`);
   el.setAttribute('class', 'plogo');
@@ -43,7 +38,6 @@ export function plogo(provider) {
   return el;
 }
 
-/** The label of `tier`, its number in the colour of the tier; `human`: a person. */
 export function pill(tier, models) {
   if (tier === 'human') {
     return h('span', { class: 'mp', title: 'A person does this' }, glyph('person'), 'Human');
@@ -51,7 +45,6 @@ export function pill(tier, models) {
   return h('span', { class: `mp ${tierClass(tier) ?? ''}` }, modelName(tier, models));
 }
 
-/** A chip with `text`, in the tone of state `tone` when it has one. */
 export const chip = (text, tone = null) => h('span', { class: 'chip', 'data-tone': tone }, text);
 
 export const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);

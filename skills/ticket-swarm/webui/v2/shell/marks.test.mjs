@@ -1,4 +1,3 @@
-// The shared marks of Web UI v2: the orb pattern of a role, the tier badge and the round pips (SPEC 2, 4.1, 4.3, 4.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -69,7 +68,6 @@ void test('the planned model of the board can start with a capital', () => {
   assert.equal(tierLabel({ model: 'tier2', effort: 'medium' }, 'Tier 1').climbed, 3);
 });
 
-// A round is an entry of the round history (#325): `verdict` is "pass", "fail", "soft" or "running".
 const rounds = (...verdicts) => verdicts.map((verdict, i) => ({ round: i + 1, verdict }));
 
 void test('one pip per round, in order', () => {

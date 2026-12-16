@@ -1,5 +1,3 @@
-// The planned-model rubric (the `update-gh-board` skill): the page shows it beside the quick ticket, and the plan
-// session gets it in its prompt.
 export const RUBRIC = [
   ['Tier 1', 'One module, logic or wiring. A test seam exists. Each acceptance item is a unit-test assertion.'],
   [
@@ -13,5 +11,4 @@ export const RUBRIC = [
   ['Human', 'Needs human sign-off, taste, credentials or a decision of the user. Never swarmed.'],
 ];
 
-/** The planned models of a ticket. */
 export const TICKET_MODELS = RUBRIC.map(([model]) => model);

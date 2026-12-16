@@ -1,4 +1,3 @@
-// The Web UI reads what a real `catchup` of the runner leaves behind.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -7,7 +6,6 @@ import { OPTIONS, PARENT, configOf, makeRepo as catchupRepo } from '../../fixtur
 import { STARTS } from '../../runner/commands/start.mjs';
 import { snapshot } from './webui-model.mjs';
 
-/** The gate: fails with one failing test when `.claude/fail` exists. */
 const GATE = `
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -24,7 +22,6 @@ async function runCatchUp(root) {
   await STARTS.catchup({ cfg, current: 'main' }, [String(PARENT)]);
 }
 
-/** The catch-up of the parent as the Web UI shows it after its runner ended. */
 const shown = (root) => snapshot(root, new Date(), { pidAlive: () => false }).parents?.[PARENT]?.catchUp;
 
 void test('the Web UI shows a finished catch-up as done', OPTIONS, async (t) => {

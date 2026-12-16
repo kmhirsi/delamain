@@ -1,7 +1,5 @@
-// The branches of a ticket in the inspector, while their worktrees exist. SPEC section 5.3.
 import { h } from '../../shell/dom.mjs';
 
-/** One state word for a worktree: the first that holds. `staleRead` is false while the stale list is pending. */
 function branchState({ stale, wipRef, dirtyFiles }, staleRead) {
   if (stale) {
     return 'stale';
@@ -12,20 +10,16 @@ function branchState({ stale, wipRef, dirtyFiles }, staleRead) {
   if (dirtyFiles > 0) {
     return `${dirtyFiles} ${dirtyFiles === 1 ? 'file' : 'files'} changed`;
   }
-  // Until the stale list is read, a worktree with no change may still be stale.
   return staleRead ? 'clean' : 'checking…';
 }
 
-/** The worktrees of ticket `n` in `model`. */
 export function branchesOf(n, model) {
   const own = new RegExp(`^t${n}-[a-z]+$`, 'u');
   return (model.run?.worktrees ?? []).filter((w) => own.test(w.name));
 }
 
-/** The address that opens `file` of the repo `root` in VS Code. */
 export const codeLink = (root, file) => `vscode://file/${encodeURI(`${root.replaceAll('\\', '/')}/${file}`)}`;
 
-/** The tone of a state word: stale, pending while the stale list is unread, else none. */
 function stateMark(w, staleRead) {
   if (w.stale) {
     return 'stale';
@@ -52,10 +46,6 @@ function row(w, { root, clean, staleRead }) {
   );
 }
 
-/**
- * The Branches box of `worktrees`; null with none. `clean(name)` removes a stale one. `staleRead` is false while
- * the stale list is pending: no worktree is called clean, and none has Clean up.
- */
 export function branchBox(worktrees, { root, clean, staleRead = true }) {
   if (worktrees.length === 0) {
     return null;

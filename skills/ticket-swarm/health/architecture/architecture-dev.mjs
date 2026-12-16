@@ -1,36 +1,22 @@
-// What is only for the developers of the repo (SPEC 5.10): the tests and what they share, set apart from the code the
-// product runs. It says which files are of that kind, which of them the package publishes, and which the code of the
-// product imports. Pure: it reads the texts it is given.
 import path from 'node:path';
 import { globRegex, TEST_NAME } from './map-reader.mjs';
 
 const PACKAGE_FILE = 'package.json';
-/** A folder of files that only the tests use. */
 const DEV_FOLDER = /(?:^|\/)(?:__tests__|tests?|fixtures|__fixtures__|__mocks__|testdata|__snapshots__|e2e)\//u;
-/** The files a finding names: the first few. */
 const NAMED = 4;
 const plural = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
 const code = (names) => names.map((name) => `\`${name}\``).join(', ');
 
-/** Whether `file` is only for the developers of the repo by its name: a test, or a file of a folder of the tests. */
 export const isDevFile = (file) => TEST_NAME.test(path.posix.basename(file)) || DEV_FOLDER.test(file);
 
-/** Whether a path is of an entry of the `files` of a package file: a file, a folder or a glob. */
 function matcher(entry) {
   const glob = entry.replace(/^\.\//u, '').replace(/\/$/u, '');
   const exact = globRegex(glob);
   const under = globRegex(`${glob}/**`);
-  // As in an ignore file, a glob with no folder is of any folder.
   const anywhere = glob.includes('/') ? null : globRegex(`**/${glob}`);
   return (file) => exact.test(file) || under.test(file) || Boolean(anywhere?.test(file));
 }
 
-/**
- * Whether the package publishes a path, by the `files` of the package file: each entry is a file, a folder or a glob,
- * and one that begins with `!` leaves out what it matches. With no `files`, all is published.
- * @param {string | null} text the text of the package file
- * @returns {((file: string) => boolean) | null} null when the repo has no package file that can be read
- */
 export function publishedOf(text) {
   let listed;
   try {
@@ -47,12 +33,6 @@ export function publishedOf(text) {
   return (file) => kept.some((match) => match(file)) && !left.some((match) => match(file));
 }
 
-/**
- * The Structure findings on what is only for the developers: the files of that kind that the package publishes, and
- * each part whose product code imports one.
- * @param {{ files: Array<{ path: string, part: string, dev?: boolean }>, links: Array<{ file: string, target: string }>,
- *   support?: string[], packageText: string | null }} read
- */
 export function devFindings({ files, links, support = [], packageText }) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
   const dev = new Set(files.filter((file) => file.dev || support.includes(file.part)).map((file) => file.path));

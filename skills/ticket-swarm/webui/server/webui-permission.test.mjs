@@ -1,4 +1,3 @@
-// The permission mode of the Web UI orchestrator, and "Always allow" that persists (#43).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -17,7 +16,6 @@ const SWARM = path.join(import.meta.dirname, '../..', 'swarm.mjs');
 const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const SLOW = { timeout: 60e3 };
 
-/** Every value of `flag`, as `flag value` or `flag=value`. */
 function valuesOf(argv, flag) {
   return argv.flatMap((a, i) => {
     if (a === flag) {
@@ -60,7 +58,6 @@ void test('a configured bypassPermissions never reaches the orchestrator', () =>
   try {
     turns = turnsOf(cfg);
   } catch (error) {
-    // Refusing the config is as good as replacing the mode.
     assert.match(error.message, /bypassPermissions|permission/iu);
   }
   for (const [, argv] of turns) {
@@ -68,10 +65,8 @@ void test('a configured bypassPermissions never reaches the orchestrator', () =>
   }
 });
 
-/** The prompt servers of each repository: they end before its folder goes. */
 const servers = new Map();
 
-/** A repository with a board config. `t` removes it. */
 function repo(t, swarm = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-perm-'));
   t.after(async () => {
@@ -93,7 +88,6 @@ function repo(t, swarm = {}) {
   return { root, dir };
 }
 
-/** The arguments of a start and of a resume of the orchestrator of `root`, with a faked process spawn. */
 function launch(t, root) {
   const saved = process.env.CLAUDE_BIN;
   delete process.env.CLAUDE_BIN;
@@ -127,7 +121,6 @@ void test('the orchestrator of a repo uses the swarm.permissionMode of its board
   }
 });
 
-/** The permission prompt server of `root`, as Claude Code runs it. */
 function promptServer(root) {
   const env = { ...process.env };
   delete env.SWARM_ASK_KEY;
@@ -146,7 +139,6 @@ function promptServer(root) {
     waiting.get(message.id)?.(message);
   });
   let count = 0;
-  /** The decision `{ behavior }` for one tool call. */
   return async (tool, input) => {
     const id = ++count;
     const answer = new Promise((resolve) => {
@@ -173,7 +165,6 @@ async function decisionOf(dir) {
   }
 }
 
-/** The allow rules that the arguments of one turn grant to Claude Code. */
 function granted(argv, root) {
   const settings = valuesOf(argv, '--settings').flatMap((value) => {
     const file = path.resolve(root, value);
@@ -192,7 +183,6 @@ function granted(argv, root) {
   return [...settings, ...flagged];
 }
 
-/** True when the prompt tool allows the call by itself; false when it asks the owner (then the call is denied). */
 async function allowsUnasked(ask, dir, tool, input) {
   const state = { reply: null };
   const pending = (async () => {
@@ -227,7 +217,6 @@ for (const [tool, command] of [
       'Always allow is not offered',
     );
 
-    // The button of the Web UI: the commands of the answer run, then the answer is written.
     const job = answerJob(root, { key: decision.key, args: { id: decision.id, label: 'Always allow' } });
     for (const argv of job.runs) {
       execFileSync(process.execPath, [SWARM, ...argv], { cwd: root, stdio: 'pipe' });

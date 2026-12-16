@@ -1,25 +1,10 @@
-// The layout of the Design view: the places of the map of the journeys on one world, and the line of each way
-// between them. The places grow out of the Map as a tree, along the ways the journeys used most, each branch in a
-// wedge of its own; a way that is no branch of the tree is a loop, and its line crosses between the branches.
-// Pure: no DOM.
-
-/** How wide a place is in the world: the least, and what each place that has a way into it adds, up to the most. */
 export const WIDTH = { least: 200, per: 40, most: 440 };
-/** How wide a place of a screen higher than wide is, of the width of a place of its reach: a phone. */
 const TALL = 0.6;
-/** The room under the shot of a place for the bubble of its details, with the gap between the two. */
 export const BUBBLE = 78;
-/** The shape of a shot whose screen is not known: height over width. */
 const SHAPE = 0.625;
 
-/** How wide a place is that `reach` places have a way into. */
 export const widthOf = (reach) => Math.min(WIDTH.most, WIDTH.least + WIDTH.per * reach);
 
-/**
- * How many places can reach each place in one step: the places that have a way into it, of every story, the bars
- * of the shell included. A place that many others lead to is a key frame of the app, and is drawn larger.
- * @returns {Map<string, number>}
- */
 export function reachOf(map) {
   const from = new Map(map.places.map((place) => [place.id, new Set()]));
   for (const edge of map.edges) {
@@ -30,27 +15,17 @@ export function reachOf(map) {
   return new Map([...from].map(([id, set]) => [id, set.size]));
 }
 
-/**
- * The size of a place in the world: wider the more places reach it, its shot whole in the shape of its screen, and
- * its bubble under it.
- * @param {{ size?: { width: number, height: number } | null }} place
- * @param {number} [reach] how many places have a way into it
- */
 export function sizeOf(place, reach = 0) {
   const tall = place.size && place.size.height > place.size.width;
   const width = Math.round(widthOf(reach) * (tall ? TALL : 1));
   const shape = place.size ? place.size.height / place.size.width : SHAPE;
   return { width, height: Math.round(width * shape) + BUBBLE };
 }
-/** How far the first ring of places is from the middle, and each ring after from the one before. */
 const RING = { first: 760, next: 600 };
-/** The world is wider than high, as the screen is. */
 const WIDE = 1.3;
-/** The room between a place and the end of a line, and the most a line bends. */
 const GAP = 8;
 const BEND = { share: 0.16, most: 140 };
 
-/** How much the journeys used the ways between `a` and `b`, in both directions; a way of the shell counts less. */
 function weight(edges, a, b) {
   return [`${a}>${b}`, `${b}>${a}`].reduce((sum, key) => {
     const uses = edges.get(key)?.uses ?? [];
@@ -59,11 +34,6 @@ function weight(edges, a, b) {
   }, 0);
 }
 
-/**
- * The parent of each place in the tree: the place it is most used with, of those already in the tree. The root is
- * the Map, or the first place with no Map; a place with no way to the tree hangs from the root.
- * @returns {Map<string, string | null>}
- */
 export function treeOf(map) {
   const edges = new Map(map.edges.map((edge) => [edge.key, edge]));
   const ids = map.places.map((place) => place.id);
@@ -84,7 +54,6 @@ export function treeOf(map) {
   return parent;
 }
 
-/** The point where the line from the middle of `rect` toward `point` leaves it, with a gap. */
 function edgeOf(rect, point) {
   const dx = point.x - rect.x || 1e-6;
   const dy = point.y - rect.y || 1e-6;
@@ -94,11 +63,6 @@ function edgeOf(rect, point) {
 
 const round = (n) => Math.round(n * 10) / 10;
 
-/**
- * The line of the way from the place `card` to the place `b`: a curve bent to its left, so the two directions of a
- * pair never share a line. It starts at the rect `start` of a control of the place when it has one, else at the side
- * of the place. `mid` is the point of the curve at its half, where its words and its marks go.
- */
 function lineOf(card, b, start, cards = []) {
   const a = start ?? card;
   const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -107,7 +71,6 @@ function lineOf(card, b, start, cards = []) {
     x: (a.x + b.x) / 2 + ((b.y - a.y) / length) * bend,
     y: (a.y + b.y) / 2 - ((b.x - a.x) / length) * bend,
   };
-  // A line from a control starts in its middle: its dot says which control it is.
   const from = start ? { x: start.x, y: start.y } : edgeOf(a, control);
   const to = edgeOf(b, control);
   return {
@@ -116,21 +79,14 @@ function lineOf(card, b, start, cards = []) {
   };
 }
 
-/** The room that the words, the time and the marks of a way need around the point of the curve they hang on. */
 const LABEL = { left: 70, right: 70, top: 22, bottom: 42 };
-/** Where along a curve the words try to go, the middle first. */
 const LABEL_AT = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
 
-/** The point of the curve at `t`, rounded. */
 const pointAt = (from, control, to, t) => ({
   x: round((1 - t) ** 2 * from.x + 2 * t * (1 - t) * control.x + t ** 2 * to.x),
   y: round((1 - t) ** 2 * from.y + 2 * t * (1 - t) * control.y + t ** 2 * to.y),
 });
 
-/**
- * Where the words of a way go: the point of the curve nearest its middle where no card (`cards`: rects by their
- * middle) lies under them, else the middle.
- */
 function labelAt(from, control, to, cards) {
   const free = (at) =>
     cards.every(
@@ -144,15 +100,9 @@ function labelAt(from, control, to, cards) {
   return spots.find(free) ?? spots[0];
 }
 
-/** The places of the shell: they belong to no view. */
 const OF_SHELL = new Set(['command', 'panel']);
-/** The views that are a part of another: the group of the other. */
 const PART_OF = { session: 'plan', docs: 'health' };
 
-/**
- * The group of each place: the view it is of, or what opens over it; the shell for what no view owns.
- * @returns {Map<string, { id: string, name: string, ids: string[] }>} by id of the group, in the order of the places
- */
 export function groupsOf(map, parent = treeOf(map)) {
   const byId = new Map(map.places.map((place) => [place.id, place]));
   const groups = new Map();
@@ -177,20 +127,12 @@ export function groupsOf(map, parent = treeOf(map)) {
   return groups;
 }
 
-/** The room that two places keep apart, and what pushes places apart, a group from the others, and ways together. */
 const ROOM = { x: 56, y: 70, push: 0.5 };
 const FORCE = { places: 5e5, ownGroup: 6e4, ways: 0.03, loose: 0.0012, pull: 0.05 };
-/** The most that the long side of a group is of its short side before the group is a strip. */
 export const STRIP = 2.4;
-/** How many rounds the places settle for, and how far one moves in a round at most. */
 const ROUNDS = 900;
 const MOST = 40;
 
-/**
- * Settle the places of `places` (mutated: their `x` and `y`): they push each other apart and keep off one another's
- * rect, the ways that a story walked pull their two places together, the places of a group gather around the
- * middle of their group, and the groups keep apart. No random: the same map is always laid out the same.
- */
 function settle(places, edges, groups) {
   const all = [...places].map(([id, rect]) => ({ id, rect, fx: 0, fy: 0 }));
   const at = new Map(all.map((one) => [one.id, one]));
@@ -239,14 +181,11 @@ function settle(places, edges, groups) {
       one.rect.y += Math.max(-MOST, Math.min(MOST, one.fy)) * step;
     }
   }
-  // A group that is still a long strip is laid out in rows and columns, in the order along its length.
   for (const group of groups.values()) {
     if (group.ids.length > 3 && stripOf(group, at)) {
       pack(group, at);
     }
   }
-  // Last, no two places overlap and no two groups meet, whatever the forces left: each move can undo the other,
-  // so they alternate until neither has anything to do.
   for (let pass = 0; pass < 200; pass++) {
     for (const [i, a] of all.entries()) {
       for (const b of all.slice(i + 1)) {
@@ -261,7 +200,6 @@ function settle(places, edges, groups) {
   }
 }
 
-/** The axis along which `group` is more than STRIP times as long as it is wide, or null. */
 function stripOf(group, at) {
   const rect = around(group, at, 0);
   const width = rect.right - rect.left;
@@ -272,7 +210,6 @@ function stripOf(group, at) {
   return height > width * STRIP ? { axis: 'y' } : null;
 }
 
-/** The places of `group` in a grid about as wide as it is high, round the middle of the group, in the order they had. */
 function pack(group, at) {
   const { axis } = stripOf(group, at);
   const ones = group.ids.map((id) => at.get(id).rect).toSorted((a, b) => a[axis] - b[axis]);
@@ -292,7 +229,6 @@ function pack(group, at) {
   }
 }
 
-/** The places `a` and `b` push each other off, by what they overlap and by the force between their middles. */
 function push(a, b, force) {
   const dx = b.rect.x - a.rect.x;
   const dy = b.rect.y - a.rect.y;
@@ -314,10 +250,8 @@ function push(a, b, force) {
   b.fy += (dy / d) * (force / d2);
 }
 
-/** The room that two groups keep between their shapes, and how hard they push apart and gather toward the middle. */
 const GROUP = { room: 150, push: 0.5, gravity: 0.012 };
 
-/** The rect around the places of `group`, with `room` on each side. */
 function around(group, at, room) {
   const rects = group.ids.map((id) => at.get(id).rect);
   return {
@@ -328,11 +262,6 @@ function around(group, at, room) {
   };
 }
 
-/**
- * Move the groups apart until the shapes of two do not meet (a rect around each, with room), along the shorter
- * way out, and move all of them a little toward the middle of the world, so a group that few ways hold is not
- * left far out.
- */
 function apart(groups, at) {
   const list = [...groups.values()];
   const rects = new Map(list.map((group) => [group, around(group, at, GROUP.room / 2)]));
@@ -360,7 +289,6 @@ function apart(groups, at) {
   }
 }
 
-/** Move each group that meets another off it, whole, along the shorter way out. */
 function clear(groups, at) {
   const list = [...groups.values()];
   const rects = new Map(list.map((group) => [group, around(group, at, GROUP.room / 2)]));
@@ -387,7 +315,6 @@ function clear(groups, at) {
   }
 }
 
-/** Move the rects `a` and `b` apart along the shorter way out, when they overlap. */
 function separate(a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -400,13 +327,10 @@ function separate(a, b) {
   }
 }
 
-/** The room around the corners of the places of a group that its shape keeps, and the points drawn round a corner. */
 const SKIN = { room: 60, points: 12 };
 
-/** Which way the corner `b` turns from `o` through `a`: positive to the left. */
 const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
-/** The lower half of the hull of `list`, sorted by x: the corners that stay when each turns left. */
 function half(list) {
   const out = [];
   for (const point of list) {
@@ -418,17 +342,11 @@ function half(list) {
   return out.slice(0, -1);
 }
 
-/** The convex hull of `points` (`[x, y]`), counter-clockwise. */
 function hullOf(points) {
   const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
   return [...half(sorted), ...half(sorted.toReversed())];
 }
 
-/**
- * The shape of each group around its places: a path, a soft hull of the corners of its cards, and the point where
- * its name goes (the middle of its top).
- * @returns {Map<string, { id: string, name: string, ids: string[], d: string, label: { x: number, y: number } }>}
- */
 function shapesOf(places, groups) {
   return new Map(
     [...groups].map(([id, group]) => {
@@ -455,12 +373,6 @@ function shapesOf(places, groups) {
   );
 }
 
-/**
- * The world of `map`: each place as a rect around its middle (`x`, `y`), and each way as a line.
- * @param {{ places: { id: string, kind: string }[], edges: { key: string, from: string, to: string, uses: object[] }[] }} map
- * @returns {{ places: Map<string, { x: number, y: number, width: number, height: number }>,
- *   edges: Map<string, { d: string, mid: { x: number, y: number } }> }}
- */
 export function layoutMap(map) {
   const parent = treeOf(map);
   const reach = reachOf(map);
@@ -490,21 +402,18 @@ export function layoutMap(map) {
   };
   const root = [...parent].find(([, p]) => p === null)?.[0];
   if (root !== undefined) {
-    // The first branch points up, and the others follow as the hands of a clock.
     spread(root, -Math.PI / 2, (Math.PI * 3) / 2, 0);
   }
   const groups = groupsOf(map, parent);
   settle(places, map.edges, groups);
   const layout = { places, edges: new Map(), groups: shapesOf(places, groups) };
   for (const edge of map.edges) {
-    // A way starts at the control that takes it, when the shot of its place has it.
     const spot = map.places.find((place) => place.id === edge.from)?.spots?.find((one) => one.way === edge.key);
     layout.edges.set(edge.key, lineFrom(layout, edge, spot?.box ?? null));
   }
   return layout;
 }
 
-/** The rect, in the world, of the control at `box` (in shares of the screen) on the shot of the place at `rect`. */
 export function boxRect(rect, box) {
   const high = rect.height - BUBBLE;
   return {
@@ -515,21 +424,11 @@ export function boxRect(rect, box) {
   };
 }
 
-/**
- * The line of the way `edge` on `layout`, from the control at `box` on the shot of its place; from the side of the
- * place with no box.
- * @param {{ from: string, to: string }} edge
- * @param {{ x: number, y: number, w: number, h: number } | null} box
- */
 export function lineFrom(layout, edge, box) {
   const from = layout.places.get(edge.from);
   return lineOf(from, layout.places.get(edge.to), box ? boxRect(from, box) : undefined, [...layout.places.values()]);
 }
 
-/**
- * The rect around the places `ids` of `layout`; null when it has none of them.
- * @returns {{ x: number, y: number, width: number, height: number } | null} `x` and `y`: its left and its top
- */
 export function rectOf(layout, ids) {
   const rects = ids.map((id) => layout.places.get(id)).filter(Boolean);
   if (rects.length === 0) {
@@ -542,13 +441,6 @@ export function rectOf(layout, ids) {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/**
- * The camera that shows `rect` in the middle of `viewport` with `room` around it, at the scale `most` at the most.
- * @param {{ x: number, y: number, width: number, height: number }} rect
- * @param {{ width: number, height: number }} viewport
- * @param {{ room?: number, most?: number }} [options]
- * @returns {{ x: number, y: number, scale: number }}
- */
 export function frameCamera(rect, viewport, { room = 70, most = 1 } = {}) {
   const scale = Math.min(most, viewport.width / (rect.width + room * 2), viewport.height / (rect.height + room * 2));
   return {

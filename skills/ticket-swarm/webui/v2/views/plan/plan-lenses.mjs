@@ -1,8 +1,3 @@
-// The lenses of the Review step (SPEC 5.12): the story the feature serves and the places of the app it changes
-// (Story), the files it edits on the map of the code (Code), and what its mockups do to the rules of the UI view (UI).
-// The planner writes them in one impact turn and code checks them; the owner signs each one off before Create.
-// Every plan has a contract: Story and Code always, UI only when the plan has screens.
-// `actions` is the state of the view and what it can do; every part of it is optional.
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { assetRow, check, section, tile } from '../ui/ui-parts.mjs';
@@ -12,7 +7,6 @@ import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
-/** The lenses, in the order the owner signs them off, with the name of each. */
 export const LENSES = [
   ['story', 'Story'],
   ['code', 'Code'],
@@ -32,13 +26,10 @@ const CHIP = {
   reused: 'same',
 };
 
-/** The tone of the chip of each kind of change. */
 const TONES = { new: 'green', ext: 'blue', mod: 'amber', del: 'red', same: 'grey' };
 
-/** A chip of one change: new, extend, modify, remove or reused. */
 export const chip = (change) => h('span', { class: 'chip', 'data-tone': TONES[CHIP[change] ?? 'same'] }, change);
 
-/** The line under an item that does not check, or nothing. */
 const why = (one) =>
   one.ok === false
     ? h('span', { class: 'lens-why fail' }, `▲ ${one.why}`)
@@ -58,7 +49,6 @@ function button(text, item, click, { kind = null, off = false, pressed = null } 
 
 const link = (text, href) => h('a', { class: 'lens-link', href }, text);
 
-/** The components of the impact, each checked against the UI view: a reused or extended one must be there, a new one must not. */
 export function checkComponents(components) {
   const known = new Map(COMPONENTS.map((name) => [name.toLowerCase(), name]));
   return list(components).map((one) => {
@@ -77,23 +67,15 @@ export function checkComponents(components) {
   });
 }
 
-/** The decisions of the impact that have no choice yet. */
 export const openDecisions = (session) => list(session.impact?.decisions).filter((d) => !session.choices?.[d.id]);
 
-/** The rows of `rows` whose check fails. */
 const failing = (rows) => list(rows).filter((one) => one.ok === false);
 
-/**
- * The lenses of `session`: Story and Code always, UI only when it has screens or component mockups (as `lensesOf` of the
- * server, whose `screens` hold both).
- */
 export const lensesIn = (session) =>
   LENSES.filter(([lens]) => lens !== 'ui' || list(session.screens).length > 0).map(([lens]) => lens);
 
-/** The lens that holds the open decisions: the last one the owner signs off. */
 const decidingLens = (session) => lensesIn(session).at(-1);
 
-/** What keeps lens `lens` from its sign-off: the items that do not check and, on the last lens, the open decisions. */
 export function blockers(session, lens) {
   const impact = session.impact;
   if (!impact) {
@@ -117,25 +99,18 @@ export function blockers(session, lens) {
   ];
 }
 
-/**
- * The titles of the screens whose mockup is not approved as it stands: the UI lens waits for them. A mockup with
- * takes is approved when its approved version is the newest of its own take (`approvedNow`).
- */
 export function mockupsLeft(session) {
   return list(session.screens)
     .filter((s) => !approvedNow(list(session.mockups).find((m) => m.screen === s.id)))
     .map((s) => s.title);
 }
 
-/** The lenses of `session` that are not signed off. Every plan has its contract: Story and Code at least. */
 export function unsignedLenses(session) {
   return lensesIn(session).filter((lens) => session.signoff?.[lens] !== true);
 }
 
-/** The mark between two steps of the sign-off strip. */
 const arrow = () => h('span', { class: 'so-arrow', 'aria-hidden': 'true' }, '›');
 
-/** The strip over the middle column: Story, Code and UI, each with where its sign-off stands; UI only with screens. */
 export function signoffStrip(session, actions = {}) {
   const screens = list(session.screens);
   const waiting = mockupsLeft(session).length;
@@ -182,10 +157,6 @@ export function signoffStrip(session, actions = {}) {
   );
 }
 
-/**
- * The head of a lens: its title, a line, a link to the view it is drawn on, and the sign-off button. Nothing with
- * `actions.headless`: the frame of the plan (`plan-frame.mjs`) draws its own head.
- */
 function head(session, actions, lens, title, line, [linkText, href]) {
   if (actions.headless) {
     return null;
@@ -216,21 +187,14 @@ function head(session, actions, lens, title, line, [linkText, href]) {
   );
 }
 
-// ---- The map of the journeys, read once per page and laid out as the Design view lays it out
-
-/** The read of `/journeys/map.json`: `{ loading: true }`, `{ error }`, or the maps, their date and the modules. */
 let journeysRead = null;
-/** The embedded map of the journeys of each session, kept across redraws so its camera stays. */
 const storyEmbeds = new Map();
 
-/** The scheme the page shows: the theme picked, or the system's. */
 const schemeNow = () =>
   globalThis.document?.documentElement.dataset.theme ??
   (globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 
-/** The maps of the journeys; the Design modules load with them, so a plan that never opens Story loads none. */
 function journeysWorld(actions) {
-  // A new capture is a new map: it is read again, and each embed drawn again.
   const now = journeysStatus(actions.refresh);
   if (journeysRead?.at && now?.at && now.at !== journeysRead.at) {
     journeysRead = null;
@@ -271,7 +235,6 @@ function journeysWorld(actions) {
   return journeysRead ?? { loading: true };
 }
 
-/** The map of the journeys with the marks of the impact, or null while it loads or when it cannot be read. */
 function storyMap(session, actions) {
   const read = journeysWorld(actions);
   const variant = read.data ? read.variantOf({ scheme: schemeNow() }, read.data) : null;
@@ -303,7 +266,6 @@ function storyMap(session, actions) {
   return embed;
 }
 
-/** The Story lens: the story, the stories it changes, and the places and ways of the app map it touches. */
 function storyLens(session, actions) {
   const { story, places, ways } = session.impact;
   const rows = (items, name) =>
@@ -317,7 +279,6 @@ function storyLens(session, actions) {
       ),
     );
   const changed = places.length;
-  // The map of the journeys with the marks; the tables under it stand in while it loads or when it cannot be read.
   const drawn = places.length + ways.length > 0 ? storyMap(session, actions) : null;
   const mapNote =
     places.length + ways.length === 0
@@ -409,13 +370,10 @@ function storyLens(session, actions) {
 
 export const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 
-/** The last segment of a file's path. */
 const fileName = (f) => f.path.split('/').pop();
 
-/** True for a file the planner names to edit or remove without having read it; a new file has nothing to read. */
 export const unread = (f) => f.change !== 'new' && !f.read;
 
-/** The rows of the file table: a group row per part, then a row per file. */
 function fileRows(parts) {
   const rows = [];
   for (const [part, areas] of parts) {
@@ -442,14 +400,9 @@ function fileRows(parts) {
   return rows;
 }
 
-// ---- The map of the code, read once per page and laid out as the Codebase view lays it out
-
-/** The read of `GET /codebase`: `{ loading: true }`, `{ error }`, or the snapshot, its world and the modules. */
 let codeRead = null;
-/** The embedded map of each session, kept across redraws so its camera stays: `{ key, el, paint, outside }`. */
 const embeds = new Map();
 
-/** The snapshot of the code and its world; the map modules load with it, so a plan with no Code lens loads none. */
 function codeWorld(actions) {
   if (!codeRead && typeof fetch === 'function') {
     codeRead = { loading: true };
@@ -482,15 +435,9 @@ function codeWorld(actions) {
   return codeRead ?? { loading: true };
 }
 
-/** The key of what the map shows: a new impact draws a new map, a redraw of the same one keeps the camera. */
 const impactKey = ({ files, interfaces }) =>
   JSON.stringify([files.map((f) => [f.path, f.change, f.part, f.area]), interfaces.map((i) => [i.name, i.change])]);
 
-/**
- * The map of the code with the marks of the impact, or null while it loads or when it cannot be read: `{ key, el,
- * paint, show, outside, areas }`, where `areas` are the areas the impact changes (`impactAreas`) and `show` zooms to
- * one of their boxes.
- */
 export function codeMap(session, actions) {
   const read = codeWorld(actions);
   if (!read.world) {
@@ -512,14 +459,11 @@ export function codeMap(session, actions) {
   return embed;
 }
 
-/** What a file outside the map says it is, from the map's own read; empty before the read. */
 export const fileSays = (f) => codeRead?.fileSays?.(f) ?? '';
 
-/** Why the map of the code is not drawn: its read failed, or it is still loading. */
 export const codeMapNote = () =>
   codeRead?.error ? `▲ The map of the code could not be read (${codeRead.error}).` : 'Drawing the map of the code…';
 
-/** What the marks on the map mean. */
 export const legend = () =>
   h(
     'ul',
@@ -531,7 +475,6 @@ export const legend = () =>
     h('li', {}, h('i', { class: 'k-dim' }), 'a part with no change'),
   );
 
-/** One dep or asset of the Code lens: its change, its name and what it says, with why it fails. */
 const extraRow = (one, name, says) =>
   h(
     'li',
@@ -543,10 +486,6 @@ const extraRow = (one, name, says) =>
     one.ok === false ? why(one) : null,
   );
 
-/**
- * The dependencies and the assets the plan adds or takes away, the parts of the change that are no file of the code
- * map: a dep is checked against package.json, an asset against the files of the repo. Nothing when it names none.
- */
 export function extrasCard(impact) {
   const deps = list(impact?.deps);
   const assets = list(impact?.assets);
@@ -583,7 +522,6 @@ export function extrasCard(impact) {
   );
 }
 
-/** The Code lens: the files it touches by part and area of the code map, the interfaces, and a summary. */
 function codeLens(session, actions) {
   const { files, interfaces } = session.impact;
   const count = (change) => files.filter((f) => f.change === change).length;
@@ -685,7 +623,6 @@ function codeLens(session, actions) {
       ),
     ),
   );
-  // The map of the code with the marks; the list by part stands in while it loads or when it cannot be read.
   const drawn = codeMap(session, actions);
   const mapNote = codeRead?.error
     ? h(
@@ -738,13 +675,9 @@ function codeLens(session, actions) {
   );
 }
 
-// ---- The UI delta of each mockup, read once per version
-
-/** The deltas read so far, by `<id>|<screen>|<version>`: `{ delta }`, `{ error }` or `{ loading: true }`. */
 const deltas = new Map();
 let app = null;
 
-/** The tokens and class names of the app, read once per page. */
 async function appOf() {
   if (!app) {
     const { readTokens, selectorTexts } = await import('../ui/ui-read.mjs');
@@ -753,7 +686,6 @@ async function appOf() {
   return app;
 }
 
-/** The delta of the mockup of `screen` the lens shows: its approved version, else its newest. */
 function deltaFor(actions, screen, v) {
   const key = `${actions.id}|${screen}|${v}`;
   if (!deltas.has(key) && typeof fetch === 'function') {
@@ -775,10 +707,6 @@ function deltaFor(actions, screen, v) {
   return deltas.get(key) ?? { loading: true };
 }
 
-/**
- * The facts of version `v` of mockup `screen` under a take: the new tokens, the classes of the app it reuses and its
- * new classes, read from its HTML as the colour table reads it. `{ loading }` or `{ error }` until it is read.
- */
 export function takeFacts(actions, screen, v) {
   const read = deltaFor(actions, screen, v);
   if (!read.delta) {
@@ -788,28 +716,20 @@ export function takeFacts(actions, screen, v) {
   return { fresh, kept: kept.length, added: added.length };
 }
 
-/** The mockup of `screen` in `session`. */
 const mockupFor = (session, screen) => list(session.mockups).find((m) => m.screen === screen.id);
 
-/**
- * The versions of the mockup of `screen` the lens reads: those that ship (`shippingOf`), its approved one, else the
- * newest of each open take; none before the first.
- */
 const shipping = (session, screen) => shippingOf(mockupFor(session, screen)).filter((v) => Number(v) > 0);
 
-/** The version of the mockup of `screen` the lens reads first: its approved one, else its newest; 0 before the first. */
 const shownVersion = (session, screen) => {
   const mockup = mockupFor(session, screen);
   return mockup?.approved || Math.max(0, ...list(mockup?.versions).map((x) => x.version));
 };
 
-/** A cell of contrast on the canvas of `scheme`, as the colour table of the UI view draws it. */
 const cell = (scheme, hex, ratio) =>
   ratio === null || ratio === undefined
     ? h('span', { class: 'lens-why' }, scheme === 'light' ? 'no light value yet' : 'not read')
     : check(scheme, { hex, ratio, ok: ratio >= NEED.text }, 'text');
 
-/** The swatches of one row: one per scheme, a dashed one where the value is missing. */
 const swatches = (light, dark) =>
   h(
     'td',
@@ -819,7 +739,6 @@ const swatches = (light, dark) =>
     ),
   );
 
-/** One row of the colour table: its swatches, its name, what the mockup does with it, and its two cells. */
 const colourRow = (kind, light, dark, name, meaning, cells) =>
   h(
     'tr',
@@ -830,11 +749,6 @@ const colourRow = (kind, light, dark, name, meaning, cells) =>
     ...cells.map((c) => h('td', {}, c)),
   );
 
-/**
- * The rows of colour one mockup adds: its new tokens, the tokens it redraws and the colours that are no token. With
- * `fixes`, each row that fails (a new token with no light value yet, a colour under 4.5:1) is followed by the row of
- * its fixes: `fixes(kind, name)` gives them.
- */
 function colourRows(delta, fixes = null) {
   const { fresh, drift, raw } = delta;
   const fixRow = (kind, name) => {
@@ -891,10 +805,6 @@ function colourRows(delta, fixes = null) {
   return rows;
 }
 
-/**
- * How many rows of colour of the mockup of `screen` fail: its new tokens with no light value yet and its colours
- * under 4.5:1 on a canvas. Null while the mockup is read, or with no version.
- */
 export function colourFails(session, actions, screen) {
   const vs = shipping(session, screen);
   const pool = vs.length > 0 ? vs : [shownVersion(session, screen)].filter(Boolean);
@@ -907,10 +817,6 @@ export function colourFails(session, actions, screen) {
     : null;
 }
 
-/**
- * The colour tables of the mockup of `screen`: one per version that ships, so each open take is read until one is
- * approved; each is captioned with its label (`Home · B2`).
- */
 export function colourTables(session, actions, screen, fixes = null) {
   const vs = shipping(session, screen);
   return vs.length > 1
@@ -918,10 +824,6 @@ export function colourTables(session, actions, screen, fixes = null) {
     : [colourTable(session, actions, screen, fixes)];
 }
 
-/**
- * The colour table of one mockup, in the format of the UI view: what it adds, and how it reads on each canvas. With
- * `fixes`, each row that fails is followed by its fixes (`colourRows`).
- */
 export function colourTable(session, actions, screen, fixes = null, at = null) {
   const v = at ?? shownVersion(session, screen);
   const named = vLabel(mockupFor(session, screen), v);
@@ -986,17 +888,12 @@ export function colourTable(session, actions, screen, fixes = null, at = null) {
   );
 }
 
-/** The kinds of component, in the order the lens shows them. */
 const KINDS = [
   ['new', 'New', 'Each one is drawn in the mockups first, then added to the components of the UI view.'],
   ['extend', 'Extended', 'A component of the UI view that takes a new variant or state.'],
   ['reused', 'Reused', 'As the UI view draws it.'],
 ];
 
-/**
- * Where the mockup of a new or extended component stands, as one line: `approved, v2`, `to approve, v3`, `drawing` or `to draw`;
- * null for a component with no mockup (a reused one). Its mockup is the screen of `session` with that `component`.
- */
 export function componentMockup(session, name) {
   const screen = list(session.screens).find((s) => s.component === name);
   if (!screen) {
@@ -1014,10 +911,6 @@ export function componentMockup(session, name) {
     : { id: screen.id, state: 'to approve', text: `mockup to approve, v${latest}` };
 }
 
-/**
- * The components as tiles of the UI view: new, extended and reused, each with its note and its check. A new or
- * extended one says where its own mockup stands (`componentMockup`).
- */
 export function componentTiles(components, session = {}) {
   if (components.length === 0) {
     return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no component.')];
@@ -1057,7 +950,6 @@ export function componentTiles(components, session = {}) {
   });
 }
 
-/** The new assets of the plan as the rows of the Assets of the UI view: each path, its kind and what uses it. */
 export function assetRows(assets) {
   if (assets.length === 0) {
     return h(
@@ -1085,7 +977,6 @@ export function assetRows(assets) {
   );
 }
 
-/** The card of decision `d` of the impact: its question and one button per option, the one chosen pressed. */
 export const decisionCard = (session, actions, d) =>
   h(
     'div',
@@ -1100,7 +991,6 @@ export const decisionCard = (session, actions, d) =>
     ),
   );
 
-/** The sections of the UI lens: `[id, name]`. Each one is `#ui-lens-<id>` on the page. */
 const UI_SECTIONS = [
   ['screens', 'Screens'],
   ['colour', 'Colour'],
@@ -1109,7 +999,6 @@ const UI_SECTIONS = [
   ['decisions', 'Decisions'],
 ];
 
-/** The rail of the lens: a button per section that scrolls to it; the address of the page does not change. */
 function uiRail(counts) {
   return h(
     'nav',
@@ -1122,11 +1011,6 @@ function uiRail(counts) {
   );
 }
 
-/**
- * Where each screen of the plan sits on the journeys map, as the impact places it: a place the map has, or a new
- * place of the Story lens. A screen with no place, or one the map does not have, says why. Nothing with no screen; a
- * component mockup has no place.
- */
 export function screenPlaces(session) {
   const screens = list(session.screens).filter((s) => !s.component);
   if (screens.length === 0) {
@@ -1152,10 +1036,6 @@ export function screenPlaces(session) {
   );
 }
 
-/**
- * The UI lens, drawn as the UI view draws the rules: the screens with their mockups to approve, the colours they add
- * with their contrast on each canvas, the components new, extended and reused, the new assets, and the decisions.
- */
 function uiLens(session, actions) {
   const screens = list(session.screens);
   const components = checkComponents(session.impact.components);
@@ -1219,7 +1099,6 @@ function uiLens(session, actions) {
   );
 }
 
-/** The lens `lens` of `session`, or how to get one: a button that starts the impact turn, or the turn running. */
 export function lensView(session, actions, lens) {
   if (session.impactRunning || actions.impacting) {
     return h(

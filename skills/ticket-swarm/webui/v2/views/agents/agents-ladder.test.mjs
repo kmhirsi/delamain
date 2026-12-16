@@ -1,4 +1,3 @@
-// The steps of the ladder card: one per rung, with the numbers of the roster when it has them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './agent-test-dom.mjs';
@@ -64,7 +63,6 @@ void test('a step above the highest effort of a model says where it runs', () =>
   assert.equal(steps[2].runsAt, null);
 });
 
-/** The card of the Provider `claude` with `models` as the numbers of the roster; null: of another Provider. */
 function cardOf(models, more = {}) {
   const providers = [
     { id: 'claude', displayName: 'Claude Code', models: MODELS },

@@ -1,11 +1,3 @@
-// The Design view of Web UI v2: the journeys of the repo as one map. Each place of the app that a journey was in is
-// on one canvas once, with each way from one place to another that a journey used; the stories are listed by
-// category beside it. A story singled out is a path over the map, walked step by step; a place singled out shows
-// what it is for. The map is `GET /journeys/map.json`, which `npm run journeys` writes to `.claude/journeys`;
-// `POST /journeys/run` runs the journeys, and while a capture runs the view reads `GET /journeys/status`.
-// The speed of the app is on the map too (`design-perf.mjs`): for the load picked in the head, each place has when
-// it was ready and the presses that did not answer at once, from `GET /journeys/perf.json` of the Web UI benchmark.
-// The route is the focus (`design-focus.mjs`); the camera is no part of it.
 import { h, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { glideCamera, zoomAt } from '../codebase/codebase-camera.mjs';
@@ -43,21 +35,14 @@ import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './des
 import { failureOf } from '../../shell/failure.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 
-/** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
-/** How often the view reads the status while a capture runs. */
 const POLL = 3000;
-/** How long the camera glides to a new focus. */
 const GLIDE_MS = 450;
-/** How much one notch of the wheel zooms, and the most scale of a zoom. */
 const WHEEL = 0.0015;
 const MOST = 2.5;
-/** How far a pointer moves before a press is a drag and no click. */
 const SLIP = 4;
-/** Under this scale the canvas is far: the names of the places grow, and the words of the ways are left out. */
 const FAR = 0.5;
 
-/** What stays between two draws: the page of the map, its camera, and the focus it shows. */
 const view = {
   root: null,
   at: null,
@@ -68,29 +53,21 @@ const view = {
   shown: null,
   fitted: true,
   head: null,
-  // The maps of every variant, and the one shown.
   data: null,
   variant: null,
-  // The speed of every load, and what each place has of the one shown.
   perf: null,
   speed: new Map(),
-  // The time of each way for the load shown: how long the press that takes it took to show a change.
   ways: new Map(),
-  // The status of the journeys last read, and how to draw the view again: the side reads how fresh the capture is.
   status: null,
   redraw: null,
 };
 let timer = null;
 let turns = 0;
 let glides = 0;
-/** The move in play: a newer one ends it. `pending` is where it goes when its clip is over. */
 let plays = 0;
 let pending = null;
-/** The one picture and progress line that play a clip, over the shot the move starts from (as the frame board). */
 const film = { reel: null, bar: null };
-/** How long the last frame of a clip stays. */
 const HOLD = 250;
-/** The walk that plays by itself: a newer one, or a move by hand, ends it. `pause` is the ms between two steps. */
 const auto = { on: false, turn: 0, pause: 800, at: null };
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -103,7 +80,6 @@ async function status() {
   }
 }
 
-/** The map of the report made at `at`; null when the report has none. */
 async function readMap(at) {
   try {
     const response = await fetch(`/journeys/map.json?at=${encodeURIComponent(at ?? '')}`, { cache: 'no-store' });
@@ -113,7 +89,6 @@ async function readMap(at) {
   }
 }
 
-/** The speed of each load of the app; null when the benchmark has not run on a scene. */
 async function readPerf() {
   try {
     const response = await fetch('/journeys/perf.json', { cache: 'no-store' });
@@ -123,7 +98,6 @@ async function readPerf() {
   }
 }
 
-/** Run the journeys: the `stories` named, or every story with none. */
 async function run(stories = []) {
   const response = await fetch('/journeys/run', {
     method: 'POST',
@@ -140,11 +114,9 @@ const go = (hash) => {
   location.hash = hash;
 };
 
-/** The name of a place of the capture, on the map shown or from its id. */
 const nameOf = (id) => view.map?.places.find((one) => one.id === id)?.name ?? titled(id);
 const kindOf = (id) => view.map?.places.find((one) => one.id === id)?.kind;
 
-/** The line of the head on how fresh the capture is: its age and commit, or how far the capture that runs got. */
 function ageLine(state) {
   const mode = freshMode(state);
   const fresh = state.freshness;
@@ -204,7 +176,6 @@ function ageLine(state) {
   );
 }
 
-/** The button that runs the journeys, and the line beside it. */
 function runBar(state, redraw) {
   const again = state.capture?.stories?.length > 0;
   const start = h(
@@ -225,11 +196,9 @@ function runBar(state, redraw) {
   return [note, start];
 }
 
-/** Where a warning on freshness closed by hand is kept: the capture and HEAD it was closed for. */
 const HIDDEN = 'webui.design.fresh-hidden';
 const hiddenFor = () => globalThis.localStorage?.getItem(HIDDEN) ?? null;
 
-/** Start a capture of `stories` from a button, and draw the view again; the button says why if it cannot. */
 function runFrom(el, stories, redraw) {
   el.addEventListener('click', async () => {
     el.disabled = true;
@@ -244,10 +213,6 @@ function runFrom(el, stories, redraw) {
   return el;
 }
 
-/**
- * The banner over the canvas when the map may be out of date: the commits since its capture and the places they
- * changed, or a capture of unknown age. Closed by hand, it stays closed for this capture and HEAD.
- */
 function banner(state, redraw) {
   const mode = freshMode(state);
   const fresh = state.freshness;
@@ -309,7 +274,6 @@ function banner(state, redraw) {
   return el;
 }
 
-/** Mark the places of the map that changed since the capture: a dashed frame and a badge, blue while redone. */
 function staleMarks(state) {
   const fresh = state.freshness;
   const stale = new Map(staleOf(fresh).map((one) => [one.id, one]));
@@ -339,10 +303,6 @@ function staleMarks(state) {
   }
 }
 
-/**
- * Show how fresh the capture is on the canvas and the side: the banner, the marks of the places that changed, and
- * the side again when what is said of them changed and the focus did not.
- */
 function freshen(state, redraw, moved) {
   const { nodes } = view;
   const key = JSON.stringify([state.freshness, state.capture, state.running, hiddenFor()]);
@@ -362,7 +322,6 @@ function freshen(state, redraw, moved) {
   }
 }
 
-/** The page with no map: no report yet, or one from before the map. */
 function emptyPage(el, state, redraw) {
   const text = state.report
     ? h(
@@ -390,25 +349,20 @@ function emptyPage(el, state, redraw) {
   Object.assign(view, { root: null, map: null });
 }
 
-/** The size of the canvas on the screen. */
 const viewport = () => {
   const { stage } = view.nodes;
   return { width: stage.clientWidth, height: stage.clientHeight };
 };
 
-/** Put the world where `camera` says. */
 function place(camera) {
   view.camera = camera;
   const { world, stage } = view.nodes;
   world.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
-  // Words keep about their size on the screen when the canvas is small.
   world.style.setProperty('--dz-grow', String(Math.min(3, Math.max(1, 0.8 / camera.scale))));
-  // A way keeps its width on the screen, so that near a shot it hides little of it.
   world.style.setProperty('--dz-thin', String(Math.min(4, 1 / camera.scale)));
   stage.toggleAttribute('data-far', camera.scale < FAR);
 }
 
-/** Glide the camera to `to`; at once on the first draw, and for a person who asked for less motion. */
 function glideTo(to, fitted = false) {
   glides += 1;
   view.fitted = fitted;
@@ -433,7 +387,6 @@ function glideTo(to, fitted = false) {
   requestAnimationFrame(tick);
 }
 
-/** The camera on the places `ids`; the whole map with none. */
 function cameraOn(ids) {
   const all = [...view.layout.places.keys()];
   const rect = rectOf(view.layout, ids.length > 0 ? ids : all) ?? rectOf(view.layout, all);
@@ -442,7 +395,6 @@ function cameraOn(ids) {
 
 const fitAll = () => glideTo(cameraOn([]), true);
 
-/** The wheel zooms at the pointer; a drag moves the world; a press with no drag is a click on a place. */
 function listen(stage) {
   stage.addEventListener(
     'wheel',
@@ -515,7 +467,6 @@ function listen(stage) {
   }).observe(stage);
 }
 
-/** A click on the place `id`: the step of the story that ends there, or the place singled out (again: let go). */
 function pick(id) {
   const { map, shown } = view;
   const story = map.stories.find((one) => one.id === shown.story);
@@ -529,7 +480,6 @@ function pick(id) {
   go(hashOf({ ...shown, place: shown.place === id ? null : id }, map));
 }
 
-/** End the walk that plays by itself. */
 function stopAuto() {
   if (auto.on) {
     auto.on = false;
@@ -538,21 +488,18 @@ function stopAuto() {
   }
 }
 
-/** Walk the story singled out to its end by itself: each step with its clip, then a pause. */
 async function autoplay() {
   const { map, shown } = view;
   auto.turn += 1;
   const mine = auto.turn;
   Object.assign(auto, { on: true, at: null });
   view.head?.();
-  // From its last step, the story starts over.
   if (!stepHash(shown, map, 1)) {
     auto.at = hashOf({ ...shown, step: 0 }, map);
     go(auto.at);
     await wait(GLIDE_MS + auto.pause);
   }
   const next = async () => {
-    // The address is no more where the walk left it: the person went elsewhere.
     if (mine !== auto.turn || (auto.at && location.hash !== auto.at)) {
       return;
     }
@@ -570,16 +517,12 @@ async function autoplay() {
   }
 }
 
-/** Walks the story singled out by `by` steps (-1: one back), by hand; false with no story or no such step. */
 export function walk(by) {
   stopAuto();
   return Boolean(advance(by));
 }
 
-/** The move `by` steps along the story singled out, until the view is there; null with no story or no such step. */
 function advance(by) {
-  // The address says where the story is: a second key can come before the view has drawn the first.
-  // A move in play has not changed the address yet: the story is where that move goes.
   const focus = view.root?.isConnected ? focusOf(parseHash(pending ?? location.hash), view.map) : null;
   const hash = focus ? stepHash(focus, view.map, by) : null;
   if (!hash) {
@@ -591,7 +534,6 @@ function advance(by) {
 
 const pct = (share) => `${(share * 100).toFixed(2)}%`;
 
-/** A spot of the shot of a place: a control a story used there, as a button over it. */
 function spotButton(spot, n, map) {
   const { x, y, w, h: high } = spot.box;
   const to = map.places.find((one) => one.id === spot.to)?.name;
@@ -608,7 +550,6 @@ function spotButton(spot, n, map) {
   });
 }
 
-/** A gap of the shot of a place: a control that no story presses. It is drawn with the boxes of the controls. */
 function gapBox(gap) {
   const { x, y, w, h: high } = gap.box;
   return h('i', {
@@ -619,13 +560,10 @@ function gapBox(gap) {
   });
 }
 
-/** How many of the controls on the shot of a place the stories press. */
-/** The name of the target the map shown is of. */
 const targetName = () => view.data.kinds.find((kind) => kind.id === view.variant.target)?.name ?? view.variant.target;
 
 const walkedOf = (one) => `${one.controls - one.gaps.length} of ${one.controls} controls walked`;
 
-/** The card of a place on the canvas: the shot of the app, whole, and the bubble of its details under it. */
 function placeCard(one, rect, map) {
   const shown = one.features.filter((feature) => feature.at).length;
   const out = map.edges.filter((edge) => edge.from === one.id && !edge.shell).length;
@@ -672,7 +610,6 @@ const titled = (id) => id[0].toUpperCase() + id.slice(1);
 
 const SPEED_TONES = { ok: 'green', warn: 'amber', bad: 'red' };
 
-/** A number of the speed of a place, as a chip in the tone of its state. */
 const speedChip = (chip) =>
   h(
     'span',
@@ -680,7 +617,6 @@ const speedChip = (chip) =>
     chip.text,
   );
 
-/** The mark of a press that did not answer at once, over its control on the shot. */
 function pressMark(problem) {
   const { x, y, w, h: high } = problem.box;
   return h('i', {
@@ -691,7 +627,6 @@ function pressMark(problem) {
   });
 }
 
-/** Put the speed of the load of `focus` on the cards: the chips, the marks of the presses, and the state. */
 function speed(focus) {
   const { map, nodes, perf } = view;
   const load = loadOf({ load: focus.load }, perf);
@@ -712,7 +647,6 @@ function speed(focus) {
   }
 }
 
-/** The rows of the presses that did not answer at once. */
 const pressRows = (problems) =>
   problems.map((p) =>
     h(
@@ -723,7 +657,6 @@ const pressRows = (problems) =>
     ),
   );
 
-/** The side of the speed of one place for the load shown; nothing with no number of it. */
 function speedSide(one, focus) {
   const load = loadOf({ load: focus.load }, view.perf);
   const mine = view.speed.get(one.id);
@@ -748,7 +681,6 @@ function speedSide(one, focus) {
   ];
 }
 
-/** The side of the speed of the whole app for the load shown: the places with a number over its budget. */
 function speedWhole(focus) {
   const load = loadOf({ load: focus.load }, view.perf);
   if (!load) {
@@ -785,10 +717,8 @@ function speedWhole(focus) {
   ];
 }
 
-/** The line of a way, with its words and the room for the marks of the steps that take it. */
 function wayLine(edge, line, map) {
   const path = s('path', { d: line.d, 'marker-start': 'url(#dz-dot)', 'marker-end': 'url(#dz-head)' });
-  // A way that more stories use is thicker.
   path.style.setProperty('--dz-wide', String(1 + Math.min(4, new Set(edge.uses.map((use) => use.story)).size) * 0.5));
   const words = s('text', { x: line.mid.x, y: line.mid.y - 7 });
   const time = s('text', { class: 'dz-time', x: line.mid.x, y: line.mid.y + 30 });
@@ -801,11 +731,9 @@ function wayLine(edge, line, map) {
     time,
     marks,
   );
-  // A way of the shell has no colour of a category, but in a story that takes it.
   return { group, path, words, time, marks, category: edge.shell ? null : categoryOf(edge, map) };
 }
 
-/** The shapes of the groups of places, under the cards: a soft tint each, with its name. */
 function groupsLayer(layout) {
   const shapes = [...layout.groups.values()];
   const tints = shapes.map((group, i) =>
@@ -835,7 +763,6 @@ function groupsLayer(layout) {
   );
 }
 
-/** Build the page of `map` in `el`: the head, the list of the stories, the canvas and the side. */
 function build(el, map) {
   const layout = layoutMap(map);
   const head = h('header', { class: 'dz-head' });
@@ -866,7 +793,6 @@ function build(el, map) {
         },
         s('path', { d: 'M0,0 L10,5 L0,10 z', fill: 'context-stroke' }),
       ),
-      // The dot where a way starts: on the control that takes it.
       s(
         'marker',
         { id: 'dz-dot', viewBox: '0 0 10 10', refX: '5', refY: '5', markerWidth: '4', markerHeight: '4' },
@@ -877,7 +803,6 @@ function build(el, map) {
   const ways = new Map(map.edges.map((edge) => [edge.key, wayLine(edge, layout.edges.get(edge.key), map)]));
   wires.append(...[...ways.values()].map((way) => way.group));
   const cards = new Map(map.places.map((one) => [one.id, placeCard(one, layout.places.get(one.id), map)]));
-  // The ways are over the cards: a way starts on a control of a shot.
   const world = h('div', { class: 'dz-world' }, groupsLayer(layout), ...cards.values(), wires);
   const stage = h('div', { class: 'dz-stage' }, world);
   const root = h(
@@ -907,7 +832,6 @@ function build(el, map) {
   }
 }
 
-/** Light the canvas for `focus`: what is lit, the numbers of the steps on the places and the ways, and the words. */
 function paint(focus) {
   const { map, nodes } = view;
   const lit = litOf(map, focus);
@@ -930,7 +854,6 @@ function paint(focus) {
     const way = nodes.ways.get(edge.key);
     way.group.toggleAttribute('data-lit', lit.edges.has(edge.key));
     way.group.toggleAttribute('data-live', lit.live.has(edge.key));
-    // A way of the story has the colour of its category; any other, that of the stories that use it most.
     const category = story && lit.edges.has(edge.key) ? story.category : way.category;
     if (category) {
       way.group.dataset.category = category;
@@ -961,7 +884,6 @@ function paint(focus) {
   }
 }
 
-/** The list of the stories by category, for the text in the search field. */
 function drawRail(focus) {
   const { map, nodes } = view;
   const found = findStories(map, nodes.find.value);
@@ -981,7 +903,6 @@ function drawRail(focus) {
             walked === steps ? `${steps} steps` : `${walked} of ${steps} steps`,
             `${places} ${places === 1 ? 'place' : 'places'}`,
           ];
-          // What the target does not have of the story (said why), and what it should have and was not walked.
           const lacks = [
             broken > 0 ? h('small', { 'data-state': 'failed' }, `${broken} not walked on ${targetName()}`) : null,
             story.none
@@ -1005,7 +926,6 @@ function drawRail(focus) {
         }),
       ];
     }),
-    // `replaceChildren` writes a null as the text "null": an empty list is no node at all.
     ...(found.length === 0 ? [h('p', { class: 'dz-note' }, 'No story has these words.')] : []),
   );
 }
@@ -1016,7 +936,6 @@ function button(label, name, act, disabled = false) {
   return el;
 }
 
-/** The head: where the view is, the controls of the canvas, and the run of the journeys. */
 function drawHead(focus, state, redraw) {
   const { map, nodes } = view;
   const story = map.stories.find((one) => one.id === focus.story);
@@ -1084,7 +1003,6 @@ function drawHead(focus, state, redraw) {
       return seg(titled(id), title, id === load, pickOf('load', id, timed.have[0]), !have);
     }),
   );
-  // What this target does not reach of the reference, and the steps it should have and were not walked.
   const broken = map.stories.reduce((sum, one) => sum + walkOf(one).broken, 0);
   const none = map.stories.reduce((sum, one) => sum + walkOf(one).none, 0);
   const lacks = [
@@ -1151,7 +1069,6 @@ const section = (title, count, ...rows) =>
     ? [h('h3', {}, title, count === null ? null : h('small', {}, String(count))), h('ul', {}, ...rows)]
     : [];
 
-/** The features of a part of the coverage map: a link to the step that shows each, or why none does. */
 function featureRows(features, focus) {
   const { map } = view;
   return features.map((feature) => {
@@ -1165,7 +1082,6 @@ function featureRows(features, focus) {
   });
 }
 
-/** The side for a story: the step it is at with its shot, and the steps. */
 function storySide(story, focus) {
   const { map } = view;
   const names = new Map(map.places.map((one) => [one.id, one.name]));
@@ -1216,13 +1132,8 @@ function storySide(story, focus) {
   ];
 }
 
-/** How many commits of the side to list before "and N more". */
 const LOGGED = 6;
 
-/**
- * What changed in a place since its shot: the commits that changed the folders of its code and the files, with a
- * button that captures again the stories through it; nothing for a place that did not change.
- */
 function freshSide(one) {
   const state = view.status;
   const fresh = state?.freshness;
@@ -1291,7 +1202,6 @@ function freshSide(one) {
   );
 }
 
-/** The places of the whole app that changed since the capture, with their commits and files. */
 function freshWhole(focus) {
   const stale = staleRanked(view.status?.freshness, kindOf);
   if (stale.length === 0) {
@@ -1319,7 +1229,6 @@ function freshWhole(focus) {
   ];
 }
 
-/** The side for a place: what it is for, what is done in it, its ways in and out, and the stories through it. */
 function placeSide(one, focus) {
   const { map } = view;
   const names = new Map(map.places.map((p) => [p.id, p.name]));
@@ -1377,7 +1286,6 @@ function placeSide(one, focus) {
   ];
 }
 
-/** The side with nothing singled out: how to read the map, and what is on every view. */
 function wholeSide(focus) {
   return [
     h('h2', {}, 'The app as its stories go'),
@@ -1409,17 +1317,12 @@ function drawSide(focus) {
   nodes.side.scrollTop = 0;
 }
 
-/** Take the clip off the shot it played on. */
 function endClip() {
   film.reel?.parentNode?.removeAttribute('data-playing');
   film.reel?.remove();
   film.bar?.remove();
 }
 
-/**
- * Go to `hash`, as the frame board walks a step: the frames of `clip` play first, over the shot of the place `id`
- * the move starts from, and the camera moves when they are over. A newer move ends this one and goes at once.
- */
 async function move(hash, clip, id) {
   plays += 1;
   const mine = plays;
@@ -1429,7 +1332,6 @@ async function move(hash, clip, id) {
   endClip();
   const screen = view.nodes?.cards.get(id)?.querySelector('.dz-screen');
   if (clip?.length > 0 && screen && !hurried && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // Every frame is loaded and decoded before the first shows, and kept, so the clip never waits on one.
     const images = await Promise.all(
       clip.map(async ({ file }) => {
         const image = new Image();
@@ -1471,10 +1373,8 @@ async function move(hash, clip, id) {
     }
   }
   pending = null;
-  // The address moved under the clip (Esc, a link): the person went elsewhere, and the move is off.
   if (location.hash === here) {
     go(hash);
-    // The last frame stays over the shot until the camera is on the place the move ends on.
     await new Promise((done) => setTimeout(done, GLIDE_MS + 150));
   }
   if (mine === plays) {
@@ -1482,7 +1382,6 @@ async function move(hash, clip, id) {
   }
 }
 
-/** Show `shot` in `image`, once it is loaded: the shot before stays until then, so nothing flashes. */
 function show(image, shot) {
   image.dataset.shot = shot;
   const loaded = new Image();
@@ -1495,10 +1394,6 @@ function show(image, shot) {
   loaded.decode().then(put, put);
 }
 
-/**
- * What each card shows for `focus`: the shot of its place; in a story, the card of the step shows the step, with
- * the control the next step presses as its one spot.
- */
 function screens(focus) {
   const { map, nodes } = view;
   const story = map.stories.find((one) => one.id === focus.story);
@@ -1528,22 +1423,16 @@ function screens(focus) {
   }
 }
 
-/** The camera on one place, near enough to read its shot and press its spots. */
 const cameraNear = (id, room = 110) => {
   const rect = rectOf(view.layout, [id]);
   return rect ? frameCamera(rect, viewport(), { room, most: 2.4 }) : cameraOn([]);
 };
 
-/**
- * Move the camera for a new focus: to the whole path of a new story, to the step of the one shown, to a place
- * singled out, or out.
- */
 function follow(focus, before) {
   const { map } = view;
   const story = map.stories.find((one) => one.id === focus.story);
   if (story) {
     const fresh = before?.story !== story.id && focus.step === 0;
-    // A step is read on its own screen, with room around it for the ways in and out.
     glideTo(fresh ? cameraOn(pathPlaces(story, map)) : cameraNear(story.steps[focus.step].place, 200));
   } else if (focus.place) {
     glideTo(cameraNear(focus.place));
@@ -1552,17 +1441,11 @@ function follow(focus, before) {
   }
 }
 
-/**
- * @param {HTMLElement} el
- * @param {object | null} _model the view model: the Design view reads none of it
- * @param {{ arg: string | null, query: Record<string, string>, redraw?: () => void }} nav
- */
 export async function render(el, _model, nav) {
   clearTimeout(timer);
   turns += 1;
   const mine = turns;
   const redraw = nav?.redraw ?? (() => void render(el, null, nav));
-  // The shell empties the view at each change of the address: the page built before goes back in as it was.
   if (view.root && view.root.parentNode !== el) {
     el.replaceChildren(view.root);
   }
@@ -1577,7 +1460,6 @@ export async function render(el, _model, nav) {
     if (mine !== turns) {
       return;
     }
-    // A report from before the targets has one map and no variant: it is captured again.
     Object.assign(view, {
       data: data?.maps ? data : null,
       variant: null,
@@ -1588,7 +1470,6 @@ export async function render(el, _model, nav) {
       return;
     }
   }
-  // The whole page is of one variant: another target or scheme builds it again.
   const variant = view.data ? variantOf(route.query, view.data) : null;
   if (!variant) {
     emptyPage(el, state, redraw);

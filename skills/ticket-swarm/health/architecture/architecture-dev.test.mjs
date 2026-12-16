@@ -1,5 +1,3 @@
-// What is only for the developers of a repo (SPEC 5.10): which files are of that kind, which the package publishes,
-// and which the code of the product imports. Each test gives the files of a small repo, in memory.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { devFindings, isDevFile, publishedOf } from './architecture-dev.mjs';

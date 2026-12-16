@@ -1,6 +1,3 @@
-// What the product relies on and the repo does not hold (SPEC 5.10): the operations the code runs on each system
-// outside set against those the map doc names, the data files with their readers, and the Security findings. Each
-// test gives the texts of a small repo, in memory.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dataKind, dataOf, listedOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
@@ -114,7 +111,6 @@ test('the contract of a system names what the map doc does not say of it', () =>
   assert.equal(finding.kind, 'outside-reason');
   assert.equal(finding.severity, 'warning');
   assert.match(finding.text, /GitHub is in docs\/MAP\.md with no role and no reason/u);
-  // An operation the map doc does not name, and a role that is not one of the known ones.
   const [odd] = outsideOf([{ ...GITHUB, roles: ['fun'] }], READ);
   assert.ok(odd.contract.missing.includes('A role that is not known: fun'));
   assert.ok(odd.contract.missing.includes('The code runs operations the map doc does not name'));
@@ -159,7 +155,6 @@ test('a package the code imports or the package file names is a system that has 
   assert.equal(found.get('outside-reason:pg').severity, 'warning');
   assert.match(found.get('outside-reason:prettier').text, /The package file of the repo names `prettier`/u);
   assert.equal(found.get('outside-reason:prettier').severity, 'info');
-  // The map doc names it with its role and its reason: no finding.
   const named = {
     name: 'Formatter',
     purpose: 'formats.',
@@ -207,7 +202,6 @@ test('the data of a repo is its files by kind, each with the parts whose code na
   assert.deepEqual(data.get('Styles and pages').readers, [
     { part: 'Pages', files: ['ui/server.mjs'], reads: ['ui/page.html'] },
   ]);
-  // A test names test data, and no other kind counts a test as a reader.
   assert.deepEqual(data.get('Test data').files[0].readers, ['ui/server.test.mjs']);
 });
 

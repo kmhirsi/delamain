@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SwarmAgents } from './agentrun.mjs';
 
-/** The rule lines a role gets in its prompt, for a repo whose `swarm` config is `sw`. */
 function rulesOf(role, sw = {}) {
   const self = Object.assign(Object.create(SwarmAgents.prototype), {
     sw: { locked: [], ...sw },

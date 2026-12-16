@@ -14,7 +14,6 @@ const STALE_PID = 1002;
 const DEAD_PID = 1003;
 const pidAlive = (pid) => pid !== DEAD_PID;
 
-// A git hook exports GIT_* variables: they would point the fixture commands at the real repository.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' });
 
@@ -24,17 +23,12 @@ function commitFile(root, file) {
   git(root, 'commit', '-q', '--no-verify', '-m', file);
 }
 
-/**
- * A repository with the default branch `main`, a base `parent/277` that adds base.txt, the running ticket
- * branch `ticket/5` that adds t5.txt, the finished ticket branch `ticket/6` and a later commit on `main`.
- */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'peers-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.name', 'T');
   git(root, 'config', 'user.email', 't@example.com');
-  // cspell:ignore gpgsign
   git(root, 'config', 'commit.gpgsign', 'false');
   commitFile(root, 'start.txt');
   git(root, 'checkout', '-q', '-b', 'parent/277');
@@ -52,7 +46,6 @@ function repo(t) {
   return { root, dir };
 }
 
-/** The state and heartbeat files of one run. */
 function writeRun(dir, key, { pid, t, tickets }) {
   writeFileSync(path.join(dir, `${key}.json`), JSON.stringify({ key, base: 'parent/277', tickets }));
   writeFileSync(path.join(dir, `${key}.alive`), JSON.stringify({ pid, t: t.toISOString(), cmd: 'run 277' }));
@@ -84,7 +77,6 @@ void test('livePeers gives the base, pid, running tickets and changed files of a
   assert.equal(peer.base, 'parent/277');
   assert.equal(peer.pid, LIVE_PID);
   assert.deepEqual(peer.running, [5]);
-  // The base and the running branch only: not the finished ticket and not what main did later.
   assert.deepEqual(peer.files.toSorted(), ['base.txt', 't5.txt']);
 });
 

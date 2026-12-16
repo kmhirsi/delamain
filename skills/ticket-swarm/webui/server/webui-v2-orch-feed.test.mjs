@@ -1,5 +1,3 @@
-// The Orchestrator tab of the inspector and its feed: the sessions with their spend, the filter, the ticket
-// links, chats off, a closed parent and the phone sheet. SPEC section 5.9.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +16,6 @@ const OLD_SAID = 'Wave one is planned for the shell';
 const NEW_SAID = 'The graph ticket needs a second look';
 const LINK_316 = 'a[href="#feature/312?sel=316"]';
 
-/** The fake `exec` and `spawn`: the page starts no process. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -33,7 +30,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** The stream of one orchestrator turn: a message, an action on `ticket`, its result and the end of the turn. */
 function streamOf({ session, day, said, ticket, usd }) {
   const at = (minute) => `2026-11-${day}T10:0${minute}:00.000Z`;
   const line = (type, minute, rest) => ({ type, session_id: session, timestamp: at(minute), ...rest });
@@ -58,7 +54,6 @@ const SESSIONS = [
   { session: 'sess-new', day: '28', said: NEW_SAID, ticket: 316, usd: 0.5 },
 ];
 
-/** The records of the orchestrator of #312: an earlier session, the latest one, and the spend of both. */
 function writeOrchestrator(root, { chats }) {
   const swarm = path.join(root, '.claude', 'swarm');
   const dir = path.join(swarm, 'orch');
@@ -87,7 +82,6 @@ function writeOrchestrator(root, { chats }) {
   }
 }
 
-/** Closes the parent #312 on the board of the fixture: the feature has shipped. */
 function closeParent(root) {
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
@@ -110,7 +104,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -124,7 +117,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The page of feature #312 with the Orchestrator tab opened from the Orchestrator button. */
 async function open(t, { chats = true, closed = false, viewport = DESKTOP } = {}) {
   const root = tempDir(t, 'webui-orch-feed-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -145,7 +137,6 @@ async function open(t, { chats = true, closed = false, viewport = DESKTOP } = {}
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${server.url.replace(/\/$/u, '')}/#feature/312`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  // A shipped feature has no head: a link opens the tab.
   await page
     .getByRole(closed ? 'link' : 'button', { name: /Orchestrator/u })
     .filter({ visible: true })
@@ -155,12 +146,10 @@ async function open(t, { chats = true, closed = false, viewport = DESKTOP } = {}
   await inspector.waitFor({ state: 'visible' });
   const tab = inspector.getByRole('tab', { name: /Orchestrator #312/u });
   await tab.waitFor({ state: 'visible' });
-  // The feed is read from the server: it is there once the latest action shows.
   await inspector.locator(LINK_316).first().waitFor({ state: 'visible' });
   return { page, inspector, tab, errors };
 }
 
-/** The filter control `name`: a button, a radio or a tab. */
 const filter = (inspector, name) => {
   const exact = { name, exact: true };
   return inspector
@@ -172,7 +161,6 @@ const filter = (inspector, name) => {
 
 const shows = (inspector, text) => inspector.getByText(text, { exact: false }).filter({ visible: true }).count();
 
-/** Opens the older session by its divider, which shows its spend. */
 async function expandOld(inspector) {
   await inspector.getByText('$1.25', { exact: false }).first().click();
   await inspector.locator('a[href="#feature/312?sel=313"]').first().waitFor({ state: 'visible' });

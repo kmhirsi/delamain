@@ -1,4 +1,3 @@
-// `catchUpOf`: the catch-up of a parent for the Web UI, from its state, log and gate progress files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +9,6 @@ const N = 312;
 const KEY = `p${N}-catchup`;
 const MERGE = { t: '11:00', n: N, text: `catch-up: merge main into parent/${N}` };
 
-/** A swarm dir with the catch-up state `state` and, when given, its gate progress `progress`. */
 function makeRoot(t, { state, progress } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-catchup-unit-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

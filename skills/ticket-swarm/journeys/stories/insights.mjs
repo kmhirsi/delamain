@@ -1,6 +1,3 @@
-// The story `Read what the runs cost and learn from them` of docs/STORIES.md, on the demo repo with one shipped
-// feature and one that runs (`../demo.mjs`, scene `tour`). The retro runs on the stand-in agent of the journeys.
-// The shape of a step is in `idea-to-merge.mjs`.
 const title = (text) => `main h2:has-text("${text}")`;
 const range = (name) => `a[href="#insights?range=${name}&scope=repo"]`;
 

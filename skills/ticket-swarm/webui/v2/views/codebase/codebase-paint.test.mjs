@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import { LANGUAGES } from './codebase-language.mjs';
 import { headFit } from './codebase-paint.mjs';
 
-/** A row with a state of 100 in full and 10 as its icon, logos of 20, shares of 30 each, and a gap of 10. */
 const row = (room, more = {}) => ({
   room,
   full: 100,
@@ -16,7 +15,6 @@ const row = (room, more = {}) => ({
   gap: 10,
   ...more,
 });
-// Two logos: 2 × 20 + 8 between; with shares 2 × (4.4 + 30) more.
 const LOGOS = 48;
 const SHARED = LOGOS + 68.8;
 
@@ -30,7 +28,6 @@ void test('the shares go first, then the second logo, then the first, and the wo
   assert.deepEqual(headFit(row(SHARED + 109)), { state: 'full', logos: 2, shares: false, width: LOGOS + 110 });
   assert.deepEqual(headFit(row(LOGOS + 109)), { state: 'full', logos: 1, shares: false, width: 130 });
   assert.deepEqual(headFit(row(129)), { state: 'full', logos: 0, shares: false, width: 100 });
-  // With no room for the words, the icon and all that fits beside it.
   assert.deepEqual(headFit(row(99)), { state: 'short', logos: 2, shares: false, width: LOGOS + 20 });
   assert.deepEqual(headFit(row(LOGOS + 19)), { state: 'short', logos: 1, shares: false, width: 40 });
   assert.deepEqual(headFit(row(39)), { state: 'short', logos: 0, shares: false, width: 10 });
@@ -88,7 +85,6 @@ void test('the colours the canvas paints with are declared on the map embedded i
       .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
       .split(',')
       .map((one) => one.trim());
-    // The plan session and the Design view draw the map in `.cb-embed`, outside `.codebase`.
     assert.ok(
       selectors.includes('.codebase') && selectors.includes('.cb-embed'),
       `--${name} on ${selectors.join(', ')}`,

@@ -125,7 +125,6 @@ test('a place has a spot for each control on its shot that a story used from it,
   assert.deepEqual(start.spots, [
     { box, label: 'New feature', shell: true, to: 'plan', way: 'map>plan', story: 'demo', step: 'plan' },
   ]);
-  // Refresh is on the shot of the Map, and no story presses it.
   assert.deepEqual(start.gaps, [{ box, label: 'Refresh', shell: true }]);
   assert.equal(start.controls, 2);
   assert.deepEqual(map.places.find((place) => place.id === 'plan').spots, [
@@ -147,11 +146,9 @@ test('a control of the shell is a spot on every shot that has it, with no step o
   };
   const { places } = mapOf({ journeys: [{ ...journey, steps }, other], coverage });
   const spots = (id) => places.find((place) => place.id === id).spots;
-  // The Inbox: no story pressed the button there, and it leads where it led from the Map.
   assert.deepEqual(spots('inbox'), [
     { box, label: 'New feature', shell: true, to: 'plan', way: null, story: null, step: null },
   ]);
-  // Plan: the button leads to Plan, so there it stays in its place.
   assert.deepEqual(spots('plan'), [
     { box, label: 'New feature', shell: true, to: null, way: null, story: null, step: null },
   ]);
@@ -272,7 +269,6 @@ test('a step can name its place: a tab of a screen is a place of its own, with a
   const steps = map.stories[0].steps;
   assert.equal(steps.at(-2).place, 'tl');
   assert.deepEqual(steps.at(-2).hops, ['map>tl']);
-  // A step that does nothing stays in the place; the way in is the control that was pressed.
   assert.equal(steps.at(-1).place, 'tl');
   assert.deepEqual(steps.at(-1).hops, []);
   assert.equal(map.edges.find((edge) => edge.key === 'map>tl').uses[0].label, 'Timeline');

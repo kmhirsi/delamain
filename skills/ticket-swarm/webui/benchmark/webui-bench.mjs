@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-// The loading and response benchmark of the Web UI. It starts its own server on a free port of the repo `--root`
-// and measures, in this order:
-//   1. sources: each read of git and GitHub that the server makes, alone, and the build of one view model;
-//   2. cold:    a new browser on each view: first byte, scripts, first stream message, first content, ready, settled;
-//   3. idle:    on each view, what the stream costs the page while nothing is pressed;
-//   4. warm:    a move from view to view in one open page;
-//   5. clicks:  every control of each view and of each feature, and every control a press brings (`--max-clicks`
-//               caps the presses of one sweep; 0, the default, is no cap), with every POST held for `--post-ms` and answered `{ ok: true, errors: [] }`, so no
-//               action runs. A press that changes nothing on screen until the reply came is the "waits" kind;
-//   6. chat:    a message in the orchestrator chat, with the same held POST;
-//   7. frames:  on the canvas of the Codebase view, the time between two frames while the pointer hovers, drags
-//               and zooms, at the fitted scale and zoomed in.
-// With `--scene` the server runs on a repo made for the run in place of `--root`: `demo` is the small repo of the
-// journeys, `large` a product of 2,520 files with a board of 12 features (`journeys/large.mjs`). `--cpu 4` slows
-// the page four times, as a phone. A run on a scene also writes its numbers to `.claude/journeys/perf.json` of
-// the repo `--root` (`perf.mjs`), where the Design view reads them.
-// All the time a probe asks the server for a small static file every 100 ms: its slow answers are the times the
-// server's event loop was blocked. The report is printed and written as JSON.
-// Usage: node webui-bench.mjs [--root <dir>] [--out <file.json>] [--views map,inbox,...] [--skip sources,clicks,...]
-//   [--idle-s 8] [--post-ms 1500] [--max-clicks 0] [--scene demo|large] [--cpu <rate>] [--json-only]
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,10 +33,6 @@ const QUIET_MS = 1000;
 const NAV_MS = 120e3;
 const BEAT_MS = 30e3;
 
-/**
- * Renews the heartbeat of each run of the scene at `root`: a scene writes it once, and a run with a heartbeat older
- * than two minutes is no longer live, so a long sweep would press a board with no live run. Returns their count.
- */
 export function beat(root, now = new Date()) {
   const dir = path.join(root, '.claude', 'swarm');
   const files = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.alive')) : [];
@@ -67,7 +43,6 @@ export function beat(root, now = new Date()) {
   return files.length;
 }
 
-/** The scenes of `--scene`: each makes its repo in a new folder and gives the root to start the server on. */
 const SCENES = {
   demo: (home) => {
     const root = writeRepo(home);
@@ -76,7 +51,6 @@ const SCENES = {
   },
   large: (home) => writeLarge(home),
 };
-/** How the pages of this run are slowed: `cpu` is the rate of `--cpu`, 1 for the real speed. */
 const slow = { cpu: 1 };
 
 const round = (n) => (n === null || n === undefined ? null : Math.round(n));
@@ -84,8 +58,6 @@ const median = (list) => {
   const s = list.toSorted((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : null;
 };
-
-// --- 1. sources ---
 
 async function timed(name, fn) {
   const start = performance.now();
@@ -98,7 +70,6 @@ async function timed(name, fn) {
   }
 }
 
-/** Each read of the live source alone, then all of them at once as the server starts them, then the view model. */
 async function sources(root, parent) {
   const { dataSource } = await import('../model/webui-git.mjs');
   const { snapshot } = await import('../model/webui-model.mjs');
@@ -124,7 +95,6 @@ async function sources(root, parent) {
     boards: data.features ?? [],
     health: data.health ?? null,
     board: parent ? (data[`board ${parent}`] ?? null) : null,
-    // As the server: the run logs and ask files are kept from one snapshot to the next.
     cache: fileCache(),
   };
   const builds = [];
@@ -140,9 +110,6 @@ async function sources(root, parent) {
   return { reads: rows, snapshot: { medianMs: round(median(builds)), maxMs: round(Math.max(...builds)), kb } };
 }
 
-// --- the server and the stall probe ---
-
-/** Starts `webui.mjs` on a free port; resolves with its URL and the ms it took to listen. */
 function startServer(root) {
   const start = performance.now();
   const child = spawn(process.execPath, [LAUNCHER, '--no-open', '--port', '0', '--root', root], {
@@ -162,7 +129,6 @@ function startServer(root) {
   });
 }
 
-/** The answer times of one phase of the stall probe. */
 const summary = (list) => ({
   samples: list.length,
   p50: round(median(list.map((s) => s.ms))),
@@ -172,7 +138,6 @@ const summary = (list) => ({
   over1000: list.filter((s) => s.ms > 1000).length,
 });
 
-/** Asks for a small static file every 100 ms; `stop` gives the answers and the stalls of each named phase. */
 function stallProbe(url) {
   const samples = [];
   let phase = 'start';
@@ -182,9 +147,7 @@ function stallProbe(url) {
       const start = performance.now();
       try {
         await (await fetch(`${url}v2/shell/router.mjs`)).text();
-      } catch {
-        // The server went away: the next sample says so by its time.
-      }
+      } catch {}
       samples.push({ phase, ms: performance.now() - start });
       await sleep(100);
     }
@@ -203,11 +166,8 @@ function stallProbe(url) {
   };
 }
 
-// --- the browser ---
-
 async function newPage(browser, { holdPosts = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  // A blocked server can take more than Playwright's 30 s to send even the page.
   context.setDefaultNavigationTimeout(NAV_MS);
   await context.addInitScript(probe);
   if (holdPosts > 0) {
@@ -233,10 +193,6 @@ async function newPage(browser, { holdPosts = 0 } = {}) {
   return { context, page, errors };
 }
 
-/**
- * Waits until `#view` has content, the server said ready (or `noReady`), no fetch runs and `#view` did not change for
- * a second. Gives the time of the last change in `#view`, or null when it never got quiet.
- */
 async function settle(page, from, { noReady = false, readyFrom = null } = {}) {
   const end = Date.now() + SETTLE_MAX_MS;
   for await (const _ of loopWhile(() => Date.now() < end)) {
@@ -252,7 +208,6 @@ async function settle(page, from, { noReady = false, readyFrom = null } = {}) {
   return { settled: null, timedOut: true, pending: s.pending, ready: s.ready !== null };
 }
 
-/** The parent of the feature to open: the one in the hash, else the first feature of the model. */
 async function allParents(page) {
   return page.evaluate(() => {
     const model = window.benchState.model ? JSON.parse(window.benchState.model) : null;
@@ -268,8 +223,6 @@ async function firstParent(page) {
 }
 
 const hashOf = (view, parent) => (view === 'feature' ? `feature/${parent}` : view);
-
-// --- 2 and 3. cold loads and idle ---
 
 async function cold(browser, url, view, parent, idleMs) {
   const { context, page, errors } = await newPage(browser);
@@ -296,8 +249,6 @@ async function cold(browser, url, view, parent, idleMs) {
 function roundAll(record) {
   return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v]));
 }
-
-// --- 4. warm moves ---
 
 async function warm(browser, url, views, parent) {
   const { context, page } = await newPage(browser);
@@ -333,14 +284,6 @@ async function warm(browser, url, views, parent) {
   return rows;
 }
 
-// --- 5. clicks ---
-
-/**
- * The first feedback of a press from the changes the page saw after it: `kind` is `dom`, `attribute`, `class`,
- * `hidden` or `hash` (the first change), `request only` (a request, no change) or `none`; `ms` is its time after
- * the click. A DOM change from the stream message that came after the click is not feedback.
- * `changes` is a list of `{ t, kind }` (page times), `clickAt`, `requestAt` and `sseAt` are page times or null.
- */
 export function classifyClick(changes, { clickAt, requestAt = null, sseAt = null }) {
   const own = changes
     .filter((c) => c.t >= clickAt && !(c.kind === 'dom' && sseAt !== null && c.t >= sseAt))
@@ -351,7 +294,6 @@ export function classifyClick(changes, { clickAt, requestAt = null, sseAt = null
   return { kind: own[0].kind, ms: own[0].t - clickAt };
 }
 
-/** The four target numbers of the report: snapshot median, stall p50, cold map ready, slowest other view ready. */
 export function summarize(report) {
   const ready = (report.cold ?? []).map((c) => ({ view: c.view, ready: c.ready ?? null }));
   const others = ready.filter((c) => c.view !== 'map' && c.ready !== null);
@@ -368,7 +310,6 @@ export function summarize(report) {
   };
 }
 
-/** The kind of a press: how its first change on screen relates to the requests it started. */
 function kindOf(n, postMs) {
   if (!n) {
     return 'no click seen';
@@ -399,7 +340,6 @@ async function back(page, hash) {
   }
 }
 
-/** Marks the control of `key` as the target of the next press, waiting up to `ms` for it to show. */
 async function mark(page, key, ms = 0) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile(() => true)) {
@@ -414,7 +354,6 @@ async function mark(page, key, ms = 0) {
   return false;
 }
 
-/** Brings control `c` on screen from the view as it opens: presses the controls of its path until it shows. */
 async function reach(page, c, postMs) {
   if (await mark(page, c.key)) {
     return true;
@@ -431,12 +370,6 @@ async function reach(page, c, postMs) {
   return mark(page, c.key, postMs + 1500);
 }
 
-/**
- * Presses each control of view `hash`, and each control that a press brings (a dialog, a menu, the inspector of
- * a ticket), up to `max`. A control that a press brought is reached again through the presses that brought it.
- * `known` holds the controls of the sweeps before: the shell is pressed once, and so is a control that two
- * features share.
- */
 async function clickSweep(browser, url, hash, { postMs, max, known }) {
   const { context, page, errors } = await newPage(browser, { holdPosts: postMs });
   const rows = [];
@@ -448,7 +381,6 @@ async function clickSweep(browser, url, hash, { postMs, max, known }) {
     await settle(page, 0);
     const queue = [];
     const learn = async (via) => {
-      // A press that left for another view brings the controls of that view: its own sweep presses them.
       const at = await page.evaluate(() => location.hash.slice(1).split('?')[0]);
       if (at !== home) {
         return;
@@ -468,7 +400,6 @@ async function clickSweep(browser, url, hash, { postMs, max, known }) {
       const row = { control: c.key.replace(/\|0$/u, ''), label: c.label, zone: c.zone, via: c.path.at(-1) ?? null };
       let reached = await reach(page, c, postMs);
       if (!reached) {
-        // A press before may have left a state that the address does not hold: the view is opened anew, once.
         await page.reload({ waitUntil: 'domcontentloaded' });
         await settle(page, 0, { noReady: true });
         reached = await reach(page, c, postMs);
@@ -481,7 +412,6 @@ async function clickSweep(browser, url, hash, { postMs, max, known }) {
       const before = errors.length;
       const from = await page.evaluate(() => performance.now());
       const press = () => page.click('[data-bench-target]', { timeout: 2000, noWaitAfter: true });
-      // A new draw between the mark and the press loses the mark: the control is marked and pressed again, once.
       const failed = await press()
         .catch(async () => {
           await mark(page, c.key, 500);
@@ -513,7 +443,6 @@ async function clickSweep(browser, url, hash, { postMs, max, known }) {
   }
 }
 
-/** The presses of a sweep by kind: `{ instant: 40, 'WAITS FOR POST': 1 }`. */
 export function kindsOf(rows) {
   const out = {};
   for (const r of rows) {
@@ -522,9 +451,6 @@ export function kindsOf(rows) {
   return out;
 }
 
-// --- 6. chat ---
-
-/** Sends a message in the orchestrator chat of `parent`: when it shows, and when the busy state shows. */
 async function chat(browser, url, parent, postMs) {
   const { context, page } = await newPage(browser, { holdPosts: postMs });
   try {
@@ -558,17 +484,9 @@ async function chat(browser, url, parent, postMs) {
   }
 }
 
-// --- 7. frames ---
-
-/** `n` to one decimal; null stays null. */
 const tenth = (n) => (n === null ? null : Math.round(n * 10) / 10);
-/** The numbers from 0 to `count` - 1: the turns of a loop that waits in each. */
 const turns = (count) => Array.from({ length: count }, (_, n) => n);
 
-/**
- * The frames of one gesture from the times between them (ms): how many, the median, the 95th percentile and the
- * longest, and how many took more than two frames of a 60 Hz screen (`over33`) or more than 100 ms.
- */
 export function frameStats(deltas) {
   const sorted = deltas.toSorted((a, b) => a - b);
   const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? null;
@@ -586,7 +504,6 @@ const FRAME_MS = 16;
 const MOVES = 40;
 const WHEELS = 14;
 
-/** Hovers, drags and zooms on the canvas of the Codebase view, at the fitted scale and zoomed in. */
 async function frames(browser, url) {
   const { context, page, errors } = await newPage(browser);
   try {
@@ -597,7 +514,6 @@ async function frames(browser, url) {
       return { skipped: 'the Codebase view shows no canvas at this size', errors };
     }
     const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    /** A sweep of the pointer over the middle of the canvas, from left to right and back. */
     const sweep = async () => {
       for await (const n of turns(MOVES + 1)) {
         const share = n <= MOVES / 2 ? n / (MOVES / 2) : 2 - n / (MOVES / 2);
@@ -644,9 +560,6 @@ async function frames(browser, url) {
   }
 }
 
-// --- the report ---
-
-/** Prints one titled table. */
 const log = (title, rows) => {
   console.log(`\n== ${title}`);
   console.table(rows);
@@ -757,7 +670,6 @@ async function main(argv) {
   const home = values.scene ? mkdtempSync(path.join(tmpdir(), 'delamain-bench-')) : null;
   if (home) {
     console.log(`scene ${values.scene}…`);
-    // A scene has recorded data: there is no git or GitHub read to time.
     skip.add('sources');
   }
   const root = home ? SCENES[values.scene](home) : path.resolve(values.root);
@@ -814,7 +726,6 @@ async function main(argv) {
       report.clicks = [];
       const max = Number(values['max-clicks']) || Infinity;
       const known = new Set();
-      // The Feature view is swept on every feature: a feature at another stage has other controls.
       const hashes = shown.flatMap((v) => (v === 'feature' ? parents.map((n) => hashOf(v, n)) : [v]));
       for await (const hash of hashes) {
         console.log(`clicks ${hash}…`);
@@ -834,7 +745,6 @@ async function main(argv) {
       report.frames = await frames(browser, server.url);
     }
   } catch (error) {
-    // A phase that throws must not lose the phases before it: the report is still printed and written.
     report.failed = String(error.stack ?? error);
     process.exitCode = 1;
   } finally {
@@ -848,7 +758,6 @@ async function main(argv) {
   }
   report.summary = summarize(report);
   if (values.scene) {
-    // The Design view of the repo shows the numbers of each scene.
     console.log(`for the Design view: ${savePerf(path.resolve(values.root), perfOf(report, postMs))}`);
   }
   const out = values.out ?? path.join(tmpdir(), `webui-bench-${report.at.replaceAll(/[:.]/gu, '-')}.json`);

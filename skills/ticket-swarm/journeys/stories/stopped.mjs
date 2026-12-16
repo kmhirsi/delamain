@@ -1,6 +1,3 @@
-// A ticket that stops, on the demo repo: the owner delegates the feature from the command box (scene `planned`),
-// and later #15 stops (scene `stopped`). The Inbox item, the retry menu, the Debug dialog and the retry command are
-// shown and none is used: no agent runs. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 import { inOrder } from '../in-order.mjs';
 
@@ -44,7 +41,6 @@ export default {
         await open('map');
       },
       settle: `${lane} .mini[data-n="15"][data-state="stopped"]`,
-      // A lane of a phone has the bar of its tickets, and not each ticket.
       on: { 'web-mobile': { settle: '#lead:has-text("stopped")' } },
       clip: true,
       caption: 'Two tickets landed. The last one stopped, and the run ended.',

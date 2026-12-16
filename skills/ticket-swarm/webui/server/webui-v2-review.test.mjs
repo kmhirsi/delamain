@@ -1,5 +1,3 @@
-// The Review action of the context rows (#141): a cheap agent judges a doc against its skill. The owner clicks
-// Review in a browser, the stand-in Provider answers, and `runChecks` and the Health view show the cached verdict.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +14,6 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'coding-standards-doc'];
 const COST = 0.0347;
-/** The line of the rules file that a finding names. */
 const LINE = 101;
 const FINDING = 'findingmarker is vague';
 const DETAIL = 'verdictdetail from the reviewer';
@@ -24,7 +21,6 @@ const DETAIL = 'verdictdetail from the reviewer';
 const SKILLS = ['writing-for-agents', 'codebase-design', 'domain-modeling', 'setup-coding-standards', 'custom-review'];
 const markerOf = (skill) => `skillmarker-${skill}`;
 
-/** A rules file with one paragraph on each odd line from line 3, which names its line. */
 const RULES = `# Rules heading\n\n${Array.from({ length: 80 }, (_, i) => `Paragraph at line ${2 * i + 3}.\n`).join('\n')}`;
 
 const FILES = {
@@ -35,7 +31,6 @@ const FILES = {
   'docs/agents/coding-standards.md': '# Standards heading\n\nThe standard.\n',
 };
 
-/** The CLI of the stand-in: keeps its prompt, counts its run and prints the answer as a stream-json result. */
 const FAKE_CLI = `
 const { appendFileSync, readFileSync } = require('node:fs');
 const [answerFile, runsFile] = process.argv.slice(2);
@@ -52,7 +47,6 @@ process.stdin.on('end', () => {
 });
 `;
 
-/** A string of the answer: what the property `key` asks for. */
 function textFor(key) {
   if (/file|path|doc/iu.test(key)) {
     return 'CLAUDE.md';
@@ -60,7 +54,6 @@ function textFor(key) {
   return /line|ref/iu.test(key) ? String(LINE) : FINDING;
 }
 
-/** A value that fits the schema node `node` of the property `key`, so the answer has the names the review asks for. */
 function sample(node, key) {
   const type = [node?.type].flat().find((t) => t !== 'null');
   if (node?.enum) {
@@ -100,7 +93,6 @@ function write(root, name, text) {
 const checksOf = (root) => runChecks({ root, only: ['context', 'coding-standards-doc'] }).checks;
 const rowOf = (root, id) => checksOf(root).find((check) => check.id === id);
 
-/** A repo with the docs and skills, whose reviews run the stand-in with the verdict `status`. */
 function repo(t, { status = 'fail', health } = {}) {
   const root = tempDir(t, 'webui-review-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -134,7 +126,6 @@ function repo(t, { status = 'fail', health } = {}) {
   return { root, prompts };
 }
 
-/** Records the real context checks of `root` as the health that the Web UI shows. */
 function record(root) {
   const data = path.join(root, 'webui-data.json');
   const recorded = JSON.parse(readFileSync(data, 'utf8'));
@@ -175,7 +166,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The ready Health view of `root`, on its own server. */
 async function open(t, root) {
   const home = tempDir(t, 'webui-review-home-');
   const server = await startServer({ root, port: 0, exec, spawn, home });
@@ -204,7 +194,6 @@ function cached(root) {
   }
 }
 
-/** Waits until the cache holds a verdict. A confirm dialog, if one asks, is confirmed. */
 async function verdictStored(page, root, until = Date.now() + 20e3) {
   if (cached(root) > 0) {
     return;
@@ -218,7 +207,6 @@ async function verdictStored(page, root, until = Date.now() + 20e3) {
   await verdictStored(page, root, until);
 }
 
-/** Clicks Review on the row `id` and waits for the stored verdict. */
 async function review(t, env, id) {
   const page = await open(t, env.root);
   await reviewButton(page, id).click();

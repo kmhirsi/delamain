@@ -1,6 +1,3 @@
-// The agent review of a part or an area (#241, SPEC 5.10): `reviewPlace`, `POST /codebase/review` and the panel. The
-// stand-in Provider answers in place of the agent, with an answer made from the schema the review asks for.
-// The slow tests; the fast ones are in webui-codebase-review.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync } from 'node:fs';
@@ -21,11 +18,9 @@ for (const name of Object.keys(process.env)) {
   }
 }
 
-// Imported on first use, so each test fails on its own while the module is missing.
 const reviewPlace = async (options) => (await import('./webui-codebase-review.mjs')).reviewPlace(options);
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-/** The review repository, whose `review(part, area)` runs `reviewPlace` over the snapshot of its files. */
 const repo = (t, { health } = {}) =>
   reviewRepo(t, {
     health,
@@ -42,7 +37,6 @@ void test('a second review with the files unchanged makes no run', OPTIONS, asyn
   assert.deepEqual(second.candidates, first.candidates);
   assert.deepEqual(second.read, first.read);
   assert.equal(second.cost, COST);
-  // A change outside the place keeps the answer.
   change('helpers/clamp.mjs');
   assert.equal((await review('Saves')).cached, true);
   assert.equal(prompts().length, 1);
@@ -119,8 +113,6 @@ void test('no review runs without a request of the page', OPTIONS, async (t) => 
   assert.equal(prompts().length, 0);
 });
 
-// The panel, in a browser.
-
 const { chrome, skip: SKIP } = await fileBrowser();
 
 const exec = async () => {
@@ -131,7 +123,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** The panel of the part Saves, in a page of the real server. */
 async function panel(t) {
   const fixture = repo(t);
   cpSync(FIXTURE, fixture.root, { recursive: true, force: false });
@@ -169,7 +160,6 @@ void test(
     await button.click();
     await view.getByText('m0-title').first().waitFor();
     await view.getByText('m1-title').first().waitFor();
-    // The files read are behind their count.
     await view.getByText(/files read/iu).click();
     const text = await view.innerText();
     for (const want of ['m0-problem', 'm0-solution', CANDIDATE_FILE.split('/')[1], 'format.mjs', ADR]) {
@@ -196,7 +186,6 @@ void test(
     await planFix(card).first().click();
     await page.waitForFunction(() => /^#\/?plan/u.test(location.hash));
     await page.locator('#view[data-view="plan"] textarea').first().waitFor();
-    // The Plan view draws again when it has read its sessions; the seed must stay.
     await sleep(2000);
     const seed = await page.evaluate(() =>
       [...document.querySelectorAll('#view input, #view textarea')].map((el) => el.value).join('\n'),

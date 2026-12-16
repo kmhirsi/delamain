@@ -103,13 +103,10 @@ test('a way starts at the control that takes it, on the shot of its place', () =
   const layout = layoutMap({ ...MAP, places });
   const card = layout.places.get('map');
   const at = boxRect(card, box);
-  // The top right corner of the shot.
   assert.ok(Math.abs(at.x - (card.x + card.width * 0.45)) < 0.1);
   assert.ok(Math.abs(at.y - (card.y - card.height / 2 + (card.height - BUBBLE) * 0.05)) < 0.1);
   assert.ok(layout.edges.get('map>plan').d.startsWith(`M${at.x},${at.y} `));
-  // A way with no control on the shot starts at the side of the place, as before.
   assert.equal(layout.edges.get('map>ticket').d, layoutMap(MAP).edges.get('map>ticket').d);
-  // The view moves the start of a way to another control.
   const other = lineFrom(layout, MAP.edges[3], { x: 0, y: 0, w: 0.1, h: 0.1 });
   assert.ok(other.d.startsWith(`M${card.x - card.width * 0.45},`));
 });
@@ -194,6 +191,5 @@ test('the words of a way hang on a point of its curve that no card covers', () =
         Math.abs(at.x - c.x) < c.width / 2 + 70 && at.y > c.y - c.height / 2 - 42 && at.y < c.y + c.height / 2 + 22,
     );
   const moved = [...layout.edges.values()].filter((line) => !under(line.mid));
-  // Most ways find a free point; a way between two close cards may have none and keeps its middle.
   assert.ok(moved.length >= layout.edges.size / 2);
 });

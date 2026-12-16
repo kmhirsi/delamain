@@ -1,5 +1,3 @@
-// The insight numbers of the Web UI (SPEC 5.7): the tiles, the spend per day, the passing round, the causes of failed
-// rounds, the planned against the passed model and the tokens per agent run. Also the `/insights` route.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, promises, writeFileSync } from 'node:fs';
@@ -15,21 +13,17 @@ const NOON2 = Date.parse('2026-11-12T12:00:00Z');
 const DAY2_START = Date.parse('2026-11-11T00:00:00Z');
 const at = (ms) => new Date(ms).toISOString();
 
-/** Every number inside a value, in document order. Strings and dates are left out. */
 function numbers(x) {
   if (typeof x === 'number') {
     return [x];
   }
   return x && typeof x === 'object' ? Object.values(x).flatMap((v) => numbers(v)) : [];
 }
-/** The number `n` appears somewhere in `x`. */
 const has = (x, n) => numbers(x).some((v) => Math.abs(v - n) < 1e-9);
 const total = (xs) => xs.reduce((a, b) => a + b, 0);
-/** The count of each passing-round bucket, 1 to 5+: a number, or an object whose last number is the count. */
 const buckets = (x) =>
   (Array.isArray(x) ? x : Object.values(x)).map((b) => (typeof b === 'number' ? b : numbers(b).at(-1)));
 
-/** One round of a ticket's history. */
 const round = (over) => ({
   round: 1,
   tier: { model: 'tier1', effort: 'medium' },
@@ -43,7 +37,6 @@ const round = (over) => ({
   ...over,
 });
 
-/** Usage records of agent runs: ticket 1 passed in round 1, ticket 2 in round 2, ticket 3 never passed. */
 const usage = [
   {
     t: at(NOON1),
@@ -87,7 +80,6 @@ const usage = [
   },
 ];
 
-/** The rounds of all tickets, as `history` takes them. Ticket 2 failed in review, ticket 3 failed twice in gates. */
 const rounds = [
   round({ agents: [{ role: 'coder', model: 'tier1', effort: 'medium', ms: 1000, costUsd: 1 }] }),
   round({
@@ -114,7 +106,6 @@ const rounds = [
   round({ round: 2, verdict: 'fail', stage: 'gates', startedAt: at(NOON2 + 45 * 60e3) }),
 ];
 
-/** The tickets that landed: ticket 1 passed in round 1 (tier1), ticket 2 in round 2 (tier2, planned tier1). */
 const ROWS = [
   { t: at(NOON1 + 10 * 60e3), key: 'p1', ticket: 1, round: 1, planned: 'tier1', passed: 'tier1', landed: true },
   { t: at(NOON2), key: 'p1', ticket: 2, round: 2, planned: 'tier1', passed: 'tier2', landed: true },
@@ -124,7 +115,6 @@ const scene = (over = {}) => ({ usage, rows: ROWS, history: rounds, from: NOON1 
 
 void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend', () => {
   const { tiles } = insights(scene());
-  // Spend 10; 2 landed; 1 of 2 passed in round 1; 1.5 rounds to PASS; 10 / 2 per landed; wasted 3 + 4.
   for (const n of [10, 2, 1.5, 5, 7]) {
     assert.ok(has(tiles, n), `a tile shows ${n}`);
   }
@@ -135,7 +125,6 @@ void test('spend per day is split by model', () => {
   const { spendByDay } = insights(scene());
   const shown = JSON.stringify(spendByDay);
   assert.ok(shown.includes('tier1') && shown.includes('tier2'), 'both tiers appear');
-  // Day 1: tier1 4. Day 2: tier2 2 and tier1 4.
   assert.ok(has(spendByDay, 4) && has(spendByDay, 2), 'the spend of each model on each day');
 });
 
@@ -156,7 +145,6 @@ void test('the planned against the passed model is a 3 by 3 table of counts', ()
   const { plannedPassed } = insights(scene());
   const cells = numbers(plannedPassed);
   assert.equal(cells.length, 9, 'nine cells');
-  // Ticket 1: tier1 to tier1. Ticket 2: tier1 to tier2. Ticket 3 never passed.
   assert.equal(total(cells), 2, 'two passed tickets are counted');
 });
 
@@ -164,7 +152,6 @@ void test('tokens per agent run are given by role, with the mean', () => {
   const { tokensByRole } = insights(scene());
   const shown = JSON.stringify(tokensByRole);
   assert.ok(shown.includes('coder') && shown.includes('tester'), 'both roles appear');
-  // Coder runs: 150, 400, 500, mean 350. Tester run: 200.
   assert.ok(has(tokensByRole, 350), 'the coder mean');
   assert.ok(has(tokensByRole, 200), 'the tester mean');
 });
@@ -189,13 +176,11 @@ void test('empty data gives zeros, not NaN', () => {
 
 const two = (n) => String(n).padStart(2, '0');
 
-/** The local day of `ms`, as YYYY-MM-DD. */
 const localDay = (ms) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
 
-/** One record of `locks.jsonl`. */
 const lockRecord = (ms, waitedMs, over = {}) => ({
   t: at(ms),
   name: 'gates',
@@ -246,13 +231,10 @@ void test('GET /insights with no lock record gives no lock wait', async (t) => {
   assert.deepEqual(body.lockWaits, []);
 });
 
-// The route: real HTTP requests against a server on a temporary repo.
-
 const unused = () => {
   throw new Error('the insights route starts no command');
 };
 
-/** A repo folder with the given usage records and the rounds of one ticket. */
 function repo(t, records, history) {
   const root = mkdtempSync(path.join(tmpdir(), 'insights-'));
   t.after(async () => {
@@ -345,8 +327,6 @@ void test('GET /insights in an empty repo gives zeros', async (t) => {
   );
 });
 
-// Usage per Provider. `claude` spends 1 + 2 (the first record names no Provider), `antigravity` spends 5.
-
 const RESET_CLAUDE = '2026-11-12T17:00:00.000Z';
 const RESET_AGY = '2026-11-13T09:00:00.000Z';
 const limit = (utilization, resetsAt) => ({ status: 'allowed', utilization, resetsAt });
@@ -369,7 +349,6 @@ const twoProviders = ({ claudeReset = RESET_CLAUDE, agyReset = RESET_AGY } = {})
   }),
 ];
 
-/** Every object that stands for `name`: the value of a key `name`, or an object with a text value `name`. */
 function entriesOf(x, name) {
   if (!x || typeof x !== 'object') {
     return [];

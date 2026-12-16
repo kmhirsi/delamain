@@ -1,5 +1,3 @@
-// The health checks of the pipeline file: it is valid, its agent definitions exist, and it is committed.
-// Design: `docs/PIPELINE.md`.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
@@ -7,16 +5,12 @@ import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '
 import { configOf, result, tryExec } from '../registry/shared.mjs';
 import { uiCheckRow } from '../ui-check/ui-check.mjs';
 
-/** The pipeline file is not there: the swarm runs the default pipeline. */
 const hasFile = (root) => existsSync(path.join(root, ...PIPELINE_FILE.split('/')));
 
-/** Each wrong field, one per item: `field: message`. */
 const describe = (errors) => errors.map((e) => `${e.field}: ${e.message}`).join('; ');
 
-/** The uncommitted changes of the pipeline file in the repo `root`: '' when committed. */
 const dirtyOf = (root, exec) => tryExec(exec, 'git', ['-C', root, 'status', '--porcelain', '--', PIPELINE_FILE]);
 
-/** The text of a stage for the list of steps: its id, kind, and who or what runs in it. */
 function stepOf(stage, i) {
   const agents = Array.isArray(stage?.agents) ? stage.agents.map((a) => `${a?.role} (${a?.agent})`) : [];
   const commands = Array.isArray(stage?.commands) ? stage.commands : [];
@@ -24,7 +18,6 @@ function stepOf(stage, i) {
   return `${i + 1}. ${stage?.id} [${stage?.kind}]${who ? `: ${who}` : ''}`;
 }
 
-/** The steps of the pipeline in use at `root`, one per line, from the file or the default. */
 export function pipelineSteps(root) {
   const stages = loadPipeline(root)?.stages;
   if (!Array.isArray(stages)) {
@@ -34,7 +27,6 @@ export function pipelineSteps(root) {
   return [`Steps of the ${source}`, '', ...stages.map((stage, i) => stepOf(stage, i))].join('\n');
 }
 
-/** Every outcome opens the list of steps. */
 const OPEN = { open: PIPELINE_FILE };
 
 function pipelineFile(root, { exec }) {
@@ -58,7 +50,6 @@ function pipelineFile(root, { exec }) {
 
 const UI_REVIEWER = 'swarm-ui-reviewer';
 
-/** The agents that a pipeline names: those of its stages, and the resolver of each merge stage. */
 function namedAgents(pipeline) {
   const stages = Array.isArray(pipeline?.stages) ? pipeline.stages : [];
   const names = stages.flatMap((s) => {
@@ -68,7 +59,6 @@ function namedAgents(pipeline) {
   return names.filter((name) => typeof name === 'string');
 }
 
-/** The pipeline file at `root`, loaded; null when there is no file or it does not load. */
 function fileOf(root) {
   if (!hasFile(root)) {
     return null;
@@ -80,10 +70,8 @@ function fileOf(root) {
   }
 }
 
-/** The names of the units of the pipeline file: its `profiles`. */
 const unitsOf = (pipeline) => Object.keys(pipeline?.profiles ?? {});
 
-/** The pipeline of unit `name`, with its changes. Throws when the unit does not resolve. */
 function resolvedUnit(pipeline, name) {
   const resolved = resolvePipeline(pipeline, { body: `Unit: ${name}` });
   if (resolved.unknownUnit !== undefined) {
@@ -92,7 +80,6 @@ function resolvedUnit(pipeline, name) {
   return resolved;
 }
 
-/** A unit resolves, and each agent it names has a definition in `.claude/agents/`. */
 function unitRow(root, name) {
   const pipeline = fileOf(root);
   if (!pipeline) {
@@ -114,7 +101,6 @@ function unitRow(root, name) {
   return result('pass', `unit "${name}" resolves, and its agents have definitions`, OPEN);
 }
 
-/** Warns when the base pipeline or a unit names `swarm-ui-reviewer` and `board.json` has no `swarm.shot`. */
 function shotRow(root, pipeline) {
   const resolved = unitsOf(pipeline).flatMap((name) => {
     try {
@@ -133,10 +119,6 @@ function shotRow(root, pipeline) {
   return result('warn', `${UI_REVIEWER} is used, and board.json has no swarm.shot`, { open: 'docs/agents/board.json' });
 }
 
-/**
- * The checks of the pipeline in the repo of `ctx` (`{ root, exec }`): the file, then a row per unit of the file and
- * the screenshot row. Without a root, or with no file that loads, only the file check.
- */
 export function pipelineChecks(ctx = {}) {
   const file = { id: 'pipeline-file', group: 'runtime', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
   const uiCheck = {

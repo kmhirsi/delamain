@@ -9,7 +9,6 @@ import { featuresModel } from '../model/webui-features.mjs';
 
 const url = (n) => `https://github.com/o/r/pull/${n}`;
 
-/** A pull request of `parent/<parent>`, as `gh` knows it. */
 const pull = (number, parent, state, baseRefName, headRefOid = `head${number}`) => ({
   number,
   url: url(number),
@@ -19,7 +18,6 @@ const pull = (number, parent, state, baseRefName, headRefOid = `head${number}`) 
   headRefOid,
 });
 
-/** One child of each parent, as the project query answers. */
 const itemsOf = (parents) =>
   Object.entries(parents).map(([n, state]) => ({
     fieldValues: { nodes: [] },
@@ -46,10 +44,6 @@ function tempRoot(t) {
 
 const failure = (code) => Object.assign(new Error(`exit ${code}`), { code });
 
-/**
- * Fake `gh` and `git`. `onBase` are the commits the default branch holds; `absent` are the commits that are
- * not in the local clone. `gh pr list` answers only the fields it is asked for.
- */
 function fakes({ parents, prs, base = 'origin/main', onBase = [], absent = [] }) {
   const output = async (file, args) => {
     if (file === 'gh' && args[0] === 'api') {
@@ -74,12 +68,10 @@ function fakes({ parents, prs, base = 'origin/main', onBase = [], absent = [] })
     }
     throw new Error(`unexpected command: ${file} ${args.join(' ')}`);
   };
-  // As the real `git`: '' for a program that fails.
   const git = async (cwd, ...args) => (args[0] === 'rev-list' ? '0\n' : output('git', args).catch(() => ''));
   return { output, git, base };
 }
 
-/** The warning of each parent, by number. */
 async function warnings(t, world) {
   const boards = await readFeatures(tempRoot(t), fakes(world));
   return Object.fromEntries(boards.filter((b) => b.parent).map((b) => [b.parent.n, b.parent.warning]));
@@ -131,7 +123,6 @@ test('a merged commit that is not present locally counts as missing', async (t) 
 test('a PR to the default branch never warns, open or squash merged', async (t) => {
   const found = await warnings(t, {
     parents: { 10: 'OPEN', 20: 'CLOSED', 30: 'CLOSED' },
-    // A squash merge leaves the head commit off the default branch; it can also be gone from the clone.
     prs: [pull(90, 10, 'OPEN', 'main'), pull(91, 20, 'MERGED', 'main'), pull(92, 30, 'MERGED', 'main')],
     absent: ['head92'],
   });
@@ -168,7 +159,6 @@ test('the model passes the warning on for features and shipped parents', async (
   assert.deepEqual(model.shipped.find((f) => f.n === 20)?.warning, warningOf(91, 'parent/10'));
 });
 
-/** The fakes, with a clock to move and a count of the board reads. */
 function counted(world) {
   const tools = fakes(world);
   const count = { reads: 0, at: 1_000_000 };
@@ -206,7 +196,6 @@ test('a board write of the Web UI makes the next read within 60 s read the board
   const root = tempRoot(t);
   const { count, tools } = counted(oneParent);
   await readFeatures(root, tools);
-  // No such status, so `board.mjs` stops before it calls `gh`. A failed write may have written a part.
   const write = await swarmExec(root)(['board.mjs', 'status', '11', 'No such status']);
   assert.notEqual(write.code, 0);
   await readFeatures(root, tools);

@@ -1,4 +1,3 @@
-// What the orchestrator chat shows: the picker, the state, the notes and the messages.
 import { mergePending } from './chat-pending.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
@@ -42,7 +41,6 @@ function drawLog(chat, off) {
   }
 }
 
-/** The state of an orchestrator; `live` is undefined for a feature with none. */
 function runState(live) {
   if (live === undefined) {
     return 'no orchestrator';
@@ -50,7 +48,6 @@ function runState(live) {
   return live ? 'live' : 'ended';
 }
 
-/** An entry of the picker; a browser with no styled select shows its text only. */
 const entry = ([value, text, provider]) =>
   h(
     'option',
@@ -63,11 +60,9 @@ const group = (label, list) => h('optgroup', { label }, ...list.map((item) => en
 
 const known = (chat, id) => chat.providers?.find((p) => p.id === id) ?? null;
 
-/** The Provider of run `p<parent>`, else the default one: that of an orchestrator which has not started. */
 export const parentProvider = (chat, parent) =>
   chat.runs?.find((r) => r.key === `p${parent}`)?.provider ?? chat.defaultProvider ?? null;
 
-/** The Provider of the chat id `picked`: that of its session or orchestrator. */
 export function chatProvider(chat, picked) {
   if (picked.startsWith('s:')) {
     return known(chat, chat.sessions.find((s) => `s:${s.id}` === picked)?.provider);
@@ -77,7 +72,6 @@ export function chatProvider(chat, picked) {
   return known(chat, own?.provider) ?? parentProvider(chat, parent);
 }
 
-/** The chats to follow: the orchestrator of the feature, the other ones, and the sessions to attach to. */
 function drawPick(chat, picked) {
   const { pick } = chat.parts;
   const orchestrators = chat.webui?.orchestrators ?? [];
@@ -99,7 +93,6 @@ function drawPick(chat, picked) {
   pick.value = picked;
 }
 
-/** The note text for the chat panel, including policy-governed permission notice when interactive approvals are unsupported. */
 export function notesOf(data, provider = null) {
   const notes = [];
   if (provider?.mode === 'turbo') {
@@ -140,7 +133,6 @@ function drawModels(chat) {
     return;
   }
   const preset = presetTier(list);
-  // Only a model that the operator picked outlasts a change of the preset.
   const prev = model.dataset.picked || preset;
   model.dataset.seen = seen;
   model.replaceChildren(...list.map(({ tier, label }) => h('option', { value: tier }, label)));
@@ -185,7 +177,6 @@ function drawAutoMerge({ parts: { autoMerge }, webui }) {
   }
 }
 
-/** Draws `chat`, which follows the chat id `picked`. While the chats are off, no transcript text shows. */
 export function draw(chat, picked) {
   const { parts, parent, webui } = chat;
   const off = Boolean(webui) && !webui.chats;

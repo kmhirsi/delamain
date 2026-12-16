@@ -1,5 +1,3 @@
-// The health checks of the tracker and the board: `gh`, `board.json`, the triage labels and the planned models.
-// No `gh` call runs in the repo folder: each names its repo or owner, and a slow call must not hold the folder.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -12,7 +10,6 @@ import {
   readWaits,
 } from '../../../update-gh-board/board.mjs';
 
-/** What the planned-model check reads of each item: its single-select values and the issue behind it. */
 const PLANNED_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
   pageInfo{hasNextPage endCursor}
   nodes{
@@ -37,7 +34,6 @@ function ghLogin(_root, { exec }) {
   return result('pass', 'logged in');
 }
 
-/** The names the board config lacks. */
 function missingKeys({ owner, number, repo, projectId, fields = {} }) {
   const keys = Object.entries({ owner, number, repo, projectId }).filter(([, value]) => !value);
   const has = (key, name) => Boolean(fields[key]?.options?.[name]);
@@ -51,7 +47,6 @@ function missingKeys({ owner, number, repo, projectId, fields = {} }) {
   ];
 }
 
-/** `board.json` is complete, and its fields are the fields of the project. */
 function boardConfig(root, { exec }) {
   if (!existsSync(configPath(root))) {
     return result('fail', 'docs/agents/board.json is missing', { command: INIT });
@@ -72,7 +67,6 @@ function boardConfig(root, { exec }) {
   return result('pass', 'board.json is complete and the project has each field');
 }
 
-/** The label of each triage role: the table of the repo's triage doc, or the role names. */
 function triageLabelsOf(root) {
   const file = path.join(root, 'docs', 'agents', 'triage-labels.md');
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -97,7 +91,6 @@ function triageLabels(root, { exec }) {
   return result('warn', `missing: ${missing.join(', ')}`, { command });
 }
 
-/** Every item of the project, page by page. */
 function boardItems(cfg, exec) {
   const items = [];
   let after = null;
@@ -111,7 +104,6 @@ function boardItems(cfg, exec) {
   return items;
 }
 
-/** A ticket is an open issue of the repo with no children: a parent is not built itself. */
 function plannedModel(root, { exec }) {
   const skip = noConfig(root);
   if (skip) {
@@ -137,10 +129,8 @@ const MINUTE_MS = 60e3;
 const WARN_SHARE = 0.8;
 const RECENT_MS = 10 * MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
-/** The last `rate_limit` read of each `exec`: the budget is of the account, and a read lasts a minute. */
 const reads = new WeakMap();
 
-/** The `core` and `graphql` budgets, or the error of the read. At most one `gh` call a minute. */
 function rateLimit(exec, at) {
   const last = reads.get(exec);
   if (last && at - last.at < MINUTE_MS) {
@@ -166,10 +156,8 @@ function rateLimit(exec, at) {
   return read;
 }
 
-/** The local time `HH:MM` of a time in ms. */
 const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
 
-/** What `gh` has left of its API budgets, and the rate-limit waits of the last hour. */
 function githubApi(root, { exec, now = Date.now }) {
   const at = now();
   const { budgets, error } = rateLimit(exec, at);
@@ -192,10 +180,8 @@ function githubApi(root, { exec, now = Date.now }) {
   return { ...result(status, detail), budgets, waits: { count: recent.length, last } };
 }
 
-/** The items a project holds at most; a repo sets its own in `health.boardItemLimit` of its board config. */
 export const BOARD_ITEM_LIMIT = 1200;
 
-/** The items of the project against its limit, and the finished items `archive` would move. */
 function boardSize(root, { exec, now = Date.now }) {
   const skip = noConfig(root);
   if (skip) {

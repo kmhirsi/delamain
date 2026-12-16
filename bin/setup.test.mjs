@@ -218,7 +218,6 @@ void test('runSetup is idempotent and never overwrites existing docs', async (t)
     assert.equal(firstSkipped.has(relPath), true, `${relPath} must be listed in skipped`);
   }
 
-  // Re-running setup a second time should also preserve all files and list them in skipped
   const secondMock = makeDeps(root);
   const secondResult = await runSetup(['--root', root], secondMock.deps);
 
@@ -253,7 +252,6 @@ void test('runSetup skips missing optional ccc cleanly without failing', async (
 });
 
 void test('runSetup honors --skip-board, --project <number>, and --no-search flags', async (t) => {
-  // --skip-board skips initBoard
   const skipBoardRoot = makeTempDir(t);
   const skipBoardMock = makeDeps(skipBoardRoot);
   await runSetup(['--root', skipBoardRoot, '--skip-board'], skipBoardMock.deps);
@@ -262,7 +260,6 @@ void test('runSetup honors --skip-board, --project <number>, and --no-search fla
   assert.equal(skipBoardMock.initCalls.length, 1, 'runInit should still run with --skip-board');
   assert.equal(skipBoardMock.checkCalls.length, 1, 'runChecks should still run with --skip-board');
 
-  // --project <number> passes existing project number to initBoard
   const projectRoot = makeTempDir(t);
   const projectMock = makeDeps(projectRoot);
   await runSetup(['--root', projectRoot, '--project', '42'], projectMock.deps);
@@ -271,7 +268,6 @@ void test('runSetup honors --skip-board, --project <number>, and --no-search fla
   assert.equal(Number(projectMock.boardCalls[0].number), 42, 'initBoard should receive project number 42');
   assert.ok(!projectMock.boardCalls[0].create, 'initBoard should not create a new project when --project is given');
 
-  // --no-search skips ccc indexing
   const noSearchRoot = makeTempDir(t);
   const noSearchMock = makeDeps(noSearchRoot);
   await runSetup(['--root', noSearchRoot, '--no-search'], noSearchMock.deps);
@@ -297,7 +293,6 @@ void test('runSetup rejects invalid --target values', async (t) => {
   );
 });
 
-/** The deps of `makeDeps` with the real init, its prerequisite probes faked. */
 function realInitDeps(root) {
   const { deps } = makeDeps(root);
   const probes = { hasCli: () => true, findClaude: () => 'claude', checkGhAuth: () => ({ ok: true }) };

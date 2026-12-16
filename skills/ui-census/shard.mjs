@@ -1,20 +1,10 @@
 #!/usr/bin/env node
-// The shards of a census (docs/UI-CENSUS.md): the work of one cheap explorer each. A shard holds about `perShard`
-// weight of items and at most `maxLines` lines to read, and files that import each other stay together, so one
-// explorer sees a component beside its copy. The count of explorers is the weight over `perShard`, never chosen.
-//
-//   node skills/ui-census/shard.mjs <inventory.json> <out-dir> [--per 40] [--lines 1500] [--budget <explorers>] [--view <file>]
-//
-// It writes `shard-NN.md`, the brief of each explorer, and `shards.json`. Over a budget, the heaviest shards run and
-// the rest are listed as not covered: the census never samples in silence.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** The verdicts an explorer may give an item. */
 export const VERDICTS = ['ok', 'variant', 'digression', 'duplicate', 'exception', 'dead'];
 
-/** The groups of files that import each other, by union-find over the imports of the census. */
 export function clustersOf(files) {
   const parent = new Map(files.map((file) => [file.path, file.path]));
   const find = (p) => {
@@ -37,7 +27,6 @@ export function clustersOf(files) {
 
 const sumOf = (list, key) => list.reduce((sum, one) => sum + one[key], 0);
 
-/** Split a group too large for one shard into parts that fit: by file, then a large file by its items. */
 function partsOf(group, itemsOf, perShard, maxLines) {
   const parts = [];
   let current = { files: [], items: [], weight: 0, lines: 0 };
@@ -51,7 +40,6 @@ function partsOf(group, itemsOf, perShard, maxLines) {
     const items = itemsOf.get(file.path) ?? [];
     if (file.weight > perShard || file.lines > maxLines) {
       flush();
-      // A file over a shard is read in ranges of lines, each with its own items.
       const chunks = Math.max(Math.ceil(file.weight / perShard), Math.ceil(file.lines / maxLines));
       const span = Math.ceil(Math.max(file.lines, 1) / chunks);
       for (let n = 0; n < chunks; n += 1) {
@@ -83,12 +71,6 @@ function partsOf(group, itemsOf, perShard, maxLines) {
   return parts;
 }
 
-/**
- * The shards of `inventory`, heaviest first: `{ shards, uncovered }`. Groups of files that import each other are packed
- * whole when they fit (first fit, heaviest first), and split when they do not.
- * @param {{ files: any[], items: any[] }} inventory
- * @param {{ perShard?: number, maxLines?: number, budget?: number }} [options]
- */
 export function shard(inventory, { perShard = 40, maxLines = 1500, budget = Infinity } = {}) {
   const itemsOf = Map.groupBy(inventory.items, (item) => item.file);
   const groups = clustersOf(inventory.files)
@@ -126,7 +108,6 @@ export function shard(inventory, { perShard = 40, maxLines = 1500, budget = Infi
   return { shards: named.slice(0, budget), uncovered: named.slice(budget) };
 }
 
-/** The brief of the explorer of `one`: what to read, every item to judge, and the row to return for each. */
 export function briefOf(one, inventory, view) {
   const byId = new Map(inventory.items.map((item) => [item.id, item]));
   const files = one.files.map((file) => `- \`${file.path}\`${file.from ? ` lines ${file.from} to ${file.to}` : ''}`);

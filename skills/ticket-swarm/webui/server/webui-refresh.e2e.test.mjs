@@ -1,6 +1,3 @@
-// The Refresh button of the Web UI: `refreshAll()` of the cache, `POST /refresh` and what the button shows.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The slow tests; the fast ones are in webui-refresh.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp, { execFileSync } from 'node:child_process';
@@ -25,8 +22,6 @@ async function until(ok, message) {
   }
 }
 
-// The route, with real git on a local origin and a fake `gh`.
-
 const FIELDS = { status: { id: 'S' }, planned: { id: 'P' }, rounds: { id: 'R' }, cost: { id: 'C' } };
 
 const boardPage = () => {
@@ -44,10 +39,6 @@ const boardPage = () => {
   return { data: { node: { items: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } } };
 };
 
-/**
- * Fakes each `gh` call of this process. `state.pr` is the state of the PR of `parent/7`; `state.broken` fails each
- * call; `state.hold()` keeps `pr list` open until `state.release()`.
- */
 function fakeGh(t) {
   let gate = null;
   let open = null;
@@ -114,7 +105,6 @@ function fakeGh(t) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' });
 
-/** A checkout with a local bare origin and a board config. */
 function repo(t) {
   const top = mkdtempSync(path.join(tmpdir(), 'webui-refresh-'));
   t.after(async () => {
@@ -132,7 +122,6 @@ function repo(t) {
   git(top, 'clone', '-q', origin, root);
   git(root, 'config', 'user.name', 'T');
   git(root, 'config', 'user.email', 't@example.com');
-  // cspell:ignore gpgsign
   git(root, 'config', 'commit.gpgsign', 'false');
   git(root, 'checkout', '-q', '-b', 'main');
   writeFileSync(path.join(root, '.gitignore'), '.claude/\ndocs/\n');
@@ -151,7 +140,6 @@ const noSpawn = () => {
 };
 const noExec = async () => ({ code: 0, out: '' });
 
-/** A running server that has done its first reads: one at the start, one after the first fetch. */
 async function webui(t) {
   const gh = fakeGh(t);
   const root = repo(t);
@@ -166,7 +154,6 @@ async function webui(t) {
   return { gh, url: server.url.replace(/\/$/u, '') };
 }
 
-/** POST /refresh as the page does. `headers` replaces a header; an undefined value removes it. */
 async function post(url, headers = {}) {
   const all = { origin: url, 'content-type': 'application/json', ...headers };
   const response = await fetch(`${url}/refresh`, {
@@ -179,7 +166,6 @@ async function post(url, headers = {}) {
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
 
-/** The first model of the event stream that passes `ok`. */
 async function modelWhere(url, ok = () => true) {
   const response = await fetch(`${url}/events`, { signal: AbortSignal.timeout(20e3) });
   const decoder = new TextDecoder();
@@ -218,7 +204,6 @@ void test('a PR merged on GitHub shows as merged when POST /refresh answers', { 
 
 void test('requests during a refresh join it, and the page sees it run', { timeout: 180e3 }, async (t) => {
   const { gh, url } = await webui(t);
-  // The startup fetch may still run; a first refresh would join it and read less than a later one.
   await post(url);
   gh.hold();
   const before = gh.pulls;

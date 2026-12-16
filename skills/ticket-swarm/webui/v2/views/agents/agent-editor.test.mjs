@@ -1,4 +1,3 @@
-// The agent inspector edits the run settings of one agent in the pipeline draft and saves its definition file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buttonOf, fakeFetch, fieldOf, find, settle, typeIn } from './agent-test-dom.mjs';
@@ -31,7 +30,6 @@ const entry = (role, more = {}) => ({
   ...more,
 });
 
-/** An inspector on `tab`, with the count of the `onChange` calls. */
 function open(role, tab, more = {}) {
   const seen = { changes: 0, tabs: [], closed: 0 };
   const ctx = {
@@ -351,7 +349,6 @@ void test('the head opens the file of the agent and starts a copy of it, when th
     undefined,
   );
   assert.equal(buttonOf(plain, 'Duplicate'), undefined);
-  // The orchestrator is a skill: no definition file to copy.
   const skill = open('orchestrator', 'limits', { duplicate: () => {}, entry: { definition: 'orchestrator' } }).el;
   assert.equal(buttonOf(skill, 'Duplicate'), undefined);
 });
@@ -372,7 +369,6 @@ void test('Save and Discard are on only while a change of the draft waits', () =
   typeIn(inputOf(el, 'agents.swarm-coder.budgetUsd'), '3');
   assert.equal(buttonOf(el, 'Save…').disabled, false);
   assert.match(el.textContent, /Changes not saved/u);
-  // A save by the view: the next mark of the fields draws the bar again.
   dirty = false;
   markAgentFields(el, []);
   assert.equal(buttonOf(el, 'Save…').disabled, true);
@@ -387,7 +383,6 @@ void test('zero compactions show as 0, and another mean with one decimal', () =>
   assert.match(one.textContent, /1\.0 compactions/u);
 });
 
-/** The chip of the tool `name` in the inspector `el` of the coder. */
 const chip = (el, name) => buttonOf(fieldOf(el, 'agents.swarm-coder.tools'), name);
 
 void test('the base lists of the runner are a list, or a map by the kind of the agent', () => {
@@ -402,7 +397,6 @@ void test('the base lists of the runner are a list, or a map by the kind of the 
   const reviewer = open('coder', 'permissions', { ...lists, entry: { access: 'read-only' } });
   assert.doesNotMatch(reviewer.el.textContent, /git push/u);
   assert.equal(chip(reviewer.el, 'Edit').getAttribute('aria-pressed'), 'false');
-  // The first click starts from the default tools of the runner.
   chip(reviewer.el, 'Grep').fire('click');
   assert.deepEqual(new Set(reviewer.ctx.draft.agents['swarm-coder'].tools), new Set(['Bash', 'Read', 'Grep']));
   const flat = open('coder', 'permissions', { baseTools: ['Read'] }).el;

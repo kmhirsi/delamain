@@ -8,7 +8,6 @@ import { profileErrors, resolvePipeline, unitOf } from './pipeline-profiles.mjs'
 
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer', 'swarm-optimizer'];
 
-/** A temp folder with the swarm agent definitions. */
 function tempRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-units-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -26,7 +25,6 @@ const kinds = (p) => p.stages.map((s) => s.kind);
 const rolesOf = (p, id) => p.stages.find((s) => s.id === id).agents.map((a) => a.role);
 const uiReview = { id: 'ui-review', kind: 'review', agents: [{ role: 'ui', agent: 'swarm-reviewer' }], fail: 'hard' };
 
-/** The errors of the unit `x` in a pipeline whose units are `profiles`. */
 function unitErrors(t, profiles) {
   const errors = validatePipeline(withUnits(profiles), tempRoot(t));
   for (const e of errors) {

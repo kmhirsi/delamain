@@ -1,4 +1,3 @@
-// probeUsage: reads the output of a Provider's usage command with the parser it is given.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { antigravityProvider } from '../../providers/antigravity.mjs';
@@ -8,7 +7,6 @@ import { probeUsage } from './proc.mjs';
 const NOW = Date.parse('2026-12-04T12:00:00Z');
 const SOON = '2026-12-04T15:00:00Z';
 
-/** The arguments that make Node print `text`, in place of a provider CLI. */
 const prints = (text) => ['-e', `process.stdout.write(${JSON.stringify(text)})`];
 
 void test('probeUsage reads the output with the parser it is given', async () => {

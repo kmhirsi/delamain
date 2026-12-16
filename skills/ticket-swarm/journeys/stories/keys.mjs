@@ -1,6 +1,3 @@
-// The app from the keyboard, on the demo repo while its feature runs (`../demo.mjs`, scene `tour`): the chords
-// that go to a view, the arrows on a graph, and the command box. Each key shows as a key cap in the clip.
-// The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;

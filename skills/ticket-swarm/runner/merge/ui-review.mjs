@@ -1,5 +1,3 @@
-// The UI check of the `ui-review` stage (SPEC 5.13, PIPELINE 3.5): for each `Mockup:` line, shots in both themes,
-// the runner's DOM checks from `probe.json`, and the `look` checks left to the reviewer.
 import path from 'node:path';
 import { judgeChecks, probeSelectors } from './ui-checks.mjs';
 import { clip } from '../run-files/text.mjs';
@@ -7,7 +5,6 @@ import { loopWhile } from '../loop/loop-while.mjs';
 
 const THEMES = ['dark', 'light'];
 
-/** The paths of the `Mockup:` lines of a ticket text, in order. */
 export function mockupLines(text) {
   const out = [];
   for (const match of String(text ?? '').matchAll(/^[ \t]*(?:[-*][ \t]+)?Mockup:[ \t]*(.+?)[ \t]*$/gmu)) {
@@ -19,16 +16,13 @@ export function mockupLines(text) {
   return out;
 }
 
-/** `p` with forward slashes: a POSIX shell reads a backslash as an escape. */
 const slash = (p) => p.replaceAll('\\', '/');
 
-/** A path with forward slashes, quoted when it has a space. */
 const arg = (value) => {
   const text = slash(String(value ?? ''));
   return /\s/u.test(text) ? `"${text}"` : text;
 };
 
-/** The `swarm.shot` command with its six placeholders filled; null when the repo has none. */
 export function shotFor(swarm, { out, view, width, theme, fixture, probe }) {
   if (!swarm?.shot) {
     return null;
@@ -37,7 +31,6 @@ export function shotFor(swarm, { out, view, width, theme, fixture, probe }) {
   return swarm.shot.replaceAll(/\{(out|view|width|theme|fixture|probe)\}/gu, (_, key) => arg(values[key]));
 }
 
-/** The screen of `mockup` in the `checks.json` beside it, or the reason it has none. */
 function screenOf(cwd, mockup, readJson) {
   const file = path.join(cwd, path.dirname(mockup), 'checks.json');
   let doc;
@@ -52,7 +45,6 @@ function screenOf(cwd, mockup, readJson) {
   return screen ? { screen } : { error: `No screen for ${mockup} in ${file}` };
 }
 
-/** One result per check from the results of each theme: a check fails when it fails in either theme. */
 function mergeThemes(checks, byTheme) {
   return checks.map((check, i) => {
     const per = byTheme.map(({ theme, results }) => ({ theme, ...results[i] }));
@@ -78,14 +70,8 @@ function mergeThemes(checks, byTheme) {
   });
 }
 
-/** The output of a failed command, clipped for a reason line. */
 const outputOf = (r) => clip(`${r?.out ?? ''}${r?.err ?? ''}`.trim() || `exit ${r?.code}`, 600);
 
-/**
- * Run the UI check of round folder `dir` for the `Mockup:` lines `screens` in the integration worktree `cwd`.
- * `deps = { run(cmd, { cwd }) -> { code, out, err }, readJson(file), writeJson(file, data), exists(file) }`.
- * Writes `ui-check.json` in `dir`. `blocked` is the reason when the shots are missing or fail.
- */
 export async function uiCheck({ n, cwd, dir, screens, swarm }, deps) {
   const results = [];
   const findings = [];
@@ -115,7 +101,6 @@ export async function uiCheck({ n, cwd, dir, screens, swarm }, deps) {
   return { results, findings, ...(blocked && { blocked }) };
 }
 
-/** The record of one screen in `ui-check.json`, before its shots. */
 function recordOf(mockup, screen) {
   return {
     id: screen.id,
@@ -130,7 +115,6 @@ function recordOf(mockup, screen) {
   };
 }
 
-/** The tester's finding for a screen whose fixture folder does not exist. */
 function fixtureFinding(screen) {
   return {
     role: 'tester',
@@ -142,7 +126,6 @@ function fixtureFinding(screen) {
   };
 }
 
-/** The coder's findings for the failed DOM checks of a screen: the found text, the check as the acceptance item. */
 function domFindings(mockup, record) {
   return record.checks
     .filter((c) => c.state === 'fail')
@@ -163,7 +146,6 @@ function domFindings(mockup, record) {
     });
 }
 
-/** Read `probe.json`, or undefined when it is missing or not JSON. */
 function readProbe(file, readJson) {
   try {
     return readJson(file) ?? undefined;
@@ -172,10 +154,6 @@ function readProbe(file, readJson) {
   }
 }
 
-/**
- * Shoot one screen in each theme (its own first) and judge its checks into `record`. Returns the reason when
- * the shots are missing or fail, else undefined.
- */
 async function shootScreen({ cwd, dir, swarm, screen, record }, deps) {
   const checks = screen.checks ?? [];
   const probe = path.join(dir, screen.id, 'selectors.json');
@@ -210,7 +188,6 @@ async function shootScreen({ cwd, dir, swarm, screen, record }, deps) {
   return blocked;
 }
 
-/** The `look` checks the reviewer judges: not waived, with the mockup PNG and the shot in the mockup's theme. */
 export function lookChecks(results) {
   return results
     .map((screen) => ({
@@ -222,7 +199,6 @@ export function lookChecks(results) {
     .filter((s) => s.checks.length > 0);
 }
 
-/** The task of the UI reviewer: only the `look` checks, the mockup and the screenshot. */
 export function lookTask(looks) {
   const blocks = looks.map((s) => {
     const lines = s.checks.map((c) => `- ${c.id}: ${c.text}`).join('\n');
@@ -231,10 +207,6 @@ export function lookTask(looks) {
   return `UI review: judge only the look checks below. Open the mockup PNG and the screenshot of each screen with Read, and compare order, spacing and tones. Ignore the text of the data. The runner judged the other checks. Do not edit, stage or commit, and do not run tests or gates. For a failed check set \`acceptance\` to its text.\n<look>\n${blocks.join('\n\n')}\n</look>\n`;
 }
 
-/**
- * The results with the `look` checks judged by the reviewer's verdict `rv` (`vision`): a failed one names the
- * check in a finding's `acceptance`; a FAIL that names none fails them all.
- */
 export function withLook(results, rv) {
   const failed = new Set((rv?.findings ?? []).map((f) => f.acceptance));
   const named = results.some((s) => (s.checks ?? []).some((c) => c.kind === 'look' && failed.has(c.text)));

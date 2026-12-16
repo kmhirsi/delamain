@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// The round history of a ticket: the real runner and git, with a fake agent runner and a fake tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -14,8 +11,6 @@ import {
   gates,
   assertTimes,
 } from '../../fixtures/history-harness.mjs';
-
-// --- tests ---
 
 void test('a FAIL then a PASS gives 2 rounds in order, with tier, agents and the failed stage', OPTIONS, async (t) => {
   const ctx = setup(t, {
@@ -54,7 +49,6 @@ void test('a FAIL then a PASS gives 2 rounds in order, with tier, agents and the
   assert.ok(typeof first.findings[0].severity === 'string' && first.findings[0].severity, 'no severity');
   assert.deepEqual(second.findings, []);
 
-  // The log rows stay one per review.
   assert.deepEqual(
     T.rows.map((row) => row.split('|')[4].trim()),
     ['FAIL', 'PASS'],
@@ -89,7 +83,6 @@ void test('findings of every round stay, the latest findings key works, a small 
 
 void test('each round records its gates with their time, and a gate FAIL names the stage', OPTIONS, async (t) => {
   const ok = 'node -e "0"';
-  // Fails while the source is the one of the first coder run.
   const once = `node -e "process.exit(require('node:fs').readFileSync('source.txt','utf8').includes('round 1')?1:0)"`;
   const ctx = setup(t, { checks: [ok, once] });
   const T = await ctx.run();

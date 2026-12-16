@@ -1,5 +1,3 @@
-// One plan session of the Plan view (SPEC 5.5): the rounds as question cards, the answer box and the spec
-// outline. `ui` holds the state of the view and its actions.
 import { h, icon } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { unsignedLenses } from './plan-lenses.mjs';
@@ -7,13 +5,8 @@ import { unapproved } from './plan-mockups.mjs';
 
 export const asking = (session) => session.decisions.filter((d) => d.status === 'asking' && !d.lookup);
 
-/** `Q1`, `Q2`, …: the questions in the order of the session. */
 export const label = (session, d) => `Q${session.decisions.filter((x) => !x.lookup).indexOf(d) + 1}`;
 
-/**
- * The answer of a question as the owner reads it: a list of screens (the answer of the Screens question, kept as JSON)
- * is their titles, any other answer its text.
- */
 export function answerText(answer) {
   if (typeof answer !== 'string' || !answer.trim().startsWith('[')) {
     return answer === undefined || answer === null ? '' : String(answer);
@@ -31,7 +24,6 @@ export const titleOf = ({ idea, issue }) => (idea ? idea.split('\n', 1)[0] : `Is
 
 const acceptAnswers = (list) => Object.fromEntries(list.map((d) => [d.id, d.recommended]));
 
-/** True while Claude writes the next round. */
 export const thinking = (session) => session.state === 'thinking';
 
 export const writing = (text) =>
@@ -43,7 +35,6 @@ function button(text, mark, { kind = null, off = false, click, extra = {} }) {
   return el;
 }
 
-/** The card of open question `d`: its options, and the recommended answer with Accept (`Y`) and Other. */
 export function card(ui, session, d) {
   const q = label(session, d);
   const options = d.options.filter((o) => o !== d.recommended);
@@ -84,13 +75,11 @@ function lookup(d) {
   return h(
     'p',
     { class: 'lookup', title: text },
-    // An orb while the agent looks the fact up; once it is found, the agent thinks no more.
     open ? orb({ role: 'reviewer', model: 'tier3', size: 32 }) : icon('pass'),
     h('span', {}, text),
   );
 }
 
-/** An earlier round on one line; it opens to its answers. */
 function folded({ state }, session, list) {
   const round = list[0].round ?? 1;
   const questions = list.filter((d) => !d.lookup);
@@ -121,12 +110,10 @@ function folded({ state }, session, list) {
   return el;
 }
 
-/** One round: folded when no question of it is open, else its facts, answers and cards. */
 function roundParts(ui, session, round) {
   const newest = session.decisions.every((d) => (d.round ?? 1) <= round);
   const list = session.decisions.filter((d) => (d.round ?? 1) === round && d.status !== 'locked');
   const open = list.some((d) => d.status === 'asking');
-  // The facts of the newest round stay in view, also with no question open.
   if (!open && (!newest || thinking(session))) {
     return list.some((d) => d.status === 'settled') ? [folded(ui, session, list)] : [];
   }
@@ -141,10 +128,8 @@ function roundParts(ui, session, round) {
 
 const changes = (session) => (session.rounds ?? []).filter((r) => r?.kind === 'change');
 
-/** The name of draft ticket `id` of the session. */
 const ticketName = (session, id) => session.draft?.tickets?.find((t) => t.id === id)?.title ?? id;
 
-/** A change that the owner asked for: a round titled with its comment. */
 function changeRound(session, entry, index) {
   const target = entry.ticket ? ticketName(session, entry.ticket) : 'Whole draft';
   return h(
@@ -156,7 +141,6 @@ function changeRound(session, entry, index) {
   );
 }
 
-/** The rounds in order; a change comes before the questions that its turn asked. */
 function rounds(ui, session) {
   const list = changes(session);
   const numbers = [
@@ -187,17 +171,14 @@ function acceptAll(ui, session) {
   );
 }
 
-/** The ticket that a change targets: the selected one, or null for the whole draft. */
 export function changeTarget(ui, session) {
   const { state } = ui;
   const tickets = session.draft?.tickets ?? [];
   return !state.whole && tickets.some((t) => t.id === state.ticket) ? state.ticket : null;
 }
 
-/** The change box of the open view: a new draw moves the same form, so it keeps its focus and its place. */
 const kept = new WeakMap();
 
-/** The form of the change box of `state`; made once, then moved by each new draw. */
 function changeForm(ui) {
   const { state } = ui;
   const old = kept.get(state);
@@ -230,7 +211,6 @@ function changeForm(ui) {
   return box;
 }
 
-/** After the last round, the answer box asks for a change: of the selected ticket or of the whole draft. */
 function changeBox(ui, session) {
   const { state } = ui;
   if (!session.draft || session.published) {
@@ -308,10 +288,6 @@ function failure(ui, session) {
   );
 }
 
-/**
- * The steps of the session (SPEC 5.5). Review is in every plan: it makes the contract that the owner signs, lean with
- * no screen (Story and Code) and full with screens (their mockups and the UI lens too).
- */
 export function stepsOf() {
   const names = [
     ['grill', 'Grill'],
@@ -323,7 +299,6 @@ export function stepsOf() {
   return names.map(([key, name], i) => ({ key, name, n: i + 1 }));
 }
 
-/** The step that the session is in, unless the owner picked another one. */
 export function currentStep(ui, session) {
   const steps = new Set(stepsOf().map((x) => x.key));
   if (steps.has(ui.state.step)) {
@@ -341,7 +316,6 @@ export function currentStep(ui, session) {
   return unapproved(session).length > 0 || unsignedLenses(session).length > 0 ? 'review' : 'tickets';
 }
 
-/** The step bar: `1 Grill`, `2 Spec`, `3 Review`, `4 Tickets`, `5 Start`; the current one is marked. */
 export function stepBar(ui, session) {
   const now = currentStep(ui, session);
   const items = stepsOf().map(({ key, name, n }) => {

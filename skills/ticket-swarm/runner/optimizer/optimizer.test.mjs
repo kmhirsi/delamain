@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { triggerFor, checkSplit, optimizerConfig } from './optimizer.mjs';
 
-// cfg is the board config. The cases come from the comment on #298.
 const CFG = { swarm: { optimizer: { compactions: 3, failRounds: 4, cost: 12 } } };
 
 const attempt = (over = {}) => ({ compactions: 0, timedOut: false, cost: 1, ...over });
@@ -71,7 +70,6 @@ void test('#165: the cost limit triggers on the sum of all attempts', () => {
 
 void test('the cost of a timed-out attempt counts toward the cost limit', () => {
   const attempts = [attempt({ cost: 5 }), attempt({ cost: 9, timedOut: true })];
-  // The timeout has already started the optimizer, so only the cost can fire now.
   const first = state({ attempts, triggered: ['timeout'] });
   const reason = reasonOf(first);
   assert.match(reason, /\b14\b/u);
@@ -170,7 +168,6 @@ void test('a used trigger does not hide another one', () => {
   assert.match(reasonOf(s), /fail/iu);
 });
 
-// #116 was split by folder by hand: each child gets its own folder.
 const SOURCE = { acceptance: ['render folder is lint clean', 'save folder is lint clean', 'the gates pass'] };
 
 const child = (id, over = {}) => ({
@@ -233,7 +230,6 @@ void test('a source acceptance item that no child covers is an error that names 
 });
 
 void test('two unordered children that own the same file are an error', () => {
-  // #148: parallel children that change the same lint baseline collide.
   const shared = 'lint-baseline.json';
   const errors = errorsOf(split({ files: ['src/a.ts', shared] }, { files: ['src/b.ts', shared] }));
   hasError(errors, /lint-baseline\.json/u);

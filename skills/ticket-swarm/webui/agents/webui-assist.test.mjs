@@ -1,5 +1,3 @@
-// POST /agents/assist of the Web UI server: one read-only Claude turn per message, with a fake Claude that plays
-// recorded streams.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -19,7 +17,6 @@ const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer']
 const fileText = (name, description = 'Ticket-swarm worker. Does its part.') =>
   `---\nname: ${name}\ndescription: ${description}\nmodel: haiku\n---\n\n# ${name}\n\nYou do your part.\n`;
 
-/** A repo with the agent definitions, a board config, usage records and, with `pipeline`, a pipeline file. */
 function repo(t, pipeline) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-assist-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -41,14 +38,12 @@ function repo(t, pipeline) {
   return root;
 }
 
-/** Every file under `dir` with its size, to see that a turn wrote nothing. */
 const filesIn = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => !e.isDirectory())
     .map((e) => path.join(e.parentPath, e.name))
     .toSorted();
 
-/** The stream of a turn: the calls of the `propose` tool with `inputs`, then the result line. */
 function stream(inputs, { reply = 'Done.', cost = 0.12, session = SESSION, error = false } = {}) {
   const calls = inputs.map((input, i) => ({
     type: 'assistant',
@@ -59,7 +54,6 @@ function stream(inputs, { reply = 'Done.', cost = 0.12, session = SESSION, error
   return [...calls, result].map((line) => JSON.stringify(line)).join('\n');
 }
 
-/** A `spawn` that starts no process. Each turn plays the next recorded stream and records its call. */
 function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
@@ -244,7 +238,6 @@ test('a wrong agent proposal comes back with its errors', async (t) => {
   assert.match(all, /^settings\.atCap: /mu);
 });
 
-/** The number of errors of the run settings `settings` of the agent `name`. */
 const one = (settings, name = 'swarm-coder') => settingsErrors(name, settings).length;
 
 test('the checks of the run settings', () => {
@@ -300,7 +293,6 @@ test('a unit is checked in a copy of the pipeline', async (t) => {
 });
 
 test('a wrong unit comes back with the errors of the pipeline check, and only its own', (t) => {
-  // The file has an error of its own: a stage agent with no definition.
   const pipeline = structuredClone(DEFAULT_PIPELINE);
   pipeline.stages.find((s) => s.kind === 'review').agents[0].agent = 'swarm-gone';
   const root = repo(t, pipeline);
@@ -367,7 +359,6 @@ test('a failed turn is a 502 with what Claude said', async (t) => {
   await assert.rejects(assist(context, { kind: 'agent', message: 'x' }), { status: 502 });
 });
 
-/** A server with only the route. */
 async function serve(t, root, spawn) {
   const route = assistRoute({ root, spawn });
   const server = createServer((req, res) => void route(req, res));

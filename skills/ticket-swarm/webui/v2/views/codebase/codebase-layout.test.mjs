@@ -1,5 +1,3 @@
-// The world layout of the Codebase lens (#230): a pure function from an architecture snapshot to the rectangles,
-// wires, story paths and pins of the world, on the shared fixture repo and, for a smoke case, on this repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +17,6 @@ for (const name of Object.keys(process.env)) {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..', '..', '..', '..');
 
-/** The slack of a point on an edge, in world units. */
 const EDGE = 1;
 
 const box = (rect) => ({
@@ -44,7 +41,6 @@ const filesOf = (world) =>
   world.parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => ({ ...file, part, area }))));
 const lastOf = (points) => points[points.length - 1];
 
-/** Whether the segment a-b meets the rectangle (sampled finely, enough for the slack of the tests). */
 function segmentMeets(a, b, rect) {
   const p = pt(a);
   const q = pt(b);
@@ -57,24 +53,18 @@ function segmentMeets(a, b, rect) {
   return false;
 }
 
-/** The radius of a pin on the page, in world units. */
 const PIN_R = 8;
-/** The height of the band at the top of a part that holds its name, when the world gives no title rect. */
 const TITLE_H = 28;
 
-/** The findings of a pin: one pin may stand for all the findings at its place. */
 function findingsOf(pin, snapshot) {
   const raw = pin.findings ?? [pin.finding];
   return raw.map((one) => (typeof one === 'string' ? snapshot.findings.find((finding) => finding.id === one) : one));
 }
 
-/** The area of the rect of a part. */
 const sizeOf = (part) => box(part.rect).w * box(part.rect).h;
 
-/** The places a finding names: its main place first. */
 const placesOf = (finding) => [finding.place, ...(finding.places ?? [])].filter(Boolean);
 
-/** The rects of the part, area or file named `place`. */
 function placeRects(world, place) {
   return [
     ...world.parts.filter((part) => part.name === place).map((part) => part.rect),
@@ -85,7 +75,6 @@ function placeRects(world, place) {
   ];
 }
 
-/** Whether the segment a-b passes through the inside of the rectangle shrunk by `EDGE` (Liang-Barsky). */
 function segmentCrosses(a, b, rect) {
   const p = pt(a);
   const q = pt(b);
@@ -120,7 +109,6 @@ function segmentCrosses(a, b, rect) {
   return lo < hi;
 }
 
-/** The band of a part that holds its name: its `title` rect, or the top of the part below any tag on its top edge. */
 function titleOf(part) {
   if (part.title) {
     return part.title.rect;
@@ -134,10 +122,8 @@ function titleOf(part) {
   return { x: r.x, y, width: r.w, height: TITLE_H };
 }
 
-/** The least share of a pill on each side of the edge it sits on (SPEC 5.10 draws it half outside). */
 const HALF_SLACK = 0.25;
 
-/** Which edge of its part a tag straddles, or null: the edge line cuts the tag rect within the span of the edge. */
 function edgeOf(tag, part) {
   const t = box(tag.rect);
   const r = box(part.rect);
@@ -152,7 +138,6 @@ function edgeOf(tag, part) {
   return null;
 }
 
-/** Every tag straddles an edge of its part, so none is stacked outward on another, and no two tags cover each other. */
 function assertTagsStraddle(part) {
   const tags = part.tags ?? [];
   const off = tags.filter((tag) => !edgeOf(tag, part)).map(tagName);
@@ -167,7 +152,6 @@ function assertTagsStraddle(part) {
   }
 }
 
-/** The wire ends on a tag of its target and runs through no other tag of that part on the way. */
 function assertEndsOnTag(wire, to) {
   const label = `the through wire ${wire.from} -> ${wire.to}`;
   const tags = to.tags ?? [];
@@ -240,11 +224,9 @@ function assertPins(world, snapshot) {
   }
 }
 
-/** The map of this repo is read: the world has a part other than Not on the map. */
 const MAP_READ = (world) => world.parts.some((part) => part.name !== 'Not on the map');
 const NO_MAP = 'this repo has no part but Not on the map: its docs/MAP.md is not read';
 
-/** This repo at the checked-out commit, so its docs/MAP.md (after #253) is read and not the one of main. */
 let repoSnapshot;
 async function thisRepo() {
   if (!repoSnapshot) {
@@ -267,7 +249,6 @@ async function fixtureSnapshot() {
   return structuredClone(fixture);
 }
 
-/** The fixture with one more story whose second step is reached through the interface name `step` of Physics. */
 async function withNamedStep() {
   const snapshot = await fixtureSnapshot();
   snapshot.stories.push({
@@ -461,7 +442,6 @@ test('a story path visits its steps in order and passes the interface tag of a s
       const mark = drawn.marks[at].point ?? drawn.marks[at];
       const file = files.find((one) => one.path === step.file);
       assert.ok(inside(mark, file.rect), `step ${step.n} of ${story.id} is marked on ${step.file}`);
-      // The step is a point of the path, after the one before: a later leg may run over an earlier mark.
       const reached = drawn.path.findIndex((p, i) => i >= before && Math.hypot(p.x - mark.x, p.y - mark.y) <= EDGE);
       assert.ok(reached >= 0, `the path of ${story.id} reaches step ${step.n} after step ${step.n - 1}`);
       if (step.reach === 'interface' && step.name) {
@@ -609,10 +589,7 @@ test('Not on the map is never the largest part of this repo', async () => {
   );
 });
 
-// Tiers, what is outside the repo, bundles and tags (SPEC 5.10), on a snapshot written by hand.
-
 const file = (path_, lines, part, area) => ({ path: path_, lines, part, area });
-/** A product of a front, a middle, a back and a support part, with a system outside the repo. */
 function tiered() {
   const unused = Array.from({ length: 12 }, (_, at) => ({ name: `spare${at}`, file: 'back/api.mjs', used: false }));
   return {
@@ -731,7 +708,6 @@ test('a name has one tag, those in use first, and the unused ones are one tag wh
   );
   assert.equal(store.tags[0].used, true, 'a name that a second interface file exports again is used when one is');
   assert.equal(store.tags[2].more.length, 12);
-  // With room for each, each unused name has its tag.
   const roomy = tiered();
   roomy.files.find((one) => one.path === 'back/api.mjs').lines = 9000;
   assert.equal(partOf(layoutWorld(roomy), 'Store').tags.length, 14);

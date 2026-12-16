@@ -1,7 +1,3 @@
-// `delamain init`: install agent skills into a target repo (or the home folder) and check prerequisites. Claude
-// Code gets `.claude/skills` and `.claude/agents`; Antigravity gets `.agents/skills`, `AGENTS.md`,
-// `.agents/mcp_config.json` and the agent definitions in `.claude/agents` (the swarm reads them for every Provider).
-// The generated files Antigravity needs are ignored by Git.
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -24,7 +20,6 @@ import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/i
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const VALID_TARGETS = new Set(['claude', 'antigravity', 'all']);
 
-/** The rules file of a repo that has none yet. */
 export const PROJECT_GUIDE = `# Project Guide
 
 ## Agent skills
@@ -212,10 +207,6 @@ function ensureGitignore(targetBase) {
   appendFileSync(file, `${prefix}${missing.join('\n')}\n`);
 }
 
-/**
- * Keep the generated `paths` (relative to `root`) out of `git status`: in `.git/info/exclude`, so no tracked
- * file changes; in `.gitignore` when `root` is not in a Git repo yet.
- */
 function ignoreGenerated(root, paths) {
   if (paths.length === 0) {
     return;
@@ -244,10 +235,6 @@ function readJson(file) {
   }
 }
 
-/**
- * Add the MCP servers of `<root>/.mcp.json` to `<root>/.agents/mcp_config.json`. A server already there stays as
- * it is.
- */
 export function syncMcpConfig(root, log = console.log) {
   const source = path.join(root, '.mcp.json');
   if (!existsSync(source)) {
@@ -276,7 +263,6 @@ export function syncMcpConfig(root, log = console.log) {
   log(`MCP:    ${added} server(s) added to .agents/mcp_config.json`);
 }
 
-/** Write `AGENTS.md` (`agy` does not read `CLAUDE.md`) from `CLAUDE.md`, else the guide; never over a file. */
 function writeRules(root, log) {
   const file = path.join(root, 'AGENTS.md');
   if (existsSync(file)) {
@@ -323,11 +309,6 @@ function installClaude(targetBase, values, log) {
   }
 }
 
-/**
- * A global install takes the skills and the agent definitions only: the rules file and the MCP config belong to a
- * repo. The swarm reads the agent definitions from `.claude/agents/` for every Provider, so `agents` is set when
- * the Claude target did not install them already.
- */
 function installAntigravity(targetBase, values, log, { agents }) {
   const agentsDir = path.join(targetBase, '.agents');
   const skillsResult = installSkills(path.join(agentsDir, 'skills'), values);

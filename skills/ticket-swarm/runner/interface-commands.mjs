@@ -1,4 +1,3 @@
-// Interface of the Runner: its commands, the run and its agents.
 export { COMMANDS } from './commands/commands.mjs';
 export { STARTS } from './commands/start.mjs';
 export { MANUAL_COMMANDS, requestDrain, requestProvider, requestSlots, requestTestJobs } from './commands/manual.mjs';

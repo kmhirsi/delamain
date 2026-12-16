@@ -1,4 +1,3 @@
-// Layout tests for the Web UI moved into skills/ticket-swarm/webui/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +11,6 @@ const REPO = path.resolve(SKILL_DIR, '..', '..');
 const SELF = import.meta.filename;
 const ENTRY = path.join(SKILL_DIR, 'webui.mjs');
 
-/** All .mjs files below `dir`, except this test file. */
 function sources(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules') continue;
@@ -51,13 +49,11 @@ test('the backend modules, v2 client and test suites live under webui/', () => {
 });
 
 test('relative imports of the entrypoint, webui/, the rest of the skill and bin/ resolve', () => {
-  // v2/ is browser code: its imports resolve by URL on the server, not by file path.
   const v2 = path.join(WEBUI_DIR, 'v2') + path.sep;
   const files = [...sources(SKILL_DIR), ...sources(path.join(REPO, 'bin'))].filter((file) => !file.startsWith(v2));
   const broken = [];
   for (const file of files) {
     const source = readFileSync(file, 'utf8');
-    // Statements at the start of a line, so code quoted inside strings is not read as an import.
     const specs = source.matchAll(
       /^(?:(?:import|export)\b[^'";]*?\bfrom\s*|\}\s*from\s*|import\s*)['"](\.{1,2}\/[^'"]+)['"]/gmu,
     );

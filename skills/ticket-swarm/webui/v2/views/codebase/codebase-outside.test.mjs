@@ -1,4 +1,3 @@
-// What a system outside the repo is there for (SPEC 5.10): its roles and the state of its contract.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contractOf, interfaceText, pinsOf, roleNames, usedBy, usedText } from './codebase-outside.mjs';

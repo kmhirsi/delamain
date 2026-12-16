@@ -88,7 +88,6 @@
         aspect-ratio: 16 / 10;
         border-bottom: 1px solid #2a3140;
       }
-      /* A phone journey: its first shots whole, side by side, in the room of one desktop shot. */
       figure {
         display: flex;
         justify-content: center;
@@ -125,7 +124,6 @@
         color: #f85149;
         font-weight: 400;
       }
-      /* The interactions report: collapsed tables of what no journey reached, used or saw change. */
       #interactions {
         margin-top: 56px;
         max-width: 1100px;
@@ -232,7 +230,6 @@
             ),
           );
       }
-      // The coverage map: each feature of the app, with the step that shows it or why none does.
       const built = new Map(journeys.map((j) => [j.id, j]));
       const all = coverage.flatMap((part) => part.features);
       const done = all.filter((f) => f.at).length;
@@ -260,8 +257,6 @@
             el('table', {}, ...rows),
           );
       }
-      // The interactions report: what the app offers that no journey reached, the controls nobody used, the
-      // effects with several ways or several names, the uses that showed nothing, and the code that never ran.
       if (interactions) {
         const ix = interactions;
         const section = document.getElementById('interactions');
@@ -300,7 +295,6 @@
               ...body,
             ),
           );
-        // Entry points that no journey reached.
         const e = ix.entries;
         const missed = [
           ...e.routes.filter((r) => !r.reached).map((r) => row('view', code(`#${r.name}`), '')),
@@ -327,7 +321,6 @@
           'Views, commands of the command box, keys and server endpoints that no journey used. A request no declared endpoint serves is marked.',
           el('table', { className: 'ix' }, ...missed),
         );
-        // Controls on a screen that nobody pressed or typed in, by place.
         part(
           'Controls nobody used',
           `${s.unused} in ${ix.unused.length} places`,
@@ -337,7 +330,6 @@
             el('table', { className: 'ix' }, ...a.controls.map((c) => row(code(c.key), c.label, link(c.at)))),
           ]),
         );
-        // Effects reached by more than one way.
         const wayCell = (ways) => {
           const cell = el('span');
           for (const w of ways) {
@@ -371,7 +363,6 @@
             ),
           ),
         );
-        // The same label, different effects or controls.
         part(
           'Same words, different effects',
           `${ix.sameWords.length}`,
@@ -401,7 +392,6 @@
             }),
           ),
         );
-        // Uses that changed nothing the report can see.
         part(
           'No visible effect',
           `${ix.silent.length}`,
@@ -412,7 +402,6 @@
             ...ix.silent.map((w) => row(`${w.kind} “${w.label}”`, code(w.id), link(w.at))),
           ),
         );
-        // Functions of the front end that no journey ran.
         part(
           'Code that never ran',
           `${s.never} of ${s.functions} functions, ${ix.code.unloaded.length} files never loaded`,

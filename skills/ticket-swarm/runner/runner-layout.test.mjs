@@ -1,4 +1,3 @@
-// Layout tests for the runner modules moved into skills/ticket-swarm/runner/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -30,7 +29,6 @@ const MOVED = [
     .map((name) => `${name}.test.mjs`),
 ];
 
-/** All .mjs files under `dir`, recursively, without vendored code and fixtures. */
 function sources(dir, out = [], all = false) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (['node_modules', 'vendor', 'fixtures'].includes(entry.name)) continue;
@@ -41,7 +39,6 @@ function sources(dir, out = [], all = false) {
   return out;
 }
 
-/** Resolved targets of the relative import/export statements and literal dynamic imports of `file`. */
 function imports(file) {
   const source = readFileSync(file, 'utf8');
   const patterns = [

@@ -1,6 +1,3 @@
-// The `agent-definitions` check for Antigravity (#136): the definitions are generated into a temp folder,
-// validated, and removed. The injected generator is `tools.generate(root, cwd, role)`, shaped like the
-// generator of providers/antigravity.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -41,7 +38,6 @@ function setEnv(t, values) {
   });
 }
 
-/** Every file and folder under `dir`, with the text of each file. */
 function snapshot(dir) {
   return readdirSync(dir, { recursive: true })
     .map(String)
@@ -52,10 +48,6 @@ function snapshot(dir) {
     });
 }
 
-/**
- * A repo with the source agent files of `roles` and a fake `agy`. From here on the temp folder of the process
- * is an empty one of its own, so a leftover of the check shows in it.
- */
 function setup(t, roles = ROLES) {
   const base = mkdtempSync(path.join(tmpdir(), 'health-agydefs-'));
   const [root, home, temp] = ['repo', 'home', 'temp'].map((name) => path.join(base, name));
@@ -78,7 +70,6 @@ function setup(t, roles = ROLES) {
   return { root, temp, before: snapshot(root) };
 }
 
-/** The role definition files under `target` (a file or a folder). */
 function definitionsIn(target) {
   if (!path.isAbsolute(target) || !existsSync(target)) {
     return [];
@@ -89,10 +80,6 @@ function definitionsIn(target) {
   return names.filter((name) => /swarm-[a-z]+\.md$/u.test(name));
 }
 
-/**
- * A fake `agy`. Whether the check validates with a command or not, a definition with no `tools:` list that a
- * command is pointed at (by an argument or its cwd) is refused; a list command answers the roles it sees.
- */
 function fakeExec(root) {
   const calls = [];
   const exec = (command, args = [], options = {}) => {
@@ -110,7 +97,6 @@ function fakeExec(root) {
   return { calls, exec };
 }
 
-/** A fake generator that records its calls; the definition of `broken` has no `tools:` list. */
 function fakeGenerator(broken) {
   const made = [];
   const generate = (_root, cwd, role) => {
@@ -125,7 +111,6 @@ function fakeGenerator(broken) {
   return { made, generate };
 }
 
-/** The check with the real generator, as a health run calls it. */
 function health({ root }, fake = fakeExec(root)) {
   const result = runChecks({ root, exec: fake.exec, provider: 'antigravity', only: 'agent-definitions' });
   const hit = result.checks.find((c) => c.id === 'agent-definitions');
@@ -133,7 +118,6 @@ function health({ root }, fake = fakeExec(root)) {
   return hit;
 }
 
-/** The check function with an injected generator. */
 function checkWith({ root }, generate) {
   const check = runtimeChecks.find((c) => c.id === 'agent-definitions');
   assert.ok(check, 'no agent-definitions check');

@@ -1,11 +1,8 @@
-// The map embedded in another view: it paints itself again for a new theme, the one the owner picks or the system's.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-/** Every call of the fake 2D context: it draws nothing, and a measured text has no width. */
 const noop = () => ({ width: 0 });
 
-/** An element of the fake page, sized so that the map paints, and a 2D context that draws nothing. */
 class El {
   constructor(tag) {
     this.tag = tag;

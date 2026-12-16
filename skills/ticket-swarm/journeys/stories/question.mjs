@@ -1,6 +1,3 @@
-// A question with options, on the demo repo while the orchestrator asks the owner about #13 (`../demo.mjs`, scene
-// `question`): the tray with an item for information, the pop-up, and an answer by its letter key. The answer
-// only writes a file of the demo repo: no agent runs. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
@@ -33,7 +30,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: '.tray-counts',
-      // A phone has the Inbox as a tab of the bar at the bottom, and no bell.
       on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The tray: what needs the owner, then what is only for information.',

@@ -1,6 +1,3 @@
-// The executable that the journeys put on `CLAUDE_BIN`: the app starts `claude` with no shell, so a script alone
-// does not run on Windows. A launcher is a shell script, or on Windows a small program built once with the C# compiler
-// that comes with the system; it starts the stand-in agent with the arguments it got.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -36,7 +33,6 @@ class Launcher {
 }
 `;
 
-/** The path of a `claude` executable in `dir` that runs the stand-in agent; made when it is not there. */
 export function launcherIn(dir) {
   mkdirSync(dir, { recursive: true });
   if (process.platform !== 'win32') {

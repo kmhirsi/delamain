@@ -38,4 +38,10 @@ This repo carries no suppression. Do not add one of these, in a file, in the lin
 - a test skip call or option (`.skip(`, `.only(`, `.todo(`, `skip:`, `only:`, `todo:`);
 - a script or hook bypass flag (`--no-verify`, `--passWithNoTests`), or a lowered lint setting (a rule or category set below `error`).
 
-The `suppressions` health check (`skills/ticket-swarm/health/suppressions.mjs`) scans the tracked files and blocks Start when it finds one. Fix the code, or ask for a decision; do not suppress.
+## No comments
+
+Code carries no comment either: no line or block comment, no JSDoc, no file header, in JavaScript, CSS, HTML (markup, `<script>` and `<style>`), shell and YAML. A comment is most often written to justify a bad practice ("kept for old boards", "a workaround until…", "this is safe because…"); do the work properly instead. What a comment would say goes into a name, a test, `docs/` or an ADR.
+
+Not comments: a shebang on the first line, and a comment token inside a string, a template or a regex. `vendor/` and `fixtures/` are not scanned, so a fixture repo keeps the comments its test needs (the `// lint-flaw:` markers of the broken stack fixtures, the comments of fixture repos in other languages).
+
+The `suppressions` health check (`skills/ticket-swarm/health/suppressions.mjs`) scans the tracked files and blocks Start when it finds a suppression or a comment. Fix the code, or ask for a decision; do not suppress.

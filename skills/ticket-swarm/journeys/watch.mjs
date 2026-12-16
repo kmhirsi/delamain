@@ -1,6 +1,3 @@
-// What a journey did in the browser, for the interactions report (`interactions.mjs`): each hand of the story (a
-// click, a key, a command, a drag) with the control it acted on and what changed until the next one, the controls
-// on the screen after each step, the requests, the hashes, and which functions of the front end ran.
 import {
   appKey,
   apiRequest,
@@ -16,13 +13,10 @@ import {
 import path from 'node:path';
 import { keyAction } from '../webui/v2/shell/commands.mjs';
 
-/** How long a use that showed nothing yet gets to show something. */
 const LATE_MS = 150;
 
-/** The script that describes the page from inside (`window.journeyProbe`). */
 const PROBE = path.join(import.meta.dirname, 'probe.js');
 
-/** What the page says of the control `locator` finds; null when there is none. */
 async function describeLocator(locator) {
   try {
     return await locator.first().evaluate((el) => window.journeyProbe.describe(el), null, { timeout: 2000 });
@@ -31,12 +25,10 @@ async function describeLocator(locator) {
   }
 }
 
-/** The control a raw description names, as the report keeps it. */
 function controlOf(raw, hash) {
   return raw && { key: controlKey(raw), label: raw.name, area: areaOf(raw, hashPattern(hash)) };
 }
 
-/** The functions of the front end that a page loaded, from its JS coverage: `{ [file]: [offset, name, line, ran][] }`. */
 function codeOf(entries) {
   const code = {};
   for (const { url, source = '', functions } of entries) {
@@ -53,7 +45,6 @@ function codeOf(entries) {
     const fns = code[file] ?? [];
     for (const { functionName, ranges } of functions) {
       const [{ startOffset, endOffset, count }] = ranges;
-      // The module itself.
       if (startOffset === 0 && endOffset >= source.length - 1) {
         continue;
       }
@@ -64,10 +55,6 @@ function codeOf(entries) {
   return code;
 }
 
-/**
- * Watch `page` for the report: call before the page loads. Its `hands` wraps the hands of the story, `journey`
- * wraps the steps so that each knows its step, and `finish` gives the raw data of the journey.
- */
 export async function watchOf(page) {
   await page.addInitScript({ path: PROBE });
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
@@ -93,7 +80,6 @@ export async function watchOf(page) {
     return { ...snap, surfaces: snap.surfaces.map(surfaceKey) };
   };
 
-  /** End the open use: what changed since it began. One that showed nothing yet gets a little more time. */
   async function close() {
     if (!open) {
       return;
@@ -119,7 +105,6 @@ export async function watchOf(page) {
     acts.push({ ...act.record, effect });
   }
 
-  /** Begin a use: the one before it ends here. */
   async function begin(record, simulated = false) {
     await close();
     const before = await snapshot();
@@ -132,7 +117,6 @@ export async function watchOf(page) {
     return before;
   }
 
-  /** A use of the control `locator` finds: a click, a press shown only, or text typed in it. */
   async function pointer(locator, kind, run, simulated = false) {
     await close();
     const raw = await describeLocator(locator);
@@ -146,13 +130,11 @@ export async function watchOf(page) {
     return run();
   }
 
-  /** A key: a chord of `G` waits for its second key; `Enter` in the command box runs its chosen command. */
   async function key(name, run) {
     const pressed = appKey(name);
     if (['control', 'shift', 'alt', 'meta'].includes(pressed)) {
       return run();
     }
-    // `keys.mjs` takes a `G` out of the text fields as the first key of a chord, whatever else it would do.
     const chord = open?.record.chord ? keyAction(['g', pressed], open.record.view) : null;
     if (chord) {
       Object.assign(open.record, {
@@ -198,7 +180,6 @@ export async function watchOf(page) {
     return run();
   }
 
-  /** A use where the pointer is: a drag or a turn of the wheel. */
   async function at(kind, run) {
     await close();
     const raw = await call('at', mouse.x, mouse.y);
@@ -209,7 +190,6 @@ export async function watchOf(page) {
     return run();
   }
 
-  /** A move of the story that is no use of the app (a scene, a hash it sets): the use before ends there. */
   async function boundary(run) {
     await close();
     const result = await run();
@@ -217,7 +197,6 @@ export async function watchOf(page) {
     return result;
   }
 
-  /** The controls on the screen now, as seen at `at`. */
   async function inventory(seenAt) {
     const { hash, controls: list } = await call('inventory');
     hashes.push({ hash, step: seenAt });
@@ -310,7 +289,6 @@ export async function watchOf(page) {
   });
 
   return {
-    /** The hands of the story, each use recorded. */
     hands(hands) {
       return {
         ...hands,
@@ -327,7 +305,6 @@ export async function watchOf(page) {
         scene: (name) => boundary(() => hands.scene(name)),
       };
     },
-    /** The journey with each step's moves told which step they belong to; the screen before each is listed. */
     journey(journey) {
       let previous = null;
       const steps = journey.steps.map((s) => ({
@@ -342,13 +319,11 @@ export async function watchOf(page) {
       }));
       return { ...journey, steps };
     },
-    /** The controls on the screen now, each with its box: where a shot of this screen can be clicked. */
     async spots() {
       const hash = await page.evaluate(() => location.hash);
       const list = await call('spots');
       return list.map((raw) => Object.assign(controlOf(raw, hash), { box: raw.box }));
     },
-    /** The raw data of the journey: its uses, requests, hashes, controls and the functions that ran. */
     async finish() {
       await close();
       await inventory(step);

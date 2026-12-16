@@ -1,10 +1,3 @@
-// `ticket.places`: where the code of a ticket in progress changed, by part and area of the architecture snapshot
-// (SPEC 5.10). The files are those its branches changed against the base and those its worktrees changed and did not
-// commit.
-//
-// The model is built in the event loop of the Web UI server, so a build runs git only for what may have changed
-// (#245): the worktrees and refs are read from the files of `.git`, a diff runs only when its refs exist and moved,
-// and only `git status` of the ticket's worktrees runs again when the status is old.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { NOT_ON_THE_MAP, TOP_LEVEL } from '../../health/architecture-record.mjs';
@@ -16,14 +9,10 @@ const lines = (text) =>
     .filter(Boolean);
 const slash = (file) => file.replaceAll(String.fromCharCode(92), '/');
 
-/** How long the uncommitted state of a worktree is trusted without a change of refs. */
 const STATUS_TTL_MS = 3000;
-/** Per ticket: its committed files by ref signature, and its places. */
 const cache = new Map();
-/** Per worktree: its uncommitted files and when they were read. */
 const statusCache = new Map();
 
-/** Runs git in `cwd`; '' when it fails. */
 function git(exec, cwd, args) {
   try {
     return exec('git', args, { cwd });
@@ -32,7 +21,6 @@ function git(exec, cwd, args) {
   }
 }
 
-/** The text of `file`, or '' when unreadable. */
 function slurp(file) {
   try {
     return readFileSync(file, 'utf8');
@@ -41,7 +29,6 @@ function slurp(file) {
   }
 }
 
-/** The common git folder of the repo `root`: `.git`, or the one a `.git` file of a worktree points to. */
 function commonDir(root) {
   const dotGit = path.join(root, '.git');
   const text = slurp(dotGit);
@@ -54,12 +41,10 @@ function commonDir(root) {
   return common ? path.resolve(own, common) : own;
 }
 
-/** True when `ref` (a full name, like `refs/heads/main`) is a loose ref or is in `packed`. */
 function refExists(gitDir, ref, packed) {
   return existsSync(path.join(gitDir, ...ref.split('/'))) || packed.includes(` ${ref}\n`);
 }
 
-/** The paths of the worktrees of ticket `n` (`t<n>-<role>`), from the files of `.git`, with no git call. */
 function worktreesOf(root, gitDir, n) {
   const named = new RegExp(`^t${n}-`, 'u');
   const found = new Set(named.test(path.basename(root)) ? [path.resolve(root)] : []);
@@ -79,7 +64,6 @@ function worktreesOf(root, gitDir, n) {
   return [...found].toSorted();
 }
 
-/** The ref tips and worktree heads that decide a ticket's committed changes, read from the files of `.git`. */
 function refSignature(gitDir, { n, base }) {
   const parts = [];
   const walk = (dir, prefix) => {
@@ -119,7 +103,6 @@ function refSignature(gitDir, { n, base }) {
   return parts.join('\n');
 }
 
-/** The files a ticket committed on its branches against `base`: a diff runs only for refs that exist. */
 function committedFiles({ root, gitDir, n, base, trees }, exec) {
   const files = new Set();
   if (!base || base.startsWith('-')) {
@@ -150,7 +133,6 @@ function committedFiles({ root, gitDir, n, base, trees }, exec) {
   return files;
 }
 
-/** The files not committed in the worktree `dir`, read again when older than `ttl`. */
 function uncommittedFiles(dir, { exec, now, ttl }) {
   const hit = statusCache.get(dir);
   if (hit && hit.exec === exec && now - hit.at < ttl) {
@@ -163,7 +145,6 @@ function uncommittedFiles(dir, { exec, now, ttl }) {
   return files;
 }
 
-/** The changed files grouped by part and area of `snapshot`. */
 function group(changed, snapshot) {
   const held = new Map((snapshot?.files ?? []).map((f) => [f.path, f]));
   const interfaces = new Set((snapshot?.parts ?? []).flatMap((p) => p.interfaceFiles ?? []));
@@ -184,14 +165,6 @@ function group(changed, snapshot) {
   return [...places.values()];
 }
 
-/**
- * The places of a ticket: its changed files grouped by part and area of `snapshot`. A done ticket has none. A build
- * with nothing changed runs no git within `ttl`, and after it only `git status` in each worktree of the ticket; it
- * gives the same array as the build before.
- * @param {{ root: string, ticket: { n: number, phase?: string | null, base?: string | null },
- *   snapshot?: object | null, exec?: import('../../health/index.mjs').Exec, now?: number, ttl?: number }} opts
- * @returns {Array<{ part: string, area: string, files: string[], interface: boolean }>}
- */
 export function placesOf({ root, ticket, snapshot, exec = execFile, now = Date.now(), ttl = STATUS_TTL_MS }) {
   if (!ticket || ['new', 'done', 'closed'].includes(ticket.phase) || !existsSync(path.join(root, '.git'))) {
     return [];

@@ -1,4 +1,3 @@
-// `/journeys...`: the journeys report of the repo, its status, and the run button of the Design view.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -19,12 +18,10 @@ function repo(t, { report = true } = {}) {
   return root;
 }
 
-/** A git out of any repository. */
 const noGit = () => {
   throw new Error('not a git repository');
 };
 
-/** A server of the journey routes of `root`; `spawned` lists the processes they start. */
 async function serve(t, root, git = noGit) {
   const spawned = [];
   const spawn = (command, args, options) => {
@@ -49,7 +46,6 @@ void test('journeyFile names files inside the journeys folder only', (t) => {
   const root = repo(t);
   assert.equal(journeyFile(root, '/journeys/')?.file, path.resolve(root, '.claude/journeys/index.html'));
   assert.equal(journeyFile(root, '/journeys/a/shot.png')?.type, 'image/png');
-  // The frames of a clip.
   assert.equal(journeyFile(root, '/journeys/a/step/000.jpg')?.type, 'image/jpeg');
   assert.equal(journeyFile(root, '/journeys/../../secret.html'), null);
   assert.equal(journeyFile(root, '/journeys/%2e%2e/%2e%2e/secret.html'), null);
@@ -63,7 +59,6 @@ void test('GET /journeys/index.html serves the report, and a missing file is a 4
   assert.match(report.headers.get('content-type'), /^text\/html/u);
   assert.equal(await report.text(), '<h1>report</h1>');
   assert.equal((await fetch(`${base}/journeys/missing.html`)).status, 404);
-  // The URL parser drops `..` before the route sees it: the request leaves `/journeys`.
   assert.equal((await fetch(`${base}/journeys/%2e%2e/%2e%2e/secret.html`)).status, 418);
   assert.equal((await fetch(`${base}/other`)).status, 418);
 });
@@ -117,7 +112,6 @@ const stamp = {
   },
 };
 
-/** A git of the app at `world.head`, whose commits since c1 changed `world.files`; `calls` lists what it ran. */
 function appGit(world) {
   const calls = [];
   const git = (...args) => {

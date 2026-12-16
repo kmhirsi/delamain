@@ -1,27 +1,19 @@
-// The ladder rail of the inspector: the 9 rungs of the model and effort ladder, and where a ticket stands on
-// them. SPEC section 4.2. The import has no DOM access, so Node can test it.
 import { EFFORTS, TIERS, tierAt, tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { modelName, tierClass } from '../../shell/marks.mjs';
 
 const LADDER = Array.from({ length: TIERS.length * EFFORTS.length }, (_, i) => tierAt(TIERS[0], i));
 
-/** The place of a tier on the ladder: tier1 medium is 0. -1 for no known tier. */
 function indexOf(tier) {
   const model = tierKey(tier?.model);
   return LADDER.findIndex((t) => t.model === model && t.effort === tier.effort);
 }
 
-/** The first rung of the planned model; -1 for a person or no plan. */
 function plannedIndex(planned) {
   const m = TIERS.indexOf(tierKey(planned));
   return m === -1 ? -1 : m * EFFORTS.length;
 }
 
-/**
- * The rungs that a FAIL left: those of a hard FAIL, and those of a soft FAIL below the current one. With no
- * history, each rung from the planned one up to the current one.
- */
 function failedRungs(history, { plan, now }) {
   if (history.length === 0) {
     return new Set(LADDER.map((_, i) => i).filter((i) => plan !== -1 && i >= plan && i < now));
@@ -30,18 +22,10 @@ function failedRungs(history, { plan, now }) {
   return new Set(left.map((r) => indexOf(r.tier)));
 }
 
-/**
- * The state of each rung, tier1 medium first, and the rungs left before a stop.
- * @param {{ planned?: string | null, tier?: { model: string, effort: string } | null, phase?: string | null,
- *   history?: { tier: { model: string, effort: string }, verdict: string }[] }} ticket
- * @returns {{ rungs: { model: string, effort: string,
- *   state: 'below' | 'failed' | 'current' | 'todo' }[], left: number }}
- */
 export function rungs(ticket) {
   const history = ticket.history ?? [];
   const plan = plannedIndex(ticket.planned);
   const known = indexOf(ticket.tier ?? history.at(-1)?.tier);
-  // Before the first round the ticket stands on the first rung of its plan.
   const now = known === -1 ? plan : known;
   const stopped = ticket.phase === 'exhausted';
   const failed = failedRungs(history, { plan, now });
@@ -68,7 +52,6 @@ function bar({ model, effort, state }, i, models) {
   return h('i', { class: state, 'data-m': MARKS[state] ?? '', 'data-i': i, title });
 }
 
-/** What the rail says beside its bars: the tier, the rung and the rungs left. */
 function words(list, left, models) {
   const current = list.findIndex((r) => r.state === 'current');
   const at = current === -1 ? list.findLastIndex((r) => r.state === 'failed') : current;
@@ -83,7 +66,6 @@ function words(list, left, models) {
   ];
 }
 
-/** The ladder rail of `ticket`. */
 export function ladderRail(ticket, models) {
   const { rungs: list, left } = rungs(ticket);
   const groups = TIERS.map((model, m) => {

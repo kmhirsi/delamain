@@ -1,4 +1,3 @@
-// The plan session of the Web UI (SPEC 5.5), through its routes, with a fake Claude that plays recorded streams.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -14,7 +13,6 @@ import { startServer } from '../server/webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const CLAUDE_SESSION = '5e5a1b2c-3333-4444-8555-666677778888';
-// A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
 
 const IDEA = 'idea-marker: save the board layout per room';
@@ -87,19 +85,15 @@ const OUTLINE = [
   { title: 'Format', status: 'locked' },
 ];
 
-/** The recorded stream of the first turn: one round of three questions, a lookup and the outline. */
 const FIRST = [
   init,
   says('I read the code.'),
   asks({ questions: [STORAGE, FORMAT, SCOPE], lookups: [LOOKUP], outline: OUTLINE }),
   result(),
 ].join('');
-/** A turn with no question left. */
 const DONE = [init, says('The plan is complete.'), result()].join('');
-/** A turn that asks the opened decisions again. */
 const AGAIN = [init, asks({ questions: [FORMAT, SCOPE] }), result()].join('');
 
-/** A `spawn` that starts no process. Each plan turn plays the next recorded stream and records its call. */
 function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
@@ -133,7 +127,6 @@ function fakeClaude(streams) {
   return { calls, spawn };
 }
 
-/** An `exec` that runs nothing. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -178,7 +171,6 @@ async function webui(t, { root, home }, streams = [FIRST]) {
 
 const byId = (session, id) => session.decisions.find((d) => d.id === id);
 
-/** The values after `flag` up to the next flag. */
 function valuesOf(argv, flag) {
   const at = argv.indexOf(flag);
   if (at === -1) {
@@ -196,8 +188,6 @@ async function started(t, streams) {
   assert.equal(created.status, 200, JSON.stringify(created.body));
   return { ...where, server, session: created.body };
 }
-
-// --- start ---
 
 void test('a new session starts from an idea and gives it to Claude', async (t) => {
   const { server, session } = await started(t);
@@ -227,8 +217,6 @@ void test('a session with no idea and no issue is refused', async (t) => {
   }
   assert.equal(server.calls.length, 0, 'no Claude turn');
 });
-
-// --- the round ---
 
 void test('a round gives questions with id, text, recommended answer, options and parent decisions', async (t) => {
   const { server, session } = await started(t);
@@ -264,8 +252,6 @@ void test('an unknown session is 404', async (t) => {
   const answered = await server.post('/plan/answer', { id: 'nope-none', answers: { a: 'b' } });
   assert.equal(answered.status, 404);
 });
-
-// --- answers ---
 
 void test('an answer goes back to the session and unlocks the decisions after it', async (t) => {
   const { server, session } = await started(t, [FIRST, DONE]);
@@ -348,8 +334,6 @@ void test('a reopen opens a settled decision and the decisions after it, with no
   assert.equal(got.body.state, 'asking');
 });
 
-// --- restart and list ---
-
 void test('sessions survive a server restart and can be listed', async (t) => {
   const where = places(t);
   const first = await webui(t, where, [FIRST, FIRST]);
@@ -388,8 +372,6 @@ void test('the list shows only the sessions of the repo', async (t) => {
   assert.equal(listed.status, 200);
   assert.deepEqual(listed.body.sessions, []);
 });
-
-// --- read only ---
 
 void test('the session has no write access to the repo or the tracker', async (t) => {
   const { server } = await started(t);
@@ -430,8 +412,6 @@ void test('a plan request from another page is refused', async (t) => {
   assert.equal(server.calls.length, 0, 'no Claude turn');
 });
 
-// --- provider arguments and stream ---
-
 void test('planArgv builds Claude arguments, with --resume only after turn 1', () => {
   const turn1 = planArgv(null);
   assert.deepEqual(valuesOf(turn1, '--output-format'), ['stream-json']);
@@ -450,19 +430,15 @@ void test('readStream extracts the Claude sessionId, plan-mcp rounds and result'
   assert.equal(parsed.result?.is_error, false);
 });
 
-// --- Antigravity (#81) ---
-
 const AGY = { provider: 'antigravity' };
 const AGY_SESSION = '7c7c1b2c-9999-4444-8555-666677778888';
 
-/** The `--settings` JSON of an `agy` command line. */
 function agySettings(argv) {
   const at = argv.indexOf('--settings');
   assert.ok(at !== -1, `--settings is given: ${argv.join(' ')}`);
   return JSON.parse(argv[at + 1]);
 }
 
-/** True when a deny rule refuses the shell command `command`. */
 const refusesCommand = (rules, command) =>
   rules.some((rule) => {
     if (rule === 'command(*)') {
@@ -558,7 +534,6 @@ void test('runTurn reads the session id and the result of an Antigravity stream'
       .join('');
   const play = (text) => {
     const claude = fakeClaude([text]);
-    // The fake plays a recorded stream only for a call it takes as a plan turn.
     const spawn = (command, argv, options) => claude.spawn(command, [...argv, '--mcp-config'], options);
     return runTurn({ root, spawn, cfg: {}, provider: 'antigravity' }, null, IDEA);
   };
@@ -572,7 +547,6 @@ void test('runTurn reads the session id and the result of an Antigravity stream'
   assert.ok(bad.result?.is_error || bad.result?.error, 'a failed turn is a failure');
 });
 
-/** Names that differ between two environments: a failure must not print the values. */
 const differs = (a, b) => Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
 
 async function planEnvOf(t, provider) {
@@ -603,8 +577,6 @@ void test('a Plan turn on Antigravity runs agy with its updater off and keeps it
 void test('a Plan turn on Claude Code gets the environment it had', async (t) => {
   assert.deepEqual(differs(await planEnvOf(t, 'claude'), planBase()), []);
 });
-
-// --- where a draft ticket comes from ---
 
 const draftTicket = (id, extra = {}) => ({
   id,
@@ -675,11 +647,8 @@ void test('the first message tells Claude to give each ticket a Test seam or "Te
   assert.ok(stdin.includes('Tests: none'), `the line for docs-only work: ${stdin}`);
 });
 
-// --- the unit of a draft ticket ---
-
 const UI_UNIT = { name: 'ui-unit-marker', about: 'about-marker: screens of the app', when: 'when-marker' };
 
-/** The places of a repo whose pipeline has one unit of its own. */
 function placesWithUnit(t) {
   const where = places(t);
   const dir = path.join(where.root, 'docs', 'agents');

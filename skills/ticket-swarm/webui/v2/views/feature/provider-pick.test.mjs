@@ -1,4 +1,3 @@
-// The Provider picker of the Start dialog: which Provider it selects, what it offers and when Start is off.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickerState } from './provider-pick.mjs';

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Ticket swarm runner. Drives coder + tester -> round merge -> reviewer -> squash for tickets on a
-// GitHub Projects board, escalating model and effort per reviewer FAIL. Prints one event line per stage.
-// Config: <repo>/docs/agents/board.json (see update-gh-board). Run with no args for help.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
@@ -116,7 +113,6 @@ async function main(argv) {
   if (a.includes('--no-install')) {
     cfg.swarm = { ...cfg.swarm, install: '' };
   }
-  /** @type {string} */
   const current = git(root, 'branch', '--show-current');
   if (!Object.hasOwn(STARTS, cmd)) {
     throw new Error(`Unknown command "${cmd}".\n${HELP}`);

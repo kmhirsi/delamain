@@ -1,13 +1,7 @@
-// The pictures of the passport: the logo of each language and of each platform it names, and the icon of each kind
-// of device or chip. Pure: no DOM. A logo is a devicon file of `views/codebase/logos/` (its README), never redrawn.
-
-/** The address of the logo file `file` (no extension) on the Web UI server. */
 export const logoFile = (file) => `/v2/views/codebase/logos/${file}.svg`;
 
-/** The logos drawn in black alone: the passport draws them in the colour of the text, so they show on a dark page. */
 export const INK_LOGOS = new Set(['apple', 'rust']);
 
-/** The logo of each language the passport names (`webui-passport.mjs`), by its name. */
 export const LANGUAGE_LOGOS = {
   JavaScript: 'javascript',
   TypeScript: 'typescript',
@@ -37,10 +31,6 @@ export const LANGUAGE_LOGOS = {
   Haskell: 'haskell',
 };
 
-/**
- * The picture of each target value, by the start of its words (a value may carry a version: `Node.js >=20`): a logo
- * file, or an icon of `shell/dom.mjs` for a kind of device, chip or command. First match wins.
- */
 const TARGETS = [
   [/^Node\.js\b/u, { logo: 'nodejs' }],
   [/^Python\b/u, { logo: 'python' }],
@@ -64,10 +54,8 @@ const TARGETS = [
   [/^(?:Microcontroller|The machine itself|Kernel|Native|x86|ARM|RISC-V|POWER|s390x|Any CPU)/u, { icon: 'chip' }],
 ];
 
-/** The picture of a target value: `{ logo }` (a file of `logos/`), `{ icon }` (a shell icon), or null with none. */
 export const targetPicture = (value) => TARGETS.find(([pattern]) => pattern.test(value))?.[1] ?? null;
 
-/** The logo files of the platforms the passport draws, for the Assets view: each once, with what it stands for. */
 export const PLATFORM_LOGOS = [
   { file: 'linux', name: 'Linux' },
   { file: 'windows11', name: 'Windows' },

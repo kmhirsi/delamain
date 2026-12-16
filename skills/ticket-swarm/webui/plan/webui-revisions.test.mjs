@@ -1,4 +1,3 @@
-// The revisions of a plan session and the signatures of its lenses (SPEC 5.12).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -29,7 +28,6 @@ const IMPACT = {
   decisions: [],
 };
 
-/** A session with an impact and no screen, saved before revisions: Story and Code to sign. */
 const plan = (more = {}) => ({
   id: 'pins',
   idea: 'Pin tickets',
@@ -87,7 +85,6 @@ test('a signed lens whose content moves on shows as changed since signed, with w
   );
   assert.deepEqual(unsigned(signed), []);
 
-  // The check fields of an item (ok, why, read, fresh) are not part of what was signed.
   const rechecked = patchSession({
     home,
     id: 'pins',
@@ -127,7 +124,6 @@ test('a signed lens whose content moves on shows as changed since signed, with w
     'each revision says which lenses were signed then',
   );
 
-  // Only Code back to r3: the Code lens is the one that was signed, so it counts as signed again.
   const back = restore({ home, id: 'pins', rev: 3, part: 'code' });
   assert.deepEqual(unsigned(back), []);
   assert.deepEqual(back.revisions.map((r) => [r.n, r.by, r.what, r.parts, r.costUsd, r.restored]).slice(-1), [

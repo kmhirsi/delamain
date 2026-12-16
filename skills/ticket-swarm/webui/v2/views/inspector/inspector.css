@@ -1,4 +1,3 @@
-/* The ticket inspector; sizes and colours of docs/mock.html. */
 .insp-head {
   display: grid;
   gap: var(--space-2);
@@ -298,7 +297,6 @@
   font-size: var(--text-small);
 }
 
-/* A form in a shell dialog. */
 .ask {
   width: min(32rem, 90vw);
 }
@@ -323,7 +321,6 @@
   justify-content: flex-end;
 }
 
-/* A control of the form that has no field of its own. */
 .ask :is(textarea, select):not(.field *) {
   padding: var(--space-1);
   border: 1px solid var(--line);
@@ -548,7 +545,6 @@
   color: var(--muted);
 }
 
-/* A question of the orchestrator: the text scrolls, the answers and "Answer later" stay in view, however long it is. */
 .question-popup {
   position: fixed;
   z-index: 30;
@@ -636,7 +632,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The tag of the default answer is a note, so plain text. */
 .question-default {
   flex: none;
   opacity: 0.8;
@@ -658,7 +653,6 @@
   font-size: var(--text-small);
 }
 
-/* Not an answer: quiet text, apart from the answers, that leaves the question in the Inbox. */
 .question-later {
   flex: none;
   text-decoration: underline;
@@ -671,7 +665,6 @@
   border-radius: var(--radius-node);
 }
 
-/* The orchestrator of a feature (no ticket selected) is a chat window over the graph, not a docked column. */
 @media (width >= 900px) {
   #inspector:has(> .orch) {
     position: fixed;
@@ -689,7 +682,6 @@
   }
 }
 
-/* The head and the tab of the chat stay in view while the conversation scrolls; on a phone the sheet orders them. */
 #inspector .orch-top {
   position: sticky;
   z-index: 2;
@@ -716,7 +708,6 @@
   }
 }
 
-/* The feed is a column: head, the log that takes the room, and the composer at the bottom of the inspector. */
 #inspector:has(.orch-feed) > :is(.ticket, .orch) {
   display: flex;
   flex-direction: column;
@@ -846,7 +837,6 @@
   font-size: var(--text-small);
 }
 
-/* Five tabs fit the width of the inspector. */
 #inspector :is(.ticket, .orch, .orch-top) > .tabs {
   gap: 0;
   overflow-x: auto;
@@ -916,7 +906,6 @@
   text-overflow: ellipsis;
 }
 
-/* An answer of the optimizer, in the feed and in the timeline. */
 .opt-row {
   display: grid;
   flex: 1;
@@ -942,7 +931,6 @@
   justify-self: start;
 }
 
-/* Messages: the owner's on the right, the orchestrator's as Markdown, its actions as one line each. */
 .orch-rows li.orch-msg {
   display: grid;
   gap: var(--space-1);
@@ -1124,7 +1112,6 @@
   }
 }
 
-/* The composer stays at the bottom of the inspector while the feed scrolls. */
 .orch-dock {
   position: sticky;
   z-index: 2;
@@ -1355,7 +1342,6 @@
   color: var(--muted);
 }
 
-/* The page of `--shot --view ui-check/<n>`: the tab in a column wide enough for the panes. */
 body.uic-shot {
   overflow: auto;
 }
@@ -1365,7 +1351,6 @@ body.uic-shot #inspector {
   margin: 0 auto;
   border-right: 1px solid var(--line);
 }
-/* The live gate panel of the running round: the gate mark, one row per command, the ticker of the last files. */
 .events li.gate-live {
   display: block;
   padding: var(--space-2) var(--space-3);
@@ -1422,7 +1407,6 @@ body.uic-shot #inspector {
   justify-self: center;
 }
 
-/* The global `.cmd` of the title bar must not leak in: no auto margin, no flex basis. */
 .gate-panel .cmds .cmd {
   display: block;
   grid-column: 2;

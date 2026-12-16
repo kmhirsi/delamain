@@ -1,17 +1,7 @@
-// The features of the GitHub board for the Web UI: each parent with its children, blockers, PR and the commits
-// its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
 import { configPath, historyPath, loadConfig, plannedName, readHistory } from '../../../update-gh-board/board.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 import { unitOf } from '../../runner/interface-files.mjs';
-
-/** @typedef {import('./webui-features.mjs').FeatureBoard} FeatureBoard */
-/**
- * `output` runs a program and rejects when it fails; `git` gives '' then. `base` is the default branch.
- * `now` is the clock of the board item cache.
- * @typedef {{ output: (file: string, args: string[], options?: object) => Promise<string>,
- *   git: (cwd: string, ...args: string[]) => Promise<string>, base: string, now?: () => number }} Tools
- */
 
 export const ITEMS_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
   pageInfo{hasNextPage endCursor}
@@ -24,7 +14,6 @@ export const ITEMS_Q = `query($id:ID!,$after:String){node(id:$id){... on Project
       subIssues{totalCount}
       blockedBy(first:50){nodes{number}}}}}}}}}`;
 
-/** Every item of the project, page by page. */
 async function boardItems(root, cfg, { output }) {
   const items = [];
   let after = null;
@@ -40,17 +29,14 @@ async function boardItems(root, cfg, { output }) {
 }
 
 const ITEMS_MS = 60e3;
-/** The last read of the items of each repo: `{ at, read, pending, old }`. */
 const itemReads = new Map();
 
-/** A board write: the next look reads the items again. */
 export function clearBoardItems() {
   for (const entry of itemReads.values()) {
     entry.old = true;
   }
 }
 
-/** The items of the project, kept for 60 s. One read of a repo runs at a time; a failed one is not kept. */
 async function cachedItems(root, cfg, tools) {
   const now = tools.now ?? Date.now;
   const last = itemReads.get(root);
@@ -58,7 +44,6 @@ async function cachedItems(root, cfg, tools) {
     return last.read;
   }
   if (last?.pending) {
-    // A write came after this read started: wait for it, then read again.
     await Promise.allSettled([last.read]);
     return cachedItems(root, cfg, tools);
   }
@@ -78,7 +63,6 @@ async function cachedItems(root, cfg, tools) {
   return entry.read;
 }
 
-/** A board field value of a history line, in the shape of the items query. */
 function valuesOf(line, cfg) {
   const { status, planned, rounds, cost } = cfg.fields;
   const select = [
@@ -99,10 +83,6 @@ function valuesOf(line, cfg) {
   ];
 }
 
-/**
- * The board `items` with the archived items of the history `lines` that the board no longer holds, each in the
- * shape of the items query, so their rounds and cost still count.
- */
 export function withHistory(items, lines, cfg) {
   const live = new Set(items.map((i) => i.content?.number));
   const byNumber = new Map(lines.map((line) => [line.number, line]));
@@ -137,7 +117,6 @@ export function withHistory(items, lines, cfg) {
   return [...items, ...archived];
 }
 
-/** The rounds and the cost of every card of the boards. */
 export function boardTotals(boards) {
   const cards = boards.flatMap((b) => b.children);
   const sum = (key) => cards.reduce((total, card) => total + (typeof card[key] === 'number' ? card[key] : 0), 0);
@@ -161,7 +140,6 @@ function cardOf({ content, fieldValues }, cfg) {
   };
 }
 
-/** The items as boards: one per parent, and one with no parent for the open loose tickets. */
 function grouped(items, cfg) {
   const cards = new Map(items.map((i) => [i.content.number, cardOf(i, cfg)]));
   const boards = new Map();
@@ -188,7 +166,6 @@ function grouped(items, cfg) {
   return [...list, { parent: null, children: loose }];
 }
 
-/** The newest PR of each head branch. */
 async function pulls(root, { output }) {
   const fields = 'number,url,state,headRefName,baseRefName,headRefOid';
   const args = ['pr', 'list', '--state', 'all', '--limit', '500', '--json', fields];
@@ -197,7 +174,6 @@ async function pulls(root, { output }) {
   return new Map(newest.map((p) => [p.headRefName, p]));
 }
 
-/** True when `base` holds the commit `sha`; false also when the commit is not present here. */
 async function holds(root, sha, { output, base }) {
   try {
     await output('git', ['-C', root, 'merge-base', '--is-ancestor', sha, base]);
@@ -207,10 +183,6 @@ async function holds(root, sha, { output, base }) {
   }
 }
 
-/**
- * The warning of a PR that targets another branch than the default one, while it is open or its merged commits
- * are missing from the default branch; else null.
- */
 async function warningOf(root, pr, tools) {
   const expected = tools.base.replace(/^origin\//u, '');
   if (!pr?.baseRefName || pr.baseRefName === expected) {
@@ -223,7 +195,6 @@ async function warningOf(root, pr, tools) {
   return { pr: pr.number, url: pr.url, target: pr.baseRefName, expected };
 }
 
-/** The commits of the default branch that `branch` does not hold; null when there is no such branch. */
 async function behindOf(root, branch, { git, base }) {
   for await (const ref of [`origin/${branch}`, branch]) {
     const count = await git(root, 'rev-list', '--count', `${ref}..${base}`);
@@ -234,12 +205,6 @@ async function behindOf(root, branch, { git, base }) {
   return null;
 }
 
-/**
- * The boards of every parent of the project; none with no board config.
- * @param {string} root
- * @param {Tools} tools
- * @returns {Promise<FeatureBoard[]>}
- */
 export async function readFeatures(root, tools) {
   if (!existsSync(configPath(root))) {
     return [];

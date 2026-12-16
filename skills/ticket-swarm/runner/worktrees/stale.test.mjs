@@ -10,8 +10,6 @@ import { git, staleRepo as repo } from '../../fixtures/stale-repo.mjs';
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 const KEEP = 'keep: unsaved work';
 
-// ---- staleItems (pure) ----
-
 const wt = (name, extra = {}) => {
   const n = /^t(?<n>\d+)-/u.exec(name)?.groups.n;
   const [, role] = name.split('-');
@@ -35,7 +33,6 @@ const saved = (name, extra = {}) => {
   return wt(name, { wipRef: ref, ...extra });
 };
 
-/** `staleItems` for the given data. `merged` lists the worktrees and branches whose commits are in the base. */
 function items({ worktrees = [], branches, issues = {}, merged = [], liveRuns = [], openInRuns = [] }) {
   const refs = new Set(merged.flatMap((m) => (typeof m === 'string' ? [m] : [m.sha, m.branch].filter(Boolean))));
   return staleItems({
@@ -172,14 +169,11 @@ void test('a commit in no base and no wip ref keeps a branch with no worktree', 
   assertKept(list, { branch: 'ticket/8', name: 'ticket-8' });
 });
 
-// ---- swarm.mjs gc on a real repository ----
-
 const gcRun = ({ root, env }, ...args) =>
   execFileSync(process.execPath, [SWARM, 'gc', ...args], { cwd: root, env, encoding: 'utf8', stdio: 'pipe' });
 
 const branchesOf = (root) => git(root, 'branch', '--format=%(refname:short)').split('\n').filter(Boolean);
 
-/** True when a "would remove" line of `out` names the item. */
 const wouldRemove = (out, ...names) =>
   out
     .split(/\r?\n/u)

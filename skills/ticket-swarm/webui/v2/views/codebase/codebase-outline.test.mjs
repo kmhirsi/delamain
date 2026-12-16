@@ -1,15 +1,11 @@
-// The outline of the Codebase view (#236, SPEC 5.10): a pure function from an architecture snapshot and a lens to the
-// tree of links that stands for the canvas under 900 px and for a screen reader. Each node is `{ label, href, children }`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outlineOf } from './codebase-outline.mjs';
 
 const LINK = /^#codebase(\/|$)|\?file=/u;
 
-/** The sections of the tree: the tree is a list of nodes, or one root whose children are the sections. */
 const sectionsOf = (tree) => (Array.isArray(tree) ? tree : (tree.children ?? []));
 
-/** Every node of the tree in order, parents before children. */
 function nodesOf(tree) {
   const out = [];
   const walk = (node) => {
@@ -22,16 +18,12 @@ function nodesOf(tree) {
 
 const labels = (tree) => nodesOf(tree).map((node) => node.label);
 
-/** The findings of one lens of the snapshot: the outline takes the findings of the lens as a list. */
 const lensOf = (doc, lens) => doc.findings.filter((one) => one.lens === lens);
 
-/** The index of the first node whose label holds the text, in order of the tree. */
 const at = (tree, text) => labels(tree).findIndex((label) => String(label).includes(text));
 
-/** The first node whose label holds the text. */
 const nodeAt = (tree, text) => nodesOf(tree).find((node) => String(node.label).includes(text));
 
-/** A small app: two parts in map doc order, one interface name relied on by the other part, two stories, two findings. */
 function snapshot(overrides = {}) {
   return {
     parts: [

@@ -1,25 +1,14 @@
-// The catch-up of each parent (run `p<n>-catchup`) for the Web UI, from its state, log, stream and lock wait files.
-// It is no ticket: it counts in no total of the parent.
 import path from 'node:path';
 import { changedMs, processAlive, readJson, lockWaits, waitsAhead } from '../../runner/interface-files.mjs';
 import { catchUpMerger } from './webui-agents.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
 
-/**
- * The phase is the step the runner is in (`merger` settles conflicts), or how the catch-up ended.
- * @typedef {'waiting' | 'deps' | 'merging' | 'merger' | 'gates' | 'resync' | 'land' | 'done' | 'failed' | 'died'
- *   } CatchUpPhase
- */
-
-/** The steps the runner marks (`runner/merge/catchup.mjs`); a state with another step has the phase of its log. */
 const PHASES = new Set(['deps', 'merging', 'merger', 'gates', 'resync', 'land']);
 
-/** The log lines of the catch-up the row's ticker shows. */
 const TICKER = 6;
 
 const START = /^catch-up: merge (?<ref>\S+) into (?<base>\S+)/u;
 
-/** The step a log line begins; the first match counts. */
 const STEPS = [
   ['done', /^catch-up DONE/u],
   ['merger', /^catch-up conflicts:/u],
@@ -29,7 +18,6 @@ const STEPS = [
 
 const stepOf = (text) => STEPS.find(([, re]) => re.test(text))?.[0];
 
-/** The files shared with other live runs: the newest count of each, added up. Undefined with none. */
 function overlapOf(lines) {
   const counts = new Map();
   for (const l of lines) {
@@ -41,13 +29,8 @@ function overlapOf(lines) {
   return counts.size > 0 ? [...counts.values()].reduce((sum, n) => sum + n, 0) : undefined;
 }
 
-/** What a run may log between `joinPeers`, which writes its overlap first, and its start line. */
 const BEFORE_START = /^(?:PEERS: |PEER |PAUSED |RESUMED |install shared deps )/u;
 
-/**
- * Where the peer lines of the run that starts at line `start` begin. Its own `PEERS:` line, when it has one, leaves
- * out what a run before it got.
- */
 function joinedAt(lines, start) {
   const before = lines.slice(0, start);
   const other = before.findLastIndex((l) => !BEFORE_START.test(l.text));
@@ -55,7 +38,6 @@ function joinedAt(lines, start) {
   return Math.max(other + 1, own);
 }
 
-/** What the log says since the last start of the catch-up; the overlap also counts what `joinPeers` wrote. */
 function logged(lines) {
   const start = lines.findLastIndex((l) => START.test(l.text));
   const from = Math.max(start, 0);
@@ -65,18 +47,15 @@ function logged(lines) {
   return {
     ...START.exec(lines[start]?.text ?? '')?.groups,
     step: last ? stepOf(last.text) : 'merging',
-    // A last gate line that failed, with no rerun, ends the catch-up.
     gateFailed: last !== undefined && last === gate && gate.text.startsWith('check failed ('),
     overlap: overlapOf(lines.slice(joinedAt(lines, from))),
   };
 }
 
-/** How the catch-up ended; null while it did not. */
 function endOf({ state, log, live }) {
   if (state?.phase === 'done' || state?.phase === 'failed') {
     return state.phase;
   }
-  // Until a rerun logs its merge line, the log ends with the run before: a running state overrules that end.
   const past = state?.phase === 'running' ? {} : log;
   if (past.step === 'done') {
     return 'done';
@@ -87,7 +66,6 @@ function endOf({ state, log, live }) {
   return past.gateFailed ? 'failed' : 'died';
 }
 
-/** The merger at work, or null. A run that died with its merger leaves a stream that a later step must not show. */
 function mergerOf({ root, run, n, state }) {
   return !state?.step || state.step === 'merger' ? catchUpMerger({ root, run, n, state }) : null;
 }
@@ -99,18 +77,15 @@ function phaseOf({ end, merger, wait, state, log }) {
   if (merger) {
     return 'merger';
   }
-  // The wait of the merger itself is not that of the catch-up: it has the merger phase.
   if (wait) {
     return 'waiting';
   }
   return PHASES.has(state?.step) ? state.step : log.step;
 }
 
-/** The steps of the state file, each `{ step, at, ms }`; `ms` is missing while the step runs. */
 const stepsOf = (state) =>
   (Array.isArray(state?.steps) ? state.steps : []).filter((s) => s && typeof s.step === 'string');
 
-/** The live gate of the catch-up from its progress file (label `catchup`), with the commands it runs. */
 function gateFileOf({ root, run, phase, now, read = readJson }) {
   if (phase !== 'gates') {
     return {};
@@ -120,7 +95,6 @@ function gateFileOf({ root, run, phase, now, read = readJson }) {
   return gate ? { gate, cmds: progress.cmds.map((c) => String(c?.cmd ?? '')) } : {};
 }
 
-/** The text of the last log lines since the start of the catch-up, without their time. */
 function tickerOf(lines) {
   const start = Math.max(
     0,
@@ -132,11 +106,6 @@ function tickerOf(lines) {
     .map((l) => l.text);
 }
 
-/**
- * The catch-up of parent `n` from its run `{ key, base, live, lines }`; `waits` are the lock waits by ticket. It
- * carries the `steps` of the state file, the `pass` of the merge (1 to 5), and while its phase is `gates` the live
- * `gate` of its progress file with its `cmds`.
- */
 export function catchUpOf({
   root,
   n,
@@ -179,11 +148,6 @@ export function catchUpOf({
   };
 }
 
-/**
- * By parent number, each parent of `features` or of a run: `{ catchUp }`, which is undefined with no catch-up files.
- * @param {{ root: string, runs: { key: string, base: string | null, live: boolean, lines: object[] }[],
- *   features?: { n: number }[], pidAlive?: (pid: number) => boolean, now?: number }} input
- */
 export function parentsModel({
   root,
   runs,
@@ -206,7 +170,6 @@ export function parentsModel({
   return parents;
 }
 
-/** The agents of the catch-up run `key` for the hive: its merger, or none. */
 export function catchUpAgents(key, parents) {
   const n = /^p(?<n>\d+)-catchup$/u.exec(key)?.groups.n;
   const agent = n && parents[n]?.catchUp?.agent;

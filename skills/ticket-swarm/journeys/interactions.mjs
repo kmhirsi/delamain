@@ -1,8 +1,3 @@
-// The interactions report of the journeys: what the app offers (its views, its command box, its keys, the
-// endpoints of its server, the controls on its screens, the functions of its front end) against what the journeys
-// used, and what each use did. It lists the ways to the same effect, the same words for different effects and the
-// controls that did nothing to see, for a person to judge. `watch.mjs` records the raw data of one journey in the
-// browser; everything here is pure, but `declared`, which reads the app's own code.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,7 +5,6 @@ import { pathToFileURL } from 'node:url';
 const WEBUI = path.join(import.meta.dirname, '..', 'webui');
 const V2 = path.join(WEBUI, 'v2');
 
-/** What the report cannot see, said on the page. */
 export const LIMITS = [
   'Only what the demo scenes show can be seen: a control, a key or an endpoint that no scene brings up is "not reached", not proven dead.',
   'Effects are observed, not proven: what changed between a hand of the story and the next one (requests, the hash, the dialogs and menus, the DOM). A refresh pushed by the server in that time counts too.',
@@ -20,15 +14,10 @@ export const LIMITS = [
   'Code is counted by function in Chrome: a function that ran once counts as run, whichever of its branches ran.',
 ];
 
-// ---------------------------------------------------------------------------------------------------------------
-// Patterns: numbers and ids out, so that ticket 13 and ticket 14 are one thing.
-
-/** A segment or value with its ids replaced: digits alone `:n`, a word with digits `:id`, a long one `:s`. */
 function token(text) {
   if (/^\d+$/u.test(text)) {
     return ':n';
   }
-  // A file keeps its name and type, its numbers out: `clip.mp4`, `shot-#.png`.
   if (/^[\w-]+\.[a-z\d]{1,5}$/u.test(text)) {
     return text.replaceAll(/\d+(?=.*\.)/gu, '#');
   }
@@ -38,7 +27,6 @@ function token(text) {
   return text.length > 24 ? ':s' : text;
 }
 
-/** The pattern of a request path: no query, each id `:n` or `:id`. */
 export function pathPattern(url) {
   const pathname = url.split(/[?#]/u, 1)[0];
   return pathname
@@ -47,23 +35,19 @@ export function pathPattern(url) {
     .join('/');
 }
 
-/** The pattern of a location hash: the view, then its argument and query with their ids replaced. */
 export function hashPattern(hash) {
   const [route, search = ''] = (hash ?? '').replace(/^#\/?/u, '').split('?', 2);
   const [view, ...rest] = route.split('/');
   const parts = [view, ...rest.filter(Boolean).map(token)].join('/');
   const query = [...new URLSearchParams(search)]
-    // A value with letters is a choice (`range=24h`), not an id.
     .map(([name, value]) => `${name}=${/^\d+$/u.test(value) || value.length > 24 ? token(value) : value}`)
     .toSorted()
     .join('&');
   return `#${parts}${query ? `?${query}` : ''}`;
 }
 
-/** The view of a hash pattern: its first segment, `map` for none. */
 export const viewOf = (hash) => /^#\/?([a-z]+)/u.exec(hash ?? '')?.[1] ?? 'map';
 
-/** A label with its numbers taken out and its spaces collapsed, at most 48 characters. */
 export function normLabel(text) {
   const label = String(text ?? '')
     .replaceAll(/\s+/gu, ' ')
@@ -72,10 +56,6 @@ export function normLabel(text) {
   return label.length > 48 ? `${label.slice(0, 47)}…` : label;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The identity of a control.
-
-/** The data attributes that name a control, the most telling first. */
 const IDENTITY = [
   'act',
   'id',
@@ -114,7 +94,6 @@ const IDENTITY = [
   'rung',
   'line',
 ];
-/** The data attributes whose value is an instance (a ticket, an item): one control whatever the value. */
 const INSTANCE = new Set([
   'n',
   'item',
@@ -129,13 +108,11 @@ const INSTANCE = new Set([
   'rung',
   'line',
 ]);
-/** Classes that say a state or a look, not what the control is. */
 const LOOK =
   /^(?:is-|has-)|^(?:active|on|off|open|closed|selected|current|focus|hover|busy|done|live|ghost|primary|secondary|tool|small|big|mono|wide|phone|desk|icon|quiet|danger|warn|ok|dialog)$/u;
 
 const classOf = (classes = []) => classes.find((c) => !LOOK.test(c) && !/\d/u.test(c)) ?? null;
 
-/** The identifying data attribute of `data` as a selector, or ''. */
 function identityAttr(data = {}) {
   const name = IDENTITY.find((key) => Object.hasOwn(data, key));
   if (!name) {
@@ -149,7 +126,6 @@ function identityAttr(data = {}) {
   return `[${attr}=${value.replaceAll(/\d+/gu, '#')}]`;
 }
 
-/** An href as a pattern: a hash route, or the site and path of an address. */
 function hrefPattern(href) {
   if (href.startsWith('#')) {
     return hashPattern(href);
@@ -162,7 +138,6 @@ function hrefPattern(href) {
   }
 }
 
-/** The element and its first telling class: `button.cmd`, `.lane` for a plain box. */
 function tagOf({ tag, cls }) {
   const c = classOf(cls);
   if (!c) {
@@ -173,17 +148,13 @@ function tagOf({ tag, cls }) {
 
 const ownId = (id) => (id && !/\d/u.test(id) ? id : null);
 
-/** The elements and roles whose label says what they do. */
 const NAMED =
   /^(?:button|a|input|select|textarea|summary|link|tab|menuitem|option|switch|checkbox|radio|combobox|slider)$/u;
 
-/** True when the key of a control names one of many (`[data-n]`): its label is its data, not its words. */
 export const isInstance = (key) => /\[data-[\w-]+\]/u.test(key);
 
-/** The control without its container: the same control in two places has the same self. */
 export const selfOf = (key) => key.split(' › ').at(-1);
 
-/** The selector of a container: its id, else its element and class, and its identifying attribute. */
 function scopeOf(scope) {
   if (!scope) {
     return '';
@@ -192,13 +163,6 @@ function scopeOf(scope) {
   return id ? `${scope.tag}#${id}` : `${tagOf(scope)}${identityAttr(scope.data)}`;
 }
 
-/**
- * The identity of a control from what the page says of its element (`watch.mjs`): an own id alone, else its nearest
- * named container, then its element and class with its data-act or other identifying attribute, its href, or its
- * role and label. Numbers never count: each ticket node is the same control.
- * @param {{ tag: string, id?: string|null, cls?: string[], data?: object, role?: string|null, type?: string|null,
- *   href?: string|null, name?: string, scope?: object|null }} raw
- */
 export function controlKey(raw) {
   const id = ownId(raw.id);
   if (id) {
@@ -217,7 +181,6 @@ export function controlKey(raw) {
     if (raw.tag === 'input' && raw.type) {
       self += `[type=${raw.type}]`;
     }
-    // A box that only takes the focus (a bar of a chart, a point) is named by its data: one control for all.
     const label = NAMED.test(raw.tag) || NAMED.test(raw.role ?? '') ? normLabel(raw.name) : '';
     if (label) {
       self += ` "${label}"`;
@@ -227,7 +190,6 @@ export function controlKey(raw) {
   return scope ? `${scope} › ${self}` : self;
 }
 
-/** The place of a control: a view of the route, the inspector, the panel, a dialog or popover, or the shell. */
 export function areaOf(raw, hash) {
   if (raw.area === 'view') {
     return viewOf(hash);
@@ -238,7 +200,6 @@ export function areaOf(raw, hash) {
   return raw.area ?? 'shell';
 }
 
-/** The words of a dialog's heading before the ticket it names: `Debug` of `Debug #14 Dark mode`. */
 function titleOf(heading) {
   const words = String(heading ?? '')
     .split(/[#\d]/u)[0]
@@ -247,13 +208,10 @@ function titleOf(heading) {
   return words || null;
 }
 
-/** The name of an open surface: a dialog, a menu, a popover, a panel. */
 export function surfaceKey({ tag, id, cls, summary, shows, title: heading }) {
   const own = ownId(id);
-  // Every telling class: one dialog element of the app (`dialog.ask`) is several dialogs (`dialog.ask.delegate`).
   const classes = (cls ?? []).filter((c) => !LOOK.test(c) && !/\d/u.test(c));
   let base = own ? `${tag}#${own}` : [tag, ...classes].join('.');
-  // A docked panel is one surface for each thing it shows: the orchestrator, a ticket, a stage.
   if (shows) {
     base += ` › ${tagOf(shows)}`;
   }
@@ -261,15 +219,10 @@ export function surfaceKey({ tag, id, cls, summary, shows, title: heading }) {
   return title ? `${base} "${normLabel(title)}"` : base;
 }
 
-/** The kind of a command of the command box from the id of its entry: `view:map`, `pause`, `ticket`. */
 export const commandKind = (id) => (id.startsWith('view:') ? id : id.split(':')[0]);
 
 const COMMAND_BOX = 'dialog.command-box';
 
-/**
- * A used control as the report counts it: its kind (pointer, type, key, command, press, drag), the key that tells
- * it from the others, its label and place.
- */
 export function wayOf(act) {
   const { control } = act;
   if (act.kind === 'key') {
@@ -285,23 +238,13 @@ export function wayOf(act) {
   return { kind: act.kind, id: control.key, label: control.label, area: control.area };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Effects.
-
 const ASSET = /^\/(?:$|v2(?:\/|$)|orbs\.js$|runner\/|favicon)/u;
 
-/** A request of the app's own API, as `{ method, path }` with the path a pattern; null for a file of the page. */
 export function apiRequest({ method, url }) {
   const { pathname } = new URL(url);
   return ASSET.test(pathname) ? null : { method, path: pathPattern(pathname) };
 }
 
-/**
- * What changed between two snapshots of the page and in the requests between them.
- * @param {{ hash: string, surfaces: string[], focus: string|null, mutations: number }} before
- * @param {{ hash: string, surfaces: string[], focus: string|null, mutations: number }} after
- * @param {{ method: string, path: string }[]} requests
- */
 export function effectOf(before, after, requests) {
   const from = hashPattern(before.hash);
   const to = hashPattern(after.hash);
@@ -316,10 +259,6 @@ export function effectOf(before, after, requests) {
   };
 }
 
-/**
- * The atoms of an effect that two ways can share: the route it goes to, the writes it asks, the surfaces it opens.
- * Only when it has none: the surfaces it closes, then the reads it asks.
- */
 export function atomsOf(effect) {
   if (!effect) {
     return [];
@@ -340,7 +279,6 @@ export function atomsOf(effect) {
   return closes.length > 0 ? closes : effect.requests;
 }
 
-/** An effect in words. */
 export function effectText(effect, act = {}) {
   if (act.simulated) {
     return 'shown only (the story moves to a scene)';
@@ -355,13 +293,11 @@ export function effectText(effect, act = {}) {
   return effect?.dom ? 'the page changes in place' : 'nothing seen';
 }
 
-/** True when a use changed nothing that the report can see. Typing shows its text, a press is not a click. */
 export function noVisibleEffect(act) {
   const { effect } = act;
   if (!effect || act.simulated || act.kind === 'type') {
     return false;
   }
-  // The focus is an effect of a key, and of a click into a field (its caret); a button takes it from any click.
   const field = /^(?:input|textarea|select)\b/u.test(selfOf(act.control?.key ?? ''));
   const focus = (act.kind === 'key' || field) && effect.focus;
   return !(
@@ -374,12 +310,8 @@ export function noVisibleEffect(act) {
   );
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The findings.
-
 const atOf = (act) => `${act.journey}/${act.step}`;
 
-/** A way of a group, with each step it was used at. */
 function addWay(ways, act) {
   const way = wayOf(act);
   if (!way) {
@@ -392,17 +324,12 @@ function addWay(ways, act) {
   ways.set(way.id, known);
 }
 
-/**
- * The effects reached by more than one control: each group names its effects, the ways (control, view, label, the
- * steps it was used at), and whether their words differ. Effects reached by the same ways are one group.
- */
 export function severalWays(acts) {
   const byAtom = new Map();
   for (const act of acts) {
     if (act.simulated) {
       continue;
     }
-    // Closing (Esc, Cancel, Close) and reading are expected of many ways: only going, writing and opening count.
     for (const atom of atomsOf(act.effect).filter((a) => !/^(?:close |GET )/u.test(a))) {
       const ways = byAtom.get(atom) ?? new Map();
       addWay(ways, act);
@@ -421,7 +348,6 @@ export function severalWays(acts) {
   }
   return [...groups.values()]
     .map((group) => {
-      // A key has no words, and a ticket's node or entry is named by the ticket: neither says what it does.
       const named = group.ways.filter((w) => w.kind !== 'key' && !isInstance(w.id) && !/#\d/u.test(w.label ?? ''));
       const words = new Set(named.map((w) => normLabel(w.label).toLowerCase()));
       return Object.assign(group, { words: words.size > 1 });
@@ -429,10 +355,6 @@ export function severalWays(acts) {
     .toSorted((a, b) => b.ways.length - a.ways.length || a.effects[0].localeCompare(b.effects[0]));
 }
 
-/**
- * The labels that name different things: for used controls, two controls with the same label and different effects;
- * for the links nobody used, the same label on links to different places.
- */
 export function sameWords(acts, controls) {
   const used = new Map();
   for (const act of acts) {
@@ -461,9 +383,6 @@ export function sameWords(acts, controls) {
       clashes.push({ label, used: true, items });
     }
   }
-  // A link says where it goes without a use: two links of one label to two places clash. A button nobody used
-  // says nothing of its effect, so it is left out. The numbers of a label count here (7 d is not 30 d), and one link
-  // whose target follows the page (a crumb that keeps the lens) is one link.
   const links = new Map();
   for (const c of controls) {
     const label = String(c.label ?? '')
@@ -490,7 +409,6 @@ export function sameWords(acts, controls) {
   return clashes.toSorted((a, b) => Number(b.used) - Number(a.used) || b.items.length - a.items.length);
 }
 
-/** The controls seen on a screen that no step pressed or typed in, by place. */
 export function unusedControls(controls, acts) {
   const used = new Set(acts.map((a) => a.control?.key).filter(Boolean));
   const byKey = new Map();
@@ -511,11 +429,6 @@ export function unusedControls(controls, acts) {
     .toSorted((a, b) => b.controls.length - a.controls.length);
 }
 
-/**
- * The front-end functions of every journey merged: a function ran when it ran in any of them. Each journey gives
- * `{ [file]: [offset, name, line, ran][] }`. Per file: how many, how many never ran, their names, and the anonymous
- * ones as a count.
- */
 export function mergeCoverage(list, files = []) {
   const merged = new Map();
   for (const code of list) {
@@ -550,16 +463,11 @@ export function mergeCoverage(list, files = []) {
   };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// What the app declares.
-
-/** The object literal `name` of `text`: the keys that are paths. */
 function pathKeys(text, name) {
   const body = new RegExp(String.raw`const ${name} = \{([\s\S]*?)\n\s*\};`, 'u').exec(text)?.[1] ?? '';
   return [...body.matchAll(/^\s*'(\/[^']*)':/gmu)].map((m) => m[1]);
 }
 
-/** A documented path (`GET /proof/p<n>/...`) as a path, or a prefix with `*`. */
 function docPath(text) {
   const cut = text.search(/<|\.\.\./u);
   if (cut === -1) {
@@ -568,11 +476,6 @@ function docPath(text) {
   return `${text.slice(0, text.lastIndexOf('/', cut) + 1)}*`;
 }
 
-/**
- * The endpoints of the server, as `{ method, path }`, read from its source files (`{ name, text }`): the paths it
- * compares `url.pathname` with, the keys of the route tables it looks up, its prefixes, and the routes its comments
- * name (`` `POST /plan/answer` ``). A method comes from the same line; with none, from the comments, else GET.
- */
 export function endpointsOf(files) {
   const found = new Map();
   const add = (method, route, file) => {
@@ -613,7 +516,6 @@ export function endpointsOf(files) {
     .toSorted((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 }
 
-/** True when the endpoint `{ method, path }` serves the request pattern `request`. */
 export function serves(endpoint, request) {
   if (endpoint.method !== request.method) {
     return false;
@@ -624,7 +526,6 @@ export function serves(endpoint, request) {
   return endpoint.path === request.path;
 }
 
-/** A key of Playwright (`Control+k`, `ArrowRight`, `Space`) as the app's `keyAction` reads it. */
 export function appKey(name) {
   if (name === 'Space' || name === ' ') {
     return ' ';
@@ -632,9 +533,7 @@ export function appKey(name) {
   return name.replace(/^Control\+/u, 'ctrl+').toLowerCase();
 }
 
-/** A key as a person reads it. */
 export function keyLabel(keys) {
-  // The space bar is the one key whose name is the separator of a chord.
   if (keys === ' ') {
     return 'Space';
   }
@@ -666,10 +565,6 @@ const CANDIDATES = [
   ...LETTERS.map((c) => `ctrl+${c}`),
 ];
 
-/**
- * The key map of the app, asked of its own `keyAction` for each view: each key or chord with its action and the views
- * it acts in. `keysSource` adds the letters of the answers in the views where `keys.mjs` gives them.
- */
 export function declaredKeys(keyAction, views, keysSource = '') {
   const found = new Map();
   const add = (keys, action, view) => {
@@ -698,10 +593,6 @@ export function declaredKeys(keyAction, views, keysSource = '') {
   return [...found.values()];
 }
 
-/**
- * The kinds of the command box: those the app gives with no model (the views, the Panel), then those its source
- * makes for a model (`` `pause:${…}` ``, the `start` of `${due}`).
- */
 export function declaredCommands(matchCommands, source) {
   const plain = matchCommands('', {}).map((c) => ({ id: commandKind(c.id), label: c.label }));
   const made = [...source.matchAll(/`(\w+):\$\{/gu)].map((m) => m[1]).filter((id) => id !== 'view');
@@ -719,7 +610,6 @@ const sourceFiles = (dir) =>
 
 const read = (file) => readFileSync(file, 'utf8');
 
-/** What the app declares, read from its own modules and files. */
 export async function declared() {
   const load = (file) => import(pathToFileURL(path.join(V2, file)).href);
   const [{ VIEWS }, { keyAction, matchCommands }] = await Promise.all([
@@ -740,13 +630,8 @@ export async function declared() {
   };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The report.
-
-/** The steps of `list` (`journey/step`), at most `max`. */
 const firstAt = (list, max = 4) => [...new Set(list)].slice(0, max);
 
-/** Each declared entry with whether a journey reached it, and where. */
 function entryPoints(raws, decl) {
   const hashes = raws.flatMap((r) => r.hashes.map((h) => ({ ...h, journey: r.id })));
   const acts = raws.flatMap((r) => r.acts);
@@ -787,7 +672,6 @@ function entryPoints(raws, decl) {
   return { routes, commands, keys, endpoints, unknown: [...unknown.values()] };
 }
 
-/** The controls of every journey, each with the step it was first seen at and how many steps showed it. */
 function allControls(raws) {
   const byKey = new Map();
   for (const raw of raws) {
@@ -801,13 +685,8 @@ function allControls(raws) {
   return [...byKey.values()];
 }
 
-/** How many entries of `list` there are, and how many a journey reached. */
 const count = (list) => ({ all: list.length, reached: list.filter((e) => e.reached).length });
 
-/**
- * The interactions report of the journeys `raws` (each the `interactions.json` of one journey) against what the
- * app declares (`declared()`).
- */
 export function buildReport(raws, decl) {
   const acts = raws.flatMap((r) => r.acts.map((a) => ({ ...a, journey: r.id })));
   const controls = allControls(raws);
@@ -850,7 +729,6 @@ export function buildReport(raws, decl) {
   };
 }
 
-/** The report of the journeys `ids` built in `dir`: those with an `interactions.json`, the others left out. */
 export async function reportOf(dir, ids) {
   const raws = ids.flatMap((id) => {
     try {

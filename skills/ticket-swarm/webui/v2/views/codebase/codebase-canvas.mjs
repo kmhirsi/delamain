@@ -1,6 +1,3 @@
-// The map of the Codebase view as a small canvas that another view embeds (SPEC 5.10, 5.12): the same layout, display
-// list and paint, with a drag to move, the wheel to zoom, Fit, and the tip of what the pointer is on. It has none of
-// the focus, lenses and panels of the Codebase view itself.
 import { levelOf, zoomAt } from './codebase-camera.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { h } from '../../shell/dom.mjs';
@@ -8,14 +5,8 @@ import { h } from '../../shell/dom.mjs';
 const WHEEL = 0.0015;
 const STEP = 1.25;
 const MOST = 9;
-/** How far the pointer moves before a press is a drag, in screen pixels. */
 const SLIP = 4;
 
-/**
- * The camera that shows `r`, a box of the world, in the middle of `viewport`.
- * @param {{ x: number, y: number, width: number, height: number }} r
- * @param {{ width: number, height: number }} viewport
- */
 export function boxCamera(r, viewport) {
   const scale = Math.min(MOST, viewport.width / Math.max(1, r.width), viewport.height / Math.max(1, r.height));
   return {
@@ -25,20 +16,12 @@ export function boxCamera(r, viewport) {
   };
 }
 
-/** A button of the controls of the map. */
 function control(text, title, act) {
   const el = h('button', { type: 'button', title, 'aria-label': title }, text);
   el.addEventListener('click', act);
   return el;
 }
 
-/**
- * A map to embed.
- * @param {{ items: Array<object>, fit: { x: number, y: number, width: number, height: number }, label: string }} map
- *   the display list of `drawWorld`, the box of the world that Fit shows, and the name of the map
- * @returns {{ el: HTMLElement, paint: () => void, show: (box: object | null) => void }} `show` moves the camera to a box
- *   of the world, or back to `fit` for null; Fit then fits that box
- */
 export function mapCanvas({ items, fit, label }) {
   const canvas = h('canvas', { class: 'cb-canvas', role: 'img', 'aria-label': label });
   const tipEl = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
@@ -138,7 +121,6 @@ export function mapCanvas({ items, fit, label }) {
   if (globalThis.ResizeObserver) {
     new ResizeObserver(() => paint()).observe(el);
   }
-  // A new theme repaints it: the one the owner picks, or the system's while the owner picked none.
   const themed = () => {
     if (el.isConnected) {
       paint();

@@ -1,4 +1,3 @@
-/* The Feature view; sizes and colours of docs/mock.html. */
 .feature {
   display: flex;
   flex: 1 0 auto;
@@ -44,7 +43,6 @@
   white-space: nowrap;
 }
 
-/* The catch-up of the lane: the shell banner, in the tone of its phase, its parts in a row that wraps. */
 .catch-up {
   flex-wrap: wrap;
   align-items: center;
@@ -62,7 +60,6 @@
   margin: 0;
 }
 
-/* The row: a stepper of the runner's steps; a click opens the panel of the running step. */
 .catch-up .cu-row {
   display: flex;
   align-items: center;
@@ -75,12 +72,10 @@
   display: none;
 }
 
-/* The mini gate mark takes the place of the state mark of Gates while it runs. */
 ol.stepper > li > .gate {
   margin: calc(-1 * var(--space-half)) 0;
 }
 
-/* The panel: the running step, its gate and log on the left; merger and times on the right. */
 .cu-panel {
   display: grid;
   grid-template-columns: 1fr 20rem;
@@ -226,7 +221,6 @@ ol.stepper > li > .gate {
   text-decoration: none;
 }
 
-/* The coin of a person's ticket overhangs the corner. */
 .node:has(> .human-coin) {
   overflow: visible;
 }
@@ -335,7 +329,6 @@ ol.stepper > li > .gate {
   text-overflow: ellipsis;
 }
 
-/* A node has a fixed height: the places line takes the second line of the title. */
 .node:has(> .node-places) {
   grid-template-rows: auto auto auto 1fr auto;
   gap: var(--space-1);
@@ -345,7 +338,6 @@ ol.stepper > li > .gate {
   -webkit-line-clamp: 1;
 }
 
-/* The phase track of a node: a progress bar of parts in the colour of its state. */
 .node .progress {
   --fill: var(--st);
   height: 0.25rem;

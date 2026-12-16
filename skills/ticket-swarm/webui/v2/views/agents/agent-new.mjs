@@ -1,5 +1,3 @@
-// The New agent form of the Agents view: a dialog that sends `POST /agents/new`. A refusal opens the dialog again
-// with the typed values and marks the field. The import has no DOM access.
 import { TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { reloadAgents } from './pipeline-editor.mjs';
@@ -46,7 +44,6 @@ function open(form, refused = {}) {
   ask('New agent', [...fields, error].filter(Boolean), { label: 'Write file', submit: () => void send(form) });
 }
 
-/** The button that opens the form. */
 export function newAgentButton() {
   const button = h('button', { type: 'button', class: 'new-agent' }, 'New agent');
   button.addEventListener('click', () => open(controls()));

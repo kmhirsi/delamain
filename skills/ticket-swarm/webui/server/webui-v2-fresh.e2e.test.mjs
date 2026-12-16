@@ -1,9 +1,3 @@
-// How fresh the Design capture is, in a browser (SPEC 5.12, 5.14): the banner over the canvas of the Design view
-// with the places that changed since the capture, Show the N and the close that holds for that capture and HEAD;
-// the banner of a capture of unknown age; the head and the places while a capture runs; the head of a fresh
-// capture; the side of a stale place and its Re-capture; the warning of the Story lens with the old shots hatched;
-// and the note over a screen of the UI part, with Draw anyway.
-// End-to-end: a real server and browser over a seeded capture, with a fake git and a fake spawn; no capture runs.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -18,15 +12,12 @@ import { startServer } from './webui-server.mjs';
 const V2 = 'skills/ticket-swarm/webui/v2/';
 const STAMP = 'b044e0231234567';
 const AT = '2026-12-13T12:00:00.000Z';
-/** The folders of the code of each place of the map. */
 const FOLDERS = {
   map: [`${V2}views/home/`],
   plan: [`${V2}views/plan/`],
   session: [`${V2}views/plan/`],
   ticket: [`${V2}views/ticket/`],
 };
-// A 1x1 PNG: the shots of the places.
-// A third story, through the Map alone: the story a re-capture after a landing takes again in the running test.
 const GLANCE = {
   id: 'glance',
   story: 'Glance at the map',
@@ -59,7 +50,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** A capture of the map of the fixture under `root`: its report, map, shots, and its stamp unless `stamped` is false. */
 function seedCapture(root, { stamped = true } = {}) {
   const dir = path.join(root, '.claude', 'journeys');
   for (const one of MAP.places) {
@@ -96,10 +86,6 @@ function seedCapture(root, { stamped = true } = {}) {
   }
 }
 
-/**
- * Git in the checkout of the app: `world.head`, and the commits since the stamp, newest first. By default 9 change
- * the Plan views, 2 Home and 2 nothing the map shows.
- */
 function fakeGit(world) {
   return (...args) => {
     if (args[0] === 'rev-parse') return `${world.head}\n`;
@@ -120,7 +106,6 @@ const STALE_LOG = [
   ...Array.from({ length: 2 }, (_, n) => commit(n + 30, 'docs/')),
 ];
 
-/** A fake spawn of the capture: it records its stories and never ends until told. */
 function fakeSpawn() {
   const spawned = [];
   const spawn = (command, args) => {
@@ -174,12 +159,10 @@ test('a stale capture: the banner names the places that changed, Show the N, and
     /^Captured \d+ days? ago at b044e023 · 13 commits since, 3 places changed$/,
   );
   assert.equal(await page.locator('.dz-age').getAttribute('data-state'), 'stale');
-  // The places that changed have a dashed frame and a badge; the Ticket inspector did not change.
   assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
   assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), '2 commits since capture');
   assert.equal(await page.locator('.dz-place[data-id="ticket"]').getAttribute('data-stale'), null);
   assert.equal(await page.locator('.dz-place[data-stale]').count(), 3);
-  // The side of the whole app lists them.
   assert.equal(await text(page.locator('.dz-side .dz-fresh-head')), 'CHANGED SINCE CAPTURE 3 of 4 places');
   assert.deepEqual(await page.locator('.dz-fresh-list li').evaluateAll((rows) => rows.map((row) => row.textContent)), [
     'Plan9 commits · 9 files',
@@ -187,7 +170,6 @@ test('a stale capture: the banner names the places that changed, Show the N, and
     'Map2 commits · 2 files',
   ]);
   await banner.getByRole('button', { name: 'Show the 3' }).click();
-  // Close hides it for this capture and HEAD, also after a reload; a new HEAD brings it back.
   await banner.getByRole('button', { name: 'Hide until the next commit' }).click();
   await banner.waitFor({ state: 'detached' });
   await page.reload();
@@ -264,7 +246,6 @@ test('while a re-capture after a landing runs, the head says how far it got and 
   assert.equal(await start.textContent(), 'Capturing again…');
   assert.equal(await start.isDisabled(), true);
   assert.equal(await page.locator('.dz-banner').count(), 0);
-  // Map is on the story taken again: blue; the other stale places keep their amber badges.
   assert.equal(await page.locator('.dz-place[data-id="map"]').getAttribute('data-stale'), 'running');
   assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), 'Re-capturing…');
   assert.equal(await page.locator('.dz-place[data-id="plan"]').getAttribute('data-stale'), '');
@@ -294,7 +275,6 @@ const SCREEN = {
   exists: true,
 };
 
-/** A done plan session whose impact changes Plan and the Ticket inspector, with one screen over Plan. */
 function seedSession(home, root) {
   let session = {
     id: ID,
@@ -356,13 +336,11 @@ test('the Story lens warns that places of the plan changed since the capture, an
     'The Design map is 13 commits old; 1 place this plan changes has changed since. Plan was captured at b044e023 ' +
       'on 13 Dec. The planner and the designer read those shots, so they may plan against screens that are gone.',
   );
-  // It stands above the legend of the map.
   assert.equal(
     await page.locator('.lens[data-lens="story"] .lens-fresh + .lens-legend').count(),
     1,
     'the warning is right above the legend',
   );
-  // The shots of the places that changed are greyed and hatched, with a neutral tag; the others are not.
   await page.locator('.dx-place[data-id="plan"][data-stale]').waitFor();
   assert.equal(await text(page.locator('.dx-place[data-id="plan"] .dx-old')), '◷ old shot · 13 Dec');
   assert.equal(await page.locator('.dx-place[data-stale]').count(), 3);

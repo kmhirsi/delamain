@@ -1,15 +1,11 @@
-// The orchestrator in Web UI v2: its cell in the hive, full or compact, and its mark.
 import { orb, tierBadge } from './marks.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 
-/** How many compact cells the Map shows. */
 const SHOWN = 3;
 
-/** What the cell of an orchestrator says of each of its states. */
 export const STATUS = { turn: 'taking a turn', idle: 'idle', stopped: 'stopped', dead: 'ended with no result' };
 
-/** The error of the last Bring back of each parent. */
 const refused = new Map();
 
 function element(tag, className, ...kids) {
@@ -28,7 +24,6 @@ function tokensText(n = 0) {
   return n >= 1e3 ? `${Math.round(n / 1e3)}k tokens` : `${n} tokens`;
 }
 
-/** The orb of an orchestrator: it moves during a turn, drifts while idle, and is still when stopped or dead. */
 export const orchOrb = ({ state, model }, { models, size }) =>
   orb({
     model,
@@ -39,10 +34,8 @@ export const orchOrb = ({ state, model }, { models, size }) =>
     idle: state === 'idle',
   });
 
-/** The letter of the model of an orchestrator. */
 export const orchLetter = ({ model }, models) => tierBadge({ model }, null, { mini: true, models });
 
-/** The orb in its ring: grey when stopped, red when dead. */
 function ring(orch, options) {
   const el = element('span', 'orch-ring', orchOrb(orch, options));
   el.dataset.state = orch.state;
@@ -67,7 +60,6 @@ async function bringBack({ parent }, redraw) {
   redraw();
 }
 
-/** The chat of the orchestrator over the Map, or in its feature anywhere else; a second click closes it. */
 function toggleChat(parent) {
   const onMap = /^#?\/?(map)?(\?|$)/u.test(location.hash);
   const chat = onMap ? `#map?chat=${parent}` : `#feature/${parent}?tab=orch`;
@@ -90,7 +82,6 @@ function fullCell(orch, { models, redraw }) {
   const el = element('div', 'orch', ring(orch, { models, size: 40 }), who);
   el.dataset.state = orch.state;
   el.dataset.parent = orch.parent;
-  // The whole cell, the orb first, opens the chat.
   el.setAttribute('role', 'button');
   el.tabIndex = 0;
   el.title = `Chat with the orchestrator of #${orch.parent}`;
@@ -145,10 +136,6 @@ function compactCell(orch, { models }) {
   return el;
 }
 
-/**
- * The orchestrator cells of the hive and the divider after them; empty with no orchestrator. `compact` gives at
- * most three small cells and `+N`; `parent` keeps that feature alone. `redraw` draws the bar again.
- */
 export function orchCells(model, { compact = false, parent, redraw }) {
   const all = model.hive.orchestrators ?? [];
   const list = parent === undefined ? all : all.filter((o) => o.parent === parent);

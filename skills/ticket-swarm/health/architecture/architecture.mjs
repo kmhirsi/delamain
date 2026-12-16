@@ -1,7 +1,3 @@
-// The architecture record (SPEC 5.10): the snapshot of a commit (the head of the viewed branch) that the Codebase view draws. It reads the
-// tracked files of that commit from git, so no checkout is needed: their lines, the parts and areas of the map doc,
-// the stories of the stories doc and the glossary terms of each part and area. The last snapshot is kept in
-// `.claude/swarm/architecture.json`, overwritten for each new HEAD.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { devFindings, isDevFile } from './architecture-dev.mjs';
@@ -26,13 +22,10 @@ export const MAP_DOC = 'docs/MAP.md';
 export const STORIES_DOC = 'docs/STORIES.md';
 export const GLOSSARY_DOC = 'GLOSSARY.md';
 export const NOT_ON_THE_MAP = 'Not on the map';
-/** The part of the files at the root of a repo with no map doc. */
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 256 << 20 };
-/** The state of a file whose language is not read for uses. */
 export const OTHER_LANGUAGE = 'Uses not read: not JS or TS';
 
-/** The parser of the quality engine; null when it cannot load. */
 async function loadParser() {
   try {
     return await import('oxc-parser');
@@ -41,7 +34,6 @@ async function loadParser() {
   }
 }
 
-/** The file of the last snapshot of `root`. */
 export const architectureFile = (root) => path.join(root, '.claude', 'swarm', 'architecture.json');
 
 const git = async (exec, root, args) =>
@@ -49,7 +41,6 @@ const git = async (exec, root, args) =>
 
 export const isSource = (file) => SOURCE.test(file) && !VENDORED.test(file);
 
-/** The sha of main in `root`, or of HEAD when the repo has no main branch. */
 export async function mainSha(root, exec) {
   const shaOf = async (ref) => {
     try {
@@ -63,14 +54,11 @@ export async function mainSha(root, exec) {
 
 const NUL = String.fromCharCode(0);
 
-/** The number of lines of each text file at `sha`, from `git grep -c`; empty when no text file has a line. */
 async function lineCounts(root, sha, exec) {
   let counted = '';
   try {
     counted = await git(exec, root, ['grep', '-c', '-I', '-e', '', sha]);
-  } catch {
-    // No text file has a line.
-  }
+  } catch {}
   const counts = new Map();
   for (const line of counted.split(/\r?\n/u)) {
     const rest = line.startsWith(`${sha}:`) ? line.slice(sha.length + 1) : line;
@@ -82,7 +70,6 @@ async function lineCounts(root, sha, exec) {
   return counts;
 }
 
-/** The tracked files at `sha`, the number of lines of each text file, and the text of each, from one git call; the counts alone when the text passes the buffer. */
 async function treeOf(root, sha, exec) {
   const tracked = (await git(exec, root, ['ls-tree', '-r', '--name-only', sha]))
     .split(/\r?\n/u)
@@ -92,10 +79,8 @@ async function treeOf(root, sha, exec) {
   const bodies = new Map();
   let all = '';
   try {
-    // Every line of every text file: `sha:path`, NUL, the line number, NUL, the line.
     all = await git(exec, root, ['grep', '-I', '-n', '--null', '-e', '', sha]);
   } catch {
-    // No text file has a line, or the text passes the buffer: count the lines alone, and read each text on its own.
     for (const [file, count] of await lineCounts(root, sha, exec)) {
       lines.set(file, count);
     }
@@ -116,7 +101,6 @@ async function treeOf(root, sha, exec) {
   return { tracked, lines, texts };
 }
 
-/** The text of `file` at `sha`; null when it is not tracked. */
 async function textAt(root, sha, file, { tracked, texts }, exec) {
   if (!tracked.includes(file)) {
     return null;
@@ -131,7 +115,6 @@ async function textAt(root, sha, file, { tracked, texts }, exec) {
   }
 }
 
-/** The terms of the glossary: `**Term**:` then its meaning, and the words of its `_Avoid_:` line. */
 export function readGlossary(text) {
   const terms = [];
   for (const line of String(text ?? '').split(/\r?\n/u)) {
@@ -156,7 +139,6 @@ export function readGlossary(text) {
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
-/** The terms that are the name of a place or that its purpose uses, as whole words with any case. */
 function termsOf(terms, name, purpose) {
   return terms
     .filter(({ term }) => {
@@ -166,11 +148,9 @@ function termsOf(terms, name, purpose) {
     .map(({ term }) => term);
 }
 
-/** The folder of a file, or the top level for a file at the root. */
 const folderOf = (file) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : TOP_LEVEL);
 const topOf = (file) => (file.includes('/') ? file.slice(0, file.indexOf('/')) : TOP_LEVEL);
 
-/** Files grouped by a key, in the order of their first one. */
 function groupBy(files, key) {
   const groups = new Map();
   for (const file of files) {
@@ -180,7 +160,6 @@ function groupBy(files, key) {
   return groups;
 }
 
-/** A part made of plain folders, with one area for each group. */
 function folderPart(name, purpose, groups) {
   const areas = [...groups].map(([area, files]) => ({
     name: area,
@@ -193,7 +172,6 @@ function folderPart(name, purpose, groups) {
   return { name, purpose, surface: null, interfaceFiles: [], contracts: [], areas };
 }
 
-/** The parts of the map doc, or of the top folders with no map doc, and the findings of the map. */
 function mapOf(mapText, tracked) {
   const sources = tracked.filter(isSource);
   const map = mapText === null ? { parts: [], unmapped: tracked } : readMap(mapText, tracked);
@@ -235,7 +213,6 @@ function mapOf(mapText, tracked) {
   return { parts, outside: map.outside ?? [], findings };
 }
 
-/** The stories of the stories doc, each with its surface and the part of the surface. */
 function storiesOf(text) {
   if (text === null) {
     return [];
@@ -245,7 +222,6 @@ function storiesOf(text) {
   );
 }
 
-/** The snapshot of the parts, areas and files with their lines and terms. */
 function placesOf(parts, lines, terms) {
   const files = [];
   const areas = [];
@@ -283,16 +259,6 @@ function placesOf(parts, lines, terms) {
   return { parts: outParts, areas, files };
 }
 
-/**
- * The architecture snapshot of the repo `root` at main (or at `sha`): its parts, areas and files with their lines,
- * the stories, the glossary terms, the findings as sentences with their places, and a note on what could not be
- * read.
- * @param {string} root
- * @param {{ exec: import('../index.mjs').Exec, sha?: string }} opts
- * @returns {Promise<{ sha: string | null, parts: object[], areas: object[], files: object[], stories: object[],
- *   terms: object[], findings: Array<{ kind: string, severity: string, text: string, places: string[] }>,
- *   note: string }>}
- */
 export async function architectureOf(root, { exec, sha: given, parser: givenParser } = {}) {
   const sha = given ?? (await mainSha(root, exec));
   if (!sha) {
@@ -341,7 +307,6 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   }));
   const support = map.parts.filter((part) => part.tier === 'support').map((part) => part.name);
   const packageText = await textAt(root, sha, PACKAGE_FILE, tree, exec);
-  // A file that is only for the developers of the repo: a test, or a file that the tests share.
   const files = read.files.map((file) => (isDevFile(file.path) ? { ...file, dev: true } : file));
   const snapshot = {
     sha,
@@ -380,7 +345,6 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   return snapshot;
 }
 
-/** The hidden pairs of the HEAD; none when git cannot list them. */
 async function hiddenPairs(opts) {
   try {
     return await pairsOf(opts);
@@ -389,7 +353,6 @@ async function hiddenPairs(opts) {
   }
 }
 
-/** The uses of the JS and TS files of the places; the files of other languages carry a state and no uses. */
 async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const readable = places.files.filter((file) => isReadable(file.path));
   const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tree, exec)));
@@ -427,7 +390,6 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   };
 }
 
-/** The last snapshot written for `root`; null with none. */
 export function readArchitecture(root) {
   try {
     const snapshot = JSON.parse(readFileSync(architectureFile(root), 'utf8'));
@@ -437,18 +399,12 @@ export function readArchitecture(root) {
   }
 }
 
-/** Writes `snapshot` as the only one of `root`. */
 export function writeArchitecture(root, snapshot) {
   const file = architectureFile(root);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(snapshot)}\n`);
 }
 
-/**
- * The snapshot of `root` at `sha` (main by default): the one on disk when it is of that HEAD, else a new one, which
- * replaces it.
- * @param {{ root: string, exec: import('../index.mjs').Exec, sha?: string }} opts
- */
 export async function recordArchitecture({ root, exec, sha: given }) {
   const sha = given ?? (await mainSha(root, exec));
   const kept = readArchitecture(root);

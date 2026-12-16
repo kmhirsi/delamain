@@ -1,5 +1,3 @@
-// The hive in the lane of the Map and in the Feature view: the runner cells and the wait cells of a catch-up run, and
-// the label of its stepper.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -19,7 +17,6 @@ const board = (n) => ({
 const KEY = 'p300-catchup';
 const SINCE = new Date(Date.now() - 60e3).toISOString();
 
-/** The gate the runner of #318 is in: the unit tests, 62 of 100 done. */
 const GATE = {
   mode: 'count',
   pct: 62,
@@ -33,7 +30,6 @@ const GATE = {
   end: null,
 };
 
-/** The page model: #300 with its catch-up run live and selected, one runner testing #318 and one agent waiting. */
 function catchupModel(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'map-lane-hive-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

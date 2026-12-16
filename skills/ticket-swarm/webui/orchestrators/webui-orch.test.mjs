@@ -28,13 +28,11 @@ void test('projectDir turns a dot of the path into a dash, as Claude Code does',
   assert.equal(slashes(dir), '/home/ann/.claude/projects/-home-ann-my-repo--claude');
 });
 
-/** The argument that follows `flag`. */
 const after = (argv, flag) => {
   assert.ok(argv.includes(flag), `no ${flag} in ${argv.join(' ')}`);
   return argv[argv.indexOf(flag) + 1];
 };
 
-/** What every orchestrator command has: print mode, a readable stream, and the permission settings of the repo. */
 function checkStreaming(argv) {
   assert.ok(argv.every((a) => typeof a === 'string'));
   assert.ok(argv.includes('-p'), 'no -p');
@@ -107,12 +105,9 @@ void test('agentBin resolves configured stand-in binary on a stand-in repo and C
   assert.equal(agentBin(claudeRoot), fakeClaude);
 });
 
-// --- #79: the Orchestrator command line lives in the Provider adapter ---
-
 const ORCH_PROMPT = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
 const ASK_MCP = path.join(import.meta.dirname, '../..', 'mcp', 'ask-mcp.mjs');
 
-/** The Claude Code orchestrator command as it was before the adapter took it over. */
 function claudeOrchExpected({ head, model, cfg }) {
   const allow = cfg?.swarm?.allow ?? [];
   const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
@@ -158,7 +153,6 @@ for (const [i, cfg] of CLAUDE_CFGS.entries()) {
 const AGY_CFG = { swarm: { provider: 'antigravity' } };
 const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';
 
-/** The `agy` start and resume commands of an orchestrator, from the adapter and from the Web UI helpers. */
 function agyCommands() {
   const prompt = ORCH_PROMPT(7, 'antigravity');
   return {
@@ -174,7 +168,6 @@ function agyCommands() {
   };
 }
 
-/** The `--settings` JSON of an `agy` command. */
 function agySettings(argv) {
   return JSON.parse(after(argv, '--settings'));
 }
@@ -209,7 +202,6 @@ void test('antigravity orchestrator runs in turbo on both turns', () => {
   }
 });
 
-/** True when an `agy` permission rule refuses the shell command `line`. */
 function refuses(rule, line) {
   const regex = /^command\(regex:(?<re>.*)\)$/su.exec(rule)?.groups.re;
   if (regex !== undefined) {
@@ -226,7 +218,6 @@ function refuses(rule, line) {
   return new RegExp(`^${re}(?:\\s.*)?$`, 'su').test(line);
 }
 
-/** One command of each `ORCH_DENY` entry of `042bafc`. */
 const DENIED = [
   ['Bash(git push:*)', 'git push origin main'],
   ['Bash(git rebase:*)', 'git rebase parent/63'],

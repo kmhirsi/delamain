@@ -1,5 +1,3 @@
-// The background `git fetch` of the Web UI: the fetch itself, its cache and what the server shows.
-// The slow tests; the fast ones are in webui-fetch.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +13,6 @@ for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'GIT_SSH_COMMAND', 'GIT_SSH']) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' });
 
-/** Windows holds a folder while a child process runs in it. A folder left in temp is no failure. */
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-fetch-'));
   t.after(async () => {
@@ -33,7 +30,6 @@ function tempDir(t) {
 function identify(cwd) {
   git(cwd, 'config', 'user.name', 'T');
   git(cwd, 'config', 'user.email', 't@example.com');
-  // cspell:ignore gpgsign
   git(cwd, 'config', 'commit.gpgsign', 'false');
 }
 
@@ -43,10 +39,6 @@ function commitFile(cwd, file) {
   git(cwd, 'commit', '-q', '--no-verify', '-m', file);
 }
 
-/**
- * A bare `origin`, the checkout `root` of the Web UI and a second checkout `other` that stands for GitHub.
- * `root` has the local branch `fix/a`, pushed but not merged.
- */
 function repos(t) {
   const top = tempDir(t);
   const origin = path.join(top, 'origin.git');
@@ -71,7 +63,6 @@ function repos(t) {
   return { top, origin, root, other };
 }
 
-/** Merges `fix/a` into `main` on the origin and deletes the branch `gone` there. */
 function mergeOnOrigin({ other }) {
   git(other, 'merge', '-q', '--no-ff', '--no-verify', '-m', 'merge fix/a', 'origin/fix/a');
   git(other, 'push', '-q', 'origin', 'main');
@@ -117,7 +108,6 @@ void test('the live fetch rejects when the origin cannot be reached', async (t) 
   await assert.rejects(source.fetch());
 });
 
-/** A link to the folder `target`. A junction needs no admin rights on Windows; other systems ignore the type. */
 function linkTo(t, target) {
   const link = path.join(tempDir(t), 'link');
   symlinkSync(target, link, 'junction');
@@ -153,7 +143,6 @@ const noSpawn = () => {
 };
 const noExec = async () => ({ code: 0, out: '' });
 
-/** A running server of `root` that starts no agent. Returns its URL with no final slash. */
 async function webui(t, root) {
   const options = { exec: noExec, spawn: noSpawn, kill: () => {}, home: tempDir(t) };
   const server = await startServer({ root, port: 0, ...options });
@@ -162,7 +151,6 @@ async function webui(t, root) {
   return server.url.replace(/\/$/u, '');
 }
 
-/** The first model of the event stream that passes `ok`, within `ms`. */
 const modelWhere = (url, ok, ms) =>
   streamWhere(`${url}/events`, ok, ms, (last) =>
     JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings }),

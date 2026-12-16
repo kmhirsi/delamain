@@ -1,4 +1,3 @@
-/* The Inbox view: docs/mocks/04-inbox.png. */
 .inbox {
   display: grid;
   grid-template-columns: 24rem minmax(0, 1fr);
@@ -184,8 +183,6 @@
   }
 }
 
-/* The Inbox tray under the bell of the title bar: what needs the owner, with its plain answers, and what is for
-   information. */
 #inbox-tray {
   inset: 2.75rem 0.75rem auto auto;
   overflow: auto;
@@ -193,7 +190,6 @@
   max-height: 70vh;
 }
 
-/* The bell of an open tray. */
 .app:has(#inbox-tray:popover-open) #inbox-bell {
   border-color: var(--line);
   background: var(--raised);
@@ -235,7 +231,6 @@
   color: var(--muted);
 }
 
-/* The section label of the shell, with the room of the tray. */
 .caps.tray-section {
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-1);

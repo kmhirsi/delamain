@@ -1,16 +1,12 @@
-// The profiles (units) of a pipeline: named variants, chosen by a `Unit:` line, a ticket label or a line of the text.
 import { defErrors, fieldOf, isObject, stageErrors } from './pipeline-schema.mjs';
 import { replaced, shaped, without } from './pipeline-shape.mjs';
 
-/** The built-in profile: a ticket with the line `Tests: none` gets no tester. */
 export const BUILTIN_PROFILES = { 'no-tests': { when: 'Tests: none', remove: ['tester'] } };
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
-/** The kinds of stage that a unit cannot drop or add. */
 const FIXED = new Set(['work', 'merge', 'land']);
 
-/** True when `when` is a label of the ticket, or starts a line of its text. */
 function matches(when, ticket) {
   if (typeof when !== 'string') {
     return false;
@@ -21,13 +17,11 @@ function matches(when, ticket) {
   return labels.includes(wanted) || new RegExp(String.raw`^${escaped}(?!\w)`, 'imu').test(ticket?.body ?? '');
 }
 
-/** The name of the `Unit:` line of the ticket text, or null. */
 export function unitOf(ticket) {
   const m = /^unit:[ \t]*(\S+)/imu.exec(ticket?.body ?? '');
   return m ? m[1] : null;
 }
 
-/** The unit of a ticket: the one its `Unit:` line names, else the first whose `when` matches. */
 function pick(profiles, ticket) {
   const named = unitOf(ticket);
   if (named !== null) {
@@ -37,12 +31,6 @@ function pick(profiles, ticket) {
   return { name, profile };
 }
 
-/**
- * The pipeline of one ticket (`{ body, labels }`): with the changes of its unit, which `profile` names, and
- * without the roles that `skipWhen` removes. A `Unit:` line picks the unit; with none, the first unit whose `when`
- * matches, in the order of the file, with the built-in ones that it does not name last. A `Unit:` line that names
- * no unit sets `unknownUnit` and changes nothing else.
- */
 export function resolvePipeline(pipeline, ticket) {
   const out = structuredClone(pipeline);
   const profiles = { ...out.profiles, ...BUILTIN_PROFILES, ...out.profiles };
@@ -68,7 +56,6 @@ export function resolvePipeline(pipeline, ticket) {
   return out;
 }
 
-/** The errors of the settings `set` that replace those of the stage `id`. */
 function oneSettingErrors([id, set], stages, field) {
   const at = fieldOf(field, id);
   const stage = stages.find((s) => s?.id === id);
@@ -85,13 +72,11 @@ function oneSettingErrors([id, set], stages, field) {
   return [...fixed, ...stageErrors(changed, at)];
 }
 
-/** The replaced settings: each names a stage and gives it a valid shape. */
 function settingErrors(sets, stages, field) {
   const entries = Object.entries(isObject(sets) ? sets : {});
   return entries.flatMap((entry) => oneSettingErrors(entry, stages, field));
 }
 
-/** A profile removes known roles, and leaves a worker and a reviewer in each stage. */
 function removeErrors(profile, { stages, applied, field }) {
   const remove = list(profile?.remove);
   const roles = new Set([...stages, ...applied].flatMap((s) => list(s?.agents).map((a) => a?.role)));
@@ -107,7 +92,6 @@ function removeErrors(profile, { stages, applied, field }) {
 
 const errorLine = (e) => `${e.field}: ${e.message}`;
 
-/** The error lines of `stages`, each stage named by its id, so that a dropped or added stage moves none. */
 const idLines = (errors, stages) =>
   errors.map((e) =>
     errorLine(e).replace(/^stages\[(\d+)\]/u, (all, i) => (stages[i]?.id ? `stages.${stages[i].id}` : all)),
@@ -115,7 +99,6 @@ const idLines = (errors, stages) =>
 
 const kindOf = (stages, id) => stages.find((s) => s?.id === id)?.kind;
 
-/** The stages that a unit drops: known, and neither `work`, `merge` nor `land`. */
 function dropErrors(profile, stages, field) {
   return list(profile?.drop).flatMap((id, k) => {
     const kind = kindOf(stages, id);
@@ -126,7 +109,6 @@ function dropErrors(profile, stages, field) {
   });
 }
 
-/** The stages that a unit adds: a `gates` or `review` stage, after a stage between `merge` and `land`. */
 function addErrors(profile, stages, field) {
   const dropped = new Set(list(profile?.drop));
   const kinds = new Map(stages.filter((s) => !dropped.has(s?.id)).map((s) => [s?.id, s?.kind]));
@@ -150,7 +132,6 @@ function addErrors(profile, stages, field) {
   });
 }
 
-/** The agents that a unit appends: to a known `work` or `review` stage, each of a valid shape. */
 function moreAgentErrors(profile, stages, field) {
   const more = isObject(profile?.agents) ? profile.agents : {};
   return Object.entries(more).flatMap(([id, agents]) => {
@@ -187,7 +168,6 @@ function oneProfileErrors(name, profile, { stages, check }) {
   if (!changed.some((s) => s?.kind === 'review')) {
     return [...removal, { field: fieldOf(field, 'drop'), message: 'leaves the unit with no "review" stage' }];
   }
-  // The names, agents and merge order of the changed pipeline: only what the unit makes wrong.
   const before = new Set(idLines(check(stages), stages));
   const at = profile.stages ? fieldOf(field, 'stages') : field;
   const lines = check(changed).map((e) => errorLine(e));
@@ -197,7 +177,6 @@ function oneProfileErrors(name, profile, { stages, check }) {
   return [...removal, ...after];
 }
 
-/** All that is wrong with `profiles`. `check(stages)`: the errors of the names and agents of a list of stages. */
 export function profileErrors(profiles, stages, check) {
   if (!isObject(profiles)) {
     return [];

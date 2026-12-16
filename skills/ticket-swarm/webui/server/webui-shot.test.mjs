@@ -21,7 +21,6 @@ test('a failure of the screenshot worker reaches the caller and writes no image'
   assert.equal(existsSync(path.join(dir, 'x.png')), false);
 });
 
-/** The width and height of the PNG `file`, from its header. */
 function pngSize(file) {
   const bytes = readFileSync(file);
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];

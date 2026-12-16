@@ -1,11 +1,8 @@
-// `dataCache(...).close()` waits for the reads the cache started, the read of HEAD included: that read runs git in the
-// repo, and on Windows a folder that a git process is in cannot be removed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { dataCache } from './webui-cache.mjs';
 
-/** A read that ends when `end` is called. */
 function held() {
   const { promise: read, resolve: end } = Promise.withResolvers();
   return { read, end };

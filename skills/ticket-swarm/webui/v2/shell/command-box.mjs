@@ -1,11 +1,8 @@
-// The command box (`Ctrl K`): a text field over the list of tickets and actions. `Enter` runs the first, or
-// the one the arrows chose.
 import { matchCommands } from './commands.mjs';
 import { h } from './dom.mjs';
 
 const SHOWN = 50;
 
-/** The empty dialog with its text field and list. */
 function build() {
   const input = h('input', {
     type: 'text',
@@ -19,7 +16,6 @@ function build() {
   });
   const list = h('div', { id: 'command-list', role: 'listbox', 'aria-label': 'Commands' });
   const dialog = h('dialog', { class: 'dialog command-box', 'aria-label': 'Command box' }, input, list);
-  // A click on the backdrop has the dialog itself as its target.
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) {
       dialog.close();
@@ -29,7 +25,6 @@ function build() {
   return { dialog, input, list };
 }
 
-/** Marks the option `chosen` as the one `Enter` runs. */
 function mark({ input, list }, chosen) {
   for (const [i, option] of [...list.querySelectorAll('[role="option"]')].entries()) {
     option.setAttribute('aria-selected', String(i === chosen));
@@ -40,7 +35,6 @@ function mark({ input, list }, chosen) {
   }
 }
 
-/** One option per command; a click runs it. */
 function fill({ input, list }, found, run) {
   input.removeAttribute('aria-activedescendant');
   const options = found.map((command, i) => {
@@ -51,11 +45,6 @@ function fill({ input, list }, found, run) {
   list.replaceChildren(...(options.length > 0 ? options : [h('p', {}, 'No match.')]));
 }
 
-/**
- * Builds the box once. `model` gives the view model at the time of each key; `app` runs the commands.
- * @param {() => object | null} model
- * @param {import('./commands.mjs').App} app
- */
 export function commandBox(model, app) {
   const box = build();
   const { dialog, input } = box;

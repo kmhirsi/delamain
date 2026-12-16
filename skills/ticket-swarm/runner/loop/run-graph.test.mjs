@@ -1,9 +1,7 @@
-// The blocks graph of the open run tickets: which open members each one blocks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runGraph } from './run-graph.mjs';
 
-/** A fake `read` over a table of issues; counts the calls per number. */
 function fakeRead(issues) {
   const calls = new Map();
   const read = (n) => {

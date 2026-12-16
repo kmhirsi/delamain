@@ -23,8 +23,6 @@ jobs:
       - run: npm run check
       - run: npm test
 
-  # The proof of each verified standards pack (docs/STACKS.md): every gate passes its clean fixture repo and fails its
-  # broken one, on each system. A pack is verified only once this job runs it.
   stacks:
     strategy:
       fail-fast: false

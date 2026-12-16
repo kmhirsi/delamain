@@ -1,13 +1,9 @@
-// The part of the DOM that the tests of the agent inspector and of the assistant canvas use, for Node. A test
-// imports it before the module it tests. It also holds the fake `fetch` of those tests.
 import { register } from 'node:module';
 
 const nothing = () => {};
 
-/** The attribute of a `dataset` key, as in a browser: `tabBody` is `data-tab-body`. */
 const dataAttr = (key) => `data-${String(key).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 
-/** True when the element `el` matches one simple selector: a tag, `.class`, `[name]` or `[name="value"]`, joined. */
 function matches(el, selector) {
   const parts = selector.match(/\[[^\]]+\]|\.[\w-]+|^[\w-]+/gu) ?? [];
   return parts.every((part) => {
@@ -157,7 +153,6 @@ export class FakeEl {
     }
   }
 
-  /** The descendants of this element, in document order. */
   all() {
     return this.children.flatMap((c) => [c, ...c.all()]);
   }
@@ -182,7 +177,6 @@ export class FakeEl {
 
   focus() {}
 
-  /** Calls the listeners of `type` with an event that has the fields of `more`. */
   fire(type, more = {}) {
     const event = { type, target: this, preventDefault: nothing, stopPropagation: nothing, ...more };
     for (const listener of this.listeners.get(type) ?? []) {
@@ -218,16 +212,10 @@ globalThis.ResizeObserver = globalThis.MutationObserver;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = nothing;
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-/**
- * Puts a fake `fetch` in place. `routes` maps `METHOD path` to a function of the request body (or of the query
- * for a GET) that returns the answer, or `{ status, body }` for a refusal. Returns the list of the calls, each
- * `{ key, body }`.
- */
 export function fakeFetch(routes) {
   const calls = [];
   globalThis.fetch = (url, options = {}) => {
@@ -249,19 +237,14 @@ export function fakeFetch(routes) {
   return calls;
 }
 
-/** Waits until the promises that are ready have run. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** The first descendant of `el` that `test` accepts. */
 export const find = (el, test) => el.all().find((c) => test(c));
 
-/** The descendant button of `el` with the text `text`. */
 export const buttonOf = (el, text) => find(el, (c) => c.tagName === 'BUTTON' && c.textContent.trim() === text);
 
-/** The descendant of `el` with the field path `path`. */
 export const fieldOf = (el, path) => find(el, (c) => c.getAttribute('data-field') === path);
 
-/** Types `text` in the input `input`. */
 export function typeIn(input, text) {
   input.value = text;
   input.fire('input');

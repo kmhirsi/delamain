@@ -15,7 +15,6 @@ function tmp(t) {
   return dir;
 }
 
-/** Every file under `dir`, relative to it. */
 function walk(dir, sub = '') {
   return readdirSync(path.join(dir, sub), { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(dir, path.join(sub, e.name)) : [path.join(sub, e.name)],

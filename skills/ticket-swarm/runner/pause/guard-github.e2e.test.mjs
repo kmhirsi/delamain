@@ -1,5 +1,3 @@
-// What the runner reports after an agent: commits made on GitHub, moves backwards and pulls.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';

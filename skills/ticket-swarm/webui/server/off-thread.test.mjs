@@ -17,11 +17,8 @@ function tempDir(t) {
 test('the call runs to its end while the main thread is blocked', { timeout: 30_000 }, async (t) => {
   const file = path.join(tempDir(t), 'out.txt');
   const done = offThread(CALLS, 'writeLater', file, 'written', 200);
-  // Block the main thread, as the Web UI server's synchronous calls do, until the file comes or 10 s pass.
   const end = Date.now() + 10_000;
-  while (!existsSync(file) && Date.now() < end) {
-    // Busy: no timer or message of this thread runs here.
-  }
+  while (!existsSync(file) && Date.now() < end) {}
   assert.equal(existsSync(file), true, 'the worker wrote the file while the main thread was blocked');
   await done;
   assert.equal(readFileSync(file, 'utf8'), 'written');

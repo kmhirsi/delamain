@@ -36,7 +36,6 @@ const UNIT = 'node tools/unit.mjs';
 const LINT = 'node tools/lint.mjs';
 const FULL = 'node tools/full-suite.mjs';
 
-/** The prompt the reviewer of ticket 1 gets, without the ticket's own text. `ran`: the gates that just passed. */
 async function reviewerPrompt(t, { body = '', ran, shot } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-review-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -112,7 +111,6 @@ void test('shotCommand is null with no swarm.shot', () => {
 
 void test('the reviewer prompt holds the screenshot command with the folder of this ticket and round', async (t) => {
   const prompt = await reviewerPrompt(t, { shot: 'node tools/shot.mjs {out}' });
-  // Either path separator will do.
   const flat = prompt.replaceAll('\\', '/');
   assert.match(flat, /node tools\/shot\.mjs [^\n]*\.claude\/swarm\/shots\/[^/\s]+\/1\/1(?!\d)/u);
   assert.ok(!prompt.includes('{out}'), `{out} should be filled in:\n${prompt}`);

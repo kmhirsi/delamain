@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Capture the journeys of the Web UI on the demo repo: a shot per step, the boxes of its anchors, the frames of
-// each transition that asks for a clip, a board page to read them, and the map of the places the journeys were in
-// (`map.json`, for the Design view). Each story is captured once per variant: each target of the app
-// (`targets.mjs`) in each colour scheme. Nothing it writes is committed: the journeys are built again from the
-// code, so they follow the app.
-// Usage: node capture.mjs [story...] [--out <dir>] [--target <id>] [--theme dark|light] [--open]
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,18 +15,10 @@ import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
 
 const HERE = import.meta.dirname;
-/** The screen of the reference target: one desktop window. */
 const DESKTOP = TARGETS[0].viewport;
 export const THEMES = SCHEMES;
-/** How long a step waits for its control or for what it lands on, before it is a step that failed. */
 const STEP_MS = 15_000;
 
-/**
- * The browser context of `story` in a variant: the screen of its `target` and its colour `scheme`.
- * Gives the size the boxes of the anchors are measured against, and the options of `browser.newContext`.
- * @param {{ id: string }} story
- * @param {{ target?: string, scheme?: string }} [variant] the reference target in the dark scheme with none
- */
 export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] } = {}) {
   if (!THEMES.includes(scheme)) {
     throw new Error(`${story.id}: no theme "${scheme}" (${THEMES.join(' or ')}).`);
@@ -63,11 +49,9 @@ export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] }
   };
 }
 
-/** The real GPU on Windows: the page draws with WebGL, which the software renderer shows wrong. */
 const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'].concat(
   process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
 );
-/** How long the page rests after a step, so its animation ends before the shot. */
 const REST_MS = 900;
 
 const HELP = `delamain journeys: build the journeys of the Web UI, as shots and clips of the app on a demo repo
@@ -78,7 +62,6 @@ const HELP = `delamain journeys: build the journeys of the Web UI, as shots and 
   --open                open the board in a browser when it is built
   -h, --help            show this help`;
 
-/** Ends the Web UI and every agent it started: on Windows a process does not take its children with it. */
 function stopTree(child) {
   if (process.platform === 'win32' && child.pid) {
     spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore', windowsHide: true });
@@ -87,7 +70,6 @@ function stopTree(child) {
   }
 }
 
-/** Start the Web UI on `root` in a process of its own. Gives its address and the process. */
 function startWebui(root) {
   const child = spawn(
     process.execPath,
@@ -95,7 +77,6 @@ function startWebui(root) {
     {
       stdio: ['ignore', 'pipe', 'inherit'],
       windowsHide: true,
-      // Every agent the app starts is the stand-in: a control that starts a run costs nothing and changes nothing.
       env: { ...process.env, CLAUDE_BIN: launcherIn(path.join(tmpdir(), 'delamain-journeys-agent')) },
     },
   );
@@ -112,7 +93,6 @@ function startWebui(root) {
   });
 }
 
-/** Draw a ring at the middle of `selector`: the clip has no pointer of its own. False when it is not there. */
 async function ringOn(page, selector) {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) {
@@ -133,10 +113,6 @@ async function ringOn(page, selector) {
   return true;
 }
 
-/**
- * The box of each anchor as fractions of the viewport, which is `size` CSS px whatever the scale of the screen;
- * `null` for an anchor that is not on the page.
- */
 async function boxesOf(page, anchors) {
   const size = page.viewportSize();
   const boxes = {};
@@ -153,7 +129,6 @@ async function boxesOf(page, anchors) {
   return boxes;
 }
 
-/** Press `keys` one after the other, and show each as a key cap: the clip has no keyboard of its own. */
 async function keysOn(page, keys) {
   for await (const key of keys) {
     await page.evaluate((name) => {
@@ -172,10 +147,6 @@ async function keysOn(page, keys) {
   }
 }
 
-/**
- * What a step can do. `tap` clicks for real, and `keys` presses keys. `press` only shows the click: the story
- * then moves the demo repo to the `scene` that the click leads to, so no agent runs and nothing is sent to GitHub.
- */
 function handsOf(page, root) {
   return {
     page,
@@ -190,17 +161,11 @@ function handsOf(page, root) {
     open: (hash) => page.evaluate((to) => (location.hash = to), hash),
     scene: async (name) => {
       writeScene(root, name);
-      // The page reads the recorded data again: its own Refresh, with no pointer shown.
       await page.evaluate(() => document.getElementById('refresh')?.click());
     },
   };
 }
 
-/**
- * Walk the steps of `journey`. A step that the target has none of (`none`) is written with its reason, and the
- * walk goes on. A step that cannot be done (its control is not there, or what it lands on never shows) is written
- * as `failed`, with a shot of the screen it stopped on; the steps after it are `unreached`.
- */
 async function walk(page, journey, { out, hands, size, scale, spots, target }) {
   const steps = [];
   let stopped = false;
@@ -211,9 +176,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target }) {
       console.log(`  step ${id}: ${step.none ? 'none on this target' : 'not reached'}`);
       continue;
     }
-    // The element the owner acts on is measured on the screen before the step: it belongs to the frame before.
     const { trigger } = await boxesOf(page, step.trigger ? { trigger: step.trigger } : {});
-    // A clip is the frames of the transition as images: they stay sharp where a compressed video does not.
     const reel = [];
     if (step.clip) {
       const began = Date.now();
@@ -267,17 +230,11 @@ async function walk(page, journey, { out, hands, size, scale, spots, target }) {
   return steps;
 }
 
-/** The page `file` with `data` in the place of `mark`, as JSON that cannot end the script it sits in. */
 function fill(file, mark, data) {
   const json = JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
   return readFileSync(path.join(HERE, file), 'utf8').replace(mark, () => json);
 }
 
-/** Build one journey into `out` for the variant of `target` in `scheme`. Gives what the index says of it. */
-/**
- * The beat of the stand-in runner: a run counts as live for two minutes after its last beat, and a story on a loaded
- * machine takes longer, so the beat is written again every 10 s, as a runner does. Returns the stop.
- */
 function beatOf(root) {
   const dir = path.join(root, '.claude', 'swarm');
   const beat = () => {
@@ -298,13 +255,11 @@ async function build(browser, story, { out, target, scheme }) {
   const write = (steps) => {
     const data = { id: journey.id, story: journey.story, about: journey.about, target, theme, size, scale, steps };
     writeFileSync(path.join(out, 'journey.json'), `${JSON.stringify({ ...data, none: journey.none }, null, 2)}\n`);
-    // The board shows the steps that have a shot.
     const board = fill('board.html', '__JOURNEY__', { ...data, steps: steps.filter((step) => step.shot) });
     writeFileSync(path.join(out, 'index.html'), board);
     return data;
   };
   if (journey.none) {
-    // The target has none of this story: each step is written with the reason, and no browser opens.
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify({ acts: [], hashes: [] }));
     const none = ({ id, action, caption }) => ({ id, action, caption, none: journey.none });
     return cardOf(write(journey.steps.map(none)));
@@ -318,7 +273,6 @@ async function build(browser, story, { out, target, scheme }) {
     const context = await browser.newContext(options);
     context.setDefaultTimeout(STEP_MS);
     const page = await context.newPage();
-    // Each use of the app, the controls on the screen and the code that ran, for the interactions report.
     const watch = await watchOf(page);
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
@@ -345,7 +299,6 @@ function openInBrowser(file) {
   spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref();
 }
 
-/** Every story of `stories/`, in the order the index shows them. */
 export async function stories() {
   const files = readdirSync(path.join(HERE, 'stories')).filter((file) => file.endsWith('.mjs'));
   const loaded = await Promise.all(files.map((file) => import(pathToFileURL(path.join(HERE, 'stories', file)).href)));
@@ -392,7 +345,6 @@ export async function main(argv) {
   }
   const built = [];
   try {
-    // The variants are captured side by side, each with its stories one after the other.
     await Promise.all(
       variants.map(async ({ key, target, scheme }) => {
         for await (const name of names) {
@@ -412,7 +364,6 @@ export async function main(argv) {
   } finally {
     await browser.close();
   }
-  // The index lists every journey that is built in the folder, also those of an earlier run.
   const listed = readdirSync(out, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && all.includes(entry.name))
     .map((entry) => built.find((b) => b.id === entry.name) ?? readJourney(path.join(out, entry.name)))
@@ -423,12 +374,8 @@ export async function main(argv) {
     listed.map((j) => j.id),
   );
   writeFileSync(path.join(out, 'interactions.json'), `${JSON.stringify(interactions, null, 2)}\n`);
-  // The maps of the Design view: for each variant built in the folder, the places of its journeys and the ways
-  // between them.
   const maps = mapsOf(out, known);
   writeFileSync(path.join(out, 'map.json'), `${JSON.stringify(maps)}\n`);
-  // The stamp: the commit of the app each story was captured at, and the code of each place. A story counts as
-  // captured only when every variant of it was.
   const stamp = stampOf({
     maps,
     built: variants.length === VARIANTS.length ? names : [],
@@ -445,10 +392,6 @@ export async function main(argv) {
   }
 }
 
-/**
- * What the index says of a built journey (its `journey.json`): a card with its first shot, and for a screen
- * taller than wide the first three, side by side.
- */
 export function cardOf({ id, story, about, theme = 'dark', size = DESKTOP, steps: all }) {
   const steps = all.filter((step) => step.shot);
   const stale = steps.flatMap((s) => s.notes.filter((n) => !s.anchors[n.on])).length;
@@ -456,11 +399,6 @@ export function cardOf({ id, story, about, theme = 'dark', size = DESKTOP, steps
   return { id, story, about, theme, size, steps: steps.length, cover: covers[0], covers, stale };
 }
 
-/**
- * What the map needs of the journey `id` built in `out`, in the folder `folder` of its variant: its steps, its
- * uses, where its files are (`base`), and the category of its story (the last one, for a journey whose story file
- * is gone). Null when the variant has no such journey.
- */
 export function journeyOf(out, id, known, folder = '') {
   const read = (file) => JSON.parse(readFileSync(path.join(out, folder, id, file), 'utf8'));
   try {
@@ -472,11 +410,6 @@ export function journeyOf(out, id, known, folder = '') {
   }
 }
 
-/**
- * The maps of the Design view, of the journeys built in `out`: the kinds of target, the targets and the schemes
- * of the app, and the map of each variant that has a journey. A variant of another target than the reference has
- * what it does not reach of the reference in the same scheme, as absent.
- */
 export function mapsOf(out, known) {
   const maps = {};
   for (const { key, target, scheme } of VARIANTS) {
@@ -495,10 +428,8 @@ export function mapsOf(out, known) {
   };
 }
 
-/** The stamp of the capture in the journeys folder: `capture.json`. */
 export const STAMP = 'capture.json';
 
-/** The stamp in the journeys folder `out`; null with none, or one that cannot be read. */
 function readStamp(out) {
   try {
     return JSON.parse(readFileSync(path.join(out, STAMP), 'utf8'));
@@ -507,10 +438,6 @@ function readStamp(out) {
   }
 }
 
-/**
- * The code the capture is of, the app in the checkout of `dir`: its commit, and the folder of `webui/v2/` relative
- * to the top of that checkout, as git names paths (`skills/ticket-swarm/webui/v2/`). A commit of null out of git.
- */
 export function codeOf(dir, run = spawnSync) {
   const git = (...args) => {
     const r = run('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true });
@@ -523,16 +450,6 @@ export function codeOf(dir, run = spawnSync) {
   return { commit, prefix };
 }
 
-/**
- * The stamp of a capture, `capture.json`: when it ran and at which commit of the app, and for the freshness of the
- * Design view and the re-capture after a landing, the places each story went through and the folders of the code
- * of each place, as git names them (`prefix` + the folder under `webui/v2/`).
- * A story of `built` is stamped `commit` and `at`; another keeps its stamp of `previous`, or has none (null).
- * @param {{ maps: { maps: Record<string, { stories: object[], places: object[] }> }, built: string[],
- *   previous: object | null, commit: string | null, prefix: string, at: string }} input
- * @returns {{ version: 1, commit: string | null, at: string, places: Record<string, string[]>,
- *   stories: Record<string, { commit: string | null, at: string | null, places: string[] }> }}
- */
 export function stampOf({ maps, built, previous, commit, prefix, at }) {
   const places = {};
   const through = {};
@@ -554,7 +471,6 @@ export function stampOf({ maps, built, previous, commit, prefix, at }) {
   return { version: 1, commit, at, places, stories: stamped };
 }
 
-/** What the index says of a journey built by an earlier run; null when the folder holds none. */
 function readJourney(dir) {
   try {
     return cardOf(JSON.parse(readFileSync(path.join(dir, 'journey.json'), 'utf8')));

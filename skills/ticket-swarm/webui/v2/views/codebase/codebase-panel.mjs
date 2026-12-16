@@ -1,6 +1,3 @@
-// The panel of a file, of a part, of a system outside the repo and of a kind of data in the Codebase view (SPEC 5.10).
-// `panelOf` is pure: it reads the answer of `GET /codebase` and returns the rows; `drawPanel` draws them. Debt is
-// shown as issues, never as a time to fix.
 import { devOwner } from './codebase-layout.mjs';
 import { contractOf, roleNames } from './codebase-outside.mjs';
 import { h } from '../../shell/dom.mjs';
@@ -35,16 +32,10 @@ function testWord(coverage) {
   return coverage >= 0.7 ? 'Well tested' : 'Thinly tested';
 }
 
-/** The uses of files of `part` by other parts. */
 const usesOfPart = (snapshot, part) => (snapshot.uses ?? []).filter((use) => use.part === part && use.user !== part);
 
-/**
- * Each name offered with the parts that rely on it: the `offered` names of the interface, then the names that `uses`
- * take; `around` marks a name that a use takes around the interface.
- */
 function offersOf(offered, uses) {
   const rows = new Map();
-  // Two interface files can offer the same name (`default`): its one row holds the parts of both.
   for (const { name, reliedOnBy = [] } of offered) {
     rows.set(name, { name, parts: unique([...(rows.get(name)?.parts ?? []), ...reliedOnBy]), around: false });
   }
@@ -63,14 +54,12 @@ function offersOf(offered, uses) {
   return [...rows.values()];
 }
 
-/** The findings of both lenses that `holds` takes, as sentences. */
 function findingsOf(snapshot, holds) {
   const structure = snapshot.lenses?.structure ?? snapshot.findings ?? [];
   const quality = snapshot.lenses?.quality ?? [];
   return unique([...structure, ...quality].filter(holds).map((one) => one.text));
 }
 
-/** The seed of Plan a fix: the idea, and the route of the Plan view that fills it in. It writes nothing. */
 function planOf(place, findings, issues) {
   const lines = [...findings, ...issues];
   const seed = {
@@ -81,7 +70,6 @@ function planOf(place, findings, issues) {
   return { idea: seedIdea(seed), plan: `#plan?${new URLSearchParams(seed)}` };
 }
 
-/** Fan-in, fan-out, interface, depth and unused exports of a file; unknown for a file whose uses are not read. */
 function shapeOf(snapshot, file) {
   const links = (snapshot.links ?? []).filter((one) => !TEST_FILE.test(one.file));
   const exported = (snapshot.exports ?? []).find((one) => one.file === file.path);
@@ -183,25 +171,20 @@ function partPanel(snapshot, part) {
 
 const count = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
 const baseOf = (file) => file.split('/').at(-1);
-/** The files a row names: the first few. */
 const SHOWN = 4;
 const some = (files) =>
   files.length > SHOWN
     ? `${files.slice(0, SHOWN).map(baseOf).join(', ')} and ${files.length - SHOWN} more`
     : files.map(baseOf).join(', ');
-/** The kinds of operation on a system outside, in the order of the panel. */
 const OPERATIONS = [
   ['read', 'Reads'],
   ['change', 'Changes'],
   ['hard', 'Hard to undo'],
 ];
-/** The files of a kind of data that the panel lists. */
 const LISTED = 60;
 
-/** How the package file of the repo lists a package. */
 const LISTED_AS = { runtime: 'Ships with the product', dev: 'A tool of the repo' };
 
-/** How tied the repo is to a system outside, as short flags: its door, what it can do and what it brings in. */
 function tiesOf(system) {
   const direct = system.users.filter((user) => user.files.length > 0);
   const operations = system.operations ?? [];
@@ -213,7 +196,6 @@ function tiesOf(system) {
         ? `${count(around.length, 'part')} reach it around its door, ${system.door}`
         : `One door: ${system.door}`;
   }
-  // The contract says what is missing of it; a record with none says the same of the door and the operations.
   const contract = contractOf(system);
   const open = contract
     ? [contract.clear ? contract.word : null, ...contract.missing]
@@ -229,7 +211,6 @@ function tiesOf(system) {
   ].filter(Boolean);
 }
 
-/** A system outside the repo: how the code reaches it, who does, and each operation of its interface with its files. */
 function outsidePanel(snapshot, system) {
   const partOf = new Map((snapshot.files ?? []).map((file) => [file.path, file.part]));
   const operations = system.operations ?? [];
@@ -278,7 +259,6 @@ function outsidePanel(snapshot, system) {
 
 const linesIn = (list) => list.reduce((sum, file) => sum + (file.lines ?? 0), 0);
 
-/** The files of a part that are only for the developers of the repo: its tests and what they share, by area. */
 function devPanel(snapshot, title, owner) {
   const files = (snapshot.files ?? []).filter((file) => file.part === owner && file.dev);
   if (files.length === 0) {
@@ -309,7 +289,6 @@ function devPanel(snapshot, title, owner) {
   };
 }
 
-/** A kind of data of the repo: its files, and the parts whose code names them. */
 function dataPanel(kind) {
   const named = kind.files.filter((file) => file.readers.length > 0);
   const files = [...named, ...kind.files.filter((file) => file.readers.length === 0)];
@@ -348,13 +327,6 @@ function dataPanel(kind) {
   };
 }
 
-/**
- * The rows of the panel of `target`: `{ file: path }` (or the path itself), `{ part: name }`, `{ outside: name }` or
- * `{ data: kind }`; null when the snapshot has none of that name.
- * @param {object} snapshot the answer of `GET /codebase`
- * @param {string | { file?: string | null, part?: string | null, outside?: string | null, data?: string | null } |
- *   null} target
- */
 export function panelOf(snapshot, target) {
   const wanted = typeof target === 'string' ? { file: target } : (target ?? {});
   if (wanted.outside) {
@@ -392,7 +364,6 @@ const offerRow = ({ name, parts, around }) =>
 const numbersList = (panel) =>
   h('dl', {}, ...panel.numbers.map(({ label, value }) => h('div', {}, h('dt', {}, label), h('dd', {}, `${value}`))));
 
-/** A row of a section: a part or a code name, then what is said of it. */
 const sectionRow = ({ name, code, text }) =>
   h(
     'li',
@@ -403,7 +374,6 @@ const sectionRow = ({ name, code, text }) =>
     h('span', {}, text),
   );
 
-/** The panel of a system outside or of a kind of data: what it is, its flags, its numbers and its sections. */
 function drawSections(panel, shut) {
   return h(
     'aside',
@@ -425,7 +395,6 @@ function drawSections(panel, shut) {
   );
 }
 
-/** The panel as an element; `close` closes it. `review` is the agent review of a part or an area. */
 export function drawPanel(panel, close, review = null) {
   const shut = h('button', { type: 'button', class: 'ghost cb-shut', 'aria-label': 'Close the panel' }, '×');
   shut.addEventListener('click', close);

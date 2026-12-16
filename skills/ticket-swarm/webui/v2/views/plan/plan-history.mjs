@@ -1,8 +1,3 @@
-// The History of a plan session (SPEC 5.5): the stage of the whole plan, opened from the rail, with one line per
-// revision and one revision compared with now, part by part, with Restore and "Only <Part> back to rN"; and the
-// History tab of one part, with Compare and Restore on each revision and, on UI, each version of each mockup with its
-// parent and Restore. Nothing here deletes: a restore copies a revision, or a version, forward. `fx` is what the
-// frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
@@ -29,7 +24,6 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-/** The time of revision `r`, as `HH:MM` on the clock of the page; empty when it has none. */
 export function clock(r) {
   const at = new Date(r?.at ?? '');
   if (Number.isNaN(at.getTime())) {
@@ -38,22 +32,17 @@ export function clock(r) {
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Who made a revision, as the stage names them. */
 const byName = (by) => (by === 'you' ? 'You' : by === 'designer' ? 'Designer' : 'Planner');
 
-/** The revisions of `session` that changed part `part` (every revision with none), newest first. */
 export const revisionsOf = (session, part = null) =>
   list(session.revisions)
     .filter((r) => !part || list(r.parts).includes(part))
     .toReversed();
 
-/** The newest revision of `session`: the plan as it stands. */
 const nowOf = (session) => Number(session.rev) || list(session.revisions).at(-1)?.n || 0;
 
-/** A value of a field, on one line. */
 const shown = (v) => (v === undefined || v === null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
-/** The fields of an item that differ between its signed and its present form, as `field: was → now`. */
 export function diffLines(was, now) {
   if (!was || !now) {
     return [was ? `was ${shown(was.note ?? was.name ?? was.path ?? was)}` : `new: ${shown(now?.note ?? now)}`];
@@ -62,7 +51,6 @@ export function diffLines(was, now) {
   return keys.filter((k) => shown(was[k]) !== shown(now[k])).map((k) => `${k}: ${shown(was[k])} → ${shown(now[k])}`);
 }
 
-/** What one change says on one line: a new item, an item taken out, or its first field that changed. */
 export function changeLine(c) {
   if (c.change === 'added') {
     return `a new ${c.kind}${c.now?.note ? `: ${c.now.note}` : ''}`;
@@ -73,10 +61,8 @@ export function changeLine(c) {
   return diffLines(c.was, c.now)[0] ?? 'changed';
 }
 
-/** A line of a diff cut to `max` characters, so a long text stays on a few lines. */
 const clip = (line, max = 160) => (line.length > max ? `${line.slice(0, max - 1)}…` : line);
 
-/** What the changes of one part say on one line: `2 files changed, 1 interface new`. */
 export function changesLine(changes) {
   const counts = new Map();
   for (const c of list(changes)) {
@@ -92,11 +78,9 @@ export function changesLine(changes) {
     .join(', ');
 }
 
-/** Where a lens stood with its signature, then and now: `signed then, signed now`. */
 const signedLine = ({ signedThen, signedNow }) =>
   `${signedThen ? 'signed' : 'not signed'} then, ${signedNow ? 'signed now' : 'not signed now'}`;
 
-/** The versions of the mockups that differ between `was` and `now`, one per screen: `Home v1 → v3`. */
 function versionMoves(session, versions) {
   const was = versions?.was ?? {};
   const now = versions?.now ?? {};
@@ -109,13 +93,8 @@ function versionMoves(session, versions) {
     );
 }
 
-/** The versions of the mockups that differ between `was` and `now`, on one line: `Home v1 → v3`. */
 export const versionsLine = (session, versions) => versionMoves(session, versions).join(', ');
 
-/**
- * What changed in part `part` between revision `cmp.from` and now, one entry per item: `{ title, line, lines }`, the
- * item, its change on one line and the fields that differ. On UI the versions of the mockups come first.
- */
 export function diffOf(session, cmp, part) {
   const moves = part === 'ui' ? versionMoves(session, cmp?.versions) : [];
   const changes = list(cmp?.parts?.[part]?.changes);
@@ -134,7 +113,6 @@ export function diffOf(session, cmp, part) {
   ];
 }
 
-/** The receipt of a question: the revision it was about, its cost, and that it changed nothing. */
 function questionReceipt(q) {
   return h(
     'span',
@@ -145,10 +123,6 @@ function questionReceipt(q) {
   );
 }
 
-/**
- * The questions about the History and their answers, the last `n`, as turns of the ask bar: the owner's question and
- * the planner's answer. `asked` is the question being answered now, if any.
- */
 export function questionTurns(session, { asked = null, n = 2 } = {}) {
   const done = list(session.questions)
     .slice(-n)
@@ -190,10 +164,6 @@ export function questionTurns(session, { asked = null, n = 2 } = {}) {
   return [...done, ...now];
 }
 
-/**
- * One card per part of revision `rev` compared with now (`cmp` is the answer of `GET /plan/compare`): what changed
- * and, for a lens, where it stood with its signature; as `{ part, kind, line, changed }`.
- */
 export function compareCards(session, cmp) {
   return partsOf(session).map((part) => {
     const one = cmp?.parts?.[part] ?? { changes: [] };
@@ -205,12 +175,6 @@ export function compareCards(session, cmp) {
   });
 }
 
-// ---- The stage of the whole plan
-
-/**
- * A part of a revision on its row: its name, and a check when the part was signed at that revision (an open check
- * when it had a signature its content no longer matched).
- */
 function partChip(r, part) {
   const signed = r.signed?.[part];
   const title =
@@ -227,7 +191,6 @@ function partChip(r, part) {
   );
 }
 
-/** One line of the revision table: its number, time, who, what, the parts it changed and its cost. */
 function revisionRow(session, fx, r) {
   const picked = fx.histRev === r.n;
   const now = r.n === nowOf(session);
@@ -260,7 +223,6 @@ function revisionRow(session, fx, r) {
   return row;
 }
 
-/** The side of the stage: revision `fx.histRev` compared with now, part by part, and the restores it offers. */
 function compareSide(session, fx) {
   const rev = fx.histRev;
   if (!rev) {
@@ -357,7 +319,6 @@ function compareSide(session, fx) {
   return out;
 }
 
-/** The History of the whole plan, in place of the stage: the revision table and one revision compared with now. */
 export function historyStage(session, fx = {}) {
   const parts = partsOf(session);
   const filter = parts.includes(fx.histPart) ? fx.histPart : null;
@@ -434,15 +395,11 @@ export function historyStage(session, fx = {}) {
   );
 }
 
-// ---- The History tab of one part
-
-/** The time of the turn that drew version `v` of mockup `screen`, from the revision it made; empty with none. */
 function timeOfV(session, screen, v) {
   const turn = list(session.mockupChat).findLast((c) => c.screen === screen && c.version === v);
   return turn?.rev ? clock(list(session.revisions).find((r) => r.n === turn.rev)) : '';
 }
 
-/** What version `v` of a mockup is, in a few words: the designer's line, else the ask, then where it comes from. */
 function vLine(session, m, v) {
   const turn = list(session.mockupChat).findLast((c) => c.screen === m.screen && c.version === v.version);
   const take = takeOfV(m, v.version);
@@ -456,10 +413,6 @@ function vLine(session, m, v) {
   return said ? `${said.replace(/[.\s]+$/u, '')}, ${whence}` : whence;
 }
 
-/**
- * One version in the History tab: its name, the time it was drawn, what it is, its state, and the links Compare
- * (with the version shown), Restore (copied forward in its take, free) and Branch (a new take from it, with the ask).
- */
 function versionRow(session, fx, m, v, shownV) {
   const take = takeOfV(m, v.version);
   const newest = take ? newestOfTake(take) === v.version : v.version === latestOf(m);
@@ -519,7 +472,6 @@ function versionRow(session, fx, m, v, shownV) {
   );
 }
 
-/** A folded take in the History tab: a dashed row with its name, its versions and Unfold. */
 function foldedRow(fx, m, take) {
   return h(
     'li',
@@ -536,10 +488,6 @@ function foldedRow(fx, m, take) {
   );
 }
 
-/**
- * The versions of each mockup for the UI tab, newest first, each with Compare, Restore and Branch. A mockup with
- * takes has its track map over them, its versions named by take (B2), and one dashed row per folded take.
- */
 function versionLists(session, fx) {
   const titles = new Map(list(session.screens).map((one) => [one.id, one.title]));
   const drawn = list(session.mockups).filter((m) => list(m.versions).length > 0);
@@ -579,19 +527,13 @@ function versionLists(session, fx) {
   ];
 }
 
-/** The cost of one designer turn, as the History tab says it: `, about $0.12`, or nothing before the first. */
 function estimateNote(session) {
   const mean = list(session.mockups).find((m) => Number(m.meanUsd) > 0)?.meanUsd;
   return mean ? `, about ${money(mean)}` : '';
 }
 
-/**
- * The History tab of part `part`: its revisions, newest first, each with Compare (the History of the plan, at that
- * revision) and Restore (the part as it stood after it); on UI, the versions of the mockups after them.
- */
 export function partHistory(session, fx, part) {
   const turns = revisionsOf(session, part);
-  // The part's newest revision is the part as it stands: a later one changed other parts only.
   const now = turns[0]?.n;
   const name = partName(part);
   const out =
@@ -637,6 +579,5 @@ export function partHistory(session, fx, part) {
           ),
         ]
       : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No revision of this part yet.')];
-  // On UI the versions of the mockups come first: they are what the owner picks among.
   return part === 'ui' ? [...versionLists(session, fx), ...out] : out;
 }

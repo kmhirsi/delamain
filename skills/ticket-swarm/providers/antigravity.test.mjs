@@ -1,4 +1,3 @@
-// The Antigravity Provider adapter: finding `agy`, its models, its deny rules under turbo, and its cost estimate.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -20,7 +19,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** An empty, executable file at `dir/...parts`. */
 function fakeBin(dir, ...parts) {
   const file = path.join(dir, ...parts);
   mkdirSync(path.dirname(file), { recursive: true });
@@ -29,7 +27,6 @@ function fakeBin(dir, ...parts) {
   return file;
 }
 
-/** Set or (for `undefined`) remove environment variables. */
 function setEnv(values) {
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) {
@@ -40,20 +37,16 @@ function setEnv(values) {
   }
 }
 
-/** Set environment variables for one test; `undefined` removes one. Restored after the test. */
 function withEnv(t, vars) {
   const before = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
   setEnv(vars);
   t.after(() => setEnv(before));
 }
 
-/** A PATH on which the system tools are found and `agy` is not. */
 const SYSTEM_PATH = WIN ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32') : '/usr/bin:/bin';
 
-/** Two spellings of one file: through a link, in 8.3 short form or in another case. */
 const samePath = (a, b) => realpathSync.native(a) === realpathSync.native(b);
 
-/** A command each AGENT_DENY entry must refuse. */
 const SAMPLES = {
   'Bash(git push:*)': 'git push origin HEAD',
   'Bash(git rebase:*)': 'git rebase main',
@@ -71,7 +64,6 @@ const SAMPLES = {
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
 };
 
-/** Commands an agent needs: no deny rule may refuse them. */
 const ALLOWED = [
   'git status',
   'git diff HEAD',
@@ -80,7 +72,6 @@ const ALLOWED = [
   `node "${SELF}" lock npm test`,
 ];
 
-/** True when a shell deny rule `command(regex:P)` refuses `line`: Antigravity matches P against the whole line. */
 function refuses(rules, line) {
   return rules.some((rule) => {
     const m = /^command\(regex:(?<re>[\s\S]*)\)$/u.exec(rule);
@@ -88,7 +79,6 @@ function refuses(rules, line) {
   });
 }
 
-/** A stream of `agy --output-format stream-json`: init, one step and the result with its usage. */
 function agyStream(usage, structured = { ok: true }) {
   const events = [
     { type: 'init', event: 'init', conversation_id: 'c1', model: 'gemini-4-neon' },
@@ -129,7 +119,6 @@ void test('the antigravity Provider is registered with the members of the Claude
     interactivePermissions: false,
     nativeJsonSchema: true,
   });
-  // `liveArgs` belongs to the Providers with `capabilities.liveInput`: only Claude Code.
   for (const [key, value] of Object.entries(claudeProvider).filter(([name]) => name !== 'liveArgs')) {
     assert.equal(typeof antigravityProvider[key], typeof value, `member ${key}`);
   }
@@ -176,7 +165,6 @@ void test('findAgy finds agy through a linked PATH folder', (t) => {
   assert.ok(samePath(findAgy({}), bin), findAgy({}));
 });
 
-// `install.sh` puts `agy` in `~/.local/bin` on Linux and macOS; that folder need not be on PATH.
 void test('findAgy finds agy in its per-user install folder', (t) => {
   const dir = tempDir(t);
   const bin = fakeBin(dir, ...(WIN ? ['agy', 'bin', 'agy.exe'] : ['.local', 'bin', 'agy']));
@@ -287,7 +275,6 @@ void test('the coder, the tester and the merger may write files', () => {
   }
 });
 
-/** One `step_update` of a tool call, in the shape `agy` 1.5.24 reports it; `message` makes it an error. */
 function toolStep(index, state, name, parameters, message) {
   const error = message ? { error: { type: 'TOOL_ERROR', message } } : {};
   const step = {
@@ -341,7 +328,6 @@ const NOW = Date.parse('2026-12-04T12:00:00Z');
 const SOON = '2026-12-04T15:00:00Z';
 const LATER = '2026-12-09T06:04:05Z';
 
-/** One line of `agy usage`: model group, window, percent remaining and reset time, tab-separated. */
 const usageRow = (group, window, left, reset) => [group, window, `${left}%`, reset].join('\t');
 const gemini = (window, left, reset) => usageRow('Gemini Models', window, left, reset);
 const other = (window, left, reset) => usageRow('Claude and GPT Models', window, left, reset);
@@ -393,7 +379,6 @@ void test('text with no usage lines gives no limit', () => {
   }
 });
 
-/** The usage record of an `agy` run with these `step_update` events. */
 function recordOf(steps) {
   const events = [...steps, { event: 'result', result: { status: 'SUCCESS', response: '', usage: {} } }];
   const stream = antigravityProvider.readStream(events.map((e) => JSON.stringify(e)).join('\n'));
@@ -405,8 +390,6 @@ function recordOf(steps) {
 
 void test('the usage record of an agy run counts each tool step once by tool name', () => {
   const SEARCH = 'mcp__cocoindex-code__search';
-  // `agy` sends a step again when its state changes: that is still one call.
-  // `agy` reports every MCP call as `call_mcp_tool`, with the server and tool in its parameters.
   const mcp = ['call_mcp_tool', { ServerName: 'cocoindex-code', ToolName: 'search' }];
   const grep = ['Grep', {}];
   const steps = [mcp, grep, mcp, grep, mcp].flatMap(([name, parameters], i) => [

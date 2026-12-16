@@ -1,7 +1,3 @@
-// The agent inspector of the Agents view: the head of one agent, the tabs Prompt, Limits, Permissions and
-// Context, and the pinned footer. The settings tabs edit `agents.<definition>` of the pipeline draft in place
-// (with a unit, `profiles.<unit>.settings.<definition>`), so the check, the diff and the save are those of the
-// pipeline editor. The styles are in `agent-editor.css`. The import has no DOM access.
 import { codeLink } from '../inspector/branches.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { action } from './agent-form.mjs';
@@ -28,7 +24,6 @@ const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 const duration = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.round(ms / 60_000)}m`);
 
-/** The numbers of the last 30 days that the roster entry has. */
 function numbersOf({ runs, meanMs, meanCost, spawnTokens, compactions }) {
   if (!(runs > 0)) {
     return 'No run in the last 30 days';
@@ -48,7 +43,6 @@ function head(v) {
   const { agent, ctx } = v;
   const close = action('✕', () => ctx.close?.(), { kind: 'ghost', label: 'Close' });
   const ask = ctx.assist ? action([glyph('spark'), 'Ask an agent…'], () => ctx.assist(v.name)) : null;
-  // The file opens in VS Code, as the files of a ticket do.
   const file =
     ctx.root && agent.file
       ? h(
@@ -86,7 +80,6 @@ function head(v) {
   );
 }
 
-/** The pinned footer: where the settings go, and the save bar when the view gives its actions. */
 function footer(v) {
   const { ctx } = v;
   const dirty = typeof ctx.dirty === 'function' ? ctx.dirty() : Boolean(ctx.dirty);
@@ -104,10 +97,8 @@ function footer(v) {
   return h('footer', { class: 'ae-foot' }, h('small', {}, SETTINGS_NOTE), bar);
 }
 
-/** The inspectors that are drawn, each with the function that draws its footer again after a change of the draft. */
 const feet = new WeakMap();
 
-/** The parts of the tab `tab`. With no draft, a settings tab has nothing to edit. */
 function tabParts(v) {
   if (!v.draft && v.tab !== 'prompt') {
     return [
@@ -121,27 +112,19 @@ function tabParts(v) {
   return [...TABS[v.tab](v), h('ul', { class: 'ae-errors ae-field-errors', 'aria-live': 'polite' })];
 }
 
-/** The line of the error of each field that shows one. */
 const notes = new WeakMap();
 
-/**
- * Marks each field of the inspector `el` that an error of the pipeline check names, and lists the errors of the
- * settings of its agent. `errors` are `{ field, message }`, as `POST /pipeline` gives them. The save bar of the
- * footer follows the draft too: it is on only while a change waits.
- */
 export function markAgentFields(el, errors = []) {
   feet.get(el)?.();
   const controls = [...el.querySelectorAll('[data-field]')];
   const mine = [];
   for (const control of controls) {
-    // The most exact control takes the mark, not each box around it.
     const own = errors.filter((e) => {
       const hits = controls.filter((c) => within(e.field, c.dataset.field));
       return hits.toSorted((a, b) => b.dataset.field.length - a.dataset.field.length)[0] === control;
     });
     control.toggleAttribute('data-invalid', own.length > 0);
     control.title = own.map((e) => e.message).join('; ');
-    // The message stands in the row of the field too, not only in the list at the foot of the tab.
     notes.get(control)?.remove();
     notes.delete(control);
     if (own.length > 0) {
@@ -155,24 +138,6 @@ export function markAgentFields(el, errors = []) {
   el.querySelector('.ae-field-errors')?.replaceChildren(...lines);
 }
 
-/**
- * The inspector of the roster entry `agent`.
- * @param {{ role: string, definition?: string, description?: string, access?: string, runs?: number }} agent
- * @param {{ draft: object | null, tab?: string, onTab?: (tab: string) => void, onChange?: () => void,
- *   close?: () => void, unit?: string | null, errors?: { field: string, message: string }[],
- *   dirty?: boolean | (() => boolean), save?: () => void, discard?: () => void,
- *   assist?: (definition: string) => void, duplicate?: (definition: string) => void, root?: string,
- *   baseDeny?: string[] | Record<string, string[]>, baseTools?: string[] | Record<string, string[]>,
- *   mcpServers?: string[],
- *   providers?: { id: string, models: { tier: string, label: string }[] }[] }} ctx `draft` is the pipeline draft,
- *   edited in place, and `onChange` follows each edit. The rest is optional: `unit` edits the settings of that
- *   unit; `errors` are those of the last check; `dirty`, `save` and `discard` make the save bar of the footer;
- *   `assist` adds **Ask an agent…**, `duplicate` **Duplicate** and `root` (the path of the repo) **Open file**;
- *   `baseDeny` and `baseTools` are the deny list and the default tools of the runner, each a list or a map of
- *   lists by the kind of the agent (`worker`, `reviewer`); `mcpServers` are the servers of the run and
- *   `providers` the Providers with their models.
- * @returns {HTMLElement}
- */
 export function agentEditor(agent, ctx) {
   const name = definitionOf(agent);
   const unit = ctx.unit ?? null;

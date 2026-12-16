@@ -1,7 +1,3 @@
-// A line between two points of the world of the Codebase view (SPEC 5.10) in flat and upright segments that runs through
-// no part but those its ends are in: a leg of a story path. A shortest path (A*) on the grid of the part edges.
-
-/** What one corner costs, in world units of length: a longer line with fewer corners reads better. */
 const TURN = 60;
 const STEPS = [
   [1, 0],
@@ -18,7 +14,6 @@ const crossesInto = (r, a, b) =>
   Math.max(a.y, b.y) > r.y &&
   Math.min(a.y, b.y) < r.y + r.height;
 
-/** Adds `item` to the binary heap `heap`, smallest `rank` first. */
 function push(heap, item) {
   let at = heap.push(item) - 1;
   while (at > 0) {
@@ -32,7 +27,6 @@ function push(heap, item) {
   heap[at] = item;
 }
 
-/** Takes the smallest item of the heap. */
 function pop(heap) {
   const [first] = heap;
   const last = heap.pop();
@@ -52,28 +46,17 @@ function pop(heap) {
   return first;
 }
 
-/** The lines of the grid along one axis: those of the two ends, and `gap` off each edge of each rect. */
 function linesOf(rects, ends, gap, [key, size]) {
   const edges = rects.flatMap((r) => [r[key] - gap, r[key] + r[size] + gap]);
   return [...new Set([...ends.map((end) => end[key]), ...edges])].toSorted((a, b) => a - b);
 }
 
-/** The points of a line without those in the middle of a straight run. */
 const straightened = (points) =>
   points.filter((p, at) => {
     const [a, b] = [points[at - 1], points[at + 1]];
     return !a || !b || !((a.x === p.x && p.x === b.x) || (a.y === p.y && p.y === b.y));
   });
 
-/**
- * The corners of the line from `from` to `to`. It keeps `gap` off the parts where it can, and goes through a rect only
- * when one of its ends is in it.
- * @param {{ x: number, y: number }} from
- * @param {{ x: number, y: number }} to
- * @param {Array<{ x: number, y: number, width: number, height: number }>} rects
- * @param {number} gap
- * @returns {Array<{ x: number, y: number }>}
- */
 export function routeBetween(from, to, rects, gap) {
   const walls = rects.filter((r) => !holds(r, from) && !holds(r, to));
   const xs = linesOf(rects, [from, to], gap, ['x', 'width']);

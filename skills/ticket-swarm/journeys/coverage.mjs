@@ -1,17 +1,10 @@
-// The coverage map of the journeys: every feature and every way to move in the Web UI, with the step of a journey
-// that shows it (`at`: `<journey>/<step>`), or why no journey shows it yet (`gap`). The index page draws it, and
-// the test checks that each `at` names a step that exists. A new feature of the app gets a line here. A part that
-// is of one place of the map of the journeys (`places.mjs`) names it as `place`; a part of every view names none.
-
 const shown = (feature, at) => ({ feature, at });
 const gap = (feature, why) => ({ feature, at: null, gap: why });
 
-/** What the demo repo cannot show: it has no GitHub, no branch of a ticket and no agent. */
 const GITHUB = 'Reads the ticket on GitHub; the demo repo has none.';
 const BRANCH = 'Reads the branch of the ticket; the demo repo has none.';
 const AGENT = 'Needs the answer of a live agent; the journeys start none.';
 
-/** @type {{ area: string, place?: string, features: { feature: string, at: string | null, gap?: string }[] }[]} */
 export const COVERAGE = [
   {
     area: 'Shell: the bars of every view',

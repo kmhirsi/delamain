@@ -1,7 +1,3 @@
-// The stages of the plan frame (SPEC 5.5): what the middle of a plan session shows for each part. The Interview as
-// a thread of questions (or the design tree as its Graph), Story as its lens, Code on the real map of the Codebase
-// view zoomed to each area the plan changes, and UI as its lens with the mockups. `fx` is what the frame reads and
-// does (`plan.mjs`); every part of it is optional.
 import { h } from '../../shell/dom.mjs';
 import { chip, codeMap, codeMapNote, extrasCard, fileSays, legend, lensView, sign, unread } from './plan-lenses.mjs';
 import { uiStage } from './plan-ui.mjs';
@@ -13,14 +9,12 @@ import { mark } from './plan-rail.mjs';
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** A button of a stage. */
 function button(item, click, props, ...kids) {
   const el = h('button', { type: 'button', 'data-item': item, ...props }, ...kids);
   el.addEventListener('click', click);
   return el;
 }
 
-/** A segmented switch: one button per `[key, text]`, the one at `now` pressed. */
 export function seg(name, choices, now, pick, extra = {}) {
   return h(
     'div',
@@ -31,12 +25,8 @@ export function seg(name, choices, now, pick, extra = {}) {
   );
 }
 
-// ---- Interview
-
-/** The questions of the Interview, without the facts an agent looks up. */
 export const questionsOf = (session) => list(session.decisions).filter((d) => !d.lookup);
 
-/** The summary of the Interview: `7 questions: 5 settled, 1 open, 1 waits`. */
 export function interviewSummary(session) {
   const questions = questionsOf(session);
   const settled = questions.filter((d) => d.status === 'settled').length;
@@ -46,7 +36,6 @@ export function interviewSummary(session) {
   return [`${plural(questions.length, 'question')}: ${settled} settled`, ...rest.filter(Boolean)].join(', ');
 }
 
-/** A settled question on one line: its mark, its number, the question and the answer. */
 const settledLine = (session, d) =>
   h(
     'li',
@@ -57,7 +46,6 @@ const settledLine = (session, d) =>
     h('b', { class: 'pf-qanswer' }, answerText(d.answer)),
   );
 
-/** A question that waits for another one: dashed, with its number and the question. */
 const waitingLine = (session, d) =>
   h(
     'li',
@@ -68,10 +56,6 @@ const waitingLine = (session, d) =>
     h('span', { class: 'pf-word' }, 'waits'),
   );
 
-/**
- * The Interview as a thread: a settled question takes one line, the open question is a card to answer (or the ask bar
- * answers it in the owner's words), and a question that waits is dashed. The Graph shows the design tree instead.
- */
 export function interviewStage(session, fx) {
   if (fx.iview === 'graph') {
     return h('div', { class: 'pf-graph' }, fx.tree?.() ?? null);
@@ -84,7 +68,6 @@ export function interviewStage(session, fx) {
       return h(
         'li',
         { class: 'pf-q', 'data-status': 'asking', 'data-question': d.id },
-        // The card names the question itself: no mark or label beside it.
         ...(fx.ui
           ? [card(fx.ui, session, d)]
           : [
@@ -109,9 +92,6 @@ export function interviewStage(session, fx) {
   );
 }
 
-// ---- Code
-
-/** The counts of the Code part: files, lines added and taken away, parts, interfaces, assets and files not read. */
 export function codeCounts(impact) {
   const files = list(impact?.files);
   return {
@@ -125,7 +105,6 @@ export function codeCounts(impact) {
   };
 }
 
-/** The strip over the map: `4 files +256 −0 · 2 parts · 3 interfaces · 1 asset ⚠ 2 files not read`. */
 function strip(impact) {
   const n = codeCounts(impact);
   return h(
@@ -144,11 +123,9 @@ function strip(impact) {
   );
 }
 
-/** The change of file `path` since the signature of Code, if any. */
 const changeOf = (session, path) =>
   list(session.signatures?.code?.changes).find((c) => c.kind === 'file' && c.key === path) ?? null;
 
-/** One row of the file list; a row outside the area shown is dimmed. */
 function fileRow(session, f, area) {
   const since = changeOf(session, f.path);
   const at = session.signatures?.code?.signedAt;
@@ -180,11 +157,6 @@ function fileRow(session, f, area) {
   );
 }
 
-/**
- * The Code stage: the strip, the switch from the whole change to each area it touches, the map of the Codebase view
- * with the marks of the plan (the camera moves to the area picked), its legend, and the files, the ones outside the
- * area dimmed. While the map reads, or when it cannot, the files stand alone.
- */
 export function codeStage(session, fx) {
   if (!session.impact || session.impactRunning || fx.impacting) {
     return lensView(session, { ...fx, headless: true }, 'code');
@@ -252,9 +224,6 @@ export function codeStage(session, fx) {
   );
 }
 
-// ---- The stage of each part
-
-/** The middle of the frame for part `part`. */
 export function stageOf(session, fx, part) {
   const headless = { ...fx, headless: true };
   if (part === 'interview') {

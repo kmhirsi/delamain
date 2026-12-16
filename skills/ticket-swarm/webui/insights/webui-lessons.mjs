@@ -1,13 +1,9 @@
-// The lessons store of the Web UI retro (SPEC 5.7). A lesson for all repos goes to `<home>/.claude/swarm/lessons.jsonl`;
-// a lesson of this repo goes to the "Lessons" section of the repo notes, `docs/agents/board.md`, one line each.
-// A lesson goes New, Applied, Verified; a dismissed lesson stays dismissed, so that a new retro does not bring it back.
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readLines, readText } from '../../runner/interface-files.mjs';
 
 export const STATUSES = ['new', 'applied', 'verified', 'dismissed'];
-/** The insight tiles a lesson can watch, and the way each one improves. */
 export const METRICS = {
   spend: 'down',
   landed: 'up',
@@ -16,7 +12,6 @@ export const METRICS = {
   costPerLanded: 'down',
   wasted: 'down',
 };
-/** What a lesson changes: the planned-model rubric, a size check of Plan, or a line of an agent prompt. */
 export const KINDS = ['rubric', 'size-check', 'prompt'];
 export const ROLES = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];
 const SCOPES = new Set(['repo', 'all']);
@@ -28,7 +23,6 @@ const HEAD = '## Lessons';
 const HEAD_TEXT = 'The Web UI retro writes this list: one lesson a line, with its data at the end.';
 const MARK = /<!-- lesson (?<data>\{.*\}) -->\s*$/u;
 
-/** Bad input or a refused change; `status` is the HTTP status. */
 export class LessonError extends Error {
   constructor(status, message) {
     super(message);
@@ -44,10 +38,8 @@ export const oneLine = (text) =>
     .replaceAll(/\s+/gu, ' ')
     .trim();
 
-/** The id of a lesson: the same title gives the same id, so that a retro finds a lesson it gave before. */
 export const lessonId = (title) => createHash('sha1').update(oneLine(title).toLowerCase()).digest('hex').slice(0, 12);
 
-/** A string action, or `{ kind, label, text, role? }`. */
 function actionOf(action) {
   if (typeof action === 'string' && action.trim()) {
     return action.trim();
@@ -62,11 +54,6 @@ function actionOf(action) {
   return { kind, label: oneLine(label) || oneLine(text), text: oneLine(text), ...(role ? { role } : {}) };
 }
 
-/**
- * A checked lesson. Throws a LessonError for a bad one.
- * @returns {{ id: string, title: string, evidence: string, tickets: number[], scope: 'repo' | 'all',
- *   metric: string | null, before: number | null, status: string, action: string | object }}
- */
 export function lessonOf(raw) {
   const title = oneLine(raw?.title);
   if (!title) {
@@ -98,7 +85,6 @@ export function lessonOf(raw) {
   };
 }
 
-/** The lessons that a store holds; a line that is no lesson is left out. */
 function parsed(raws) {
   return raws.flatMap((raw) => {
     try {
@@ -121,7 +107,6 @@ function notesLessons(root) {
   });
 }
 
-/** The parts of the notes: the lines before the Lessons section, and the lines after it. */
 export function notesParts(root) {
   const text = readText(notesFile(root));
   const lines = text ? text.replace(/\s+$/u, '').split(/\r?\n/u) : [NOTES_TITLE];
@@ -138,7 +123,6 @@ export const trimEnd = (lines) => lines.slice(0, lines.findLastIndex((l) => l.tr
 
 function noteLine(lesson) {
   const action = typeof lesson.action === 'string' ? lesson.action : lesson.action.label;
-  // `<` and `>` in the data could end the comment.
   const data = JSON.stringify(lesson)
     .replaceAll('<', String.raw`<`)
     .replaceAll('>', String.raw`>`);
@@ -176,21 +160,12 @@ function writeLessons({ root, home }, lessons) {
   );
 }
 
-/**
- * Every stored lesson: the lessons of the repo `root`, then the lessons for all repos of the user folder `home`.
- * @param {{ root: string, home: string }} where
- */
 export function listLessons({ root, home }) {
   const repo = parsed(notesLessons(root)).filter((l) => l.scope === 'repo');
   const all = parsed(readLines(allFile(home))).filter((l) => l.scope === 'all');
   return [...repo, ...all];
 }
 
-/**
- * Add the lessons of a retro. A lesson that is stored and no longer new keeps its status: a dismissed lesson
- * does not come back. Throws a LessonError, and stores nothing, when one lesson is bad. Returns every lesson.
- * @param {{ root: string, home: string, lessons: object[] }} input
- */
 export function saveLessons({ root, home, lessons }) {
   if (!Array.isArray(lessons)) {
     throw new LessonError(400, 'The lessons must be a list.');
@@ -207,7 +182,6 @@ export function saveLessons({ root, home, lessons }) {
   return all;
 }
 
-/** The stored lesson `id` that may move to `status`. Throws a LessonError when it cannot. */
 export function movable({ root, home, id, status }) {
   if (!STATUSES.includes(status)) {
     throw new LessonError(400, `The status of a lesson is one of ${STATUSES.join(', ')}.`);
@@ -224,11 +198,6 @@ export function movable({ root, home, id, status }) {
   return lesson;
 }
 
-/**
- * Move the lesson `id` to `status`. Only forward: New, Applied, Verified; Dismiss from New or Applied.
- * Returns the changed lesson.
- * @param {{ root: string, home: string, id: string, status: string, now?: Date }} input
- */
 export function setStatus({ root, home, id, status, now = new Date() }) {
   const lesson = movable({ root, home, id, status });
   if (lesson.status === status) {
@@ -243,7 +212,6 @@ export function setStatus({ root, home, id, status, now = new Date() }) {
   return next;
 }
 
-/** True when `value` of the tile `metric` is better than `before`. */
 function improved(metric, before, value) {
   if (!Object.hasOwn(METRICS, metric) || typeof before !== 'number' || typeof value !== 'number') {
     return false;
@@ -251,12 +219,6 @@ function improved(metric, before, value) {
   return METRICS[metric] === 'up' ? value > before : value < before;
 }
 
-/**
- * Verify each applied lesson whose number improved: its tile in `insights` (the result of `insightsOf`, or its
- * tiles) is better than `before`. A range with no landed ticket verifies nothing. Returns every lesson.
- * @param {{ root: string, home: string, insights: { tiles?: { id: string, value: number }[] } | object[],
- *   now?: Date }} input
- */
 export function verify({ root, home, insights, now = new Date() }) {
   const tiles = Array.isArray(insights) ? insights : (insights?.tiles ?? []);
   const value = (id) => tiles.find((t) => t.id === id)?.value;

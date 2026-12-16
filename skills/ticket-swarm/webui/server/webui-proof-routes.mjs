@@ -1,11 +1,9 @@
-// The routes of the proofs: `GET /proofs`, `GET /proof/...` and `POST /demo`. Only the own address reads them.
 import { createReadStream, statSync } from 'node:fs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { listProofs, proofFile, startDemo } from './webui-proofs.mjs';
 
 const PREFIX = '/proof/';
 
-/** `GET /proofs?parent=<n>` */
 function list(root, { res, url }) {
   const parent = Number(url.searchParams.get('parent'));
   if (!Number.isInteger(parent) || parent <= 0) {
@@ -19,7 +17,6 @@ function list(root, { res, url }) {
   }
 }
 
-/** `GET /proof/p<n>/<milestone>-<k>/<file>` */
 function send(root, { res, url }) {
   const found = proofFile(root, url.pathname.slice(PREFIX.length));
   if (!found) {
@@ -37,7 +34,6 @@ function send(root, { res, url }) {
     .pipe(res);
 }
 
-/** `POST /demo` with `{ parent, at }` */
 async function demo({ root, spawn, changed }, req, res) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -50,10 +46,6 @@ async function demo({ root, spawn, changed }, req, res) {
   }
 }
 
-/**
- * The handler of the proof routes; it returns true when it took the request.
- * @param {{ root: string, spawn?: Function, changed?: () => void }} options
- */
 export function proofRoutes(options) {
   const { root } = options;
   return (req, res, url) => {

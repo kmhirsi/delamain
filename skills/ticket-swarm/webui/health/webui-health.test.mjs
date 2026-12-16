@@ -1,4 +1,3 @@
-// The `health-fix` action of `POST /action`: the server runs only the fix that the registry gave, by check id.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -25,7 +24,6 @@ const check = (id, status, extra = {}) => ({
   ...extra,
 });
 
-/** What the registry gave; a folder that is no checkout reads it from `webui-data.json`. */
 const HEALTH = {
   checks: [
     check('token-scope', 'fail', { blocking: true, fix: { command: COMMAND } }),
@@ -37,9 +35,7 @@ const HEALTH = {
   blocking: 1,
 };
 
-/** A child process that ends well, with no output. */
 function fakeChild() {
-  // A child process is an EventEmitter.
   const child = Object.assign(new EventEmitter(), {
     pid: 999_999,
     stdin: new PassThrough(),
@@ -60,10 +56,8 @@ function fakeChild() {
   return child;
 }
 
-/** The model of a Server-Sent Events block; null for a named event. */
 const modelOf = (block) => (block.startsWith('data: ') ? JSON.parse(block.slice('data: '.length)) : null);
 
-/** The first model of the event stream that has the health result. */
 async function healthModel(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 10e3);
@@ -87,7 +81,6 @@ async function healthModel(url) {
   }
 }
 
-/** No process runs in these tests, so there is none to end. */
 const noKill = () => assert.fail('a test ends a process');
 
 function tempRoot(t) {
@@ -96,10 +89,6 @@ function tempRoot(t) {
   return root;
 }
 
-/**
- * A server with the recorded health result. `ran` holds the text of each program that the server started,
- * through `exec` or `spawn`.
- */
 async function healthServer(t, { root = tempRoot(t), health = HEALTH } = {}) {
   writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health }));
   const ran = [];
@@ -129,7 +118,6 @@ async function healthServer(t, { root = tempRoot(t), health = HEALTH } = {}) {
   return { model, post, ran, url };
 }
 
-/** Waits for the first program that the server starts. */
 async function firstRun(ran) {
   const end = Date.now() + 5000;
   for await (const _ of loopWhile(() => ran.length === 0)) {
@@ -213,7 +201,6 @@ void test('health-fix never runs a command that the request gives', { timeout: 3
   assert.ok(rejected(noRemedy.status), `status ${noRemedy.status}`);
   await sleep(100);
   assert.deepEqual(ran, []);
-  // With a real id the request is refused, or the fix of the registry runs.
   const real = await post({ ...fix('token-scope'), ...given });
   if (accepted(real.status)) {
     await firstRun(ran);
@@ -230,7 +217,6 @@ void test('health-fix refuses a request of another origin', { timeout: 30e3 }, a
   assert.deepEqual(ran, []);
 });
 
-/** The result of a real run on a disk with `gb` GB free, with every check taken out: only the warnings are left. */
 function diskHealth(root, gb) {
   const statfs = () => ({ bsize: 4096, bavail: Math.round((gb * 1024 ** 3) / 4096) });
   const result = runChecks({ root, exec: () => '', statfs });
@@ -266,7 +252,6 @@ void test('a disk with room does not refuse Start', { timeout: 30e3 }, async (t)
   assert.ok(accepted(status), `status ${status}: ${text}`);
 });
 
-/** What Open on the Swarm pipeline check shows for the repo `root`. */
 async function openPipeline(t, root) {
   const health = runChecks({ root, exec: () => '', only: 'pipeline-file' });
   const { url } = await healthServer(t, { root, health });

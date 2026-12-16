@@ -1,4 +1,3 @@
-// Layout tests for the stdio MCP servers moved into skills/ticket-swarm/mcp/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -9,10 +8,8 @@ const MCP_DIR = import.meta.dirname;
 const SELF = path.basename(import.meta.filename);
 const MOVED = ['ask-mcp.mjs', 'ask-mcp.test.mjs', 'plan-mcp.mjs'];
 const SERVERS = ['ask-mcp.mjs', 'plan-mcp.mjs', 'agent-mcp.mjs', 'home-mcp.mjs'];
-/** The files of mcp/ whose relative imports are checked: the moved ones and the servers made here. */
 const FILES = [...new Set([...MOVED, ...SERVERS])];
 
-/** All .mjs files under the skill directory, recursively, excluding this test file. */
 function skillSources(dir = SKILL_DIR, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules') continue;
@@ -50,13 +47,11 @@ test('no caller keeps a stale root path to a moved server', () => {
   for (const file of skillSources()) {
     const source = readFileSync(file, 'utf8');
     const label = path.relative(SKILL_DIR, file);
-    // Relative specifiers must resolve to the server inside mcp/ (or to a file that exists there).
     for (const m of source.matchAll(/(['"`])((?:\.{1,2}\/)+(?:ask|plan|agent)-mcp\.mjs)\1/gu)) {
       const target = path.resolve(path.dirname(file), m[2]);
       assert.ok(target.startsWith(MCP_DIR + path.sep), `${label}: ${m[2]} does not point into mcp/`);
       assert.ok(existsSync(target), `${label}: ${m[2]} does not exist`);
     }
-    // Bare names used with path.join must be joined with the mcp folder, outside mcp/ itself.
     if (path.dirname(file) !== MCP_DIR) {
       assert.doesNotMatch(
         source,

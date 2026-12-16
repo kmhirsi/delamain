@@ -1,4 +1,3 @@
-// The gate mark of a ticket at the runner's gates: a ring around a flask (#314, SPEC 4.5 and 4.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
@@ -25,7 +24,6 @@ const fail = () => count(62, { mode: 'fail', end: { ok: false, failed: 'npm run 
 
 const DASH = ['stroke-dasharray', 'stroke-dashoffset'];
 
-/** The drawn arc of the mark: the dash attributes of its dashed elements, else the shapes of its paths. */
 function arcOf(el) {
   const all = [el, ...el.all()];
   const dashed = all.filter((c) => DASH.some((name) => c.hasAttribute(name)));
@@ -34,17 +32,13 @@ function arcOf(el) {
   return parts.map((c) => names.map((name) => c.getAttribute(name) ?? '').join('|')).join(';');
 }
 
-/** Every class of the mark and of its elements. */
 const classesOf = (el) => [el, ...el.all()].flatMap((c) => c.className.split(/\s+/u)).filter(Boolean);
 
-/** All attributes of the mark and of its elements, to tell two marks apart. */
 const dump = (el) =>
   [el, ...el.all()].map((c) => `${c.tagName}${JSON.stringify([...c.attrs])}${c.textContent}`).join('\n');
 
-// The bubble circles are shapes (class `bubble`); the motion is a class that sets them moving (`bubbles`, `spin`).
 const ANIMATION = /spin|bubbles|anim|motion|rise|pulse|turn|rotat/iu;
 
-/** Runs `fn` with the media query prefers-reduced-motion set to `reduce`. */
 function withMotion(reduce, fn) {
   const was = globalThis.matchMedia;
   globalThis.matchMedia = (query) => ({
@@ -89,7 +83,6 @@ void test('a passed and a failed gate show no percentage, and differ', () => {
   assert.notEqual(dump(ok), dump(bad));
 });
 
-/** The arc of a node-size mark of `gate`. */
 const at = (gate) => arcOf(gateMark(gate, { size: 'node' }));
 
 void test('the arc length follows the percentage, and a passed ring differs from a part one', () => {
@@ -111,7 +104,6 @@ void test('updateGateMark changes the arc and the text of the same element', () 
   assert.match(el.textContent, /62%/u);
   assert.doesNotMatch(el.textContent, /40%/u);
   assert.equal(arcOf(el), arcOf(gateMark(count(62), { size: 'node' })));
-  // The ring itself stays: the elements that carry the motion are not rebuilt.
   const after = new Set(el.all());
   assert.ok(
     kids.some((k) => after.has(k)),
@@ -162,7 +154,6 @@ void test('an update under reduced motion sets no animation class', () => {
   );
 });
 
-// The waiting mode (#315): the ticket waits for the test lock. An amber dashed ring turns slowly; the flask is still.
 const waiting = () => ({ mode: 'waiting', elapsedMs: 80e3, ahead: 1, recent: [] });
 
 void test('a waiting mark shows no percentage and is drawn apart from the running modes', () => {

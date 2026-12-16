@@ -1,4 +1,3 @@
-// The live Orchestrator process: one long-lived Claude process that takes each message on an inbox file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -21,7 +20,6 @@ const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const line = (value) => `${JSON.stringify(value)}\n`;
 const RESULT = line({ type: 'result', subtype: 'success', result: 'done', session_id: SESSION });
 
-/** A fake spawn that records its processes in `runs`; each lives until `end()`. */
 const fakeSpawn = (runs) => (command, argv, options) => {
   const exits = [];
   const file = options.env.SWARM_INBOX;
@@ -41,7 +39,6 @@ const fakeSpawn = (runs) => (command, argv, options) => {
   return { pid: process.pid, on: (event, handler) => event === 'exit' && exits.push(handler), unref: () => {} };
 };
 
-/** An orchestrator set over a temp repo with fake processes that stay alive until `end()`. */
 function setup(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'orch-live-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -58,7 +55,6 @@ function setup(t) {
   return { root, orch, runs: hostedRuns, plain: plainRuns };
 }
 
-/** Start the orchestrator of #42; the stream names its session, as Claude does. */
 function started(t) {
   const s = setup(t);
   const { record } = s.orch.act({ action: 'start', parent: 42, model: 'opus' });
@@ -190,7 +186,6 @@ void test('a live process with no turn for 30 min is closed, and the next messag
   assert.equal(readFileSync(`${s.stream}.in.jsonl`, 'utf8').endsWith(closeLine), true);
   s.orch.drain();
   assert.equal(s.runs[0].inbox().length, 2, 'closed once');
-  // A message while it closes waits for its exit.
   assert.deepEqual(send(s, { text: 'one more' }), { queued: true });
   s.runs[0].end();
   s.orch.drain();
@@ -212,7 +207,6 @@ void test('the idle close of a listed record never throws in the timer, whatever
   appendFileSync(s.stream, RESULT);
   const old = new Date(Date.now() - IDLE_CLOSE_MS - 60_000);
   utimesSync(s.stream, old, old);
-  // A record that the listing finds and that a read by its parent does not: the old close read it again and threw.
   const dir = path.dirname(path.resolve(s.root, s.record.stream));
   const stray = { ...s.record, parent: 55 };
   const found = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('p42.json'));
