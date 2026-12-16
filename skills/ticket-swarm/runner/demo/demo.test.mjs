@@ -273,3 +273,20 @@ test('demoPrompt names the parent spec, the acceptance items, base, head and the
     assert.ok(text.includes(part), `prompt names ${part}`);
   }
 });
+
+test('demoPrompt says a spec or children list that could not be read, not that there is none', () => {
+  const text = demoPrompt({
+    parent: PARENT,
+    milestone: 'pr',
+    spec: '',
+    children: [],
+    base: BASE,
+    head: HEAD,
+    dir: 'd',
+    unread: { spec: 'gh issue view failed: HTTP 502', children: 'gh api failed: rate limit' },
+  });
+  assert.ok(text.includes('(the spec could not be read: gh issue view failed: HTTP 502)'));
+  assert.ok(text.includes('(the children could not be read: gh api failed: rate limit)'));
+  assert.ok(!text.includes('(no spec)'));
+  assert.ok(!text.includes('(no children)'));
+});

@@ -74,7 +74,7 @@ function childLines(child) {
   return [head, ...(items.length > 0 ? items.map((i) => `- ${i}`) : ['- (no acceptance items)'])];
 }
 
-export function demoPrompt({ parent, milestone, spec, children, base, head, dir, proof, attempt }) {
+export function demoPrompt({ parent, milestone, spec, children, base, head, dir, proof, attempt, unread = {} }) {
   const lines = [
     `Demo of parent #${parent}, milestone ${milestone}${attempt ? `, attempt ${attempt}` : ''}.`,
     '',
@@ -92,13 +92,15 @@ export function demoPrompt({ parent, milestone, spec, children, base, head, dir,
     '',
     `## Parent #${parent} spec`,
     '',
-    String(spec ?? '').trim() || '(no spec)',
+    unread.spec ? `(the spec could not be read: ${unread.spec})` : String(spec ?? '').trim() || '(no spec)',
     '',
     '## Children and their acceptance items',
     '',
   );
   const list = Array.isArray(children) ? children : [];
-  if (list.length === 0) {
+  if (unread.children) {
+    lines.push(`(the children could not be read: ${unread.children})`);
+  } else if (list.length === 0) {
     lines.push('(no children)');
   }
   for (const c of list) {
@@ -130,15 +132,20 @@ async function readIssues(cfg, parent, deps) {
   const repo = cfg.repo ? ['--repo', cfg.repo] : [];
   let spec = '';
   let children = [];
+  const unread = {};
   try {
     const issue = parseJson(await ghOut(deps, ['issue', 'view', String(parent), ...repo, '--json', 'title,body']), {});
     spec = [issue.title, issue.body].filter(Boolean).join('\n\n');
-  } catch {}
+  } catch (error) {
+    unread.spec = error.message;
+  }
   try {
     const list = parseJson(await ghOut(deps, ['api', `repos/${cfg.repo}/issues/${parent}/sub_issues`]), []);
     children = Array.isArray(list) ? list.map((c) => ({ n: c.number, title: c.title, body: c.body })) : [];
-  } catch {}
-  return { spec, children };
+  } catch (error) {
+    unread.children = error.message;
+  }
+  return { spec, children, unread };
 }
 
 const gitText = async (deps, cwd, ...args) => String((await deps.git(cwd, ...args)) ?? '').trim();
@@ -232,8 +239,19 @@ async function demoBody({ cfg, parent, milestone, base, head, dir }, deps) {
   let proof;
   try {
     await prepareClones({ cfg, dir, base, head }, deps);
-    const { spec, children } = await readIssues(cfg, parent, deps);
-    const prompt = demoPrompt({ parent, milestone, spec, children, base, head, dir, proof: proofFolder, attempt });
+    const { spec, children, unread } = await readIssues(cfg, parent, deps);
+    const prompt = demoPrompt({
+      parent,
+      milestone,
+      spec,
+      children,
+      base,
+      head,
+      dir,
+      proof: proofFolder,
+      attempt,
+      unread,
+    });
     const result = await deps.runAgent({
       role: DEMO_ROLE,
       ...PINNED,

@@ -515,8 +515,8 @@ void test('setAutoMerge writes the board config and refuses a non-boolean', (t) 
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).swarm.autoMerge, false);
 });
 
-function gateDeps(proof) {
-  const calls = { reads: [], demos: 0, raised: [] };
+function gateDeps(proof, demo = 'started') {
+  const calls = { reads: [], demos: 0, raised: [], logs: [] };
   const d = {
     latestProof: (root, parent, milestone, { head }) => {
       calls.reads.push({ root, parent, milestone, head });
@@ -524,11 +524,14 @@ function gateDeps(proof) {
     },
     startDemo: () => {
       calls.demos += 1;
+      return demo;
     },
     raise: (cfg, parent, text) => {
       calls.raised.push(text);
     },
-    log: () => {},
+    log: (line) => {
+      calls.logs.push(line);
+    },
   };
   return { calls, d };
 }
@@ -543,6 +546,16 @@ void test('proofGate: no proof of the head starts a demo once and waits', async 
   assert.ok(
     calls.reads.some((r) => r.root === cfg.root && r.parent === PARENT && r.milestone === 'pr' && r.head === NEW),
     JSON.stringify(calls.reads),
+  );
+});
+
+void test('proofGate: a demo that does not start is logged, and the merge waits', async (t) => {
+  const cfg = gateCfg(rootWith(t));
+  const { calls, d } = gateDeps(() => null, 'failed');
+  assert.equal(await proofGate({ cfg, parent: PARENT, head: NEW }, d), 'wait');
+  assert.ok(
+    calls.logs.some((line) => line.includes(`the demo of ${NEW.slice(0, 8)} did not start`)),
+    JSON.stringify(calls.logs),
   );
 });
 
