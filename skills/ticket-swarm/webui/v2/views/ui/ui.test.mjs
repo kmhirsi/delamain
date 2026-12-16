@@ -200,8 +200,9 @@ void test(
     });
     assert.equal(kept, true);
     await page.goto(page.url().replace(/#.*$/u, '#ui/nope'));
-    // A new hash alone loads no page: wait for the rail to mark a section again.
-    await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash !== '#ui/assets');
+    // A new hash alone loads no page: wait for the rail to mark the first section, not merely to drop the old mark,
+    // which it does for a moment first (the race that failed on macOS).
+    await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/mark');
     assert.deepEqual(await current(), ['#ui/mark'], 'an unknown section is the first one');
   },
 );
