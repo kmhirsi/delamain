@@ -2,7 +2,7 @@
 import { h } from '../../shell/dom.mjs';
 import { roundFlow } from './flow.mjs';
 import { clockText, etaText, gateMark, updateGateMark } from '../feature/gate-mark.mjs';
-import { orb, tierBadge } from '../../shell/marks.mjs';
+import { orb, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { elapsed, gatePlace } from '../feature/node.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { placeText, waitedText } from '../../shell/status.mjs';
@@ -10,9 +10,9 @@ import { placeText, waitedText } from '../../shell/status.mjs';
 const STAGES = ['build', 'merge', 'gates', 'review'];
 
 const VERDICTS = {
-  pass: { tone: 'green', text: '✓ PASS' },
-  fail: { tone: 'red', text: '✕ FAIL' },
-  soft: { tone: 'amber', text: '≈ soft FAIL' },
+  pass: { tone: 'green', text: '✓ Passed' },
+  fail: { tone: 'red', text: '✕ Failed' },
+  soft: { tone: 'amber', text: '≈ Small fixes' },
 };
 
 const MARKS = { ok: '✓', bad: '✕', active: '●', todo: '○', skip: '⊖' };
@@ -116,12 +116,12 @@ function cmdEnd(c, state, gate) {
 
 const ORDER = { done: 0, fail: 0, run: 1, wait: 1, todo: 2 };
 
-/** A row of the panel: its dot, its words, its end and its own bar. */
+/** A row of the panel: the state mark of its step, its words, its end and its own bar. */
 const cmdRow = (state, words, end, pct) =>
   h(
     'li',
     { 'data-s': state },
-    h('span', { class: 'dot', 'aria-hidden': 'true' }),
+    stepMark(state, words),
     h('span', { class: 'cmd' }, words),
     h('span', { class: 't' }, end),
     h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `--p: ${pct}%` })),
@@ -177,7 +177,7 @@ function waitingCmd(ticket) {
     return wait.cmd;
   }
   const cmds = lastCmds(ticket);
-  return cmds.find((cmd) => /\btest\b/u.test(cmd)) ?? cmds[0] ?? `${lockOf(wait)} lock`;
+  return cmds.find((cmd) => /\btest\b/u.test(cmd)) ?? cmds[0] ?? `${lockOf(wait)} queue`;
 }
 
 /** The amber dashed row of the command that waits for the lock, `lock` at its end. */
@@ -187,7 +187,7 @@ const waitRow = (ticket) => cmdRow('wait', waitingCmd(ticket), 'lock', 0);
 function subOf(ticket) {
   const { gate, lockWait } = ticket;
   if (!gate) {
-    return `${lockOf(lockWait)} lock · ${lineOf(lockWait)} · waited ${waitedText(waitedMsOf(lockWait))}`;
+    return `${lockOf(lockWait)} queue · ${lineOf(lockWait)} · waited ${waitedText(waitedMsOf(lockWait))}`;
   }
   const so = `${clockText(gate.sinceMs ?? gate.elapsedMs)} so far`;
   const left = gate.end ? '' : etaText(gate.eta);
@@ -254,7 +254,7 @@ export function gatePanel(ticket) {
     h(
       'div',
       { class: 'gp-main' },
-      h('div', { class: 'gp-head' }, h('b', { class: 'gp-title' }), ' ', h('span', { class: 'verdict chip' })),
+      h('div', { class: 'gp-head' }, h('b', { class: 'gp-title' }), ' ', h('span', { class: 'chip' })),
       h('p', { class: 'gp-sub' }),
       h('ul', { class: 'cmds', 'aria-label': 'Gate commands' }),
     ),
@@ -337,8 +337,8 @@ function findingList(findings) {
     h(
       'li',
       {},
-      h('span', { class: 'tag' }, role),
-      severity ? h('span', { class: 'tag severity', 'data-severity': severity }, severity) : null,
+      h('span', { class: 'chip' }, role),
+      severity ? h('span', { class: 'chip', 'data-tone': 'amber', 'data-severity': severity }, severity) : null,
       h('span', { class: 'finding' }, text),
     ),
   );
@@ -353,18 +353,25 @@ function softNote(round, next) {
     return null;
   }
   if (next && !sameTier(next.tier, round.tier)) {
-    return h('p', { class: 'soft-note' }, 'Soft FAILs in a row: the tier climbed.');
+    return h(
+      'p',
+      { class: 'banner soft-note', 'data-size': 'line' },
+      'Small fixes in a row: the next round uses a stronger model.',
+    );
   }
   const cause =
     round.stage === 'gates'
       ? 'a repo gate failed, mostly a mismatch of coder and tester, not a weak model'
       : 'the review found only small, new findings';
-  return h('p', { class: 'soft-note' }, `The tier does not climb: ${cause}.`);
+  return h('p', { class: 'banner soft-note', 'data-size': 'line' }, `The tier does not climb: ${cause}.`);
 }
 
 function verdictChip({ verdict, stage }) {
-  const own = VERDICTS[verdict] ?? { tone: stage === 'review' ? 'purple' : 'blue', text: `● ${stage ?? 'build'}` };
-  return h('span', { class: 'verdict', 'data-tone': own.tone }, own.text);
+  const own = VERDICTS[verdict] ?? {
+    tone: stage === 'review' ? 'purple' : 'blue',
+    text: `Running · ${stage ?? 'build'}`,
+  };
+  return h('span', { class: 'chip', 'data-tone': own.tone }, own.text);
 }
 
 function card(round, { ticket, next, live, pipeline, models }) {
@@ -410,7 +417,7 @@ function waitedNote(waited) {
 export function timeline(ticket, live, pipeline, models, post) {
   const history = ticket.history ?? [];
   const cards = history.map((round, i) => card(round, { ticket, next: history[i + 1], live, pipeline, models }));
-  const none = h('p', { class: 'muted' }, 'No round is recorded.');
+  const none = h('p', { class: 'muted' }, 'No round has run yet.');
   const rows = cards.length > 0 ? cards.toReversed() : [none];
   const answers = (ticket.optimizer ?? []).toReversed().map((answer) => optimizerRow(answer, post));
   return h('div', { class: 'timeline' }, ...[waitedNote(ticket.waited), ...answers, ...rows].filter(Boolean));

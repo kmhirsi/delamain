@@ -17,7 +17,7 @@ import {
   openDecisions,
 } from './plan-lenses.mjs';
 import { frame, latestOf, screenForm, stateOf, undrawnBar } from './plan-mockups.mjs';
-import { glyph, mark } from './plan-rail.mjs';
+import { glyph, kindChip, mark } from './plan-rail.mjs';
 import { png, swipe, swipeTags } from './plan-shot.mjs';
 import { approvedNow, defaultShown, hasTakes, newestOfTake, openTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { branchChip, compareHead, compareOn, headTakes, takesStage } from './plan-takes-view.mjs';
@@ -125,7 +125,7 @@ export function versionState(mockup, v) {
   };
 }
 
-const chipOf = (state) => h('span', { class: 'pf-chip', 'data-kind': state.kind }, mark(state.kind), state.word);
+const chipOf = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
 // ---- The head
 
@@ -364,7 +364,11 @@ function screensStage(session, fx, at) {
     return h(
       'div',
       { class: 'pu-stage', 'data-kind': 'screens' },
-      h('p', { class: 'pf-note' }, 'No screen yet: add one, or ask the planner for the screens.'),
+      h(
+        'p',
+        { class: 'empty pf-note', 'data-size': 'line' },
+        'No screen yet: add one, or ask the planner for the screens.',
+      ),
       tail,
     );
   }
@@ -411,7 +415,7 @@ function screensStage(session, fx, at) {
           ? button(
               'compare',
               () => fx.compareTo?.(screen.id, against),
-              { class: 'pf-link' },
+              { class: 'ghost pf-link' },
               glyph('swipe'),
               `Compare with ${vLabel(mockup, against)}${mockup.approved === against ? ', the approved one' : ''}`,
             )
@@ -420,7 +424,7 @@ function screensStage(session, fx, at) {
           ? button(
               'compare-takes',
               () => fx.takesTo?.(screen.id, { off: false, mode: 'side' }),
-              { class: 'pf-link' },
+              { class: 'ghost pf-link' },
               glyph('takes'),
               'Compare the takes',
             )
@@ -503,7 +507,7 @@ function componentCard(session, fx, screen, focused) {
       button(
         `focus:${screen.id}`,
         () => fx.focus?.(screen.id),
-        { class: 'pf-link', 'aria-pressed': String(focused) },
+        { class: 'ghost pf-link', 'aria-pressed': String(focused) },
         focused ? 'The ask bar talks about it' : 'Ask about it',
       ),
     ),
@@ -521,7 +525,7 @@ function componentsStage(session, fx, at) {
     opened ? frame(fx, opened, fx.opened.v) : null,
     at.pool.length > 0
       ? h('div', { class: 'pu-comps' }, ...at.pool.map((s) => componentCard(session, fx, s, s.id === at.screen?.id)))
-      : h('p', { class: 'pf-note' }, 'No component has a mockup of its own.'),
+      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No component has a mockup of its own.'),
     session.impact
       ? h(
           'section',
@@ -638,9 +642,8 @@ export function assetCard(asset) {
       ),
       fails && asset.why ? h('span', { class: 'pu-asset-why' }, asset.why) : null,
     ),
-    h(
-      'span',
-      { class: 'pf-chip', 'data-kind': fails ? 'fail' : change === 'remove' ? 'changed' : 'done' },
+    kindChip(
+      fails ? 'fail' : change === 'remove' ? 'changed' : 'done',
       mark(fails ? 'fail' : change === 'remove' ? 'changed' : 'ok'),
       fails ? `${change} · fails` : change,
     ),
@@ -656,7 +659,11 @@ function assetsStage(session) {
     h('p', { class: 'pf-note' }, 'The icons, images and fonts the feature adds to the repo, each with what uses it.'),
     assets.length > 0
       ? h('div', { class: 'pu-assets' }, ...assets.map(assetCard))
-      : h('p', { class: 'pf-note' }, 'It names no new asset: the icons, the marks and the fonts are those of the app.'),
+      : h(
+          'p',
+          { class: 'empty pf-note', 'data-size': 'line' },
+          'It names no new asset: the icons, the marks and the fonts are those of the app.',
+        ),
   );
 }
 
@@ -694,7 +701,7 @@ export function uiStage(session, fx = {}) {
     h('p', { class: 'pf-note' }, 'The choices the mockups leave open. A choice takes the sign-off of the UI back.'),
     decisions.length > 0
       ? h('div', { class: 'lens-decisions' }, ...decisions.map((d) => decisionCard(session, fx, d)))
-      : h('p', { class: 'pf-note' }, 'No decision to take.'),
+      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No decision to take.'),
   );
 }
 

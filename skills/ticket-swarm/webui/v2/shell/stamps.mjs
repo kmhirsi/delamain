@@ -54,6 +54,26 @@ function topOf(host, left) {
 }
 
 /**
+ * The stamp of one action: blue for a `change`, grey with an eye for a `read`. `named` puts the ticket in its
+ * words. It is not placed: `tag` places it.
+ */
+export function stampOf(entry, kind, { key = null, named = false } = {}) {
+  const text = [named ? `#${entry.ticket}` : null, entry.from, entry.text].filter(Boolean).join(' · ');
+  return h(
+    'span',
+    {
+      class: entry.row ? 'chip stamp row' : 'chip stamp',
+      'data-tone': kind === 'read' ? 'grey' : 'blue',
+      'data-key': key,
+      'data-kind': kind,
+      title: text,
+    },
+    kind === 'read' ? icon('eye') : null,
+    h('span', { class: 'cut' }, text),
+  );
+}
+
+/**
  * A tag on the top border of the node. The node clips what is in it, so the tag is its sibling. Tags that share a
  * place stack down. A tag on a row, or on a lane or fold that stands for the node, names its ticket.
  */
@@ -64,13 +84,7 @@ function tag(view, entry, kind) {
     return;
   }
   const named = entry.row || host.dataset.n !== String(entry.ticket);
-  const text = [named ? `#${entry.ticket}` : null, entry.from, entry.text].filter(Boolean).join(' · ');
-  const el = h(
-    'span',
-    { class: entry.row ? 'stamp row' : 'stamp', 'data-key': key, 'data-kind': kind, title: text },
-    kind === 'read' ? icon('eye') : null,
-    h('span', { class: 'cut' }, text),
-  );
+  const el = stampOf(entry, kind, { key, named });
   const left = `${host.offsetLeft + host.offsetWidth - 10}px`;
   el.style.left = left;
   el.style.top = `${topOf(host, left)}px`;

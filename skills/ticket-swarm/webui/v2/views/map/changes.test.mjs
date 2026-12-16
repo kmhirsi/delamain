@@ -586,7 +586,7 @@ async function catchUpText(t, lines, options) {
   return (await catchUpView(t, lines, options)).el.textContent;
 }
 
-const STEP_NAMES = ['Lock', 'Deps', 'Merge', 'Conflicts', 'Gates', 'Re-sync', 'Land', 'Done'];
+const STEP_NAMES = ['Queue', 'Packages', 'Merge', 'Conflicts', 'Gates', 'Re-sync', 'Land', 'Done'];
 
 const namesEveryStep = (node) => STEP_NAMES.every((name) => node.textContent.includes(name));
 
@@ -617,10 +617,13 @@ const bare = (text) => text.toLowerCase().replaceAll(/[^a-z]/gu, '');
 
 /** The state that the step node `node` (or a node in it) says in its attributes; the step's own name says none. */
 function stateOf(node) {
-  const own = bare(STEP_NAMES.find((name) => node.textContent.includes(name)) ?? '');
+  const name = STEP_NAMES.find((n) => node.textContent.includes(n)) ?? '';
+  const own = bare(name);
+  // A step mark's label names its step first ("Done: Not started"): only the words after the name say the state.
   const said = all(node)
     .flatMap((n) => [...n.attrs].filter(([attr]) => attr !== 'd' && attr !== 'viewBox').map(([, v]) => v))
     .filter((v) => bare(v) !== own)
+    .map((v) => (name && v.startsWith(`${name}: `) ? v.slice(name.length + 2) : v))
     .join(' ');
   return STATES.find(([, re]) => re.test(said))?.[0] ?? `none (${said})`;
 }

@@ -5,9 +5,10 @@ import { agentCanvas } from './agent-canvas.mjs';
 import { agentEditor, markAgentFields } from './agent-editor.mjs';
 import { hiveMark, liveByRole } from './agents-hive-mark.mjs';
 import { ladderCard } from './agents-ladder.mjs';
-import { chip, glyph } from './agents-marks.mjs';
+import { glyph } from './agents-marks.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
 import { h } from '../../shell/dom.mjs';
+import { stateMark, tierName } from '../../shell/marks.mjs';
 import {
   closeSettings,
   discardPipeline,
@@ -29,7 +30,7 @@ const CLAUDE = {
   models: ['haiku', 'sonnet', 'opus'].map((tier) => ({
     tier,
     model: tier,
-    label: tier[0].toUpperCase() + tier.slice(1),
+    label: tierName(tier),
   })),
 };
 const TABS = new Set(['prompt', 'limits', 'permissions', 'context']);
@@ -84,20 +85,25 @@ function head(model, roles, { assist }) {
     // The name is the visible text; the title says what the press does.
     const el = h(
       'button',
-      { type: 'button', class: accent ? 'sm accent' : 'sm', title: `Ask an agent for a ${text.toLowerCase()}` },
+      {
+        type: 'button',
+        class: accent ? 'primary' : null,
+        'data-size': 'small',
+        title: `Ask an agent for a ${text.toLowerCase()}`,
+      },
       glyph('plus'),
       text,
     );
     el.addEventListener('click', () => assist(kind));
     return el;
   };
-  const dot = h('span', { class: count > 0 ? 'dot live' : 'dot' });
+  const mark = count > 0 ? stateMark('progress', 'Agents at work') : stateMark('todo', 'No agent at work');
   return [
     hiveMark({ roles, hive: { ...hive, agents: hive?.agents ?? [] }, free, models: model?.provider?.models }),
     h('h1', {}, 'Agents'),
     h('span', { class: 'muted' }, 'Who works, how each one runs, and what it costs.'),
     h('span', { class: 'grow' }),
-    status ? chip(`${count} at work · ${plural(free, 'free slot')}`, 'blue', dot) : null,
+    status ? h('span', { class: 'ag-at-work' }, mark, `${count} at work · ${plural(free, 'free slot')}`) : null,
     button('New unit', 'unit', false),
     button('New agent', 'agent', true),
   ].filter(Boolean);
@@ -177,7 +183,7 @@ function drawCanvas(el, model, { nav, deps }) {
         nav.redraw?.();
       });
     }
-    el.replaceChildren(h('p', { class: 'ag-none' }, 'Reading the pipeline.'));
+    el.replaceChildren(h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'Reading the pipeline.'));
     return;
   }
   const done = () => {
@@ -267,7 +273,7 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   if (!roster) {
     el.replaceChildren(
       h('header', { class: 'ag-head' }, ...head(model, [], { assist })),
-      h('p', { class: 'ag-none' }, 'No agent data yet.'),
+      h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'No agent data yet.'),
     );
     return;
   }

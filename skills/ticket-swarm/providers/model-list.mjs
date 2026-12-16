@@ -1,9 +1,7 @@
 // The models each Provider's CLI offers, cached, and the tier labels the Web UI shows.
 
-export const MODEL_LABELS = {
-  claude: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' },
-  antigravity: { haiku: 'Hydrogen', sonnet: 'Neon', opus: 'Carbon' },
-};
+/** The label of each tier, the same for every Provider: the Web UI names a tier by its number, never by a model. */
+export const TIER_LABELS = { haiku: 'Tier 1', sonnet: 'Tier 2', opus: 'Tier 3' };
 
 /** A cached list is refreshed once it is older than this. */
 const TTL_MS = 10 * 60e3;
@@ -56,9 +54,11 @@ export function cachedModels(adapter, cfg, { now = Date.now, exec, list = (a, c)
   return entry ? { models: entry.models, at: entry.at } : { models: null, at: null };
 }
 
-/** The tiers of `adapter` with their model ID and label; `listed` says whether `models` holds the ID. */
+/**
+ * The tiers of `adapter` with their model ID, the tier label and the name the CLI gives the model (null when it
+ * gives none); `listed` says whether `models` holds the ID.
+ */
 export function tierModels(adapter, cfg, models) {
-  const labels = MODEL_LABELS[adapter.id] ?? {};
   const has = Array.isArray(models);
   return {
     modelsSource: has ? 'cli' : 'defaults',
@@ -68,7 +68,8 @@ export function tierModels(adapter, cfg, models) {
       return {
         tier,
         model,
-        label: found?.name ?? labels[tier] ?? tier,
+        label: TIER_LABELS[tier] ?? tier,
+        name: found?.name ?? null,
         listed: has ? Boolean(found) : null,
       };
     }),

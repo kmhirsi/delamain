@@ -10,7 +10,11 @@ function saved(sessions) {
     const when = new Date(s.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
     const count = s.decisions.filter((d) => !d.lookup && d.status === 'settled').length;
     const name = h('b', {}, titleOf(s));
-    const chip = h('span', { class: 'plan-chip', 'data-state': s.state }, PHASE[s.state] ?? s.state);
+    const chip = h(
+      'span',
+      { class: 'chip', 'data-tone': s.state === 'done' ? 'green' : 'blue', 'data-state': s.state },
+      PHASE[s.state] ?? s.state,
+    );
     const facts = h('small', {}, `${count} answers · $${(s.costUsd ?? 0).toFixed(2)} · ${when}`);
     const link = h('a', { href: `#plan/${s.id}` }, name, chip, facts);
     return h('li', {}, link);
@@ -19,7 +23,9 @@ function saved(sessions) {
     'section',
     { class: 'plan-saved' },
     h('h2', {}, 'Saved sessions'),
-    rows.length > 0 ? h('ul', {}, ...rows) : h('p', { class: 'plan-note' }, 'No saved session.'),
+    rows.length > 0
+      ? h('ul', {}, ...rows)
+      : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No saved session.'),
   );
 }
 
@@ -40,7 +46,7 @@ function newFeature({ state, start }) {
     { class: 'plan-new' },
     h('label', { for: 'plan-idea' }, 'The idea'),
     box,
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'start' }, 'Start the grill session'),
+    h('button', { type: 'submit', class: 'primary', 'data-item': 'start' }, 'Start the grill session'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();

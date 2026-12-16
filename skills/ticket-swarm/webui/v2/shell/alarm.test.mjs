@@ -1,4 +1,4 @@
-// The alarm of the page: it sounds once for each new "Runner died" item of the inbox.
+// The alarm of the page: it sounds once for each new "Runner crashed" item of the inbox.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
@@ -70,7 +70,7 @@ const staleView = (root) => view(root, { pidAlive: orchAlive, key: 'p200' });
 /** Gives the inbox of `root` to the alarm of the page. */
 const sound = (root) => alarm({ inbox: staleView(root).inbox, webui: { ready: true } });
 
-void test('runner died: the alarm sounds only for a new alert id', (t) => {
+void test('runner crashed: the alarm sounds only for a new alert id', (t) => {
   let tones = 0;
   const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
   const node = () => ({ frequency: param, gain: param, connect: (to) => to, start: () => {}, stop: () => {} });

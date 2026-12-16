@@ -16,6 +16,8 @@ const SLIP = 4;
 
 /** The sign of each change, as the badge on its card and the words of its way show it. */
 export const SIGN = { new: '+', extend: '+', modify: '~', remove: '−' };
+/** The tone of each change, as the canvas draws it (`--dx-new` and the rest). */
+const CHANGE_TONES = { new: 'green', extend: 'blue', modify: 'amber', remove: 'red' };
 
 /** A button of the controls of the map. */
 function control(text, title, act) {
@@ -45,11 +47,17 @@ function card(one, rect, mark, shotOf, screens = [], old = null) {
       { class: 'dx-screen', style: `height: ${rect.height - BUBBLE}px` },
       one.shot
         ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' })
-        : h('p', { class: 'dx-ghost' }, one.ghost ? 'New place' : 'No shot'),
+        : h('p', { class: 'empty dx-ghost' }, one.ghost ? 'New place' : 'No shot'),
       old && one.shot ? h('span', { class: 'dx-old' }, old) : null,
     ),
     h('figcaption', {}, h('b', {}, one.name), mark?.note ? h('small', {}, mark.note) : null),
-    mark ? h('span', { class: 'dx-badge' }, `${SIGN[mark.change]} ${mark.change}`) : null,
+    mark
+      ? h(
+          'span',
+          { class: 'chip dx-badge', 'data-fill': 'solid', 'data-tone': CHANGE_TONES[mark.change] },
+          `${SIGN[mark.change]} ${mark.change}`,
+        )
+      : null,
     screens.length > 0
       ? h(
           'span',

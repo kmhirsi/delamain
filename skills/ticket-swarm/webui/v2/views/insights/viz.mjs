@@ -26,13 +26,13 @@ export function table(head, rows) {
 export function card({ id, title, extra = null }, body) {
   return h(
     'section',
-    { class: 'viz-card', 'data-block': id, 'aria-label': title },
+    { class: 'card', 'data-block': id, 'aria-label': title },
     h('header', {}, h('h2', {}, title), extra),
     h('div', { class: 'viz-body' }, ...body),
   );
 }
 
-export const emptyText = (text) => h('p', { class: 'viz-empty' }, text);
+export const emptyText = (text) => h('p', { class: 'empty', 'data-size': 'line' }, text);
 
 /**
  * A card with the chart of a block, or its table when `tables` is true. `empty` says there is no data.

@@ -56,7 +56,7 @@ export function card(ui, session, d) {
         { class: 'rec' },
         h('p', {}, h('b', {}, 'Recommended: '), d.recommended),
         button(['Accept', h('kbd', {}, 'Y')], `accept:${d.id}`, {
-          kind: 'solid',
+          kind: 'primary',
           off: ui.state.sending,
           extra: { 'data-accept': d.id },
           click: () => void ui.send(acceptAnswers([d])),
@@ -67,7 +67,7 @@ export function card(ui, session, d) {
   return h(
     'article',
     { class: 'question', 'data-question': d.id, 'aria-label': `${q}: ${d.question}` },
-    h('header', {}, h('span', { class: 'plan-chip' }, q), h('h2', {}, d.question)),
+    h('header', {}, h('span', { class: 'chip', 'data-tone': 'blue' }, q), h('h2', {}, d.question)),
     choices.length > 0 ? h('div', { class: 'options' }, ...choices) : null,
     rec,
   );
@@ -84,7 +84,8 @@ function lookup(d) {
   return h(
     'p',
     { class: 'lookup', title: text },
-    orb({ role: 'reviewer', model: 'opus', size: 32, still: !open }),
+    // An orb while the agent looks the fact up; once it is found, the agent thinks no more.
+    open ? orb({ role: 'reviewer', model: 'opus', size: 32 }) : icon('pass'),
     h('span', {}, text),
   );
 }
@@ -151,7 +152,7 @@ function changeRound(session, entry, index) {
     { class: 'round change', 'data-item': `change:${index}`, 'data-round': 'change' },
     icon('pass'),
     h('b', {}, `Change: ${entry.comment}`),
-    h('span', { class: 'plan-chip' }, target),
+    h('span', { class: 'chip', 'data-tone': 'blue' }, target),
   );
 }
 
@@ -178,7 +179,7 @@ function acceptAll(ui, session) {
     'div',
     { class: 'accept-all' },
     button(`Accept all ${open.length} recommended`, 'accept-all', {
-      kind: 'solid',
+      kind: 'primary',
       off: ui.state.sending,
       click: () => void ui.send(acceptAnswers(open)),
     }),
@@ -241,7 +242,7 @@ function changeBox(ui, session) {
   box.ticket = ticket;
   box.pill.replaceChildren(
     button(name, 'change-target', {
-      kind: 'plan-chip target',
+      kind: 'target',
       off: !ticket && !state.ticket,
       extra: { title: ticket ? 'Ask for a change of the whole draft' : 'Ask for a change of the selected ticket' },
       click: () => {
@@ -301,7 +302,7 @@ function answerBox(ui, session) {
 function failure(ui, session) {
   return h(
     'div',
-    { class: 'plan-error', role: 'alert' },
+    { class: 'banner plan-error', 'data-tone': 'red', role: 'alert' },
     h('p', {}, session.error),
     button('Try again', 'retry', { off: ui.state.sending, click: () => void ui.send({}) }),
   );
@@ -364,7 +365,7 @@ export function conversation(ui, session) {
   const round = Math.max(1, ...session.decisions.map((d) => d.round ?? 1));
   const phase = session.state === 'done' ? 'Grill · done' : `Grill · round ${round}`;
   const heading = h('h1', {}, titleOf(session));
-  const head = h('header', {}, heading, h('span', { class: 'plan-chip' }, phase));
+  const head = h('header', {}, heading, h('span', { class: 'chip', 'data-tone': 'blue' }, phase));
   return h(
     'section',
     { class: 'plan-session' },
@@ -377,7 +378,7 @@ export function conversation(ui, session) {
       ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
       : null,
     !waiting && session.error ? failure(ui, session) : null,
-    session.state === 'done' ? h('p', { class: 'plan-note' }, 'No question is left.') : null,
+    session.state === 'done' ? h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No question is left.') : null,
     waiting ? null : acceptAll(ui, session),
     waiting ? null : answerBox(ui, session),
   );
@@ -396,7 +397,7 @@ export function outline({ outline: sections }, ...more) {
     mark.setAttribute('aria-label', known);
     return h('li', { 'data-status': known }, h('span', {}, String(title)), mark);
   });
-  const empty = h('p', { class: 'plan-note' }, 'The outline comes with the first round.');
+  const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'The outline comes with the first round.');
   return h(
     'section',
     { class: 'plan-outline' },

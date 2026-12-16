@@ -105,7 +105,7 @@ function contextCell(tokens, full) {
   const share = Math.min(100, (100 * tokens) / full);
   return row(
     h('span', { class: 'num ctx' }, kilo(Math.round(tokens / 100) * 100)),
-    h('span', { class: 'ctxbar grow' }, h('i', { style: `width:${share.toFixed(1)}%` })),
+    h('span', { class: 'progress grow', style: `--used:${share.toFixed(1)}%` }, h('i')),
   );
 }
 
@@ -151,7 +151,7 @@ function agentRow(entry, look, open) {
   const files = rest ?? (access === 'own worktree' ? FILES[role] : null) ?? '';
   const name = h('b', {}, capital(role));
   if (at) {
-    name.append(' ', h('span', { class: 'at-work' }, `● ${at.count} at work`));
+    name.append(' ', h('span', { class: 'at-work' }, `${at.count} at work`));
   }
   const el = h(
     'div',

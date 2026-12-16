@@ -14,6 +14,7 @@ import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
 import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 /** How old the data may be before a draw reads it again, and the wait between two reads of a running turn. */
 const FRESH_MS = 1000;
@@ -162,7 +163,7 @@ async function load() {
     }
     data = await read(key);
   } catch (error) {
-    data = { error: error.message };
+    data = { error: failureOf(error) };
   }
   state.loading = false;
   state.at = Date.now();
@@ -301,9 +302,9 @@ async function lensPost(path, body, flag = 'saving') {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ id: key, ...body }),
     });
-    error = response.ok ? null : ((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
+    error = response.ok ? null : refusalWords((await response.json().catch(() => ({}))).error);
   } catch (e) {
-    error = e.message;
+    error = failureOf(e);
   }
   state[flag] = false;
   if (state.key !== key) {
@@ -484,7 +485,7 @@ function warnQuick() {
       failed = response.ok ? null : `The planned model was not accepted (${response.status}).`;
     } catch (error) {
       warnings = [];
-      failed = error.message;
+      failed = failureOf(error);
     }
     if (asked === quickAsked) {
       settleQuickModel(failed);
@@ -527,7 +528,7 @@ async function change(body) {
     reply = await response.json();
     reply = response.ok ? reply : { error: reply.error };
   } catch (error) {
-    reply = { error: error.message };
+    reply = { error: failureOf(error) };
   }
   state.saving = false;
   if (state.key !== key) {
@@ -713,9 +714,9 @@ async function loadCompare() {
     const response = await fetch(`/plan/compare?id=${encodeURIComponent(key)}&rev=${rev}`);
     const body = await response.json().catch(() => ({}));
     data = response.ok ? body : null;
-    error = response.ok ? '' : (body.error ?? `HTTP ${response.status}`);
+    error = response.ok ? '' : refusalWords(body.error);
   } catch (e) {
-    error = e.message;
+    error = failureOf(e);
   }
   state.histLoading = false;
   if (state.key !== key || state.histRev !== rev) {
@@ -894,10 +895,18 @@ function framed(data) {
 function parts() {
   const { data, key } = state;
   if (!data) {
-    return [h('p', { class: 'plan-note' }, 'Reading the plan sessions.')];
+    return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan sessions.')];
   }
   if (data.error && !data.decisions) {
-    return [h('p', { class: 'plan-note' }, data.error, ' ', h('a', { href: '#plan' }, 'All sessions'))];
+    return [
+      h(
+        'p',
+        { class: 'banner', 'data-tone': 'red', role: 'alert' },
+        data.error,
+        ' ',
+        h('a', { href: '#plan' }, 'All sessions'),
+      ),
+    ];
   }
   if (!key) {
     return [index(ui, data.sessions ?? [])];

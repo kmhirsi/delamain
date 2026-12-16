@@ -236,9 +236,9 @@ void test('a selected ticket opens the inspector with title, tier, rung, cost an
   assert.match(text, /Feature graph: ticket nodes and edges/u);
   assert.match(text, /rung 2 of 9/iu);
   assert.match(text, /7 left before a stop/iu);
-  assert.match(text, /haiku\W+high/iu);
+  assert.match(text, /tier 1\W+high/iu);
   assert.match(text, /\$1\.10/u);
-  assert.match(text, /planned haiku/iu);
+  assert.match(text, /planned tier 1/iu);
   assert.deepEqual(errors, []);
 });
 
@@ -269,7 +269,7 @@ void test('a round card lists agents with time and cost, gates with time, merge 
 void test('a FAIL lists its findings with the role tag and the severity', OPTIONS, async (t) => {
   const { inspector } = await open(t);
   const first = await card(inspector, 1);
-  assert.match(first, /FAIL/u);
+  assert.match(first, /Failed/u);
   assert.match(first, /coder.{0,40}major|major.{0,40}coder/iu);
   assert.match(first, /Edges draw over nodes/u);
   assert.match(first, /tester.{0,40}minor|minor.{0,40}tester/iu);
@@ -280,7 +280,7 @@ void test('a FAIL lists its findings with the role tag and the severity', OPTION
 void test('a soft FAIL says why the tier does not climb', OPTIONS, async (t) => {
   const { inspector } = await open(t);
   const second = await card(inspector, 2);
-  assert.match(second, /soft/iu);
+  assert.match(second, /small fixes/iu);
   assert.match(second, /npm run check.{0,40}31 ?s|31 ?s.{0,40}npm run check/iu);
   assert.match(second, /prettier: 1 file not formatted/u);
   assert.match(second, /(?:does|did) not climb/iu);
@@ -300,7 +300,7 @@ void test('Retry sends the retry action of the run', OPTIONS, async (t) => {
 
 void test('Retry on a model sends the retry action with the model', OPTIONS, async (t) => {
   const { page, inspector, sent } = await open(t);
-  const model = () => control(page.locator('body'), /^\W*(?:retry on )?opus\W*$/iu);
+  const model = () => control(page.locator('body'), /^\W*(?:retry on )?tier 3\W*$/iu);
   // The menu opens from "on a model", or from Retry itself.
   const opener = control(inspector, /on (?:a )?model/iu);
   if (await opener.isVisible()) {

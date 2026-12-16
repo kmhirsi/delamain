@@ -1,6 +1,7 @@
 // The catch-up row of the Feature view: the merge of the default branch into the parent. It is no ticket.
 // A stepper of the runner's steps (`runner/merge/catchup.mjs`), and a panel that opens on a click with the running step.
 import { h } from '../../shell/dom.mjs';
+import { stepMark } from '../../shell/marks.mjs';
 import { keptGateMark } from './gate-mark.mjs';
 
 const TONES = { done: 'green', failed: 'red', died: 'red', waiting: 'amber' };
@@ -10,8 +11,8 @@ const PASSES = 5;
 
 /** The steps of the stepper, in order: `step` is the runner step (`mark`), or the phase for Lock and Done. */
 const STEPS = [
-  { id: 'lock', name: 'Lock', step: 'waiting' },
-  { id: 'deps', name: 'Deps', step: 'deps' },
+  { id: 'lock', name: 'Queue', step: 'waiting' },
+  { id: 'deps', name: 'Packages', step: 'deps' },
   { id: 'merge', name: 'Merge', step: 'merging' },
   { id: 'conflicts', name: 'Conflicts', step: 'merger' },
   { id: 'gates', name: 'Gates', step: 'gates' },
@@ -127,8 +128,8 @@ function titleOf(catchUp) {
   const { phase, base = 'the parent branch', ref, newCommits, pass = 1 } = catchUp;
   const from = fromOf(ref);
   const titles = {
-    waiting: `Waiting for the ${catchUp.waitingOn?.name ?? ''} lock`.replace('the  lock', 'a lock'),
-    deps: 'Installing deps',
+    waiting: `Waiting in the ${catchUp.waitingOn?.name ?? ''} queue`.replace('the  queue', 'a queue'),
+    deps: 'Installing packages',
     merging: `Merging ${from} into ${base}`,
     merger: 'The merger settles the conflicts',
     gates: pass > 1 ? `Gates on the merge, pass ${pass} of ${PASSES}` : 'Gates on the merge',
@@ -137,7 +138,7 @@ function titleOf(catchUp) {
     done: `${base} is up to date with ${from}`,
   };
   const step = STEPS.find((s) => s.step === currentOf(catchUp))?.name ?? 'Merge';
-  return titles[phase] ?? `${phase === 'died' ? 'Died' : 'Failed'} at ${step}`;
+  return titles[phase] ?? `${phase === 'died' ? 'Crashed' : 'Failed'} at ${step}`;
 }
 
 /** The facts of the panel: the base, the sha it moved to and the new commits. */
@@ -156,14 +157,14 @@ function panelFacts({ base, commits, newCommits, sha, overlap }) {
 /** The place of the gate marks of a catch-up, the same on each redraw. */
 const markPlace = ({ base }) => `catchup#${base ?? ''}`;
 
-/** One step of the stepper: its dot, name and time; Gates holds the mini gate mark while it runs. */
+/** One step of the stepper: its state mark, name and time; Gates holds the mini gate mark while it runs. */
 function stepEl(step, catchUp) {
   const mark = step.id === 'gates' && step.state === 'run' && catchUp.gate;
   const sub = step.id === 'resync' && (catchUp.pass ?? 1) > 1 ? `pass ${catchUp.pass} of ${PASSES}` : step.time;
   return h(
     'li',
-    { class: 'cu-step', 'data-step': step.id, 'data-s': step.state },
-    mark ? keptGateMark(markPlace(catchUp), catchUp.gate, { size: 'mini' }) : h('span', { class: 'dot' }),
+    { 'data-step': step.id, 'data-s': step.state },
+    mark ? keptGateMark(markPlace(catchUp), catchUp.gate, { size: 'mini' }) : stepMark(step.state, step.name),
     h('span', { class: 'name' }, step.name),
     h('small', {}, sub),
   );
@@ -185,9 +186,7 @@ function commandsEl({ gate, cmds = [] }) {
   return h(
     'ol',
     { class: 'cu-cmds' },
-    ...list.map((cmd, i) =>
-      h('li', { 'data-s': state(i) }, h('span', { class: 'dot' }), h('code', { title: cmd }, cmd)),
-    ),
+    ...list.map((cmd, i) => h('li', { 'data-s': state(i) }, stepMark(state(i)), h('code', { title: cmd }, cmd))),
   );
 }
 
@@ -258,9 +257,17 @@ function rowKids(catchUp, now) {
   ].filter(Boolean);
 }
 
+/** The tone of the banner of a catch-up: red when it failed or died, amber while it waits, blue otherwise. */
+const bannerTone = (phase) => ({ failed: 'red', died: 'red', waiting: 'amber' })[phase] ?? 'blue';
+
 /** The row of `catchUp`, from `parents[n].catchUp` of the model. */
+
 export function catchUpRow(catchUp, now = Date.now()) {
-  return h('section', { class: 'catch-up', 'data-phase': catchUp.phase }, ...rowKids(catchUp, now));
+  return h(
+    'section',
+    { class: 'banner catch-up', 'data-phase': catchUp.phase, 'data-tone': bannerTone(catchUp.phase) },
+    ...rowKids(catchUp, now),
+  );
 }
 
 /** Puts `catchUp` on row `el` in place: a panel or gate output the owner opened stays open. */
@@ -277,6 +284,7 @@ export function updateCatchUpRow(el, catchUp, now = Date.now()) {
     }
   }
   el.setAttribute('data-phase', catchUp.phase);
+  el.setAttribute('data-tone', bannerTone(catchUp.phase));
   el.replaceChildren(...kids);
   return el;
 }

@@ -66,7 +66,11 @@ function show(item, post) {
     ),
     h('footer', {}, h('p', { class: 'question-note' }, waitNote(item)), later),
   );
-  const dialog = h('dialog', { class: 'ask question-popup', 'aria-label': 'Question', 'data-id': item.id }, body);
+  const dialog = h(
+    'dialog',
+    { class: 'dialog ask question-popup', 'aria-label': 'Question', 'data-id': item.id },
+    body,
+  );
   later.addEventListener('click', () => dialog.close());
   // The pop-up does not block the page. `Esc` in it closes it only, not the inspector below it.
   dialog.addEventListener('keydown', (event) => {

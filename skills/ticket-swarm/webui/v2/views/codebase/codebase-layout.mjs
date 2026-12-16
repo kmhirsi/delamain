@@ -1407,9 +1407,10 @@ function pinsOf(snapshot, placed) {
     if (!point) {
       continue;
     }
-    taken.push(pinBox(point, half));
-    const [on] = group.key.split('\n');
     const box = pinBox(point, half);
+    // A margin of 1 px around a pin, so two pins never touch.
+    taken.push(rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2));
+    const [on] = group.key.split('\n');
     pins.push({ finding: group.findings[0], findings: group.findings, n: group.n, on, point, rect: box });
   }
   return pins;

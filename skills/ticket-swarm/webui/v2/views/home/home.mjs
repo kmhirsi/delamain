@@ -5,6 +5,9 @@ import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { providerBadge } from '../../shell/status.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { stateMark } from '../../shell/marks.mjs';
+import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STORE = 'webui.home.chat';
 /** The most target chips of the passport line; the panel has them all. */
@@ -58,25 +61,36 @@ async function getJson(url) {
   const response = await fetch(url);
   const body = await response.json();
   if (!response.ok) {
-    throw new Error(body.error ?? `${url} answered ${response.status}`);
+    throw new Error(refusalWords(body.error));
   }
   return body;
 }
 
-/** Reads the passport, again when the repo is at another commit, and once the drafts of the Planning view. */
+/**
+ * Reads the passport of the viewed branch, again when it is another branch or at another commit, and once the drafts
+ * of the Planning view.
+ */
 function read(model) {
-  const head = model?.webui?.head?.sha ?? model?.webui?.head ?? null;
-  const at = typeof head === 'string' ? head : JSON.stringify(head);
+  const viewed = viewedBranch(model?.webui?.head);
+  const at = `${viewed.query ?? ''}@${viewed.sha}`;
   if (state.head !== at) {
+    // Another branch: its passport is not the one shown, so the line waits for it.
+    if (state.head?.split('@')[0] !== at.split('@')[0]) {
+      state.passport = null;
+    }
     state.head = at;
-    getJson('/passport').then(
+    getJson(`/passport${branchQuery(viewed)}`).then(
       (passport) => {
+        // A late answer of a branch no longer viewed is dropped.
+        if (state.head !== at) {
+          return;
+        }
         state.passport = passport;
         state.passportError = null;
         redraw();
       },
       (error) => {
-        state.passportError = error.message;
+        state.passportError = failureOf(error);
         redraw();
       },
     );
@@ -123,7 +137,7 @@ async function send(text) {
     chat.id = body.id ?? chat.id;
     chat.messages.push({ who: 'agent', text: body.reply, shown: body.shown ?? [] });
   } catch (error) {
-    chat.error = error.message;
+    chat.error = failureOf(error);
   }
   chat.busy = false;
   keepChat();
@@ -160,8 +174,18 @@ function hero(model, fresh) {
 /** The first sentence of `text`. */
 const sentence = (text) => /^.*?[.!?](?=\s|$)/su.exec(text)?.[0] ?? text;
 
+/** A target as a chip, green when a CI run tests it, with the mark of how it is known. */
 const chip = ({ value, proof, source }) =>
-  h('span', { class: 'home-chip', 'data-proof': proof, title: `${PROOF[proof]}: ${source}` }, value);
+  h(
+    'span',
+    {
+      class: 'chip home-proof',
+      'data-tone': proof === 'ci' ? 'green' : null,
+      'data-proof': proof,
+      title: `${PROOF[proof]}: ${source}`,
+    },
+    value,
+  );
 
 function togglePassport() {
   state.open = !state.open;
@@ -172,7 +196,7 @@ function togglePassport() {
 function passLine() {
   const { passport, passportError } = state;
   if (!passport) {
-    const words = passportError ? `The passport could not be read: ${passportError}` : 'Reading the repo…';
+    const words = passportError ? `Delamain cannot read the passport: ${passportError}` : 'Reading the repo…';
     return h('p', { class: 'home-pass', role: 'status' }, words);
   }
   const about = passport.about ? sentence(passport.about) : 'This repo has no README paragraph yet.';
@@ -241,7 +265,9 @@ function passportPanel() {
     h(
       'p',
       { class: 'home-proofs' },
-      ...Object.entries(PROOF).map(([proof, words]) => h('span', { class: 'home-chip', 'data-proof': proof }, words)),
+      ...Object.entries(PROOF).map(([proof, words]) =>
+        h('span', { class: 'chip home-proof', 'data-proof': proof }, words),
+      ),
     ),
     h('h3', {}, 'Made of'),
     madeOf.languages.length > 0 ? bar : null,
@@ -262,7 +288,7 @@ const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
 
 /** The card of a view the agent pointed at: its name, the reason, and the way there. */
 const shownCard = ({ view, why }) =>
-  h('a', { class: 'home-card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
+  h('a', { class: 'card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
 
 function messageEl({ who, text, shown = [] }) {
   const body = who === 'agent' ? renderMarkdown(text) : [h('p', {}, text)];
@@ -296,7 +322,9 @@ function talk(model) {
     ),
   );
   const thinking = chat.busy ? h('p', { class: 'home-thinking', role: 'status' }, 'Reading the repo…') : null;
-  const failed = chat.error ? h('p', { class: 'home-error', role: 'alert' }, chat.error) : null;
+  const failed = chat.error
+    ? h('p', { class: 'banner home-error', 'data-tone': 'red', role: 'alert' }, chat.error)
+    : null;
   return h(
     'div',
     { class: 'home-talk', 'aria-live': 'polite' },
@@ -321,7 +349,12 @@ function box() {
   const badge = h('span', { class: 'home-model' });
   const fresh = h('button', { type: 'button', class: 'ghost home-new' }, 'New chat');
   const go = h('button', { type: 'submit', class: 'primary home-send' }, 'Send');
-  const form = h('form', { class: 'home-box' }, input, h('div', { class: 'home-box-bar' }, badge, fresh, go));
+  // A shell field: the box holds the text and the bar of its buttons as one control.
+  const form = h(
+    'form',
+    { class: 'field home-box' },
+    h('div', { class: 'field-box home-box-in' }, input, h('div', { class: 'home-box-bar' }, badge, fresh, go)),
+  );
   const submit = () => {
     const text = input.value;
     if (text.trim() && !state.chat.busy) {
@@ -353,14 +386,17 @@ function starters(fresh) {
   return h('div', { class: 'home-starters' }, ...pills);
 }
 
+/** The state mark of each tone of a tile: the shape says it too, not the colour alone. */
+const TILE_MARK = { amber: 'needs', green: 'done', red: 'stopped', blue: 'progress', purple: 'review' };
+
 /** The status row: one tile per view. A tile the agent just pointed at is lit. */
 function statusRow(model) {
   const lit = new Set((state.chat.messages.at(-1)?.shown ?? []).map((s) => s.view));
   const tiles = tilesOf(model, { drafts: state.drafts }).map((t) =>
     h(
       'a',
-      { class: 'home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
-      h('span', { class: 'home-tile-name' }, h('i', { class: 'home-dot', 'data-tone': t.tone }), t.name),
+      { class: 'card home-tile', href: t.hash, 'data-group': t.group, 'data-lit': lit.has(t.view) ? '' : null },
+      h('span', { class: 'home-tile-name' }, stateMark(TILE_MARK[t.tone] ?? 'todo', t.line), t.name),
       h('span', { class: 'home-tile-line' }, t.line),
     ),
   );

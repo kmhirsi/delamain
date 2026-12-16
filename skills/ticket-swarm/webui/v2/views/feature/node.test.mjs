@@ -316,6 +316,6 @@ void test('a node with no lock wait shows no queue bubble', () => {
 });
 
 void test('the status text names the place in line for the test lock', () => {
-  assert.match(lockWaitText(lockWaitOf(1)), /\b2nd for the test lock\b/u);
-  assert.match(lockWaitText(lockWaitOf(0)), /\b1st for the test lock\b/u);
+  assert.match(lockWaitText(lockWaitOf(1)), /\b2nd in the test queue\b/u);
+  assert.match(lockWaitText(lockWaitOf(0)), /\b1st in the test queue\b/u);
 });

@@ -157,7 +157,7 @@ function keepButton(c) {
   ].find(Boolean);
   const off = Boolean(why) || state.running || state.keeping;
   return action(state.done ? 'Kept' : count === 0 ? 'Keep' : text, () => void keep(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: off,
     title: why || null,
   });
@@ -178,11 +178,11 @@ function drawHead(c) {
     draw(c);
   };
   const parts = [
-    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb' }),
+    action('Agents', () => ctx.close?.(), { kind: 'ac-crumb', size: null }),
     h('span', { 'aria-hidden': 'true' }, '›'),
     h('h1', {}, ctx.target ? words.change : words.made),
     h('code', {}, draft?.name || ctx.target || ''),
-    h('span', { class: 'ae-chip', 'data-tone': 'amber' }, chip),
+    h('span', { class: 'chip', 'data-tone': 'amber' }, chip),
     h('span', { class: 'ae-grow' }),
     picks.length > 1 ? segments(picks, String(state.at), pick, 'Drafts') : null,
     action('Discard', () => ctx.close?.()),
@@ -197,7 +197,7 @@ function turnOf(c, turn) {
     return h('div', { class: 'ac-msg' }, turn.text);
   }
   if (turn.by === 'error') {
-    return h('p', { class: 'ae-error', role: 'alert' }, turn.text);
+    return h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, turn.text);
   }
   const show = () => {
     c.state.at = turn.draft;
@@ -207,7 +207,7 @@ function turnOf(c, turn) {
   const chip =
     turn.draft === undefined
       ? h('small', {}, 'The draft did not change.')
-      : action(`Draft ${numberOf(c, turn.draft)}`, show, { kind: 'ae-chip', title: 'Show this draft' });
+      : action(`Draft ${numberOf(c, turn.draft)}`, show, { title: 'Show this draft' });
   return h('div', { class: 'ac-say' }, h('div', { class: 'markdown' }, ...renderMarkdown(turn.text)), chip);
 }
 
@@ -217,7 +217,7 @@ function drawChat(c) {
   const first = ctx.target ? `Say what to change of ${ctx.target}.` : start;
   const empty = h(
     'p',
-    { class: 'ac-note' },
+    { class: 'empty', 'data-size': 'line' },
     `${first} The assistant writes a draft. Nothing is written until you keep it.`,
   );
   c.chat.replaceChildren(
@@ -296,7 +296,7 @@ function drawAsk(c) {
   });
   const asked = state.turns.filter((t) => t.by === 'owner').length;
   const sendButton = action(['Send ', h('kbd', {}, 'Ctrl ↵')], () => void send(c), {
-    kind: 'ae-sm ae-accent',
+    kind: 'primary',
     disabled: state.running,
   });
   c.ask.replaceChildren(
@@ -304,9 +304,15 @@ function drawAsk(c) {
       'div',
       { class: 'ae-row' },
       h('small', {}, 'Change'),
-      h('span', { class: 'ae-chip', 'data-tone': 'blue' }, WORDS[kind].whole),
+      h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
     ),
-    h('label', { class: 'ac-ask-box' }, orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }), area),
+    // The assistant listens while it waits for you; while it works, the orb that writes in the chat is the one.
+    h(
+      'label',
+      { class: 'ac-ask-box' },
+      state.running ? null : orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }),
+      area,
+    ),
     h(
       'div',
       { class: 'ae-row' },
@@ -382,7 +388,7 @@ function definitionCard(c, draft, can) {
       h('b', {}, 'Definition'),
       file,
       h('span', { class: 'ae-grow' }),
-      ctx.target ? null : h('span', { class: 'ae-chip', 'data-tone': 'green' }, 'new file'),
+      ctx.target ? null : h('span', { class: 'chip', 'data-tone': 'green' }, 'new file'),
       segments(modes, mode, pick, 'Text view'),
     ],
     h(
@@ -464,7 +470,12 @@ function drawFlow(c, draft, place, changes) {
   try {
     graph = c.ctx.draft ? flowOf(c.ctx.draft, draft) : h('p', {}, 'The pipeline is not read yet.');
   } catch (error) {
-    graph = h('p', { class: 'ae-error' }, `The flow cannot be drawn: ${error.message}`);
+    console.warn(error);
+    graph = h(
+      'p',
+      { class: 'banner', 'data-tone': 'red' },
+      'The flow cannot be drawn from this pipeline. Check its stages.',
+    );
   }
   place.replaceChildren(graph);
   const lines = unitChanges(draft.unit);
@@ -481,7 +492,7 @@ function drawKeys(c, draft, place) {
   const chips = marks.map(([key, mark]) =>
     h(
       'span',
-      { class: 'ae-chip', 'data-tone': mark === 'old' ? 'red' : 'green', 'data-key': key },
+      { class: 'chip', 'data-tone': mark === 'old' ? 'red' : 'green', 'data-key': key },
       `${key}: ${KEY_TEXT[mark]}`,
     ),
   );
@@ -517,8 +528,8 @@ function unitCards(c, draft, can) {
       draft.unit = unit;
       state.jsonError = '';
       refresh();
-    } catch (error) {
-      state.jsonError = `The JSON does not parse: ${error.message}`;
+    } catch {
+      state.jsonError = 'The JSON does not parse. Check its commas, quotes and brackets.';
     }
     bad.textContent = state.jsonError;
     edited(c);
@@ -534,7 +545,7 @@ function unitCards(c, draft, can) {
         h('b', {}, 'Unit'),
         h('code', {}, `pipeline.json · profiles.${draft.name}`),
         h('span', { class: 'ae-grow' }),
-        ctx.target ? null : h('span', { class: 'ae-chip', 'data-tone': 'green' }, 'new unit'),
+        ctx.target ? null : h('span', { class: 'chip', 'data-tone': 'green' }, 'new unit'),
       ],
       h(
         'div',
@@ -572,11 +583,16 @@ function drawDoc(c) {
   const draft = shown(c);
   if (!draft) {
     const text = c.state.failure || 'The draft comes with the first answer of the assistant.';
-    c.doc.replaceChildren(h('p', { class: 'ac-note' }, text));
+    const props = c.state.failure
+      ? { class: 'banner', 'data-tone': 'red', role: 'alert' }
+      : { class: 'empty', 'data-size': 'line' };
+    c.doc.replaceChildren(h('p', props, text));
     return;
   }
   const can = isLast(c) && !c.state.running;
-  const earlier = isLast(c) ? null : h('p', { class: 'ac-note' }, 'An earlier draft: it does not change.');
+  const earlier = isLast(c)
+    ? null
+    : h('p', { class: 'banner', 'data-size': 'line', 'data-tone': 'blue' }, 'An earlier draft: it does not change.');
   const cards =
     c.kind === 'agent' ? [definitionCard(c, draft, can), settingsCard(c, draft, can)] : unitCards(c, draft, can);
   c.doc.replaceChildren(earlier ?? '', ...cards, checksCard(c));

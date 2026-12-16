@@ -12,10 +12,10 @@ export const KINDS = {
   permission: { word: 'Permission', icon: 'lock', tone: 'amber' },
   question: { word: 'Question', icon: 'question', tone: 'blue' },
   stop: { word: 'Stopped', icon: 'died', tone: 'red' },
-  died: { word: 'Runner died', icon: 'died', tone: 'red' },
+  died: { word: 'Runner crashed', icon: 'died', tone: 'red' },
   pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
-  orch: { word: 'Orchestrator died', icon: 'died', tone: 'red' },
+  orch: { word: 'Orchestrator crashed', icon: 'died', tone: 'red' },
   human: { word: 'Your turn', icon: 'need', tone: 'amber' },
 };
 const MINUTE = 60e3;

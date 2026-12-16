@@ -8,17 +8,17 @@
 .plan.session > section {
   min-width: 0;
   overflow: auto;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .plan h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .plan h2 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .plan ul {
@@ -35,7 +35,7 @@
 .plan-index {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .plan .plan-session > * {
@@ -53,33 +53,19 @@
 
 .plan-session > header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 }
 
 .plan .back {
   color: var(--blue);
-  font-size: 0.75rem;
-}
-
-.plan-chip {
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.plan-chip[data-state='done'] {
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-  color: var(--green);
+  font-size: var(--text-small);
 }
 
 .plan .plan-session > .idea {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.625rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-node);
   background: var(--raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -87,15 +73,15 @@
 
 .plan .round {
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .plan .round summary {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.4375rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -110,7 +96,7 @@
 
 .plan .round > ul,
 .plan .round > .lookup {
-  padding: 0 0.75rem 0.5rem;
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .plan .round svg,
@@ -121,21 +107,21 @@
 
 .plan .answered {
   display: flex;
-  gap: 0.5rem;
-  padding: 0.125rem 0;
-  font-size: 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-half) 0;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 
 .plan .lookup {
   display: flex;
-  gap: 0.625rem;
+  gap: var(--space-2);
   align-items: center;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
-.plan .lookup canvas {
+.plan .lookup :is(canvas, svg) {
   flex: none;
 }
 
@@ -149,22 +135,22 @@
 .plan .question {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--blue) 60%, var(--line));
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .plan .question header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.4375rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 
 .plan .options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  padding: 0 0.75rem 0.5rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .plan .options button {
@@ -175,12 +161,12 @@
 
 .plan .rec {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--line-soft);
   background: color-mix(in srgb, var(--blue) 8%, transparent);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .rec p {
@@ -189,36 +175,21 @@
   overflow-wrap: anywhere;
 }
 
-.plan button.solid {
-  border-color: transparent;
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 600;
-}
-
-.plan button:disabled {
-  opacity: 0.5;
-}
-
-.plan button.solid kbd {
-  border-color: currentcolor;
-}
-
 .plan .accept-all {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .answer-box {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--canvas);
 }
 
@@ -229,7 +200,7 @@
 .plan .answer-box input,
 .plan textarea {
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   color: inherit;
   font: inherit;
 }
@@ -237,37 +208,37 @@
 .plan .answer-box input {
   flex: 1;
   min-width: 0;
-  padding: 0.25rem;
+  padding: var(--space-1);
   background: none;
 }
 
 .plan .writing {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-items: center;
-  padding: 2rem 0;
+  padding: var(--space-8) 0;
   color: var(--muted);
 }
 
 .plan-error {
-  display: flex;
-  gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--red);
-  border-radius: 0.5rem;
+}
+
+.plan-error p {
+  margin: 0;
+  color: inherit;
 }
 
 .plan-note {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan-outline {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   border-left: 1px solid var(--line);
   background: var(--panel);
 }
@@ -275,7 +246,7 @@
 .plan-tree {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
   border-left: 1px solid var(--line);
   background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem var(--canvas);
 }
@@ -283,7 +254,7 @@
 .plan-tree header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 }
@@ -291,20 +262,20 @@
 .plan .tree-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .tree-legend span {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
   align-items: center;
 }
 
 .tree-scroll {
   flex: none;
-  padding: 0.25rem;
+  padding: var(--space-1);
   overflow-x: auto;
 }
 
@@ -340,12 +311,12 @@
   justify-content: center;
   align-items: stretch;
   gap: 0;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: left;
 }
 
@@ -358,7 +329,7 @@
 
 .tree-node b {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -378,7 +349,7 @@
 
 .tree-node small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .plan .tree-node[data-status='settled'] {
@@ -401,7 +372,8 @@
 .plan .tree-node[data-status='asking'] {
   border-color: var(--blue);
   background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 35%, transparent);
+  --ring: color-mix(in srgb, var(--blue) 35%, transparent);
+  box-shadow: 0 0 0 var(--bar) var(--ring);
 }
 
 .plan .tree-node[data-status='locked'] {
@@ -426,34 +398,16 @@
   text-align: center;
 }
 
-.plan-toggle {
-  display: flex;
-  gap: 0.25rem;
+/* The switch of the middle column sits centred over it. */
+.plan :is(.plan-mockups, .plan-ticket) > .seg {
   align-self: center;
-  max-width: 100%;
-}
-
-.plan .plan-toggle button {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.plan .plan-toggle button[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-}
-
-.plan-toggle button:first-child {
-  flex: none;
+  width: auto;
 }
 
 .plan-ticket {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
   border-left: 1px solid var(--line);
   background: var(--canvas);
 }
@@ -465,51 +419,43 @@
   margin-inline: auto;
 }
 
-.plan .plan-ticket > .plan-toggle {
-  justify-content: center;
-}
-
 .plan-ticket article,
 .plan-from {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   overflow-wrap: anywhere;
 }
 
 .plan-ticket article > header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-}
-
-.plan .plan-ticket .draft-warn {
-  color: var(--amber);
-  font-size: 0.75rem;
 }
 
 .plan .plan-from h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .plan-from-item {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .markdown {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .markdown > * {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .markdown > :last-child {
@@ -518,14 +464,14 @@
 
 .markdown h3,
 .markdown h4 {
-  margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  margin-top: var(--space-3);
+  font-size: var(--text-body);
 }
 
 .plan .markdown ul,
 .markdown ol {
-  margin-block: 0 0.5rem;
-  padding-left: 1.25rem;
+  margin-block: 0 var(--space-2);
+  padding-left: var(--space-5);
   list-style: disc;
 }
 
@@ -543,22 +489,22 @@
 }
 
 .markdown pre {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   overflow-x: auto;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--raised);
 }
 
 .markdown blockquote {
-  padding-left: 0.75rem;
-  border-left: 2px solid var(--line);
+  padding-left: var(--space-3);
+  border-left: var(--bar) solid var(--line);
   color: var(--muted);
 }
 
 .tree-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .tree-choices button {
@@ -571,16 +517,17 @@
 .plan .plan-outline h2,
 .plan .plan-saved h2 {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .plan-outline li {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-content: space-between;
-  padding: 0.25rem 0;
+  padding: var(--space-1) 0;
 }
 
 .plan-outline [data-status='waiting'] > :last-child {
@@ -594,18 +541,18 @@
 .plan-index {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .plan-new {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-items: start;
 }
 
 .plan textarea {
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-color: var(--line);
   background: var(--panel);
   resize: vertical;
@@ -613,18 +560,18 @@
 
 .plan-saved {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .plan-saved li a {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.125rem 0.5rem;
-  margin-bottom: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-half) var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: inherit;
   text-decoration: none;
@@ -643,14 +590,14 @@
 
 .plan-tickets {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .plan .draft-list,
 .ask .draft-list {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -659,12 +606,12 @@
 .draft-list li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
   align-items: start;
-  padding: 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
-  font-size: 0.75rem;
+  border-radius: var(--radius-node);
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 
@@ -694,10 +641,22 @@
   text-align: left;
 }
 
-/* A lesson warning of a draft ticket (SPEC 5.5): amber, so that it stands out from the why line. */
-.draft-list .draft-warn,
-.plan-actions .draft-warn {
-  color: var(--amber);
+/* A lesson warning of a draft ticket (SPEC 5.5): the one-line banner, amber, one under the other. */
+.draft-warn[data-size='line'] {
+  justify-self: start;
+}
+
+:is(p, li).draft-warn[data-size='line'] {
+  display: flex;
+  width: fit-content;
+}
+
+.quick-warnings {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .draft-suggestion .draft-text {
@@ -722,21 +681,21 @@
 .plan-quick {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: start;
 }
 
 .quick-fields {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--space-2);
   justify-items: start;
 }
 
 .plan .quick-fields input,
 .plan .quick-fields select {
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: inherit;
   font: inherit;
@@ -748,7 +707,7 @@
 
 .plan .rubric {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .rubric dt {
@@ -756,22 +715,21 @@
 }
 
 .plan .rubric dd {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
   color: var(--muted);
 }
 
 .plan-actions,
-.edit-tabs,
 .edit-blockers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .plan-edit {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .plan-edit fieldset {
@@ -787,9 +745,9 @@
 
 .plan .plan-edit input[type='text'],
 .plan .plan-edit select {
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: inherit;
   font: inherit;
@@ -802,30 +760,16 @@
 .edit-model {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: start;
-}
-
-.edit-pill {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  font-size: 0.75rem;
 }
 
 .plan .edit-pill button {
   height: auto;
   min-width: 0;
-  padding: 0 0.125rem;
+  padding: 0 var(--space-half);
   border: 0;
   background: none;
-}
-
-.edit-tabs [aria-pressed='true'] {
-  border-color: var(--blue);
 }
 
 .draft-list .draft-edited {
@@ -837,6 +781,7 @@
   color: var(--amber);
 }
 
+/* The holder of the button that picks what a change is of: only a place in the row. */
 .change-box .change-pill {
   display: contents;
 }
@@ -847,7 +792,7 @@
 
 .round.change {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -858,14 +803,14 @@
   padding: 0;
   list-style: none;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .plan .plan-steps button {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .plan .plan-steps button[aria-current='step'] {
@@ -885,13 +830,13 @@
 .mockups-step > section {
   min-width: 0;
   overflow: auto;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .mockups-step > .plan-mockups {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   border-left: 1px solid var(--line);
   background: var(--canvas);
 }
@@ -899,20 +844,20 @@
 .mockup-chat-column {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .mockup-head {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .mockup-chat {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
+  gap: var(--space-2);
+  font-size: var(--text-body);
 }
 
 .mockup-chat li {
@@ -931,17 +876,17 @@
 .mockup-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .mockup-card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 0.625rem;
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -956,7 +901,7 @@
   width: 100%;
   min-height: 7rem;
   border: 1px solid var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   object-fit: contain;
   object-position: top;
   max-height: 12rem;
@@ -966,39 +911,30 @@
 .mockup-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .mockup-meta h3 {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .mockup-version {
-  font-size: 0.75rem;
-}
-
-.mockup-state[data-state='approved'] {
-  color: var(--green);
-}
-
-.mockup-state[data-state='to approve'],
-.mockup-state[data-state='change asked'] {
-  color: var(--amber);
+  font-size: var(--text-small);
 }
 
 .mockup-open,
 .mockup-versions {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .mockup-open header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
 }
@@ -1014,26 +950,28 @@
   max-width: none;
   height: 36rem;
   border: 0;
-  background: #fff;
+  /* A mockup is drawn on a light page, in either theme. */
+  color-scheme: light;
+  background: Canvas;
 }
 
 .mockup-versions li {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .screen-form {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .screen-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.75rem;
+  gap: var(--space-1);
+  font-size: var(--text-small);
 }
 
 .screen-form label.check {
@@ -1043,13 +981,13 @@
 
 .mockup-files code {
   overflow-wrap: anywhere;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .mockups-step > .plan-outline {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 /* The lenses of the Mockups step (SPEC 5.12) */
@@ -1057,28 +995,29 @@
 .signoff {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .signoff .so-label {
-  margin-right: 0.25rem;
+  margin-right: var(--space-1);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .signoff .so {
   display: inline-flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.25rem 0.625rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .signoff .so b {
@@ -1109,21 +1048,22 @@
 .lens {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .lens-empty {
-  align-items: flex-start;
-  padding: 1rem;
+  align-items: center;
+  height: auto;
+  padding: var(--space-4);
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .lens-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
+  gap: var(--space-2) var(--space-3);
   align-items: center;
 }
 
@@ -1131,90 +1071,62 @@
 .lens-legend h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .lens-line {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-approve {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   margin-left: auto;
 }
 
 .lens-link {
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-story {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   line-height: 1.5;
 }
 
 .lens-card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .lens-card h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-card p {
   margin: 0;
 }
 
-.lens-chip {
-  display: inline-block;
-  padding: 0 0.5rem;
-  border: 1px solid currentcolor;
-  border-radius: 1rem;
-  font-size: 0.6875rem;
-  white-space: nowrap;
-}
-
-.lens-chip.c-new {
-  color: var(--green);
-}
-
-.lens-chip.c-ext {
-  color: var(--blue);
-}
-
-.lens-chip.c-mod {
-  color: var(--amber);
-}
-
-.lens-chip.c-del {
-  color: var(--red);
-}
-
-.lens-chip.c-same {
-  color: var(--muted);
-}
-
 .lens-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-table td,
 .lens-table th {
-  padding: 0.3125rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
@@ -1222,7 +1134,7 @@
 
 .lens-table th {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -1231,9 +1143,10 @@
 }
 
 .lens-table .lens-group td {
-  padding-top: 0.75rem;
+  padding-top: var(--space-3);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1241,7 +1154,7 @@
 .lens-why {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-why.fail,
@@ -1260,72 +1173,48 @@
 .lens-path {
   overflow-wrap: anywhere;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-num {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: right;
   white-space: nowrap;
 }
 
 .lens-guess {
-  margin-left: 0.375rem;
-  padding: 0 0.3125rem;
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--amber) 16%, transparent);
-  color: var(--amber);
-  font-family: inherit;
-  font-size: 0.625rem;
+  margin-left: var(--space-1);
 }
 
 .lens-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 0.75rem;
+  gap: var(--space-2) var(--space-3);
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* The warning that the Design capture is older than commits that changed places of the plan: the planner and the
    designer read its shots. Above the map of the Story lens, and over a screen of the UI part. */
 .lens-fresh {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
-  border-left: 4px solid var(--amber);
-  border-radius: 0.5rem;
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
-  font-size: 0.875rem;
-  line-height: 1.45;
 }
 
 .lens-fresh-text {
   flex: 1;
 }
 
-.lens-fresh-text b {
-  color: var(--amber);
-}
-
-.lens-fresh-text p {
-  margin: 0.125rem 0 0;
-  color: var(--muted);
-}
-
 .lens-fresh code {
   font-family: var(--mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-fresh-acts {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .lens-fresh-acts button:disabled {
@@ -1340,17 +1229,17 @@
 .lens-ways {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-code {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: start;
 }
 
@@ -1371,12 +1260,12 @@
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .lens-big {
-  font-size: 1.25rem;
+  font-size: var(--text-heading);
 }
 
 .lens-plus {
@@ -1393,7 +1282,7 @@
   display: flex;
   overflow: hidden;
   height: 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   background: var(--line);
 }
 
@@ -1415,40 +1304,40 @@
 
 .lens-legend {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-legend li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .lens-legend i {
   flex: none;
   width: 0.875rem;
   height: 0.625rem;
-  border: 2px solid var(--amber);
-  border-radius: 0.125rem;
+  border: var(--bar) solid var(--amber);
+  border-radius: var(--radius-mark);
 }
 
 .lens-legend i.k-new {
-  border: 1.5px dashed var(--green);
+  border: 1px dashed var(--green);
   background: color-mix(in srgb, var(--green) 28%, var(--panel));
 }
 
 .lens-legend i.k-remove {
-  border: 2px dashed var(--red);
+  border: var(--bar) dashed var(--red);
 }
 
 .lens-legend i.k-face {
-  border-radius: 0.3rem;
+  border-radius: var(--radius-control);
 }
 
 .lens-legend i.k-dim {
@@ -1459,26 +1348,26 @@
 
 .lens-outside ul {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-map-wait {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .lens-map {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-content: flex-start;
-  padding: 0.625rem;
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background:
     radial-gradient(circle, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px) 0 0 / 1rem 1rem,
     var(--canvas);
@@ -1488,45 +1377,45 @@
   display: flex;
   flex: 1 1 16rem;
   flex-direction: column;
-  gap: 0.375rem;
-  padding: 0.5rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--amber);
-  border-radius: 0.375rem;
+  border-left: var(--bar) solid var(--amber);
+  border-radius: var(--radius-control);
   background: var(--panel);
 }
 
 .lens-part h3 {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lens-area {
-  padding: 0.3125rem;
+  padding: var(--space-1);
   border: 1px solid var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
 }
 
 .lens-area-name {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .lens-files {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .lens-file,
 .lens-iface {
-  padding: 0.0625rem 0.375rem;
+  padding: 1px var(--space-2);
   border: 1px solid currentcolor;
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-mark);
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .lens-file.c-new,
@@ -1558,19 +1447,19 @@
 .lens-ui-rail {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .lens-ui-rail button {
   height: auto;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
 }
 
 .lens-ui-main {
   max-width: none;
-  gap: 2rem;
-  padding: 0.25rem 0 1rem;
+  gap: var(--space-8);
+  padding: var(--space-1) 0 var(--space-4);
 }
 
 .lens-ui-main .ui-section {
@@ -1579,12 +1468,12 @@
 
 .lens-ui-wait {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .lens-delta {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 /* The middle column of the session is narrower than the UI view: the table sizes itself, and the column that says what the mockup does keeps room to read. */
@@ -1625,11 +1514,11 @@
 
 .lens-comp {
   display: inline-flex;
-  gap: 0.375rem;
+  gap: var(--space-2);
   align-items: center;
-  padding: 0.375rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   font-weight: 600;
 }
 
@@ -1640,15 +1529,15 @@
 .lens-decisions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .lens-classes {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-decision .lens-choice {
@@ -1687,7 +1576,7 @@
   }
 
   .plan.session > .plan-tree {
-    padding: 1rem;
+    padding: var(--space-4);
   }
 
   .mockups-step > .plan-mockups,
@@ -1698,16 +1587,16 @@
 }
 
 .lens-extras h3 + ul {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .lens-extras ul {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lens-extras li[data-ok='false'] code {
@@ -1716,17 +1605,17 @@
 
 .lens-screen-places {
   display: grid;
-  gap: 0.25rem;
-  margin: 0 0 0.75rem;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--text-body);
 }
 
 .lens-screen-places li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: var(--space-1);
   align-items: baseline;
 }
 
@@ -1737,8 +1626,8 @@
 /* The mockup of a new or extended component, under its tile: purple while it waits, green once approved. */
 .lens-comp-mockup {
   display: block;
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: var(--space-1);
+  font-size: var(--text-label);
   color: var(--purple);
 }
 
@@ -1753,7 +1642,7 @@
 
 /* The map-update tickets: kept ones as the draft rows, a dropped one struck through and muted. */
 .draft-maps li[data-map] {
-  border-left: 2px solid var(--purple);
+  border-left: var(--bar) solid var(--purple);
 }
 .draft-maps li[data-dropped='true'] {
   color: var(--muted);
@@ -1768,19 +1657,19 @@
 .mockup-png.no-png {
   border-style: dashed;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .mockup-undrawn {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
-  padding: 0.5rem 0.75rem;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px dashed var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }

@@ -8,6 +8,7 @@ import { composerOf, countBefore, MODES, shownText, statusOf, stillPending } fro
 import { composer } from './orch-composer.mjs';
 import { feedModel, filterFeed, FILTERS } from './orch-feed.mjs';
 import { questionCard } from './question-card.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** A live orchestrator writes with no change of the model: its feed is read again after this time. */
 const LIVE_MS = 5000;
@@ -145,7 +146,11 @@ function filterBar(panel, feed, chats) {
     return el;
   });
   const estimate = feed.sessions.some((s) => s.estimate);
-  return h('div', { class: 'orch-filter' }, ...buttons, h('span', { class: 'total' }, money(feed.usd, estimate)));
+  const seg =
+    buttons.length > 0
+      ? h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Show' }, ...buttons)
+      : null;
+  return h('div', { class: 'orch-filter' }, seg, h('span', { class: 'total' }, money(feed.usd, estimate)));
 }
 
 /** The bubble of a message that the feed has not echoed yet. */
@@ -199,7 +204,7 @@ function tailOf(panel, feed, d) {
         h(
           'li',
           { class: 'orch-working', role: 'status' },
-          h('i', { class: 'orch-dots', 'aria-hidden': 'true' }),
+          h('span', { class: 'spinner', 'aria-hidden': 'true' }),
           'working…',
         ),
       );
@@ -326,7 +331,8 @@ function drawHead(panel, d) {
   const chip = h(
     'span',
     { class: 'chip orch-status', 'data-tone': TONES[id], 'data-status': id, role: 'status' },
-    h('i', { class: 'orch-dot' }),
+    // A spinner while the orchestrator works; the tone and the words say every other state.
+    id === 'working' ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : null,
     label,
   );
   const back = ['dead', 'stopped'].includes(id)
@@ -350,7 +356,7 @@ function drawHead(panel, d) {
 
 /** The segmented control of the permission mode; disabled for a Provider with none. */
 function modeControl(panel, d) {
-  const group = h('div', { class: 'orch-modes', role: 'radiogroup', 'aria-label': 'Permission mode' });
+  const group = h('div', { class: 'seg', 'data-size': 'small', role: 'radiogroup', 'aria-label': 'Permission mode' });
   for (const { id, name, title } of MODES) {
     const on = d.mode === id;
     const el = h(
@@ -366,7 +372,7 @@ function modeControl(panel, d) {
     group.append(el);
   }
   if (d.mode === null) {
-    group.title = 'This Provider has no permission modes';
+    group.title = 'This provider has no permission modes';
   }
   return group;
 }
@@ -538,7 +544,7 @@ async function fetchFeed(panel) {
     const data = await response.json();
     panel.data = response.ok ? data : { error: data.error };
   } catch (error) {
-    panel.data = { error: error.message };
+    panel.data = { error: failureOf(error) };
   }
   draw(panel);
 }

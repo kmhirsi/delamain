@@ -31,14 +31,14 @@ function tabs(el, panel, model) {
     });
     return button;
   });
-  return h('div', { class: 'seg usage-tabs', role: 'group', 'aria-label': 'Provider' }, ...buttons);
+  return h('div', { class: 'seg', 'data-fill': true, role: 'group', 'aria-label': 'Provider' }, ...buttons);
 }
 
 function windowBlock(w) {
   const bar = h(
     'div',
     {
-      class: 'usage-bar',
+      class: 'progress',
       'data-tone': w.tone,
       role: 'meter',
       'aria-label': w.label,
@@ -46,7 +46,7 @@ function windowBlock(w) {
       'aria-valuemax': '100',
       'aria-valuenow': String(w.percent),
     },
-    h('span', { class: 'usage-fill' }),
+    h('i'),
     w.pauseAt < 100 ? h('span', { class: 'usage-stop', title: `The swarm pauses at ${w.pauseAt}%` }) : null,
   );
   bar.style.setProperty('--used', `${w.used * 100}%`);
@@ -63,19 +63,24 @@ function windowBlock(w) {
   );
 }
 
-/** Draws the usage panel of `model` in `el`. An unchanged panel stays. */
-export function drawUsagePanel(el, model) {
-  const panel = usagePanel(model, state.chosen);
-  const seen = JSON.stringify(panel);
-  if (state.seen === seen && el.childElementCount > 0) {
-    return panel;
+/**
+ * Draws the usage panel of `model` in `el`. An unchanged panel stays. A `sample` is a picture of the panel in the
+ * UI view, of the Provider `chosen`: it reads and writes none of the state of the real panel.
+ */
+export function drawUsagePanel(el, model, { sample = false, chosen = null } = {}) {
+  const panel = usagePanel(model, sample ? chosen : state.chosen);
+  if (!sample) {
+    const seen = JSON.stringify(panel);
+    if (state.seen === seen && el.childElementCount > 0) {
+      return panel;
+    }
+    state.seen = seen;
   }
-  state.seen = seen;
   const name = panel.tabs.find((t) => t.id === panel.provider)?.name ?? panel.provider;
   const windows =
     panel.windows.length > 0
       ? panel.windows.map(windowBlock)
-      : [h('p', { class: 'usage-empty' }, `No plan usage reading for ${name} yet.`)];
+      : [h('p', { class: 'empty', 'data-size': 'line' }, `No plan usage reading for ${name} yet.`)];
   const history = h('a', { href: '#insights' }, 'Usage history');
   history.addEventListener('click', () => el.closest('[popover]')?.hidePopover());
   // `replaceChildren` writes a null as the text "null": a single Provider has no tabs.

@@ -40,6 +40,8 @@ import {
   staleWords,
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
+import { failureOf } from '../../shell/failure.mjs';
+import { stateMark } from '../../shell/marks.mjs';
 
 /** The report of the journeys as a page of its own: the coverage and the interactions tables. */
 const REPORT = '/journeys/index.html';
@@ -152,7 +154,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'running' },
-      h('i', { class: 'dz-spin', 'aria-hidden': 'true' }),
+      h('i', { class: 'spinner', 'aria-hidden': 'true' }),
       h('span', {}, what, how ? h('span', { class: 'dz-sub' }, ` ${how}`) : null),
     );
   }
@@ -165,7 +167,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'unknown' },
-      h('i', { class: 'dz-dot' }),
+      stateMark('needs', 'Age unknown'),
       h(
         'span',
         {},
@@ -180,7 +182,7 @@ function ageLine(state) {
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'fresh' },
-      h('i', { class: 'dz-dot' }),
+      stateMark('done', 'Up to date'),
       h('span', {}, ...captured, ...at, ' · up to date'),
     );
   }
@@ -197,7 +199,7 @@ function ageLine(state) {
   return h(
     'span',
     { class: 'dz-age', 'data-state': 'stale' },
-    h('i', { class: 'dz-dot' }),
+    stateMark('needs', 'Changed since'),
     h('span', {}, ...captured, ...at, ` · ${plural(fresh.commitsSince, 'commit')} since, `, mark),
   );
 }
@@ -208,7 +210,7 @@ function runBar(state, redraw) {
   const start = h(
     'button',
     { type: 'button', class: 'primary', disabled: state.running, 'data-act': 'run-journeys' },
-    state.running ? (again ? 'Re-capturing…' : 'Running journeys…') : 'Run journeys',
+    state.running ? (again ? 'Capturing again…' : 'Capturing the screens…') : 'Capture the screens',
   );
   const note = ageLine(state);
   start.addEventListener('click', async () => {
@@ -216,7 +218,7 @@ function runBar(state, redraw) {
     try {
       await run();
     } catch (error) {
-      note.textContent = `Could not start the journeys: ${error.message}`;
+      note.textContent = `Could not start the capture: ${failureOf(error)}`;
     }
     redraw();
   });
@@ -234,7 +236,7 @@ function runFrom(el, stories, redraw) {
     try {
       await run(stories);
     } catch (error) {
-      el.title = `Could not start the journeys: ${error.message}`;
+      el.title = `Could not start the capture: ${failureOf(error)}`;
       el.disabled = false;
     }
     redraw();
@@ -272,10 +274,10 @@ function banner(state, redraw) {
       h(
         'p',
         {},
-        `Their shots show the app as it was on ${words.day}. Run journeys to capture them again (a few minutes).`,
+        `Their shots show the app as it was on ${words.day}. Capture the screens again to update them (a few minutes).`,
       ),
     ];
-    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys');
+    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens');
     acts = [showAll, runFrom(again, fresh.stale, redraw)];
   } else {
     text = [
@@ -284,15 +286,19 @@ function banner(state, redraw) {
         ? [' It was captured at ', h('code', {}, short(fresh.stamp.commit)), ', a commit git cannot read here,']
         : ' It was captured before captures were stamped,',
       ' so the Design view cannot tell which places changed since.',
-      h('p', {}, 'Run journeys once to capture every story again (a few minutes).'),
+      h('p', {}, 'Capture the screens once to update every story (a few minutes).'),
     ];
     acts = [
-      runFrom(h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Run journeys'), [], redraw),
+      runFrom(
+        h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens'),
+        [],
+        redraw,
+      ),
     ];
   }
   const el = h(
     'div',
-    { class: 'dz-banner', role: 'status', 'data-state': mode },
+    { class: 'banner dz-banner', role: 'status', 'data-state': mode },
     h('div', { class: 'dz-text' }, ...text.flat()),
     h('div', { class: 'dz-acts' }, ...acts, close),
   );
@@ -321,7 +327,9 @@ function staleMarks(state) {
       h(
         'span',
         {
-          class: 'dz-badge',
+          class: 'chip dz-badge',
+          'data-fill': 'solid',
+          'data-tone': running ? 'blue' : 'amber',
           'data-state': running ? 'running' : 'stale',
           title: `${plural(one.commits, 'commit')} changed ${plural(one.files.length, 'file')} of ${andList(one.folders.map(folderLabel))} since ${short(fresh.stamp.commit)}`,
         },
@@ -359,12 +367,12 @@ function emptyPage(el, state, redraw) {
   const text = state.report
     ? h(
         'p',
-        { class: 'viz-empty' },
+        { class: 'empty dz-empty' },
         'This report was captured before the map of the journeys. Run the journeys again to draw it, or ',
         h('a', { href: REPORT, target: '_blank', rel: 'noopener' }, 'open the report'),
         '.',
       )
-    : h('p', { class: 'viz-empty' }, 'No journeys yet. Run them to capture what a person does with the app.');
+    : h('p', { class: 'empty dz-empty' }, 'No journeys yet. Run them to capture what a person does with the app.');
   el.replaceChildren(
     h(
       'section',
@@ -642,7 +650,9 @@ function placeCard(one, rect, map) {
       'div',
       { class: 'dz-screen', style: `height: ${rect.height - BUBBLE}px` },
       one.shot ? h('img', { src: shotOf(one.shot), alt: '', draggable: 'false', loading: 'lazy' }) : null,
-      one.absent ? h('p', { class: 'dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName())) : null,
+      one.absent
+        ? h('p', { class: 'empty dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName()))
+        : null,
       ...(one.gaps ?? []).map(gapBox),
       ...(one.spots ?? []).map((spot, n) => spotButton(spot, n, map)),
     ),
@@ -659,6 +669,16 @@ function placeCard(one, rect, map) {
 }
 
 const titled = (id) => id[0].toUpperCase() + id.slice(1);
+
+const SPEED_TONES = { ok: 'green', warn: 'amber', bad: 'red' };
+
+/** A number of the speed of a place, as a chip in the tone of its state. */
+const speedChip = (chip) =>
+  h(
+    'span',
+    { class: 'chip', 'data-fill': 'solid', 'data-tone': SPEED_TONES[chip.state], 'data-state': chip.state },
+    chip.text,
+  );
 
 /** The mark of a press that did not answer at once, over its control on the shot. */
 function pressMark(problem) {
@@ -682,9 +702,7 @@ function speed(focus) {
     for (const old of card.querySelectorAll('.dz-press')) {
       old.remove();
     }
-    card
-      .querySelector('.dz-chips')
-      .replaceChildren(...(one ? chipsOf(one) : []).map((chip) => h('i', { 'data-state': chip.state }, chip.text)));
+    card.querySelector('.dz-chips').replaceChildren(...(one ? chipsOf(one) : []).map(speedChip));
     if (one?.worst && one.worst !== 'ok') {
       card.dataset.speed = one.worst;
     } else {
@@ -1029,7 +1047,7 @@ function drawHead(focus, state, redraw) {
   };
   const targets = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Target' },
+    { class: 'seg', role: 'group', 'aria-label': 'Target' },
     ...kinds.map((kind) => {
       const captured = schemes.some((one) => maps[`${kind.id}-${one}`]);
       const title = !kind.target
@@ -1042,7 +1060,7 @@ function drawHead(focus, state, redraw) {
   );
   const colours = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Colour scheme' },
+    { class: 'seg', role: 'group', 'aria-label': 'Colour scheme' },
     ...schemes.map((one) =>
       seg(
         one[0].toUpperCase() + one.slice(1),
@@ -1057,7 +1075,7 @@ function drawHead(focus, state, redraw) {
   const load = loadOf({ load: focus.load }, view.perf);
   const loads = h(
     'span',
-    { class: 'dz-seg', role: 'group', 'aria-label': 'Load' },
+    { class: 'seg', role: 'group', 'aria-label': 'Load' },
     ...timed.names.map((id) => {
       const have = timed.have.includes(id);
       const title = have
@@ -1221,7 +1239,7 @@ function freshSide(one) {
   const more = mine.log.length - LOGGED;
   return h(
     'section',
-    { class: 'dz-fresh', 'data-state': redone ? 'running' : 'stale' },
+    { class: 'banner dz-fresh', 'data-state': redone ? 'running' : 'stale' },
     h(
       'h3',
       {},

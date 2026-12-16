@@ -21,13 +21,17 @@ function head(data) {
   return h(
     'div',
     { class: 'uic-head' },
-    h('span', { class: 'uic-chip', 'data-verdict': data.verdict }, `UI review · round ${data.round} · ${data.verdict}`),
+    h(
+      'span',
+      { class: 'chip', 'data-tone': data.verdict === 'FAIL' ? 'red' : 'green', 'data-verdict': data.verdict },
+      `UI review · round ${data.round} · ${data.verdict}`,
+    ),
     parts.length > 0 ? h('span', { class: 'muted' }, parts.join(' · ')) : null,
   );
 }
 
 const button = (label, on, act, click) => {
-  const b = h('button', { type: 'button', 'aria-pressed': String(on), 'data-act': act }, label);
+  const b = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(on), 'data-act': act }, label);
   b.addEventListener('click', click);
   return b;
 };

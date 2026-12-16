@@ -144,7 +144,7 @@ function dispatched(item, view, node) {
 }
 
 function phase(item, view, node) {
-  const active = node.querySelector('.phases > .active');
+  const active = node.querySelector('.progress > .active');
   const frames = [{ transform: 'scaleY(1)' }, { transform: 'scaleY(2.5)' }, { transform: 'scaleY(1)' }];
   animate(item, active, { part: 'segment', frames });
   animate(item, node, { part: 'node', frames: ring('blue') });
@@ -216,7 +216,7 @@ function needs(item, view, node) {
   animate(item, chip, { part: 'chip', frames: grow(1.25) });
 }
 
-/** The chip of the lane pops; when the runner died, the branch line turns red. */
+/** The chip of the lane pops; when the runner crashed, the branch line turns red. */
 function laneChange(item, view, lane) {
   // The head of the Feature view has no branch line.
   if (item.type === 'died' && lane.matches('.lane')) {

@@ -140,7 +140,7 @@ export function confirmEnd(parent, post) {
   const pause = h('input', { type: 'checkbox' });
   const dialog = h(
     'dialog',
-    { class: 'confirm', 'aria-label': 'Stop the orchestrator' },
+    { class: 'dialog confirm', 'aria-label': 'Stop the orchestrator' },
     h('h2', {}, `Stop the orchestrator of #${parent}?`),
     h('p', {}, 'The orchestrator ends. Its runner keeps running unless you pause it.'),
     h('label', {}, pause, ' Also pause the runner'),

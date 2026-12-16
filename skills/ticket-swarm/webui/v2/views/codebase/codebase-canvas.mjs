@@ -41,7 +41,7 @@ function control(text, title, act) {
  */
 export function mapCanvas({ items, fit, label }) {
   const canvas = h('canvas', { class: 'cb-canvas', role: 'img', 'aria-label': label });
-  const tipEl = h('div', { class: 'cb-embed-tip', role: 'tooltip', hidden: true });
+  const tipEl = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
   const scaleEl = h('output', { class: 'cb-embed-scale', 'aria-label': 'Scale' });
   let camera = null;
   let fitted = true;

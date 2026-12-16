@@ -32,7 +32,7 @@ function stepLine(landing, now) {
 function troubleOf({ step, state, beat, reason }, now) {
   if (state === 'run') {
     // A record with no readable `beat` counts as stale.
-    return now - Date.parse(beat) <= STALE_MS ? null : 'runner died';
+    return now - Date.parse(beat) <= STALE_MS ? null : 'runner crashed';
   }
   if (state !== 'held' && state !== 'failed') {
     return null;

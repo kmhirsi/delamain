@@ -216,7 +216,7 @@ void test('the lead is red when a ticket stopped, even when another needs you', 
   }
 });
 
-void test('the lead is red when a runner died', (t) => {
+void test('the lead is red when a runner crashed', (t) => {
   const fx = fixture(t);
   phases(fx, { 201: 'running' });
   fx.write('p200.alive', beat(180_000));

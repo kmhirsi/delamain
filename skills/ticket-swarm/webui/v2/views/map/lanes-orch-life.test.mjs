@@ -221,7 +221,7 @@ void test(
     });
     const model = await modelOf(s);
     const lane = laneOf(model);
-    assert.equal(lane.chip.text, 'runner died · orchestrator on it');
+    assert.equal(lane.chip.text, 'runner crashed · orchestrator on it');
     assert.notEqual(lane.action, 'restart');
     const labels = [String(PARENT), 'restart'].flatMap((q) => matchCommands(q, model).map((c) => c.label));
     assert.ok(!labels.some((l) => /restart runner/iu.test(l)), labels.join(', '));

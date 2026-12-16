@@ -12,8 +12,8 @@
   z-index: 9;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
 }
@@ -23,7 +23,7 @@
   overflow: hidden;
   min-width: 12rem;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -44,21 +44,12 @@
   white-space: nowrap;
 }
 
-.feature-head button:disabled {
-  opacity: 0.5;
-}
-
-.feature-head .behind {
-  color: var(--amber);
-}
-
+/* The catch-up of the lane: the shell banner, in the tone of its phase, its parts in a row that wraps. */
 .catch-up {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--line-soft);
+  margin: var(--space-2) var(--space-4);
+  font-size: inherit;
 }
 
 .catch-up .facts {
@@ -75,7 +66,7 @@
 .catch-up .cu-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   cursor: pointer;
   list-style: none;
 }
@@ -84,135 +75,20 @@
   display: none;
 }
 
-.catch-up .chip {
-  padding: 0 0.5rem;
-  border: 1px solid currentColor;
-  border-radius: 0.625rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  color: var(--blue);
-}
-
-.catch-up .chip[data-tone='green'] {
-  color: var(--green);
-}
-
-.catch-up .chip[data-tone='red'] {
-  color: var(--red);
-}
-
-.catch-up .chip[data-tone='amber'] {
-  color: var(--amber);
-}
-
-.catch-up .stepper {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cu-step {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1875rem;
-  min-width: 3.5rem;
-  position: relative;
-  font-size: 0.6875rem;
-  color: var(--faint);
-}
-
-/* The link to the step before: green once that step is behind. */
-.cu-step + .cu-step::before {
-  content: '';
-  position: absolute;
-  top: 0.4375rem;
-  right: calc(50% + 0.625rem);
-  left: calc(-50% + 0.625rem);
-  height: 2px;
-  background: var(--line);
-}
-
-.cu-step:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fail'], [data-s='loop'])::before {
-  background: var(--green);
-}
-
-.cu-step .dot {
-  box-sizing: border-box;
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-}
-
-.cu-step .gate {
-  margin: -0.1875rem 0;
-}
-
-.cu-step:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fail'], [data-s='loop']) {
-  color: var(--text);
-}
-
-.cu-step[data-s='done'] .dot {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-.cu-step[data-s='run'] .dot {
-  border-color: var(--blue);
-  background: var(--blue);
-}
-
-.cu-step[data-s='wait'] .dot {
-  border-color: var(--amber);
-}
-
-.cu-step[data-s='fail'] .dot {
-  border-color: var(--red);
-  background: var(--red);
-}
-
-.cu-step[data-s='loop'] .dot {
-  border-color: var(--blue);
-  border-style: dashed;
-}
-
-.cu-step[data-s='skip'] {
-  opacity: 0.45;
-}
-
-.cu-step[data-s='skip'] .dot {
-  border-style: dotted;
-}
-
-.cu-step small {
-  height: 0.8125rem;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cu-step:is([data-s='run'], [data-s='wait']) .dot {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
+/* The mini gate mark takes the place of the state mark of Gates while it runs. */
+ol.stepper > li > .gate {
+  margin: calc(-1 * var(--space-half)) 0;
 }
 
 /* The panel: the running step, its gate and log on the left; merger and times on the right. */
 .cu-panel {
   display: grid;
   grid-template-columns: 1fr 20rem;
-  gap: 1rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
 }
 
@@ -220,32 +96,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.625rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .cu-gate {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .cu-cmds,
 .cu-ticker {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .cu-cmds li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--faint);
 }
 
@@ -253,28 +129,14 @@
   color: var(--text);
 }
 
-.cu-cmds .dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.cu-cmds [data-s='done'] .dot {
-  background: var(--green);
-}
-
-.cu-cmds [data-s='run'] .dot {
-  background: var(--blue);
-}
-
-.cu-cmds [data-s='fail'] .dot {
-  background: var(--red);
+.cu-cmds .icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .cu-ticker {
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.25rem;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-mark);
   background: var(--raised);
   color: var(--muted);
 }
@@ -286,8 +148,8 @@
 .cu-detail {
   display: grid;
   align-content: start;
-  gap: 0.625rem;
-  padding-left: 1rem;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
   border-left: 1px solid var(--line-soft);
 }
 
@@ -295,7 +157,7 @@
 .cu-merger {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 500;
 }
 
@@ -306,10 +168,10 @@
 .cu-times {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .cu-times dd {
@@ -324,39 +186,6 @@
   max-height: 14rem;
   overflow: auto;
   white-space: pre-wrap;
-}
-
-.menu {
-  position: relative;
-}
-
-.menu summary {
-  display: inline-flex;
-  align-items: center;
-  height: 1.75rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--raised);
-  list-style: none;
-  cursor: pointer;
-}
-
-.menu summary::after {
-  content: '▾';
-  margin-left: 0.375rem;
-}
-
-.menu > div {
-  display: grid;
-  position: absolute;
-  right: 0;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--panel);
 }
 
 .canvas {
@@ -386,12 +215,12 @@
   position: absolute;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
-  gap: 0.375rem;
+  gap: var(--space-2);
   overflow: hidden;
-  padding: 0.5rem 0.625rem 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-left: 0.25rem solid var(--st);
-  border-radius: 0.5rem;
+  border-left: var(--bar) solid var(--st);
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: inherit;
   text-decoration: none;
@@ -454,7 +283,7 @@
 .node-title {
   display: flex;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-width: 0;
   font-weight: 600;
   line-height: 1.25;
@@ -479,24 +308,24 @@
 
 .node-name b {
   color: var(--muted);
-  font: 500 0.75rem/1.35 var(--mono);
+  font: 500 var(--text-small)/1.35 var(--mono);
 }
 
 .node-phase {
   display: grid;
-  gap: 0.1875rem;
+  gap: var(--space-half);
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
 .node-places {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .node-places .cut {
@@ -509,41 +338,26 @@
 /* A node has a fixed height: the places line takes the second line of the title. */
 .node:has(> .node-places) {
   grid-template-rows: auto auto auto 1fr auto;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .node:has(> .node-places) .node-name {
   -webkit-line-clamp: 1;
 }
 
-.phases {
-  display: grid;
-  gap: 2px;
-}
-
-.phases i {
+/* The phase track of a node: a progress bar of parts in the colour of its state. */
+.node .progress {
+  --fill: var(--st);
   height: 0.25rem;
-  border-radius: 1rem;
-  background: var(--line);
-}
-
-.phases .done {
-  background: color-mix(in srgb, var(--st) 45%, var(--line));
-}
-
-.phases .active {
-  background: linear-gradient(90deg, var(--st) 0 40%, color-mix(in srgb, var(--st) 35%, #fff) 50%, var(--st) 60%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
 }
 
 .node-meta {
   display: flex;
   align-self: end;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .node-meta .grow {
@@ -552,12 +366,12 @@
 
 .node-foot {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
-  padding-top: 0.3125rem;
+  padding-top: var(--space-1);
   border-top: 1px solid var(--line-soft);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .node-foot .cut {
@@ -580,9 +394,9 @@
 .chat {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: 100%;
-  padding: 0.75rem;
+  padding: var(--space-3);
 }
 
 .chat header,
@@ -590,13 +404,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .chat h2 {
   flex: 1;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
 }
 
 .chat select {
@@ -605,7 +419,7 @@
   text-overflow: ellipsis;
   height: 1.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: inherit;
   font: inherit;
@@ -618,7 +432,7 @@
 }
 
 .chat .msg {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -627,15 +441,15 @@
   width: fit-content;
   max-width: 88%;
   margin-left: auto;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.625rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-node);
   background: var(--raised);
 }
 
 .chat .msg.step {
-  margin-bottom: 0.375rem;
+  margin-bottom: var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .chat summary {
@@ -647,7 +461,7 @@
 
 .chat details pre {
   max-height: 14rem;
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   overflow: auto;
   white-space: pre-wrap;
 }
@@ -656,21 +470,21 @@
   margin: 0;
   color: var(--muted);
   white-space: pre-line;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .chat-send {
   display: flex;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .chat-send textarea {
   flex: 1;
   resize: vertical;
-  padding: 0.5rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--canvas);
   color: inherit;
   font: inherit;
@@ -678,37 +492,27 @@
 
 .confirm {
   max-width: 24rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--panel);
-  color: var(--text);
 }
 
 .confirm h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-title);
 }
 
 .confirm div {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
+  gap: var(--space-2);
 }
 
 @keyframes halo {
   50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 28%, transparent);
+    --halo: color-mix(in srgb, var(--amber) 28%, transparent);
+    box-shadow: 0 0 0 var(--bar) var(--halo);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .phases .active,
   .node[data-state='needs'] {
     animation: none;
   }

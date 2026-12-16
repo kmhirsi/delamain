@@ -1,0 +1,68 @@
+{
+  "exclude": [
+    { "match": "docs/mock.html", "reason": "Design mockup of the Web UI, not the product" },
+    { "match": "docs/mockups/**", "reason": "Design mockups of past tickets" },
+    { "match": "docs/mocks/**", "reason": "Screenshots of the Web UI for the docs" },
+    { "match": "skills/ui-census/**", "reason": "The census itself" },
+    { "match": "**/agent-test-dom.mjs", "reason": "Test DOM" }
+  ],
+  "shown": [
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/**",
+      "kinds": ["component", "variantMap", "stylesheet", "rule", "asset"],
+      "where": "The UI view (webui/v2/views/ui/ui.mjs) draws the shared design system: every mark, orb, icon, state, cell, menu and token of the shell, and the logos in Assets"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/ui/**",
+      "kinds": ["component", "variantMap", "stylesheet", "rule"],
+      "where": "The UI view itself"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/codebase/logos/*",
+      "kinds": ["asset"],
+      "where": "Assets in the UI view lists every language logo, with a test that reads the folder"
+    },
+    {
+      "match": "docs/brand/*",
+      "kinds": ["asset"],
+      "where": "The README lockups, written by lockupSvg, which Assets in the UI view draws"
+    }
+  ],
+  "excused": [
+    {
+      "match": "docs/reels/*",
+      "kinds": ["asset"],
+      "reason": "The README reels: recordings of the journeys, written by journeys/readme-reels.mjs, not parts of the app"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/*/**",
+      "kinds": ["component", "variantMap", "stylesheet", "rule"],
+      "reason": "A part of one view, built from the shell: its view's journeys show it in each target and theme (skills/ticket-swarm/journeys), not the UI view (ADR 0012)"
+    },
+    {
+      "match": "skills/ticket-swarm/journeys/**",
+      "kinds": ["component", "rule"],
+      "reason": "The journeys board and report pages are a tool's output, outside the Web UI's design system; bringing them onto the tokens is a follow-up"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/codebase/**",
+      "kinds": ["component", "rule"],
+      "reason": "The codebase layout page is a tool's report, outside the Web UI's design system; bringing it onto the tokens is a follow-up"
+    },
+    {
+      "match": "skills/ticket-swarm/health/architecture/map-reader.mjs#TIERS",
+      "reason": "Not UI: the tiers of the architecture map's data"
+    },
+    { "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT", "reason": "Not UI: the tracker's first state" },
+    { "match": "skills/ticket-swarm/swarm.mjs#HELP", "reason": "Not UI: the CLI's help text" },
+    {
+      "match": "skills/ticket-swarm/webui/home/webui-passport.mjs#plain",
+      "reason": "Not UI: plain-text output of the passport"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/server/webui-shot.mjs#rendererName",
+      "reason": "Not UI: the GPU renderer's name of a screenshot"
+    }
+  ],
+  "baseline": { "literal": 170, "inline": 45, "duplicate": 219 }
+}

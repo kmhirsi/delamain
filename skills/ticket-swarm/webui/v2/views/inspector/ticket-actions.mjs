@@ -1,12 +1,13 @@
 // The actions of a ticket in the inspector. Each one sends a `POST /action` request.
 import { EFFORTS, MODELS, STOPPED } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 
 const ROLES = ['coder', 'tester', 'merger'];
 const DEFAULT_MODELS = MODELS.map((tier) => ({
   tier,
   model: tier,
-  label: tier.charAt(0).toUpperCase() + tier.slice(1),
+  label: tierName(tier),
 }));
 
 /**
@@ -34,7 +35,7 @@ function retryControl(ticket, act, models) {
     return button('Retry', { disabled: true, title: 'Only a stopped ticket can retry' });
   }
   const { n } = ticket;
-  const menu = h('details', { class: 'menu' }, h('summary', { 'data-act': 'Retry' }, 'Retry'));
+  const menu = h('details', { class: 'menu', 'data-align': 'start' }, h('summary', { 'data-act': 'Retry' }, 'Retry'));
   // The menu closes first: the inspector does not redraw while a menu is open.
   const item = (text, args) => {
     const click = () => {
@@ -52,7 +53,11 @@ function retryControl(ticket, act, models) {
 function testJobsControl(ticket, cpus, act) {
   const current = ticket.testJobs ?? null;
   const label = `Test files at once: ${current ?? 'Default'}`;
-  const menu = h('details', { class: 'menu' }, h('summary', { 'data-act': 'Test files at once' }, label));
+  const menu = h(
+    'details',
+    { class: 'menu', 'data-align': 'start' },
+    h('summary', { 'data-act': 'Test files at once' }, label),
+  );
   const item = (text, value) =>
     button(text, {
       click: () => {
@@ -74,7 +79,7 @@ export function ask(title, body, { label = null, submit, disabled = false, also 
   const main = label ? h('button', { type: 'submit', class: 'primary', disabled }, label) : null;
   const other = also ? h('button', { type: 'button' }, also.label) : null;
   const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, other, main));
-  const dialog = h('dialog', { class: 'ask' }, form);
+  const dialog = h('dialog', { class: 'dialog ask' }, form);
   cancel.addEventListener('click', () => dialog.close());
   other?.addEventListener('click', () => {
     dialog.close();

@@ -5,7 +5,7 @@
 .ae-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -15,55 +15,10 @@
 
 .ae-stack {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
 }
 
-.ae-sm {
-  height: 1.5rem;
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
-}
-
-.ae-sm.ae-ghost {
-  border-color: transparent;
-  background: none;
-  color: var(--muted);
-}
-
-.ae-sm.ae-ghost:hover {
-  color: var(--text);
-}
-
-.ae-sm.ae-accent {
-  border-color: transparent;
-  background: var(--blue);
-  color: var(--on-solid);
-  font-weight: 600;
-}
-
-/* A button that would do nothing looks off. */
-.ae-sm:disabled,
-.ae-sm.ae-accent:disabled {
-  border-color: var(--line);
-  background: none;
-  color: var(--faint);
-  font-weight: 400;
-}
-
-/* A link that looks as a button: it opens a file of the repo. */
-a.ae-sm {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--raised);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.ae-sm svg,
+:is(.ae-head, .ae-foot) :is(button, .button) svg,
 .ae-status svg {
   flex: none;
   width: 0.875rem;
@@ -75,69 +30,9 @@ a.ae-sm {
   stroke-linejoin: round;
 }
 
-.ae-chip {
-  --c: var(--muted);
-
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-  color: var(--c);
-  font-size: 0.6875rem;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.ae-chip[data-tone='blue'] {
-  --c: var(--blue);
-}
-
-.ae-chip[data-tone='green'] {
-  --c: var(--green);
-}
-
-.ae-chip[data-tone='amber'] {
-  --c: var(--amber);
-}
-
-.ae-chip[data-tone='red'] {
-  --c: var(--red);
-}
-
-.ae-seg {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  overflow: hidden;
-}
-
-.ae-seg button {
-  height: 1.375rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.ae-seg button + button {
-  border-left: 1px solid var(--line);
-}
-
-.ae-seg button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
 .ae-only {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -155,12 +50,12 @@ a.ae-sm {
 .ae-errors {
   margin: 0;
   color: var(--red);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-errors {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
   padding: 0;
   list-style: none;
 }
@@ -170,14 +65,14 @@ a.ae-sm {
 }
 
 .ae-field-errors {
-  padding: 0.5rem 1rem;
+  padding: var(--space-2) var(--space-4);
 }
 
 /* ---------- form fields ---------- */
 .ae-sec {
   display: grid;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -185,30 +80,30 @@ a.ae-sm {
   flex: 1;
   margin: 0;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .ae-sec p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-sec small,
 .ae-foot small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
+/* A shell field (.field[data-size='small']) laid out as a row: its name at the left. */
 .ae-field {
-  display: grid;
   grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   align-items: center;
-  font-size: 0.75rem;
+  color: var(--text);
 }
 
 .ae-field > span:first-child {
@@ -225,44 +120,18 @@ a.ae-sm {
 .ac-card > header code {
   overflow: hidden;
   color: var(--muted);
-  font: 0.75rem var(--mono);
+  font: var(--text-small) var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ae-inp,
-.ae-field select {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  min-height: 1.75rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--canvas);
-  color: var(--text);
-  font: inherit;
-}
-
-.ae-inp input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.ae-inp:focus-within,
-.ae-field select:focus-visible,
 .ae-text:focus-visible {
   border-color: var(--blue);
 }
 
 .ae-inp em {
   color: var(--muted);
-  font-style: normal;
+  font-weight: 400;
 }
 
 .ae-field[data-invalid] > span:first-child,
@@ -271,61 +140,9 @@ a.ae-sm {
 }
 
 .ae-field[data-invalid] :is(.ae-inp, select),
-.ae-tools[data-invalid],
-.ae-sw[data-invalid] > i {
+.ae-tools[data-invalid] {
   border-color: var(--red);
   outline: 1px solid var(--red);
-}
-
-.ae-sw {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.75rem;
-}
-
-/* The checkbox stays in the page for the keyboard; the track shows its state. */
-.ae-sw input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ae-sw > i {
-  position: relative;
-  width: 1.75rem;
-  height: 1rem;
-  border-radius: 1rem;
-  background: var(--line);
-}
-
-.ae-sw > i::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--text);
-}
-
-.ae-sw input:checked + i {
-  background: var(--blue);
-}
-
-.ae-sw input:checked + i::after {
-  left: calc(100% - 0.75rem - 2px);
-}
-
-.ae-sw input:focus-visible + i {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.ae-sw > span {
-  display: grid;
 }
 
 .ae-right {
@@ -337,43 +154,37 @@ a.ae-sm {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
-  border-radius: 0.375rem;
+  gap: var(--space-1);
+  border-radius: var(--radius-control);
 }
 
 .ae-tool {
   height: auto;
-  padding: 0.0625rem 0.4375rem;
+  padding: var(--space-half) var(--space-2);
   background: none;
   color: var(--muted);
-  font: 0.6875rem var(--mono);
-}
-
-.ae-tool[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
-  background: color-mix(in srgb, var(--blue) 12%, transparent);
-  color: var(--text);
+  font: var(--text-label) var(--mono);
 }
 
 .ae-tools > small,
-.ae-tools > .ae-sm {
+.ae-tools > [data-size='small'] {
   margin-left: auto;
 }
 
 .ae-rules {
   display: grid;
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
 }
 
 .ae-rules > div {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 1.625rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border-top: 1px solid var(--line-soft);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 .ae-rules > div:first-child {
@@ -398,15 +209,15 @@ a.ae-sm {
 .ae-add {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-ctxbar {
   display: flex;
   height: 0.375rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   background: var(--line-soft);
   overflow: hidden;
 }
@@ -434,9 +245,9 @@ a.ae-sm {
 .ae-parts {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-parts b {
@@ -448,25 +259,25 @@ a.ae-sm {
 .ae-text {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
-  font: 0.75rem/1.55 var(--mono);
+  font: var(--text-small)/1.55 var(--mono);
   resize: vertical;
 }
 
 .ae-preview {
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
-  font-size: 0.8125rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
 }
 
 .ae-check {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .ae-check:empty {
@@ -480,11 +291,11 @@ a.ae-sm {
 .ae-diff {
   max-height: 16rem;
   margin: 0;
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
-  font: 0.6875rem/1.5 var(--mono);
+  font: var(--text-label)/1.5 var(--mono);
   overflow: auto;
   white-space: pre;
 }
@@ -504,13 +315,13 @@ a.ae-sm {
 
 .ae-head {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4);
 }
 
 .ae-head h2 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .ae-head code {
@@ -520,36 +331,12 @@ a.ae-sm {
 .ae-head p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ae-head .ae-numbers {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
-}
-
-.ae-tabs {
-  display: flex;
-  gap: 1rem;
-  padding: 0 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.ae-tab {
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.ae-tab[aria-selected='true'] {
-  border-bottom-color: var(--amber);
-  color: var(--text);
-  font-weight: 600;
 }
 
 .ae-foot-place {
@@ -560,18 +347,18 @@ a.ae-sm {
 
 .ae-foot {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.625rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--line);
   background: var(--panel);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ae-status {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: var(--amber);
 }
 
@@ -591,15 +378,15 @@ a.ae-sm {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 3rem;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line);
 }
 
 .ac-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
   white-space: nowrap;
 }
 
@@ -638,26 +425,26 @@ a.ae-sm {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.875rem;
-  padding: 1rem;
+  gap: var(--space-4);
+  padding: var(--space-4);
   overflow: auto;
 }
 
 .ac-msg {
   align-self: flex-end;
   max-width: 85%;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-node);
   background: var(--raised);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   white-space: pre-wrap;
 }
 
 .ac-say {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--space-2);
   justify-items: start;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ac-say .markdown > * {
@@ -665,63 +452,51 @@ a.ae-sm {
 }
 
 .ac-say .markdown > * + * {
-  margin-top: 0.375rem;
+  margin-top: var(--space-2);
 }
 
 .ac-say .markdown :is(ul, ol) {
   display: grid;
-  gap: 0.125rem;
-  padding-left: 1.125rem;
+  gap: var(--space-half);
+  padding-left: var(--space-4);
   color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.ac-say button.ae-chip {
-  --c: var(--green);
-
-  cursor: pointer;
+  font-size: var(--text-small);
 }
 
 .ac-chat .writing {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-items: center;
-  padding: 1rem 0;
+  padding: var(--space-4) 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-chat .writing p {
   margin: 0;
 }
 
-.ac-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 .ac-ask {
   display: grid;
   flex: none;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--line);
 }
 
 .ac-ask small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-ask-box {
   display: flex;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 3.5rem;
-  padding: 0.4375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
 }
 
@@ -736,7 +511,7 @@ a.ae-sm {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   resize: none;
 }
 
@@ -747,43 +522,43 @@ a.ae-sm {
 
 .ac-doc {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
   align-content: start;
   max-width: 62rem;
-  padding: 1rem 1.25rem 2rem;
+  padding: var(--space-4) var(--space-5) var(--space-8);
 }
 
 .ac-card {
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .ac-card > header {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 2.5rem;
-  padding: 0 0.875rem;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ac-card small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ac-body {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .ac-body p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-card > .ae-text,
@@ -794,16 +569,16 @@ a.ae-sm {
 
 .ac-lines {
   display: grid;
-  padding: 0.5rem 0;
-  font: 0.75rem/1.55 var(--mono);
+  padding: var(--space-2) 0;
+  font: var(--text-small)/1.55 var(--mono);
 }
 
 .ac-lines > div {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr);
-  gap: 0.5rem;
-  padding: 0 0.875rem 0 0;
-  border-left: 2px solid transparent;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) 0 0;
+  border-left: var(--bar) solid transparent;
   white-space: pre-wrap;
 }
 
@@ -834,16 +609,16 @@ a.ae-sm {
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
   align-items: baseline;
-  gap: 0.0625rem 0.375rem;
-  padding: 0.375rem 0.5rem;
+  gap: var(--space-half) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
 }
 
 .ac-kv[data-changed] {
   border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset 2px 0 0 var(--green);
+  box-shadow: inset var(--bar) 0 0 var(--green);
 }
 
 .ac-kv > small {
@@ -870,7 +645,7 @@ a.ae-sm {
 
 .ac-kv s {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .ac-kv s:empty {
@@ -878,7 +653,7 @@ a.ae-sm {
 }
 
 .ac-flow {
-  padding: 0.75rem 0.875rem;
+  padding: var(--space-3) var(--space-4);
   background-color: var(--canvas);
   background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
   background-size: 16px 16px;
@@ -887,7 +662,7 @@ a.ae-sm {
 .ac-flow .flow-node[data-mark='added'],
 .ac-flow .flow-node[data-mark='changed'] {
   border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset 3px 0 0 var(--green);
+  box-shadow: inset var(--bar) 0 0 var(--green);
 }
 
 .ac-flow .flow-node[data-mark='added'] {
@@ -904,11 +679,11 @@ a.ae-sm {
 
 .ac-changes {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
   margin: 0;
-  padding: 0.625rem 0.875rem 0.75rem 2rem;
+  padding: var(--space-2) var(--space-4) var(--space-3) var(--space-8);
   border-top: 1px solid var(--line-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ac-keys {
@@ -936,7 +711,7 @@ a.ae-sm {
 
   .ac-head {
     flex-wrap: wrap;
-    padding-block: 0.5rem;
+    padding-block: var(--space-2);
   }
 
   .ac-kvs {
@@ -957,5 +732,5 @@ a.ae-sm {
 .ae-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }

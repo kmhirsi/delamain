@@ -23,6 +23,14 @@ export const COVERAGE = [
       shown('Command box: Delegate a feature', 'stopped/delegate'),
       shown('Command box: Retry a stopped ticket', 'stopped/command'),
       shown('Refresh: read GitHub and git again', 'tour/map'),
+      gap(
+        'Branch name and its menu: the local branch the views show, and Switch branch in the command box',
+        'No journey step opens it yet; the demo repo has one branch.',
+      ),
+      gap(
+        'Branch strip under the title bar: Home, Health and Architecture on another branch, the other views on the checkout',
+        'The demo repo has one branch, so the strip never shows.',
+      ),
       shown('Inbox bell and its count', 'answer/asked'),
       shown('Inbox tray under the bell', 'answer/tray'),
       shown('New feature button', 'tour/plan'),
@@ -211,7 +219,7 @@ export const COVERAGE = [
     features: [
       shown('Structure lens: parts, tiers, contracts', 'codebase/structure'),
       shown('To look at: findings by kind, and the filter', 'codebase/structure'),
-      shown('Fly to a finding; Copy fix prompt', 'codebase/finding'),
+      shown('Fly to a finding; Copy the fix for an agent', 'codebase/finding'),
       shown('Stories lens: a story as a path through the code', 'codebase/stories'),
       shown('Code quality lens; Measure coverage', 'codebase/quality'),
       shown('Security lens', 'codebase/security'),

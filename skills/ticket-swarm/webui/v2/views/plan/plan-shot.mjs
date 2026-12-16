@@ -15,7 +15,9 @@ export function png(fx, screen, v, extra = {}) {
     ...extra,
   });
   img.addEventListener('error', () =>
-    img.replaceWith(h('div', { class: 'pu-png pu-none' }, 'No preview image was rendered: Open shows the mockup.')),
+    img.replaceWith(
+      h('div', { class: 'pu-png pu-none empty' }, 'No preview image was rendered: Open shows the mockup.'),
+    ),
   );
   return img;
 }

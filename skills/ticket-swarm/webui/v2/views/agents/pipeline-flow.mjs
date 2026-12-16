@@ -154,8 +154,8 @@ export function loopTexts(loops, { back = {}, softFails = 2 } = {}) {
     const name = seen.has(tone) ? `${id} ` : '';
     seen.add(tone);
     return tone === 'soft'
-      ? `≈ ${name}soft FAIL · the output goes back · a step after ${softFails}`
-      : `✕ ${name}FAIL · ${WHO[back.who] ?? WHO['roles-in-findings']} · one step up`;
+      ? `≈ ${name}small fixes · the output goes back · a step after ${softFails}`
+      : `✕ ${name}failed · ${WHO[back.who] ?? WHO['roles-in-findings']} · one step up`;
   });
 }
 
@@ -209,7 +209,7 @@ function headChips(stage, mark) {
   return [
     mark === 'added' ? chip('added', 'green') : null,
     stage.kind === 'work' && list(stage.agents).length > 1 ? h('span', { class: 'muted' }, 'in parallel') : null,
-    fail ? chip(`${fail} FAIL`, TONES[fail]) : null,
+    fail ? chip(`${fail} fail`, TONES[fail]) : null,
   ];
 }
 
@@ -259,7 +259,7 @@ function card(place, stage, { mark, look }) {
 function insert(point, add) {
   const menu = h('details', { class: 'ins', style: `left:${point.x}px;top:${MID}px` });
   const option = (kind, text) => {
-    const el = h('button', { type: 'button', class: 'sm' }, text);
+    const el = h('button', { type: 'button', 'data-size': 'small' }, text);
     el.addEventListener('click', () => {
       menu.open = false;
       add(kind, point);

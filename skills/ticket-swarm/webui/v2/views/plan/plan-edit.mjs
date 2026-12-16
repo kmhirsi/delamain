@@ -1,6 +1,7 @@
 // The edit form of a draft ticket in the middle column of the Plan view (SPEC 5.5): title, planned model with the
 // rubric, blockers, and the text with Write and Preview. `ui.state.edit` keeps the fields over a new draw.
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { specNote, switcher } from './plan-ticket.mjs';
 import { RUBRIC } from '../../../../runner/ladder/rubric.mjs';
@@ -54,7 +55,7 @@ function modelChoice(ui, form) {
     radio.addEventListener('change', () => {
       form.model = model;
     });
-    return h('label', {}, radio, ` ${model}`);
+    return h('label', {}, radio, ` ${tierName(model)}`);
   });
   const rubric = h(
     'dl',
@@ -78,7 +79,7 @@ function blockerPills(ui, tickets, form) {
   const pills = form.blockedBy.map((id) => {
     const remove = () => set(form.blockedBy.filter((other) => other !== id));
     const props = { 'aria-label': `Remove blocker ${titleOf(id)}` };
-    return h('span', { class: 'edit-pill' }, titleOf(id), button('×', `unblock:${id}`, remove, props));
+    return h('span', { class: 'chip edit-pill' }, titleOf(id), button('×', `unblock:${id}`, remove, props));
   });
   const rest = tickets.filter((t) => t.id !== form.id && !form.blockedBy.includes(t.id));
   const add = h(
@@ -101,7 +102,7 @@ function textField(ui, form) {
         form.tab = name;
         ui.redraw();
       },
-      { 'aria-pressed': String(tab === name) },
+      { role: 'tab', 'aria-selected': String(tab === name) },
     );
   const area = () => {
     const props = { 'aria-label': 'Text', 'data-item': 'edit-body', rows: 16, maxlength: 20_000 };
@@ -114,7 +115,7 @@ function textField(ui, form) {
     {},
     h(
       'div',
-      { class: 'edit-tabs', role: 'group', 'aria-label': 'Text view' },
+      { class: 'tabs', role: 'tablist', 'aria-label': 'Text view' },
       side('write', 'Write'),
       side('preview', 'Preview'),
     ),
@@ -161,7 +162,11 @@ export function editForm(ui, session, ticketId) {
   }
   const form = ui.state.edit;
   const title = h('input', { type: 'text', id: 'edit-title', 'data-item': 'edit-title', maxlength: 250 });
-  const save = h('button', { type: 'submit', class: 'solid', 'data-item': 'save', disabled: ui.state.saving }, 'Save');
+  const save = h(
+    'button',
+    { type: 'submit', class: 'primary', 'data-item': 'save', disabled: ui.state.saving },
+    'Save',
+  );
   const el = h(
     'form',
     { class: 'plan-edit', 'data-ticket': ticketId, 'aria-label': 'Edit ticket' },
@@ -171,7 +176,7 @@ export function editForm(ui, session, ticketId) {
     blockerPills(ui, tickets, form),
     textField(ui, form),
     specNote(ticket),
-    form.error ? h('p', { class: 'draft-warn', role: 'alert' }, form.error) : null,
+    form.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, form.error) : null,
     h(
       'div',
       { class: 'plan-actions' },

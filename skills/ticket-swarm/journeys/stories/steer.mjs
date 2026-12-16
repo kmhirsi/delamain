@@ -42,7 +42,7 @@ export default {
       settle: `${pause}[open]`,
       clip: true,
       caption: 'Pause: stop at once, or let the agents at work finish first.',
-      anchors: { now: `${pause} button:has-text("Pause now")`, drain: `${pause} button:has-text("Drain")` },
+      anchors: { now: `${pause} button:has-text("Pause now")`, drain: `${pause} button:has-text("Finish, then stop")` },
       notes: [
         { on: 'now', text: 'Stops every agent now. Resume starts the rounds again.' },
         { on: 'drain', text: 'Starts no new ticket, and lets the rounds that run end.' },
@@ -70,7 +70,7 @@ export default {
       trigger: `${pause} summary`,
       go: async ({ page, tap, press }) => {
         await tap(`${pause} summary`);
-        await press(`${pause} button:has-text("Drain")`);
+        await press(`${pause} button:has-text("Finish, then stop")`);
         await closeMenu(page);
       },
       clip: true,

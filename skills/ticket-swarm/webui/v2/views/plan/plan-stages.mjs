@@ -24,7 +24,7 @@ function button(item, click, props, ...kids) {
 export function seg(name, choices, now, pick, extra = {}) {
   return h(
     'div',
-    { class: 'pf-seg', role: 'group', 'aria-label': name, ...extra },
+    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
     ...choices.map(([key, ...text]) =>
       button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
     ),
@@ -137,7 +137,10 @@ function strip(impact) {
     ' ',
     h('span', { class: 'lens-minus' }, `−${n.removed}`),
     ` · ${plural(n.parts, 'part')} · ${plural(n.interfaces, 'interface')} · ${plural(n.assets, 'asset')}`,
-    n.unread > 0 ? h('span', { class: 'pf-warn' }, ` ▲ ${plural(n.unread, 'file')} not read`) : null,
+    n.unread > 0 ? ' ' : null,
+    n.unread > 0
+      ? h('span', { class: 'banner pf-warn', 'data-size': 'line' }, `▲ ${plural(n.unread, 'file')} not read`)
+      : null,
   );
 }
 
@@ -165,7 +168,7 @@ function fileRow(session, f, area) {
       { class: 'pf-where' },
       [f.part, f.area].filter(Boolean).join(' · ') || 'outside the map',
       f.note ? ` · ${f.note}` : '',
-      unread(f) ? h('span', { class: 'lens-guess' }, 'not read') : null,
+      unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
       f.ok === false ? h('span', { class: 'lens-why fail' }, ` ▲ ${f.why}`) : null,
     ),
     since && typeof was === 'number' && at

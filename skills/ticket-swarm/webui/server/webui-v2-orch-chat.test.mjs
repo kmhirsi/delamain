@@ -182,8 +182,11 @@ void test(
     await s.box.fill('Hold the graph ticket first');
     await s.box.press('Enter');
     const bubble = s.inspector.locator('.orch-msg.you.pending');
-    await bubble.waitFor({ state: 'visible' });
-    assert.match(await bubble.innerText(), /Hold the graph ticket first/u);
+    // The text is read in the same check that sees the bubble: on a slow runner it may be gone by a second read.
+    const pending = await s.page.waitForFunction(
+      () => document.querySelector('#inspector .orch-msg.you.pending')?.textContent,
+    );
+    assert.match(String(await pending.jsonValue()), /Hold the graph ticket first/u);
     assert.equal(await s.box.inputValue(), '', 'the box is empty after the send');
     await until(() => words(s.inbox()).includes('Hold the graph ticket first'), 'the message did not reach the inbox');
     await bubble.waitFor({ state: 'detached' });

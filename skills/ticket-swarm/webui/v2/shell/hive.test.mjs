@@ -228,14 +228,14 @@ void test('a pending count is marked until the runner takes it', () => {
   const view = new FakeEl('div');
   const key = 'p204';
   hiveBar(view, model(key));
-  assert.doesNotMatch(view.textContent, /→/u);
+  assert.doesNotMatch(view.textContent, /changes from/u);
   hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 } }));
-  assert.match(view.textContent, /2\s*→\s*3/u);
+  assert.match(view.textContent, /changes from 2 to 3/u);
   // An agent changes while the request waits: the mark stays.
   hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 }, target: 'b.mjs' }));
-  assert.match(view.textContent, /2\s*→\s*3/u);
+  assert.match(view.textContent, /changes from 2 to 3/u);
   hiveBar(view, model(key, { slots: { now: 3, pending: null, max: 8 } }));
-  assert.doesNotMatch(view.textContent, /→/u);
+  assert.doesNotMatch(view.textContent, /changes from/u);
   assert.match(view.textContent, /slots\D*3/u);
 });
 
@@ -309,11 +309,11 @@ void test('the gates stepper shows the value and posts the testSlots action', as
 void test('the gates stepper shows a pending change until the next snapshot', () => {
   const view = new FakeEl('div');
   hiveBar(view, withGates('p302', { now: 1, pending: null, max: 16 }));
-  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+  assert.doesNotMatch(view.textContent, /changes from 1 to 2/u);
   hiveBar(view, withGates('p302', { now: 1, pending: 2, max: 16 }));
-  assert.match(view.textContent, /1\s*→\s*2/u);
+  assert.match(view.textContent, /changes from 1 to 2/u);
   hiveBar(view, withGates('p302', { now: 2, pending: null, max: 16 }));
-  assert.doesNotMatch(view.textContent, /1\s*→\s*2/u);
+  assert.doesNotMatch(view.textContent, /changes from 1 to 2/u);
 });
 
 /** The model with the gates and files steppers of the run. */
@@ -345,11 +345,11 @@ void test('the files stepper shows the value, and a pending change until the nex
   const view = new FakeEl('div');
   hiveBar(view, atFiles({ now: 4, pending: null, max: 24 }));
   assert.doesNotMatch(view.textContent, /auto\s*\(/u);
-  assert.doesNotMatch(view.textContent, /4\s*→\s*6/u);
+  assert.doesNotMatch(view.textContent, /changes from 4 to 6/u);
   hiveBar(view, atFiles({ now: 4, pending: 6, max: 24 }));
-  assert.match(view.textContent, /4\s*→\s*6/u);
+  assert.match(view.textContent, /changes from 4 to 6/u);
   hiveBar(view, atFiles({ now: 6, pending: null, max: 24 }));
-  assert.doesNotMatch(view.textContent, /4\s*→\s*6/u);
+  assert.doesNotMatch(view.textContent, /changes from 4 to 6/u);
 });
 
 void test('the hive warns exactly when gates × files is over the CPUs', () => {
@@ -509,7 +509,7 @@ void test('agentsText reads the runner progress and the lock wait beside the age
     },
   });
   assert.match(text, /#318 tests 62%/u);
-  assert.match(text, /#315 2nd for (the (test )?)?lock/u);
+  assert.match(text, /#315 2nd in the (test )?queue/u);
   assert.equal(text.match(/#318/gu).length, 1, '#318 once');
   assert.equal(text.match(/#315/gu).length, 1, '#315 once');
   assert.match(text, /1 agent/u);

@@ -56,14 +56,14 @@ export default {
       on: {
         'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
       },
-      settle: 'main button:has-text("Copy fix prompt")',
+      settle: 'main button:has-text("Copy the fix for an agent")',
       rest: REST,
       clip: true,
       caption: 'A finding in place: Pages reaches into Store past its interface.',
       anchors: {
-        copy: 'main button:has-text("Copy fix prompt")',
+        copy: 'main button:has-text("Copy the fix for an agent")',
         out: 'main button:has-text("Zoom out")',
-        review: 'main button:has-text("Numbers and review")',
+        review: 'main button:has-text("Details")',
       },
       notes: [
         { on: 'copy', text: 'A prompt that fixes this finding, to hand to an agent.' },
@@ -74,9 +74,9 @@ export default {
     {
       id: 'copy',
       place: { id: 'fix-prompt', name: 'Fix prompt copied', in: 'codebase' },
-      action: 'presses Copy fix prompt',
-      trigger: 'main button:has-text("Copy fix prompt")',
-      go: ({ tap }) => tap('main button:has-text("Copy fix prompt")'),
+      action: 'presses Copy the fix for an agent',
+      trigger: 'main button:has-text("Copy the fix for an agent")',
+      go: ({ tap }) => tap('main button:has-text("Copy the fix for an agent")'),
       on: {
         'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
       },
@@ -90,9 +90,9 @@ export default {
     {
       id: 'numbers',
       place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
-      action: 'presses Numbers and review',
-      trigger: 'main button:has-text("Numbers and review")',
-      go: ({ tap }) => tap('main button:has-text("Numbers and review")'),
+      action: 'presses Details',
+      trigger: 'main button:has-text("Details")',
+      go: ({ tap }) => tap('main button:has-text("Details")'),
       on: {
         'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
       },
@@ -278,7 +278,7 @@ export default {
       trigger: '.cb-fix',
       go: async ({ tap }) => {
         await tap('.cb-finding');
-        await tap('main button:has-text("Numbers and review")');
+        await tap('main button:has-text("Details")');
         await tap('.cb-fix');
       },
       on: {

@@ -64,12 +64,12 @@ test('the Planning tile counts the drafts and the planned features', () => {
   assert.deepEqual(line(model(), 'plan', { drafts: 3 }), ['3 drafts', 'purple']);
 });
 
-test('the Execution tile says what runs, what waits for review, and a runner that died', () => {
+test('the Execution tile says what runs, what waits for review, and a runner that crashed', () => {
   const busy = model({ features: [{ lane: 'live' }, { lane: 'pr' }, { lane: 'pr' }] });
 
   assert.deepEqual(line(busy, 'map'), ['1 live · 2 in review', 'blue']);
   assert.deepEqual(line(model({ features: [{ lane: 'pr' }] }), 'map'), ['1 in review', 'green']);
-  assert.deepEqual(line(model({ runs: [{ died: true, old: false }] }), 'map'), ['1 runner died', 'red']);
+  assert.deepEqual(line(model({ runs: [{ died: true, old: false }] }), 'map'), ['1 runner crashed', 'red']);
   assert.deepEqual(line(model({ runs: [{ died: true, old: true }] }), 'map'), ['Nothing runs', 'grey']);
 });
 
@@ -107,7 +107,7 @@ test('the one message names the worst thing first, with its view', () => {
   const building = model({ features: [{ lane: 'live' }, { lane: 'pr' }] });
 
   assert.equal(briefOf(died).view, 'map');
-  assert.match(briefOf(died).text, /^1 runner died\./u);
+  assert.match(briefOf(died).text, /^1 runner crashed\./u);
   assert.deepEqual(briefOf(waits), {
     text: '2 things wait for you. The agents go on once you answer in the Inbox.',
     view: 'inbox',

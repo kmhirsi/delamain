@@ -2,6 +2,7 @@
 // Apply and Dismiss. Apply first shows the change; a second press writes it. The data comes from `GET /lessons`.
 import { h } from '../../shell/dom.mjs';
 import { money, plural } from './viz.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** How old the lessons can be before a draw reads them again. */
 const MAX_AGE = 30_000;
@@ -23,7 +24,7 @@ async function read(redraw) {
     state.error = response.ok ? null : body.error;
     state.data = response.ok ? body : state.data;
   } catch (error) {
-    state.error = error.message;
+    state.error = failureOf(error);
   }
   state.at = Date.now();
   state.pending = false;
@@ -42,7 +43,7 @@ async function send(path, body) {
     }
     state.failure = answer.error ?? `The request failed (${response.status}).`;
   } catch (error) {
-    state.failure = error.message;
+    state.failure = failureOf(error);
   }
   return null;
 }
@@ -102,7 +103,7 @@ function previewOf(lesson, redraw) {
         state.preview = null;
         redraw();
       }),
-      button('Write it', { class: 'accent' }, () => void act({ id: lesson.id, status: 'applied' }, redraw)),
+      button('Write it', { class: 'primary' }, () => void act({ id: lesson.id, status: 'applied' }, redraw)),
     ),
   );
 }
@@ -115,7 +116,11 @@ function lessonOf(lesson, redraw) {
   const actions = open
     ? [
         button('Dismiss', {}, () => void act({ id: lesson.id, status: 'dismissed' }, redraw)),
-        button(label, { class: 'accent' }, () => void act({ id: lesson.id, status: 'applied', preview: true }, redraw)),
+        button(
+          label,
+          { class: 'primary' },
+          () => void act({ id: lesson.id, status: 'applied', preview: true }, redraw),
+        ),
       ]
     : [h('span', { class: 'lesson-done' }, label)];
   return h(
@@ -127,7 +132,7 @@ function lessonOf(lesson, redraw) {
     h(
       'div',
       { class: 'lesson-row' },
-      h('span', { class: 'chip' }, SCOPES[lesson.scope]),
+      h('span', { class: 'lesson-scope' }, SCOPES[lesson.scope]),
       h('span', { class: 'grow' }),
       ...actions,
     ),
@@ -155,10 +160,10 @@ export function retroCard({ range, redraw }) {
   const failure = state.failure ?? state.error;
   return h(
     'section',
-    { class: 'viz-card retro', 'aria-label': 'Retro', 'aria-busy': String(state.running) },
+    { class: 'card retro', 'aria-label': 'Retro', 'aria-busy': String(state.running) },
     h('header', {}, h('h2', {}, 'Retro'), run),
     h('p', { class: 'retro-read' }, summaryOf(data?.retro)),
-    failure ? h('p', { class: 'retro-error', role: 'alert' }, failure) : null,
+    failure ? h('p', { class: 'banner retro-error', 'data-tone': 'red', role: 'alert' }, failure) : null,
     shown.length > 0 ? h('ul', { class: 'lessons' }, ...shown.map((l) => lessonOf(l, redraw))) : null,
   );
 }

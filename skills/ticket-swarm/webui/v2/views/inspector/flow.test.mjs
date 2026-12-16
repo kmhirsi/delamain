@@ -227,7 +227,7 @@ void test('each node of an agent at work has its orb; other nodes have none', OP
     }
     assert.equal(await box.locator('canvas').count(), roles.length, step);
     for await (const role of roles) {
-      assert.equal(await box.getByRole('img', { name: new RegExp(`sonnet ${role}`, 'iu') }).count(), 1, role);
+      assert.equal(await box.getByRole('img', { name: new RegExp(`tier 2 ${role}`, 'iu') }).count(), 1, role);
     }
   }
   assert.deepEqual(errors, []);

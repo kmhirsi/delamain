@@ -1,5 +1,7 @@
 // What the Provider usage panel of the status bar shows, from a view model. No DOM.
 
+import { tierName } from './marks.mjs';
+
 const HOUR = 3600e3;
 const SHORT = new Set(['five_hour', 'session']);
 
@@ -8,14 +10,14 @@ const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 /** A dollar figure with no cents from $10 up. */
 const roughMoney = (usd) => (usd >= 10 ? `$${Math.round(usd)}` : money(usd));
 
-/** The label of a plan window, from its stream name (`seven_day_opus`) or its `/usage` name (`week (Opus)`). */
+/** The label of a plan window, from its stream name (`seven_day_opus`) or its `/usage` name (`week (Opus)`), with a tier in place of a model name. */
 export function windowLabel(name) {
   if (SHORT.has(name)) {
     return '5-hour window';
   }
   const model = /^seven_day_(?<m>\w+)$/u.exec(name)?.groups.m ?? /^week \((?<m>[^)]+)\)$/iu.exec(name)?.groups.m;
   if (model && !/^all/iu.test(model)) {
-    return `${model.charAt(0).toUpperCase()}${model.slice(1)}, week`;
+    return `${tierName(model)}, week`;
   }
   if (/^(?:seven_day|week)/iu.test(name)) {
     return 'Week';

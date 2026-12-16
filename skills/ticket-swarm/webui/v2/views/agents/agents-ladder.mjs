@@ -88,7 +88,7 @@ function stopStep(last, stopped) {
   const count = Number.isFinite(stopped) ? small(`${stopped} ${stopped === 1 ? 'ticket' : 'tickets'}`) : null;
   return h(
     'div',
-    { class: 'step stop', title: 'A FAIL on the last rung stops the ticket.' },
+    { class: 'step stop', title: 'A failed review on the last rung stops the ticket.' },
     h('span', { class: 'flag' }),
     h(
       'div',
@@ -111,7 +111,7 @@ function rateRow(stat, tier) {
     return row(muted('Round pass rate'), muted('no rounds in the last 30 days', 'cut'));
   }
   const rate = share(stat.passed, stat.rounds);
-  const bar = h('div', { class: 'rate' }, h('i', { style: `width:${rate}%;background:var(--${tier})` }));
+  const bar = h('div', { class: 'progress grow', style: `--used:${rate}%;--fill:var(--${tier})` }, h('i'));
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', `Round pass rate ${rate}%`);
   return row(
@@ -167,7 +167,7 @@ function providerSwitch(providers, picked, pick) {
     el.addEventListener('click', () => pick(p.id));
     return el;
   });
-  return h('span', { class: 'seg', role: 'group', 'aria-label': 'Provider' }, ...buttons);
+  return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Provider' }, ...buttons);
 }
 
 /**
@@ -190,7 +190,7 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
     ? chip(`Unit ${unit.name}: ${used.map((m) => modelName(m, models)).join(', then ')}`, 'green')
     : null;
   const context = { stats, models, provider, used, roles: roster.roles };
-  const other = stats ? null : h('span', { class: 'chip' }, 'The numbers are of the default Provider only');
+  const other = stats ? null : h('span', { class: 'muted' }, 'The numbers are of the default Provider only');
   return h(
     'section',
     { class: 'card ladder-card' },
@@ -200,7 +200,7 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
       h('h2', {}, 'Ladder'),
       providerSwitch(providers, provider, pick),
       unitChip,
-      h('span', { class: 'muted cut plain' }, `A review FAIL, or ${softFails} soft FAILs, climbs one step.`),
+      h('span', { class: 'muted cut plain' }, `A failed review, or ${softFails} with small fixes, climbs one step.`),
       h('span', { class: 'grow' }),
       other,
       h('span', { class: 'row muted plain small' }, pill('human'), ' never swarmed'),
