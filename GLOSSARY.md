@@ -221,6 +221,14 @@ _Avoid_: Backend
 **Support**:
 The tier of what is no part of the running product: fixtures, vendored code, docs and config. Drawn under the map.
 
+**Support level**:
+How well Delamain supports a repo: Supported (every language with at least 10% of the code files has a verified standards pack), Best effort (any other git repo) or Unsupported (no git repo, or a GUI-only language). Shown on the passport. Not the Support tier.
+_Avoid_: Compatibility, status
+
+**Standards pack**:
+The tools that gate one language, one per gate: format, lint, types, tests, coverage and security. Verified when its fixture repo proves in CI, on Linux, Windows and macOS, that every gate runs and fails when it should (`docs/STACKS.md`).
+_Avoid_: Toolchain, preset
+
 **Lens**:
 What the codebase canvas lights and lists: Structure, Stories or Code quality.
 _Avoid_: Mode, filter, tab

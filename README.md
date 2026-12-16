@@ -105,8 +105,26 @@ npx delamain board <args...>
 npx delamain check [args...]
 ```
 
+## Stacks
+
+Delamain names one stack per target, and the passport of each repo says how well it is supported: **Supported** when every language with at least 10% of the code has a verified standards pack (TypeScript, JavaScript and Python today), **Best effort** for any other git repo. See [Stacks and support](docs/STACKS.md) and [ADR 0011](docs/adr/0011-one-stack-for-every-target.md).
+
+| Target                             | Language                         | Framework or shell                                    | Tests                     | Build            |
+| ---------------------------------- | -------------------------------- | ----------------------------------------------------- | ------------------------- | ---------------- |
+| Web, on a PC and a phone           | TypeScript                       | React with Vite, React Router 7, connect-query        | Vitest, Playwright        | Vite, pnpm       |
+| Web server and APIs                | Go                               | net/http with Connect RPC                             | go test                   | go build         |
+| Server rendering, only when needed | TypeScript                       | Node 24 LTS with React Router 7                       | Vitest                    | Vite             |
+| Hot-path services                  | Rust                             | axum                                                  | cargo nextest             | cargo            |
+| Desktop, by default                | TypeScript UI, Rust              | Tauri 2                                               | Playwright, `tauri build` | cargo, Vite      |
+| Desktop, same Chromium everywhere  | TypeScript                       | Electron                                              | Playwright                | electron-builder |
+| Phone                              | TypeScript                       | installable web app, then Tauri 2 mobile or Capacitor | Playwright, simulators    | —                |
+| Command-line tools                 | Go; Rust where speed is critical | cobra, clap                                           | go test, cargo nextest    | static binaries  |
+| Native libraries                   | Rust; C++ only to wrap a library | —                                                     | cargo test, GoogleTest    | cargo, CMake     |
+| Contracts                          | protobuf                         | Buf                                                   | buf breaking              | Buf              |
+
 ## Docs
 
 - [Web UI Spec](docs/SPEC.md) — Views (`map`, `feature`, `inbox`, `plan`, `agents`, `insights`, `health`), components, and keyboard shortcuts
+- [Stacks and support](docs/STACKS.md) — Support levels, standards packs and how a pack is verified
 - [Editable Pipeline](docs/PIPELINE.md) — Customizing `docs/agents/pipeline.json`
 - [Skill Reference](skills/ticket-swarm/SKILL.md) — Swarm loop, ladder, pause/resume, optimizer, and health checks

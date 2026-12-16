@@ -22,3 +22,43 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+
+  # The proof of each verified standards pack (docs/STACKS.md): every gate passes its clean fixture repo and fails its
+  # broken one, on each system. A pack is verified only once this job runs it.
+  stacks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      TOOLS: skills/ticket-swarm/fixtures/stacks/tools
+      OSV_SCANNER: v2.7.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: skills/ticket-swarm/fixtures/stacks/tools/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: skills/ticket-swarm/fixtures/stacks/tools/requirements.txt
+      - run: npm ci --prefix ${{ env.TOOLS }}
+      - run: python -m pip install -r ${{ env.TOOLS }}/requirements.txt
+      - name: Install osv-scanner
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) asset=osv-scanner_linux_amd64; exe=osv-scanner ;;
+            Windows) asset=osv-scanner_windows_amd64.exe; exe=osv-scanner.exe ;;
+            macOS) asset=osv-scanner_darwin_arm64; exe=osv-scanner ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/osv"
+          curl -sfL -o "$RUNNER_TEMP/osv/$exe" "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER/$asset"
+          chmod +x "$RUNNER_TEMP/osv/$exe"
+          echo "$RUNNER_TEMP/osv" >> "$GITHUB_PATH"
+      - run: node --test skills/ticket-swarm/health/stacks-proof.mjs
