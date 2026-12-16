@@ -1,11 +1,11 @@
-// The proof of each verified standards pack (docs/STACKS.md): every gate of the pack passes on its clean fixture repo
-// and fails on its broken one. A fixture runs in a copy outside the repo, so no setting of Delamain reaches it.
-// The tools come from `fixtures/stacks/tools/`: `npm ci` there for the JavaScript and TypeScript packs, `pip install -r
-// requirements.txt` for Python, and osv-scanner on the path. `STACKS_PYTHON` names the Python to use; with
-// `STACKS_REQUIRED=1` (the stacks job of CI) a pack whose tools are missing fails instead of being skipped.
+// `node --test skills/ticket-swarm/health/stacks-proof.mjs`: the proof of each verified standards pack (docs/STACKS.md),
+// run by the stacks job of CI, not by `npm test`. Every gate of the pack passes on its clean fixture repo and fails on
+// its broken one. A fixture runs in a copy outside the repo, so no setting of Delamain reaches it. The tools come from
+// `fixtures/stacks/tools/`: `npm ci` there for the JavaScript and TypeScript packs, `pip install -r requirements.txt`
+// for Python, and osv-scanner on the path. `STACKS_PYTHON` names the Python to use. A pack whose tools are missing fails.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,7 +15,6 @@ import { PACKS } from './stacks.mjs';
 const STACKS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/stacks');
 const BIN = path.join(STACKS, 'tools/node_modules/.bin');
 const PYTHON = process.env.STACKS_PYTHON ?? null;
-const REQUIRED = process.env.STACKS_REQUIRED === '1';
 const GATE_MS = 300e3;
 /** What the output of each gate names on a broken fixture: the gate fails for its own reason, not by chance. */
 const BECAUSE = {
@@ -50,23 +49,28 @@ function missingTools(pack) {
   return [...tools].filter((tool) => run(`${tool} --version`, STACKS).code !== 0);
 }
 
-/** A copy of the fixture `kind` of `pack` in a new folder outside the repo. */
+// The lint flaw of a broken fixture is written in on copy: in the repo it would fail Delamain's own lint.
+const LINT_FLAW = /^(\s*)\/\/ lint-flaw: .*$/gmu;
+
+/** A copy of the fixture `kind` of `pack` in a new folder outside the repo, with its lint flaws written in. */
 function copyOf(pack, kind, t) {
   const dir = mkdtempSync(path.join(tmpdir(), `stack-${pack.id}-${kind}-`));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   cpSync(path.join(STACKS, pack.id, kind), dir, { recursive: true });
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.[jt]s$/u.test(entry.name)) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const text = readFileSync(file, 'utf8');
+    const flawed = text.replace(LINT_FLAW, '$1debugger;');
+    if (flawed !== text) writeFileSync(file, flawed);
+  }
   return dir;
 }
 
 for (const pack of PACKS.filter((p) => p.verified)) {
   void test(`the ${pack.name} pack passes its clean fixture and fails its broken one, gate by gate`, async (t) => {
     assert.ok(existsSync(path.join(STACKS, pack.id)), `${pack.id} has fixtures`);
-    const missing = missingTools(pack);
-    if (missing.length > 0) {
-      assert.ok(!REQUIRED, `the tools of ${pack.id} are on the path: ${missing.join(', ')} is missing`);
-      t.skip(`no ${missing.join(', ')} on the path`);
-      return;
-    }
+    assert.deepEqual(missingTools(pack), [], `the tools of ${pack.id} are on the path`);
     const clean = copyOf(pack, 'clean', t);
     const broken = copyOf(pack, 'broken', t);
     // One gate at a time: a gate may read what the last one wrote.

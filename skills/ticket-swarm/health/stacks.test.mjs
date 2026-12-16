@@ -167,6 +167,7 @@ void test('a verified pack has a fixture repo and runs in the stacks job of CI o
   for (const os of ['ubuntu-latest', 'windows-latest', 'macos-latest']) {
     assert.match(job, new RegExp(`\\b${os}\\b`, 'u'), `the stacks job runs on ${os}`);
   }
+  assert.match(job, /node --test skills\/ticket-swarm\/health\/stacks-proof\.mjs/u, 'the stacks job runs the proof');
   for (const pack of PACKS.filter((p) => p.verified)) {
     const fixture = path.join(ROOT, 'skills/ticket-swarm/fixtures/stacks', pack.id);
     assert.ok(existsSync(path.join(fixture, 'clean')), `${pack.id} has a clean fixture`);
