@@ -216,4 +216,9 @@ export const COMPONENTS = [
   'Hive cells',
   'Provider tag',
   'Rendered markdown',
+  'Icons',
+  'Inbox tray',
+  'Repo menu',
+  'Usage panel',
+  'Provider menu',
 ];

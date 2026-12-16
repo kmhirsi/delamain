@@ -10,7 +10,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { BASELINE, KEPT } from './ui-exceptions.mjs';
-import { ORB_PATTERNS } from '../../shell/marks.mjs';
+import { ICONS } from '../../shell/dom.mjs';
+import { RUNNER_WORDS } from '../../shell/hive.mjs';
+import { ORB_PATTERNS, STATES } from '../../shell/marks.mjs';
+import { STATUS } from '../../shell/orch-cell.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
 const SECTIONS = [
@@ -99,8 +102,8 @@ void test('the view has its eleven sections, each named in the rail, and every c
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
-  assert.equal(await page.locator('.ui-samples button').count(), 27);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 27);
+  assert.equal(await page.locator('.ui-samples button').count(), 54);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 54);
   assert.deepEqual(errors, []);
 });
 
@@ -138,6 +141,109 @@ void test(
     for (const [i, mode] of modes.entries()) {
       assert.deepEqual(gates[i], ['mini', 'node', 'big'], `the ${mode} gate at each size`);
     }
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test(
+  'Components shows every icon, state, hive cell and stamp, and the four popovers of the shell',
+  OPTIONS,
+  async (t) => {
+    const { page, errors } = await open(t, '#ui/components');
+    const part = (name) =>
+      page.locator('.ui-samples > div', { has: page.locator('dt', { hasText: new RegExp(`^${name}$`, 'u') }) });
+    const list = (name, selector, read) => part(name).locator(selector).evaluateAll(read);
+    assert.deepEqual(
+      await list('Icons', '.ui-icon', (all) => all.map((el) => el.dataset.icon)),
+      Object.keys(ICONS),
+      'every icon of the app, each by its name',
+    );
+    assert.deepEqual(
+      await list('Icons', '.ui-icon figcaption', (all) => all.map((el) => el.textContent)),
+      Object.keys(ICONS),
+    );
+    assert.equal(await part('Icons').locator('.ui-icon svg').count(), Object.keys(ICONS).length);
+    assert.deepEqual(
+      await list('State marks', '.state-mark', (all) => all.map((el) => el.getAttribute('aria-label'))),
+      Object.values(STATES).map(({ text }) => text),
+      'every state, held included',
+    );
+    const states = Object.keys(STATUS);
+    assert.deepEqual(
+      await list('Hive cells', '.orch:not(.compact)', (all) => all.map((el) => el.dataset.state)),
+      states,
+    );
+    assert.deepEqual(await list('Hive cells', '.orch.compact', (all) => all.map((el) => el.dataset.state)), states);
+    assert.equal(await part('Hive cells').locator('.orch button', { hasText: 'Bring back' }).count(), 1);
+    assert.deepEqual(
+      await list('Hive cells', '.runner', (all) => all.map((el) => el.dataset.label)),
+      Object.keys(RUNNER_WORDS),
+    );
+    const heads = await list('Hive cells', '.runner .who b', (all) => all.map((el) => el.textContent));
+    for (const [i, word] of Object.values(RUNNER_WORDS).entries()) {
+      assert.match(heads[i], new RegExp(`#${318 + i} ${word}$`, 'u'));
+    }
+    const kinds = await list('Stamp', '.stamp', (all) => all.map((el) => el.dataset.kind));
+    assert.deepEqual(kinds, ['change', 'read', 'change'], 'the kinds that the shell sets');
+    assert.equal(await part('Stamp').locator('.stamp svg').count(), 1, 'a read has the eye');
+    const rest = ['Inbox tray', 'Repo menu', 'Usage panel', 'Provider menu'];
+    const tone = (name) => list(name, '.progress', (all) => all.map((el) => el.dataset.tone));
+    // The tray: the two sections, and a tray with nothing.
+    const trays = part('Inbox tray').locator('.ui-tray');
+    assert.equal(await trays.count(), 2);
+    assert.deepEqual(await trays.first().locator('h3').allTextContents(), ['Needs you', 'For information']);
+    assert.ok((await trays.first().locator('.tray-item').count()) >= 4);
+    assert.ok(await trays.first().getByText('auto-deny in', { exact: false }).count());
+    assert.equal(await trays.last().locator('h3').count(), 0);
+    assert.equal(
+      await trays
+        .last()
+        .locator('p', { hasText: /^Nothing needs you$/u })
+        .count(),
+      1,
+    );
+    // The repo menu is drawn from a fake server, after the page: wait for its rows and its refusal.
+    const repos = part('Repo menu').locator('.ui-repo-pop');
+    await repos.last().locator('.banner.repo-status').waitFor();
+    assert.deepEqual(await repos.first().locator('.repo-row-state').allTextContents(), [
+      'Open here',
+      'Running',
+      'Not running',
+    ]);
+    assert.equal(await repos.first().locator('.repo-row[aria-current="true"]').count(), 1);
+    assert.equal(
+      await repos.first().locator('.repo-stop').count(),
+      1,
+      'only a repo of another Web UI that runs has Stop',
+    );
+    assert.match(await repos.last().locator('.banner.repo-status').textContent(), /no git repo in that folder/u);
+    // The usage panel: every tone, the stop lines, and the empty line.
+    assert.deepEqual(new Set(await tone('Usage panel')), new Set(['blue', 'amber', 'green', 'red']));
+    assert.ok((await part('Usage panel').locator('.usage-stop-line').count()) >= 2);
+    assert.equal(
+      await part('Usage panel').locator('.usage-stop').count(),
+      2,
+      'the mark of the stop on a window that pauses',
+    );
+    assert.equal(
+      await part('Usage panel').locator('.empty', { hasText: 'No plan usage reading for Antigravity yet.' }).count(),
+      1,
+    );
+    // The Provider menu: selected, off with its note and fix, and the Turbo warning.
+    const menus = part('Provider menu').locator('.ui-provider-pop');
+    assert.equal(await menus.count(), 2);
+    assert.equal(await menus.first().locator('button[aria-pressed="true"]').textContent(), 'Claude Code');
+    assert.equal(await menus.first().locator('button:disabled').textContent(), 'Antigravity');
+    assert.match(await menus.first().textContent(), /Antigravity is unavailable: its CLI is not on the PATH/u);
+    assert.equal(await menus.first().locator('code', { hasText: 'agy --version' }).count(), 1);
+    assert.equal(await menus.first().locator('.banner').count(), 0);
+    assert.match(await menus.last().locator('.banner[role="note"]').textContent(), /Turbo/u);
+    assert.equal(await menus.last().locator('button[aria-pressed="true"]').textContent(), 'Antigravity');
+    assert.deepEqual(
+      await Promise.all(rest.map((name) => part(name).count())),
+      rest.map(() => 1),
+      'each has its own row',
+    );
     assert.deepEqual(errors, []);
   },
 );

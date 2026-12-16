@@ -6,7 +6,8 @@ import { failureOf, refusalWords } from './failure.mjs';
 /** How many compact cells the Map shows. */
 const SHOWN = 3;
 
-const STATUS = { turn: 'taking a turn', idle: 'idle', stopped: 'stopped', dead: 'ended with no result' };
+/** What the cell of an orchestrator says of each of its states. */
+export const STATUS = { turn: 'taking a turn', idle: 'idle', stopped: 'stopped', dead: 'ended with no result' };
 
 /** The error of the last Bring back of each parent. */
 const refused = new Map();

@@ -205,7 +205,7 @@
   right: calc(-1 * var(--space-1));
 }
 
-#inbox-tray header {
+:is(#inbox-tray, .ui-tray) header {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -213,7 +213,7 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-#inbox-tray h2 {
+:is(#inbox-tray, .ui-tray) h2 {
   margin: 0;
   font-size: var(--text-section);
 }
@@ -223,13 +223,13 @@
   font-size: var(--text-small);
 }
 
-#inbox-tray header a {
+:is(#inbox-tray, .ui-tray) header a {
   margin-left: auto;
   color: var(--blue);
   font-size: var(--text-small);
 }
 
-#inbox-tray p {
+:is(#inbox-tray, .ui-tray) p {
   margin: 0;
   padding: var(--space-4);
   color: var(--muted);
@@ -282,7 +282,7 @@ section:last-of-type > .tray-item:last-child {
   padding: 0 var(--space-4) var(--space-3) calc(var(--space-6) + var(--space-5));
 }
 
-#inbox-tray footer {
+:is(#inbox-tray, .ui-tray) footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
