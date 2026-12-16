@@ -241,14 +241,14 @@ void test('with no agent at work, no cell is lit and the count is not in progres
   assert.equal(el.querySelectorAll('.ag-at-work .state-mark').length, 1);
 });
 
-void test('the ladder names the models with the labels of the Provider', async () => {
+void test('the ladder names each tier by its number, whatever the Provider, beside the model of the Provider', async () => {
   const { el } = await draw(pageModel(ANTIGRAVITY));
-  assert.deepEqual(badgesOf(el), thrice(['H', 'N', 'C']));
-  assert.match(factText(el, 'haiku'), /^Hydrogen/u);
+  assert.deepEqual(badgesOf(el), thrice(['T1', 'T2', 'T3']));
+  assert.match(factText(el, 'haiku'), /^Tier 1/u);
   assert.match(factText(el, 'haiku'), /hydrogen-id/u);
   assert.match(factText(el, 'sonnet'), /\$0\.50per run/u);
   assert.match(factText(el, 'sonnet'), /50%1 of 2/u);
-  assert.match(el.querySelector('.stop').textContent, /after Carbon/u);
+  assert.match(el.querySelector('.stop').textContent, /after Tier 3/u);
   assert.match(factText(el, 'sonnet'), /Merger is pinned here/u);
 });
 
@@ -259,9 +259,9 @@ void test('the header of the ladder says after how many soft FAILs a tier climbs
 
 void test('the Provider switch shows the models of the other Provider, without the numbers of the first', async () => {
   const { el } = await draw(pageModel());
-  assert.match(factText(el, 'opus'), /^Opus/u);
+  assert.match(factText(el, 'opus'), /^Tier 3/u);
   button(el, 'Antigravity').click();
-  assert.match(factText(el, 'opus'), /^Carbon.*carbon-id/u);
+  assert.match(factText(el, 'opus'), /^Tier 3.*carbon-id/u);
   assert.doesNotMatch(factText(el, 'opus'), /\$0\.50/u);
   assert.equal(button(el, 'Antigravity').getAttribute('aria-pressed'), 'true');
   button(el, 'Claude Code').click();
@@ -275,9 +275,9 @@ void test('a row says where the agent runs, its context at spawn, its compaction
   assert.match(rowText(el, 'coder'), /1\.3/u);
   assert.match(rowText(el, 'coder'), /3 · 2m · \$0\.25/u);
   assert.match(rowText(el, 'coder'), /Does the work\./u);
-  assert.match(rowText(el, 'merger'), /Neonpinned/u);
+  assert.match(rowText(el, 'merger'), /Tier 2pinned/u);
   assert.match(rowText(el, 'merger'), /–/u, 'a dash stands for no context record');
-  assert.match(rowText(el, 'optimizer'), /Neonown tier/u);
+  assert.match(rowText(el, 'optimizer'), /Tier 2own tier/u);
   assert.match(rowText(el, 'orchestrator'), /session model/u);
   assert.match(rowText(el, 'orchestrator'), /repo rootno worktree/u);
 });
@@ -397,10 +397,10 @@ void test('a unit with its own ladder dims the rungs outside it', async () => {
     off.map((c) => c.getAttribute('data-rung')),
     ['7', '8', '9'],
   );
-  assert.match(page.el.querySelector('.ladder-card').textContent, /Unit light: Haiku, then Sonnet/u);
-  assert.match(page.el.querySelector('.stop').textContent, /after Sonnet/u);
+  assert.match(page.el.querySelector('.ladder-card').textContent, /Unit light: Tier 1, then Tier 2/u);
+  assert.match(page.el.querySelector('.stop').textContent, /after Tier 2/u);
   assert.ok(byAttr(page.el, 'data-unit', 'light').classList.contains('on'));
-  assert.match(byAttr(page.el, 'data-unit', 'light').textContent, /−tester · ladder Haiku, then Sonnet/u);
+  assert.match(byAttr(page.el, 'data-unit', 'light').textContent, /−tester · ladder Tier 1, then Tier 2/u);
   byAttr(page.el, 'data-unit', 'default').click();
   assert.equal(page.el.querySelectorAll('.step').filter((c) => c.classList.contains('off')).length, 0);
 });

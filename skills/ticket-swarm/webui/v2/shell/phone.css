@@ -3,6 +3,7 @@
   .app {
     grid-template:
       'title' 2.75rem
+      'note' auto
       'main' minmax(0, 1fr)
       'panel' auto
       'status' 1.5rem
@@ -11,11 +12,11 @@
   }
 
   .titlebar {
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .brand {
-    gap: 0.375rem;
+    gap: var(--space-2);
   }
 
   .cmd {
@@ -65,9 +66,9 @@
 
   .activity a[aria-current]::before {
     top: 0;
-    right: 0.5rem;
+    right: var(--space-2);
     bottom: auto;
-    left: 0.5rem;
+    left: var(--space-2);
     width: auto;
     height: 2px;
   }
@@ -90,12 +91,12 @@
   .repo-path,
   .repo-open button {
     height: 2.5rem;
-    font-size: 1rem;
+    font-size: var(--text-title);
   }
 
   .home-repo {
     min-height: 2.75rem;
-    padding: 0.25rem 0.5rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--line);
   }
 
@@ -125,8 +126,8 @@
 
   .map-head {
     flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
 
   .seg > button {
@@ -138,22 +139,22 @@
   }
 
   .trunk {
-    margin: 0.75rem 0.75rem 1rem 1.25rem;
-    padding-left: 1rem;
+    margin: var(--space-3) var(--space-3) var(--space-4) var(--space-5);
+    padding-left: var(--space-4);
   }
 
   .trunk-head {
-    margin-left: -1.75rem;
+    margin-left: calc(-1 * var(--space-6) - var(--space-1));
   }
 
   .lane {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .lane::before {
-    left: calc(-1rem - 2px);
+    left: calc(-1 * var(--space-4) - var(--space-half));
     width: 1rem;
     height: 1.5rem;
   }
@@ -195,8 +196,8 @@
   }
 
   .feature-head {
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
 
   .feature-head h1 {
@@ -227,7 +228,7 @@
 
 @media (width < 480px) {
   .brand-name {
-    font-size: 0.7rem;
+    font-size: var(--text-label);
     letter-spacing: 0.1em;
   }
 }

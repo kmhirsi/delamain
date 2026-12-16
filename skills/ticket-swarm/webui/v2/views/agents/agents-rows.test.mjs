@@ -69,7 +69,7 @@ void test('unitChanges says in one line what a unit does to the pipeline', () =>
   };
   assert.equal(
     unitChanges(profile),
-    '−tester · −gates · +ui-review after review · +second in review · review changed · coder settings · ladder Haiku, then Sonnet',
+    '−tester · −gates · +ui-review after review · +second in review · review changed · coder settings · ladder Tier 1, then Tier 2',
   );
   assert.equal(unitChanges({ when: 'Tests: none' }), '');
 });

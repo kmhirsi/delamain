@@ -41,7 +41,15 @@ The agent CLI that runs a swarm's agents (Claude Code or Antigravity CLI).
 _Avoid_: Backend, engine
 
 **Model**:
-The language model an agent runs on (such as Opus), named by a ticket's `Planned model` and by the tiers of the ladder. Not the Provider.
+The language model an agent runs on, named by a ticket's `Planned model` and by the model tiers of the ladder. Not the Provider.
+
+**Model tier**:
+The rank of a model in the ladder, by number: Tier 1 (the lightest), Tier 2, Tier 3 (the strongest). The UI names models only this way, for every Provider, since the models behind a tier change. Not the map's Tier.
+_Avoid_: naming a model or a model family in the UI
+
+**UI census**:
+The list of every piece of a repo's UI, made by a script: its components, variant maps, stylesheets, rules and assets, and its findings (hand-written values, inline styles, copies). Agents label its items; they never draw it up. The UI view is complete when every item is shown or excused (`docs/UI-CENSUS.md`).
+_Avoid_: UI audit, UI inventory
 
 **Priority Provider**:
 The Provider a swarm uses whenever it has usage left.
@@ -200,7 +208,7 @@ The parts with no surface; the user never sees them.
 _Avoid_: Backend, internals
 
 **Tier**:
-How far a part is from the user: `front`, `middle`, `back`, or `support`. The map doc names it for each part (`Tier: back`); a part with none is of the front when it has a surface, else of the plumbing.
+How far a part is from the user: `front`, `middle`, `back`, or `support`. Not a Model tier. The map doc names it for each part (`Tier: back`); a part with none is of the front when it has a surface, else of the plumbing.
 _Avoid_: Layer, level
 
 **Middle**:

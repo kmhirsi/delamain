@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { reply } from '../server/webui-http.mjs';
+import { onTree } from '../server/webui-tree.mjs';
 import { targetsOf } from './webui-passport-targets.mjs';
 
 /** The longest a git command of the passport may run: the history of a large repo is slow to count. */
@@ -234,14 +235,16 @@ async function gitFacts(root) {
 }
 
 /**
- * The passport of the repo at `root`.
+ * The passport of the repo at `root`. `home` is the folder the repo is named after when nothing else names it: the
+ * repo itself when `root` is the tree of another branch (SPEC 5.1).
  * @param {string} root
+ * @param {{ home?: string }} [options]
  * @returns {Promise<{ name: string, about: string | null, aboutSource: string | null, kind: string,
  *   targets: import('./webui-passport-targets.mjs').TargetRow[],
  *   madeOf: { languages: { name: string, share: number }[], files: number, commits: number | null,
  *     people: number | null, since: string | null, licence: string | null } }>}
  */
-export async function passportOf(root) {
+export async function passportOf(root, { home = root } = {}) {
   const { files, commits, people, since } = await gitFacts(root);
   const known = new Set(files);
   const manifest =
@@ -252,7 +255,7 @@ export async function passportOf(root) {
   const about = readme.about ?? described;
   const { kind, rows } = targetsOf({ files, manifest, read: (file) => textOf(root, file) });
   return {
-    name: (typeof manifest?.name === 'string' && manifest.name) || nameOf(readme.title, root),
+    name: (typeof manifest?.name === 'string' && manifest.name) || nameOf(readme.title, home),
     about,
     aboutSource: readme.about ? readmeFile : about && 'package.json',
     kind,
@@ -269,8 +272,9 @@ export async function passportOf(root) {
 }
 
 /**
- * `GET /passport`: the passport of the repo. `head` gives the commit the repo is at: the passport is worked out
- * again only when it changes.
+ * `GET /passport[?branch=]`: the passport of the repo, or of the branch the page views, read in its tree
+ * (`webui-tree.mjs`). `head` gives the commit the repo is at: the passport is worked out again only when it changes.
+ * Another branch is worked out once per commit.
  * @param {{ root: string, head?: () => Promise<string | null> | string | null }} options
  */
 export function passportRoute({
@@ -278,8 +282,20 @@ export function passportRoute({
   head = async () => (await gitOut(root, ['rev-parse', 'HEAD']))?.trim() ?? null,
 }) {
   let kept = null;
-  return async ({ res }) => {
+  const others = new Map();
+  const otherOf = (tree) => {
+    if (!others.has(tree.sha)) {
+      others.clear();
+      others.set(tree.sha, passportOf(tree.root, { home: root }));
+    }
+    return others.get(tree.sha);
+  };
+  return onTree(root, async ({ res, tree }) => {
     try {
+      if (!tree.checkedOut) {
+        reply(res, 200, await otherOf(tree));
+        return;
+      }
       const at = await head();
       if (!kept || kept.at !== at || at === null) {
         kept = { at, passport: passportOf(root) };
@@ -287,7 +303,8 @@ export function passportRoute({
       reply(res, 200, await kept.passport);
     } catch (error) {
       kept = null;
+      others.clear();
       reply(res, 500, { error: error.message });
     }
-  };
+  });
 }

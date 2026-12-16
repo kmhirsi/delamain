@@ -8,19 +8,28 @@
 
 Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
 
-## Views
+## Key features
 
-| Map (all features)            | Health (repo readiness)             |
-| ----------------------------- | ----------------------------------- |
-| ![Map](docs/mocks/01-map.png) | ![Health](docs/mocks/08-health.png) |
+Each reel is a journey of the Web UI on the demo repo, recorded by `skills/ticket-swarm/journeys` and turned into a reel by `journeys/readme-reels.mjs`.
 
-| Feature graph & inspector             | Inbox (permissions, questions, stops) |
-| ------------------------------------- | ------------------------------------- |
-| ![Feature](docs/mocks/02-feature.png) | ![Inbox](docs/mocks/04-inbox.png)     |
+**From an idea to a merged feature.** Write an idea, answer the agent's questions, and hand the tickets to the swarm.
 
-| Plan (grill → spec → tickets)   | Insights (cost, pass rate, retro)       |
-| ------------------------------- | --------------------------------------- |
-| ![Plan](docs/mocks/05-plan.png) | ![Insights](docs/mocks/07-insights.png) |
+![From an idea to a merged feature](docs/reels/idea-to-merge.webp)
+
+**Steer a run.** Pause or drain, change the slots, talk to the orchestrator, and pick the Provider while the agents work.
+
+![Steer a run](docs/reels/steer.webp)
+
+| Start from Home                                                                    | Repo health for agents                                                    |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| ![Start from Home](docs/reels/home.webp)                                           | ![Check whether the repo is ready](docs/reels/health.webp)                |
+| What the repo is, where it runs, a question for the agent, and a look at each view | A blocking check fails: see it on the Map, read it in Health, fix it      |
+| **Insights**                                                                       | **Codebase map**                                                          |
+| ![Read what the runs cost](docs/reels/insights.webp)                               | ![Read the codebase as a map](docs/reels/codebase.webp)                   |
+| Spend and results: tiles, charts, the table view and the retro                     | The repo as its parts: structure, user stories, code quality and security |
+| **The UI rules**                                                                   |                                                                           |
+| ![Read the rules of the interface](docs/reels/ui.webp)                             |                                                                           |
+| The brand, colours, type, every component and the words, checked by a UI census    |                                                                           |
 
 ## Install & Update
 

@@ -16,6 +16,7 @@ import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { ownHost } from './webui-http.mjs';
+import { dropTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -441,6 +442,8 @@ export async function startServer({ root, port, ...options }) {
     server.close();
     server.closeAllConnections();
     await Promise.all([cache.close(), chat.close()]);
+    // The trees of other branches go with the server; a tree left by a crash is made again or pruned on its next use.
+    await dropTrees(root);
   };
   const done = async () => {
     await loaded;

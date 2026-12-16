@@ -2,6 +2,7 @@
 // Code and UI), where each one stands, the one next thing that needs the owner, and the gate of Create. The pure
 // reads come first; the rail itself reads them and draws them. `actions` is what the frame can do; all optional.
 import { h, s } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { LENSES, blockers, checkComponents, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
 import { asking, label, thinking, titleOf } from './plan-session.mjs';
@@ -339,7 +340,7 @@ function top(session, actions) {
     h(
       'div',
       { class: 'pf-meta' },
-      h('span', {}, `Opus · ${costOf(session)}`),
+      h('span', {}, `${tierName('opus')} · ${costOf(session)}`),
       button(
         'history',
         () => (actions.history ? actions.historyClose?.() : actions.historyOpen?.()),

@@ -1,5 +1,7 @@
 // The Health view of Web UI v2: the score, one sentence, and the checks by group; above the groups one row per warning
-// of `model.warnings`, with its command. SPEC section 5.8.
+// of `model.warnings`, with its command. SPEC section 5.8. On a branch that is not checked out the view reads
+// `GET /health?branch=`: the checks of that branch's files, and the rows of this machine marked as such; a row of the
+// branch has no action that writes, for the checkout is not that branch.
 import { renderDocs } from './docs.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
@@ -8,6 +10,7 @@ import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 import { healthSentence, providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const GROUPS = {
   context: 'Agent context',
@@ -46,8 +49,36 @@ const DOC_PAGES = {
   'coding-standards-doc': 'standards',
 };
 
-/** The view's navigation of the last draw (a dialog posts through it), and whether the trend shows as its table. */
-const state = { nav: null, busy: new Set() };
+/**
+ * The view's navigation of the last draw (a dialog posts through it), the busy buttons, and the read of a branch that
+ * is not checked out: `at` (`branch@sha`), its health, or its failure.
+ */
+const state = { nav: null, busy: new Set(), branch: { at: null, health: null, error: null }, viewed: null };
+
+/** Reads the health of the viewed branch once per commit; the checked-out one is the model's. */
+function readBranch(viewed) {
+  const at = `${viewed.query}@${viewed.sha}`;
+  if (viewed.checkedOut || state.branch.at === at) {
+    return;
+  }
+  state.branch = { at, health: null, error: null };
+  fetch(`/health${branchQuery(viewed)}`)
+    .then(async (response) => {
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.error);
+      }
+      return body.health;
+    })
+    .then(
+      (health) => Object.assign(state.branch.at === at ? state.branch : {}, { health }),
+      (error) => Object.assign(state.branch.at === at ? state.branch : {}, { error: failureOf(error) }),
+    )
+    .finally(() => state.nav?.redraw?.());
+}
+
+/** Whether a row is of the viewed branch, not of the checkout or of this machine: no action of it writes. */
+const ofBranch = (check) => state.viewed?.checkedOut === false && !check.machine;
 
 /** Posts at once with a busy button: the mark stays until the request ends. */
 async function runBusy(mark, path, body) {
@@ -78,7 +109,7 @@ function confirmFix({ id, title, fix }) {
 async function openFile({ id, title }) {
   let detail;
   try {
-    const response = await fetch(`/health-file?id=${encodeURIComponent(id)}`);
+    const response = await fetch(`/health-file?id=${encodeURIComponent(id)}${branchQuery(state.viewed, '&')}`);
     detail = await response.json();
   } catch (error) {
     detail = { error: failureOf(error) };
@@ -92,6 +123,10 @@ async function openFile({ id, title }) {
  * row). Or null.
  */
 function actionOf(check) {
+  if (ofBranch(check)) {
+    const opens = check.fix?.open && check.group !== 'context';
+    return opens ? { word: 'Open', run: () => void openFile(check) } : null;
+  }
   if (check.id === 'search-reachable') {
     const body = { provider: check.provider };
     return { word: 'Run', run: () => void runBusy(markOf(check), '/health-run', body) };
@@ -108,10 +143,11 @@ function actionOf(check) {
 }
 
 /** The Review button of a row with a doc to judge; null with none. */
-function reviewButton({ id, review }) {
+function reviewButton(check) {
+  const { id, review } = check;
   const mark = `review:${id}`;
   const click = () => void runBusy(mark, '/health-review', { id });
-  return review ? button('Review', mark, { click }) : null;
+  return review && !ofBranch(check) ? button('Review', mark, { click }) : null;
 }
 
 /** The findings of the cached review under their row, each line linked into the docs reader; null with none. */
@@ -179,16 +215,23 @@ function runLink({ url }) {
   return url?.startsWith('https://') ? [' · ', h('a', { href: url, target: '_blank', rel: 'noopener' }, 'CI run')] : [];
 }
 
-/** One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. */
-function row(check, { name = check.title, note = null, usage = null } = {}) {
+/**
+ * One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. The UI view draws one
+ * as its sample of the "this machine" chip.
+ */
+export function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
   const blocks = check.blocking && check.status === 'fail';
   const word = h('span', { class: 'sr-only' }, ` (${status.word})`);
-  const title = h('h3', {}, name, word);
   const detail = usage ? `${usage.used}% used · resets ${usage.resets}` : check.detail;
-  const after = blocks ? 'blocks Start' : note;
+  const after = blocks && !ofBranch(check) ? 'blocks Start' : note;
   const cost = check.review?.costUsd === undefined ? null : `review $${check.review.costUsd.toFixed(4)}`;
   const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '), ...runLink(check));
+  // On a branch that is not checked out, a row of this machine says so: it is the same on every branch.
+  const machine = check.machine
+    ? h('span', { class: 'chip', title: 'Read on this machine, the same on every branch' }, 'this machine')
+    : null;
+  const title = h('h3', {}, name, word, machine);
   return h(
     'li',
     { class: 'check', 'data-check': check.id, 'data-status': check.status, tabindex: '-1' },
@@ -393,21 +436,34 @@ function hero(health) {
   return h('section', { class: 'health-hero' }, ring(health), words, blockingButton(health.checks));
 }
 
-function readiness(model) {
-  const health = model?.health;
+/** The words while the health is not there: the checks of the model, or of a branch that is not checked out. */
+function waitWords(viewed) {
+  if (viewed.checkedOut) {
+    return 'The checks have no result yet.';
+  }
+  return state.branch.error ?? `Checking ${branchName(viewed)}: its files are read from git, nothing is checked out.`;
+}
+
+/** The health the view shows: the model's, or that of the viewed branch. */
+const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
+
+function readiness(model, viewed) {
+  const health = shownHealth(model, viewed);
   const left = leftovers(model?.warnings ?? []);
   // The leftover warnings come from the stale list: until it is read, no warning is not the same as an unread list.
   const reading = pendingNote(['stale'], model);
   return health
     ? [hero(health), left, reading, groups(health, model)]
-    : [h('p', { class: 'health-wait' }, 'The checks have no result yet.'), left, reading];
+    : [h('p', { class: 'health-wait' }, waitWords(viewed)), left, reading];
 }
 
 /** What the view shows, as text: a draw with the same text changes nothing. */
-function seenOf(model) {
+function seenOf(model, viewed) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
-    model?.health ?? null,
+    viewed,
+    shownHealth(model, viewed) ?? null,
+    state.branch.error,
     model?.warnings ?? [],
     names,
     [...state.busy],
@@ -418,11 +474,14 @@ function seenOf(model) {
 export function render(el, model, nav) {
   state.nav = nav;
   const [page, ...rest] = typeof nav?.arg === 'string' ? nav.arg.split('/') : [];
+  const viewed = viewedBranch(model?.webui?.head);
+  state.viewed = viewed;
   if (page === 'docs') {
-    renderDocs(el, rest);
+    renderDocs(el, rest, viewed);
     return;
   }
-  const seen = seenOf(model);
+  readBranch(viewed);
+  const seen = seenOf(model, viewed);
   // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
@@ -433,5 +492,5 @@ export function render(el, model, nav) {
     h('h1', {}, 'Health'),
     h('p', {}, 'What must be green for agents to work well in this repo.'),
   );
-  el.replaceChildren(head, h('div', { class: 'health', 'data-seen': seen }, ...readiness(model)));
+  el.replaceChildren(head, h('div', { class: 'health', 'data-seen': seen }, ...readiness(model, viewed)));
 }

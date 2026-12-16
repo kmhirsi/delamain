@@ -3,6 +3,7 @@
 // SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
 import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
@@ -160,7 +161,7 @@ function field(open, name, label, control) {
 
 /** The edit mode of the Brief tab, with the fields of the draft editor. */
 function editor(open, at) {
-  const models = TICKET_MODELS.map((m) => h('option', { value: m }, m));
+  const models = TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m)));
   const unset = open.was.model ? null : h('option', { value: '' }, 'Not set');
   const cancel = () => {
     edits.delete(at.id);

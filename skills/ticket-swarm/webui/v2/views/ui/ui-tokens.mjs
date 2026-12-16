@@ -26,9 +26,9 @@ export const GROUPS = [
     id: 'models',
     name: 'Models',
     tokens: [
-      ['haiku', 'Haiku: its label, orb, cell and series', 'text'],
-      ['sonnet', 'Sonnet: its label, orb, cell and series', 'text'],
-      ['opus', 'Opus: its label, orb, cell and series', 'text'],
+      ['tier-1', 'Tier 1: its label, orb, cell and series', 'text'],
+      ['tier-2', 'Tier 2: its label, orb, cell and series', 'text'],
+      ['tier-3', 'Tier 3: its label, orb, cell and series', 'text'],
     ],
   },
   {
@@ -44,9 +44,9 @@ export const GROUPS = [
     id: 'brand',
     name: 'Brand',
     tokens: [
-      ['brand-haiku', 'The Haiku cell of the mark', 'mark'],
-      ['brand-sonnet', 'The Sonnet cell of the mark', 'mark'],
-      ['brand-opus', 'The Opus cell of the mark', 'mark'],
+      ['brand-tier-1', 'The Tier 1 cell of the mark', 'mark'],
+      ['brand-tier-2', 'The Tier 2 cell of the mark', 'mark'],
+      ['brand-tier-3', 'The Tier 3 cell of the mark', 'mark'],
     ],
   },
 ];
@@ -119,19 +119,30 @@ export const allTokens = () => [
   ...SURFACES.map(([t]) => t),
 ];
 
-/** The tokens as the CSS of a `:root` rule, each value as `light-dark(<light>, <dark>)`. */
-export function cssOf(values) {
+/** The tokens of `SCALE` that `scale` (from the stylesheet) gives a value, in order. */
+const scaled = (scale) =>
+  Object.values(SCALE)
+    .flatMap((list) => list.map(([token]) => token))
+    .filter((token) => scale[token]);
+
+/**
+ * The tokens as the CSS of a `:root` rule: each colour as `light-dark(<light>, <dark>)`, then each token of shape,
+ * space and type of `scale`.
+ */
+export function cssOf(values, scale = {}) {
   const lines = allTokens().map(
     (token) => `  --${token}: light-dark(${hexOf(values.light?.[token])}, ${hexOf(values.dark?.[token])});`,
   );
-  return [':root {', '  color-scheme: light dark;', ...lines, '}', ''].join('\n');
+  const sizes = scaled(scale).map((token) => `  --${token}: ${scale[token]};`);
+  return [':root {', '  color-scheme: light dark;', ...lines, ...sizes, '}', ''].join('\n');
 }
 
-/** The tokens as JSON: `{ token: { light, dark } }`. */
-export function jsonOf(values) {
-  const tokens = Object.fromEntries(
-    allTokens().map((token) => [token, { light: hexOf(values.light?.[token]), dark: hexOf(values.dark?.[token]) }]),
-  );
+/** The tokens as JSON: `{ token: { light, dark } }` for a colour, `{ token: { value } }` for one of `scale`. */
+export function jsonOf(values, scale = {}) {
+  const tokens = Object.fromEntries([
+    ...allTokens().map((token) => [token, { light: hexOf(values.light?.[token]), dark: hexOf(values.dark?.[token]) }]),
+    ...scaled(scale).map((token) => [token, { value: scale[token] }]),
+  ]);
   return `${JSON.stringify(tokens, null, 2)}\n`;
 }
 
@@ -141,19 +152,25 @@ export function jsonOf(values) {
  */
 export const SCALE = {
   radius: [
+    ['radius-mark', 'A mark: a key, a swatch, a bar'],
     ['radius-control', 'A control'],
-    ['radius-node', 'A node'],
-    ['radius-card', 'A lane, a card'],
+    ['radius-node', 'A node, a row'],
+    ['radius-card', 'A card, a lane, a dialog'],
+    ['radius-pill', 'A chip, a pill, a switch'],
   ],
   space: [
+    ['space-half', 'Inside a small control only'],
     ['space-1', 'Inside a control'],
     ['space-2', 'Inside a control'],
     ['space-3', 'Inside a control, between parts'],
     ['space-4', 'Between parts, around a view'],
+    ['space-5', 'Between groups'],
     ['space-6', 'Between sections'],
     ['space-8', 'Between sections'],
   ],
   text: [
+    ['text-display', 'One number on a page'],
+    ['text-heading', 'An empty state, a hero line'],
     ['text-title', 'A view title'],
     ['text-section', 'A section'],
     ['text-body', 'Body'],
@@ -161,7 +178,8 @@ export const SCALE = {
     ['text-small', 'Small, machine'],
     ['text-label', 'A section label, a key'],
   ],
-  shadow: [['shadow-float', 'The toast: the one thing that floats']],
+  line: [['bar', 'The accent weight: a left colour bar, a tab underline, a selected edge']],
+  shadow: [['shadow-float', 'What floats over the page: a menu, a popover, a dialog, a toast']],
 };
 
 /** The components of the UI view (`#ui/components`), in its order: the names a plan's UI lens checks against. */
@@ -192,4 +210,15 @@ export const COMPONENTS = [
   'Count badge',
   'Stat tile',
   'Popover',
+  'Gate mark',
+  'Queue bubble',
+  'Stamp',
+  'Hive cells',
+  'Provider tag',
+  'Rendered markdown',
+  'Icons',
+  'Inbox tray',
+  'Repo menu',
+  'Usage panel',
+  'Provider menu',
 ];

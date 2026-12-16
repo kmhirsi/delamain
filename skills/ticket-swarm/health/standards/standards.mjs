@@ -1,5 +1,5 @@
-// The fast health checks of the standards on main: CI and the git hooks. The repo gates are slow: see
-// `schedule.mjs`.
+// The fast health checks of the standards on main: CI and the git hooks. `ciOnBranch` reads CI of another branch.
+// The repo gates are slow: see `schedule.mjs`.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { configOf, mainBranch, result, tryExec } from '../registry/shared.mjs';
@@ -15,14 +15,25 @@ function ciRuns(repo, branch, exec) {
 }
 
 function ciOnMain(root, { exec }) {
+  return ciOnBranch(root, mainBranch(root, exec), null, { exec });
+}
+
+/**
+ * CI on the branch `branch`: its runs of the newest commit CI ran, which must be `sha` when one is given (a branch that
+ * is not checked out, SPEC 5.8).
+ * @returns {import('../index.mjs').Outcome}
+ */
+export function ciOnBranch(root, branch, sha, { exec }) {
   const repo = configOf(root)?.repo;
   if (!repo) {
     return result('skip', 'no board config');
   }
-  const branch = mainBranch(root, exec);
   const runs = ciRuns(repo, branch, exec);
   if (runs.length === 0) {
     return result('skip', `no CI run on ${branch}`);
+  }
+  if (sha && runs[0].headSha !== sha) {
+    return result('skip', `no CI run on ${branch} at ${sha.slice(0, 8)} yet`);
   }
   const failed = runs.find((r) => FAILED.has(r.conclusion));
   if (failed) {

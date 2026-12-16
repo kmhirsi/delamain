@@ -16,15 +16,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.5rem 1rem;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
 }
 
 .dz-head h1 {
-  margin: 0 0.25rem 0 0;
-  font-size: 1rem;
+  margin: 0 var(--space-1) 0 0;
+  font-size: var(--text-title);
 }
 
 .dz-head a {
@@ -43,7 +43,7 @@
 .dz-shell {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: var(--muted);
   cursor: pointer;
 }
@@ -63,7 +63,7 @@
 .dz-side {
   flex: none;
   overflow: auto;
-  padding: 0.75rem;
+  padding: var(--space-3);
   background: var(--canvas);
 }
 
@@ -80,7 +80,7 @@
 .dz-find {
   width: 100%;
   height: 1.75rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -92,8 +92,8 @@
 .dz-side h3 {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  margin: 1rem 0 0.25rem;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
@@ -122,7 +122,7 @@
 }
 
 [data-category='answer'] {
-  --dz-category: var(--opus);
+  --dz-category: var(--tier-3);
 }
 
 [data-category='read'] {
@@ -145,7 +145,7 @@
 
 .dz-story {
   display: block;
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: inherit;
@@ -200,12 +200,14 @@
 
 /* A group of places is a soft tint of its own hue, with no border: the ways over it stay readable. */
 .dz-group {
-  fill: hsl(var(--dz-hue) 70% 60% / 0.12);
+  --dz-tint: hsl(var(--dz-hue) 70% 60% / 0.12);
+  fill: var(--dz-tint);
 }
 
 .dz-group-name {
-  fill: hsl(var(--dz-hue) 60% 65%);
-  font-size: 15px;
+  --dz-ink: hsl(var(--dz-hue) 60% 65%);
+  fill: var(--dz-ink);
+  font-size: var(--text-title);
   font-weight: 600;
   opacity: 0.85;
   text-anchor: middle;
@@ -234,7 +236,7 @@
 
 .dz-way text {
   fill: var(--text);
-  font-size: calc(12px * var(--dz-grow, 1));
+  font-size: calc(var(--text-small) * var(--dz-grow, 1));
   paint-order: stroke;
   stroke: var(--chrome);
   stroke-width: 5px;
@@ -243,7 +245,7 @@
 
 /* The time a press of a way took to show a change: green in its budget, amber slow, red with nothing on screen. */
 .dz-way text.dz-time {
-  font-size: calc(11px * var(--dz-grow, 1));
+  font-size: calc(var(--text-label) * var(--dz-grow, 1));
   font-weight: 600;
   fill: var(--green);
 }
@@ -285,12 +287,12 @@
 .dz-marks circle {
   fill: var(--dz-category, var(--blue));
   stroke: var(--panel);
-  stroke-width: 1.5px;
+  stroke-width: 1px;
 }
 
 .dz-marks text {
   fill: var(--on-solid);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 700;
   stroke: none;
 }
@@ -300,7 +302,7 @@
 .dz-place {
   position: absolute;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.35;
   cursor: pointer;
   transition: opacity 0.15s;
@@ -311,7 +313,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--canvas);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
 }
 
 /* What opens over a view: a dashed frame. */
@@ -327,9 +329,7 @@
 
 .dz-place[data-at] .dz-screen {
   border-style: solid;
-  box-shadow:
-    0 0 0 3px var(--blue),
-    0 10px 30px rgb(0 0 0 / 25%);
+  box-shadow: 0 0 0 var(--bar) var(--blue);
 }
 
 .dz-screen img {
@@ -352,7 +352,7 @@
 }
 
 .dz-spot:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: var(--bar) solid var(--blue);
 }
 
 .dz-stage[data-spots] .dz-spot {
@@ -373,7 +373,7 @@
 }
 
 .dz-stage[data-spots] .dz-spot[data-live] {
-  border: 2px solid var(--blue);
+  border: var(--bar) solid var(--blue);
 }
 
 /* A gap: a control that no story presses. */
@@ -402,10 +402,10 @@
   position: relative;
   width: fit-content;
   max-width: 100%;
-  margin: 14px auto 0;
-  padding: 6px 12px 7px;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-2) var(--space-3) var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--raised);
   text-align: center;
 }
@@ -413,8 +413,8 @@
 .dz-bubble::before {
   content: '';
   position: absolute;
-  top: -6px;
-  left: calc(50% - 5px);
+  top: calc(-1 * var(--space-1) - var(--space-half));
+  left: calc(50% - var(--space-1) - 1px);
   width: 10px;
   height: 10px;
   border-top: 1px solid var(--line-soft);
@@ -424,20 +424,20 @@
 }
 
 .dz-bubble b {
-  font-size: calc(15px * min(var(--dz-grow, 1), 1.7));
+  font-size: calc(var(--text-title) * min(var(--dz-grow, 1), 1.7));
 }
 
 .dz-bubble em {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 400;
 }
 
 .dz-bubble small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 /* Far out, a place is its shot and its name. */
@@ -450,11 +450,11 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .dz-nums:not(:empty) {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .dz-nums i,
@@ -462,11 +462,11 @@
   flex: none;
   width: 22px;
   height: 22px;
-  border: 1.5px solid var(--panel);
+  border: 1px solid var(--panel);
   border-radius: 50%;
   background: var(--blue);
   color: var(--on-solid);
-  font: 700 11px/19px var(--ui);
+  font: 700 var(--text-label)/19px var(--ui);
   text-align: center;
 }
 
@@ -477,12 +477,12 @@
 
 /* The side: the step of a story, or what a place is for. */
 .dz-side h2 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   font-size: var(--text-title);
 }
 
 .dz-side p {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .dz-side a {
@@ -493,7 +493,7 @@
 .dz-shot {
   display: block;
   width: 100%;
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
   border: 1px solid var(--line);
 }
 
@@ -506,8 +506,8 @@
 .dz-side li {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.25rem 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--line-soft);
 }
 
@@ -538,8 +538,8 @@ span.dz-tag {
 .dz-step {
   display: flex;
   flex: 1;
-  gap: 0.5rem;
-  padding: 0.125rem 0.25rem;
+  gap: var(--space-2);
+  padding: var(--space-half) var(--space-1);
   border-radius: var(--radius-control);
   color: inherit !important;
 }
@@ -641,9 +641,9 @@ span.dz-tag {
 
 /* The words of an empty card are in px: the canvas scales them with the cards. */
 .dz-ghost {
-  padding: 12px;
+  padding: var(--space-3);
   color: var(--red);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .dz-place[data-absent] .dz-bubble small {
@@ -691,8 +691,8 @@ span.dz-tag {
 .dz-press {
   position: absolute;
   pointer-events: none;
-  border-radius: 3px;
-  outline: calc(2px * var(--dz-thin, 1)) solid var(--amber);
+  border-radius: var(--radius-mark);
+  outline: calc(1px * var(--dz-thin, 1)) solid var(--amber);
   background: color-mix(in srgb, var(--amber) 22%, transparent);
 }
 
@@ -717,7 +717,7 @@ span.dz-tag {
   height: calc(0.75rem * var(--dz-grow, 1));
   border-radius: 50%;
   background: var(--amber);
-  box-shadow: 0 0 0 2px var(--panel);
+  box-shadow: 0 0 0 var(--bar) var(--panel);
 }
 
 .dz-stage[data-far] .dz-place[data-speed='bad']::after {
@@ -787,14 +787,16 @@ span.dz-tag {
 }
 
 .dx-group {
-  fill: hsl(var(--dz-hue) 70% 60% / 0.1);
+  --dz-tint: hsl(var(--dz-hue) 70% 60% / 0.1);
+  fill: var(--dz-tint);
   stroke: none;
 }
 
 .dx-group-name {
-  fill: hsl(var(--dz-hue) 60% 65%);
+  --dz-ink: hsl(var(--dz-hue) 60% 65%);
+  fill: var(--dz-ink);
   stroke: none;
-  font-size: 30px;
+  font-size: var(--text-display);
   font-weight: 600;
   opacity: 0.7;
   text-anchor: middle;
@@ -843,8 +845,10 @@ span.dz-tag {
 }
 
 .dx-place:not([data-change='']) .dx-screen {
-  border: 6px solid var(--dx-c);
-  box-shadow: 0 0 0 10px color-mix(in srgb, var(--dx-c) 25%, transparent);
+  border: var(--bar) solid var(--dx-c);
+  --dx-halo: color-mix(in srgb, var(--dx-c) 25%, transparent);
+
+  box-shadow: 0 0 0 var(--space-2) var(--dx-halo);
 }
 
 /* A new place has no shot yet: a dashed ghost. */
@@ -879,25 +883,25 @@ span.dz-tag {
 
 .dx-ghost {
   color: var(--dx-c);
-  font-size: 28px;
+  font-size: var(--text-display);
   font-weight: 600;
 }
 
 .dx-place figcaption {
-  padding-top: 8px;
+  padding-top: var(--space-2);
   text-align: center;
 }
 
 .dx-place figcaption b {
   display: block;
-  font-size: 26px;
+  font-size: var(--text-display);
 }
 
 .dx-place figcaption small {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-title);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -907,8 +911,8 @@ span.dz-tag {
   position: absolute;
   top: -22px;
   left: -10px;
-  padding: 2px 14px;
-  font-size: 26px;
+  padding: var(--space-half) var(--space-4);
+  font-size: var(--text-display);
 }
 
 .dx-way path {
@@ -934,7 +938,7 @@ span.dz-tag {
 
 .dx-way text {
   fill: var(--text);
-  font-size: 22px;
+  font-size: var(--text-heading);
   font-weight: 600;
   paint-order: stroke;
   stroke: var(--canvas);
@@ -947,12 +951,12 @@ span.dz-tag {
   position: absolute;
   bottom: -40px;
   left: 0;
-  padding: 2px 14px;
-  border: 3px solid var(--purple);
-  border-radius: 8px;
+  padding: var(--space-half) var(--space-4);
+  border: var(--bar) solid var(--purple);
+  border-radius: var(--radius-node);
   background: var(--canvas);
   color: var(--text);
-  font-size: 24px;
+  font-size: var(--text-display);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -962,7 +966,7 @@ span.dz-tag {
 .dz-age {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: var(--amber);
 }
 
@@ -997,7 +1001,7 @@ span.dz-tag {
   top: 0.75rem;
   left: 50%;
   width: min(46rem, calc(100% - 2rem));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-float);
   transform: translateX(-50%);
 }
 
@@ -1009,14 +1013,14 @@ span.dz-tag {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .dz-banner .dz-x {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-title);
   cursor: pointer;
 }
 
@@ -1030,8 +1034,8 @@ span.dz-tag {
    again. The marks of the speed are solid and say how a press answers: these are dashed and say "since capture". */
 .dz-place[data-stale] .dz-screen {
   overflow: visible;
-  outline: calc(3px * var(--dz-thin, 1)) dashed var(--amber);
-  outline-offset: calc(4px * var(--dz-thin, 1));
+  outline: calc(var(--bar) * var(--dz-thin, 1)) dashed var(--amber);
+  outline-offset: calc(var(--space-1) * var(--dz-thin, 1));
 }
 
 .dz-place[data-stale='running'] .dz-screen {
@@ -1042,10 +1046,10 @@ span.dz-tag {
 .dz-badge {
   position: absolute;
   z-index: 3;
-  top: calc(-10px * var(--dz-grow, 1));
-  right: calc(-10px * var(--dz-grow, 1));
-  padding: calc(2px * var(--dz-grow, 1)) calc(8px * var(--dz-grow, 1));
-  font-size: calc(11px * var(--dz-grow, 1));
+  top: calc(-1 * var(--space-2) * var(--dz-grow, 1));
+  right: calc(-1 * var(--space-2) * var(--dz-grow, 1));
+  padding: calc(var(--space-half) * var(--dz-grow, 1)) calc(var(--space-2) * var(--dz-grow, 1));
+  font-size: calc(var(--text-label) * var(--dz-grow, 1));
   line-height: 1.3;
 }
 
@@ -1053,33 +1057,33 @@ span.dz-tag {
    banner, amber, its parts one under the other. */
 .dz-side .dz-fresh {
   display: block;
-  margin: 0.25rem 0 0.75rem;
-  padding: 0.5rem 0.625rem;
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
   font-size: inherit;
 }
 
 .dz-side .dz-fresh h3 {
   justify-content: space-between;
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   color: var(--tone);
 }
 
 .dz-side .dz-fresh p {
-  margin: 0 0 0.375rem;
+  margin: 0 0 var(--space-2);
   color: var(--muted);
   font-size: var(--text-body);
 }
 
 .dz-side .dz-fresh ul {
-  margin: 0 0 0.375rem;
+  margin: 0 0 var(--space-2);
 }
 
 .dz-side .dz-fresh li {
   display: grid;
   grid-template-columns: 4.6rem 1fr;
   align-items: baseline;
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
   font-size: var(--text-body);
 }
 
@@ -1098,7 +1102,7 @@ span.dz-tag {
 }
 
 .dz-side .dz-fresh summary {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   color: var(--muted);
   font-size: var(--text-body);
   cursor: pointer;
@@ -1107,8 +1111,8 @@ span.dz-tag {
 .dz-side .dz-fresh .dz-acts {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.375rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .dz-side .dz-slow[data-state='stale']::before {
@@ -1141,15 +1145,15 @@ span.dz-tag {
 .dx-old {
   position: absolute;
   z-index: 2;
-  right: 10px;
-  bottom: 10px;
-  padding: 2px 14px;
-  border: 3px solid var(--muted);
-  border-radius: 8px;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: var(--space-half) var(--space-4);
+  border: var(--bar) solid var(--muted);
+  border-radius: var(--radius-node);
   background: var(--raised);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  box-shadow: var(--shadow-float);
   color: var(--text);
-  font-size: 24px;
+  font-size: var(--text-display);
   font-weight: 600;
   white-space: nowrap;
 }

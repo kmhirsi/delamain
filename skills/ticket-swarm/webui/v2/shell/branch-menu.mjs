@@ -1,14 +1,36 @@
-// The branch picker of the title bar (SPEC 5.1): which local branch the views that read a commit show. To choose one
-// runs no `git checkout`: the server reads that branch from git. The choice is this tab's own, kept in
-// `sessionStorage`, so another tab and the server are not changed; with none, or one that is gone, the views show the
-// checked-out branch. `model.webui.head` carries the branches (`GET /branches`).
+// The branch picker of the title bar (SPEC 5.1): which local branch the views that read the code show. To choose one
+// runs no `git checkout`: the server reads that branch from a hidden worktree of its commit. The choice is this tab's
+// own, kept in `sessionStorage`, so another tab and the server are not changed; with none, or one that is gone, the
+// views show the checked-out branch. `model.webui.head` carries the branches (`GET /branches`). While another branch
+// is viewed, the strip under the title bar says what the open view shows.
 import { h, icon } from './dom.mjs';
 
 /** The key of the choice in `sessionStorage`. */
 export const BRANCH_KEY = 'delamain.branch';
 
 /** The one line of the menu that says which views follow the branch. */
-export const FOLLOWS = 'Only Codebase follows the branch; the other views are of the whole repo.';
+export const FOLLOWS = 'Home, Health and Architecture follow the branch; the other views show the checkout.';
+
+/** The views that read the chosen branch; the others read the checkout, or the runs and the tracker. */
+export const FOLLOWING = new Set(['home', 'health', 'codebase']);
+
+/** The name of a view in the strip, as the activity bar names it. */
+const VIEW_NAMES = {
+  home: 'Home',
+  codebase: 'Architecture',
+  design: 'UX',
+  ui: 'UI',
+  inbox: 'Inbox',
+  plan: 'Planning',
+  map: 'Execution',
+  feature: 'Execution',
+  agents: 'Agents',
+  health: 'Health',
+  insights: 'Insights',
+};
+
+/** Why a view that does not follow shows the checkout, when it is not only that it reads no code of a commit. */
+const CHECKOUT_WHY = { agents: 'it edits the agent files there' };
 
 /** The storage of this tab; none in Node. */
 const tabStorage = () => globalThis.sessionStorage ?? null;
@@ -58,6 +80,15 @@ export function viewedBranch(head, storage = tabStorage()) {
   return { name: head?.current ?? null, sha: head?.sha ?? null, checkedOut: true, query: null };
 }
 
+/**
+ * The `branch` parameter of a read of the viewed branch: `?branch=feat%2Fx` (or `&branch=…` after `join` `&`), empty
+ * for the checked-out one.
+ * @param {{ query: string | null }} viewed
+ */
+export function branchQuery(viewed, join = '?') {
+  return viewed.query === null ? '' : `${join}branch=${encodeURIComponent(viewed.query)}`;
+}
+
 /** The words of a branch: `main`, or `detached at 1a2b3c4` on a detached HEAD, or `No branch` with no commit. */
 export function branchName(viewed) {
   if (viewed.name) {
@@ -97,6 +128,48 @@ export function drawBranchButton(button, head, storage = tabStorage()) {
     : 'The views show a branch that is not checked out. Switch branch';
   const note = h('span', { class: 'chip', 'data-tone': 'amber' }, 'not checked out');
   button.replaceChildren(icon('branch'), h('span', {}, branchName(viewed)), ...(viewed.checkedOut ? [] : [note]));
+}
+
+/** The pill of a branch, and its amber chip when it is not checked out. */
+export function branchPill(viewed, title = 'The branch this view shows') {
+  const pill = h('span', { class: 'ref', title }, branchName(viewed));
+  return viewed.checkedOut
+    ? [pill]
+    : [pill, ' ', h('span', { class: 'chip', 'data-tone': 'amber' }, 'not checked out')];
+}
+
+/**
+ * The strip under the title bar: hidden while the views show the checked-out branch; else it says whether the open
+ * view `view` shows the chosen branch or the checkout, and its button goes back to the checkout.
+ * @param {HTMLElement} strip
+ * @param {Parameters<typeof viewedBranch>[0]} head
+ * @param {string} view the view of the route
+ * @param {{ changed?: () => void, storage?: object | null }} [io]
+ */
+export function drawBranchNote(strip, head, view, { changed = () => {}, storage = tabStorage() } = {}) {
+  const viewed = viewedBranch(head, storage);
+  strip.hidden = viewed.checkedOut;
+  if (viewed.checkedOut) {
+    strip.replaceChildren();
+    return;
+  }
+  const name = VIEW_NAMES[view] ?? 'This view';
+  const current = { name: head?.current ?? null, sha: head?.sha ?? null, checkedOut: true };
+  const why = CHECKOUT_WHY[view] ? `: ${CHECKOUT_WHY[view]}.` : '.';
+  const words = FOLLOWING.has(view)
+    ? [`${name} shows `, ...branchPill(viewed), ', read from git without a checkout.']
+    : [
+        `${name} shows the checkout, `,
+        ...branchPill(current, 'The checked-out branch'),
+        `, not ${branchName(viewed)}${why}`,
+      ];
+  strip.dataset.follows = String(FOLLOWING.has(view));
+  const back = h('button', { type: 'button', class: 'ghost' }, `View ${branchName(current)}`);
+  back.addEventListener('click', () => {
+    chooseBranch(null, storage);
+    changed();
+  });
+  strip.replaceChildren(icon('branch'), h('p', {}, ...words), back);
 }
 
 /**

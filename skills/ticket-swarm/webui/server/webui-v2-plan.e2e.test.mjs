@@ -16,7 +16,11 @@ import { DEFAULT_PIPELINE } from '../../runner/pipeline/pipeline.mjs';
 import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { tierNumber } from '../v2/shell/marks.mjs';
 import { gitInit, leanImpact } from '../../fixtures/draft-harness.mjs';
+
+/** The words the UI shows for the tier of `model`: `Tier 3`, or `T3` in a mini badge; the UI never names the model. */
+const tierWords = (model) => new RegExp(String.raw`\bT(?:ier )?${tierNumber(model)}\b`, 'iu');
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const BOARD = path.join(import.meta.dirname, '..', '..', '..', '..', 'docs', 'agents', 'board.json');
@@ -393,7 +397,7 @@ void test('the selected ticket shows title, model, blockers, what it blocks and 
   await select(2);
   const text = await textOf(middle);
   assert.ok(text.includes(TITLES[1]), `title: ${text}`);
-  assert.match(text, /opus/iu);
+  assert.match(text, tierWords('opus'));
   assert.ok(text.includes(TITLES[0]), `its blocker: ${text}`);
   assert.ok(text.includes(TITLES[2]), `what it blocks: ${text}`);
   assert.ok(!text.includes(TITLES[3]), `an unrelated ticket: ${text}`);
@@ -932,8 +936,8 @@ void test('the confirm dialog says it does not start the swarm and lists each ti
   for (const warning of warningsOf(session)) {
     assert.ok(text.includes(warning.text), `the warning "${warning.text}": ${text}`);
   }
-  const models = await dialog.getByRole('img', { name: /opus/iu }).count();
-  assert.ok(models > 0 || /opus/iu.test(text), 'the model of each ticket');
+  const models = await dialog.getByRole('img', { name: tierWords('opus') }).count();
+  assert.ok(models > 0 || tierWords('opus').test(text), 'the model of each ticket');
   assert.equal(await dialog.getByRole('button', { name: 'Create on the board', exact: true }).count(), 1);
   assert.equal(await dialog.getByRole('button', { name: /create and start/iu }).count(), 0);
   assert.deepEqual(errors, []);
@@ -982,7 +986,7 @@ void test('the published list shows the parent and each ticket with number, mode
   const pictured = await Promise.all(
     session.draft.tickets.map(async (ticket_, i) => {
       const found = own(TITLES[i]);
-      return found ? found.item.getByRole('img', { name: new RegExp(ticket_.model, 'iu') }).count() : 0;
+      return found ? found.item.getByRole('img', { name: tierWords(ticket_.model) }).count() : 0;
     }),
   );
   for (const [i, ticket_] of session.draft.tickets.entries()) {
@@ -991,7 +995,7 @@ void test('the published list shows the parent and each ticket with number, mode
     assert.ok(found, `a row for ${TITLES[i]}: ${text}`);
     assert.match(found.text, new RegExp(String.raw`#${number}\b`, 'u'), found.text);
     assert.match(found.text, /\btodo\b/iu, found.text);
-    const model = new RegExp(ticket_.model, 'iu');
+    const model = tierWords(ticket_.model);
     assert.ok(model.test(found.text) || pictured[i] > 0, found.text);
     for (const blocker of ticket_.blockedBy) {
       const n = published.created.find((c) => c.draftId === blocker).number;

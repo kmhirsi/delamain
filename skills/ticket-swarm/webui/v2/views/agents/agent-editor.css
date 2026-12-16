@@ -5,7 +5,7 @@
 .ae-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -15,7 +15,7 @@
 
 .ae-stack {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
 }
 
 :is(.ae-head, .ae-foot) :is(button, .button) svg,
@@ -55,7 +55,7 @@
 
 .ae-errors {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
   padding: 0;
   list-style: none;
 }
@@ -65,14 +65,14 @@
 }
 
 .ae-field-errors {
-  padding: 0.5rem 1rem;
+  padding: var(--space-2) var(--space-4);
 }
 
 /* ---------- form fields ---------- */
 .ae-sec {
   display: grid;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -101,7 +101,7 @@
 /* A shell field (.field[data-size='small']) laid out as a row: its name at the left. */
 .ae-field {
   grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   align-items: center;
   color: var(--text);
 }
@@ -154,13 +154,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   border-radius: var(--radius-control);
 }
 
 .ae-tool {
   height: auto;
-  padding: 0.0625rem 0.4375rem;
+  padding: var(--space-half) var(--space-2);
   background: none;
   color: var(--muted);
   font: var(--text-label) var(--mono);
@@ -180,9 +180,9 @@
 .ae-rules > div {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 1.625rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border-top: 1px solid var(--line-soft);
   font: var(--text-label) var(--mono);
 }
@@ -209,7 +209,7 @@
 .ae-add {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   font-size: var(--text-small);
 }
@@ -217,7 +217,7 @@
 .ae-ctxbar {
   display: flex;
   height: 0.375rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   background: var(--line-soft);
   overflow: hidden;
 }
@@ -245,7 +245,7 @@
 .ae-parts {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -259,7 +259,7 @@
 .ae-text {
   box-sizing: border-box;
   width: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -269,7 +269,7 @@
 }
 
 .ae-preview {
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   font-size: var(--text-body);
@@ -277,7 +277,7 @@
 
 .ae-check {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .ae-check:empty {
@@ -291,7 +291,7 @@
 .ae-diff {
   max-height: 16rem;
   margin: 0;
-  padding: 0.5rem;
+  padding: var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -315,8 +315,8 @@
 
 .ae-head {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4);
 }
 
 .ae-head h2 {
@@ -347,8 +347,8 @@
 
 .ae-foot {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.625rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--line);
   background: var(--panel);
   font-size: var(--text-small);
@@ -358,7 +358,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: var(--amber);
 }
 
@@ -378,9 +378,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 3rem;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line);
 }
 
@@ -425,15 +425,15 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.875rem;
-  padding: 1rem;
+  gap: var(--space-4);
+  padding: var(--space-4);
   overflow: auto;
 }
 
 .ac-msg {
   align-self: flex-end;
   max-width: 85%;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-node);
   background: var(--raised);
   font-size: var(--text-body);
@@ -442,7 +442,7 @@
 
 .ac-say {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--space-2);
   justify-items: start;
   font-size: var(--text-body);
 }
@@ -452,22 +452,22 @@
 }
 
 .ac-say .markdown > * + * {
-  margin-top: 0.375rem;
+  margin-top: var(--space-2);
 }
 
 .ac-say .markdown :is(ul, ol) {
   display: grid;
-  gap: 0.125rem;
-  padding-left: 1.125rem;
+  gap: var(--space-half);
+  padding-left: var(--space-4);
   color: var(--muted);
   font-size: var(--text-small);
 }
 
 .ac-chat .writing {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-items: center;
-  padding: 1rem 0;
+  padding: var(--space-4) 0;
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -479,8 +479,8 @@
 .ac-ask {
   display: grid;
   flex: none;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--line);
 }
 
@@ -492,9 +492,9 @@
 .ac-ask-box {
   display: flex;
   align-items: flex-start;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-height: 3.5rem;
-  padding: 0.4375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--canvas);
@@ -522,24 +522,24 @@
 
 .ac-doc {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
   align-content: start;
   max-width: 62rem;
-  padding: 1rem 1.25rem 2rem;
+  padding: var(--space-4) var(--space-5) var(--space-8);
 }
 
 .ac-card {
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .ac-card > header {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 2.5rem;
-  padding: 0 0.875rem;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   font-size: var(--text-body);
 }
@@ -551,8 +551,8 @@
 
 .ac-body {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .ac-body p {
@@ -569,16 +569,16 @@
 
 .ac-lines {
   display: grid;
-  padding: 0.5rem 0;
+  padding: var(--space-2) 0;
   font: var(--text-small)/1.55 var(--mono);
 }
 
 .ac-lines > div {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr);
-  gap: 0.5rem;
-  padding: 0 0.875rem 0 0;
-  border-left: 2px solid transparent;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) 0 0;
+  border-left: var(--bar) solid transparent;
   white-space: pre-wrap;
 }
 
@@ -609,8 +609,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
   align-items: baseline;
-  gap: 0.0625rem 0.375rem;
-  padding: 0.375rem 0.5rem;
+  gap: var(--space-half) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
   font-size: var(--text-small);
@@ -618,7 +618,7 @@
 
 .ac-kv[data-changed] {
   border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset 2px 0 0 var(--green);
+  box-shadow: inset var(--bar) 0 0 var(--green);
 }
 
 .ac-kv > small {
@@ -653,7 +653,7 @@
 }
 
 .ac-flow {
-  padding: 0.75rem 0.875rem;
+  padding: var(--space-3) var(--space-4);
   background-color: var(--canvas);
   background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
   background-size: 16px 16px;
@@ -662,7 +662,7 @@
 .ac-flow .flow-node[data-mark='added'],
 .ac-flow .flow-node[data-mark='changed'] {
   border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset 3px 0 0 var(--green);
+  box-shadow: inset var(--bar) 0 0 var(--green);
 }
 
 .ac-flow .flow-node[data-mark='added'] {
@@ -679,9 +679,9 @@
 
 .ac-changes {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--space-half);
   margin: 0;
-  padding: 0.625rem 0.875rem 0.75rem 2rem;
+  padding: var(--space-2) var(--space-4) var(--space-3) var(--space-8);
   border-top: 1px solid var(--line-soft);
   font-size: var(--text-small);
 }
@@ -711,7 +711,7 @@
 
   .ac-head {
     flex-wrap: wrap;
-    padding-block: 0.5rem;
+    padding-block: var(--space-2);
   }
 
   .ac-kvs {

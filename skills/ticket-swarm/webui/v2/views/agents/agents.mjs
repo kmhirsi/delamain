@@ -8,7 +8,7 @@ import { ladderCard } from './agents-ladder.mjs';
 import { glyph } from './agents-marks.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
 import { h } from '../../shell/dom.mjs';
-import { stateMark } from '../../shell/marks.mjs';
+import { stateMark, tierName } from '../../shell/marks.mjs';
 import {
   closeSettings,
   discardPipeline,
@@ -30,7 +30,7 @@ const CLAUDE = {
   models: ['haiku', 'sonnet', 'opus'].map((tier) => ({
     tier,
     model: tier,
-    label: tier[0].toUpperCase() + tier.slice(1),
+    label: tierName(tier),
   })),
 };
 const TABS = new Set(['prompt', 'limits', 'permissions', 'context']);
