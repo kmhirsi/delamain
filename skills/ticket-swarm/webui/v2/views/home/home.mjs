@@ -1,17 +1,32 @@
 // The Home view of Web UI v2, the first page of an opened repo: one sentence on what the repo is with its targets
 // (the passport), one message on what matters now, a chat box to ask an agent about Delamain, the repo and the next
 // step, and one read-only tile per view with its state. Nothing is managed here: each tile opens its view.
-import { h } from '../../shell/dom.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { providerBadge } from '../../shell/status.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
+import { INK_LOGOS, LANGUAGE_LOGOS, logoFile, targetPicture } from './home-logos.mjs';
 
 const STORE = 'webui.home.chat';
 /** The most target chips of the passport line; the panel has them all. */
 const CHIP_MAX = 5;
+/** The tone and icon of each support level of a repo (docs/STACKS.md). */
+const SUPPORT = {
+  supported: { tone: 'green', icon: 'pass', label: 'Supported' },
+  best: { tone: 'amber', icon: 'need', label: 'Best effort' },
+  unsupported: { tone: 'red', icon: 'died', label: 'Unsupported' },
+};
+const GATE_NAMES = {
+  format: 'Format',
+  lint: 'Lint',
+  types: 'Types',
+  tests: 'Tests',
+  coverage: 'Coverage',
+  security: 'Security',
+};
 const PROOF = { ci: 'Tested in CI', declared: 'Declared in a file', inferred: 'Inferred from a file' };
 const STARTERS = {
   fresh: ['What is Delamain?', 'How do I start with this repo?', 'Take me on a tour'],
@@ -174,7 +189,28 @@ function hero(model, fresh) {
 /** The first sentence of `text`. */
 const sentence = (text) => /^.*?[.!?](?=\s|$)/su.exec(text)?.[0] ?? text;
 
-/** A target as a chip, green when a CI run tests it, with the mark of how it is known. */
+/**
+ * A logo of `logos/`, the size of a line of text; it is decoration, the words beside it say what it is. A logo in black
+ * alone is a mask filled with the colour of the text, so it shows in the dark theme too.
+ */
+const logo = (file) =>
+  INK_LOGOS.has(file)
+    ? h('span', { class: 'home-logo home-ink', 'data-logo': file, 'aria-hidden': 'true' })
+    : h('img', { class: 'home-logo', src: logoFile(file), alt: '', width: 16, height: 16 });
+
+/** The picture of a target value: its platform logo, or the icon of its kind of device; none for the rest. */
+function picture(value) {
+  const found = targetPicture(value);
+  if (found?.logo) {
+    return logo(found.logo);
+  }
+  return found?.icon ? h('span', { class: 'home-glyph' }, icon(found.icon)) : null;
+}
+
+/** The logo of a language; none for a language devicon has no logo of. */
+const languageLogo = (name) => (LANGUAGE_LOGOS[name] ? logo(LANGUAGE_LOGOS[name]) : null);
+
+/** A target as a chip, green when a CI run tests it, with its picture and the mark of how it is known. */
 const chip = ({ value, proof, source }) =>
   h(
     'span',
@@ -184,8 +220,97 @@ const chip = ({ value, proof, source }) =>
       'data-proof': proof,
       title: `${PROOF[proof]}: ${source}`,
     },
+    picture(value),
     value,
   );
+
+/** The support level of the repo as a badge: its icon and label in its tone, with the reason on hover. */
+const supportBadge = (support) =>
+  support
+    ? h(
+        'span',
+        { class: 'chip home-support-badge', 'data-tone': SUPPORT[support.level].tone, title: support.reason },
+        icon(SUPPORT[support.level].icon),
+        support.label,
+      )
+    : null;
+
+const percent = (share) => `${Math.max(1, Math.round(share * 100))}%`;
+
+/** A language of the repo: its logo, name and share, its support level, and the tool of each gate of its pack. */
+function stackRow(row) {
+  const { tone, label } = SUPPORT[row.level];
+  let packWords = 'No standards pack yet';
+  if (row.pack) {
+    packWords = row.pack.verified ? `${row.pack.name} pack, verified` : `${row.pack.name} pack, not verified yet`;
+  }
+  const gates = row.pack
+    ? h(
+        'dl',
+        { class: 'home-gates' },
+        ...Object.entries(row.pack.tools).map(([gate, tool]) =>
+          h('div', {}, h('dt', {}, GATE_NAMES[gate] ?? gate), h('dd', {}, tool)),
+        ),
+      )
+    : null;
+  return h(
+    'li',
+    { class: 'home-stack' },
+    h(
+      'div',
+      { class: 'home-stack-head' },
+      languageLogo(row.name),
+      h('b', {}, row.name),
+      h('span', { class: 'home-share' }, percent(row.share)),
+      h('span', { class: 'chip', 'data-tone': tone }, label),
+    ),
+    h('p', { class: 'home-source' }, packWords),
+    gates,
+  );
+}
+
+/** What Delamain can check in the repo: the level and its reason, each language's pack, and what does not run. */
+function supportSection(support) {
+  if (!support) {
+    return [];
+  }
+  const counted = support.languages.filter((row) => row.counted);
+  const small = support.languages.filter((row) => !row.counted);
+  const missing = support.notRunning.filter((item) => counted.some((row) => row.name === item.language));
+  return [
+    h('h3', {}, 'Support'),
+    h(
+      'p',
+      { class: 'home-support', 'data-tone': SUPPORT[support.level].tone },
+      icon(SUPPORT[support.level].icon),
+      h('span', {}, h('b', {}, support.label), ' · ', support.reason),
+    ),
+    counted.length > 0 ? h('ul', { class: 'home-stacks' }, ...counted.map(stackRow)) : null,
+    small.length > 0
+      ? h(
+          'p',
+          { class: 'home-source' },
+          `Under 10% of the code, not counted: ${small.map((row) => `${row.name} ${percent(row.share)}`).join(', ')}`,
+        )
+      : null,
+    missing.length > 0 ? h('h4', {}, 'Checks that do not run') : null,
+    missing.length > 0
+      ? h(
+          'ul',
+          { class: 'home-missing' },
+          ...missing.map((item) => h('li', {}, icon('skip'), h('span', {}, h('b', {}, item.language), ': ', item.why))),
+        )
+      : null,
+    h('h4', {}, 'Checks of every repo'),
+    h(
+      'ul',
+      { class: 'home-everywhere' },
+      ...support.everywhere.map((check) =>
+        h('li', {}, icon('pass'), h('span', {}, h('b', {}, check.name), ` · ${check.tool}`)),
+      ),
+    ),
+  ];
+}
 
 function togglePassport() {
   state.open = !state.open;
@@ -212,7 +337,7 @@ function passLine() {
   return h(
     'div',
     { class: 'home-pass' },
-    h('p', {}, h('span', { class: 'home-kind' }, passport.kind), ' ', about),
+    h('p', {}, h('span', { class: 'home-kind' }, passport.kind), ' ', supportBadge(passport.support), ' ', about),
     h('div', { class: 'home-chips' }, ...values.slice(0, CHIP_MAX).map(chip), open),
   );
 }
@@ -251,13 +376,20 @@ function passportPanel() {
     'ul',
     { class: 'home-legend' },
     ...madeOf.languages.map((l, i) =>
-      h('li', { 'data-i': String(i) }, `${l.name} ${Math.max(1, Math.round(l.share * 100))}%`),
+      h('li', { 'data-i': String(i) }, languageLogo(l.name), `${l.name} ${percent(l.share)}`),
     ),
   );
   return h(
     'section',
     { class: 'home-passport', 'aria-label': 'Passport' },
-    h('header', {}, h('h2', {}, passport.name), h('span', { class: 'home-kind' }, passport.kind), close),
+    h(
+      'header',
+      {},
+      h('h2', {}, passport.name),
+      h('span', { class: 'home-kind' }, passport.kind),
+      supportBadge(passport.support),
+      close,
+    ),
     passport.about ? h('p', { class: 'home-about' }, passport.about) : null,
     passport.aboutSource ? h('p', { class: 'home-source' }, `From ${passport.aboutSource}`) : null,
     h('h3', {}, 'Where it runs'),
@@ -269,6 +401,7 @@ function passportPanel() {
         h('span', { class: 'chip home-proof', 'data-proof': proof }, words),
       ),
     ),
+    ...supportSection(passport.support),
     h('h3', {}, 'Made of'),
     madeOf.languages.length > 0 ? bar : null,
     madeOf.languages.length > 0 ? legend : null,

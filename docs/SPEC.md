@@ -912,19 +912,22 @@ From the top:
 
 **The passport.** `GET /passport` is read from the repo alone, with no agent and no file of Delamain in it, so it is the same for any repo, and it is read again when `HEAD` moves. It is of the viewed branch (`GET /passport?branch=<name>`), read from its files with no checkout; the status row and the chat stay of the whole repo:
 
-| Field    | From                                                                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name     | The title of the README, else the name of the folder.                                                                                         |
-| About    | The first paragraph of prose of the README (Markdown, reStructuredText or plain), without headings, badges or HTML, at most 400 characters.   |
-| Kind     | Operating system kernel, Mobile app, Desktop app, Firmware, Web app, Command-line tool, Service, Library, or Codebase when no rule says more. |
-| Used on  | The devices: a phone, a PC, a browser, a server, a board.                                                                                     |
-| OS       | The operating systems.                                                                                                                        |
-| CPU      | The processor architectures.                                                                                                                  |
-| Runtime  | The language runtime and its version.                                                                                                         |
-| Ships as | The package, the binary or the image.                                                                                                         |
-| Made of  | The languages by share of files, the files, the commits, the people, the first year and the licence.                                          |
+| Field    | From                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name     | The title of the README, else the name of the folder.                                                                                                                        |
+| About    | The first paragraph of prose of the README (Markdown, reStructuredText or plain), without headings, badges or HTML, at most 400 characters.                                  |
+| Kind     | Operating system kernel, Mobile app, Desktop app, Firmware, Web app, Command-line tool, Service, Library, or Codebase when no rule says more.                                |
+| Used on  | The devices: a phone, a PC, a browser, a server, a board.                                                                                                                    |
+| OS       | The operating systems.                                                                                                                                                       |
+| CPU      | The processor architectures.                                                                                                                                                 |
+| Runtime  | The language runtime and its version.                                                                                                                                        |
+| Ships as | The package, the binary or the image.                                                                                                                                        |
+| Made of  | The languages by share of files, the files, the commits, the people, the first year and the licence.                                                                         |
+| Support  | The support level (Supported, Best effort or Unsupported) and its reason, from the languages with at least 10% of the code files and the standards packs (`docs/STACKS.md`). |
 
 Each target has its proof and its source file: **tested in CI** (a runner of a workflow), **declared** (a manifest says so: `os`, `cpu`, `engines` and `bin` of `package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`, `pubspec.yaml`, an Android manifest, an Xcode project), or **inferred** (the layout says so: a `Dockerfile`, the `arch/` folders of a kernel). A row shows at most eight values and the count of the rest. A row with no evidence is left out; the passport does not guess.
+
+**Support.** The passport line has the support level as a badge after the kind, green, amber or red, with its reason as its title. The panel has a **Support** section before Made of: the level and its reason; one row per counted language, with its logo, its share, its level and the tool of its pack for each gate; the languages under 10%, not counted; **Checks that do not run**, each with why; and **Checks of every repo**. Each target value and each language has its logo (devicon) or the icon of its kind of device (`views/home/home-logos.mjs`); the UI view shows them under Assets.
 
 **The repos.** The repo name of the title bar, and the name in the head of Home, open the repo menu. It lists the repos that were opened, the one of this page first, each with its folder and its state: **Open here**, **Running** (a Web UI serves it now) or **Not running**. A click goes to the Web UI of that repo. **Open another** takes the full path of a folder: any folder of a git repo opens the repo that holds it, and a path that is no folder, or is in no repo, is refused in one sentence under the field.
 
