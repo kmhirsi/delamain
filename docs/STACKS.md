@@ -18,19 +18,19 @@ Delamain says, on the passport of every repo, how well it supports that repo: **
 
 A standards pack names the tools that gate one language, one per gate: format, lint, types, tests, coverage and security.
 
-| Pack             | Format           | Lint               | Types                 | Tests                 | Coverage       | Security    | Verified |
-| ---------------- | ---------------- | ------------------ | --------------------- | --------------------- | -------------- | ----------- | -------- |
-| TypeScript       | Prettier         | oxlint             | tsc strict            | Vitest, Playwright    | V8 to lcov     | osv-scanner | yes      |
-| JavaScript       | Prettier         | oxlint             | tsc --checkJs (JSDoc) | node --test           | V8 to lcov     | osv-scanner | yes      |
-| Python           | ruff format      | ruff check         | mypy                  | pytest                | coverage.py    | pip-audit   | yes      |
-| Go               | gofmt, goimports | golangci-lint      | the compiler          | go test -race         | go test -cover | govulncheck | yes      |
-| Rust             | rustfmt          | clippy -D warnings | the compiler          | cargo nextest         | cargo llvm-cov | cargo deny  | yes      |
-| C++ and C        | clang-format     | clang-tidy         | -Wall -Werror         | GoogleTest with ctest | llvm-cov       | ASan, UBSan | not yet  |
-| Protocol Buffers | buf format       | buf lint           | buf breaking          |                       |                |             | not yet  |
+| Pack             | Format           | Lint               | Types                 | Tests                 | Coverage         | Security    | Verified |
+| ---------------- | ---------------- | ------------------ | --------------------- | --------------------- | ---------------- | ----------- | -------- |
+| TypeScript       | Prettier         | oxlint             | tsc strict            | Vitest, Playwright    | V8 to lcov       | osv-scanner | yes      |
+| JavaScript       | Prettier         | oxlint             | tsc --checkJs (JSDoc) | node --test           | V8 to lcov       | osv-scanner | yes      |
+| Python           | ruff format      | ruff check         | mypy                  | pytest                | coverage.py      | pip-audit   | yes      |
+| Go               | gofmt, goimports | golangci-lint      | the compiler          | go test -race         | go test -cover   | govulncheck | yes      |
+| Rust             | rustfmt          | clippy -D warnings | the compiler          | cargo nextest         | cargo llvm-cov   | cargo deny  | yes      |
+| C++ and C        | clang-format     | clang-tidy         | -Wall -Werror         | GoogleTest with ctest | llvm-cov (gcovr) | ASan        | yes      |
+| Protocol Buffers | buf format       | buf lint           | buf breaking          |                       |                  |             | yes      |
 
-**Verified.** A pack is verified when its fixture repo proves, in CI on Linux, Windows and macOS, that every gate runs and fails when it should. Each verified pack has `skills/ticket-swarm/fixtures/stacks/<pack>/clean` (every gate passes) and `broken` (every gate fails), and the `stacks` job of `.github/workflows/ci.yml` runs `skills/ticket-swarm/health/stacks-proof.mjs` on the three systems; `npm test` does not run it, since it needs the tools of every pack. The lint flaw of a broken fixture is a `// lint-flaw:` line that the proof turns into a `debugger` statement on copy, so Delamain's own lint passes on the repo. The Go and Rust fixtures carry their flaws as they are, since Delamain's lint does not read them. The `typed` package of each holds its type flaw, so the other gates still build the rest. A pack is marked verified in `stacks.mjs` only with that job green; `stacks.test.mjs` fails when a verified pack has no fixture or no job.
+**Verified.** A pack is verified when its fixture repo proves, in CI on Linux, Windows and macOS, that every gate runs and fails when it should. Each verified pack has `skills/ticket-swarm/fixtures/stacks/<pack>/clean` (every gate passes) and `broken` (every gate fails), and the `stacks` job of `.github/workflows/ci.yml` runs `skills/ticket-swarm/health/stacks-proof.mjs` on the three systems; `npm test` does not run it, since it needs the tools of every pack. The lint flaw of a broken fixture is a `// lint-flaw:` line that the proof turns into a `debugger` statement on copy, so Delamain's own lint passes on the repo. The Go and Rust fixtures carry their flaws as they are, since Delamain's lint does not read them. The `typed` package of each holds its type flaw, so the other gates still build the rest; in the C++ fixture it is the `typed` library, which the test targets do not build. The C++ fixture builds with clang and CMake presets, fetches GoogleTest at a pinned hash, and its security gate runs the tests under AddressSanitizer. UBSan is not part of the gate: clang for Windows has no standalone UBSan runtime. The Protocol Buffers fixture has a `baseline/` module that `buf breaking` compares against; it has no tests, coverage or security gate. A pack is marked verified in `stacks.mjs` only with that job green; `stacks.test.mjs` fails when a verified pack has no fixture or no job.
 
-C++ and Protocol Buffers are verified next.
+Every pack in the table is verified.
 
 ## Checks of every repo
 
