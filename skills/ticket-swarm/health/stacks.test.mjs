@@ -55,21 +55,21 @@ void test('a repo whose every language over a tenth has a verified pack is suppo
 });
 
 void test('a language over a tenth with an unverified pack makes the repo best effort, and says why', () => {
-  assert.equal(packOf('Go').verified, false);
+  assert.equal(packOf('C++').verified, false);
   const support = supportOf({
     languages: share([
-      ['Go', 0.6],
+      ['C++', 0.6],
       ['JavaScript', 0.4],
     ]),
   });
   assert.equal(support.level, 'best');
-  assert.match(support.reason, /Go/u);
-  const go = support.languages.find((l) => l.name === 'Go');
-  assert.equal(go.level, 'best');
-  assert.equal(go.pack.id, 'go');
+  assert.match(support.reason, /C\+\+/u);
+  const cpp = support.languages.find((l) => l.name === 'C++');
+  assert.equal(cpp.level, 'best');
+  assert.equal(cpp.pack.id, 'cpp');
   assert.deepEqual(
-    support.notRunning.find((n) => n.language === 'Go'),
-    { language: 'Go', why: 'The Go pack is not verified yet: its checks run as best effort.' },
+    support.notRunning.find((n) => n.language === 'C++'),
+    { language: 'C++', why: 'The C++ pack is not verified yet: its checks run as best effort.' },
   );
 });
 
