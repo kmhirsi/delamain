@@ -212,9 +212,9 @@ const modelOf = (turn) => after(turn.argv, '--model');
 
 for (const [name, orchestrator, asked, expected] of [
   ['with no model and no setting spawns Opus', undefined, {}, 'opus'],
-  ['with no model spawns swarm.orchestrator.model', { model: 'sonnet' }, {}, 'sonnet'],
-  ['that names a model spawns it over the setting', { model: 'sonnet' }, { model: 'haiku' }, 'haiku'],
-  ['that names a model spawns it with no setting', undefined, { model: 'sonnet' }, 'sonnet'],
+  ['with no model spawns swarm.orchestrator.model', { model: 'tier2' }, {}, 'sonnet'],
+  ['that names a model spawns it over the setting', { model: 'tier2' }, { model: 'tier1' }, 'haiku'],
+  ['that names a model spawns it with no setting', undefined, { model: 'tier2' }, 'sonnet'],
 ]) {
   void test(`a start ${name}`, { timeout: 30e3 }, async (t) => {
     const s = await setup(t, { orchestrator });
@@ -225,7 +225,7 @@ for (const [name, orchestrator, asked, expected] of [
 }
 
 void test('the setting is mapped to the model of the asked Provider', { timeout: 30e3 }, async (t) => {
-  const s = await setup(t, { orchestrator: { model: 'haiku' } });
+  const s = await setup(t, { orchestrator: { model: 'tier1' } });
   await s.start({ provider: 'standin' });
   assert.equal(modelOf(s.turns[0]), 'standin-tier1');
 });
@@ -242,7 +242,7 @@ void test('two results in one turn append records of the differences', { timeout
 void test('a record has the shape of an agent record, with the parent and session', { timeout: 30e3 }, async (t) => {
   const s = await setup(t, {
     script: [{ session: FIRST, totals: [TOTAL_1] }],
-    orchestrator: { model: 'sonnet' },
+    orchestrator: { model: 'tier2' },
   });
   await s.start({ provider: 'standin' });
   s.turns[0].end();

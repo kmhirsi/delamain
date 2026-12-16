@@ -207,7 +207,6 @@ async function briefOf({ exec, n, T, parent, lessons, units }) {
   const { issue } = await boardIssue({ exec, n, parent });
   const body = issue.body ?? '';
   const title = issue.title ?? '';
-  // A board not yet migrated names a model: it shows as its tier.
   const model = tierTitle(issue.planned) ?? issue.planned ?? null;
   return {
     body,

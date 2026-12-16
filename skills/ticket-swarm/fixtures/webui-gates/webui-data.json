@@ -35,14 +35,14 @@
           "title": "Map: feature lanes on the trunk",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Sonnet"
+          "planned": "Tier 2"
         },
         {
           "n": 305,
           "title": "Feature graph: ticket nodes and edges",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Haiku"
+          "planned": "Tier 1"
         }
       ]
     },
@@ -80,7 +80,7 @@
           "title": "Gate ring on the ticket node",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Opus",
+          "planned": "Tier 3",
           "rounds": 1,
           "blockedBy": []
         },
@@ -89,7 +89,7 @@
           "title": "Waiting for tests on the node",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Sonnet",
+          "planned": "Tier 2",
           "rounds": 1,
           "blockedBy": []
         },
@@ -98,7 +98,7 @@
           "title": "Hive cell for the runner",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Haiku",
+          "planned": "Tier 1",
           "rounds": 1,
           "blockedBy": []
         },
@@ -107,7 +107,7 @@
           "title": "Map: feature lanes on the trunk",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Sonnet",
+          "planned": "Tier 2",
           "rounds": 1,
           "blockedBy": []
         },
@@ -116,7 +116,7 @@
           "title": "Feature graph: ticket nodes and edges",
           "state": "OPEN",
           "status": "In progress",
-          "planned": "Haiku",
+          "planned": "Tier 1",
           "rounds": 1,
           "blockedBy": []
         }
@@ -138,7 +138,7 @@
           "title": "Landing record",
           "state": "CLOSED",
           "status": "Done",
-          "planned": "Sonnet",
+          "planned": "Tier 2",
           "rounds": 1,
           "blockedBy": []
         }

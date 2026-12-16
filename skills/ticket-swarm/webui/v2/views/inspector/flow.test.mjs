@@ -16,10 +16,10 @@ const STAGE_OF = { code: 'build', 'code+test': 'build', merger: 'merge', squash:
 
 const round = (n, verdict, { stage = null, roles = [], agents = [] } = {}) => ({
   round: n,
-  tier: { model: 'sonnet', effort: 'medium' },
+  tier: { model: 'tier2', effort: 'medium' },
   verdict,
   stage,
-  agents: agents.map((role) => ({ role, model: 'sonnet', effort: 'medium', ms: 60e3, costUsd: 0.1 })),
+  agents: agents.map((role) => ({ role, model: 'tier2', effort: 'medium', ms: 60e3, costUsd: 0.1 })),
   gates: [],
   findings: roles.map((role) => ({ role, severity: 'major', text: 'src/a.mjs: wrong' })),
 });
@@ -30,8 +30,8 @@ const ticket = (step, history, more = {}) => ({
   status: 'In progress',
   phase: 'running',
   run: 'p312',
-  planned: 'Sonnet',
-  tier: { model: 'sonnet', effort: 'medium' },
+  planned: 'Tier 2',
+  tier: { model: 'tier2', effort: 'medium' },
   round: history.length,
   step,
   history,

@@ -45,7 +45,7 @@ function checkStreaming(argv) {
 }
 
 void test('orchArgv runs /orchestrate-parent with the model', () => {
-  const argv = orchArgv(293, 'opus');
+  const argv = orchArgv(293, 'tier3');
   checkStreaming(argv);
   assert.ok(argv.includes('/orchestrate-parent 293 --provider claude'), argv.join(' '));
   assert.equal(after(argv, '--model'), 'opus');
@@ -143,14 +143,14 @@ for (const [i, cfg] of CLAUDE_CFGS.entries()) {
   void test(`claude orchestrator start command is unchanged (cfg ${i})`, () => {
     const prompt = ORCH_PROMPT(7, 'claude');
     const expected = claudeOrchExpected({ head: ['-p', prompt], model: 'opus', cfg });
-    assert.deepEqual(claudeProvider.orchArgs({ prompt, model: 'opus', cfg }), expected);
-    assert.deepEqual(orchArgv(7, 'opus', cfg, 'claude'), expected);
+    assert.deepEqual(claudeProvider.orchArgs({ prompt, model: 'tier3', cfg }), expected);
+    assert.deepEqual(orchArgv(7, 'tier3', cfg, 'claude'), expected);
   });
 
   void test(`claude orchestrator resume command is unchanged (cfg ${i})`, () => {
     const sessionId = '0a1b2c3d-1111-4222-8333-444455556666';
     const expected = claudeOrchExpected({ head: ['-p', '--resume', sessionId, 'go on'], cfg });
-    assert.deepEqual(claudeProvider.resumeArgs({ sessionId, text: 'go on', model: 'opus', cfg }), expected);
+    assert.deepEqual(claudeProvider.resumeArgs({ sessionId, text: 'go on', model: 'tier3', cfg }), expected);
     assert.deepEqual(resumeArgv(sessionId, 'go on', cfg, 'claude'), expected);
   });
 }
@@ -162,14 +162,14 @@ const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';
 function agyCommands() {
   const prompt = ORCH_PROMPT(7, 'antigravity');
   return {
-    orchArgs: antigravityProvider.orchArgs({ prompt, model: 'opus', cfg: AGY_CFG }),
+    orchArgs: antigravityProvider.orchArgs({ prompt, model: 'tier3', cfg: AGY_CFG }),
     resumeArgs: antigravityProvider.resumeArgs({
       sessionId: AGY_SESSION,
       text: 'go on',
       model: undefined,
       cfg: AGY_CFG,
     }),
-    orchArgv: orchArgv(7, 'opus', AGY_CFG, 'antigravity'),
+    orchArgv: orchArgv(7, 'tier3', AGY_CFG, 'antigravity'),
     resumeArgv: resumeArgv(AGY_SESSION, 'go on', AGY_CFG, 'antigravity'),
   };
 }

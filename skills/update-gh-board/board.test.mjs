@@ -36,7 +36,7 @@ void test('parent and children map to the documented shape', () => {
       n: 279,
       title: 'Board json',
       state: 'OPEN',
-      item: { status: 'Ready', planned: 'Haiku', rounds: 2, cost: 1.25 },
+      item: { status: 'Ready', planned: 'Tier 1', rounds: 2, cost: 1.25 },
       openBlockers: [278],
     }),
   ];
@@ -48,7 +48,7 @@ void test('parent and children map to the documented shape', () => {
         title: 'Board json',
         state: 'OPEN',
         status: 'Ready',
-        planned: 'Haiku',
+        planned: 'Tier 1',
         rounds: 2,
         cost: 1.25,
         openBlockers: [278],
@@ -87,7 +87,7 @@ void test('empty board fields give null, not undefined', () => {
 });
 
 void test('zero rounds and zero cost are kept, not turned into null', () => {
-  const child = issue({ n: 6, item: { status: 'Ready', planned: 'Haiku', rounds: 0, cost: 0 } });
+  const child = issue({ n: 6, item: { status: 'Ready', planned: 'Tier 1', rounds: 0, cost: 0 } });
   const [c] = boardJson(issue({ n: 4 }), [child]).children;
   assert.equal(c.rounds, 0);
   assert.equal(c.cost, 0);

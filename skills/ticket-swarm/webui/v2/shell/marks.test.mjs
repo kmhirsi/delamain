@@ -19,14 +19,14 @@ void test('each role has its orb pattern', () => {
   }
 });
 
-void test('the tier badge names the tier, and an old model name as its tier', () => {
+void test('the tier badge names the tier, from its key or its board name', () => {
   for (const [model, tier] of [
     ['tier1', 'tier1'],
     ['tier2', 'tier2'],
     ['tier3', 'tier3'],
-    ['haiku', 'tier1'],
-    ['Sonnet', 'tier2'],
-    ['opus', 'tier3'],
+    ['Tier 1', 'tier1'],
+    ['Tier 2', 'tier2'],
+    ['TIER 3', 'tier3'],
   ]) {
     assert.equal(tierLabel({ model, effort: 'medium' }, model).model, tier);
   }
@@ -38,35 +38,35 @@ void test('the effort lights 1 to 3 bars', () => {
     ['high', 2],
     ['xhigh', 3],
   ]) {
-    assert.equal(tierLabel({ model: 'sonnet', effort }, 'sonnet').bars, bars, effort);
+    assert.equal(tierLabel({ model: 'tier2', effort }, 'tier2').bars, bars, effort);
   }
 });
 
 void test('a tier at the planned tier shows no climb', () => {
-  for (const model of ['haiku', 'sonnet', 'opus']) {
+  for (const model of ['tier1', 'tier2', 'tier3']) {
     assert.ok(!tierLabel({ model, effort: 'medium' }, model).climbed, model);
   }
 });
 
 void test('the climb counts the rungs above the planned tier', () => {
   for (const [model, effort, planned, climbed] of [
-    ['haiku', 'high', 'haiku', 1],
-    ['haiku', 'xhigh', 'haiku', 2],
-    ['sonnet', 'medium', 'haiku', 3],
-    ['opus', 'xhigh', 'haiku', 8],
-    ['sonnet', 'high', 'sonnet', 1],
-    ['opus', 'high', 'sonnet', 4],
+    ['tier1', 'high', 'tier1', 1],
+    ['tier1', 'xhigh', 'tier1', 2],
+    ['tier2', 'medium', 'tier1', 3],
+    ['tier3', 'xhigh', 'tier1', 8],
+    ['tier2', 'high', 'tier2', 1],
+    ['tier3', 'high', 'tier2', 4],
   ]) {
     assert.equal(tierLabel({ model, effort }, planned).climbed, climbed, `${model} ${effort} from ${planned}`);
   }
 });
 
 void test('a tier below the planned tier shows no climb', () => {
-  assert.ok(!tierLabel({ model: 'haiku', effort: 'xhigh' }, 'opus').climbed);
+  assert.ok(!tierLabel({ model: 'tier1', effort: 'xhigh' }, 'tier3').climbed);
 });
 
 void test('the planned model of the board can start with a capital', () => {
-  assert.equal(tierLabel({ model: 'sonnet', effort: 'medium' }, 'Haiku').climbed, 3);
+  assert.equal(tierLabel({ model: 'tier2', effort: 'medium' }, 'Tier 1').climbed, 3);
 });
 
 // A round is an entry of the round history (#325): `verdict` is "pass", "fail", "soft" or "running".

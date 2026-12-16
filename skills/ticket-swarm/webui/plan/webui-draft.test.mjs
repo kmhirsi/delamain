@@ -172,7 +172,7 @@ const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l
 /** Publishes a draft of one ticket with these fields; gives the body of its issue. */
 async function publishedBody(t, fields) {
   const tracker = fakeTracker();
-  const ticket = { id: 'a', title: 'One ticket', body: 'body-a', model: 'Sonnet', blockedBy: [], ...fields };
+  const ticket = { id: 'a', title: 'One ticket', body: 'body-a', model: 'Tier 2', blockedBy: [], ...fields };
   await publishDraft({ root: rootDir(t), draft: { ...draft(), tickets: [ticket] }, exec: tracker.exec });
   return tracker.byTitle('One ticket')[0].body;
 }
@@ -180,7 +180,7 @@ async function publishedBody(t, fields) {
 /** Makes a quick ticket with these fields; gives the body of its issue. */
 async function quickBody(t, fields) {
   const tracker = fakeTracker();
-  const ticket = { title: 'One ticket', body: 'body-a', model: 'Sonnet', ...fields };
+  const ticket = { title: 'One ticket', body: 'body-a', model: 'Tier 2', ...fields };
   await quickTicket({ root: rootDir(t), ticket, exec: tracker.exec });
   return tracker.byTitle('One ticket')[0].body;
 }

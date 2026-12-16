@@ -55,7 +55,7 @@ export function ticketTracker(n) {
   };
   const graphql = (args) => {
     const number = Number(/(?:number|n)=(\d+)/u.exec(args.join(' '))?.[1] ?? n);
-    return graphqlOf(number, { ...issueOf(number), title: 'One file', planned: 'Sonnet' });
+    return graphqlOf(number, { ...issueOf(number), title: 'One file', planned: 'Tier 2' });
   };
   return (args) => {
     const write = boardWrite(args);
@@ -93,7 +93,7 @@ const commentVerbs = (n, is) => ({
  * issue, with its board fields in `is.item`.
  */
 export function issueTracker(n, { body, title }) {
-  const item = { status: 'Ready', planned: 'Sonnet' };
+  const item = { status: 'Ready', planned: 'Tier 2' };
   const is = { n, title, body, state: 'OPEN', item, comments: [] };
   const verbs = commentVerbs(n, is);
   const gh = (args) => {

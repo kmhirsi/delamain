@@ -39,7 +39,7 @@ export const makeRepo = (t) =>
     bins: ['claude-fake', 'standin-fake'],
   });
 
-export const FIELDS = fieldsWith('Opus', 'Sonnet', 'Haiku');
+export const FIELDS = fieldsWith('Tier 3', 'Tier 2', 'Tier 1');
 
 /** The board config of the temp repo; `swarm` adds to or replaces the `swarm` section. */
 export function configOf(root, swarm = {}) {

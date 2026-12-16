@@ -75,7 +75,7 @@
         "recheck": { "enum": ["all", "from-failed"] }
       }
     },
-    "model": { "enum": ["tier1", "tier2", "tier3", "haiku", "sonnet", "opus"] },
+    "model": { "enum": ["tier1", "tier2", "tier3"] },
     "effort": { "enum": ["medium", "high", "xhigh"] },
     "ladder": {
       "type": "object",

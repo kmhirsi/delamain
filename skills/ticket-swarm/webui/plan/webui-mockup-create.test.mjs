@@ -115,7 +115,7 @@ const ticket = {
   id: 'a',
   title: 'Tray',
   body: 'Build the tray.',
-  model: 'Sonnet',
+  model: 'Tier 2',
   blockedBy: [],
   screens: ['inbox-tray'],
 };

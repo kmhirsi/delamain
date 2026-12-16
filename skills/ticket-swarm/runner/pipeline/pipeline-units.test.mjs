@@ -174,9 +174,9 @@ void test('valid units and agent model and effort pass the check', (t) => {
     },
     light: { when: 'small', remove: ['tester'] },
   });
-  p.stages[0].agents[0].model = 'sonnet';
+  p.stages[0].agents[0].model = 'tier2';
   p.stages[0].agents[0].effort = 'xhigh';
-  p.stages[3].agents[0].model = 'haiku';
+  p.stages[3].agents[0].model = 'tier1';
   p.stages[3].agents[0].effort = 'medium';
   assert.deepEqual(validatePipeline(p, tempRoot(t)), []);
 });

@@ -51,7 +51,7 @@ export const FIELDS = {
   },
   planned: {
     id: 'M',
-    options: Object.fromEntries(['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'].map((s) => [s, s])),
+    options: Object.fromEntries(['Tier 3', 'Tier 2', 'Tier 1', 'Human', 'Parent'].map((s) => [s, s])),
   },
   rounds: { id: 'R' },
   cost: { id: 'C' },
@@ -204,7 +204,7 @@ export const child = (id, acceptance, blockedBy = []) => ({
   covers: [],
   testSeam: 'Tests: none',
   files: [`part-${id}.txt`],
-  model: 'haiku',
+  model: 'tier1',
   blockedBy,
 });
 
@@ -400,7 +400,7 @@ export async function runSwarm(t, { optimizer = LIMITS, script = () => null, par
   const root = makeRepo(t);
   const bin = path.join(root, '.claude', 'claude-fake');
   const tracker = fakeTracker();
-  tracker.add(SOURCE, { title: 'Two files', body: SOURCE_BODY, planned: 'Sonnet' });
+  tracker.add(SOURCE, { title: 'Two files', body: SOURCE_BODY, planned: 'Tier 2' });
   if (parent) {
     tracker.add(parent, { title: 'Parent', body: 'parent', planned: 'Parent' });
     tracker.get(parent).children.push(SOURCE);

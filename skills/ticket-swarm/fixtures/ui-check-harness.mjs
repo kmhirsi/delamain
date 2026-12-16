@@ -44,7 +44,7 @@ export const issueCommands = (is) => ({
 });
 
 export function fakeTracker(body) {
-  const item = { status: 'Ready', planned: 'Sonnet' };
+  const item = { status: 'Ready', planned: 'Tier 2' };
   const is = { n: N, title: 'Two files', body, state: 'OPEN', item, comments: [] };
   const issueCmd = issueCommands(is);
   const gh = (args) => {

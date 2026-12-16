@@ -779,7 +779,7 @@ for (const [name, verdict, loops, labels] of [
     const proofs = path.join(root, '.claude', 'swarm', 'proofs', 'p267');
     mkdirSync(proofs, { recursive: true });
     writeFileSync(path.join(proofs, 'gaps.json'), JSON.stringify({ parent: 267, milestones: { pr: { loops } } }));
-    const gap = { id: 'g1', story: 's', problem: 'p', evidence: 'e', size: 'small', planned: 'Sonnet' };
+    const gap = { id: 'g1', story: 's', problem: 'p', evidence: 'e', size: 'small', planned: 'Tier 2' };
     const proof = { parent: 267, milestone: 'pr', attempt: 3, head: 'abc1234', verdict, reason: 'no browser' };
     await onProof({ ...proof, gaps: verdict === 'GAPS' ? [gap] : [] }, { cfg: { root }, tracker: {}, log: () => null });
     const items = snapshot(root, new Date(), { pidAlive }).inbox.filter((i) => i.kind === 'question');

@@ -50,7 +50,7 @@ const RATE_LIMIT_RE = /hit your .*limit|usage limit reached|(?:5-hour|session|we
 /** The Claude Code model of each tier: the only place the Claude models are named for a tier. */
 export const MODEL_MAP = { tier1: 'haiku', tier2: 'sonnet', tier3: 'opus' };
 
-/** Map a tier (`tier1`, or a legacy name such as `haiku`) to the model ID passed to the Claude CLI. */
+/** Map a tier (`tier1`) to the model ID passed to the Claude CLI. */
 function mapModel(tierModel, cfg) {
   return providerOverride(cfg, claudeProvider.id, 'modelMap', tierModel) ?? MODEL_MAP[tierKey(tierModel)] ?? tierModel;
 }

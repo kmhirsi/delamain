@@ -81,7 +81,7 @@ const actionText = (o) => JSON.stringify(o.action) ?? '';
 
 const LOG = [
   '09:55 START parent #200 base parent/200 slots 2',
-  '10:00 #201 round 1 sonnet medium: coder + tester',
+  '10:00 #201 round 1 tier2 medium: coder + tester',
   '10:35 #204 STOP exhausted: ladder exhausted',
   '10:45 #202 NEED permission: coder needs permission: npm run seed (add a rule to swarm.allow in board.json, then rerun)',
   '10:55 #203 STOP blocked: coder blocker: the seam names no export',
@@ -154,7 +154,7 @@ void test('STOP blocked shows the reason and offers Edit ticket and Retry', (t) 
 
 void test('a later round or retry of the ticket closes its runner decision', (t) => {
   const { dir } = repo(t);
-  const lines = [...LOG, '11:10 #204 retry taken', '11:11 #202 round 2 haiku medium: coder'];
+  const lines = [...LOG, '11:10 #204 retry taken', '11:11 #202 round 2 tier1 medium: coder'];
   const open = openDecisions(dir, lines, new Date()).map((d) => d.ticket);
   assert.deepEqual(
     open.toSorted((a, b) => a - b),

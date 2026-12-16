@@ -2,7 +2,7 @@
 // each Provider resolves a tier to one of its own models.
 import { TIERS, asTier, tierKey } from '../../../update-gh-board/tiers.mjs';
 
-export { LEGACY_TIERS, TIERS, asTier, tierKey, tierTitle } from '../../../update-gh-board/tiers.mjs';
+export { TIERS, asTier, tierKey, tierTitle } from '../../../update-gh-board/tiers.mjs';
 export const EFFORTS = ['medium', 'high', 'xhigh'];
 /** Phases a rerun resumes: their worktrees are kept. */
 export const RESUMABLE = new Set(['running', 'critical', 'permission']);
@@ -14,7 +14,7 @@ export const DEFAULT_LADDER = { models: TIERS, efforts: EFFORTS, softFailsPerTie
 
 /**
  * The tier and effort of one agent. Its pipeline `entry` wins, then the pinned tier of its `role`, then the
- * ticket's `tier`. An agent with a fixed tier does not climb. An old model name reads as its tier.
+ * ticket's `tier`. An agent with a fixed tier does not climb.
  */
 export function agentTier(entry, ladder, tier, role) {
   return {

@@ -22,7 +22,7 @@ void test(
   'a ticket completes on the faked agy, with each agent started with the Antigravity flags',
   OPTIONS,
   async (t) => {
-    const { runs, log, state, home } = await runTicket(t, 'Sonnet');
+    const { runs, log, state, home } = await runTicket(t, 'Tier 2');
     assert.equal(state.provider, 'antigravity', log);
     assert.equal(state.tickets[N].phase, 'done', log);
     assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
@@ -64,7 +64,7 @@ void test(
 void test('the effort is lowered to the highest the model offers', OPTIONS, async (t) => {
   process.env.SWARM_EFFORT = 'xhigh';
   t.after(() => Reflect.deleteProperty(process.env, 'SWARM_EFFORT'));
-  const { runs, log, state } = await runTicket(t, 'Opus');
+  const { runs, log, state } = await runTicket(t, 'Tier 3');
   assert.equal(state.tickets[N].phase, 'done', log);
   const coder = runs.find((r) => r.role === 'coder');
   assert.equal(flag(coder.args, '--model'), 'gemini-4-carbon');
@@ -72,14 +72,14 @@ void test('the effort is lowered to the highest the model offers', OPTIONS, asyn
 });
 
 void test('generated files never appear in a commit', OPTIONS, async (t) => {
-  const { root, log, state } = await runTicket(t, 'Sonnet');
+  const { root, log, state } = await runTicket(t, 'Tier 2');
   assert.equal(state.tickets[N].phase, 'done', log);
   const files = new Set(git(root, 'log', '--all', '--name-only', '--format=').split(/\r?\n/u).filter(Boolean));
   assert.deepEqual([...files].toSorted(), ['.gitignore', 'source.test.js', 'source.txt']);
 });
 
 void test('the run records tokens and an estimated cost', OPTIONS, async (t) => {
-  const { root, log, state } = await runTicket(t, 'Sonnet');
+  const { root, log, state } = await runTicket(t, 'Tier 2');
   assert.equal(state.tickets[N].phase, 'done', log);
   const records = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
     .trim()

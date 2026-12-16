@@ -43,7 +43,7 @@ const answerOf = (script) => (run) => {
 
 // --- the repo and the run ---
 
-export const FIELDS = fieldsWith('Opus', 'Sonnet', 'Haiku');
+export const FIELDS = fieldsWith('Tier 3', 'Tier 2', 'Tier 1');
 
 /**
  * Set up the ticket. `run()` starts a runner on it, a new one each call; it returns the state of the ticket.
