@@ -1,9 +1,10 @@
 import { execFile as execFileCb } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { pidAlive } from '../../runner/pause/peers.mjs';
 import { branchesOf } from '../codebase/webui-codebase.mjs';
 import { reply } from './webui-http.mjs';
 
@@ -46,7 +47,7 @@ async function removeTree(root, dir) {
 const inTurn = (steps) => steps.reduce((done, step) => done.then(step), Promise.resolve());
 
 async function treeAt(root, sha) {
-  const dir = path.join(treesOf(root), sha.slice(0, 12));
+  const dir = path.join(treesOf(root), String(process.pid), sha.slice(0, 12));
   if (making.has(dir)) {
     return making.get(dir);
   }
@@ -102,6 +103,26 @@ export async function dropTrees(root) {
           removeTree(root, dir),
     ),
   );
+}
+
+function foldersOf(dir) {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  } catch {
+    return [];
+  }
+}
+
+export async function sweepTrees(root, { alive = pidAlive } = {}) {
+  const ended = foldersOf(treesOf(root))
+    .map((entry) => entry.name)
+    .filter((name) => /^\d+$/u.test(name) && Number(name) !== process.pid && !alive(Number(name)));
+  for (const name of ended) {
+    rmSync(path.join(treesOf(root), name), { recursive: true, force: true });
+  }
+  if (ended.length > 0) {
+    await git(root, ['worktree', 'prune']).catch(() => {});
+  }
 }
 
 export function onTree(root, handler) {
