@@ -61,6 +61,4 @@ jobs:
           curl -sfL -o "$RUNNER_TEMP/osv/$exe" "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER/$asset"
           chmod +x "$RUNNER_TEMP/osv/$exe"
           echo "$RUNNER_TEMP/osv" >> "$GITHUB_PATH"
-      - run: node --test skills/ticket-swarm/health/stacks.e2e.test.mjs
-        env:
-          STACKS_REQUIRED: '1'
+      - run: node --test skills/ticket-swarm/health/stacks-proof.mjs

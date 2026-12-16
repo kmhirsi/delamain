@@ -11,7 +11,7 @@ export const count = 'many';
 
 /** Never called: the coverage gate fails. */
 export function unused() {
-  debugger;
+  // lint-flaw: the proof writes a debugger statement here on copy
   const one = 1;
   const two = 2;
   const three = 3;

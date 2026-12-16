@@ -28,7 +28,7 @@ A standards pack names the tools that gate one language, one per gate: format, l
 | C++ and C        | clang-format     | clang-tidy         | -Wall -Werror         | GoogleTest with ctest | llvm-cov       | ASan, UBSan | not yet  |
 | Protocol Buffers | buf format       | buf lint           | buf breaking          |                       |                |             | not yet  |
 
-**Verified.** A pack is verified when its fixture repo proves, in CI on Linux, Windows and macOS, that every gate runs and fails when it should. Each verified pack has `skills/ticket-swarm/fixtures/stacks/<pack>/clean` (every gate passes) and `broken` (every gate fails), and the `stacks` job of `.github/workflows/ci.yml` runs `skills/ticket-swarm/health/stacks.e2e.test.mjs` on the three systems. A pack is marked verified in `stacks.mjs` only with that job green; `stacks.test.mjs` fails when a verified pack has no fixture or no job.
+**Verified.** A pack is verified when its fixture repo proves, in CI on Linux, Windows and macOS, that every gate runs and fails when it should. Each verified pack has `skills/ticket-swarm/fixtures/stacks/<pack>/clean` (every gate passes) and `broken` (every gate fails), and the `stacks` job of `.github/workflows/ci.yml` runs `skills/ticket-swarm/health/stacks-proof.mjs` on the three systems; `npm test` does not run it, since it needs the tools of every pack. The lint flaw of a broken fixture is a `// lint-flaw:` line that the proof turns into a `debugger` statement on copy, so Delamain's own lint passes on the repo. A pack is marked verified in `stacks.mjs` only with that job green; `stacks.test.mjs` fails when a verified pack has no fixture or no job.
 
 Go and Rust are verified next, then C++ and Protocol Buffers.
 

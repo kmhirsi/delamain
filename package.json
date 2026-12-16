@@ -25,7 +25,7 @@
     "journeys:check": "node skills/ticket-swarm/journeys/completeness.mjs",
     "check": "node skills/setup-coding-standards/check.mjs",
     "check:format": "prettier --check .",
-    "check:lint": "oxlint --deny-warnings --ignore-pattern \"skills/ticket-swarm/fixtures/stacks/**\" bin skills agents",
+    "check:lint": "oxlint --deny-warnings bin skills agents",
     "fix": "node skills/setup-coding-standards/check.mjs --fix",
     "fix:format": "prettier --write .",
     "prepare": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(fs.existsSync('.git')){try{require.resolve('lefthook/package.json')}catch{process.exit(0)}process.exit(cp.spawnSync('lefthook',['install'],{stdio:'inherit',shell:true}).status??0)}\""
