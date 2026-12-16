@@ -1,8 +1,9 @@
 {
   "name": "delamain-stack-tools",
   "private": true,
-  "description": "The tools of the JavaScript and TypeScript standards packs, for the stack fixtures (docs/STACKS.md).",
+  "description": "The tools of the JavaScript, TypeScript and Protocol Buffers standards packs, for the stack fixtures (docs/STACKS.md).",
   "devDependencies": {
+    "@bufbuild/buf": "1.76.0",
     "@vitest/coverage-v8": "5.1.2",
     "oxlint": "1.98.0",
     "prettier": "3.10.3",

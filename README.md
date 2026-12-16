@@ -107,7 +107,7 @@ npx delamain check [args...]
 
 ## Stacks
 
-Delamain names one stack per target, and the passport of each repo says how well it is supported: **Supported** when every language with at least 10% of the code has a verified standards pack (TypeScript, JavaScript, Python, Go and Rust today), **Best effort** for any other git repo. See [Stacks and support](docs/STACKS.md) and [ADR 0011](docs/adr/0011-one-stack-for-every-target.md).
+Delamain names one stack per target, and the passport of each repo says how well it is supported: **Supported** when every language with at least 10% of the code has a verified standards pack (TypeScript, JavaScript, Python, Go, Rust, C++ and C, and Protocol Buffers), **Best effort** for any other git repo. See [Stacks and support](docs/STACKS.md) and [ADR 0011](docs/adr/0011-one-stack-for-every-target.md).
 
 | Target                             | Language                         | Framework or shell                                    | Tests                     | Build            |
 | ---------------------------------- | -------------------------------- | ----------------------------------------------------- | ------------------------- | ---------------- |

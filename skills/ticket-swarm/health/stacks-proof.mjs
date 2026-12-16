@@ -12,12 +12,12 @@ const BIN = path.join(STACKS, 'tools/node_modules/.bin');
 const PYTHON = process.env.STACKS_PYTHON ?? null;
 const GATE_MS = 300e3;
 const BECAUSE = {
-  format: /sum\.[jt]s|calc\.py|calc\.go|lib\.rs/u,
-  lint: /debugger|F401|is unused|needless_return/u,
-  types: /TS2322|Incompatible types|cannot use|E0308/u,
+  format: /sum\.[jt]s|calc\.py|calc\.go|lib\.rs|calc\.cpp|calc\.proto/u,
+  lint: /debugger|F401|is unused|needless_return|misc-unused-parameters|lower_snake_case/u,
+  types: /TS2322|Incompatible types|cannot use|E0308|Wliteral-conversion|changed type/u,
   tests: /wrongly/iu,
   coverage: /90/u,
-  security: /lodash|django|GO-2021-0113|RUSTSEC-2021-0003/iu,
+  security: /lodash|django|GO-2021-0113|RUSTSEC-2021-0003|AddressSanitizer/iu,
 };
 
 const PATH_KEY = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';

@@ -1,0 +1,2 @@
+Checks: "-*,misc-unused-parameters,bugprone-*,readability-redundant-*"
+WarningsAsErrors: "*"
