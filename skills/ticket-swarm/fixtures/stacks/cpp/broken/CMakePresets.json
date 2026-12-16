@@ -1,0 +1,45 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL",
+        "FETCHCONTENT_BASE_DIR": "${sourceDir}/.deps"
+      }
+    },
+    { "name": "default", "inherits": "base", "binaryDir": "${sourceDir}/build" },
+    {
+      "name": "cov",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-cov",
+      "cacheVariables": { "CMAKE_CXX_FLAGS": "--coverage" }
+    },
+    {
+      "name": "asan",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": { "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "default", "configurePreset": "default" },
+    { "name": "tests", "configurePreset": "default", "targets": ["calc_test"] },
+    { "name": "cov", "configurePreset": "cov", "targets": ["calc_test"] },
+    { "name": "asan", "configurePreset": "asan", "targets": ["calc_test"] }
+  ],
+  "testPresets": [
+    { "name": "default", "configurePreset": "default", "output": { "outputOnFailure": true }, "execution": { "timeout": 60 } },
+    {
+      "name": "cov",
+      "configurePreset": "cov",
+      "output": { "outputOnFailure": true }, "execution": { "timeout": 60 },
+      "filter": { "include": { "name": "Covered" } }
+    },
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true }, "execution": { "timeout": 60 } }
+  ]
+}

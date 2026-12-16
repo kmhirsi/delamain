@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package calc.v1;
+
+message SumRequest {
+  int32 a = 1;
+  int32 secondValue = 2;
+}
+
+message SumResponse {
+     string total = 1;
+}
+
+service CalcService {
+  rpc Sum(SumRequest) returns (SumResponse);
+}
