@@ -1,6 +1,3 @@
-// An agent run ends after its result, with its leftover processes (#47): the real runner and real processes,
-// with a fake agent in the place of `claude`.
-// cspell:words gpgsign
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -23,16 +20,12 @@ for (const name of Object.keys(process.env)) {
 
 const N = 47;
 const OPTIONS = { timeout: 300_000 };
-/** How long the runner waits for an agent to exit after its result: shorter than the default, the same rule. */
 const GRACE_SEC = 10;
-/** The longest wait for the runner to end an agent that returned its result. */
 const DEADLINE_MS = 90_000;
 const WINDOWS = process.platform === 'win32';
 
-/** How long the runner took to end the silent agent; the busy agent works longer than that. */
 let endedAfterMs = GRACE_SEC * 1000;
 
-/** The fake `claude`. It reads its plan file, then plays it once it has its prompt. */
 const FAKE_AGENT = `
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -82,7 +75,6 @@ process.stdin.on('end', async () => {
 });
 `;
 
-/** The bash of Git: the one on the PATH of Windows may be that of WSL. */
 function findBash() {
   if (!WINDOWS) {
     return 'bash';
@@ -92,7 +84,6 @@ function findBash() {
   return existsSync(bash) ? bash : null;
 }
 
-/** The shell, `tail` and `grep` processes whose command line holds `marker`. */
 function shellsWith(marker) {
   if (WINDOWS) {
     const query = `Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'bash.exe','sh.exe','tail.exe','grep.exe' -and $_.CommandLine -like '*${marker}*' } | ForEach-Object { "$($_.ProcessId) $($_.Name)" }`;
@@ -115,12 +106,9 @@ function alive(pid) {
 function kill(pid) {
   try {
     process.kill(pid, 'SIGKILL');
-  } catch {
-    // It ended already.
-  }
+  } catch {}
 }
 
-/** Poll until `check` is true or `ms` passed; gives the last answer. */
 async function until(check, ms) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile(() => !check() && Date.now() < end)) {
@@ -129,7 +117,6 @@ async function until(check, ms) {
   return check();
 }
 
-/** A repository with a runner whose `claude` is the fake agent, playing `plan`. */
 function setup(t, plan) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'swarm-agent-end-')));
   const git = (...args) => REAL.execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
@@ -191,7 +178,6 @@ function setup(t, plan) {
     'main',
   );
   const log = () => (existsSync(swarm.logPath) ? readFileSync(swarm.logPath, 'utf8') : '');
-  /** Run the coder. A run still open after the deadline is killed, so the test fails and does not hang. */
   const run = async (deadline = DEADLINE_MS) => {
     let late = false;
     const timer = setTimeout(() => {
@@ -214,7 +200,6 @@ function setup(t, plan) {
   return Object.assign(ctx, { swarm, run, log, pids });
 }
 
-/** A log line that says the runner ended processes of the coder of the ticket. */
 const ENDED_LINE = new RegExp(`#${N}\\b.*\\b(end(ed|ing)|kill(ed|ing)|stopp?(ed|ing)|terminat)`, 'iu');
 
 void test(

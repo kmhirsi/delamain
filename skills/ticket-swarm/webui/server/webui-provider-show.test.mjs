@@ -1,4 +1,3 @@
-// Each run shows its own Provider: the snapshot data, the model check of an action and the model choices.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,7 +30,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** A repo with default Provider `provider` and one run per entry of `runs`: key to saved Provider. */
 function makeRepo(t, { provider = 'claude', swarm = {}, runs }) {
   const root = tempDir(t);
   write(path.join(root, 'docs', 'agents', 'board.json'), { repo: 'acme/demo', swarm: { provider, ...swarm } });
@@ -75,7 +73,6 @@ void test('the selected run has the models and capabilities of its Provider', (t
 
   const claude = look(root, 'p200').run.provider;
   assert.equal(claude.id, 'claude');
-  // Claude names each tier by the model ID its CLI takes.
   assert.deepEqual(modelIds(claude), ['haiku', 'sonnet', 'opus']);
   assert.deepEqual(claude.capabilities, { proactiveUsage: true, interactivePermissions: true });
 });
@@ -130,7 +127,6 @@ void test("an override of the run's Provider is a valid model", () => {
   assert.throws(() => toArgv(request('retry', 'standin-custom'), runOn('claude'), cfg), { name: 'ActionError' });
 });
 
-/** A server on a copy of the fixture, default Claude, where run p200 saved Provider `saved`. */
 async function actionServer(t, saved) {
   const root = tempDir(t);
   cpSync(FIXTURE, root, { recursive: true });
@@ -192,7 +188,6 @@ void test('a model that Antigravity runs under xhigh has its highest effort as m
     ['tier2', undefined],
     ['tier3', 'high'],
   ]);
-  // The cap is of the model, not of the tier: a tier mapped to the capped model has it too.
   const mapped = { swarm: { providers: { antigravity: { modelMap: { tier1: 'gemini-4-carbon' } } } } };
   assert.deepEqual(caps('antigravity', mapped)[0], ['tier1', 'high']);
   assert.ok(info('claude').models.every((m) => !Object.hasOwn(m, 'maxEffort')));

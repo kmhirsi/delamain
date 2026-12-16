@@ -1,7 +1,3 @@
-// cspell:words gpgsign
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The optimizer in the runner loop: the real runner and git, with a fake agent runner and a fake tracker.
-// The fake agent runner replaces the `claude` process; the fake tracker replaces the `gh` process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -16,8 +12,6 @@ import {
   noLadderStep,
 } from '../../fixtures/optimizer-loop-harness.mjs';
 import { readEvents } from './optimizer-events.mjs';
-
-// --- tests ---
 
 void test('with swarm.optimizer false, a FAIL climbs the ladder and no optimizer runs', OPTIONS, async (t) => {
   const run = await runSwarm(t, {
@@ -94,7 +88,6 @@ void test('a cost trigger starts the optimizer once, and running agents are not 
 });
 
 void test('a timeout trigger starts the optimizer once, also when a later round times out', OPTIONS, async (t) => {
-  // The first coder attempt of round 1 and of round 2 times out.
   const run = await runSwarm(t, {
     timeoutMin: HANG_TIMEOUT_MIN,
     script: (r) => {

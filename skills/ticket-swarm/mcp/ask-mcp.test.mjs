@@ -1,4 +1,3 @@
-// The permission prompt tool of a headless orchestrator, with no Claude Code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -55,7 +54,6 @@ void test('handlePrompt waits for the answer', async () => {
   assert.equal(behavior, 'allow');
 });
 
-/** The server on a temporary repository, with a JSON-RPC client on its stdio. */
 function server(t, env = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'ask-mcp-'));
   execFileSync('git', ['init', '-q'], { cwd: root });
@@ -96,7 +94,6 @@ function server(t, env = {}) {
   return { root, dir, call, send, child, closed };
 }
 
-/** The first open permission decision, within 10 s. */
 async function permissionDecision(dir) {
   const end = Date.now() + 10e3;
   for await (const _ of loopWhile()) {
@@ -143,7 +140,6 @@ for (const [label, behavior] of [
   });
 }
 
-// The question tool (#82): the Orchestrator and chats ask the owner through it, not through Claude Code's own.
 const QUESTION = 'Which colour should the badge be? marker-82';
 const OPTIONS = ['Red', 'Blue'];
 const SAFE = 'Red';
@@ -160,7 +156,6 @@ const CHAT_ENV = {
   CLAUDE_CODE_ENTRYPOINT: 'cli',
 };
 
-/** One value of JSON schema `schema` that carries the question, its options and its safe default. */
 function valueFor(name, schema = {}) {
   if (name === 'options' || name === 'choices') {
     return OPTIONS;
@@ -187,7 +182,6 @@ function valueFor(name, schema = {}) {
   return QUESTION;
 }
 
-/** The arguments of the question tool `tool`, built from its input schema. */
 function questionArgs(tool) {
   const args = { question: QUESTION, text: QUESTION, options: OPTIONS, default: SAFE, recommended: SAFE };
   const schema = tool.inputSchema ?? {};
@@ -197,7 +191,6 @@ function questionArgs(tool) {
   return args;
 }
 
-/** The server with `env`, initialized; its question tool, the one that is not `approve`. */
 async function questionServer(t, env) {
   const s = server(t, env);
   await s.call('initialize', {
@@ -212,7 +205,6 @@ async function questionServer(t, env) {
   return { ...s, tool };
 }
 
-/** The first open decision that is not a permission prompt, within 10 s. */
 async function questionDecision(dir) {
   const end = Date.now() + 10e3;
   for await (const _ of loopWhile()) {
@@ -277,7 +269,6 @@ void test('a chat question has no deadline: it waits for the owner', { timeout: 
   const d = await questionDecision(dir);
   assert.equal(d.deadline, null);
   assert.equal(d.fallback, undefined);
-  // Long past 30 minutes, the question is still open.
   const later = new Date(Date.parse(d.since) + 24 * 60 * 60e3);
   assert.ok(
     openDecisions(dir, [], later).some((one) => one.id === d.id),
@@ -292,7 +283,6 @@ void test('a chat question stays open when the tool call times out', { timeout: 
   const { dir, call, tool, child, closed } = await questionServer(t, CHAT_ENV);
   void call('tools/call', { name: tool.name, arguments: questionArgs(tool) });
   const d = await questionDecision(dir);
-  // The client gives up on the call: it closes the server, as a tool timeout does.
   child.stdin.end();
   child.kill();
   await closed;

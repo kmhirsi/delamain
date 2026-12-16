@@ -1,4 +1,3 @@
-// The same refusal from the Inbox page (`../demo.mjs`, scene `asks`). The shape of a step is in `idea-to-merge.mjs`.
 const deny = '[data-answer="B"]';
 const notify = 'button:has-text("Allow desktop notifications")';
 

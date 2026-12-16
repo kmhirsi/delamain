@@ -1,12 +1,3 @@
-// The in-page probe of the Web UI benchmark. `probe` runs in the page before its scripts (Playwright
-// `addInitScript`); the other functions run there through `page.evaluate`, so none of them uses a name of this module.
-// Every time is `performance.now()` of the page.
-
-/**
- * Records the stream messages with the time their handler took, every `fetch`, the batches of DOM changes, the
- * long tasks, the clicks and key presses, and when `body[data-ready]` and a filled `#view` first showed.
- * A change is fresh when its node did not change in the 2 s before: a clock that ticks each second is never fresh.
- */
 export function probe() {
   const b = {
     sse: [],
@@ -91,15 +82,12 @@ export function probe() {
         b.longtasks.push({ t: e.startTime, ms: e.duration });
       }
     }).observe({ type: 'longtask', buffered: true });
-  } catch {
-    // No long task timing in this browser.
-  }
+  } catch {}
   addEventListener('hashchange', () => b.changes.push({ t: performance.now(), kind: 'hash' }));
   addEventListener('click', (e) => b.inputs.push({ t: e.timeStamp, kind: 'click' }), true);
   addEventListener('keydown', (e) => b.inputs.push({ t: e.timeStamp, kind: e.key }), true);
 }
 
-/** Now, the fetches that still run, and the last fresh change in `#view`. */
 export function pageState() {
   const b = window.benchState;
   const view = b.muts.filter((m) => m.inView > 0 && m.fresh > 0);
@@ -114,7 +102,6 @@ export function pageState() {
   };
 }
 
-/** The load numbers of the page: navigation, resources, first stream message, first view and fetches. */
 export function loadNumbers() {
   const b = window.benchState;
   const nav = performance.getEntriesByType('navigation')[0];
@@ -143,7 +130,6 @@ export function loadNumbers() {
   };
 }
 
-/** What happened in the page from `from` on: stream messages, long tasks and DOM change batches. */
 export function windowNumbers(from) {
   const b = window.benchState;
   const after = (list) => list.filter((x) => x.t >= from);
@@ -161,7 +147,6 @@ export function windowNumbers(from) {
   };
 }
 
-/** The press of the input after `from`: its first fresh DOM change, the requests it started and stream messages between. */
 export function inputNumbers(from) {
   const b = window.benchState;
   const input = b.inputs.find((i) => i.t >= from);
@@ -192,8 +177,6 @@ export function inputNumbers(from) {
   };
 }
 
-/** The clickable controls in view, as keys that find them again after a new draw: `role|label|index`.
- * Each number of a label reads 0, since an age or a count changes while a sweep runs. */
 export function controls() {
   const sel =
     'button, [role="button"], [role="tab"], [role="radio"], summary, a[href^="#"], .node, .mini, input[type="checkbox"], select';
@@ -204,7 +187,6 @@ export function controls() {
     if (box.width === 0 || box.height === 0 || el.disabled || el.closest('[hidden], [inert]')) {
       continue;
     }
-    // A closed menu and a closed `details` keep a box: what they hold is not drawn, and cannot be pressed.
     if (!el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) {
       continue;
     }
@@ -223,7 +205,6 @@ export function controls() {
   return out;
 }
 
-/** Marks the control of `key` (see `controls`) with `data-bench-target`; false when it is gone. */
 export function markControl(key) {
   document.querySelector('[data-bench-target]')?.removeAttribute('data-bench-target');
   const sel =
@@ -235,7 +216,6 @@ export function markControl(key) {
     if (box.width === 0 || box.height === 0 || el.disabled || el.closest('[hidden], [inert]')) {
       continue;
     }
-    // A closed menu and a closed `details` keep a box: what they hold is not drawn, and cannot be pressed.
     if (!el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) {
       continue;
     }
@@ -255,7 +235,6 @@ export function markControl(key) {
   return false;
 }
 
-/** Closes what a press opened: dialogs, popovers and the command box. */
 export function closeAll() {
   for (const d of document.querySelectorAll('dialog[open]')) {
     d.close();
@@ -265,7 +244,6 @@ export function closeAll() {
   }
 }
 
-/** Starts a record of the frames of the page: the time between each two, until `framesStop`. Gives the time now. */
 export function framesStart() {
   const record = { on: true, deltas: [], last: null };
   window.benchFrames = record;
@@ -283,16 +261,11 @@ export function framesStart() {
   return performance.now();
 }
 
-/** Ends the record of `framesStart`: the times between the frames, in ms. */
 export function framesStop() {
   window.benchFrames.on = false;
   return window.benchFrames.deltas;
 }
 
-/**
- * Paints the canvas of the Codebase view once where it is, and gives the ms its script took: a wheel event that
- * zooms by nothing runs the same paint as a real one.
- */
 export function paintOnce() {
   const canvas = document.querySelector('.cb-canvas');
   const box = canvas.getBoundingClientRect();

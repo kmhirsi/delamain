@@ -1,4 +1,3 @@
-// The Provider usage panel of the status bar: the plan windows of each Provider and what a percent costs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planUsageModel } from './webui-usage.mjs';
@@ -20,7 +19,6 @@ const checks = [
 ];
 
 void test('a plan window holds what the swarm spent since it started, and where the swarm pauses', () => {
-  // The 5-hour window started 3 h 20 ago: the record of 4 h ago is out of it.
   const records = [record(-4, 5), record(-3, 6.2), record(-1, 6.2), record(-30, 100)];
   const [claude] = planUsageModel(records, checks, { now: NOW, autoPause: { atPercent: 90 } });
   assert.equal(claude.provider, 'claude');
@@ -82,7 +80,6 @@ void test('the panel shows the default Provider first: its tabs, a percent price
   assert.equal(w.label, '5-hour window');
   assert.equal(w.resets, 'resets 13:10 · in 1 h 40');
   assert.equal(w.price, '1% ≈ $0.21 · window ≈ $21');
-  // 28 points at $0.21 a point is $5.88: at $2.65/h, 2 h 13 from 11:30.
   assert.deepEqual(w.stop, { text: 'At $2.65/h the swarm pauses at 90%', at: 'not before the reset' });
   assert.equal(panel.week, '$209.10');
   assert.equal(panel.backup, 'Antigravity');
@@ -93,7 +90,6 @@ void test('the pause time shows when the window fills before it resets', () => {
   const fast = structuredClone(model);
   fast.status.providers[0].spendPerHour = 6;
   const [w] = usagePanel(fast, 'claude', NOW.getTime()).windows;
-  // $5.88 at $6/h: 58.8 min, so 12:28.
   assert.deepEqual(w.stop, { text: 'At $6.00/h the swarm pauses at 90%', at: 'about 12:28' });
 });
 

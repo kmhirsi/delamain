@@ -1,5 +1,3 @@
-// `GET /codebase` (#225): the snapshot of the head of the viewed branch (#399), the checked-out one by default, and
-// `GET /branches`, the local branches the title bar offers, on the shared fixture repo, over real HTTP.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +16,6 @@ for (const name of Object.keys(process.env)) {
 
 const gitIn = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** A second branch `side` of `root`, one commit ahead of main with a new file; gives its sha. */
 function sideBranch(root, { checkout = false } = {}) {
   gitIn(root, 'checkout', '-q', '-b', 'side');
   writeFileSync(path.join(root, 'helpers', 'side.mjs'), 'export const side = true;\n');
@@ -82,7 +79,6 @@ test('a second call on the same HEAD does not build the snapshot again', async (
   const { root, sha, get } = await serve(t);
   const first = await get();
   assert.equal(first.status, 200);
-  // A change in the working tree with no commit: a new build would count its lines, the kept snapshot does not.
   const file = pathOf(first.body.files[0]);
   appendFileSync(path.join(root, file), 'export const more = 1;\n'.repeat(50));
   const second = await get();

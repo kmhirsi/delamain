@@ -1,5 +1,3 @@
-// `POST /codebase/map`: Write the map and Update the map (SPEC 5.10). A read-only agent answers with the new text of
-// the map doc; a dry run returns its diff and cost and writes nothing, and a run with no dry run writes the doc.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,14 +9,11 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
-/** A first map reads the whole repo, so it has more time than a health probe. */
 const TIMEOUT_MS = 20 * 60e3;
 const SCHEMA = { type: 'object', properties: { map: { type: 'string' } }, required: ['map'] };
 
-/** The proposal of the last dry run of each repo and mode: what Accept writes. */
 const proposals = new Map();
 
-/** The map doc of `root`, or null. */
 function mapText(root) {
   try {
     return readFileSync(path.join(root, MAP_DOC), 'utf8');
@@ -68,7 +63,6 @@ function updatePrompt(text, unmapped, gone) {
   ].join('\n');
 }
 
-/** The unified diff of the map doc from `before` (null: no doc) to `after`, made outside the repo. */
 async function diffOf(before, after) {
   const dir = mkdtempSync(path.join(tmpdir(), 'delamain-map-'));
   try {
@@ -81,7 +75,6 @@ async function diffOf(before, after) {
     }
     const args = ['-c', 'core.autocrlf=false', 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-prefix'];
     const r = await sh('git', [...args, `a/${MAP_DOC}`, `b/${MAP_DOC}`], { cwd: dir });
-    // `git diff --no-index` ends with 1 when the files differ.
     if (r.code !== 0 && r.code !== 1) {
       throw new Error('git cannot compare the two maps.');
     }
@@ -91,7 +84,6 @@ async function diffOf(before, after) {
   }
 }
 
-/** One agent run for the map: its new text and its cost, or null when an update has nothing to place or remove. */
 async function propose({ root, mode, run }) {
   const text = mapText(root);
   const tracked = await trackedOf(root);
@@ -125,13 +117,6 @@ async function propose({ root, mode, run }) {
   return { before: text, after, diff: await diffOf(text, after), cost: answer.costUsd ?? 0 };
 }
 
-/**
- * Write the map (`first`, on Tier 3) or Update the map (`update`, on the cheapest model). With `dryRun` it returns the
- * diff of the map doc and the cost, and writes nothing. Without it, it writes the proposal of the last dry run with no
- * new run; it refuses (409) when there is none or the doc changed since.
- * @param {{ root: string, mode: 'first' | 'update', dryRun: boolean, run?: (options: object) => Promise<any> }} options
- * @returns {Promise<{ diff: string, cost: number }>}
- */
 export async function mapRun({ root, mode, dryRun, run = cheapRun }) {
   const key = `${path.resolve(root)}\n${mode}`;
   if (dryRun) {
@@ -157,11 +142,6 @@ export async function mapRun({ root, mode, dryRun, run = cheapRun }) {
   return { diff: kept.diff, cost: kept.cost };
 }
 
-/**
- * The handler of `POST /codebase/map` with `{ mode, dryRun }` for the repo `root`.
- * @param {{ root: string, run?: (options: object) => Promise<any> }} options
- * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
- */
 export function codebaseMapRoute({ root, run }) {
   return async (req, res) => {
     try {

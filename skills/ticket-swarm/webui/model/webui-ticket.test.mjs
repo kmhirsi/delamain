@@ -1,4 +1,3 @@
-// The ticket detail of the Web UI: `ticketDetail` and its route `GET /ticket`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -60,7 +59,6 @@ const RUN = {
   tickets: { 316: { phase: 'blocked', rounds: 1, failures: 0, rows: [], findings: [] } },
 };
 
-/** What `board.mjs issue 316` prints. */
 const ISSUE = {
   n: 316,
   title: CARDS[1].title,
@@ -70,7 +68,6 @@ const ISSUE = {
   updatedAt: '2026-11-29T10:00:00Z',
 };
 
-/** `board.mjs issue` answers with the issue. Any other command answers with the board. */
 function fakeExec(calls = []) {
   return async (argv) => {
     await sleep(0);
@@ -83,7 +80,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** Windows holds a folder while a child process of the Web UI runs in it. A folder left in temp is no failure. */
 async function removeDir(dir) {
   try {
     await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -100,7 +96,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** Add the run p312 with the agent streams of ticket 316, and one stream of another ticket. */
 function addRun(root) {
   const swarm = path.join(root, '.claude', 'swarm');
   mkdirSync(path.join(swarm, 'p312'), { recursive: true });
@@ -114,7 +109,6 @@ function addRun(root) {
   }
 }
 
-/** A copy of the fixture, which is no checkout, with the run p312 and the board of 312. */
 function recordedRoot(t) {
   const root = tempDir(t, 'webui-ticket-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -123,10 +117,6 @@ function recordedRoot(t) {
   return root;
 }
 
-/**
- * A checkout with the ticket branch `ticket/316`, which adds `lines` lines to its base `parent/312`. The base
- * moved on after the fork.
- */
 function checkout(t, lines) {
   const root = tempDir(t, 'webui-ticket-git-');
   const git = (...args) => {
@@ -170,7 +160,6 @@ async function detail(t, root) {
   return res.json();
 }
 
-/** The ticket numbers of a list of numbers or of tickets. */
 const numbers = (list) => list.map((x) => x?.n ?? x?.number ?? x);
 
 void test('GET /ticket gives the brief, the diff and the transcripts', async (t) => {
@@ -261,12 +250,9 @@ void test('a bad run key is refused', async (t) => {
   }
 });
 
-// --- editing a ticket that has not started ---
-
 const UPDATED = '2026-11-29T10:00:00Z';
 const STALE = '2026-11-28T10:00:00Z';
 
-/** A tracker with the parent 312 and its tickets; 316 is blocked by 314, 317 by 316. `writes` holds each write. */
 function tracker({ status = 'Ready', body = BODY } = {}) {
   const rows = [
     [314, [], 'Done body'],
@@ -309,7 +295,6 @@ function tracker({ status = 'Ready', body = BODY } = {}) {
   return { exec, writes, board };
 }
 
-/** A checkout copy with the run p312 whose state holds `tickets`, and the board of `fake`. */
 function editRoot(t, fake, tickets = {}) {
   const root = recordedRoot(t);
   writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ boards: { 312: fake.board } }));
@@ -326,7 +311,6 @@ const briefFor = async (root, fake) => (await ticketDetail({ root, key: 'p312', 
 const save = (root, fake, edit, updatedAt = UPDATED) =>
   editTicket({ root, key: 'p312', n: 316, edit, updatedAt, exec: fake.exec });
 
-/** The values of the flag `name` in all `gh` writes, comma lists split. */
 const flagged = (writes, name) =>
   writes
     .filter((argv) => argv[0] === 'gh')
@@ -389,7 +373,6 @@ void test('a partial edit writes only what it names', async (t) => {
   assert.deepEqual(fake.writes, [['board.mjs', 'planned', '316', 'Tier 3']]);
 });
 
-/** `save` is refused with an `ActionError` of one of `statuses`, and nothing is written. */
 async function refusedEdit(fake, run, statuses, message) {
   await assert.rejects(run, (error) => {
     assert.equal(error.name, 'ActionError', error.stack);
@@ -425,11 +408,9 @@ void test('a ticket that is in progress on the board is refused and writes nothi
 void test('a blocker loop across the tickets of the parent is refused and named', async (t) => {
   const fake = tracker();
   const root = editRoot(t, fake);
-  // 317 is blocked by 316 already.
   await refusedEdit(fake, save(root, fake, { title: 'New title', blockedBy: [314, 317] }), [400, 409], /317/u);
 });
 
-/** `POST /ticket/edit` to a server on `root`. */
 async function editPoster(t, root, fake) {
   const home = tempDir(t, 'webui-ticket-home-');
   const server = await startServer({ root, port: 0, exec: fake.exec, spawn, home });
@@ -488,16 +469,12 @@ void test('POST /ticket/edit without a confirmation or from another origin write
   assert.deepEqual(fake.writes, []);
 });
 
-// --- Fix on the Brief tab ---
-
-/** A body with a warning: it has no test seam. */
 const WARNED = '## What to build\n\nEdit graph.mjs.\n';
 const PARENT_BODY = '## Problem\n\nThe parent spec says that the graph draws one node per ticket.';
 const PROPOSED = `${WARNED}\n## Test seam\n\n\`graph.mjs\` exports \`layout\`.`;
 
 const jsonLine = (value) => `${JSON.stringify(value)}\n`;
 
-/** A turn that proposes `PROPOSED`, as the draft of the plan tool and as its result text. */
 const PROPOSAL = [
   jsonLine({ type: 'system', subtype: 'init', session_id: 'fix-1' }),
   jsonLine({
@@ -528,10 +505,6 @@ const FAILED_TURN = jsonLine({
   result: 'the model is overloaded',
 });
 
-/**
- * A `spawn` that starts no process. Each agent call (it has `--mcp-config`) plays `output` and is recorded.
- * With `hang`, the call never ends and `onSpawn` runs when it starts.
- */
 function fakeAgent(output = PROPOSAL, { hang = false, onSpawn = null } = {}) {
   const calls = [];
   const spawnAgent = (command, argv, options = {}) => {
@@ -569,7 +542,6 @@ function fakeAgent(output = PROPOSAL, { hang = false, onSpawn = null } = {}) {
   return { calls, spawn: spawnAgent };
 }
 
-/** The tracker with the body of the parent 312. */
 function fixTracker({ body = WARNED, status } = {}) {
   const fake = tracker({ body, status });
   fake.board.parent = { ...fake.board.parent, body: PARENT_BODY };
@@ -618,7 +590,6 @@ void test('fixTicket returns the proposed body and writes nothing', async (t) =>
   assert.equal(readFileSync(state, 'utf8'), before);
 });
 
-/** `run` is refused with an `ActionError`, nothing is written. */
 async function refusedFix(fake, run, check = () => {}) {
   await assert.rejects(run, (error) => {
     assert.equal(error.name, 'ActionError', error.stack);
@@ -655,7 +626,6 @@ void test('a call that does not end is stopped after a time limit', { timeout: 2
   const agent = fakeAgent('', {
     hang: true,
     onSpawn: () => {
-      // The timer of the call starts after the spawn, so it is a mocked one.
       t.mock.timers.enable({ apis: ['setTimeout'] });
       setImmediate(() => t.mock.timers.tick(60 * 60e3));
     },
@@ -665,7 +635,6 @@ void test('a call that does not end is stopped after a time limit', { timeout: 2
   assert.equal(agent.calls[0].killed, true);
 });
 
-/** `POST /ticket/fix` to a server on `root`. */
 async function fixPoster(t, root, fake, agent) {
   const home = tempDir(t, 'webui-ticket-home-');
   const server = await startServer({ root, port: 0, exec: fake.exec, spawn: agent.spawn, home });
@@ -730,15 +699,12 @@ void test('POST /ticket/fix without a confirmation or from another origin makes 
   assert.deepEqual(fake.writes, []);
 });
 
-// --- the UI check of a ticket: uiCheckOf, GET /ticket/ui-check and the tab flag of GET /ticket ---
-
 const UI_DIR = path.join(FIXTURE, 'ui-check');
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 const MOCKUP_PNG = 'docs/mockups/p5/board/v2.png';
 const shotPath = (round, theme) => `.claude/swarm/shots/p5/7/${round}/board/${theme}/board-1440-${theme}.png`;
 const FIXTURE_TICKET = 'Show the board.\n\nMockup: docs/mockups/p5/board/v2.html\n';
 
-/** Round 1 of the UI check of ticket 7: one failed and one waived check, both themes shot. */
 const ROUND_ONE = {
   n: 7,
   screens: [
@@ -778,9 +744,6 @@ const uiHistory = (round, agents) => ({
   findings: [],
 });
 
-/**
- * A copy of the fixture with the run p5 and the UI check of ticket 7. Round 1 is `ROUND_ONE`. With `last` 2, round 2 passes every check and shot the dark theme only.
- */
 function uiRoot(t, { last = 2 } = {}) {
   const root = tempDir(t, 'webui-ui-check-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -816,7 +779,6 @@ function uiRoot(t, { last = 2 } = {}) {
   return root;
 }
 
-/** `board.mjs issue 7` gives a ticket with `body`. Any other command answers with a board. */
 const uiExec = (body) => async (argv) => {
   await sleep(0);
   const issue = { n: 7, title: 'Show the board', body, blockedBy: [], blocks: [], updatedAt: UPDATED };
@@ -995,11 +957,9 @@ void test('the ui-check fixture is a ticket with a Mockup: line and a UI check o
     assert.deepEqual(Object.keys(s.shots).toSorted(), ['dark', 'light']);
   }
 });
-// The gate of a ticket at the runner's gates (#314): `gateOf` reads the progress file of #313.
 const T0 = Date.parse('2026-12-09T12:00:00.000Z');
 const CMDS = ['npm run check', 'npm run test:unit', 'node skills/ticket-swarm/health/suppressions.mjs'];
 
-/** A progress file at command 2 of 3 that started `ago` ms before T0, with the fields of `over`. */
 const progressFile = (ago, over = {}) => ({
   cmds: CMDS.map((cmd, i) => ({ cmd, state: ['ok', 'run', 'wait'][i], ms: i === 0 ? 4000 : 0 })),
   i: 1,

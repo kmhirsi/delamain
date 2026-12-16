@@ -14,7 +14,6 @@ import {
   unsignedLenses,
 } from './plan-lenses.mjs';
 
-/** An element of the fake page: its tag, its attributes and its children, and the text in it. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -33,7 +32,6 @@ class El {
   }
 }
 
-/** A fake page for the length of test `t`. */
 function fakePage(t) {
   const before = globalThis.document;
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_ns, tag) => new El(tag) };
@@ -206,7 +204,6 @@ test('screenPlaces: each screen with the place it shows, a new place marked, and
   assert.match(rows[3].textContent, /Unplaced at no place yet/u);
 });
 
-/** A plan whose only mockup is the one of its new component, as the server sends it. */
 const PART = {
   id: 'p1',
   screens: [{ id: 'component-lens-tab', title: 'Lens tab component', component: 'Lens tab', width: 960 }],

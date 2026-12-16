@@ -1,5 +1,3 @@
-// The shell of the Delamain Web UI: the routes, the view model stream, the bars and the bottom panel. A view is the module
-// `views/<view>/<view>.mjs` with `render(el, model, nav)`; the shell needs no change for what a view shows.
 import { perform } from './actions.mjs';
 import { alarm, listenAudio } from './alarm.mjs';
 import { diffModel } from '../views/map/changes.mjs';
@@ -22,7 +20,6 @@ import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, s
 import { failureOf, refusalWords } from './failure.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
-// `focus` is the ticket of a new route that waits for its node.
 const state = {
   model: null,
   route: parseHash(location.hash),
@@ -31,10 +28,8 @@ const state = {
   focus: null,
   refreshing: false,
 };
-/** The open event stream, and the run it asks for (undefined: the server picks one). */
 const stream = { source: null, key: undefined };
 
-/** What a view gets besides the model: its route, a way to another one, the inspector slot and a redraw. */
 const navigation = () => ({
   ...state.route,
   go: (hash) => {
@@ -48,14 +43,12 @@ const navigation = () => ({
 async function renderView() {
   const { route } = state;
   const module = await import(`../views/${route.view}/${route.view}.mjs`);
-  // The route may have changed while the module loaded.
   if (route !== state.route) {
     return;
   }
   const view = byId('view');
   view.dataset.view = route.view;
   drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
-  // A new draw replaces the nodes: the focus stays on the same one.
   const mark = focusMark(view);
   stage.before(view);
   module.render(view, state.model, navigation());
@@ -67,13 +60,11 @@ async function renderView() {
   } else if (mark) {
     view.querySelector(mark)?.focus({ preventScroll: true });
   }
-  // The page is ready once the sources of its view are read; the others show their own placeholder.
   if (state.model && viewReady(route.view, state.model.webui)) {
     document.body.dataset.ready = '';
   }
 }
 
-// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner crashed` need a draw.
 setInterval(() => {
   if (state.model?.features?.some((f) => f.landing?.state === 'run')) {
     void renderView();
@@ -92,7 +83,6 @@ function markActivity() {
   }
 }
 
-/** The count of the Inbox, on the bell and on the tab of a phone. */
 function inboxBadges(count) {
   for (const el of document.querySelectorAll('.inbox-count')) {
     el.textContent = count;
@@ -101,7 +91,6 @@ function inboxBadges(count) {
   byId('inbox-bell').setAttribute('aria-label', count > 0 ? `Inbox, ${count} need you` : 'Inbox');
 }
 
-/** The health score; `…` while the checks are not read yet, nothing once read with no result. */
 function renderHealth(mark, pending) {
   const count = byId('health-count');
   count.hidden = !mark && !pending;
@@ -115,7 +104,6 @@ function renderRefresh() {
   const webui = state.model?.webui;
   const { disabled, text, failed, time } = refreshState(webui);
   const button = byId('refresh');
-  // `refreshing` covers the time until the model says that the server reads.
   button.disabled = disabled || state.refreshing;
   button.title = [text, webui?.read?.error, 'Read GitHub and git again'].filter(Boolean).join(' · ');
   button.dataset.failed = String(failed);
@@ -133,7 +121,6 @@ async function refresh() {
 function renderBars() {
   const { model } = state;
   renderRefresh();
-  // A repo with no tracker has no `owner/name`: the name of its folder stands for it.
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
   byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
   drawBranchButton(byId('branch-name'), model?.webui.head);
@@ -156,7 +143,6 @@ function renderBars() {
   renderBadge(model, badgeText, { share, usageName });
 }
 
-/** The Provider badge: logo, name and mode, and the used share of the default Provider's plan; and its panel. */
 function renderBadge(model, text, { share, usageName }) {
   const badgeEl = byId('status-provider');
   const id = model?.provider?.id ?? 'claude';
@@ -169,7 +155,6 @@ function renderBadge(model, text, { share, usageName }) {
   badgeEl.dataset.mode = model?.provider?.mode ?? '';
   const panel = drawUsagePanel(byId('usage-panel'), model);
   drawProviderMenu(byId('provider-choice'), model, post);
-  // The plan reading of the default Provider; else the highest share any run read.
   const used = panel.badge ?? share;
   const percent = `${Math.round((used ?? 0) * 100)}%`;
   byId('usage').hidden = used === null;
@@ -227,13 +212,8 @@ function changeRoute() {
   void renderView();
 }
 
-/**
- * A request of a command: true when it ran. Its output comes with the stream; a refusal shows in the Output tab.
- * The control that was pressed is marked until the answer.
- */
 const post = (path, body) => hold(send(path, body));
 
-/** A short line at the corner, red for a refusal, with an optional way to the Output tab. */
 function notice(text, tone, withOutput) {
   let box = document.querySelector('.toasts');
   if (!box) {
@@ -254,7 +234,6 @@ function notice(text, tone, withOutput) {
   setTimeout(close, withOutput ? 12_000 : 5000);
 }
 
-/** What a command that was taken says; the rest say only its name. */
 const TAKEN = {
   pause: 'Paused: the running agents stop now.',
   drain: 'Finishing: the running agents finish, then the run ends.',
@@ -302,7 +281,6 @@ const app = {
   },
 };
 
-// A new branch to show draws the title bar and the view again: nothing else changes, and no other tab.
 function branchChanged() {
   renderBars();
   void renderView();
@@ -315,7 +293,6 @@ function listenCommands() {
   branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
     view: () => state.route.view,
-    // An open modal dialog keeps its keys; the question pop-up does not block the page.
     busy: () => box.isOpen() || Boolean(document.querySelector('dialog[open]:not(.question-popup)')),
     perform: (action) => perform(action, { model: state.model, route: state.route, app, box }),
   });
@@ -334,14 +311,12 @@ function listen() {
   }
 }
 
-/** The run of a Feature route, when there is one: its agents, branches, slots and log come with it. */
 function runOfRoute() {
   const { view, arg } = state.route;
   const key = `p${arg}`;
   return view === 'feature' && state.model?.runs.some((r) => r.key === key) ? key : undefined;
 }
 
-/** Reads the run of the route in a new stream, when the open one holds another run. */
 function follow() {
   const key = runOfRoute();
   if (stream.source && key !== stream.key && (key === undefined || key !== state.model.webui.selected)) {
@@ -372,7 +347,6 @@ function connect(key) {
   });
 }
 
-/** The stored theme choice; with none, the system theme. */
 function applyTheme() {
   const theme = localStorage.getItem('webui.theme');
   if (theme === 'light' || theme === 'dark') {

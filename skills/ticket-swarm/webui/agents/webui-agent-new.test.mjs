@@ -22,7 +22,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** Every file under `dir`, as `/`-separated paths relative to it. */
 const filesIn = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => !e.isDirectory())
@@ -41,7 +40,6 @@ const request = (root, over = {}) => ({
 
 const agentFile = (root, name) => path.join(root, '.claude', 'agents', `${name}.md`);
 
-/** The frontmatter and the body of an agent file. */
 function parts(text) {
   const match = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n(?<body>[\s\S]*)$/u.exec(text);
   assert.ok(match, 'the file starts with a frontmatter block');

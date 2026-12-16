@@ -27,7 +27,6 @@ const stamp = {
 };
 const TIP = 'refs/remotes/origin/main';
 
-/** A repo root with a capture in it (its map), or with none. */
 function repo(t, { capture = true } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'recapture-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -38,7 +37,6 @@ function repo(t, { capture = true } = {}) {
   return root;
 }
 
-/** Fake deps: a git whose tip changed `files` since c1; a start that records its call and returns at once. */
 function fakes(files, over = {}) {
   const calls = { start: [], events: [], git: [] };
   const deps = {
@@ -186,7 +184,6 @@ test('the background capture runs the capture of the commit that landed, logs it
     assert.equal(r.status, 0, `${cmd} ${args.join(' ')}: ${r.stderr}`);
     return r.stdout.trim();
   };
-  // The capture of the landed commit only says what it was asked, so no browser runs.
   const script = path.join(root, 'skills', 'ticket-swarm', 'journeys', 'capture.mjs');
   mkdirSync(path.dirname(script), { recursive: true });
   writeFileSync(script, "console.log('captured', process.argv.slice(2).join(' '));\n");

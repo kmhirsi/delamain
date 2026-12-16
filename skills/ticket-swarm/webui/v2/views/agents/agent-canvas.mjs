@@ -1,7 +1,3 @@
-// The assistant canvas of the Agents view: the conversation with the assistant on the left, and on the right the
-// draft of an agent or of a unit, open and editable. Each message goes to `POST /agents/assist`, which writes
-// nothing; **Keep** writes the last draft with `POST /agents/new`, `POST /agent-file` and `POST /pipeline`. The
-// styles are in `agent-editor.css`. The import has no DOM access.
 import { h } from '../../shell/dom.mjs';
 import { changedKeys, lineDiff, unitChanges } from './agent-diff.mjs';
 import { action, field, request, segments, textBox } from './agent-form.mjs';
@@ -22,7 +18,6 @@ import { flowPipeline, unitFlow } from './pipeline-draft.mjs';
 import { writing } from '../plan/plan-session.mjs';
 import { checkStages } from '../../../agents/webui-stages.mjs';
 
-/** The ticket the flow of a unit shows: a FAIL of the review, then a PASS. */
 const EXAMPLE = {
   state: 'done',
   history: [
@@ -41,20 +36,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const money = (usd) => `$${usd.toFixed(2)}`;
 const card = (head, ...parts) => h('section', { class: 'ac-card' }, h('header', {}, ...head), ...parts);
 
-/** The draft that shows: the editable one when the last draft is picked, else an earlier one. */
 const shown = ({ state }) => (state.at === state.drafts.length - 1 ? state.work : state.drafts[state.at]?.proposal);
 const previous = ({ state }) => state.drafts[state.at - 1]?.proposal ?? null;
 const isLast = ({ state }) => state.at === state.drafts.length - 1;
-/** The number of the draft at `i`: the state of an agent or a unit that exists is Draft 0. */
 const numberOf = ({ ctx }, i) => i + (ctx.target || ctx.from ? 0 : 1);
 
-/** The definition `text` with `name` in the `name:` line of its frontmatter. */
 export function withName(text, name) {
   const head = /^---\r?\n[\s\S]*?\r?\n---/u.exec(text)?.[0];
   return head ? head.replace(/^name:.*$/mu, `name: ${name}`) + text.slice(head.length) : text;
 }
 
-/** What **Keep** would write: the definition file and the pipeline file. */
 function writesOf(c) {
   const { work, drafts } = c.state;
   if (!work) {
@@ -70,13 +61,11 @@ function writesOf(c) {
   return { file: first.text !== work.text, pipeline: !same(first.settings, work.settings) };
 }
 
-/** The errors of an answer of `POST /pipeline` or `POST /agent-file`, as texts. */
 const errorsOf = (answer) =>
   answer.error
     ? [answer.error]
     : (answer.errors ?? []).map((e) => (typeof e === 'string' ? e : `${e.field} ${e.message}`));
 
-/** Writes the pipeline file of the repo with `change` applied. Returns the errors. */
 async function writePipeline(change) {
   const got = await request('/pipeline');
   if (got.error) {
@@ -87,7 +76,6 @@ async function writePipeline(change) {
   return errorsOf(await request('/pipeline', { pipeline, dryRun: false }));
 }
 
-/** Makes the definition file of a new agent from its template. A file made by an earlier Keep stays. */
 async function makeAgent(c) {
   const { name, text } = c.state.work;
   if (c.state.made === name) {
@@ -103,7 +91,6 @@ async function makeAgent(c) {
   return [];
 }
 
-/** Writes the agent of the draft: the file first, since the pipeline check needs the name. Returns the errors. */
 async function keepAgent(c) {
   const { name, text, settings } = c.state.work;
   const needs = writesOf(c);
@@ -135,7 +122,6 @@ async function keep(c) {
     draw(c);
     return;
   }
-  // The draft is on disk now: Keep waits for the next change.
   c.state.done = true;
   draw(c);
   c.ctx.kept?.();
@@ -191,7 +177,6 @@ function drawHead(c) {
   c.head.replaceChildren(...parts.filter(Boolean));
 }
 
-/** One turn of the conversation: a message of the owner, a reply with its draft, or a failure. */
 function turnOf(c, turn) {
   if (turn.by === 'owner') {
     return h('div', { class: 'ac-msg' }, turn.text);
@@ -226,7 +211,6 @@ function drawChat(c) {
   );
 }
 
-/** Sends the typed message; the draft goes with it when the owner edited it since the last proposal. */
 async function send(c) {
   const { state, ctx, kind } = c;
   const message = state.message.trim();
@@ -241,10 +225,8 @@ async function send(c) {
     body.target = ctx.target;
   }
   if (state.edited) {
-    // The edit of the owner is a draft of its own, so the next one shows what the assistant changed in it.
     state.drafts.push({ proposal: clone(state.work), by: 'owner' });
   }
-  // The first turn of a copy starts from the copy, edited or not.
   if (state.work && (state.edited || (ctx.from && !state.id))) {
     body.draft = clone(state.work);
   }
@@ -306,7 +288,6 @@ function drawAsk(c) {
       h('small', {}, 'Change'),
       h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
     ),
-    // The assistant listens while it waits for you; while it works, the orb that writes in the chat is the one.
     h(
       'label',
       { class: 'ac-ask-box' },
@@ -323,14 +304,12 @@ function drawAsk(c) {
   );
 }
 
-/** Notes an edit of the owner: the head follows, and the checks of the server are old. */
 function edited(c) {
   Object.assign(c.state, { edited: true, done: false });
   drawHead(c);
   c.stale?.removeAttribute('hidden');
 }
 
-/** The lines of `text` with their numbers; those that `before` did not have, or lost, have a mark. */
 function linesOf(before, text) {
   const rows = lineDiff(before, text).map(({ n, text: line, mark }) =>
     h('div', { 'data-mark': mark }, h('span', {}, n === null ? '' : String(n)), h('span', {}, line)),
@@ -341,7 +320,6 @@ function linesOf(before, text) {
 const countOf = (text) =>
   `${text.split('\n').length} lines · about ${thousands(tokenGuess(text))} tokens, at 4 characters per token`;
 
-/** The definition file of the draft `draft`: the editable text, what changed in it, or its Markdown. */
 function definitionCard(c, draft, can) {
   const { state, ctx } = c;
   const before = previous(c)?.text ?? null;
@@ -377,7 +355,6 @@ function definitionCard(c, draft, can) {
     draft.name = name.trim();
     file.textContent = pathOf();
     if (ctx.from) {
-      // The file of a copy has the name of the agent it came from.
       draft.text = withName(draft.text, draft.name);
       area.value = draft.text;
     }
@@ -401,7 +378,6 @@ function definitionCard(c, draft, can) {
   );
 }
 
-/** One run setting as an editable cell. A key that changed since the draft before has a mark and its old value. */
 function settingCell(c, draft, { key, label, unit }, can) {
   const before = previous(c)?.settings;
   const was = h('s', {});
@@ -436,7 +412,6 @@ function settingsCard(c, draft, can) {
   );
 }
 
-/** What the unit does to the node of `stage`: `added`, `dropped`, `changed` or null. */
 function markOf(node, stage, marks, unit) {
   if (node.dataset.kind === 'work') {
     return marks.agents[node.dataset.node] === 'added' ? 'added' : null;
@@ -445,7 +420,6 @@ function markOf(node, stage, marks, unit) {
   return marks.stages[stage?.id] ?? (touched ? 'changed' : null);
 }
 
-/** The round flow of the unit `draft` over the pipeline draft, with its marks. Throws when it cannot be drawn. */
 function flowOf(pipeline, draft) {
   const merged = { ...clone(pipeline), profiles: { ...pipeline.profiles, [draft.name]: clone(draft.unit) } };
   const { stages, marks } = unitFlow(merged, draft.name);
@@ -464,7 +438,6 @@ function flowOf(pipeline, draft) {
   return graph;
 }
 
-/** Draws the flow of the unit and the list of what it changes, in their places. */
 function drawFlow(c, draft, place, changes) {
   let graph;
   try {
@@ -486,7 +459,6 @@ function drawFlow(c, draft, place, changes) {
 
 const KEY_TEXT = { new: 'new', changed: 'changed', old: 'removed' };
 
-/** The keys of the unit that changed since the draft before, as chips. */
 function drawKeys(c, draft, place) {
   const marks = Object.entries(changedKeys(previous(c)?.unit, draft.unit));
   const chips = marks.map(([key, mark]) =>
@@ -499,7 +471,6 @@ function drawKeys(c, draft, place) {
   place.replaceChildren(...(chips.length > 0 ? [h('small', {}, 'Since the draft before:'), ...chips] : []));
 }
 
-/** The cards of a unit: its name, its flow against the pipeline, and its JSON. */
 function unitCards(c, draft, can) {
   const { state, ctx } = c;
   const flow = h('div', { class: 'ac-flow' });
@@ -561,7 +532,6 @@ function unitCards(c, draft, can) {
   ];
 }
 
-/** The errors that a Keep met, then those that the checks of the server found in the proposal. */
 function checksCard(c) {
   const errors = [...c.state.keepErrors, ...c.state.errors];
   c.stale = h(
@@ -605,11 +575,9 @@ function draw(c) {
   drawDoc(c);
 }
 
-/** The roster entry of the agent `target`: by its definition name, or by its role. */
 const entryOf = (roster, target) =>
   (roster?.roles ?? []).find((r) => [r.definition, r.role, `swarm-${r.role}`].includes(target));
 
-/** The current state of the target, as Draft 0. A failure is `{ error }`. */
 async function current(c) {
   const { ctx, kind } = c;
   if (kind === 'unit') {
@@ -627,7 +595,6 @@ async function current(c) {
     return file;
   }
   const settings = clone(baseSettings(ctx.draft, name));
-  // A copy has no name yet: the owner, or the assistant, gives it one.
   return ctx.target ? { kind, name, text: file.text, settings } : { kind, name: '', text: file.text, settings };
 }
 
@@ -643,15 +610,6 @@ async function open(c) {
   draw(c);
 }
 
-/**
- * The assistant canvas for a new or a changed agent or unit.
- * @param {'agent' | 'unit'} kind
- * @param {{ target?: string | null, from?: string | null, draft?: object | null, roster?: { roles: object[] },
- *   close?: () => void, kept?: () => void }} ctx `target` is the agent or the unit to change, which opens as
- *   Draft 0; `from` is an agent whose file and settings are Draft 0 of a new agent with no name yet; `draft` is
- *   the pipeline draft; `close` goes back to the roster view and `kept` follows a Keep that wrote.
- * @returns {HTMLElement}
- */
 export function agentCanvas(kind, ctx) {
   const c = {
     kind,

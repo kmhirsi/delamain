@@ -1,5 +1,3 @@
-// Every child process that the Web UI, runner, health scheduler and board scripts start hides its window on
-// Windows (#44). The spawns are faked or recorded: `windowsHide` is the option that hides the window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';
@@ -24,10 +22,8 @@ const CHECK = fileURLToPath(new URL('../../../setup-coding-standards/check.mjs',
 const CLI = fileURLToPath(new URL('../../../../bin/cli.mjs', import.meta.url));
 const real = { spawnSync: cp.spawnSync, execFileSync: cp.execFileSync };
 
-/** The options of a `(cmd, args?, options?)` call. */
 const optionsOf = (rest) => rest.find((a) => a && typeof a === 'object' && !Array.isArray(a)) ?? {};
 
-/** A child that ends at once with exit code 0. */
 function fakeChild() {
   const child = Object.assign(new EventEmitter(), {
     pid: 4242,
@@ -41,7 +37,6 @@ function fakeChild() {
   return child;
 }
 
-/** Fake every process start for the test `t`. Returns the calls made. */
 function fakeProcesses(t) {
   const calls = [];
   const saved = { ...cp };
@@ -110,15 +105,12 @@ void test('the Web UI actions hide the windows of their commands', async (t) => 
   allHidden(calls);
 });
 
-/** A temp folder with a preload that runs `source` before the program. */
 function preloaded(t, source) {
   const dir = mkdtempSync(path.join(tmpdir(), 'windows-hide-'));
   t.after(async () => {
     try {
       await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    } catch {
-      // Windows holds a folder while a child runs in it. A folder left in temp is no failure.
-    }
+    } catch {}
   });
   const log = path.join(dir, 'spawns.jsonl');
   const preload = path.join(dir, 'preload.mjs');
@@ -137,7 +129,7 @@ syncBuiltinESMExports();
   );
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   env.NODE_OPTIONS = `--import ${pathToFileURL(preload).href}`;
-  env.CLAUDE_BIN = process.execPath; // CI has no claude CLI. No test here starts an agent.
+  env.CLAUDE_BIN = process.execPath;
   const spawns = () =>
     readFileSync(log, 'utf8')
       .split('\n')
@@ -170,7 +162,6 @@ void test('`swarm.mjs lock` hides the window of the command it runs', (t) => {
 
 void test('the Web UI hides the window of the command that opens the browser', (t) => {
   const opener = { win32: 'cmd', darwin: 'open' }[process.platform] ?? 'xdg-open';
-  // The browser start ends the program; every other child (the health checks) is an empty node program.
   const { dir, env, spawns } = preloaded(
     t,
     `cp.spawn = (cmd, args, options) => {
@@ -206,7 +197,6 @@ void test('a detached start on Windows stays detached and hides its window', (t)
 });
 
 void test('the hidden host runs its command on a hidden console and passes on its output and exit code', (t) => {
-  // The command is faked: a node program that writes to both streams and exits with code 3.
   const { dir, env, spawns } = preloaded(
     t,
     `cp.spawn = (cmd, args, options) => {
@@ -230,13 +220,11 @@ void test('the hidden host runs its command on a hidden console and passes on it
   assert.equal(call.windowsHide, true);
   const { cmd, args, stdio } = JSON.parse(call.cmd);
   assert.deepEqual([cmd, args], ['tool', ['--flag', 'a b']]);
-  // An inherited handle would leave the command without the hidden console.
   for (const stream of [stdio].flat()) {
     assert.ok(['pipe', 'overlapped', 'ignore'].includes(stream), `stdio ${stream}`);
   }
 });
 
-/** Wait until `done()` is true, at most a minute. */
 async function until(done, what) {
   const end = Date.now() + 60e3;
   for await (const _ of loopWhile(() => !done())) {
@@ -249,8 +237,6 @@ void test(
   'a restarted runner passes its startup check, and a second restart refuses',
   { timeout: 150e3 },
   async (t) => {
-    // The runner starts late, so the heartbeat of `restart` is there when it checks. Every `gh` call is faked:
-    // it waits (the runner stays live), then fails.
     const { dir, env } = preloaded(
       t,
       `const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -279,7 +265,6 @@ for (const name of ['execFileSync', 'spawnSync', 'execFile', 'spawn']) {
       '-m',
       'a',
     );
-    // The repo is its own `origin`: the runner fetches `main` from it before its first `gh` call.
     gitIn('remote', 'add', 'origin', '.');
     const swarmDir = path.join(dir, '.claude', 'swarm');
     mkdirSync(swarmDir, { recursive: true });
@@ -313,7 +298,6 @@ for (const name of ['execFileSync', 'spawnSync', 'execFile', 'spawn']) {
 );
 
 void test('the check gates hide the windows of the scripts they run', (t) => {
-  // Every gate script is recorded, then replaced by an empty node program.
   const { dir, env, spawns } = preloaded(
     t,
     `cp.spawn = (cmd, args, options) => {
@@ -338,7 +322,6 @@ void test('the check gates hide the windows of the scripts they run', (t) => {
 });
 
 void test('the `delamain` command hides the window of the script it forwards to', (t) => {
-  // The forwarded script is recorded and not run.
   const { dir, env, spawns } = preloaded(
     t,
     `const spawnSync = cp.spawnSync;

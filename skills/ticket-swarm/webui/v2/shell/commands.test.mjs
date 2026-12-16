@@ -1,4 +1,3 @@
-// The command box, the keys and the node labels of Web UI v2 (SPEC sections 3, 8 and 9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -89,7 +88,6 @@ void test('a query that fits nothing lists nothing', () => {
 });
 
 void test('the first command of a ticket goes to that ticket in its feature', (t) => {
-  // Node has neither global, so both go away after the test.
   t.after(() => {
     Reflect.deleteProperty(globalThis, 'location');
     Reflect.deleteProperty(globalThis, 'window');
@@ -100,7 +98,6 @@ void test('the first command of a ticket goes to that ticket in its feature', (t
   assert.match(location.hash, /^#feature\/312\?.*316/u);
 });
 
-// The seam does not fix how a sequence of two keys is written: take the first usual form that names a view.
 const SEQUENCES = [
   (a, b) => `${a} ${b}`,
   (a, b) => `${a}${b}`,
@@ -185,7 +182,6 @@ const shippedModel = (repo) => ({
   webui: { repo },
 });
 
-/** An app that records what a command does with it. */
 function recorder() {
   const calls = { go: [], open: [], repos: [] };
   const app = {

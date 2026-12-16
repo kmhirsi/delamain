@@ -1,17 +1,13 @@
-// The runner's checks of the UI check (SPEC 5.13): `judgeChecks` decides present, absent and layout checks from probe.json.
-// Probe keys are `<check id>.a` and `<check id>.b` (see probeSelectors in webui/server/webui-probe.mjs); each value is `{ boxes, overflow }`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { judgeChecks } from './ui-checks.mjs';
 
 const SEL = { role: 'button' };
 
-/** A probe box; `name` is given only when the probe names the element. */
 function box(x, y, width, height, name) {
   return name === undefined ? { x, y, width, height } : { name, x, y, width, height };
 }
 
-/** A probe entry for one selector: the boxes and, per box, whether it overflows. */
 function entry(boxes, overflow) {
   return { boxes, overflow: overflow ?? boxes.map(() => false) };
 }

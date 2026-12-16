@@ -1,30 +1,21 @@
-// The repo gates as CI saw them: the state of the latest run of `ci.yml` on main.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { configOf, execFile, mainBranch, result, tryExec } from '../registry/shared.mjs';
 
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 const FIELDS = 'conclusion,headSha,status,url,databaseId';
-/** The end of a `gh` error that the detail holds. */
 const TAIL = 200;
-/** How long a final state holds, and one that may change soon. */
 const FINAL_MS = 5 * 60e3;
 const OPEN_MS = 60e3;
 
 const warned = { done: false };
 
-/**
- * `ci` reads the gates from CI; `none` is a repo with no workflows. A `local` setting of `swarm.health.gates` is
- * ignored: `ignoredLocal` tells the caller.
- * @returns {{ mode: 'ci' | 'none', ignoredLocal: boolean }}
- */
 export function gatesMode(root) {
   const ignoredLocal = configOf(root)?.swarm?.health?.gates === 'local';
   const mode = existsSync(path.join(root, '.github', 'workflows')) ? 'ci' : 'none';
   return { mode, ignoredLocal };
 }
 
-/** Writes the warning about an ignored `local` setting, once per process. */
 export function warnIgnoredLocal() {
   if (!warned.done) {
     warned.done = true;
@@ -32,7 +23,6 @@ export function warnIgnoredLocal() {
   }
 }
 
-/** The names of the failed jobs of a run; '' when they cannot be read. */
 function failedJobs(root, id, exec) {
   try {
     const { jobs } = JSON.parse(String(exec('gh', ['run', 'view', String(id), '--json', 'jobs'], { cwd: root })));
@@ -65,14 +55,6 @@ function outcomeOf(root, run, exec) {
     : result('unknown', `the CI run at ${at} ended as ${run.conclusion}`);
 }
 
-/**
- * The state of CI for the HEAD `sha` of main: `pass`, `fail`, `pending`, or `unknown` with the reason. `url` is the
- * page of the run, when there is one.
- * @param {string} root
- * @param {string} sha
- * @param {{ exec?: import('../index.mjs').Exec }} [tools]
- * @returns {import('../index.mjs').Outcome}
- */
 export function ciState(root, sha, { exec = execFile } = {}) {
   const branch = mainBranch(root, exec);
   const args = ['run', 'list', '--branch', branch, '--workflow', 'ci.yml', '--limit', '1', '--json', FIELDS];
@@ -89,18 +71,12 @@ export function ciState(root, sha, { exec = execFile } = {}) {
   return { ...outcomeOf(root, run, exec), ...(run.url && { url: run.url }) };
 }
 
-/** The HEAD of main on origin; the local one in a repo with no such ref. */
 function headOfMain(root, exec) {
   const branch = mainBranch(root, exec);
   const read = (ref) => tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
   return read(`refs/remotes/origin/${branch}`) || read(`refs/heads/${branch}`);
 }
 
-/**
- * The CI outcome of main over time: it reads CI for a new HEAD, with `again`, and when the last read is old. No lock
- * and no run of the repo.
- * @returns {(again: boolean) => import('../index.mjs').Outcome}
- */
 export function ciWatch(root, { exec, now, read = (dir, sha) => ciState(dir, sha, { exec }) }) {
   let last = null;
   return (again) => {

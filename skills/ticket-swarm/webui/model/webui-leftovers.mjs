@@ -1,17 +1,8 @@
-// The warnings of the Web UI about worktrees and branches that finished work left behind. Pure: git and GitHub
-// data come in as arguments.
 import { leftBehind } from '../../runner/interface-files.mjs';
 
 const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
-/** A name that is safe to paste in a shell. */
 const PLAIN = /^[\w./-]+$/u;
 const SHOWN = 6;
-
-/**
- * A branch whose tip the default branch holds, and that no worktree has checked out.
- * @typedef {{ name: string, remote: boolean }} MergedBranch
- */
-/** @typedef {{ id: string, text: string, command: string | null }} Warning */
 
 function listed(names) {
   const more = names.length - SHOWN;
@@ -27,7 +18,6 @@ function staleWarning(stale) {
   return { id: 'stale', text, command: `${SWARM} gc` };
 }
 
-/** The commands that delete the branches. `git branch -d` refuses one that holds unmerged work. */
 function deletion(branches) {
   const of = (remote) => branches.filter((b) => b.remote === remote && PLAIN.test(b.name)).map((b) => b.name);
   const local = of(false);
@@ -49,11 +39,6 @@ function branchWarning(branches, inUse) {
   return { id: 'branches', text, command: deletion(left) };
 }
 
-/**
- * @param {{ stale: import('../../runner/interface-files.mjs').StaleItem[], branches: MergedBranch[], closed: Set<number>,
- *   liveBases: Set<string> }} input
- * @returns {Warning[]}
- */
 export function leftoverWarnings({ stale, branches, closed, liveBases }) {
   return [staleWarning(stale), branchWarning(branches, { closed, liveBases })].filter(Boolean);
 }

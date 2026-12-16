@@ -1,5 +1,3 @@
-// The Map view of Web UI v2: `main` as a trunk, one lane per feature, the loose tickets and the shipped features.
-// SPEC section 5.1.
 import { openDelegate } from '../feature/delegate.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { hiveBar } from '../../shell/hive.mjs';
@@ -15,14 +13,8 @@ import { pendingNote } from '../../shell/pending.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
-/** The Shipped lines the filter `All` shows before `Show more`. */
 const SHIPPED_SHOWN = 8;
 
-/**
- * What stays between two draws: the filter, the last draw and model, the restart request of each parent,
- * the failing blocking check, the Providers of the model, whether all Shipped lines show, and whether a pointer
- * is down in a lane hive.
- */
 const view = {
   filter: 'all',
   draw: null,
@@ -33,16 +25,13 @@ const view = {
   held: false,
 };
 
-/** The view elements that tell the Map when a pointer is released. */
 const listening = new WeakSet();
 
-/** The keys of the runs of `feature`: its own and its catch-up, and each run that holds one of its tickets. */
 const keysOf = (feature, model) =>
   new Set([`p${feature.n}`, `p${feature.n}-catchup`, ...runsOf(feature, model.runs ?? []).map((r) => r.key)]);
 
 const pick = (list = [], keeps) => list.filter((entry) => keeps(entry));
 
-/** The part of the hive of `model` that `keepsKey` and `keepsParent` keep, with the selected run when it is one. */
 function hivePart(model, keepsKey, keepsParent) {
   const { hive, run, webui } = model;
   const part = {
@@ -52,16 +41,11 @@ function hivePart(model, keepsKey, keepsParent) {
     runners: pick(hive.runners, (r) => keepsKey(r.key)),
     orchestrators: pick(hive.orchestrators, (o) => keepsParent(o.parent)),
   };
-  // A run that is over takes no slot change: its stepper says nothing.
   const selected = run?.live && keepsKey(webui?.selected) ? run : null;
   const empty = !selected && Object.values(part).every((list) => list.length === 0);
   return empty ? null : { ...model, run: selected, hive: part };
 }
 
-/**
- * The hive of a lane: the orchestrator of `parent`, the slot stepper of the selected run and the slots of the runs
- * `keys`. The orb of an agent is at its ticket. Null with nothing to show.
- */
 function laneHive(model, keys, parent) {
   const part = model.hive
     ? hivePart(
@@ -74,9 +58,7 @@ function laneHive(model, keys, parent) {
     return null;
   }
   const strip = h('div', { class: 'lane-hive' });
-  // The plan usage is in the status bar.
   hiveBar(strip, { ...part, status: { ...part.status, usageProvider: null } }, { parent, away: true });
-  // A redraw between press and release would take the click of a button: the Map waits for the release.
   strip.addEventListener('pointerdown', () => {
     view.held = true;
   });
@@ -90,10 +72,6 @@ function release() {
   }
 }
 
-/**
- * The picker of the live run of `feature`: each choice goes to `swarm.mjs provider` and applies from the next ticket
- * attempt. Null with no live run.
- */
 function livePicker(feature, { model, nav }) {
   const key = `p${feature.n}`;
   const run = model.runs?.find((r) => r.key === key && r.live);
@@ -128,7 +106,6 @@ function actionOf(feature, action) {
     const href = /^https?:/u.test(url) ? url : null;
     return h('a', { class: 'primary', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
-  // A failing blocking check is named here; the dialog asks to delegate anyway.
   const why = view.blocker ? `"${view.blocker.title}" fails` : null;
   const button = h('button', { type: 'button', class: 'primary', title: why }, 'Delegate');
   button.addEventListener('click', () => openDelegate(feature.n, { model: () => view.model }));
@@ -136,7 +113,6 @@ function actionOf(feature, action) {
   return [reason, button];
 }
 
-/** Delegate of a parent that a terminal orchestrates: it is off. */
 function lockedDelegate() {
   const title = 'This feature is orchestrated from a terminal';
   return h('button', { type: 'button', class: 'primary', disabled: true, title }, 'Delegate');
@@ -157,13 +133,11 @@ function stateBar(tickets) {
   return h('div', { class: 'state-bar', role: 'img', 'aria-label': parts.map((p) => p.title).join(', ') }, ...parts);
 }
 
-/** The chip of a parent PR with a wrong target; null with none. */
 function targetChip(parent) {
   const text = targetWarning(parent);
   return text ? h('span', { class: 'chip', 'data-tone': 'amber' }, text) : null;
 }
 
-/** The catch-up banner in place of the chip while the parent catches up; a click opens its panel in the Feature view. */
 function bannerOf(feature, info) {
   if (!info.catchUp) {
     return h('span', { class: 'chip', 'data-tone': info.chip.tone }, info.chip.text);
@@ -217,7 +191,6 @@ function lane(feature, info, { model, nav }) {
     featureGraph(feature, (t) => modelsOf(model, t.run ?? `p${feature.n}`), model),
     h('div', { class: 'lane-go' }, livePicker(feature, { model, nav }), ...action),
     laneHive(model, keys, feature.n),
-    // The agents and waiting tickets of the selected run come from its parent board.
     keys.has(model.webui?.selected) ? pendingNote(['board'], model) : null,
   );
   el.addEventListener('click', (event) => {
@@ -228,7 +201,6 @@ function lane(feature, info, { model, nav }) {
   return el;
 }
 
-/** The keys of the runs that hold a loose ticket. */
 const looseKeys = (tickets) => new Set(tickets.map((t) => t.run).filter(Boolean));
 
 function looseLane(tickets, model) {
@@ -254,9 +226,7 @@ function looseLane(tickets, model) {
 function shippedLine(line, model) {
   const { n, title, total, rounds, costUsd, closedAt } = line;
   const merged = age(closedAt);
-  // One column each: the numbers of all lines are in line.
   const numbers = [plural(total, 'ticket'), plural(rounds, 'round'), money(costUsd), merged ? `merged ${merged}` : ''];
-  // With no repo known there is no issue to open: the line is not a link.
   const url = issueUrl(model.webui?.repo, n);
   const commit = h(
     url ? 'a' : 'div',
@@ -274,7 +244,6 @@ function shippedLine(line, model) {
     ...providerTags(featureRuns(line, model)),
     url ? icon('external') : null,
   );
-  // The line is a link itself, so the way to the feed of the orchestrator is beside it.
   const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
   const name = `Orchestrator #${n}`;
   const feed = orchestrated
@@ -283,7 +252,6 @@ function shippedLine(line, model) {
   return h('div', { class: 'shipped-line' }, commit, feed);
 }
 
-/** The Shipped lines to show, and the button for the rest when the filter `All` hides some. */
 function shippedLines(shipped, model) {
   const all = view.allShipped || view.filter === 'shipped' || shipped.length <= SHIPPED_SHOWN;
   const lines = (all ? shipped : shipped.slice(0, SHIPPED_SHOWN)).map((line) => shippedLine(line, model));
@@ -304,7 +272,6 @@ function shippedLines(shipped, model) {
 
 function header(counts) {
   const filters = FILTERS.map(({ id, name }) => {
-    // A filter that keeps nothing is dim.
     const empty = counts[id] === 0;
     const button = h(
       'button',
@@ -340,7 +307,6 @@ const noFeature = () =>
     h('a', { class: 'primary', href: '#plan' }, 'New feature'),
   );
 
-/** The lanes the filter keeps, then the loose tickets and the shipped lines. */
 function trunk(model, lanes, nav) {
   const { features = [], loose = [], shipped = [] } = model;
   const { filter } = view;
@@ -359,7 +325,6 @@ function trunk(model, lanes, nav) {
   );
 }
 
-/** The number each filter shows: its lanes, and for `shipped` the shipped features. */
 function countsOf(lanes, shipped) {
   const counts = {};
   for (const { id, keeps } of FILTERS) {
@@ -376,15 +341,12 @@ function draw(el, model, nav) {
   view.blocker = blockingFailOf(model);
   const { providers, defaultProvider, defaultBackup } = model ?? {};
   view.providers = { providers, defaultProvider, defaultBackup };
-  // Before the runs and features are read, an empty list means nothing. The leftover worktrees (the cleanup items
-  // of the Inbox) and the board of the selected run show their own placeholder; health has its own in the bar.
   const waits = !model || (!viewReady('map', model.webui) && !model.features?.length);
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);
   const body = waits ? h('p', { class: 'empty no-feature' }, 'Loading') : trunk(model, lanes, nav);
   const map = h('div', { class: 'map' }, header(counts), waits ? null : pendingNote(['stale'], model), body);
-  // The hive bar stays in place: a moved or new one would drop the focus of its stepper.
   const old = el.querySelector(':scope > .map');
   if (old) {
     old.replaceWith(map);
@@ -394,7 +356,6 @@ function draw(el, model, nav) {
   restHive(el, model);
 }
 
-/** The hive bar under the Map holds only what no lane shows: the runs and orchestrators of no feature. */
 function restHive(el, model) {
   if (!model?.hive) {
     return;
@@ -417,14 +378,12 @@ function restHive(el, model) {
 export function render(el, model, nav) {
   if (!listening.has(el)) {
     listening.add(el);
-    // A pointer that leaves the view is released for the Map.
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
       el.addEventListener(type, release);
     }
   }
   view.draw = () => draw(el, model, nav);
   view.draw();
-  // `#map?chat=<parent>`: the chat window of that orchestrator, over the lanes.
   const chat = Number(nav.query?.chat) || null;
   if (chat && model) {
     showOrchestrator(chat, { model, nav });

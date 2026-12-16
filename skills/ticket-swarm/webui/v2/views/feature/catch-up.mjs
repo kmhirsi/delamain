@@ -1,15 +1,11 @@
-// The catch-up row of the Feature view: the merge of the default branch into the parent. It is no ticket.
-// A stepper of the runner's steps (`runner/merge/catchup.mjs`), and a panel that opens on a click with the running step.
 import { h } from '../../shell/dom.mjs';
 import { stepMark } from '../../shell/marks.mjs';
 import { keptGateMark } from './gate-mark.mjs';
 
 const TONES = { done: 'green', failed: 'red', died: 'red', waiting: 'amber' };
 
-/** The most merges a catch-up makes: its first, then one each time the base moved (`landCatchUp`). */
 const PASSES = 5;
 
-/** The steps of the stepper, in order: `step` is the runner step (`mark`), or the phase for Lock and Done. */
 const STEPS = [
   { id: 'lock', name: 'Queue', step: 'waiting' },
   { id: 'deps', name: 'Packages', step: 'deps' },
@@ -21,12 +17,10 @@ const STEPS = [
   { id: 'done', name: 'Done', step: 'done' },
 ];
 
-/** Steps a catch-up may pass by: no install, a clean merge, a base that did not move. */
 const SKIPPABLE = new Set(['deps', 'merger', 'resync']);
 
 const minutesSince = (since, now) => Math.max(0, Math.floor((now - new Date(since).getTime()) / 60e3));
 
-/** `2s`, `1m 05s`, `1h 02m`. */
 export function stepTime(ms) {
   const s = Math.max(0, Math.round(Number(ms) / 1000) || 0);
   if (s < 60) {
@@ -39,7 +33,6 @@ export function stepTime(ms) {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 
-/** The time each runner step took, all passes added up; a running step adds nothing. */
 function timesOf(steps = []) {
   const times = new Map();
   for (const { step, ms } of steps) {
@@ -50,7 +43,6 @@ function timesOf(steps = []) {
   return times;
 }
 
-/** The runner step the catch-up is at; for an end that failed or died, the last step it began. */
 function currentOf({ phase, steps = [] }) {
   if (phase === 'failed' || phase === 'died') {
     return steps.at(-1)?.step ?? 'merging';
@@ -58,7 +50,6 @@ function currentOf({ phase, steps = [] }) {
   return phase;
 }
 
-/** Each step of the stepper with its state: `done`, `run`, `wait`, `fail`, `skip`, `loop` (a pass to come back to) or `todo`. */
 export function stepperOf(catchUp) {
   const { phase, steps = [], pass = 1 } = catchUp;
   const ended = phase === 'failed' || phase === 'died';
@@ -95,7 +86,6 @@ export function stepperOf(catchUp) {
   });
 }
 
-/** The status of `catchUp`: its phase; a wait says for which lock, how many are ahead and how long. */
 function statusText({ phase, since, waitingOn }, now) {
   if (phase !== 'waiting' || !waitingOn) {
     return phase;
@@ -108,7 +98,6 @@ const fromOf = (ref) => String(ref ?? 'main').replace(/^refs\/(?:remotes\/origin
 
 const mergerText = (agent) => [agent.role, agent.model, agent.lastTool?.name].filter(Boolean).join(' · ');
 
-/** What is merged, and what stands in its way. */
 function factsText({ ref, base, commits, overlap, waitingOn, agent, reason }) {
   const tickets = waitingOn?.tickets ?? [];
   return [
@@ -123,7 +112,6 @@ function factsText({ ref, base, commits, overlap, waitingOn, agent, reason }) {
     .join(', ');
 }
 
-/** The title of the panel: what the running step does. */
 function titleOf(catchUp) {
   const { phase, base = 'the parent branch', ref, newCommits, pass = 1 } = catchUp;
   const from = fromOf(ref);
@@ -141,7 +129,6 @@ function titleOf(catchUp) {
   return titles[phase] ?? `${phase === 'died' ? 'Crashed' : 'Failed'} at ${step}`;
 }
 
-/** The facts of the panel: the base, the sha it moved to and the new commits. */
 function panelFacts({ base, commits, newCommits, sha, overlap }) {
   return [
     base ? `base ${base}` : null,
@@ -154,10 +141,8 @@ function panelFacts({ base, commits, newCommits, sha, overlap }) {
     .join(' · ');
 }
 
-/** The place of the gate marks of a catch-up, the same on each redraw. */
 const markPlace = ({ base }) => `catchup#${base ?? ''}`;
 
-/** One step of the stepper: its state mark, name and time; Gates holds the mini gate mark while it runs. */
 function stepEl(step, catchUp) {
   const mark = step.id === 'gates' && step.state === 'run' && catchUp.gate;
   const sub = step.id === 'resync' && (catchUp.pass ?? 1) > 1 ? `pass ${catchUp.pass} of ${PASSES}` : step.time;
@@ -170,7 +155,6 @@ function stepEl(step, catchUp) {
   );
 }
 
-/** The commands of the gate: those before it passed, it runs, those after it are to come. */
 function commandsEl({ gate, cmds = [] }) {
   const list = cmds.length > 0 ? cmds : [gate.cmd];
   const at = cmds.length > 0 ? gate.i - 1 : 0;
@@ -190,7 +174,6 @@ function commandsEl({ gate, cmds = [] }) {
   );
 }
 
-/** The time of each step that ended, all passes added up, in the order of the stepper. */
 function timesEl({ steps = [] }) {
   const times = timesOf(steps);
   const ended = STEPS.filter((s) => times.has(s.step));
@@ -203,7 +186,6 @@ function timesEl({ steps = [] }) {
   );
 }
 
-/** The merger line: who settles the conflicts, or that none was needed. */
 function mergerLine({ agent, phase, steps = [] }) {
   if (agent) {
     return h('p', { class: 'cu-merger', 'data-live': '' }, `merger: ${mergerText(agent)}`);
@@ -214,7 +196,6 @@ function mergerLine({ agent, phase, steps = [] }) {
   return phase === 'waiting' || phase === 'deps' ? null : h('p', { class: 'cu-merger' }, 'merger: not needed');
 }
 
-/** The panel of the running step: title and facts, the gate with its commands, the log ticker, merger and times. */
 function panelEl(catchUp) {
   const { gate, lines = [] } = catchUp;
   return h(
@@ -233,7 +214,6 @@ function panelEl(catchUp) {
   );
 }
 
-/** The children of the row of `catchUp`. */
 function rowKids(catchUp, now) {
   const { phase, failedTests = [], tail } = catchUp;
   const failed = failedTests.map((name) => h('li', {}, name));
@@ -257,10 +237,7 @@ function rowKids(catchUp, now) {
   ].filter(Boolean);
 }
 
-/** The tone of the banner of a catch-up: red when it failed or died, amber while it waits, blue otherwise. */
 const bannerTone = (phase) => ({ failed: 'red', died: 'red', waiting: 'amber' })[phase] ?? 'blue';
-
-/** The row of `catchUp`, from `parents[n].catchUp` of the model. */
 
 export function catchUpRow(catchUp, now = Date.now()) {
   return h(
@@ -270,7 +247,6 @@ export function catchUpRow(catchUp, now = Date.now()) {
   );
 }
 
-/** Puts `catchUp` on row `el` in place: a panel or gate output the owner opened stays open. */
 export function updateCatchUpRow(el, catchUp, now = Date.now()) {
   const open = new Set(
     [...el.querySelectorAll(':scope > details')]

@@ -1,4 +1,3 @@
-// The hidden host feeds the stdin of its program from an inbox file (`SWARM_INBOX`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { INBOX_ENV, hostedSpawn } from './hidden.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
-// Echoes stdin to stdout and exits on EOF.
 const ECHO = `process.stdin.setEncoding('utf8');process.stdin.on('data',(d)=>process.stdout.write(d));process.stdin.on('end',()=>process.stdout.write('EOF\\n'));`;
 
 function setup(t) {

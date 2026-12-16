@@ -1,6 +1,3 @@
-// "Search reachable by agents", one per Provider: a cheap agent run with the repo's MCP config must call the
-// cocoindex search tool and get a hit. It runs once for each new HEAD of main, and on demand. The verdict is cached
-// by Provider, HEAD and MCP config hash.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -13,7 +10,6 @@ import { configOf, mainBranch, result, tryExec } from '../registry/shared.mjs';
 
 const HEAD = { id: 'search-reachable', group: 'search', blocking: false };
 const TITLE = 'Search reachable by agents';
-/** The end of the output of a run with no result that the detail holds. */
 const TAIL = 400;
 const SCHEMA = {
   type: 'object',
@@ -30,11 +26,9 @@ const promptOf = (tools) =>
     'returns no hit.',
   ].join(' ');
 
-/** The text of the content of a Claude `tool_result` block. */
 const textOf = (content) =>
   Array.isArray(content) ? content.map((part) => part.text ?? '').join(' ') : String(content ?? '');
 
-/** The error of a failed `agy` call of one of `tools` in the step event `event`; null for none. */
 function stepError(event, tools) {
   const step = event.step_update && typeof event.step_update === 'object' ? event.step_update : event;
   const { ServerName: server, ToolName: tool } = step.tool_info?.parameters ?? {};
@@ -44,7 +38,6 @@ function stepError(event, tools) {
   return String(step.tool_info.error?.message ?? 'the search call failed');
 }
 
-/** The error of the first failed call of one of `tools` in the stream `out`; null for none. */
 function callError(out, tools) {
   const calls = new Set();
   for (const event of streamEvents(out)) {
@@ -64,7 +57,6 @@ function callError(out, tools) {
   return null;
 }
 
-/** The verdict of a run: the stream proves the call, whatever the agent says. */
 const judgeCalls =
   (tools) =>
   ({ run, stream, verdict }) => {
@@ -88,7 +80,6 @@ const judgeCalls =
     return verdict;
   };
 
-/** What a run of Provider `id` needs: its MCP config, the search tools and the hash of that config. */
 function targetOf(root, id) {
   const adapter = getProvider(configOf(root), id);
   const name = adapter.mcpFile ?? '.mcp.json';
@@ -118,14 +109,8 @@ async function probe(root, { adapter, file, tools, hash }, { sha, fresh }) {
   return result(verdict.status === 'pass' ? 'pass' : 'fail', verdict.detail || 'the search call got a hit');
 }
 
-/**
- * The search checks over time. `tick` starts the run of each Provider whose HEAD or MCP config is new and returns
- * at once. `run` starts a fresh run of one Provider now. `checks` holds the last outcomes.
- */
 export function searchReachable(root, exec) {
-  /** @type {Map<string, { title: string, key?: string, running?: boolean, outcome: object }>} */
   const states = new Map();
-  /** The Providers asked for on demand. */
   const asked = new Set();
   let sha = null;
 
@@ -134,7 +119,6 @@ export function searchReachable(root, exec) {
 
   const start = async (state, target, fresh) => {
     state.running = true;
-    // The last outcome stays while the new run works.
     state.outcome = { ...state.outcome, detail: `running at ${sha.slice(0, 8)}` };
     try {
       state.outcome = await probe(root, target, { sha, fresh });

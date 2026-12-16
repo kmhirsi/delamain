@@ -1,5 +1,3 @@
-// v2 replaces v1: no trace of the v1 page, the places of its parts, and the layout below 900 px.
-// SPEC sections 7 and 9.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -13,7 +11,6 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 const HERE = import.meta.dirname;
 const REPO = path.join(HERE, '..', '..', '..', '..');
 const FIXTURE = path.join(HERE, '../..', 'fixtures', 'webui');
-/** The name of the v1 page, in two parts so that this file does not refer to it. */
 const V1 = ['webui', 'html'].join('.');
 const BAR = ['Execution', 'Inbox', 'Planning', 'Agents', 'Insights', 'Health', 'Architecture'];
 const HASHES = ['map', 'feature/312', 'feature/312?sel=316', 'inbox', 'plan', 'agents', 'insights', 'health'];
@@ -25,7 +22,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** The fake `exec` and `spawn`: the page starts no process. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -45,7 +41,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -59,7 +54,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The page of `/` at `hash` on a copy of the fixture, once it is ready. */
 async function open(t, { hash = '', viewport = PHONE } = {}) {
   const root = tempDir(t, 'webui-phone-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -82,13 +76,11 @@ async function open(t, { hash = '', viewport = PHONE } = {}) {
 const activity = (page) => page.getByRole('navigation', { name: 'Views' });
 const viewLink = (page, name) => activity(page).getByRole('link', { name: new RegExp(`^${name}\\b`, 'u') });
 
-/** A ticket node of a graph that shows: a link or a button whose label starts with its number. */
 const node = (page, n) => {
   const name = new RegExp(`^#${n}\\b`, 'u');
   return page.getByRole('link', { name }).or(page.getByRole('button', { name })).filter({ visible: true });
 };
 
-/** How far the page, its body, its view and its inspector go past their width, in px. */
 const overflow = (page) =>
   page.evaluate(() => {
     const parts = { body: 'body', view: '#view', inspector: '#inspector' };
@@ -99,7 +91,6 @@ const overflow = (page) =>
     return { page: document.scrollingElement.scrollWidth - innerWidth, ...Object.fromEntries(past) };
   });
 
-/** Each file below `dir`. */
 const filesOf = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -108,7 +99,6 @@ const filesOf = (dir) =>
 
 void test('the v1 page is deleted and no test, source or doc refers to it', () => {
   assert.equal(existsSync(path.join(HERE, '../..', V1)), false, `${V1} still exists`);
-  // The swarm log is the history of past reviews: it stays as it is.
   const named = [path.join(REPO, 'skills'), path.join(REPO, 'docs')]
     .flatMap((dir) => filesOf(dir))
     .filter((file) => /\.(?:mjs|md|json|html)$/u.test(file) && path.basename(file) !== 'swarm-log.md')
@@ -121,9 +111,7 @@ void test('SKILL.md describes the new page', () => {
   const skill = readFileSync(path.join(HERE, '../..', 'SKILL.md'), 'utf8');
   const section = skill.slice(skill.indexOf('## Web UI'));
   assert.doesNotMatch(section, /shell of Web UI v2/u);
-  // Parts that only the v1 page had.
   assert.doesNotMatch(section, /Finished runs|The header lists the live runs|Alerts show as banners/u);
-  // The prose may write a part of the page in either case ("a bottom panel").
   for (const word of ['Map', 'Inbox', 'Panel']) {
     assert.match(section, new RegExp(String.raw`\b${word}\b`, 'iu'), word);
   }
@@ -158,7 +146,6 @@ for (const hash of HASHES) {
     const past = await overflow(page);
     assert.ok(past.page <= 0, `the page is ${past.page} px too wide`);
     assert.ok(past.body <= 0, `the body is ${past.body} px too wide`);
-    // A graph may scroll in the Feature view; the other views and the sheet may not.
     if (!hash.startsWith('feature')) {
       assert.ok(past.view <= 0, `the view is ${past.view} px too wide`);
     }

@@ -1,4 +1,3 @@
-// `delamain setup`: one-command zero-friction bootstrap for any repository.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -47,10 +46,6 @@ Canonical domain terms for this repository. Add terms as they are introduced so 
 | ---- | ---------- |
 `;
 
-/**
- * Parse a GitHub remote URL (HTTPS, SSH SCP-style, or ssh://) into `{ owner, repo, fullName }`.
- * Returns `null` for non-GitHub or malformed URLs.
- */
 export function parseGitHubRemote(url) {
   if (typeof url !== 'string') {
     return null;
@@ -123,9 +118,7 @@ function ensureTriageLabels(remote, exec, log) {
     if (Array.isArray(parsed)) {
       existing = new Set(parsed.map((label) => String(label.name).toLowerCase()));
     }
-  } catch {
-    // Fall back to creating all canonical labels with --force.
-  }
+  } catch {}
 
   for (const label of TRIAGE_LABELS) {
     if (existing.has(label.name.toLowerCase())) {
@@ -261,7 +254,6 @@ export async function runSetup(argv = [], deps = {}) {
   const created = [];
   const skipped = [];
 
-  // 1. Detect GitHub remote
   const remote = detectRemote(root, exec);
   if (remote) {
     log(`Detected GitHub repo: ${remote.fullName}`);
@@ -269,19 +261,16 @@ export async function runSetup(argv = [], deps = {}) {
     log('No GitHub origin remote detected; GitHub labels and board setup will be skipped.');
   }
 
-  // 2. Populate skills (and Claude agents, or the Antigravity rules file) for the chosen target (copy mode by default, --link when requested)
   const initArgs = ['--force', '--root', root, '--target', target];
   if (values.link) {
     initArgs.push('--link');
   }
   runInit(initArgs, { log });
 
-  // 3. Ensure canonical triage labels exist on GitHub
   if (remote) {
     ensureTriageLabels(remote, exec, log);
   }
 
-  // 4. Create or link GitHub Project board
   setupBoard({
     root,
     remote,
@@ -293,7 +282,6 @@ export async function runSetup(argv = [], deps = {}) {
     log,
   });
 
-  // 5. Non-destructively scaffold agent & context docs
   scaffoldFile(root, 'docs/agents/issue-tracker.md', readSeed('issue-tracker-github.md'), {
     created,
     skipped,
@@ -303,14 +291,12 @@ export async function runSetup(argv = [], deps = {}) {
     skipped,
   });
   scaffoldFile(root, 'docs/agents/domain.md', readSeed('domain.md'), { created, skipped });
-  // `runInit` writes the Antigravity rules file, `AGENTS.md`.
   if (target !== 'antigravity') {
     scaffoldFile(root, 'CLAUDE.md', PROJECT_GUIDE, { created, skipped });
   }
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
 
-  // 6. Optional cocoindex-code MCP & indexing
   setupSearch({
     root,
     noSearch: values['no-search'],
@@ -320,7 +306,6 @@ export async function runSetup(argv = [], deps = {}) {
     log,
   });
 
-  // `.mcp.json` may be new since `runInit`.
   if (target !== 'claude') {
     syncMcpConfig(root, log);
   }
@@ -332,7 +317,6 @@ export async function runSetup(argv = [], deps = {}) {
     log(`Kept existing: ${skipped.join(', ')}`);
   }
 
-  // 7. Run health check and report readiness
   const provider = target === 'antigravity' ? target : undefined;
   const report = await runChecks({ root, exec, provider });
   const score = report?.score ?? 0;

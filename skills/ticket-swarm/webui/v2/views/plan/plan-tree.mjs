@@ -1,12 +1,9 @@
-// The drawing of the design tree (SPEC 5.5): one node per decision, and the idea before them. A click on a settled
-// node changes its answer.
 import { h, icon, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { answerText, label, titleOf } from './plan-session.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { treeLayout } from './tree.mjs';
 
-/** The size of a node and the step from one node to the next, in rem. */
 const NODE = { width: 8.25, height: 2.75 };
 const STEP = { x: 10.125, y: 3.5 };
 
@@ -18,7 +15,6 @@ const MARKS = {
   lookup: () => orb({ role: 'reviewer', model: 'tier3', size: 16 }),
 };
 
-/** `check_registry` as `Check registry`. */
 function nameOf(id) {
   const words = id.replaceAll(/[-_]+/gu, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -38,7 +34,6 @@ function noteOf(node, byId) {
   return `waits for ${open.map((id) => nameOf(id)).join(', ')}`;
 }
 
-/** The new answer first; then a confirm when the change opens other decisions again. */
 function change(ui, node, reopened) {
   const field = h('textarea', { required: true, maxlength: 8000, rows: 3, 'aria-label': 'New answer' });
   field.value = node.answer;
@@ -62,7 +57,6 @@ function change(ui, node, reopened) {
     const count = `${reopened.length} ${reopened.length === 1 ? 'decision' : 'decisions'}`;
     const list = h('ul', {}, ...reopened.map((d) => h('li', {}, `${nameOf(d.id)}: ${d.question}`)));
     const body = [h('p', {}, 'The change removes the answers of the decisions after this one.'), list];
-    // The confirm opens after the first dialog has closed.
     setTimeout(() => ask(`Reopen ${count}?`, body, { label: 'Change and reopen', submit: send }), 0);
   };
   const body = [h('p', {}, node.question), h('div', { class: 'tree-choices' }, ...choices), field];
@@ -91,7 +85,6 @@ function curve(from, to, status) {
   return s('path', { d, 'data-to': status });
 }
 
-/** The counts of the head: `4 settled`, `3 asking`, … */
 function legend(nodes) {
   const counts = STATUSES.map((status) => {
     const count = nodes.filter((n) => n.status === status).length;
@@ -101,12 +94,10 @@ function legend(nodes) {
   return h('p', { class: 'tree-legend' }, ...counts);
 }
 
-/** The place of each node and of the idea in rem, and the size of the whole drawing. */
 function places(nodes) {
   const sizes = Map.groupBy(nodes, (n) => n.column);
   const tallest = Math.max(1, ...[...sizes.values()].map((list) => list.length));
   const middle = ((tallest - 1) * STEP.y) / 2;
-  // The idea takes the first column.
   const at = new Map(
     nodes.map((n) => {
       const y = n.row * STEP.y + ((tallest - sizes.get(n.column).length) * STEP.y) / 2;
@@ -119,14 +110,12 @@ function places(nodes) {
   return { at, root, width, height };
 }
 
-/** The box of each decision; a settled one is a button that changes its answer. */
 function decisionBoxes({ ui, session, byId, reopens }, at) {
   const off = session.state === 'thinking' || ui.state.sending;
   return session.decisions.map((d) => {
     const n = byId.get(d.id);
     const asked = n.status === 'asking' && !n.lookup;
     const settled = n.status === 'settled';
-    // Only a settled decision has an answer that the change removes.
     const reopened = () =>
       reopens(n.id)
         .map((id) => byId.get(id))
@@ -144,7 +133,6 @@ function decisionBoxes({ ui, session, byId, reopens }, at) {
   });
 }
 
-/** The middle column with the design tree; `toggle` switches to the selected ticket, null with no draft. */
 export function designTree(ui, session, toggle = null) {
   const { nodes, edges, reopens } = treeLayout(session.decisions);
   const byId = new Map(nodes.map((n) => [n.id, n]));

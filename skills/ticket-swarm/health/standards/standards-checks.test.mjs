@@ -1,4 +1,3 @@
-// The no-cheating checks of the standards group: gates-cover, lint-strict, suppressions and coding-standards-doc.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -21,10 +20,6 @@ const GATES = ['npm run check', 'npm test'];
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-/**
- * A private git repo, ready on all four checks unless an option changes it. `files` adds or replaces files (null
- * removes one); all of them are tracked.
- */
 function repo(t, { scripts = SCRIPTS, checks = GATES, lint = OXLINT, files = {} } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'standards-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -48,7 +43,6 @@ function repo(t, { scripts = SCRIPTS, checks = GATES, lint = OXLINT, files = {} 
   return root;
 }
 
-/** The standards result of `root` and its row `id`. */
 function standards(root, id) {
   const result = runChecks({ root, only: 'standards' });
   const row = result.checks.find((c) => c.id === id);
@@ -62,7 +56,6 @@ function assertPass(row) {
   assert.equal(row.status, 'pass', `${row.id}: ${row.detail}`);
 }
 
-/** The row is not green and its detail names each of `names`. */
 function assertFlagged(row, ...names) {
   assert.ok(row.status === 'fail' || row.status === 'warn', `${row.id}=${row.status}: ${row.detail}`);
   for (const name of names) {
@@ -86,8 +79,6 @@ void test('the standards group holds the four checks, and only suppressions is b
 void test('the old coding-standards check is gone', (t) => {
   assert.deepEqual(runChecks({ root: repo(t), only: 'coding-standards' }).checks, []);
 });
-
-// --- gates-cover ---
 
 void test('gates-cover names a missing test gate', (t) => {
   assertFlagged(rowOf(repo(t, { checks: ['npm run check'] }), 'gates-cover'), /test/iu);
@@ -125,8 +116,6 @@ for (const config of ['tsconfig.json', 'jsconfig.json']) {
     assertPass(rowOf(repo(t, { scripts, files: { [config]: CHECK_JS } }), 'gates-cover'));
   });
 }
-
-// --- lint-strict ---
 
 void test('lint-strict names a rule set to off in an override', (t) => {
   const lint = { ...OXLINT, overrides: [{ files: ['src/**'], rules: { 'no-unused-vars': 'off' } }] };
@@ -179,8 +168,6 @@ void test('lint-strict names a biome rule turned off in an override', (t) => {
   assertFlagged(rowOf(root, 'lint-strict'), 'noExplicitAny');
 });
 
-// --- suppressions ---
-
 void test('one suppression fails the blocking check and names file:line', (t) => {
   const root = repo(t, { files: { 'src/b.mjs': 'export const b = 1;\n// @ts-ignore\nexport const c = b;\n' } });
   const { result, row } = standards(root, 'suppressions');
@@ -198,16 +185,12 @@ void test('suppressions lists only the first 5 entries', (t) => {
   assert.deepEqual(lines, [1, 2, 3, 4, 5], row.detail);
 });
 
-// --- coding-standards-doc ---
-
 void test('coding-standards-doc warns when the doc is missing', (t) => {
   const root = repo(t, { files: { 'docs/agents/coding-standards.md': null } });
   const row = rowOf(root, 'coding-standards-doc');
   assert.equal(row.status, 'warn', row.detail);
   assert.equal(row.blocking, false);
 });
-
-// --- this repo ---
 
 void test('this repo passes all four checks', () => {
   const { checks } = runChecks({ root: repoRoot, only: IDS });

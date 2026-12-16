@@ -1,4 +1,3 @@
-// Edit or drop a draft ticket (SPEC 5.5): `POST /plan/edit` through the routes, with a fake Claude that counts turns.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -66,7 +65,6 @@ const ticket = (id, title, blockedBy = [], extra = {}) => ({
   ...extra,
 });
 
-// bravo waits for alpha; charlie and delta wait for bravo; echo stands alone.
 const TICKETS = [
   ticket('tk-alpha', 'Alpha save format'),
   ticket('tk-bravo', 'Bravo room layout', ['tk-alpha']),
@@ -78,7 +76,6 @@ const TICKETS = [
 const SPEC = { title: 'Save the board layout', body: 'spec-body-marker' };
 const draftTurn = (tickets = TICKETS) => turn({ questions: [], draft: { ...SPEC, tickets } });
 
-/** A `spawn` that starts no process. Each plan turn plays the next recorded stream and counts its call. */
 function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
@@ -109,7 +106,6 @@ function fakeClaude(streams) {
   return { calls, spawn };
 }
 
-/** An `exec` that runs nothing. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -152,7 +148,6 @@ async function webui(t, { root, home }, streams = [draftTurn()]) {
   };
 }
 
-/** A server with one session that has a draft. `read` gives `GET /plan?id=`; `edit` posts `POST /plan/edit`. */
 async function started(t, tickets = TICKETS) {
   const where = places(t);
   const server = await webui(t, where, [draftTurn(tickets)]);
@@ -176,7 +171,6 @@ async function started(t, tickets = TICKETS) {
 }
 
 const marksOf = (t) => t?.marks ?? [];
-/** The tickets of the draft that are not dropped. */
 const live = (session) => session.draft.tickets.filter((t) => !marksOf(t).includes('dropped'));
 const ticketOf = (session, id) => live(session).find((t) => t.id === id);
 const blockersOf = (session, id) => [...ticketOf(session, id).blockedBy].toSorted();
@@ -189,7 +183,6 @@ const shape = (session) =>
     blockedBy: [...blockedBy].toSorted(),
   }));
 
-/** True when `text` names the ticket, by its id or its title. */
 const names = (text, id) => text.includes(id) || text.includes(TICKETS.find((t) => t.id === id).title);
 
 const EDITS = {
@@ -254,7 +247,6 @@ for (const [name, bad] of Object.entries(BAD)) {
 
 void test('a blocker edit that makes a loop is refused with 400 and names the tickets of the loop', async (t) => {
   const { edit, read, first } = await started(t);
-  // alpha -> charlie -> bravo -> alpha
   const got = await edit({ ticket: 'tk-alpha', edit: { blockedBy: ['tk-charlie'] } });
   assert.equal(got.status, 400, JSON.stringify(got.body));
   const said = String(got.body.error);
@@ -273,7 +265,6 @@ void test('a drop leaves the ticket out, takes it out of the blockers and names 
   assert.equal(live(after).length, TICKETS.length - 1);
   assert.deepEqual(blockersOf(after, 'tk-charlie'), []);
   assert.deepEqual(blockersOf(after, 'tk-delta'), ['tk-alpha']);
-  // The ticket does not fix the field name: look in what the reply adds to a session.
   const added = Object.entries(reply)
     .filter(([key]) => !Object.hasOwn(first, key) && key !== 'estimate')
     .map(([, value]) => JSON.stringify(value));
@@ -310,7 +301,6 @@ void test('the warnings and the estimate are those of the merged draft', async (
   await ok({ ticket: 'tk-alpha', edit: { body, model: 'Tier 3' } });
   await ok({ ticket: 'tk-echo', drop: true });
   const after = await read();
-  // A session whose own draft is already the merged one.
   const [alpha, ...rest] = TICKETS.slice(0, 4);
   const merged = [{ ...alpha, body, model: 'Tier 3' }, ...rest];
   const wanted = (await started(t, merged)).first;

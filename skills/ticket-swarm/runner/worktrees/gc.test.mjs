@@ -9,7 +9,6 @@ import { gc, readRuns, runnerHeld, unknownHeldRun } from './gc.mjs';
 
 const beat = (secondsAgo, pid = process.pid) => ({ pid, t: new Date(Date.now() - secondsAgo * 1e3).toISOString() });
 
-/** A swarm folder with the files `files` (name to text); removed after the test. */
 function swarmDir(t, files) {
   const dir = mkdtempSync(path.join(tmpdir(), 'swarm-gc-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -52,7 +51,6 @@ void test('a half-written state file of a run with no live process makes nothing
   assert.equal(unknownHeldRun(swarmDir(t, { 'notice.json': '{}' })), false);
 });
 
-/** A Git repo with one commit, removed after the test. */
 function gitRepo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gc-demo-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -66,7 +64,6 @@ function gitRepo(t) {
   return { root, run };
 }
 
-/** Fake demo deps whose clones are plain folders; `agent` gives the agent result. */
 function demoDeps(agent) {
   const head = 'a'.repeat(40);
   return {
@@ -92,7 +89,6 @@ const blocked = () => null;
 void test('gc removes the .tmp-demo folder of an ended demo and keeps a runner worktree', async (t) => {
   const { root, run } = gitRepo(t);
   const cfg = { root, repo: 'kmhirsi/delamain', agents: {}, swarm: { install: 'npm ci' } };
-  // A runner worktree of a ticket that a live run holds.
   const tree = path.join(root, '.claude', 'worktrees', 't9-coder');
   run('worktree', 'add', '-q', '-b', 'ticket/9-coder', tree);
   const swarm = path.join(root, '.claude', 'swarm');

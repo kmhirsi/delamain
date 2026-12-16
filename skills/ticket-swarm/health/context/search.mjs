@@ -1,4 +1,3 @@
-// The health checks of code search: the cocoindex MCP server, its index, and whether the agents use it.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { readLines } from '../../runner/interface-files.mjs';
@@ -8,13 +7,8 @@ import { result, tryExec } from '../registry/shared.mjs';
 const TIMEOUT_MS = 30e3;
 const INDEX_DIR = '.cocoindex_code';
 const USE_DAYS = 7;
-/** Under this percent of agent runs with a code search, the use check warns. */
 const USE_MIN = 20;
 
-/**
- * The names of the cocoindex servers of the MCP config `file`; none for no file. An invalid file is the MCP config
- * check's to name.
- */
 export function cocoindexServers(file) {
   try {
     const { mcpServers = {} } = JSON.parse(readFileSync(file, 'utf8'));
@@ -26,7 +20,6 @@ export function cocoindexServers(file) {
   }
 }
 
-/** True when `.mcp.json` names the cocoindex server. */
 const usesCocoindex = (root) => cocoindexServers(path.join(root, '.mcp.json')).length > 0;
 
 function searchServer(root, { exec }) {
@@ -42,13 +35,11 @@ function searchServer(root, { exec }) {
   }
 }
 
-/** The time of the last write to the index, in ms; 0 with no index file. */
 function indexTime(dir) {
   const files = readdirSync(dir).filter((name) => !/\.ya?ml$/u.test(name));
   return Math.max(0, ...files.map((name) => statSync(path.join(dir, name)).mtimeMs));
 }
 
-/** The index holds no commit id: it is at HEAD when it was written after the HEAD commit. */
 function searchIndex(root, { exec }) {
   const dir = path.join(root, INDEX_DIR);
   if (!usesCocoindex(root) && !existsSync(dir)) {
@@ -68,7 +59,6 @@ function searchIndex(root, { exec }) {
     : result('pass', 'the index is at HEAD');
 }
 
-/** The share of the agent runs of the last days that used code search. A record with no `tools` does not count. */
 function searchUse(root) {
   const since = Date.now() - USE_DAYS * 24 * 3600e3;
   const runs = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'))

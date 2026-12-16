@@ -1,5 +1,3 @@
-// The units (profiles) of the pipeline editor: what a unit makes of the pipeline, and an edit as the diff of its
-// unit. The base stages never change. No DOM and no Node, so a test can import it. `docs/PIPELINE.md` 3.4.
 import { replaced, shaped, without } from '../../../../runner/interface-ladder.mjs';
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -10,7 +8,6 @@ const same = (a, b) => (isEmpty(a) && isEmpty(b)) || JSON.stringify(a) === JSON.
 
 export const profileOf = (pipeline, unit) => (isObject(pipeline.profiles?.[unit]) ? pipeline.profiles[unit] : {});
 
-/** `base`, else `base-2`, `base-3`, …: the first that is not in `taken`. */
 export function freeName(base, taken) {
   let name = base;
   for (let i = 2; taken.has(name); i++) {
@@ -19,22 +16,16 @@ export function freeName(base, taken) {
   return name;
 }
 
-/** A new agent of a `work` or `review` stage, with a role that is not in `roles`. */
 export const newAgent = (kind, roles) =>
   kind === 'work'
     ? { role: freeName('worker', roles), agent: 'swarm-coder', owns: 'docs' }
     : { role: freeName('reviewer', roles), agent: 'swarm-reviewer' };
 
-/** A new `gates` or `review` stage. */
 export const newStage = (kind, id, roles) =>
   kind === 'gates'
     ? { id, kind, commands: [], fail: 'soft' }
     : { id, kind, agents: [newAgent(kind, roles)], fail: 'hard' };
 
-/**
- * The stages of `unit`, those it drops in their place, and what it changes: `marks.stages` by stage id (`added`,
- * `dropped`) and `marks.agents` by role (`added`, `removed`).
- */
 export function unitFlow(pipeline, unit) {
   const profile = profileOf(pipeline, unit);
   const kept = { ...profile, drop: [] };
@@ -60,7 +51,6 @@ export function unitFlow(pipeline, unit) {
   return { stages, marks };
 }
 
-/** All roles of the pipeline and of the unit. */
 export function allRoles(pipeline, profile) {
   const added = list(profile.add).map((e) => e?.stage);
   const stages = [...pipeline.stages, ...added, ...Object.values(profile.stages ?? {})];
@@ -68,17 +58,14 @@ export function allRoles(pipeline, profile) {
   return new Set([...stages.flatMap((s) => rolesIn(s?.agents)), ...more]);
 }
 
-/** The `add` entry of the stage `id`, if the unit adds it. */
 const entryOf = (profile, id) => list(profile.add).find((e) => e.stage?.id === id);
 
-/** The settings that the unit replaces in the stage `id`. */
 function settingsOf(profile, id) {
   profile.stages ??= {};
   profile.stages[id] ??= {};
   return profile.stages[id];
 }
 
-/** Changes the merge order that the unit replaces, if it does. */
 function reorder(context, change) {
   const merge = context.pipeline.stages.find((s) => s.kind === 'merge');
   const set = context.profile.stages?.[merge?.id];
@@ -87,7 +74,6 @@ function reorder(context, change) {
   }
 }
 
-/** Writes each added stage after the stage before it in `stages`, in that order: each `after` then exists. */
 function chain(profile, stages) {
   const dropped = new Set(list(profile.drop));
   const kept = stages.filter((s) => !dropped.has(s.id));
@@ -112,7 +98,6 @@ function removeStage({ profile, view }, { id }) {
   if (!added) {
     profile.drop = [...new Set([...list(profile.drop), id])];
   }
-  // The added stages that follow this one move to the stage before it.
   chain(profile, added ? view.filter((s) => s.id !== id) : view);
   delete profile.stages?.[id];
   delete profile.agents?.[id];
@@ -132,7 +117,6 @@ function addAgent(context, { stage: id }) {
   } else {
     profile.agents ??= {};
     profile.agents[id] = [...list(profile.agents[id]), agent];
-    // A replaced list of agents holds the appended ones too.
     const set = profile.stages?.[id];
     if (set?.agents) {
       set.agents = [...set.agents, structuredClone(agent)];
@@ -168,7 +152,6 @@ function restoreAgent({ profile }, { role }) {
   profile.remove = list(profile.remove).filter((other) => other !== role);
 }
 
-/** Sets `key` of `target`; an undefined value leaves it out. */
 function assign(target, key, value) {
   if (value === undefined) {
     delete target[key];
@@ -177,10 +160,6 @@ function assign(target, key, value) {
   }
 }
 
-/**
- * Renames an added stage; the stages after it follow. It keeps its id while the new one is empty or taken: an id
- * typed key by key can pass through that of another stage.
- */
 function renameAdded({ pipeline, profile, view }, added, to) {
   if (!to || [...pipeline.stages, ...view].some((s) => s.id === to)) {
     return;
@@ -192,7 +171,6 @@ function renameAdded({ pipeline, profile, view }, added, to) {
   added.stage.id = to;
 }
 
-/** A setting of a stage. A value equal to that of the base stage, or none, replaces nothing. */
 function setStage(context, { stage: id, key, value }) {
   const { pipeline, profile } = context;
   const added = entryOf(profile, id);
@@ -209,10 +187,6 @@ function setStage(context, { stage: id, key, value }) {
   assign(set, key, value === undefined || same(value, base?.[key]) ? undefined : value);
 }
 
-/**
- * A setting of an agent: in the entry that adds it, else in a list that replaces the agents of its stage. An added
- * agent keeps its role while the new one is empty or taken, as an added stage keeps its id.
- */
 function setAgent(context, { stage: id, role, key, value }) {
   const { pipeline, profile, view } = context;
   const find = (agents) => list(agents).find((a) => a.role === role);
@@ -242,7 +216,6 @@ function setAgent(context, { stage: id, role, key, value }) {
   }
 }
 
-/** The `about` and `when` of a unit; also makes a new unit. */
 function setUnit({ profile }, edit) {
   for (const key of ['about', 'when'].filter((k) => Object.hasOwn(edit, k))) {
     assign(profile, key, edit[key] || undefined);
@@ -267,7 +240,6 @@ const OPS = {
   setLadder,
 };
 
-/** Leaves out each part of the unit that changes nothing. */
 function tidy(profile) {
   for (const key of ['stages', 'agents', 'settings']) {
     for (const [id, part] of Object.entries(profile[key] ?? {})) {
@@ -283,13 +255,6 @@ function tidy(profile) {
   }
 }
 
-/**
- * A copy of `pipeline` with `edit` as a change of the unit `unit`, which it makes when the pipeline has none.
- * `edit.op`: `addStage {kind, after?}`, `removeStage {id}`, `restoreStage {id}`, `addAgent {stage}`,
- * `removeAgent {stage, role}`, `restoreAgent {role}`, `set {stage, key, value}`,
- * `setAgent {stage, role, key, value}`, `setUnit {about?, when?}`, `setLadder {key, value}`. `stage` and `id` are
- * stage ids; an undefined `value` goes back to that of the base.
- */
 export function unitEdit(pipeline, unit, edit) {
   if (!Object.hasOwn(OPS, edit.op)) {
     throw new Error(`Unknown edit "${edit.op}"`);

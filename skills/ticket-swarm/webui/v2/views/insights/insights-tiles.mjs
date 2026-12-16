@@ -1,9 +1,6 @@
-// The six tiles of the Insights view (SPEC section 5.7): a number, with the change to the span before where it
-// helps, and their table view.
 import { h } from '../../shell/dom.mjs';
 import { card, money, percent, table } from './viz.mjs';
 
-/** `better` is the direction of a good change: 1 up, -1 down. A tile with none shows no change. */
 const TILES = {
   spend: { name: 'Spend', show: money, better: -1, tip: 'The cost of all agent runs in the range.' },
   landed: { name: 'Tickets landed', show: String, tip: 'The tickets that passed review in the range.' },
@@ -28,7 +25,6 @@ const TILES = {
   wasted: { name: 'Wasted spend', show: money, tip: 'The cost of the agent runs in failed rounds.' },
 };
 
-/** The size of a change: the spend in percent of the span before, a rate in points, the rest in its own unit. */
 function sizeOf(id, delta, before) {
   if (id === 'spend') {
     return percent(delta / before);
@@ -36,11 +32,8 @@ function sizeOf(id, delta, before) {
   return id === 'firstPass' ? `${Math.round(100 * delta)} points` : TILES[id].show(delta);
 }
 
-/** The difference to the span before, as a word with a sign. Null when there is nothing to compare. */
 function changeOf(id, value, before) {
   const { better } = TILES[id];
-  // A zero before means that the span before had no data. A rate or a mean of zero now means the same: only the
-  // spend can fall to zero.
   if (better === undefined || !before || (!value && id !== 'spend') || value === before) {
     return null;
   }
@@ -92,7 +85,6 @@ function tile({ id, name, shown, note, change }, span) {
   );
 }
 
-/** The tiles of the numbers `data` for a span in words, or their table when `tables` is true. */
 export function tileBlock(data, span, tables) {
   const list = listOf(data, span);
   if (tables) {

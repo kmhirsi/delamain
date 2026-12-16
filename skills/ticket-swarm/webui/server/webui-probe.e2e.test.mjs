@@ -1,4 +1,3 @@
-// The probe in real headless Chrome, on small HTML pages.
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -21,7 +20,6 @@ const HTML = `<!doctype html><html><body style="margin:0">
 <button style="width:80px;height:25px">Fine</button></main></body></html>`;
 
 let hasBrowser = false;
-// A screenshot needs a real GPU: the Web UI refuses software GL, and CI runners have none.
 let hasGpu = false;
 
 before(async () => {

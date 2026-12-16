@@ -1,4 +1,3 @@
-// `findClaude` on a machine where PATH holds only the npm shim, which no process can start on Windows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ import { findClaude } from './claude.mjs';
 
 const WIN = process.platform === 'win32';
 
-/** `vars` in the environment until the end of the test. */
 function withEnv(t, vars) {
   const saved = Object.fromEntries(Object.keys(vars).map((name) => [name, process.env[name]]));
   for (const [name, value] of Object.entries(vars)) {

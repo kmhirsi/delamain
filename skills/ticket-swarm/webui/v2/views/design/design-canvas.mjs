@@ -1,7 +1,3 @@
-// The map of the journeys as a small canvas that another view embeds (SPEC 5.12): the layout of the Design view,
-// each place as its shot with its name, the ways between them, and the marks of the changes of a plan over them. A
-// drag moves it, the wheel zooms, and Fit shows the changes. It has none of the stories, focus and side of the Design
-// view itself.
 import { zoomAt } from '../codebase/codebase-camera.mjs';
 import { h, s } from '../../shell/dom.mjs';
 import { markedIds } from './design-impact.mjs';
@@ -11,25 +7,17 @@ const WHEEL = 0.0015;
 const STEP = 1.25;
 const LEAST = 0.04;
 const MOST = 2;
-/** How far the pointer moves before a press is a drag, in screen pixels. */
 const SLIP = 4;
 
-/** The sign of each change, as the badge on its card and the words of its way show it. */
 export const SIGN = { new: '+', extend: '+', modify: '~', remove: '−' };
-/** The tone of each change, as the canvas draws it (`--dx-new` and the rest). */
 const CHANGE_TONES = { new: 'green', extend: 'blue', modify: 'amber', remove: 'red' };
 
-/** A button of the controls of the map. */
 function control(text, title, act) {
   const el = h('button', { type: 'button', title, 'aria-label': title }, text);
   el.addEventListener('click', act);
   return el;
 }
 
-/**
- * The card of a place: its shot, or a ghost for a new one, its name, and the badge of its change. `old` is the tag of
- * a shot from before commits that changed the place, which greys and hatches it; null for a shot that is fresh.
- */
 function card(one, rect, mark, shotOf, screens = [], old = null) {
   return h(
     'figure',
@@ -68,14 +56,11 @@ function card(one, rect, mark, shotOf, screens = [], old = null) {
   );
 }
 
-/** The tint of the group at `i`. */
 const hue = (i) => `--dz-hue:${(i * 47 + 210) % 360}`;
 
-/** A marker of the ends of the ways. */
 const marker = (id, props, shape) =>
   s('marker', { id, viewBox: '0 0 10 10', refY: '5', ...props }, s(shape[0], { ...shape[1], fill: 'context-stroke' }));
 
-/** The soft tints of the groups of places, under the cards. */
 function groups(layout) {
   const shapes = [...layout.groups.values()];
   return s(
@@ -88,7 +73,6 @@ function groups(layout) {
   );
 }
 
-/** The ways, over the cards; a changed way has its words at its middle. */
 function wires(map, layout, marks) {
   return s(
     'svg',
@@ -117,13 +101,6 @@ function wires(map, layout, marks) {
   );
 }
 
-/**
- * A map of the journeys to embed, with the marks of a plan.
- * @param {{ map: object, marks: { places: Map, ways: Map }, shotOf: (file: string) => string, label: string,
- *   stale?: Map<string, string> }} options the map with the ghosts of `overlaidMap`, its marks, the url of a shot, the
- *   name of the map, and the tag of each place whose shot is older than commits that changed it
- * @returns {{ el: HTMLElement, paint: () => void }}
- */
 export function journeyCanvas({ map, marks, shotOf, label, stale = new Map() }) {
   const layout = layoutMap(map);
   const fit = rectOf(layout, markedIds(map, marks)) ?? rectOf(layout, [...layout.places.keys()]);

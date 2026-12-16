@@ -1,4 +1,3 @@
-// The words of a failed request (SPEC 5.15): no raw exception, status code or HTTP line reaches the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answerOf, failureOf, refusalWords } from './failure.mjs';

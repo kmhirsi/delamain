@@ -1,5 +1,3 @@
-// The Health view of Web UI v2: one card per Provider in the Swarm runtime group (#137). The outcomes come from
-// the real checks, with a stand-in for the agent CLIs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +12,6 @@ import { render } from './health.mjs';
 const PER_PROVIDER = new Set(['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills']);
 const NOT_BLOCKING = /does not block Start/iu;
 
-/** Just enough of an element for the view. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -54,20 +51,16 @@ function fakeDom(t) {
   });
 }
 
-/** Every element under `node`, itself first, in document order. */
 const all = (node) => (node instanceof El ? [node, ...node.children.flatMap(all)] : []);
 const texts = (node) => (node instanceof El ? node.children.flatMap(texts) : [String(node)]);
-/** The texts a reader sees under `node`. */
 const seen = (node) => texts(node).join(' ').replaceAll(/\s+/gu, ' ');
 const labels = (node) =>
   all(node)
     .map((e) => e.attrs.get('aria-label'))
     .filter(Boolean);
-/** Those texts, and what a screen reader or a tooltip adds. */
 const told = (node) =>
   [seen(node), ...labels(node), ...all(node).map((e) => e.attrs.get('title') ?? '')].join(' ').replaceAll(/\s+/gu, ' ');
 
-/** Tomorrow at `hour`:`minute`, local time. */
 function tomorrow(hour, minute) {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -75,17 +68,14 @@ function tomorrow(hour, minute) {
   return d;
 }
 
-/** `/usage` of Claude Code: 42% used, resets tomorrow at 1:37. */
 function claudeUsage() {
   const at = tomorrow(1, 37);
   const month = at.toLocaleString('en-US', { month: 'short' });
   return `Current session: 42% used · resets ${month} ${at.getDate()}, 1:37am\n`;
 }
 
-/** `agy usage`: 69% left (31% used), resets tomorrow at 2:53. */
 const agyUsage = () => `Gemini Models\tFive Hour Limit remaining\t69%\t${tomorrow(2, 53).toISOString()}\n`;
 
-/** The agent CLIs: both signed in, unless `broken` names the one that does not run. */
 const fakeExec =
   ({ broken } = {}) =>
   (command, args = []) => {
@@ -128,10 +118,6 @@ function repo(t, swarm) {
   return root;
 }
 
-/**
- * Renders the Health view of a repo with default Provider `main` and, with `backup`, a second one. Without a
- * backup the checks run for `main` alone. Returns the runtime group, its cards and the outcomes.
- */
 function show(t, { main = 'claude', backup, broken } = {}) {
   const root = repo(t, { provider: main, ...(backup && { backup }) });
   const health = runChecks({
@@ -152,7 +138,6 @@ function show(t, { main = 'claude', backup, broken } = {}) {
   render(el, model, { post: () => Promise.resolve(true) });
   const group = all(el).find((e) => e.attrs.get('data-group') === 'runtime');
   assert.ok(group, 'the Swarm runtime group shows');
-  // The cards are the outermost elements with `data-provider` of the group.
   const outer = (node) =>
     node.attrs.has('data-provider') ? [node] : node.children.filter((c) => c instanceof El).flatMap(outer);
   const cards = outer(group);
@@ -166,7 +151,6 @@ function show(t, { main = 'claude', backup, broken } = {}) {
 
 const outcomesOf = (health, id) => health.checks.filter((c) => c.provider === id && PER_PROVIDER.has(c.id));
 
-/** The card tells each of the checks other than the plan usage, by its detail. */
 function assertRows(card, health, id) {
   const outcomes = outcomesOf(health, id);
   assert.equal(outcomes.length, 4, `${id} has 4 outcomes`);
@@ -175,7 +159,6 @@ function assertRows(card, health, id) {
   }
 }
 
-/** One element of the card names the used share and the reset time in its aria-label. */
 function assertUsageBar(card, percent, minutes) {
   const share = new RegExp(`(?<!\\d)${percent}\\s?%`, 'u');
   const reset = new RegExp(`:${minutes}(?!\\d)`, 'u');
@@ -258,7 +241,6 @@ void test('Swarm pipeline stays a plain row under the cards', (t) => {
   }
 });
 
-/** A `model-check` row of Provider `provider`. */
 const modelRow = (provider, status, detail) => ({
   id: 'model-check',
   group: 'runtime',

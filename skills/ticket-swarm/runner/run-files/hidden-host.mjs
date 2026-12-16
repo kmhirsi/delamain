@@ -1,18 +1,13 @@
-// `node hidden-host.mjs <command> [args]`: run the command on a hidden console (Windows, see `hidden.mjs`).
 import { spawn } from 'node:child_process';
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { HOST_PID_ENV, INBOX_ENV } from './hidden.mjs';
 
-/** How long output may follow the end of the command: a process it left behind can hold the pipes open. */
 const DRAIN_MS = 1000;
-/** How often the inbox file is looked at for new lines. */
 const INBOX_POLL_MS = 100;
-/** The inbox line that ends the child's stdin instead of reaching it. */
 const CLOSE_LINE = '{"swarm":"close"}';
 
 const [command, ...args] = process.argv.slice(2);
 const inbox = process.env[INBOX_ENV];
-// Only pipes: with an inherited handle, Node gives the child no hidden console.
 const env = { ...process.env, [HOST_PID_ENV]: String(process.pid) };
 const child = spawn(command, args, {
   env,
@@ -36,12 +31,10 @@ child.on('exit', (code) => {
 });
 
 if (inbox && child.stdin) {
-  // The child may be gone while a write is under way.
   child.stdin.on('error', () => {});
   let offset = 0;
   let partial = Buffer.alloc(0);
 
-  /** The bytes the inbox gained since the last look, or none while it does not exist. */
   const grown = () => {
     let size;
     try {

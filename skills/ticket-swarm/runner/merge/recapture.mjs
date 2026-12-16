@@ -1,7 +1,3 @@
-// The re-capture of the journeys after a feature lands: the stories of the Design view that go through a place
-// whose code changed since their capture are captured again, in the background, at the commit that landed.
-// Switch: `swarm.recapture` of the board config, on unless false; it does nothing while there is no capture.
-// Usage (detached, from `recaptureAfterLanding`): node recapture.mjs --root <repo> --at <sha> --parent <n> story...
 import { closeSync, existsSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -13,56 +9,36 @@ import { removeWorktree } from '../worktrees/deps.mjs';
 import { JOURNEYS_DIR, freshnessOf, readStamp } from './journeys-fresh.mjs';
 
 const SELF = import.meta.filename;
-/** A capture that runs longer is stopped: the stories of a feature take minutes, not an hour. */
 const CAPTURE_MS = 45 * 60e3;
 
-/** True unless the board config turns `swarm.recapture` off. */
 export const recaptureOn = (cfg) => cfg?.swarm?.recapture !== false;
 
-/** The marker of a capture that runs, under the repo root: `{ pid, stories, since }`, and `parent` after a landing. */
 export const runningFile = (root) => path.join(root, '.claude', 'journeys.running.json');
 
-/** The marker of the capture that runs under `root`; null when none runs (or its process is gone). */
 export function captureRunning(root) {
   const marker = readJson(runningFile(root));
   return marker && Number.isInteger(marker.pid) && processAlive(marker.pid) ? marker : null;
 }
 
-/**
- * Write the marker of a capture by `pid` of `stories` (none for all); `parent` is the feature whose landing started
- * it. A failed write is ignored.
- */
 export function markRunning(root, pid, stories, parent = null) {
   try {
     mkdirSync(path.dirname(runningFile(root)), { recursive: true });
     const marker = { pid, stories, since: new Date().toISOString(), ...(parent ? { parent } : {}) };
     writeFileSync(runningFile(root), `${JSON.stringify(marker)}\n`);
-  } catch {
-    // Without the marker a second capture can start; nothing else needs it.
-  }
+  } catch {}
 }
 
-/** Append `line` to the event log of run `p<parent>`, as the runner writes it. A failed write is ignored. */
 export function logEvent(root, parent, line) {
   try {
     const dir = path.join(root, '.claude', 'swarm');
     mkdirSync(dir, { recursive: true });
     const stamp = new Date().toTimeString().slice(0, 5);
     writeFileSync(path.join(dir, `p${parent}.log`), `${stamp} ${line}\n`, { flag: 'a' });
-  } catch {
-    // The event log is for the owner to read: a capture never fails on it.
-  }
+  } catch {}
 }
 
-/** A plan that captures nothing, for `reason`. */
 const none = (reason, capture = true) => ({ stories: [], reason, capture, places: [] });
 
-/**
- * Which stories to capture again after `tip` landed in the repo at `root`: those through a place whose code
- * changed since their capture (`freshnessOf`). None, with the reason, when the switch is off, there is no capture
- * or no stamp, a capture runs, or no place changed. `capture` says whether a capture is there to log about.
- * @returns {{ stories: string[], reason: string, capture: boolean, places: string[] }}
- */
 export function recapturePlan({ cfg, root, tip }, d = RECAPTURE_DEPS) {
   if (!recaptureOn(cfg)) return none('swarm.recapture is off', false);
   if (!existsSync(path.join(root, JOURNEYS_DIR, 'map.json'))) return none('no capture', false);
@@ -75,11 +51,10 @@ export function recapturePlan({ cfg, root, tip }, d = RECAPTURE_DEPS) {
   return { stories: fresh.stale, reason: `changed: ${changed.join(', ')}`, capture: true, places: changed };
 }
 
-/** Start `recapture.mjs` detached for `stories` at `sha`; its pid, or null when it did not start. */
 function startRecapture({ root, parent, sha, stories }) {
   const args = [SELF, '--root', root, '--at', sha, '--parent', String(parent), ...stories];
   const child = hiddenSpawn(process.execPath, args, { cwd: root, detached: true, stdio: 'ignore' });
-  child.on('error', () => {}); // a capture that does not start leaves the Design view stale, as it says
+  child.on('error', () => {});
   child.unref();
   return child.pid ?? null;
 }
@@ -93,11 +68,6 @@ export const RECAPTURE_DEPS = {
   log: (line) => console.log(line),
 };
 
-/**
- * After the feature of `parent` landed at `tip` (a ref of the repo at `cfg.root`): start the capture of the stories
- * it made stale, in the background, and log `journeys.recapture { stories, reason }` to the run's event log. It
- * never throws and never waits: a landing does not depend on the journeys. Returns the plan.
- */
 export function recaptureAfterLanding({ cfg, parent, tip }, deps = {}) {
   const d = { ...RECAPTURE_DEPS, ...deps };
   const root = cfg?.root;
@@ -118,7 +88,6 @@ export function recaptureAfterLanding({ cfg, parent, tip }, deps = {}) {
   }
 }
 
-/** The capture script of the app in checkout `dir`, from where the stamp says the code of its views is. */
 function captureScript(dir, stamp) {
   const v2 = Object.values(stamp?.places ?? {})
     .flat()
@@ -127,10 +96,6 @@ function captureScript(dir, stamp) {
   return path.join(dir, skill, 'journeys', 'capture.mjs');
 }
 
-/**
- * The detached capture: check out `at` in a worktree of its own (the main checkout may not have what landed),
- * capture `stories` from it into the capture of `root`, log its end, and remove the worktree.
- */
 async function main(argv) {
   const { values, positionals: stories } = parseArgs({
     args: argv,
@@ -165,7 +130,6 @@ async function main(argv) {
       if (code !== 0) reason = `capture exited ${code ?? 'without a code'}; see .claude/journeys.out`;
     }
   } finally {
-    // The worktree has no shared install linked into it, so removing it touches nothing else.
     removeWorktree(root, null, wt);
     gitOk(root, 'worktree', 'prune');
     rmSync(runningFile(root), { force: true });

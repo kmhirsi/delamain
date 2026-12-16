@@ -1,4 +1,3 @@
-// The agent roster of this repo lists the `swarm-demonstrator` definition.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

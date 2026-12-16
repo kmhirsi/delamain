@@ -1,18 +1,8 @@
-// The entries of the command box and the keys of Web UI v2. SPEC section 8. No DOM.
 import { laneInfo, ticketState } from '../views/map/lanes.mjs';
 import { issueUrl, VIEWS } from './router.mjs';
 
-/**
- * What a command does its work with.
- * @typedef {{ go: (hash: string) => void, panel: () => void, delegate: (parent: number) => void,
- *   post: (path: string, body: object) => void, open: (url: string) => void, repos?: () => void,
- *   branches?: () => void }} App
- */
-/** @typedef {{ id: string, label: string, run: (app: App) => void }} Command */
-
 const named = (t) => `#${t.n} ${t.title ?? ''}`.trim();
 
-/** Without an app, a link needs only the address of the page. */
 const address = {
   go: (hash) => {
     location.hash = hash;
@@ -24,7 +14,6 @@ const address = {
 
 const go = (id, label, hash) => ({ id, label, run: (app = address) => app.go(hash) });
 
-/** A ticket entry: a shipped feature opens its issue, any other one goes to its place. */
 const entry = ({ t, hash, url }) => {
   const id = `ticket:${t.n}`;
   return url ? { id, label: named(t), run: (app = address) => app.open(url) } : go(id, named(t), hash);
@@ -32,7 +21,6 @@ const entry = ({ t, hash, url }) => {
 
 const action = (id, label, body) => ({ id, label, run: (app) => app.post('/action', body) });
 
-/** Each ticket of the model once, with its place: a feature, a ticket of one, a loose or a shipped one. */
 function ticketsOf({ features = [], loose = [], shipped = [], webui }) {
   const found = new Map();
   const add = (t, hash, url = null) => {
@@ -55,7 +43,6 @@ function ticketsOf({ features = [], loose = [], shipped = [], webui }) {
   return [...found.values()];
 }
 
-/** Resume for a paused run, pause for a live one. */
 function pauseActions({ runs = [] }) {
   return runs.flatMap((r) => {
     if (r.old) {
@@ -69,14 +56,12 @@ function pauseActions({ runs = [] }) {
   });
 }
 
-/** The delegate of each feature whose lane has it due. */
 function startActions(model) {
   return (model.features ?? []).flatMap((feature) => {
     const due = laneInfo({ ...feature, tickets: feature.tickets ?? [] }, model).action;
     if (due !== 'start') {
       return [];
     }
-    // The dialog shows the health checks and asks to delegate anyway when a blocking one fails.
     const label = `Delegate ${named(feature)}`;
     return [{ id: `${due}:${feature.n}`, label, run: (app) => app.delegate(feature.n) }];
   });
@@ -84,7 +69,6 @@ function startActions(model) {
 
 const retryActions = (tickets) =>
   tickets
-    // A question of a running ticket is no reason to retry it.
     .filter(({ t }) => t.run && ['stopped', 'need'].includes(ticketState({ ...t, asks: false })))
     .map(({ t }) => action(`retry:${t.n}`, `Retry ${named(t)}`, { key: t.run, action: 'retry', args: { n: t.n } }));
 
@@ -93,14 +77,11 @@ function actionsOf(model, tickets) {
     go(`view:${view}`, `Go to ${view[0].toUpperCase()}${view.slice(1)}`, `#${view}`),
   );
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
-  // On a phone the title bar has no repo name: this is the way to the repo menu from any view.
   const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };
-  // Nor has it the branch picker: the views that read a commit show the branch chosen here.
   const branches = { id: 'branches', label: 'Switch branch', run: (app) => app.branches?.() };
   return [...retryActions(tickets), ...startActions(model), ...pauseActions(model), ...views, panel, repos, branches];
 }
 
-/** A number finds the tickets whose number starts with it, the exact one first; a text finds titles. */
 function findTickets(tickets, words) {
   const [first] = words;
   if (words.length === 1 && /^#?\d+$/u.test(first)) {
@@ -112,12 +93,6 @@ function findTickets(tickets, words) {
   return tickets.filter(({ t }) => words.every((word) => named(t).toLowerCase().includes(word)));
 }
 
-/**
- * The tickets and then the actions that match `query`; all the actions for an empty one.
- * @param {string} query
- * @param {object | null | undefined} model the view model
- * @returns {Command[]}
- */
 export function matchCommands(query, model) {
   const tickets = ticketsOf(model ?? {});
   const words = query.trim().toLowerCase().split(/\s+/u).filter(Boolean);
@@ -149,9 +124,7 @@ const BY_VIEW = {
 };
 const ALIASES = { esc: 'escape', space: ' ' };
 
-/** The keys of a sequence: a list, or a text with a space between the keys (`g m`). */
 function keysOf(sequence) {
-  // The space bar alone is a key, not a separator.
   const text = sequence === ' ' ? [' '] : sequence;
   const list = Array.isArray(text) ? text : text.trim().split(/\s+/u);
   return list.map((key) => {
@@ -160,14 +133,6 @@ function keysOf(sequence) {
   });
 }
 
-/**
- * What a key sequence does in `view`. A key is a `KeyboardEvent.key`, with `Ctrl+` before it for a chord with
- * Ctrl. `view:<view>`, `command`, `panel`, `open`, `close`, `move:<direction>`, `fit`, `retry`, `pause`,
- * `next`, `previous`, `accept`, `next-part`, `step:<back or next>`, or null.
- * @param {string | string[]} sequence
- * @param {string} view
- * @returns {string | null}
- */
 export function keyAction(sequence, view) {
   const [first, second, ...rest] = keysOf(sequence);
   if (rest.length > 0) {

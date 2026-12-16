@@ -1,5 +1,3 @@
-// The list of the repos the owner opened, and the way to the Web UI of another repo: found when it runs, started
-// when it does not. No real server starts here: `spawn` and `alive` are fakes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -21,7 +19,6 @@ import {
   stopRepo,
 } from './webui-repos.mjs';
 
-/** A home folder and `names` as folders beside it. */
 function world(t, names = ['one', 'two']) {
   const base = mkdtempSync(path.join(tmpdir(), 'webui-repos-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
@@ -33,7 +30,6 @@ function world(t, names = ['one', 'two']) {
   return { base, home, ...dirs };
 }
 
-/** A child that never ends, with the call that made it. */
 function fakeSpawn(onStart = () => {}) {
   const calls = [];
   const spawn = (command, args, options) => {
@@ -130,7 +126,6 @@ void test('a repo with no server gets one on a free port, apart from this server
   noteRepo({ home, root: two, port: 5002 });
   let up = false;
   const { spawn, calls } = fakeSpawn(() => {
-    // The new server writes its port in the list when it listens.
     setTimeout(() => {
       noteRepo({ home, root: two, port: 6002 });
       up = true;

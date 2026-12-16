@@ -1,9 +1,7 @@
-// The places of the flow of a pipeline: the cards, the wires, the insert points and the ways back.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);

@@ -1,5 +1,3 @@
-// The 'Code search vs grep' block of the Insights view (#132): the calls per day of code search against Grep and
-// Glob in the selected range, as a chart and as a table. The view is drawn on a small fake DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { insights } from '../../../insights/webui-insights.mjs';
@@ -22,7 +20,6 @@ const record = (ms, tools) => ({
   tools,
 });
 
-/** Day 1: 3 search calls, 7 of Grep and Glob. Day 2: 11 and 13. One record is long before the range. */
 const USAGE = [
   record(NOON1 - 40 * DAY, { 'mcp__cocoindex-code__search': 97, Grep: 89 }),
   record(NOON1, { 'mcp__cocoindex-code__search': 1, Grep: 5, Read: 40 }),
@@ -30,7 +27,6 @@ const USAGE = [
   record(NOON2, { 'mcp__cocoindex-code__search': 11, Grep: 4, Glob: 9 }),
 ];
 
-/** Draws the Insights view on the numbers of USAGE from `from`; returns the root element. */
 const draw = (t, range, from) =>
   drawInsights(
     t,
@@ -41,7 +37,6 @@ const draw = (t, range, from) =>
 
 const headingOf = (el) => all(el).find((e) => TITLE.test(e.textContent));
 
-/** Presses or releases the 'Table view' button of the page. */
 async function toggleTables(el) {
   const button = all(el).find((e) => e.tagName === 'BUTTON' && /table view/iu.test(e.textContent));
   assert.ok(button, 'the page has a Table view button');
@@ -51,7 +46,6 @@ async function toggleTables(el) {
   await settle();
 }
 
-/** The table of the block: the one in the nearest element around its heading that holds a table. */
 function tableOf(el) {
   let node = headingOf(el);
   assert.ok(node, 'the Code search vs grep block is there');
@@ -62,13 +56,11 @@ function tableOf(el) {
   return all(node).find((e) => e.tagName === 'TABLE');
 }
 
-/** The numbers of each body row of a table, without its first cell (the day). */
 const rowsOf = (table) =>
   all(table)
     .filter((e) => e.tagName === 'TR' && e.children.some((c) => c.tagName === 'TD'))
     .map((tr) => tr.children.slice(1).map((c) => Number(c.textContent)));
 
-/** The row that holds the search count and the Grep+Glob count of one day. */
 const hasDay = (rows, search, grep) => rows.some((r) => r.includes(search) && r.includes(grep));
 
 void test('the Insights view has the Code search vs grep block', async (t) => {

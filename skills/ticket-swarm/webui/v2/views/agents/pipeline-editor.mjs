@@ -1,7 +1,3 @@
-// The pipeline editor of the Agents view: the Pipeline card with the flow of the draft, the settings of the selected
-// stage in the inspector, and the save bar with its diff. With a unit picked, the flow shows that unit and each
-// change is its diff. The server checks each change. `docs/PIPELINE.md` 3.4; the styles are in `pipeline.css`. The
-// import has no DOM access.
 import { h } from '../../shell/dom.mjs';
 import { hold } from '../../shell/pressed.mjs';
 import { glyph, plogo } from './agents-marks.mjs';
@@ -13,12 +9,6 @@ import { profileOf } from './pipeline-units.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/**
- * `saved` is the text of the pipeline on disk, `draft` the edited one; `checking` holds the number of the last
- * check, until its answer comes. `bar` is the save bar, `look` what the view gives for the flow, `watch` the
- * function of the view that follows each change, `file` the path of the pipeline file.
- */
-/** The path of the pipeline file in a repo. */
 const FILE = 'docs/agents/pipeline.json';
 
 const state = {
@@ -43,7 +33,6 @@ const state = {
 const dirty = () => JSON.stringify(state.draft) !== state.saved;
 const valid = () => state.errors.length === 0 && state.checking === state.checked;
 
-/** The answer of `POST /pipeline` for the draft. Throws with the reason of a refusal. */
 async function send(dryRun) {
   const body = JSON.stringify({ pipeline: state.draft, dryRun });
   const headers = { 'content-type': 'application/json' };
@@ -57,7 +46,6 @@ async function send(dryRun) {
 
 const errorLine = ({ field, message }) => h('li', {}, h('code', {}, field), ` ${message}`);
 
-/** The errors of the stage `i` of the view, or of the whole unit. */
 function errorsOf(i) {
   const paths = errorPaths(state, i);
   return state.errors.filter((e) => paths.some((path) => within(e.field, path)));
@@ -65,20 +53,17 @@ function errorsOf(i) {
 
 const hasError = (i) => errorsOf(i).length > 0;
 
-/** The model of each pinned role, as the picked unit has it. */
 function pins() {
   const own = state.unit ? profileOf(state.draft, state.unit).ladder?.pin : null;
   return { ...state.draft.ladder?.pin, ...own };
 }
 
-/** Adds a stage of `kind` at the insert point: at the place `at` of the view, after the stage `after`. */
 function insertStage(kind, { at, after }) {
   if (state.unit) {
     const before = new Set(viewOf(state).stages.map((s) => s.id));
     state.draft = unitEdit(state.draft, state.unit, { op: 'addStage', kind, after });
     state.selected = viewOf(state).stages.findIndex((s) => !before.has(s.id));
   } else {
-    // A new stage goes before the land: it moves from there to its place.
     let i = addStage(state.draft, kind);
     for (; i > at; i--) {
       moveStage(state.draft, i, -1);
@@ -89,7 +74,6 @@ function insertStage(kind, { at, after }) {
   void check();
 }
 
-/** Draws the flow of the view; a click on a stage selects it. */
 function drawFlow() {
   const place = state.el.querySelector('.pipe-flow');
   if (!state.draft) {
@@ -119,7 +103,6 @@ function drawFlow() {
 
 const named = (p) => [plogo(p), h('b', {}, p.displayName)];
 
-/** The line above the flow: the Provider of a run, and the one that goes on at a usage limit. */
 function drawMeta() {
   const { provider, backup } = state.look;
   state.el
@@ -132,7 +115,6 @@ function drawMeta() {
     );
 }
 
-/** Marks each control of the inspector that has an error, and lists the errors of its stage. */
 function markFields() {
   const box = state.aside?.querySelector(':scope > .pipe-settings');
   if (!box) {
@@ -140,7 +122,6 @@ function markFields() {
   }
   const controls = [...box.querySelectorAll('[data-field]')];
   for (const control of controls) {
-    // The most exact control takes the mark, not each box around it.
     const own = state.errors.filter((e) => {
       const hits = controls.filter((c) => within(e.field, c.dataset.field));
       return hits.toSorted((a, b) => b.dataset.field.length - a.dataset.field.length)[0] === control;
@@ -163,7 +144,6 @@ function statusText() {
   return state.message;
 }
 
-/** The parts that follow each check: the flow, the marks, the errors and the buttons. */
 function refresh() {
   drawUnits();
   drawFlow();
@@ -173,7 +153,6 @@ function refresh() {
   state.watch?.();
 }
 
-/** The save bar: it shows while there is a text, a change or an error. */
 function drawBar(text) {
   const { bar } = state;
   const changed = Boolean(state.draft) && dirty();
@@ -184,7 +163,6 @@ function drawBar(text) {
   bar.querySelector('.pipe-discard').disabled = !changed;
 }
 
-/** Checks the draft; only the answer of the last check counts. */
 async function check() {
   const own = ++state.checking;
   refresh();
@@ -201,7 +179,6 @@ async function check() {
   }
 }
 
-/** Shows the settings of the selected stage or unit in the inspector, or closes them. */
 function drawSettings() {
   const { aside, selected } = state;
   const stages = state.draft ? viewOf(state).stages : [];
@@ -236,7 +213,6 @@ function drawSettings() {
   };
   const parts = selected === 'unit' ? unitSettings(editing) : stageSettings(selected, editing);
   const panel = h('div', { class: 'pipe-settings', tabindex: '-1' }, ...parts);
-  // Esc closes the panel, which on a phone covers the flow; a list that is open takes the key first.
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
@@ -245,7 +221,6 @@ function drawSettings() {
   });
   aside.replaceChildren(panel);
   aside.hidden = false;
-  // A new stage takes the focus, so Esc works at once; a redraw of the same stage keeps the focus where it is.
   const key = `${state.unit ?? ''}/${selected}`;
   if (state.settingsKey !== key) {
     state.settingsKey = key;
@@ -253,7 +228,6 @@ function drawSettings() {
   }
 }
 
-/** Shows the unit `name`, or the default with none. */
 function pick(name) {
   state.unit = name;
   state.selected = null;
@@ -261,7 +235,6 @@ function pick(name) {
   refresh();
 }
 
-/** The picker above the flow, and the list of what the picked unit changes. */
 function drawUnits() {
   const actions = {
     pick,
@@ -293,14 +266,12 @@ function select(i) {
   refresh();
 }
 
-/** Writes the draft, after the owner saw the diff. */
 async function write() {
   try {
     const { errors } = await hold(send(false));
     state.errors = errors;
     if (errors.length === 0) {
       state.saved = JSON.stringify(state.draft);
-      // The file exists now: the header says so too.
       state.file = true;
       state.message = `Saved to ${FILE}. The file is not committed.`;
     }
@@ -310,7 +281,6 @@ async function write() {
   refresh();
 }
 
-/** Shows the diff of the file; its button saves. The Save button is busy until the diff comes. */
 async function save() {
   let answer;
   try {
@@ -327,7 +297,6 @@ async function save() {
   ask('Save the pipeline?', [diff], { label: 'Save file', submit: () => void write() });
 }
 
-/** Reads the pipeline of the repo and makes it the draft. */
 async function load() {
   let answer;
   try {
@@ -358,7 +327,6 @@ async function load() {
   refresh();
 }
 
-/** Reads the agent definitions again, after a new one: the draft stays. */
 export async function reloadAgents() {
   try {
     const response = await fetch('/pipeline');
@@ -373,7 +341,6 @@ export async function reloadAgents() {
   }
 }
 
-/** Adds a stage to the draft, or to the unit. Returns its place in the view. */
 function addedStage(kind) {
   if (!state.unit) {
     return addStage(state.draft, kind);
@@ -397,7 +364,6 @@ function discard() {
   void load();
 }
 
-/** A small button of the card or of the bar, with an icon when `mark` names one. */
 function act(name, text, { click, mark = null, disabled = false, accent = false }) {
   const el = h(
     'button',
@@ -447,16 +413,9 @@ function build() {
   );
 }
 
-/** What of `look` the flow and its line show. */
 const lookKey = ({ live, models, provider, backup }) =>
   JSON.stringify([live, models?.map((m) => m.label), provider?.id, backup?.id]);
 
-/**
- * The Pipeline card; it stays between two draws of the view. `aside` is the inspector. A `fresh` view reads the
- * file again, when no change waits. `look` is `{ live, models, provider, backup, ask(unit) }`: the agents at work
- * by role, the models and the Provider of a run, the Provider that goes on at a usage limit, and what the
- * **Ask an agent…** button does.
- */
 export function pipelineEditor(aside, fresh, look = {}) {
   state.aside = aside;
   if (!state.el) {
@@ -476,10 +435,8 @@ export function pipelineEditor(aside, fresh, look = {}) {
   return state.el;
 }
 
-/** The save bar of the editor: the state of the draft, Discard and Save. */
 export const pipelineBar = () => state.bar;
 
-/** What the view reads of the editor: the draft with its errors, the picked unit and the selected stage. */
 export const pipelineState = () => ({
   draft: state.draft,
   unit: state.unit,
@@ -489,29 +446,24 @@ export const pipelineState = () => ({
   dirty: Boolean(state.draft) && dirty(),
 });
 
-/** Shows the diff of the draft; its button writes the file. */
 export function savePipeline() {
   void save();
 }
 
-/** Drops the changes of the draft: reads the file again. */
 export function discardPipeline() {
   discard();
 }
 
-/** `watch` runs after each change of the draft, of the picked unit and of the selected stage. */
 export function watchPipeline(watch) {
   state.watch = watch;
 }
 
-/** Shows the unit `name` in the flow, or the default with none. */
 export function pickUnit(name) {
   if (state.draft) {
     pick(Object.hasOwn(state.draft.profiles ?? {}, name) ? name : null);
   }
 }
 
-/** Closes the settings of a stage: the inspector shows something else. */
 export function closeSettings() {
   if (state.selected !== null) {
     state.selected = null;
@@ -520,14 +472,12 @@ export function closeSettings() {
   }
 }
 
-/** Something else changed the draft object: checks it and draws the editor again. */
 export function draftChanged() {
   if (state.draft) {
     void check();
   }
 }
 
-/** Reads the file again after something else wrote it: the draft is gone. */
 export async function reloadPipeline() {
   state.selected = null;
   drawSettings();

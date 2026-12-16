@@ -1,8 +1,5 @@
-// The hints of a Plan draft (SPEC 5.5): the warnings of a ticket and the estimate from similar past tickets.
-// Both are pure. `webui-draft.mjs` re-exports them.
 import { BUILTIN_PROFILES, unitOf } from '../../runner/interface-files.mjs';
 
-/** The lines under the heading `## name` of `body`, up to the next heading; null when there is no such heading. */
 function sectionOf(body, name) {
   const lines = String(body ?? '').split(/\r?\n/u);
   const title = `## ${name}`.toLowerCase();
@@ -14,17 +11,14 @@ function sectionOf(body, name) {
   return lines.slice(start + 1, next === -1 ? undefined : next);
 }
 
-/** The text of each warning kind that is about the test seam. */
 const SEAM_TEXT = {
   'no-seam': 'No test seam',
   'empty-seam': 'Test seam is empty',
   'docs-only': 'Docs only: say Tests: none',
 };
 
-/** Whether a path names a documentation file: `.md`, or under `docs/`. */
 const isDocPath = (path) => /\.md$/iu.test(path) || /(^|\/)docs\//iu.test(path);
 
-/** Whether the ticket is docs only: it says so, or every file it names is documentation. */
 function isDocsOnly(ticket, body) {
   const text = `${ticket?.title ?? ''}\n${body}`;
   if (/\bdocs only\b/iu.test(text)) {
@@ -34,7 +28,6 @@ function isDocsOnly(ticket, body) {
   return files.length > 0 && files.every((f) => isDocPath(f));
 }
 
-/** The seam warning kind of a ticket, or null when it has a seam (or says `Tests: none`). */
 function seamKind(ticket, body) {
   if (body.split(/\r?\n/u).some((l) => l.trim() === 'Tests: none')) {
     return null;
@@ -49,7 +42,6 @@ function seamKind(ticket, body) {
   return lines === null ? 'no-seam' : 'empty-seam';
 }
 
-/** The unit of a ticket that the pipeline does not have, or null. With no `units`, nothing is checked. */
 function unknownUnit(ticket, body, units) {
   const unit = ticket?.unit || unitOf({ body });
   if (!units || !unit || Object.hasOwn(BUILTIN_PROFILES, unit)) {
@@ -58,22 +50,11 @@ function unknownUnit(ticket, body, units) {
   return units.some((u) => (u?.name ?? u) === unit) ? null : unit;
 }
 
-/** The lessons whose check a ticket fails, by the words of the lesson title. */
 const LESSON_CHECKS = [
   [/test seam/iu, (failed) => failed.seam],
   [/too large|split/iu, (failed) => failed.large],
 ];
 
-/**
- * The warnings of a draft ticket: a missing or empty test seam (or docs only), more than 6 acceptance items, a unit
- * that is not in the pipeline, and each applied lesson whose check the ticket also fails. Each kind appears once;
- * each lesson once. The unit is `ticket.unit`, else that of the `Unit:` line.
- * @param {{ title: string, body: string, model: string, unit?: string }} ticket
- * @param {{ id?: string, title: string, status: string }[]} lessons
- * @param {({ name: string } | string)[]} [units] the units of the pipeline
- * @returns {{ kind: 'no-seam'|'empty-seam'|'docs-only'|'too-large'|'unknown-unit'|'lesson', text: string,
- *   lesson?: string }[]}
- */
 export function warnings(ticket, lessons = [], units = undefined) {
   const body = String(ticket?.body ?? '');
   const seam = seamKind(ticket, body);
@@ -104,14 +85,6 @@ export function warnings(ticket, lessons = [], units = undefined) {
   return out;
 }
 
-/**
- * The estimate of a draft: for each ticket, the mean cost and the mean rounds of the past tickets with the same
- * planned model, summed over the draft. A ticket with no past ticket of its model adds nothing. Null when no ticket
- * of the draft has past tickets.
- * @param {{ model: string }[]} tickets
- * @param {{ model: string, costUsd: number, rounds: number }[]} history one record per past ticket
- * @returns {{ costUsd: number, rounds: number } | null}
- */
 export function estimate(tickets, history = []) {
   let costUsd = 0;
   let rounds = 0;

@@ -1,5 +1,3 @@
-// The landing record of a finished parent (#109): read and write, catch-up in a temp repo, auto merge with fakes.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -37,10 +35,7 @@ function tempDir(t) {
 
 const landingFile = (root, parent = PARENT) => path.join(root, '.claude', 'swarm', `p${parent}-landing.json`);
 
-/** A directory in the place of the record makes every read and write of it fail. */
 const blockRecord = (root) => mkdirSync(landingFile(root), { recursive: true });
-
-// --- read and write ----------------------------------------------------------------------------------
 
 void test('readLanding gives null with no file or an unreadable one', (t) => {
   const root = tempDir(t);
@@ -82,8 +77,6 @@ void test('writeLanding moves beat on each write and since only on a new step or
   assert.deepEqual(write(40, { step: 'ci' }), { since: at(40), beat: at(40) });
 });
 
-// --- catch-up in a temp repo -------------------------------------------------------------------------
-
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
 function commitFile(cwd, name, text) {
@@ -92,7 +85,6 @@ function commitFile(cwd, name, text) {
   git(cwd, 'commit', '-q', '-m', `add ${name}`);
 }
 
-/** A repo where `main` and `parent/7` each hold a commit of their own, without a conflict. */
 function makeRepo(t) {
   const root = tempDir(t);
   git(root, 'init', '-q', '-b', 'main');
@@ -101,7 +93,6 @@ function makeRepo(t) {
     ['user.email', 'test@example.com'],
     ['commit.gpgsign', 'false'],
     ['core.autocrlf', 'false'],
-    // Absolute: in the catch-up worktree `.git` is a file.
     ['core.hooksPath', path.join(root, '.git', 'test-hooks').replaceAll('\\', '/')],
   ]) {
     git(root, 'config', key, value);
@@ -122,14 +113,12 @@ function makeRepo(t) {
 
 const slash = (p) => p.replaceAll('\\', '/');
 
-/** A script in the repo's `.claude/`, as the command line that runs it. */
 function script(root, name, body) {
   const file = path.join(root, '.claude', name);
   writeFileSync(file, body);
   return `node "${slash(file)}"`;
 }
 
-/** A command that copies the record, as it is while the command runs, to `.claude/seen-<label>.json`. */
 function snapshot(root, label) {
   const to = JSON.stringify(path.join(root, '.claude', `seen-${label}.json`));
   return script(
@@ -224,8 +213,6 @@ void test('a record that cannot be written does not stop a catch-up', OPTIONS, a
   assert.ok(!existsSync(path.join(root, '.claude', 'worktrees', `p${PARENT}-catchup`)));
 });
 
-// --- auto merge --------------------------------------------------------------------------------------
-
 const SHA = 'aaaa1111aaaa1111';
 const PENDING = [
   { name: 'test', state: 'IN_PROGRESS', bucket: 'pending' },
@@ -241,10 +228,6 @@ const brief = (checks) => checks.map(({ name, bucket }) => ({ name, bucket }));
 
 const ok = (value) => ({ code: 0, out: JSON.stringify(value), err: '' });
 
-/**
- * Run `autoMerge` on a fake GitHub: PR #7 is open and holds `main`. `checks` are the answers of
- * `gh pr checks` in turn (the last one repeats). Each sleep moves the mocked clock and notes the record.
- */
 async function land(t, root, over = {}) {
   t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: T0 });
   const w = { checks: [GREEN], children: [], blockers: [], mergeable: 'MERGEABLE', noPr: false, ...over };
@@ -293,7 +276,6 @@ async function land(t, root, over = {}) {
     now: () => Date.now(),
     log: () => {},
   };
-  // These tests follow the landing record; the proof gate has its own tests in automerge.test.mjs.
   const cfg = { root, repo: 'o/r', swarm: { autoMerge: true, demonstrator: false } };
   const out = await autoMerge(cfg, PARENT, deps);
   return { out, polls, calls, record: readLanding(root, PARENT) };

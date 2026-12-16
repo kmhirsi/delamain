@@ -1,5 +1,3 @@
-// Coverage measured on demand: `measureCoverage` with a fake test run and a lock spy, on a fixture repo whose
-// quality records come from `recordQuality`. Git and `jscpd` run for real.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as history from './quality-history.mjs';
@@ -13,10 +11,8 @@ const NOT_NODE_TEST = 'No coverage: the test script does not use node --test';
 
 const tapRow = (name, percent) => `# ${name} | ${percent} | 100.00 | 100.00 | `;
 
-/** A module of `lines` lines. */
 const filled = (lines) => Array.from({ length: lines }, (_, i) => `export const v${i} = ${i};\n`).join('');
 
-/** The tap coverage report of `node --test` for `covered`, which maps a file under `src/` to its line percent. */
 function report(covered) {
   const rows = Object.entries(covered).map(([file, percent]) => tapRow(` ${file.slice(4)}`, percent.toFixed(2)));
   return [
@@ -32,7 +28,6 @@ function report(covered) {
   ].join('\n');
 }
 
-/** A repo with `files` committed, and the quality record of that HEAD. */
 async function setup(t, files) {
   const root = repo(t);
   commit(root, files, 2);
@@ -43,7 +38,6 @@ async function setup(t, files) {
   return { root, world, head, record };
 }
 
-/** The options of one `measureCoverage` call, with the lock and the run spied. */
 function spied(root, sha, output) {
   const seen = { locks: [], runs: [] };
   let held = 0;
@@ -69,7 +63,6 @@ function spied(root, sha, output) {
   return { opts, seen };
 }
 
-/** What a request answers: its value or the message of its refusal, as text. */
 const answer = (opts) =>
   history.measureCoverage(opts).then(
     (value) => JSON.stringify(value) ?? '',
@@ -213,7 +206,6 @@ test('a failed run keeps the previous coverage and puts the end of its output in
   assert.match(String(after.note), /END-OF-OUTPUT/u);
   assert.doesNotMatch(String(after.note), /START-OF-OUTPUT/u);
 
-  // The failed run is over: the next request is not refused.
   const next = spied(root, head(), () => report({ 'src/a.js': 100 }));
   await history.measureCoverage(next.opts);
   assert.equal(fileOf(last(root), 'src/a.js').coverageGrade, 'A');

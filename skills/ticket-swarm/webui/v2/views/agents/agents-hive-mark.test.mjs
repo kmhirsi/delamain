@@ -1,4 +1,3 @@
-// The cells of the hive mark: who is at work, which cells stand around the centre and where.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cellPlace, hiveCells, hiveCore, liveByRole } from './agents-hive-mark.mjs';
@@ -36,7 +35,6 @@ void test('hiveCells has a cell per role, per role at work that the roster lacks
   ]);
 });
 
-/** How far the cell `i` is from the centre of the mark. */
 const far = (i) => Math.hypot(cellPlace(i)[0] - 22, cellPlace(i)[1] - 22);
 
 void test('the first six cells make a ring at one distance, the next twelve a ring around it', () => {

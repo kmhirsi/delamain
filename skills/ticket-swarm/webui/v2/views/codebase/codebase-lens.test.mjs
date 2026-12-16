@@ -1,7 +1,3 @@
-// The lenses of the Codebase view as data (#234 and #237, SPEC 5.10): the sentence on how modular the repo is, the
-// findings list, the tip of a wire, the stories of the list and the counts of the bar, and the head and the file
-// tints of Code quality (#238). A place is
-// `{ part, area? }`, or null for the repo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as lensModule from './codebase-lens.mjs';
@@ -18,7 +14,6 @@ const face = (name, hasInterface) => ({
 });
 const finding = (id, severity, text, extra = {}) => ({ id, lens: 'structure', severity, text, ...extra });
 
-/** Eight parts: 4 with clear contracts, 2 with no interface; 7 uses around, 3 cycles, 5 rule breaks. */
 function counted() {
   const parts = [
     ...['A', 'B', 'C', 'D'].map((name) => part(name, 'Clear contracts')),
@@ -86,7 +81,6 @@ const TEXT = {
   map: 'Files not on the map (in no area of docs/MAP.md): tools/stray.mjs. Update the map.',
 };
 
-/** The order of the findings in SPEC 5.10. */
 const SPEC_ORDER = [
   'rule',
   'around',
@@ -119,7 +113,6 @@ const storyFinding = (kind, text, places) => ({ kind, lens: 'structure', severit
 const made = (id, text, parts, place, files, severity = 'warning') =>
   finding(id, severity, text, { parts, place, files });
 
-/** The findings as the server gives them: not in the order of the spec. */
 function listed() {
   const structure = [
     storyFinding('story-step-broken', TEXT.step, ['rendering/draw.mjs', 'webui/hud.mjs']),
@@ -295,7 +288,6 @@ const story = (id, steps) => ({
   steps,
 });
 
-/** Three stories with a path, of which `unclear` cross an unclear contract, and four stories with no path. */
 function snapshotWith(second = 'around') {
   return {
     parts: [],
@@ -311,7 +303,6 @@ function snapshotWith(second = 'around') {
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 
-/** Each number that the bar says, in figures or in words. */
 const numbersOf = (bar) =>
   (
     JSON.stringify(bar)
@@ -363,8 +354,6 @@ void test('a step of the list has what happens, its file, the name it goes throu
   assert.match(second, /no frame/iu, 'a plumbing step says it has no frame');
 });
 
-// The Code quality lens (#238). The shape of the head is not fixed, so the tests read the values it holds.
-
 const leaves = (value) =>
   value !== null && typeof value === 'object' ? Object.values(value).flatMap(leaves) : [String(value)];
 const headText = (records) => leaves(lensModule.qualityHead(records)).join(' | ');
@@ -379,7 +368,6 @@ const qualityRecord = (at, grade, count) => ({
   architecture: { issues: count },
   files: [{ file: 'a/a.mjs', grade, lines: 100, issues: issuesOf(count), churn: 1 }],
 });
-/** One week before the last record there were `before` issues; the other records give other differences. */
 const weekOf = (before, now) => [
   qualityRecord('2026-05-01T10:00:00.000Z', 'A', 29),
   qualityRecord('2026-05-08T09:00:00.000Z', 'B', before),
@@ -416,9 +404,6 @@ void test('fileTint does not change with the tests of a file', () => {
   assert.equal(tintOf('C', 0.9), tintOf('C', null));
 });
 
-// Agents at work (#240).
-
-/** The place of ticket `n`, as the view model has it, with the number of its ticket. */
 const placed = (n, of, area, files, isFace = false) => ({ ticket: n, n, part: of, area, files, interface: isFace });
 const SAVES = {
   parts: [{ name: 'Saves', interfaceFiles: ['saves/index.mjs'] }, { name: 'Web UI' }, { name: 'Command line' }],
@@ -475,8 +460,6 @@ void test('workFindings: one ticket per area and no interface file is no finding
   );
 });
 
-// #310: a lens change only recolors. `worldFor(snapshot, { layout, pins })` lays the snapshot out once;
-// `lensWorld(world, lens)` gives the world of a lens and calls no layout function.
 const countingLaying = () => {
   const calls = { layout: 0, pins: 0 };
   const layout = (snapshot) => {

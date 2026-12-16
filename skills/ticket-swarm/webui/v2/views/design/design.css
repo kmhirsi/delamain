@@ -1,11 +1,9 @@
-/* The Design view: the head, the list of the stories, the canvas of the places and the side. */
 .design {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-/* The page with no map fills the rest of the view. */
 .dz-empty {
   flex: 1;
   height: auto;
@@ -58,7 +56,6 @@
   min-height: 0;
 }
 
-/* The stories, by category. */
 .dz-rail,
 .dz-side {
   flex: none;
@@ -167,7 +164,6 @@
   color: var(--muted);
 }
 
-/* The canvas: the world moves and scales under the camera. Its sizes are px of the world. */
 .dz-stage {
   position: relative;
   flex: 1;
@@ -198,7 +194,6 @@
   pointer-events: none;
 }
 
-/* A group of places is a soft tint of its own hue, with no border: the ways over it stay readable. */
 .dz-group {
   --dz-tint: hsl(var(--dz-hue) 70% 60% / 0.12);
   fill: var(--dz-tint);
@@ -221,14 +216,12 @@
   pointer-events: none;
 }
 
-/* A way has the colour of the category of the stories that use it most. */
 .dz-way path {
   fill: none;
   stroke: var(--dz-category, var(--muted));
   stroke-width: calc(var(--dz-wide, 1) * var(--dz-thin, 1) * 1px);
 }
 
-/* A way of the shell: of no story more than another, so grey, dashed and faint. */
 .dz-way[data-shell] path {
   stroke-dasharray: 5 6;
   opacity: 0.35;
@@ -243,7 +236,6 @@
   text-anchor: middle;
 }
 
-/* The time a press of a way took to show a change: green in its budget, amber slow, red with nothing on screen. */
 .dz-way text.dz-time {
   font-size: calc(var(--text-label) * var(--dz-grow, 1));
   font-weight: 600;
@@ -274,7 +266,6 @@
   opacity: 1;
 }
 
-/* A way of the shell that is lit for a place, and of no story: it stays behind the ways of the place. */
 .dz-way[data-shell][data-lit]:not([data-category]) path {
   stroke-dasharray: 5 6;
   opacity: 0.5;
@@ -297,8 +288,6 @@
   stroke: none;
 }
 
-/* A place: the app as it is (the shot, whole, with nothing over it but its spots), and under it, apart, a bubble
-   with what the map says of it. */
 .dz-place {
   position: absolute;
   margin: 0;
@@ -316,7 +305,6 @@
   box-shadow: var(--shadow-float);
 }
 
-/* What opens over a view: a dashed frame. */
 .dz-place:not([data-kind='view']) .dz-screen {
   border-style: dashed;
 }
@@ -339,8 +327,6 @@
   pointer-events: none;
 }
 
-/* A spot: a control of the app that a story used. A click does what the control does on the map. It has no box of
-   its own, so the shot reads as the app does; the Controls switch of the head draws the boxes. */
 .dz-spot {
   position: absolute;
   min-width: 0;
@@ -360,13 +346,11 @@
   background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 
-/* A spot that stays in its place says so with a quieter box. */
 .dz-stage[data-spots] .dz-spot:not([data-to]) {
   border-style: dotted;
   background: none;
 }
 
-/* A control of the bars of every view: grey, not of this place more than of another. */
 .dz-stage[data-spots] .dz-spot[data-shell] {
   border-color: var(--grey);
   background: color-mix(in srgb, var(--grey) 14%, transparent);
@@ -376,7 +360,6 @@
   border: var(--bar) solid var(--blue);
 }
 
-/* A gap: a control that no story presses. */
 .dz-gap {
   position: absolute;
   display: none;
@@ -387,7 +370,6 @@
   display: block;
 }
 
-/* The card of the step of a story shows the step: its one spot is what the next step presses. */
 .dz-place[data-at] .dz-spot:not(.dz-next),
 .dz-place[data-at] .dz-gap,
 .dz-stage[data-far] .dz-spot:not(.dz-next),
@@ -397,7 +379,6 @@
   display: none;
 }
 
-/* The bubble: not of the app. It hangs under the shot, with a tail that points at it. */
 .dz-bubble {
   position: relative;
   width: fit-content;
@@ -440,12 +421,10 @@
   font-size: var(--text-label);
 }
 
-/* Far out, a place is its shot and its name. */
 .dz-stage[data-far] .dz-bubble :is(small, em) {
   display: none;
 }
 
-/* The steps of the story that end in the place: in the bubble, not on the app. */
 .dz-nums {
   display: flex;
   flex-wrap: wrap;
@@ -475,7 +454,6 @@
   color: var(--panel);
 }
 
-/* The side: the step of a story, or what a place is for. */
 .dz-side h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-title);
@@ -524,7 +502,6 @@
   color: var(--muted);
 }
 
-/* The kind of a place, or the link to the place at the other end of a way: words beside a name, not a chip. */
 .dz-tag {
   margin-left: var(--space-2);
   font-size: var(--text-label);
@@ -559,7 +536,6 @@ span.dz-tag {
   color: var(--on-solid);
 }
 
-/* A narrow screen: the stories over the canvas, the side under it. */
 @media (max-width: 56rem) {
   .dz-body {
     flex-direction: column;
@@ -579,7 +555,6 @@ span.dz-tag {
   }
 }
 
-/* A clip: its frames play over the shot the move starts from, with a line that says how far it is. */
 .dz-screen .dz-reel {
   position: absolute;
   inset: 0;
@@ -599,7 +574,6 @@ span.dz-tag {
   display: none;
 }
 
-/* What the target does not reach of the reference, or should have and was not walked. */
 .dz-lacks,
 .dz-story small[data-state='failed'],
 .dz-state[data-state='failed'],
@@ -633,13 +607,11 @@ span.dz-tag {
   color: var(--muted);
 }
 
-/* A place of the reference that no story reaches on this target: an empty card. */
 .dz-place[data-absent] .dz-screen {
   border: 1px dashed var(--red);
   background: none;
 }
 
-/* The words of an empty card are in px: the canvas scales them with the cards. */
 .dz-ghost {
   padding: var(--space-3);
   color: var(--red);
@@ -659,8 +631,6 @@ span.dz-tag {
   fill: var(--red);
 }
 
-/* The speed of the app on the map: the chips of a place, the marks of the presses that did not answer at once,
-   and the dot of a place over its budget when the canvas is far. */
 .dz-chips {
   display: flex;
   flex-wrap: wrap;
@@ -673,7 +643,6 @@ span.dz-tag {
   display: none;
 }
 
-/* A chip of the shell, sized with the bubble as the canvas zooms. */
 .dz-chips .chip {
   padding: 0 0.5em;
   font-size: 0.8em;
@@ -707,7 +676,6 @@ span.dz-tag {
   display: none;
 }
 
-/* Far, the bubble is gone: a place over its budget keeps a dot on the corner of its shot. */
 .dz-stage[data-far] .dz-place[data-speed]::after {
   content: '';
   position: absolute;
@@ -748,9 +716,6 @@ span.dz-tag {
   display: block;
   color: var(--muted);
 }
-
-/* ---- The map of the journeys embedded in the Story lens of a plan (design-canvas.mjs): the places and ways a plan
-   adds, extends, changes or removes are marked; the rest is dimmed. Its words are large, as the map is seen far out. */
 
 .dx-embed {
   --dx-new: var(--green);
@@ -851,13 +816,11 @@ span.dz-tag {
   box-shadow: 0 0 0 var(--space-2) var(--dx-halo);
 }
 
-/* A new place has no shot yet: a dashed ghost. */
 .dx-place[data-change='new'] .dx-screen {
   border-style: dashed;
   background: color-mix(in srgb, var(--dx-new) 8%, var(--canvas));
 }
 
-/* A removed place is struck through. */
 .dx-place[data-change='remove'] .dx-screen::after {
   content: '';
   position: absolute;
@@ -906,7 +869,6 @@ span.dz-tag {
   -webkit-line-clamp: 2;
 }
 
-/* The chip of the change of a place, on the corner of its card, sized for the whole map at once. */
 .dx-badge {
   position: absolute;
   top: -22px;
@@ -946,7 +908,6 @@ span.dz-tag {
   text-anchor: middle;
 }
 
-/* The mockups of the plan at a place: a tag under its card. */
 .dx-mockups {
   position: absolute;
   bottom: -40px;
@@ -961,8 +922,6 @@ span.dz-tag {
   white-space: nowrap;
 }
 
-/* How fresh the capture is, in the head: its age and commit, amber when places changed since, green when up to
-   date, and a spinner while a capture runs. */
 .dz-age {
   display: inline-flex;
   align-items: center;
@@ -994,7 +953,6 @@ span.dz-tag {
   color: var(--muted);
 }
 
-/* The banner over the canvas when the map may be out of date. */
 .dz-banner {
   position: absolute;
   z-index: 5;
@@ -1024,14 +982,11 @@ span.dz-tag {
   cursor: pointer;
 }
 
-/* A start of a capture is off while one runs, and reads so. */
 [data-act='run-journeys']:disabled,
 .dz-fresh button:disabled {
   opacity: 0.55;
 }
 
-/* A place changed since the capture: a dashed amber frame and a badge on its corner, blue while it is captured
-   again. The marks of the speed are solid and say how a press answers: these are dashed and say "since capture". */
 .dz-place[data-stale] .dz-screen {
   overflow: visible;
   outline: calc(var(--bar) * var(--dz-thin, 1)) dashed var(--amber);
@@ -1042,7 +997,6 @@ span.dz-tag {
   outline-color: var(--blue);
 }
 
-/* The chip of a place changed since its capture, on the corner of its shot and sized as the canvas zooms. */
 .dz-badge {
   position: absolute;
   z-index: 3;
@@ -1053,8 +1007,6 @@ span.dz-tag {
   line-height: 1.3;
 }
 
-/* The side of a place changed since its shot: the commits, the files, and a button that captures it again. The shell
-   banner, amber, its parts one under the other. */
 .dz-side .dz-fresh {
   display: block;
   margin: var(--space-1) 0 var(--space-3);
@@ -1124,8 +1076,6 @@ span.dz-tag {
   color: var(--text);
 }
 
-/* In the embedded map amber means "modify": a shot older than commits that changed its place is greyed and hatched,
-   with a neutral tag on its corner. */
 .dx-place[data-stale] .dx-screen img {
   filter: grayscale(0.85) brightness(0.75);
 }

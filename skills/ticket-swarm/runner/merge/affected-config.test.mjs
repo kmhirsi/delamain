@@ -9,7 +9,6 @@ import { SwarmGates } from './gates.mjs';
 const UNIT = 'npm run test:unit -- {e2e}';
 const TEMPLATE = 'node bin/test-unit.mjs --only {files} {e2e}';
 
-// The real swarm block of the repo's board config, as the runner loads it.
 const sw = JSON.parse(
   readFileSync(path.join(import.meta.dirname, '..', '..', '..', '..', 'docs', 'agents', 'board.json'), 'utf8'),
 ).swarm;
@@ -32,7 +31,6 @@ const gitIn = (cwd, ...args) => {
   return r.stdout.trim();
 };
 
-/** A temp repo: `base` holds BASE_FILES; ticket branch `ticket/1` has `change` written and committed. */
 function repoWith(t, change) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-affected-config-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -63,7 +61,6 @@ function writeFiles(root, files) {
   }
 }
 
-/** Gates of ticket 1 in `root` over the real board config; `runs` records the command each check runs. */
 function gatesIn(root) {
   const lines = [];
   const runs = [];
@@ -83,7 +80,6 @@ function gatesIn(root) {
   return { self, lines, runs };
 }
 
-/** The command line `affectedRun` picks for the unit gate of a ticket whose diff is `change`. */
 function affectedOf(t, change) {
   const root = repoWith(t, change);
   return gatesIn(root).self.affectedRun(1, root, UNIT);

@@ -1,15 +1,6 @@
-// The journey from an idea to a merged feature, on the demo repo (`../demo.mjs`): the stories `Plan a feature
-// from an idea` and `Delegate a feature and watch it run` of docs/STORIES.md, end to end.
-//
-// A step: what the owner does (`action`, `go`), what they then see (`caption`), the elements a note can point at
-// (`anchors`: name to selector) and the notes. `trigger` is the element of the frame before that the owner acts
-// on, and `lands` is what it opens in this frame. `clip: true` keeps the transition into the step as a clip.
-// In `go`, `tap` clicks for real; `press` only shows the click, and `scene` moves the demo repo to what the
-// click leads to: no agent runs.
 import { FEATURE, SESSION } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
-// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
 const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 
 export default {
@@ -96,7 +87,6 @@ export default {
       action: 'thinks again, and accepts the recommended answers',
       trigger: '[data-accept]',
       go: async ({ page, press, scene, open }) => {
-        // The answer of the step before is not sent: an agent would read it.
         await page.fill('#plan-reply', '');
         await press('[data-accept]');
         await scene('draft');

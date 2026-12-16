@@ -10,7 +10,6 @@ const toolUse = (name, input) => ({ type: 'tool_use', id: 'x', name, input });
 const rateEvent = (info) => JSON.stringify({ type: 'rate_limit_event', rate_limit_info: info });
 const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
-/** `resetsAt` is a string; accept a date text or the epoch seconds of the stream. */
 const resetMs = (text) => (/^\d+$/u.test(text) ? Number(text) * 1000 : Date.parse(text));
 
 void test('a success stream gives the final result fields the runner uses', () => {
@@ -228,7 +227,6 @@ void test('readStream counts the compactions of a run', () => {
 });
 
 void test('a run with no final cost has an estimated cost from its turns', () => {
-  // Two lines of one message count once: 1000 input and 100 output tokens of sonnet.
   const text = [turnWith('m1', 1000, 100), turnWith('m1', 1000, 100), turnWith('m2', 0, 0)].join('\n');
   const cost = costOf(readStream(text), 'sonnet');
   assert.equal(cost.estimate, true);
@@ -300,7 +298,6 @@ void test('the estimate counts a message once when its lines repeat', () => {
 });
 
 const SEARCH = 'mcp__cocoindex-code__search';
-/** One assistant line per tool name, each block with its own id; `extra` adds fields to the line. */
 const calls = (names, extra = {}) =>
   names.map((name, i) =>
     JSON.stringify({

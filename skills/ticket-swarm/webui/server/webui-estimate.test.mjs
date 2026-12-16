@@ -1,4 +1,3 @@
-// Draft warnings and the cost estimate of a draft (SPEC 5.5): pure functions, no tracker or process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { estimate } from '../plan/webui-draft.mjs';
@@ -8,7 +7,6 @@ const SEAM = 'A test calls publishDraft with a fake exec and checks the argument
 const ITEMS = (n) => Array.from({ length: n }, (_, i) => `Item ${i + 1} holds.`);
 const DOCS = 'Update `docs/SPEC.md` and `README.md`.';
 const CODE = 'Edit `skills/ticket-swarm/webui/plan/webui-draft-hints.mjs`.';
-/** A draft ticket, its body with a `## What to build`, a `## Test seam` and a `## Acceptance criteria` section. */
 const draft = ({ testSeam = SEAM, acceptance = ['One item holds.'], what = 'Change the webui.', ...over } = {}) => ({
   title: 'Draft',
   model: 'sonnet',
@@ -24,7 +22,6 @@ const draft = ({ testSeam = SEAM, acceptance = ['One item holds.'], what = 'Chan
     ...acceptance.map((a) => `- [ ] ${a}`),
   ].join('\n'),
 });
-/** A ticket body with no `## Test seam` section, only the given lines and one acceptance item. */
 const noSeam = (what = 'Change the webui.') => ({
   title: 'Draft',
   model: 'sonnet',

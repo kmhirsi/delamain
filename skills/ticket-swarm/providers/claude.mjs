@@ -1,5 +1,3 @@
-// Claude Code provider adapter for ticket-swarm: CLI discovery, worker arguments,
-// permissions/settings construction, stream parsing, model mapping, pricing, and rate-limit detection.
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -15,12 +13,10 @@ import { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson } fro
 
 export { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson };
 
-/** The `--settings` JSON of every Claude agent: the swarm rules and the repo's `swarm.allow`. */
 export function permissionSettings(allow = []) {
   return JSON.stringify({ permissions: { allow: [...AGENT_ALLOW, ...allow], deny: AGENT_DENY } });
 }
 
-/** The claude binaries of the installed VS Code extensions, newest first. */
 function extensionBins(exe) {
   const ext = path.join(homedir(), '.vscode', 'extensions');
   if (!existsSync(ext)) {
@@ -33,7 +29,6 @@ function extensionBins(exe) {
     .map((d) => path.join(ext, d, 'resources', 'native-binary', exe));
 }
 
-/** Locate the Claude Code CLI binary. */
 export function findClaude(cfg = {}) {
   const exe = process.platform === 'win32' ? 'claude.exe' : 'claude';
   const cands = [process.env.CLAUDE_BIN, cfg?.swarm?.claudeBin].filter(Boolean);
@@ -47,23 +42,18 @@ export function findClaude(cfg = {}) {
 
 const RATE_LIMIT_RE = /hit your .*limit|usage limit reached|(?:5-hour|session|weekly|opus) limit reached/iu;
 
-/** The Claude Code model of each tier: the only place the Claude models are named for a tier. */
 export const MODEL_MAP = { tier1: 'haiku', tier2: 'sonnet', tier3: 'opus' };
 
-/** Map a tier (`tier1`) to the model ID passed to the Claude CLI. */
 function mapModel(tierModel, cfg) {
   return providerOverride(cfg, claudeProvider.id, 'modelMap', tierModel) ?? MODEL_MAP[tierKey(tierModel)] ?? tierModel;
 }
 
-/** The cost of a run of `model` (a tier or a Claude model), priced as the Claude model it runs as. */
 const costOf = (stream, model, cfg) => streamCost(stream, mapModel(model, cfg));
 
-/** True when `text` reports a Claude usage/rate limit error. */
 function isRateLimited(text) {
   return Boolean(text) && RATE_LIMIT_RE.test(String(text));
 }
 
-/** Build the CLI arguments for a Claude Code swarm worker run. */
 function workerArgs(ctx = {}) {
   const {
     root,
@@ -92,7 +82,7 @@ function workerArgs(ctx = {}) {
     ...(resolvedModel ? ['--model', resolvedModel] : []),
     ...(effort ? ['--effort', effort] : []),
     '--output-format',
-    'stream-json', // carries the plan usage (rate_limit_event) for the usage pause; the last line is the result
+    'stream-json',
     '--verbose',
     ...(schema === undefined ? [] : ['--json-schema', typeof schema === 'string' ? schema : JSON.stringify(schema)]),
     '--permission-mode',
@@ -110,44 +100,34 @@ function workerArgs(ctx = {}) {
 }
 
 const STREAM_FLAGS = ['--output-format', 'stream-json', '--verbose'];
-/**
- * A headless turn cannot show a permission prompt: it goes to the Web UI, whose prompt tool refuses Claude Code's own
- * question tool in favour of the `ask` tool. `--mcp-config` takes many values: keep it last.
- */
 const ASK_FLAGS = [
   '--permission-prompt-tool',
   PROMPT_TOOL,
   '--mcp-config',
   JSON.stringify({ mcpServers: { [ASK_SERVER]: ASK_SERVER_LAUNCH } }),
 ];
-/** The permission modes an orchestrator can run in. `bypassPermissions` is never one of them. */
 export const ORCH_MODES = ['default', 'acceptEdits', 'auto'];
 
-/** `auto` with `swarm.autoMode` on, else `swarm.permissionMode` (unset: `auto`); any mode outside `ORCH_MODES` is `default`. */
 export function permissionModeOf(cfg) {
   const wanted = cfg?.swarm?.autoMode === true ? 'auto' : (cfg?.swarm?.permissionMode ?? 'auto');
   return ORCH_MODES.includes(wanted) ? wanted : 'default';
 }
 
-/** The Claude flags of both Orchestrator turns: the permission mode and the rules of `swarm.allow`. */
 function permissionFlags(cfg) {
   const allow = cfg?.swarm?.allow ?? [];
   const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
   return ['--permission-mode', permissionModeOf(cfg), ...settings];
 }
 
-/** The CLI arguments of the first Orchestrator turn; `model` is a ladder model, mapped by the adapter it is called on. */
 function orchArgs({ prompt, model, cfg }) {
   const resolved = (this?.mapModel ?? mapModel)(model, cfg);
   return ['-p', prompt, ...STREAM_FLAGS, '--model', resolved, ...permissionFlags(cfg), ...ASK_FLAGS];
 }
 
-/** The CLI arguments of an Orchestrator turn that sends `text` to session `sessionId`. */
 function resumeArgs({ sessionId, text, cfg }) {
   return ['-p', '--resume', sessionId, text, ...STREAM_FLAGS, ...permissionFlags(cfg), ...ASK_FLAGS];
 }
 
-/** The CLI arguments of the one long-lived Orchestrator process; every message, the first too, goes in on stdin. */
 function liveArgs({ sessionId, model, cfg }) {
   const resolved = model ? (this?.mapModel ?? mapModel)(model, cfg) : null;
   return [
@@ -166,7 +146,6 @@ function liveArgs({ sessionId, model, cfg }) {
   ];
 }
 
-/** One stdin line: the user message `text`, then `images` (`{ mediaType, data }`, base64). */
 export function inputLine(text, images = []) {
   const content = [
     { type: 'text', text },
@@ -175,14 +154,12 @@ export function inputLine(text, images = []) {
   return `${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`;
 }
 
-/** One stdin line: a control request (`{ subtype, ... }`) with request id `id`. */
 export function controlLine(request, id = randomUUID()) {
   return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
 }
 
 export const interruptLine = () => controlLine({ subtype: 'interrupt' });
 
-/** A permission-mode change; throws for a mode an Orchestrator cannot run in. */
 export function modeLine(mode) {
   if (![...ORCH_MODES, 'plan'].includes(mode)) {
     throw new Error(`Unknown permission mode: ${mode}`);
@@ -192,31 +169,22 @@ export function modeLine(mode) {
 
 export const modelLine = (model) => controlLine({ subtype: 'set_model', model });
 
-/** Not for Claude: the host turns this line into the end of stdin. */
 export const closeLine = '{"swarm":"close"}\n';
 
 export { turnState };
 
-/** The Claude Code projects folder of the repo `root`: each character that is no letter or digit is a `-`. */
 export function projectDir(home, root) {
   return path.join(home, '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/gu, '-'));
 }
 
-/** The folder of the interactive session transcripts of the repo `root`. */
 const sessionsDir = (home, root) => projectDir(home, root);
 
-/** The transcript of session `id` in `dir`. */
 const sessionFile = (dir, id) => path.join(dir, `${id}.jsonl`);
 
-/** Read-only tools: the code, and the text of an issue. */
 const PLAN_READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 const PLAN_ALLOWED = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
 const PLAN_DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
 
-/**
- * The CLI arguments of one plan turn; the message goes in on stdin. Only read tools and the plan tool run; with no
- * permission prompt, each other call is refused.
- */
 function planArgs({ sessionId, model, planTool, mcpServers }) {
   return [
     '-p',

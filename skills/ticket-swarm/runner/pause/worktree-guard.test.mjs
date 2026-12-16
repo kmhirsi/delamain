@@ -7,12 +7,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmMerge } from '../merge/merge.mjs';
 import { cleanWorktree, git, gitOk } from '../run-files/proc.mjs';
 
-// A git hook exports GIT_* variables: they would point the fixture commands at the real repository.
 for (const k of Object.keys(process.env).filter((x) => x.startsWith('GIT_'))) {
   delete process.env[k];
 }
 
-/** A main checkout on `main` with a `ticket/33` branch, as on #30 before local main moved. */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'wt-guard-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -37,7 +35,6 @@ function repo(t) {
   return { root, main };
 }
 
-/** A leftover worktree folder: it exists inside the main checkout, but has no `.git`. */
 function leftover(root) {
   const p = path.join(root, '.claude', 'worktrees', 't33-merge');
   mkdirSync(p, { recursive: true });
@@ -45,7 +42,6 @@ function leftover(root) {
   return p;
 }
 
-/** A worktree folder whose `.git` file points at a gitdir that is gone. */
 function broken(root) {
   const p = path.join(root, '.claude', 'worktrees', 't33-merge');
   mkdirSync(p, { recursive: true });
@@ -53,7 +49,6 @@ function broken(root) {
   return p;
 }
 
-/** The `this` of a merge step whose integration worktree is `p`. */
 function swarm(root, p) {
   const run = Object.create(SwarmMerge.prototype);
   return Object.assign(run, {

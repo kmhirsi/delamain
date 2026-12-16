@@ -1,4 +1,3 @@
-// The commands that start a run: run, catchup and ticket.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { Swarm } from '../loop/loop.mjs';
@@ -8,10 +7,6 @@ import { git, gitOk, refuseDefaultBranch } from '../run-files/proc.mjs';
 import { listProviders } from '../../providers/index.mjs';
 import { asTier } from '../ladder/ladder.mjs';
 
-/**
- * The ref a new parent branch is cut from: `from` when given, else the default branch fetched from origin.
- * The checkout can be stale or diverged; a parent cut from it would miss merged work.
- */
 export function parentStart(root, from) {
   if (from) {
     return from;
@@ -24,7 +19,6 @@ export function parentStart(root, from) {
   return `refs/remotes/origin/${branch}`;
 }
 
-/** The default branch of origin after a fetch: what origin/HEAD names, else origin's `main` or `master`. */
 function originDefault(root) {
   try {
     return git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//u, '');
@@ -33,7 +27,6 @@ function originDefault(root) {
   }
 }
 
-/** The parent's base branch parent/<n>, made when missing (see `parentStart`). Never checked out. */
 export function parentBranch(root, parent, from) {
   const b = `parent/${parent}`;
   if (!gitOk(root, 'rev-parse', '--verify', `refs/heads/${b}`)) {
@@ -42,7 +35,6 @@ export function parentBranch(root, parent, from) {
   return b;
 }
 
-/** Refuse an invalid file for a new run. A run with a state uses its copy, else the default. */
 function checkNewRun(root, key) {
   if (!existsSync(path.join(root, '.claude', 'swarm', `${key}.json`))) {
     checkPipelineFile(root);
@@ -57,7 +49,6 @@ function parentNumber(cmd, a) {
   return parent;
 }
 
-/** The `--provider` of a start command; undefined without the flag. */
 function providerFlag(a) {
   if (!a.includes('--provider')) {
     return undefined;
@@ -69,7 +60,6 @@ function providerFlag(a) {
   return id;
 }
 
-/** `--backup` turns the backup Provider on, `--no-backup` off; undefined with neither (`swarm.backup`). */
 function backupFlag(a) {
   if (a.includes('--no-backup')) {
     return false;
@@ -82,7 +72,6 @@ async function run({ cfg }, a) {
   const key = `p${parent}`;
   checkNewRun(cfg.root, key);
   const base = opt(a, '--base');
-  // The parent branch is fetched and cut only once this runner holds the run: a second runner refuses first.
   const s = new Swarm(cfg, key, base ?? `parent/${parent}`, { provider: providerFlag(a), backup: backupFlag(a) });
   if (a.includes('--slots')) {
     s.sw.slots = Number(opt(a, '--slots'));

@@ -1,4 +1,3 @@
-// What only a real `agy` shows (#97): the tools of a role file, and where `-p` goes on a command line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +13,6 @@ const BEFORE_WRITE = ['view_file', 'list_dir', 'grep_search', 'find_by_name'];
 const WRITE_TOOLS = ['write_to_file', 'replace_file_content', 'multi_replace_file_content'];
 const AFTER_WRITE = ['run_command', 'command_status', 'send_command_input', 'finish'];
 
-/** The role file `prepareRun` writes for `role`, in a throwaway repo and worktree. */
 function roleFile(t, role) {
   const dir = mkdtempSync(path.join(tmpdir(), 'agy-faults-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -30,14 +28,12 @@ function roleFile(t, role) {
   return readFileSync(path.join(cwd, '.agents', 'agents', `${role}.md`), 'utf8');
 }
 
-/** The frontmatter lines of a role file. */
 function frontmatter(text) {
   const m = /^---\r?\n(?<head>[\s\S]*?)\r?\n---\r?\n/u.exec(text);
   assert.ok(m, `no frontmatter: ${text}`);
   return m.groups.head.split(/\r?\n/u);
 }
 
-/** The items of the `tools:` block list. */
 function toolsOf(text) {
   const lines = frontmatter(text);
   const start = lines.indexOf('tools:');
@@ -78,7 +74,6 @@ const SESSION = 'c0ffee00-1111-4222-8333-444455556666';
 const TEXT = 'go on; echo "$(whoami)"\nsecond line';
 const PROMPT = '/orchestrate-parent 7 --provider antigravity';
 
-/** Every `-p` is followed by its prompt, never by a flag. */
 function checkPrompt(argv, prompt) {
   const at = argv.indexOf('-p');
   assert.notEqual(at, -1, `no -p in ${argv.join(' ')}`);
@@ -89,7 +84,6 @@ function checkPrompt(argv, prompt) {
 void test('resumeArgs is --resume <id>, -p <text>, then the flags of the start command', () => {
   const args = antigravityProvider.resumeArgs({ sessionId: SESSION, text: TEXT, cfg: CFG });
   const start = antigravityProvider.orchArgs({ prompt: PROMPT, model: 'opus', cfg: CFG });
-  // The start command is `-p <prompt> --model <model>` and then the flags.
   assert.deepEqual(args, ['--resume', SESSION, '-p', TEXT, ...start.slice(4)]);
 });
 

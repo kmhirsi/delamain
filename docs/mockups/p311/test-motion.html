@@ -139,7 +139,6 @@
         color: var(--green);
       }
 
-      /* ---------- gap table ---------- */
       table.gaps {
         width: 100%;
         border-collapse: collapse;
@@ -181,7 +180,6 @@
         color: var(--grey);
       }
 
-      /* ---------- ticket node (as in feature.css) ---------- */
       .node {
         width: 264px;
         background: var(--panel);
@@ -295,7 +293,6 @@
         font-family: var(--ui);
       }
 
-      /* ---------- orb stand-in (real orbs come from vendor/thinking-orbs) ---------- */
       .orb {
         width: 20px;
         height: 20px;
@@ -331,7 +328,6 @@
         }
       }
 
-      /* ---------- the gate mark: a flask in a progress ring ---------- */
       .gate {
         --size: 20px;
         --tone: var(--blue);
@@ -463,7 +459,6 @@
         display: block;
       }
 
-      /* pass / fail moments */
       .burst {
         position: absolute;
         inset: -6px;
@@ -496,7 +491,6 @@
         }
       }
 
-      /* ---------- queue bubble ---------- */
       .queue {
         display: inline-flex;
         align-items: center;
@@ -562,7 +556,6 @@
         }
       }
 
-      /* ---------- hive dock ---------- */
       .hive {
         display: flex;
         border: 1px solid var(--line);
@@ -613,7 +606,6 @@
         transition: width 0.45s ease;
       }
 
-      /* ---------- inspector gate panel ---------- */
       .panel {
         background: var(--panel);
         border: 1px solid var(--line);
@@ -723,7 +715,6 @@
         }
       }
 
-      /* ---------- catch-up ---------- */
       .cu-row {
         display: flex;
         gap: 12px;
@@ -958,7 +949,6 @@
       <button id="still" aria-pressed="false">Pause demo</button>
     </header>
     <main>
-      <!-- ================= GAPS ================= -->
       <section class="mock" id="gaps">
         <h2>Gaps found in the current Web UI <small>from webui/v2 and runner/, Dec 2026</small></h2>
         <p class="lead">
@@ -1060,7 +1050,6 @@
         </table>
       </section>
 
-      <!-- ================= A: WAITING ================= -->
       <section class="mock" id="wait">
         <h2>A · Waiting for tests <small>ticket node, agent, and the gate itself</small></h2>
         <p class="lead">
@@ -1142,7 +1131,6 @@
         </div>
       </section>
 
-      <!-- ================= B: TESTING ================= -->
       <section class="mock" id="test">
         <h2>B · The runner is testing <small>a mark for a step that has no agent</small></h2>
         <p class="lead">
@@ -1194,7 +1182,6 @@
         </div>
       </section>
 
-      <!-- ================= C: RING ================= -->
       <section class="mock" id="ring">
         <h2>C · The progress ring <small>yes: the percentage is knowable</small></h2>
         <p class="lead">
@@ -1250,7 +1237,6 @@
         </div>
       </section>
 
-      <!-- ================= D: HIVE ================= -->
       <section class="mock" id="hive">
         <h2>D · Hive dock <small>the runner and the waits get cells</small></h2>
         <p class="lead">
@@ -1295,7 +1281,6 @@
         </div>
       </section>
 
-      <!-- ================= E: CATCH-UP ================= -->
       <section class="mock" id="cu">
         <h2>E · Catch-up <small>the merge of main into the parent, step by step</small></h2>
         <p class="lead">
@@ -1356,7 +1341,6 @@
         </div>
       </section>
 
-      <!-- ================= F: END GATES ================= -->
       <section class="mock" id="end">
         <h2>F · End gates <small>the full suite after the last ticket of a run</small></h2>
         <p class="lead">
@@ -1376,12 +1360,10 @@
     </main>
 
     <script>
-      // Sample data and a demo loop. Nothing here talks to a server.
       const $ = (s) => document.querySelector(s);
       const R = 15;
       const C = 2 * Math.PI * R;
 
-      /** The SVG of the gate mark: a track, the share arc, optional command arcs, and a flask with bubbles. */
       function gateSvg(p = 0, cmds = null) {
         const arcs = cmds
           ? cmds
@@ -1410,7 +1392,6 @@
       setGate($('#c4p'), 1, [1, 1, 1]);
       setGate($('#c4f'), 0.71, [1, 0.71, 0]);
 
-      // ---- A: the queue steps and the wait timer
       let waitS = 180;
       setInterval(() => {
         waitS += 1;
@@ -1430,7 +1411,6 @@
         }
       }, 4000);
 
-      // ---- B: one gate from start to end
       const GATE = [
         { cmd: 'npm run check', kind: 'est', ms: 9000 },
         { cmd: 'npm run test:unit -- (affected: 38 files)', kind: 'count', total: 38, ms: 16000 },
@@ -1569,12 +1549,10 @@
       $('#play').onclick = () => playGate(false);
       $('#playfail').onclick = () => playGate(true);
       playGate(false);
-      // Keep the demo alive: play again after each end.
       setInterval(() => {
         if (!document.body.classList.contains('still')) playGate(Math.random() < 0.3);
       }, 34000);
 
-      // ---- C: pass/fail moments repeat
       setInterval(() => {
         const b = document.createElement('span');
         b.className = 'burst';
@@ -1585,7 +1563,6 @@
         $('#c4f').classList.add('shake');
       }, 3000);
 
-      // ---- E: catch-up
       const STEPS = [
         { id: 'wait', name: 'Lock', label: 'waiting for test lock', chip: 'amber' },
         { id: 'deps', name: 'Deps', label: 'installing deps (npm ci)', chip: 'blue' },
@@ -1739,7 +1716,6 @@
         go(n);
       }, 3500);
 
-      // ---- pause control
       $('#still').onclick = () => {
         const on = document.body.classList.toggle('still');
         $('#still').setAttribute('aria-pressed', String(on));

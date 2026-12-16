@@ -1,4 +1,3 @@
-// The fast "Models listed" check (#202): each mapped model ID of a Provider must be in its cached CLI list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,12 +7,10 @@ import { modelsListed } from './models-listed.mjs';
 
 const FIX = 'set swarm.providers.claude.modelMap.tier1 in docs/agents/board.json';
 
-/** An exec that fails the test when called: the check reads only the cache and never runs the CLI. */
 const noExec = () => {
   throw new Error('the check must not run a command');
 };
 
-/** A temp repo root whose board config is `cfg`, so the check sees the same Providers `runChecks` would. */
 function rootOf(t, cfg = {}) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'models-listed-')));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -22,7 +19,6 @@ function rootOf(t, cfg = {}) {
   return root;
 }
 
-/** The outcome of the check of Provider `id`, run as `runChecks` runs it. */
 function outcomeOf(checks, root, id) {
   const outcomes = checks.map((check) => check.run(root, { exec: noExec, provider: id }));
   const outcome = outcomes.find((o) => o.provider === id);
@@ -30,7 +26,6 @@ function outcomeOf(checks, root, id) {
   return outcome;
 }
 
-/** A fake list for Provider `id` only; every other Provider has no list. */
 const listFor = (id, models) => (adapter) => (adapter.id === id ? models : null);
 
 test('a mapped ID missing from the list warns and names its tier and ID', (t) => {

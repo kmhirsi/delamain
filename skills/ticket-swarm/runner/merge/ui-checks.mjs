@@ -1,7 +1,3 @@
-// The runner's checks of a UI check (SPEC 5.13): `present`, `absent` and `layout` judged from `probe.json`, with no agent.
-// `look` checks are left to the reviewer, and `waived` checks are not judged.
-
-/** The input of the probe: one key (`<check id>.a` or `.b`) for each selector of the checks. None for `look` checks. */
 export function probeSelectors(checks) {
   const out = {};
   for (const check of checks ?? []) {
@@ -17,18 +13,15 @@ export function probeSelectors(checks) {
   return out;
 }
 
-/** Two boxes whose tops differ by at most this many px are one row; the same tolerance is used for the edges. */
 const TOLERANCE = 2;
 
 const boxesOf = (probe, key) => probe?.[key]?.boxes ?? [];
 const overflowOf = (probe, key) => probe?.[key]?.overflow ?? [];
-/** The accessible name of box `i` under `key`, when the probe gives one. */
 const nameOf = (probe, key, i) => {
   const name = probe?.[key]?.boxes?.[i]?.name;
   return typeof name === 'string' && name !== '' ? name : undefined;
 };
 
-/** The rows of `boxes`: the indexes of each row, top to bottom. A box joins a row when its top is within the tolerance of the row's top. */
 function rowsOf(boxes) {
   const order = boxes.map((_, i) => i).toSorted((p, q) => boxes[p].y - boxes[q].y || p - q);
   const rows = [];
@@ -46,24 +39,20 @@ function rowsOf(boxes) {
 const bottom = (box) => box.y + box.height;
 const right = (box) => box.x + box.width;
 
-/** True when the boxes overlap with some area. Touching edges do not overlap. */
 const overlaps = (p, q) => p.x < right(q) && q.x < right(p) && p.y < bottom(q) && q.y < bottom(p);
 
-/** True when box `p` lies within box `q`, with the tolerance on each edge. */
 const within = (p, q) =>
   p.x >= q.x - TOLERANCE &&
   p.y >= q.y - TOLERANCE &&
   right(p) <= right(q) + TOLERANCE &&
   bottom(p) <= bottom(q) + TOLERANCE;
 
-/** `: "x" verb "y"` when both names are known, else nothing (the count alone is said). */
 function pairText(ctx, i, j, verb) {
   const first = nameOf(ctx.probe, ctx.keyA, i);
   const second = nameOf(ctx.probe, ctx.keyB, j);
   return first !== undefined && second !== undefined ? `: "${first}" ${verb} "${second}"` : '';
 }
 
-/** Each relation: the found text when it fails, or undefined when it passes. */
 const RELATIONS = {
   'same-row'(a, _b, ctx) {
     const rows = rowsOf(a);
@@ -154,7 +143,6 @@ const RELATIONS = {
   },
 };
 
-/** The found text of one layout check, or undefined when it passes. */
 function judgeLayout(check, probe) {
   const keyA = `${check.id}.a`;
   const keyB = `${check.id}.b`;
@@ -170,7 +158,6 @@ function judgeLayout(check, probe) {
   return RELATIONS[check.relation](a, b, { check, probe, keyA, keyB });
 }
 
-/** The state of one check, with what was found when it fails. */
 function judgeOne(check, probe) {
   if (check.waived) {
     return { state: 'waived' };
@@ -194,10 +181,6 @@ function judgeOne(check, probe) {
   return { state: 'fail', found: `Unknown kind "${check.kind}"` };
 }
 
-/**
- * Judge the `present`, `absent` and `layout` checks against `probe` (the output of `probeSelectors`' keys, measured).
- * Returns one result per check, in the order of `checks`.
- */
 export function judgeChecks(checks, probe) {
   const results = [];
   for (const check of checks ?? []) {

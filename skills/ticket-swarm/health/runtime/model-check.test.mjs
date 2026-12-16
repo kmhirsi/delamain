@@ -1,4 +1,3 @@
-// The on-request model check (#199): one cheap run per ladder tier of a Provider.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +12,6 @@ const AGY = 'antigravity';
 const IDS = { tier1: 'gemini-4-hydrogen', tier2: 'gemini-4-neon', tier3: 'gemini-4-carbon' };
 const TIERS = Object.keys(IDS);
 
-/** An empty home and PATH, so no agent CLI of the test machine joins the Providers or runs. */
 function bareMachine(t) {
   const empty = mkdtempSync(path.join(tmpdir(), 'model-check-home-'));
   const names = ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'PATH', 'Path', 'CLAUDE_BIN', 'AGY_BIN'];
@@ -51,7 +49,6 @@ const GOOD = {
   stream: { result: { type: 'result' }, isError: false, resultText: '{"status":"pass"}' },
 };
 
-/** A fake `cheapRun`: records its options and lets the `judge` of the call rule on the run of `of(tier)`. */
 function fakeRunner(of = () => GOOD) {
   const calls = [];
   const verdicts = new Map();
@@ -154,7 +151,6 @@ test('a run with no result fails with the error tail of the run', async (t) => {
   }
 });
 
-/** The CLI of the stand-in: counts its runs and prints a passing stream-json result. */
 const FAKE_CLI = `
 const { appendFileSync } = require('node:fs');
 process.stdin.on('data', () => {});

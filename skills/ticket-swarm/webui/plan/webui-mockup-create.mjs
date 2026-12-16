@@ -1,22 +1,12 @@
-// What Create does with the contract of a plan session (SPEC 5.5, 5.12): commit it, with the approved mockups when it
-// has screens, to `parent/<n>`, and put the `Contract:` line, the `Mockup:` lines and the checks into the tickets.
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defaultBranch, git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 
-/** The folder of the contract of parent `n` in the repo: its `contract.md`, and the mockups when it has screens. */
 export const mockupDir = (parent) => `docs/mockups/p${parent}`;
 
-/** The line each ticket of parent `n`, and the parent, carries: where its contract is (SPEC 5.12). */
 export const contractLine = (parent) => `Contract: ${mockupDir(parent)}/contract.md`;
 
-/**
- * The `checks.json` of a parent: its screens with their checks (SPEC 5.12).
- * @param {number | string} parent
- * @param {{ id: string, title?: string, view?: string, width?: number, theme?: string, fixture?: string,
- *   version: number, checks?: object[] }[]} screens
- */
 export function checksFile(parent, screens) {
   return {
     parent: Number(parent),
@@ -41,16 +31,8 @@ const selectorText = (a) =>
     ? ` (${[a.role, a.name ? `"${a.name}"` : ''].filter(Boolean).join(' ')}${a.within ? ` within ${selectorText(a.within).trim().slice(1, -1)}` : ''})`
     : '';
 
-/** One check as an acceptance item. */
 const itemOf = (c) => `- [ ] ${c.text ?? c.id}${selectorText(c.a)}${c.b ? ` and${selectorText(c.b)}` : ''}`;
 
-/**
- * The body of `ticket` with its mockup lines and the checks of its screens as acceptance items. A ticket that
- * changes no screen keeps its body. With `uiCheck` false the lines are links without the `Mockup:` key.
- * @param {{ body: string, screens?: string[] }} ticket
- * @param {{ id: string, title?: string, checks?: object[] }[]} screens
- * @param {{ parent: number | string, uiCheck: boolean }} options
- */
 export function mockupText(ticket, screens, { parent, uiCheck }) {
   const own = (ticket.screens ?? []).flatMap((id) => screens.find((s) => s.id === id) ?? []);
   if (own.length === 0) {
@@ -66,7 +48,6 @@ export function mockupText(ticket, screens, { parent, uiCheck }) {
     .trim();
 }
 
-/** The ref of the head of the default branch: origin's when it has one. */
 function baseRef(root, git) {
   const main = defaultBranch(root);
   if (!main) {
@@ -84,16 +65,6 @@ function baseRef(root, git) {
   return has(remote) ? remote : `refs/heads/${main}`;
 }
 
-/**
- * Commit the contract and the approved version of each screen to `docs/mockups/p<parent>/` on `parent/<parent>`: the branch is made
- * from the head of the default branch when missing, else the commit goes on top of its head. A temporary worktree
- * does the work: the default branch and the working tree stay as they are.
- * `extra` are more files of the folder, such as `contract.md`, `story.md` and `impact.json` (SPEC 5.12). With no
- * screen it writes no `checks.json`.
- * @param {{ root: string, parent: number | string, git?: typeof procGit, screens: { id: string, version: number,
- *   htmlFile: string, pngFile?: string | null, checks?: object[] }[], extra?: { name: string, text: string }[] }} input
- * @returns {{ branch: string, files: string[] }}
- */
 export function commitMockups({ root, parent, screens, extra = [], git = procGit }) {
   const branch = `parent/${parent}`;
   const ref = `refs/heads/${branch}`;
@@ -155,9 +126,7 @@ export function commitMockups({ root, parent, screens, extra = [], git = procGit
   } finally {
     try {
       git(root, 'worktree', 'remove', '--force', dir);
-    } catch {
-      // The folder goes next.
-    }
+    } catch {}
     rmSync(tmp, { recursive: true, force: true });
     gitOk(root, 'worktree', 'prune');
   }

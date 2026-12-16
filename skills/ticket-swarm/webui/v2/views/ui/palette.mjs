@@ -1,9 +1,3 @@
-// The checks a set of categorical colours must pass to be told apart: the lightness band and the chroma
-// floor in OKLCH, the distance of each pair (OKLab ΔE ×100) for full colour vision and under simulated
-// protanopia and deuteranopia (Machado, Oliveira & Fernandes 2009, severity 1.0). The model colours (#407)
-// are held by these checks in the unit tests.
-
-/** OKLCH lightness band per theme, the chroma floor and the ΔE floors. */
 export const BAND = { light: [0.43, 0.78], dark: [0.48, 0.7] };
 export const CHROMA_FLOOR = 0.1;
 export const CVD_TARGET = 8;
@@ -26,13 +20,11 @@ const MACHADO = {
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const clamp = (c) => Math.max(0, Math.min(1, c));
 
-/** The linear RGB of a `#rrggbb` colour. */
 function linearOf(hex) {
   const h = hex.replace(/^#/u, '');
   return [0, 2, 4].map((i) => toLinear(parseInt(h.slice(i, i + 2), 16) / 255));
 }
 
-/** OKLab of a linear RGB triple. */
 function oklabOf([r, g, b]) {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -44,31 +36,22 @@ function oklabOf([r, g, b]) {
   ];
 }
 
-/** Linear RGB as a dichromat of `kind` sees it, clamped to the gamut as the eye would. */
 function simulate(rgb, kind) {
   return MACHADO[kind].map((row) => clamp(row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2]));
 }
 
-/** OKLCH lightness and chroma of a colour. */
 export function lightChroma(hex) {
   const [L, a, b] = oklabOf(linearOf(hex));
   return { L, C: Math.hypot(a, b) };
 }
 
-/** OKLab ΔE ×100 between two colours, as seen with full colour vision or by a dichromat of `kind`. */
 export function deltaE(x, y, kind) {
   const [p, q] = [x, y].map((hex) => oklabOf(kind ? simulate(linearOf(hex), kind) : linearOf(hex)));
   return 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-/** Every pair of a list. */
 const pairsOf = (list) => list.flatMap((x, i) => list.slice(i + 1).map((y) => [x, y]));
 
-/**
- * The checks of a palette in a theme, every pair compared.
- * @param {string[]} palette `#rrggbb` colours
- * @param {'light'|'dark'} scheme
- */
 export function checkPalette(palette, scheme) {
   const [lo, hi] = BAND[scheme];
   const pairs = pairsOf(palette);

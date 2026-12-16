@@ -1,18 +1,11 @@
-// Accept and Waive of the UI check tab (SPEC 5.13): two commits to `parent/<n>` that the next review reads. A
-// temporary worktree does the work, so the default branch and the working tree stay as they are.
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 import { mockupDir } from '../plan/webui-mockup-create.mjs';
 
-/** Error with an HTTP status for the route. */
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
-/**
- * Run `edit(dir, folder)` in a worktree of the head of `parent/<parent>` and commit what it changed. Gives the
- * commit hash.
- */
 function commitOnParent({ root, parent, git, message, edit }) {
   const ref = `refs/heads/parent/${parent}`;
   let before;
@@ -30,9 +23,7 @@ function commitOnParent({ root, parent, git, message, edit }) {
     try {
       git(dir, 'diff', '--cached', '--quiet');
       return before;
-    } catch {
-      // Something changed.
-    }
+    } catch {}
     const who = gitOk(dir, 'config', 'user.email')
       ? []
       : ['-c', 'user.name=Delamain', '-c', 'user.email=delamain@localhost'];
@@ -43,15 +34,12 @@ function commitOnParent({ root, parent, git, message, edit }) {
   } finally {
     try {
       git(root, 'worktree', 'remove', '--force', dir);
-    } catch {
-      // The folder goes next.
-    }
+    } catch {}
     rmSync(tmp, { recursive: true, force: true });
     gitOk(root, 'worktree', 'prune');
   }
 }
 
-/** The screen `id` of the `checks.json` in `folder`, with the document. */
 function screenIn(folder, id) {
   const file = path.join(folder, 'checks.json');
   let doc;
@@ -69,13 +57,6 @@ function screenIn(folder, id) {
 
 const save = (file, doc) => writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
 
-/**
- * Accept the built screen as the new mockup: `png` (bytes, or the path of the file) becomes `<screen>.png`, and the
- * screen gets the next `version` and `outdated: true`.
- * @param {{ root: string, parent: number | string, screen: string, png: Buffer | Uint8Array | string,
- *   git?: typeof procGit }} input
- * @returns {{ commit: string, version: number }}
- */
 export function acceptShot({ root, parent, screen, png, git = procGit }) {
   if (!png) {
     throw fail('There is no screenshot to accept.');
@@ -103,12 +84,6 @@ export function acceptShot({ root, parent, screen, png, git = procGit }) {
   return { commit, version };
 }
 
-/**
- * Waive a check: `waived: { reason, at }` on the check in `checks.json`. A second call changes the reason.
- * @param {{ root: string, parent: number | string, screen: string, check: string, reason: string,
- *   git?: typeof procGit, now?: Date | (() => Date) }} input
- * @returns {{ commit: string }}
- */
 export function waiveCheck({ root, parent, screen, check, reason, git = procGit, now = () => new Date() }) {
   const why = String(reason ?? '').trim();
   if (!why) {
@@ -133,7 +108,6 @@ export function waiveCheck({ root, parent, screen, check, reason, git = procGit,
   return { commit };
 }
 
-/** The round folders of `dir`, as numbers. */
 function rounds(dir) {
   try {
     return readdirSync(dir)
@@ -144,10 +118,6 @@ function rounds(dir) {
   }
 }
 
-/**
- * The parent and the shot of the last round for screen `screen` of ticket `n`: `{ parent, png }`, where `png` is
- * the screenshot in the mockup's theme.
- */
 export function lastShotOf({ root, n, screen }) {
   const shots = path.join(root, '.claude', 'swarm', 'shots');
   const key = (() => {

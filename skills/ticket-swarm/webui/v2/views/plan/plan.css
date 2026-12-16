@@ -1,4 +1,3 @@
-/* The Plan view: the session on the left, the design tree or a ticket in the middle, the spec outline right. */
 .plan.session {
   display: grid;
   grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr) 19rem;
@@ -398,7 +397,6 @@
   text-align: center;
 }
 
-/* The switch of the middle column sits centred over it. */
 .plan :is(.plan-mockups, .plan-ticket) > .seg {
   align-self: center;
   width: auto;
@@ -641,7 +639,6 @@
   text-align: left;
 }
 
-/* A lesson warning of a draft ticket (SPEC 5.5): the one-line banner, amber, one under the other. */
 .draft-warn[data-size='line'] {
   justify-self: start;
 }
@@ -781,7 +778,6 @@
   color: var(--amber);
 }
 
-/* The holder of the button that picks what a change is of: only a place in the row. */
 .change-box .change-pill {
   display: contents;
 }
@@ -796,7 +792,6 @@
   align-items: center;
 }
 
-/* The step bar and the Mockups step (SPEC 5.5, 5.12). */
 .plan-steps {
   display: flex;
   margin: 0;
@@ -950,7 +945,6 @@
   max-width: none;
   height: 36rem;
   border: 0;
-  /* A mockup is drawn on a light page, in either theme. */
   color-scheme: light;
   background: Canvas;
 }
@@ -989,8 +983,6 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-
-/* The lenses of the Mockups step (SPEC 5.12) */
 
 .signoff {
   display: flex;
@@ -1195,8 +1187,6 @@
   font-size: var(--text-small);
 }
 
-/* The warning that the Design capture is older than commits that changed places of the plan: the planner and the
-   designer read its shots. Above the map of the Story lens, and over a screen of the UI part. */
 .lens-fresh {
   background: color-mix(in srgb, var(--amber) 7%, var(--panel));
 }
@@ -1243,7 +1233,6 @@
   align-items: start;
 }
 
-/* With the map drawn, it takes the whole width and the summary, legend and outside files sit in a row under it. */
 .lens-code-drawn {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1443,7 +1432,6 @@
   outline-offset: 1px;
 }
 
-/* The UI lens: drawn with the parts of the UI view, under a rail of its sections. */
 .lens-ui-rail {
   display: flex;
   flex-wrap: wrap;
@@ -1476,7 +1464,6 @@
   gap: var(--space-2);
 }
 
-/* The middle column of the session is narrower than the UI view: the table sizes itself, and the column that says what the mockup does keeps room to read. */
 .ui-colours.lens-colours {
   table-layout: auto;
 }
@@ -1498,7 +1485,6 @@
   width: 8rem;
 }
 
-/* A colour such as rgb(255 255 255 / 70%) is longer than a token: it wraps in its cell. */
 .lens-colours code {
   overflow-wrap: anywhere;
 }
@@ -1623,7 +1609,6 @@
   color: var(--amber);
 }
 
-/* The mockup of a new or extended component, under its tile: purple while it waits, green once approved. */
 .lens-comp-mockup {
   display: block;
   margin-top: var(--space-1);
@@ -1640,7 +1625,6 @@
   color: var(--purple);
 }
 
-/* The map-update tickets: kept ones as the draft rows, a dropped one struck through and muted. */
 .draft-maps li[data-map] {
   border-left: var(--bar) solid var(--purple);
 }
@@ -1652,7 +1636,6 @@
   cursor: default;
 }
 
-/* A mockup with no version and no turn: a dashed frame, not the designer's orb, since nothing is drawing it. */
 .mockup-png.to-draw,
 .mockup-png.no-png {
   border-style: dashed;

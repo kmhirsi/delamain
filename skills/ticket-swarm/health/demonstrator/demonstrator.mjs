@@ -1,5 +1,3 @@
-// The health checks of the demonstrator: while `swarm.demonstrator` is on, its agent must be defined, and its
-// browser (playwright-core and Chrome) must be there. Both rows are skipped while the switch is off.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -9,7 +7,6 @@ import { configOf, result } from '../registry/shared.mjs';
 const AGENT = 'swarm-demonstrator';
 const OPEN = { open: '.claude/agents' };
 
-/** `CHROME_PATH` alone when set, as the demonstrator launches it; else the places Chrome installs to. */
 function chromeCandidates(env) {
   if (env.CHROME_PATH) {
     return [env.CHROME_PATH];
@@ -28,7 +25,6 @@ function chromeCandidates(env) {
   return list;
 }
 
-/** True when playwright-core resolves from the repo `root`. */
 function hasPlaywright(root) {
   try {
     createRequire(path.join(root, 'package.json')).resolve('playwright-core');
@@ -38,12 +34,10 @@ function hasPlaywright(root) {
   }
 }
 
-/** True when Chrome is found: `CHROME_PATH`, or the install folder of the platform. */
 function hasChrome() {
   return chromeCandidates(process.env).some((file) => existsSync(file));
 }
 
-/** The agent named by the switch is defined in `.claude/agents`. */
 function definitionRow(root) {
   if (!demonstratorOn(configOf(root))) {
     return result('skip', 'swarm.demonstrator is off');
@@ -54,7 +48,6 @@ function definitionRow(root) {
     : result('fail', `swarm.demonstrator is on, and no agent definition .claude/agents/${AGENT}.md`, OPEN);
 }
 
-/** playwright-core is installed and Chrome is there, while the switch is on. */
 function browserRow(root) {
   if (!demonstratorOn(configOf(root))) {
     return result('skip', 'swarm.demonstrator is off');
@@ -71,7 +64,6 @@ function browserRow(root) {
     : result('pass', 'swarm.demonstrator is on, and playwright-core and Chrome are there');
 }
 
-/** The two demonstrator rows: the agent definition, and the browser. */
 export const demonstratorChecks = [
   {
     id: 'demonstrator-definition',

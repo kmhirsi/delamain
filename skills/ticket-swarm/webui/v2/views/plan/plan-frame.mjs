@@ -1,7 +1,3 @@
-// The frame of a plan session (SPEC 5.5): the rail of its parts on the left; on the right the stage of the part
-// picked, with its head (name, summary, state and its one main action), the side panel (Sign-off, History, Thread)
-// and the ask bar, scoped to that part; or, from History on the rail, the History of the whole plan. `fx` is what the
-// frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
@@ -21,7 +17,6 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-/** The part the frame shows: the one picked, else the part of the next thing, else the last lens. */
 export function partOf(session, picked, impacting = false) {
   const parts = partsOf(session);
   if (parts.includes(picked)) {
@@ -30,15 +25,10 @@ export function partOf(session, picked, impacting = false) {
   return nextThings(session, impacting)[0]?.part ?? parts.at(-1);
 }
 
-/** The revisions of `session` that changed part `part`, oldest first. */
 export const turnsOf = (session, part) => list(session.revisions).filter((r) => list(r.parts).includes(part));
 
-/** The cost of `turns`, in dollars. */
 const costOfTurns = (turns) => `$${turns.reduce((n, r) => n + (Number(r.costUsd) || 0), 0).toFixed(2)}`;
 
-// ---- The head
-
-/** The summary of part `part` beside its name. */
 export function summaryOf(session, part) {
   const impact = session.impact;
   if (part === 'interview') {
@@ -59,13 +49,8 @@ export function summaryOf(session, part) {
   return `${plural(list(session.screens).length, 'screen')} · ${plural(list(impact.components).length, 'component')}`;
 }
 
-/** The chip of a state, in the tone of its kind. */
 export const stateChip = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
-/**
- * The one main action of lens `lens`: take the signature back, sign again, or sign; off while something blocks it,
- * with what blocks it as its title.
- */
 export function mainAction(session, fx, lens) {
   const state = partState(session, lens, fx.impacting);
   const signed = state.kind === 'signed';
@@ -86,17 +71,14 @@ export function mainAction(session, fx, lens) {
   );
 }
 
-/** The links of a part to the view it is drawn on. */
 const LINKS = {
   story: ['Open in Design', '#design'],
   code: ['Open in Codebase', '#codebase'],
   ui: ['Open UI rules', '#ui'],
 };
 
-/** The head of the stage: the part's name, its summary, its state and its main action. */
 function stageHead(session, fx, part) {
   if (part === 'ui') {
-    // The UI part has its own head: where in the UI it is, the version shown and its one action (`plan-ui.mjs`).
     const head = uiHead(session, fx);
     return h(
       'header',
@@ -133,11 +115,8 @@ function stageHead(session, fx, part) {
   );
 }
 
-// ---- The side panel
-
 export { diffLines };
 
-/** A card of the side panel: its mark, its title, its line and an action. */
 const sideCard = (kind, title, line, more = [], act = null) =>
   h(
     'div',
@@ -147,7 +126,6 @@ const sideCard = (kind, title, line, more = [], act = null) =>
     act,
   );
 
-/** The counts of what is still as signed: `3 files, 2 interfaces, 1 asset`. */
 function stillAsSigned(session, lens) {
   const rows = subRows(session, lens).filter((r) => r.kind !== 'quiet' && r.count);
   const parts = rows
@@ -157,10 +135,6 @@ function stillAsSigned(session, lens) {
   return parts.join(', ');
 }
 
-/**
- * The cards of what blocks the sign-off of `lens`, as [title, line]: on Code the item that fails names the card and
- * its reason is the line; any other blocker is its own title.
- */
 export function blockCards(session, lens, left) {
   const impact = session.impact ?? {};
   const named =
@@ -181,7 +155,6 @@ export function blockCards(session, lens, left) {
   );
 }
 
-/** The Sign-off tab of lens `lens`: what changed since the signature, what is still as signed, what blocks, warnings. */
 function signoffTab(session, fx, lens) {
   const sig = session.signatures?.[lens];
   const at = sig?.signedAt;
@@ -267,11 +240,6 @@ function signoffTab(session, fx, lens) {
   return out;
 }
 
-/**
- * What sending the answer of the open question does, as cards `[kind, title, line]`: the question it settles, the
- * questions it opens, and the sign-offs it takes back. An answer changes the Interview only: no lens signed so far
- * changes with it, so nothing signed is taken back. Empty with no open question.
- */
 export function sendEffects(session, text = '') {
   const open = asking(session)[0];
   if (!open) {
@@ -302,13 +270,8 @@ export function sendEffects(session, text = '') {
   ];
 }
 
-/** The marks of the sections of the spec: done, waiting for a question, or locked. */
 const SECTION_KIND = { done: 'done', waiting: 'asking', locked: 'blocked' };
 
-/**
- * The first tab of the Interview: what sending the answer settles, opens and takes back, then the sections of the
- * spec the answers build. The tickets stay behind the gate of Create: they are not shown here.
- */
 function interviewTab(session, fx) {
   const effects = sendEffects(session, fx.askText);
   const sections = list(session.outline);
@@ -318,7 +281,6 @@ function interviewTab(session, fx) {
       : sideCard('done', 'You answered every question', 'Ask the planner below to change the draft.'),
     ...effects.map(([kind, title, line], i) => {
       const el = sideCard(kind, title, line);
-      // The first card says the answer being typed: the ask bar writes it there as it changes.
       if (i === 0) {
         el.setAttribute('data-item', 'settles');
       }
@@ -338,7 +300,6 @@ function interviewTab(session, fx) {
   ];
 }
 
-/** One turn of the thread: who, what, the revision it made with its cost, and Undo. */
 function receipt(fx, r) {
   return h(
     'li',
@@ -364,7 +325,6 @@ function receipt(fx, r) {
   );
 }
 
-/** The side panel: Sign-off, History and Thread, one at a time. */
 function side(session, fx, part) {
   const tab = ['history', 'thread'].includes(fx.side) ? fx.side : 'signoff';
   const turns = turnsOf(session, part);
@@ -403,19 +363,14 @@ function side(session, fx, part) {
   );
 }
 
-// ---- The ask bar
-
-/** Who part `part` talks with: the designer for UI with a screen picked, else the planner. */
 const talksWith = (part, fx) => (part === 'ui' && fx.selected ? 'designer' : 'planner');
 
-/** The scope of the ask bar, and what its send does: answer the open question, or ask a change of the part. */
 export function askScope(session, part, fx = {}) {
   const open = part === 'interview' ? asking(session)[0] : null;
   if (open) {
     const q = label(session, open);
     return { scope: q, send: `Answer ${q}`, placeholder: `Answer ${q} in your own words…` };
   }
-  // The History asks the planner about the revision compared with now, or about the History as a whole.
   if (part === 'history') {
     return {
       scope: fx.histRev ? `r${fx.histRev}` : 'History',
@@ -433,7 +388,6 @@ export function askScope(session, part, fx = {}) {
   return {
     scope: screen ? `${screen.title}${fx.from ? ` · ${vLabel(mockup, fx.from)}` : ''}` : partName(part),
     send: `Send to the ${who}`,
-    // While a take is drawn the designer is busy with the screen: the box says so, and its send waits.
     busy: Boolean(drawing && hasTakes(mockup)),
     placeholder:
       part === 'interview'
@@ -450,10 +404,8 @@ export function askScope(session, part, fx = {}) {
   };
 }
 
-/** The designer turns of mockup `screen`, oldest first: `{ screen, version, ask, answer, costUsd }` each. */
 export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
 
-/** One designer turn on the ask bar: what was asked, the version it drew and what the designer said. */
 function designerTurn(mockup, c) {
   const name = (v) => vLabel(mockup, v);
   const said = answerWords(c.answer);
@@ -472,7 +424,6 @@ function designerTurn(mockup, c) {
   );
 }
 
-/** The head of the ask bar and its last turns: on UI with a screen in focus, its designer turns only. */
 function dockTurns(session, fx, part) {
   if (part === 'history') {
     const asked = questionTurns(session, { asked: fx.asked });
@@ -531,7 +482,6 @@ function dockTurns(session, fx, part) {
   ];
 }
 
-/** The ask bar: the last turns of the part over its box, or the box alone while the Thread tab is open. */
 function dock(session, fx, part) {
   const scope = askScope(session, part, fx);
   const input = h('input', {
@@ -550,7 +500,6 @@ function dock(session, fx, part) {
       settles.textContent = input.value.trim() || sendEffects(session)[0]?.[2] || '';
     }
   });
-  // Options asks the designer for other takes of the screen in focus, once it has a version.
   const at = part === 'ui' ? fx.uiAt : null;
   const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
   const optionsOpen = takes && fx.options?.screen === takes.screen.id;
@@ -599,10 +548,8 @@ function dock(session, fx, part) {
   return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), pop, form);
 }
 
-/** The frame of `session`: its rail, and the stage of the part picked with its head, side panel and ask bar. */
 export function planFrame(session, given = {}) {
   const part = partOf(session, given.part, given.impacting);
-  // On UI the ask bar talks about the screen in focus, and a change starts from the version shown.
   let fx = given;
   if (part === 'ui') {
     const at = uiFocus(session, given);
@@ -617,7 +564,6 @@ export function planFrame(session, given = {}) {
     compareOn(at.mockup, fx, at.screen.id) &&
     fx.opened?.screen !== at.screen.id,
   );
-  // History of the whole plan takes the place of the stage; the rail stays, with no part current.
   if (fx.history) {
     return h(
       'div',
@@ -638,7 +584,6 @@ export function planFrame(session, given = {}) {
         'div',
         { class: 'pf-work', 'data-compare': comparing ? 'takes' : null },
         h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
-        // Compare of the takes takes the width of the side panel.
         comparing ? null : side(session, fx, part),
       ),
       dock(session, fx, part),

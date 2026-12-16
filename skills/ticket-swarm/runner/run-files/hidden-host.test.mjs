@@ -1,4 +1,3 @@
-// The hidden host of a detached start on Windows (#44), with faked process spawns.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';
@@ -21,7 +20,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** Fake `spawn` for the test `t`: each child has the pid `pid`. Returns the calls made. */
 function fakeSpawn(t, pid) {
   const calls = [];
   const { spawn } = cp;
@@ -111,7 +109,6 @@ void test('a restarted runner takes the beat that `restart` wrote with the host 
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'p77.log'), '');
-  // The parent of this test process is alive: it stands for the host.
   const calls = fakeSpawn(t, process.ppid);
   t.mock.method(console, 'log', () => {});
   restart({ root }, ['p77']);

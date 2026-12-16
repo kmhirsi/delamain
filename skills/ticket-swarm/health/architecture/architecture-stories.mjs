@@ -1,7 +1,3 @@
-// The story checks of the architecture record (SPEC 5.10): each story of the stories doc is found in the code. A
-// step names a file, and each step must reach the next one by an import, an interface name or a declared contract.
-// Each step records how it was reached, so the Stories lens can colour it. A surface of the map doc that no story
-// starts on is a finding too.
 import { ALL_NAMES } from './architecture-uses.mjs';
 
 const STORIES_DOC = 'docs/STORIES.md';
@@ -9,7 +5,6 @@ const MAP_DOC = 'docs/MAP.md';
 
 const keyOf = (from, to) => `${from}\n${to}`;
 
-/** The import names of each edge `file -> target`, merged when a file imports a target more than once. */
 function edgesOf(imports) {
   const edges = new Map();
   for (const one of imports) {
@@ -19,16 +14,13 @@ function edgesOf(imports) {
   return edges;
 }
 
-/** The interface name that a list of imported names takes: the first name, not all of them; null with none. */
 const nameOf = (taken) => taken?.find((name) => name !== ALL_NAMES) ?? null;
 
-/** Whether a declared contract `where` names `file`: the file itself, or a folder written with a slash. */
 const contractNames = (where, file) => {
   const clean = where.replace(/^\.\//u, '');
   return clean !== '' && (file === clean || (clean.endsWith('/') && file.startsWith(clean)));
 };
 
-/** The lookups of a snapshot: the part of each file, the parts by name, the edges and the parts that use a part. */
 function contextOf(snapshot) {
   return {
     parts: new Map((snapshot.parts ?? []).map((part) => [part.name, part])),
@@ -38,11 +30,6 @@ function contextOf(snapshot) {
   };
 }
 
-/**
- * How the step in `from` reaches the step in `to`: `{ reach, name }`, or null when it cannot. A part with no
- * interface is reached with no contract; a use around the interface, a cycle between the two parts, and a use
- * through an interface name are the other ways.
- */
 function linkOf(ctx, from, to) {
   const pa = ctx.partOf.get(from);
   const pb = ctx.partOf.get(to);
@@ -76,10 +63,8 @@ function linkOf(ctx, from, to) {
   return { reach: ifaces.length > 0 ? 'around' : 'none', name: null };
 }
 
-/** A finding with its `brief` for a list: a short `title` and its `measure` in a few words. */
 const finding = (kind, text, places, brief = {}) => ({ kind, severity: 'warning', ...brief, text, places });
 
-/** The steps of one story, each checked for its file and for reaching the next; the findings of the story. */
 function checkStory(ctx, story, findings) {
   const label = `Story "${story.name}"`;
   const known = (file) => ctx.partOf.has(file);
@@ -136,17 +121,6 @@ function checkStory(ctx, story, findings) {
   return { id: story.id, hasPath: steps.length > 0, steps };
 }
 
-/**
- * The story checks of a snapshot: each story of `snapshot.stories` with its path (`hasPath`, and each step with its
- * part, file, interface name, how it is reached and whether it is broken), and the findings. The findings name the
- * story, the step and the file; a surface (of a part or an area of the map) that no story starts on is a finding.
- * @param {{ parts?: object[], files?: object[], areas?: object[], uses?: object[], imports?: Array<{ file: string,
- *   target: string, names: string[] }>, stories?: Array<{ id: string, name: string, part?: string | null,
- *   steps: Array<{ n: number, file: string | null }> }> }} snapshot
- * @returns {{ stories: Array<{ id: string, hasPath: boolean, steps: Array<{ n: number, file: string | null,
- *   part: string | null, name: string | null, reach: string, broken: boolean }> }>,
- *   findings: Array<{ kind: string, severity: string, text: string, places: string[] }> }}
- */
 export function checkStories(snapshot) {
   const ctx = contextOf(snapshot);
   const findings = [];

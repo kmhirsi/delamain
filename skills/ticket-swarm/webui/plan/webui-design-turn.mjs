@@ -1,18 +1,14 @@
-// One turn of the designer (SPEC 5.12): the message, the run through the provider adapters like a plan turn, and the
-// HTML of the answer. The designer writes no file; the server saves what it answers.
 import { runTurn } from './webui-plan-turn.mjs';
 
 const HTML_FENCE = /```html\s*\n([\s\S]*?)```/iu;
 const HTML_DOC = /<!doctype html[\s\S]*<\/html>/iu;
 const json = (value) => JSON.stringify(value, null, 2);
 
-/** The HTML document in the text of an answer: the first html fence, else a bare document; null with none. */
 export function htmlOf(text) {
   const s = String(text ?? '');
   return (s.match(HTML_FENCE)?.[1] ?? s.match(HTML_DOC)?.[0] ?? '').trim() || null;
 }
 
-/** The words of an answer without the HTML it draws: what the thread and a take's card show. */
 export function proseOf(text) {
   return String(text ?? '')
     .replace(/```html\s*\n[\s\S]*?(```|$)/giu, '')
@@ -21,12 +17,6 @@ export function proseOf(text) {
     .trim();
 }
 
-/**
- * The message of a designer turn. A screen with `component` is a component of the UI rules: drawn alone, in each of
- * its states and variants, like a component of the UI view, not inside a screen. With `parent` (`{ version, html }`)
- * the turn continues that version: it edits its HTML rather than drawing anew. With `hint` the turn draws one take
- * of several: a direction of its own, which the hint names.
- */
 export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent, hint }) {
   const s = screen ?? {};
   const parts = s.component
@@ -73,11 +63,6 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
   return parts.join('\n\n');
 }
 
-/**
- * Run one designer turn. `sessionId` is the provider session to resume (null for a new one). When `signal` aborts,
- * the turn stops: `stopped` is true and `cost` is what its stream reported so far.
- * @returns {Promise<{ html: string | null, answer: string, cost: number, sessionId: string | null, stopped: boolean }>}
- */
 export async function designTurn({ root, spawn, cfg, provider, signal }, sessionId, input) {
   const turn = await runTurn({ root, spawn, cfg, provider, signal }, sessionId ?? null, designMessage(input ?? {}));
   const answer = typeof turn.result?.result === 'string' ? turn.result.result : '';

@@ -1,5 +1,3 @@
-// The tickets of the Plan view (SPEC 5.5): the preview of the draft with its create button, and the quick ticket
-// form. Each tracker write comes after a dialog that shows what it makes.
 import { h } from '../../shell/dom.mjs';
 import { tierBadge, tierName, unitMark } from '../../shell/marks.mjs';
 import { pendingModel } from './plan-model.mjs';
@@ -11,20 +9,14 @@ import { ask } from '../inspector/ticket-actions.mjs';
 
 const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
 
-/** `Blocked by A, B`, by the titles of the blockers; nothing for none. */
 function blockers(tickets, ticket) {
   const names = ticket.blockedBy.map((id) => tickets.find((t) => t.id === id)?.title ?? id);
   return names.length > 0 ? h('small', {}, `Blocked by: ${names.join(', ')}`) : null;
 }
 
-/** The warnings of a draft ticket, each in amber; nothing for none. */
 const warned = (ticket) =>
   (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
 
-/**
- * The pending suggestion of a ticket with Keep and Discard; nothing for none. `full` also shows the suggested text.
- * `mark` keeps the `data-item` of the preview row apart from the one of the ticket view.
- */
 export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
   if (!ticket.suggestion) {
     return null;
@@ -33,7 +25,6 @@ export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
     const props = { type: 'button', 'data-item': `${verb}${mark}`, disabled: ui.state.saving };
     const el = h('button', props, text);
     el.addEventListener('click', (e) => {
-      // A click in a preview row must not also select the row.
       e.stopPropagation();
       void ui.change({ ticket: ticket.id, [verb]: true });
     });
@@ -69,7 +60,6 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
   );
 }
 
-/** The estimate of the draft from similar past tickets: its cost and rounds, or no data. */
 function estimateLine(estimate) {
   const text = estimate
     ? `Estimate: $${estimate.costUsd.toFixed(2)} and ${estimate.rounds.toFixed(1)} rounds, from similar tickets.`
@@ -77,24 +67,17 @@ function estimateLine(estimate) {
   return h('p', { class: 'plan-note', 'data-item': 'estimate' }, text);
 }
 
-/** The issue number of draft ticket `id` once it is on the board; else undefined. */
 export const numberOf = (published, id) => published?.created.find((c) => c.draftId === id)?.number;
 
-/** The map tickets of the session that Create makes: the ones the owner kept, without `dropped`. */
 export const keptMapTickets = (session) =>
   (session.mapTickets ?? []).filter((t) => !t.dropped).map(({ dropped: _dropped, ...t }) => t);
 
-/** The rows of the Create dialog: the tickets of the draft, then the kept map tickets. */
 function rows(session) {
   const { draft, published } = session;
   const tickets = [...draft.tickets, ...keptMapTickets(session)];
   return tickets.map((t) => row(tickets, t, numberOf(published, t.id)));
 }
 
-/**
- * A row of the preview: a click on it shows its ticket in the middle column. The title is a button, so that the
- * keyboard reaches the row and the row stays a list item.
- */
 function choice(ui, { draft, published }, ticket, { selected, status }) {
   const number = numberOf(published, ticket.id);
   const open = { type: 'button', class: 'draft-open', 'data-item': `ticket:${ticket.id}` };
@@ -108,7 +91,6 @@ function choice(ui, { draft, published }, ticket, { selected, status }) {
   return el;
 }
 
-/** The dialog that lists the issues to make; it publishes, or publishes and then opens the Delegate dialog. */
 export function confirmCreate(ui, session, withoutMockups = false) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
@@ -146,11 +128,6 @@ function createButton(ui, session) {
   return create;
 }
 
-/**
- * Create without mockups: shown for a plan with screens while a mockup is not approved or the UI lens is not signed
- * off; the tickets get no mockup and no check. It drops the UI lens only: the lean contract, Story and Code signed
- * off and every decision chosen, still holds.
- */
 function withoutButton(ui, session) {
   const waiting = unapproved(session).length > 0 || unsignedLenses(session).includes('ui');
   if (session.published || (session.screens ?? []).length === 0 || !waiting) {
@@ -173,7 +150,6 @@ function withoutButton(ui, session) {
   return el;
 }
 
-/** Delegate: off until the draft is fully on the board, and after this page started it. */
 function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
   const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
@@ -182,7 +158,6 @@ function delegateButton(ui, { published }) {
   return el;
 }
 
-/** The number of open warnings; nothing for none. Fix all comes with it while the draft may change. */
 function openWarnings(ui, session) {
   const { draft, published } = session;
   const total = (draft?.tickets ?? []).reduce((n, t) => n + (t.warnings?.length ?? 0), 0);
@@ -200,10 +175,6 @@ function openWarnings(ui, session) {
   return [shown, all];
 }
 
-/**
- * Create beside Delegate; once the draft is on the board, Delegate beside the Map link. A warning never blocks
- * a button.
- */
 function actions(ui, session) {
   const done = session.published?.complete;
   return h(
@@ -217,7 +188,6 @@ function actions(ui, session) {
   );
 }
 
-/** What an earlier try made, when it stopped part way. */
 function partial({ published }) {
   if (!published || published.complete) {
     return null;
@@ -226,7 +196,6 @@ function partial({ published }) {
   return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
 }
 
-/** The dropped tickets, each with its Undo. */
 function droppedList(ui, { draft, published }) {
   const gone = draft?.dropped ?? [];
   if (gone.length === 0 || published) {
@@ -240,10 +209,6 @@ function droppedList(ui, { draft, published }) {
   return h('div', {}, h('h3', { class: 'plan-note' }, 'Dropped'), h('ul', { class: 'draft-list' }, ...items));
 }
 
-/**
- * The map-update tickets (SPEC 5.12): one per map of the app the feature makes stale, each blocked by every feature
- * ticket. Before Create each has Drop, or Keep once dropped; after, its number when it was made. Nothing for none.
- */
 export function mapList(ui, { draft, published, mapTickets }) {
   if (!draft?.tickets.length || !mapTickets?.length) {
     return null;
@@ -276,7 +241,6 @@ export function mapList(ui, { draft, published, mapTickets }) {
   );
 }
 
-/** The parent of a published draft, as the first line of its list. */
 const parentRow = ({ draft, published }, status) =>
   h(
     'li',
@@ -286,10 +250,6 @@ const parentRow = ({ draft, published }, status) =>
     status ? h('small', { class: 'draft-status' }, status) : null,
   );
 
-/**
- * The ticket preview below the spec outline; `selected` is the id of the selected ticket, or null. Once the draft is
- * fully on the board it lists the parent and its tickets, in Todo until the swarm starts.
- */
 export function preview(ui, session, selected = null) {
   const { draft, estimate, published } = session;
   const done = Boolean(published?.complete);
@@ -333,7 +293,6 @@ function quickConfirm(ui) {
   );
 }
 
-/** The warnings of the quick ticket under its text, each in amber; nothing for none. */
 const quickWarned = (warnings) =>
   warnings.length > 0
     ? h(
@@ -343,7 +302,6 @@ const quickWarned = (warnings) =>
       )
     : null;
 
-/** A control that keeps its value in `state.quick`. */
 function bound({ quick }, name, control) {
   control.value = quick[name];
   control.addEventListener('input', () => {
@@ -352,13 +310,11 @@ function bound({ quick }, name, control) {
   return control;
 }
 
-/** Marks the select as waiting for its confirmation. */
 function markPending(select, { pending }) {
   select.dataset.pending = pending ? 'true' : 'false';
   select.setAttribute('aria-busy', String(pending));
 }
 
-/** One form: title, text and planned model, with the rubric beside it. */
 export function quickForm(ui) {
   const { state } = ui;
   const title = h('input', { id: 'quick-title', 'data-item': 'quick-title', maxlength: 250, required: true });
@@ -368,11 +324,9 @@ export function quickForm(ui) {
     { id: 'quick-model', 'data-item': 'quick-model' },
     ...TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m))),
   );
-  // Typing asks the warnings again, once it stops; the warnings never block the ticket.
   title.addEventListener('input', () => ui.warnQuick());
   text.addEventListener('input', () => ui.warnQuick());
   model.addEventListener('change', () => {
-    // The choice stays and shows as pending until the reply of the warnings confirms it.
     state.modelState = pendingModel(state.modelState, model.value);
     state.modelError = '';
     markPending(model, state.modelState);

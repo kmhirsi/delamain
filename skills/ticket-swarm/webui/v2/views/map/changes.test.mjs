@@ -1,4 +1,3 @@
-// What changed between two view models, for the live choreography. SPEC section 6.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ import path from 'node:path';
 import { diffModel } from './changes.mjs';
 import { snapshot } from '../../../model/webui-model.mjs';
 
-// The orb engine is served by the Web UI server: here it draws nothing.
 const ENGINE = 'export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };';
 registerHooks({
   resolve: (specifier, context, next) =>
@@ -20,7 +18,6 @@ registerHooks({
 const AT = '2026-11-29T10:00:00.000Z';
 const LATER = '2026-11-29T10:05:00.000Z';
 
-/** A Ready ticket of the view model that no run holds, with the fields in `over`. */
 const ticket = (n, over = {}) => {
   const base = { n, title: `Ticket ${n}`, state: 'Ready', status: 'Ready', planned: 'sonnet', round: 0, costUsd: 0 };
   const empty = { phase: null, run: null, tier: null, step: null, stepAt: null, reason: null };
@@ -29,7 +26,6 @@ const ticket = (n, over = {}) => {
 
 const round = (n, verdict) => ({ round: n, tier: { model: 'sonnet', effort: 'medium' }, verdict, startedAt: AT });
 
-/** A ticket that the run `p312` works on, in round 1. */
 const running = (n, over = {}) => {
   const state = { state: 'running', status: 'In progress', phase: 'running', run: 'p312', round: 1 };
   const work = { step: 'code+test', stepAt: AT, history: [round(1, 'running')] };
@@ -55,13 +51,11 @@ const model = ({ features = [], loose = [], shipped = [], runs = [run('p312')] }
   return { features, loose, shipped, runs, run: null, hive };
 };
 
-/** A model with the one feature 312 and its `tickets`. */
 const one = (tickets, over = {}) => model({ features: [feature(312, tickets)], ...over });
 
 const shippedFeature = (n) => ({ n, title: `Feature ${n}`, total: 1, rounds: 1, costUsd: 1.5, closedAt: AT, pr: null });
 
 const of = (changes, type) => changes.filter((c) => c.type === type);
-/** The `[key, ticket]` pairs of the changes of one type. */
 const pairs = (changes, type) => of(changes, type).map((c) => [c.key, c.ticket]);
 const numbers = (changes, type) =>
   of(changes, type)
@@ -75,7 +69,6 @@ function assertNone(changes, ...types) {
   }
 }
 
-// A model with a ticket in each lasting state: none of them is a change by itself.
 const busy = () => {
   const history = [round(1, 'fail'), round(2, 'soft'), round(3, 'running')];
   const asks = running(3, { state: 'permission', phase: 'permission', reason: 'needs a command' });
@@ -208,7 +201,6 @@ for (const phase of ['permission', 'blocked', 'exhausted']) {
   });
 }
 
-/** Two lanes with their runners; `over` changes the run `p312`. */
 const twoRuns = (over = {}) => {
   const other = feature(400, [running(7, { run: 'p400' })]);
   return model({ features: [feature(312, [running(1)]), other], runs: [run('p312', over), run('p400')] });
@@ -246,7 +238,6 @@ void test('two changes on one ticket come in the order they run', () => {
   );
 });
 
-// The Map and the Feature view on a minimal fake DOM: only what a person reads and follows.
 class FakeEl {
   constructor(tag) {
     this.tag = tag;
@@ -359,7 +350,6 @@ class FakeEl {
     }
   }
 
-  // Markup set as text stays one child; it answers for the class it starts with.
   set innerHTML(html) {
     const box = new FakeEl('div');
     box.raw = String(html);
@@ -409,7 +399,6 @@ class FakeEl {
 
 const all = (el) => [el, ...el.children.filter((c) => c instanceof FakeEl).flatMap(all)];
 
-/** The addresses of all links in `el`. */
 const hrefs = (el) =>
   all(el).flatMap((node) => {
     if (node.raw !== null) {
@@ -512,9 +501,7 @@ void test('the message follows the number in the address', async (t) => {
   assert.ok(hrefs(el).includes('https://github.com/owner/name/issues/93'));
 });
 
-/** Stand-ins for what the graph canvas of the Feature view asks of a browser. */
 function browser(t) {
-  // The head of a Feature view has the orchestrator orb, which animates and watches the media queries.
   const names = ['ResizeObserver', 'MutationObserver', 'getComputedStyle', 'matchMedia'];
   const before = names.map((name) => globalThis[name]);
   const observer = class {
@@ -522,7 +509,6 @@ function browser(t) {
       this.watches = true;
     }
   };
-  // The engine loads after the test ends, and then asks for a frame: these two stay.
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
   Object.assign(globalThis, {
@@ -542,11 +528,6 @@ const PID = 4242;
 const MERGE_LINE = '11:00 #312 catch-up: merge main into parent/312';
 const BOARD_312 = { parent: { n: 312, title: 'Feature 312', state: 'OPEN', status: 'In progress' }, children: [] };
 
-/**
- * The Feature view of parent 312, whose catch-up wrote the log `lines` (none: no catch-up) and beat `age` ms ago;
- * `wait`: it waits on the gates lock for that many minutes; `state`: more of its state file; `progress`: its gate
- * progress file. `again(lines)` shows the view again after the log gains `lines`.
- */
 async function catchUpView(t, lines, { age = 1000, wait = 0, state = {}, progress } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-catchup-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -590,14 +571,12 @@ const STEP_NAMES = ['Queue', 'Packages', 'Merge', 'Conflicts', 'Gates', 'Re-sync
 
 const namesEveryStep = (node) => STEP_NAMES.every((name) => node.textContent.includes(name));
 
-/** The stepper of the catch-up in `el`: the smallest element that names every step. */
 function stepperOf(el) {
   const found = all(el).filter(namesEveryStep).toReversed()[0];
   assert.ok(found, 'no stepper with every step');
   return found;
 }
 
-/** The node of the step `name` in `stepper`: the outermost child that holds its name and no other step. */
 function stepNode(stepper, name) {
   const others = STEP_NAMES.filter((n) => n !== name && !n.includes(name) && !name.includes(n));
   const alone = (node) => node.textContent.includes(name) && others.every((n) => !node.textContent.includes(n));
@@ -615,11 +594,9 @@ const STATES = [
 
 const bare = (text) => text.toLowerCase().replaceAll(/[^a-z]/gu, '');
 
-/** The state that the step node `node` (or a node in it) says in its attributes; the step's own name says none. */
 function stateOf(node) {
   const name = STEP_NAMES.find((n) => node.textContent.includes(n)) ?? '';
   const own = bare(name);
-  // A step mark's label names its step first ("Done: Not started"): only the words after the name say the state.
   const said = all(node)
     .flatMap((n) => [...n.attrs].filter(([attr]) => attr !== 'd' && attr !== 'viewBox').map(([, v]) => v))
     .filter((v) => bare(v) !== own)
@@ -628,7 +605,6 @@ function stateOf(node) {
   return STATES.find(([, re]) => re.test(said))?.[0] ?? `none (${said})`;
 }
 
-/** The open/closed control of the expanded panel in `el`: a details element, or one with aria-expanded. */
 function panelOf(el) {
   const row = all(el).find((n) => n.hasClass('catch-up'));
   assert.ok(row, 'no catch-up row');
@@ -738,7 +714,6 @@ void test('the Feature view shows what a catch-up waits for and how long', async
 
 void test('the Feature view shows a catch-up with no heartbeat as died', async (t) => {
   const text = await catchUpText(t, [MERGE_LINE], { age: 3_600_000 });
-  // The chip of the feature may say "died" too: the row says it after its own name.
   assert.match(text, /catch-?up[^]*died/iu);
 });
 

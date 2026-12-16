@@ -1,4 +1,3 @@
-// A shell command of the Web UI that runs `agy` gets the Antigravity Provider's env (#98). The spawn is faked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';

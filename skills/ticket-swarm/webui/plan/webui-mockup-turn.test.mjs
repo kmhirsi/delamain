@@ -1,5 +1,3 @@
-// A designer turn of the plan session (SPEC 5.12): the version it saves, its line in the mockup chat with its cost,
-// and its revision of the UI part.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';

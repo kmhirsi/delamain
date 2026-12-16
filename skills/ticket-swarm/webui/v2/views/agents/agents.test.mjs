@@ -1,11 +1,8 @@
-// The Agents view: the hive mark, the ladder with the names of the Provider, the rows of the agents and of the
-// units, and the wiring of the inspector and of the assistant canvas.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { TreeElement, installPage, nothing } from '../../../../fixtures/attr-test-dom.mjs';
 
-/** One part of a selector: `tag`, `.class`, `[attr]` and `[attr="value"]`, in any mix. */
 function matches(el, part) {
   const tag = /^[a-z][\w-]*/iu.exec(part)?.[0];
   const classes = [...part.matchAll(/\.([\w-]+)/gu)].map((m) => m[1]);
@@ -17,7 +14,6 @@ function matches(el, part) {
   );
 }
 
-/** The part of the DOM that the view uses. */
 class FakeEl extends TreeElement {
   get classList() {
     return {
@@ -71,7 +67,6 @@ class FakeEl extends TreeElement {
 
 installPage((tag) => new FakeEl(tag));
 
-/** The pipeline file that the server gives to the editor. */
 const PIPELINE = {
   version: 1,
   stages: [
@@ -102,8 +97,6 @@ globalThis.fetch = async () => {
   return { ok: true, json: async () => Promise.resolve(answer) };
 };
 
-// The Web UI server serves the orb engine at `/orbs.js`, and another module has the inspector and the canvas: here
-// each is an empty module, and a test gives its own inspector and canvas.
 const hooks = `const EMPTY = { url: 'data:text/javascript,', shortCircuit: true };
 const STUB = {
   url: 'data:text/javascript,export const agentEditor = () => null; export const agentCanvas = () => null; export const markAgentFields = () => {};',
@@ -152,7 +145,6 @@ const roleEntry = (role, more = {}) => ({
   ...more,
 });
 
-/** The page model, with `active` as the Provider of the repo. */
 const pageModel = (active = CLAUDE, more = {}) => ({
   roster: {
     models: ['Tier 1', 'Tier 2', 'Tier 3'].map((m) => modelEntry(m)),
@@ -176,7 +168,6 @@ const settle = async () => {
   });
 };
 
-/** Draws the view, and again on each redraw that the view asks for. Returns what the fake parts got. */
 async function draw(model, page = { el: new FakeEl('main'), aside: new FakeEl('aside'), calls: [] }, query = {}) {
   const deps = {
     agentEditor: (agent, ctx) => {
@@ -194,7 +185,6 @@ async function draw(model, page = { el: new FakeEl('main'), aside: new FakeEl('a
   const nav = { inspector: page.aside, query, redraw: () => render(page.el, page.model, nav, deps) };
   page.model = model;
   nav.redraw();
-  // The editor reads the pipeline, then the view draws again.
   await settle();
   await settle();
   return page;
@@ -207,7 +197,6 @@ const rowText = (el, role) => byAttr(el, 'data-agent', role).textContent;
 const factText = (el, tier) => byAttr(el, 'data-model', tier).textContent;
 const lastOf = (page, key) => page.calls.findLast((c) => c[key]);
 
-/** The letters of the tier badges on the steps. */
 const badgesOf = (el) =>
   el
     .all()
@@ -316,7 +305,6 @@ void test('a change in the inspector shows in the row and in the save bar', asyn
   const bar = page.el.querySelector('.pipe-bar');
   assert.equal(bar.hidden, false);
   assert.match(bar.textContent, /Changes not saved/u);
-  // The inspector stays: the owner types in it.
   assert.equal(page.calls.filter((c) => c.editor).length, 1);
   assert.deepEqual(lastOf(page, 'marked').marked, [], 'the inspector gets the errors of each check');
   assert.equal(ctx.dirty(), true);
@@ -373,7 +361,6 @@ void test('New agent, New unit and Ask an agent replace the page with the canvas
 
 void test('the agent that is open stays open after Ask an agent or Duplicate closes the canvas', async () => {
   const page = await draw(pageModel());
-  // The view keeps what is open between tests: open the agent only when no test left it open.
   if (!byAttr(page.el, 'data-agent', 'coder').classList.contains('on')) {
     byAttr(page.el, 'data-agent', 'coder').click();
   }

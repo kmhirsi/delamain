@@ -1,4 +1,3 @@
-// The list of checks under the cards of the Mockups step (SPEC 5.12).
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

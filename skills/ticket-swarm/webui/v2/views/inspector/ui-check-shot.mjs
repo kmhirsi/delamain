@@ -1,5 +1,3 @@
-// The page of `webui.mjs --shot --view ui-check/<n>` (`ui-check-shot.html`): the UI check tab of ticket `n`, read from
-// `GET /ticket/ui-check` and drawn as the inspector draws it, in a column wide enough for the panes to read.
 import { h } from '../../shell/dom.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
 
@@ -21,7 +19,6 @@ document
     h('div', { class: 'tab-body', 'data-tab-body': 'UI check' }, uiCheckTab(data, {})),
   );
 
-// The screenshot waits for the images.
 for (const img of document.images) {
   img.loading = 'eager';
 }

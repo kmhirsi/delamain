@@ -1,4 +1,3 @@
-// The demonstrator setting of the Web UI (#269): POST /settings { demonstrator } writes swarm.demonstrator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,9 +1,5 @@
-// The probe of the UI check (SPEC 5.13): the boxes of the elements that the selectors of a screen's checks match.
-// A repo's own shot script can import `probePage` and run it on its Playwright page.
-
 export { probeSelectors } from '../../runner/interface-files.mjs';
 
-/** Runs in the browser page: resolve each selector by ARIA role and accessible name. Must not use outer names. */
 function measure(selectors) {
   const IMPLICIT = {
     button: 'button, summary, input[type=button], input[type=submit], input[type=reset]',
@@ -138,7 +134,6 @@ function measure(selectors) {
   return result;
 }
 
-/** Measure the elements of each selector in `page` (a Playwright page): `{ [key]: { boxes, overflow } }`. */
 export function probePage(page, selectors) {
   return page.evaluate(measure, selectors);
 }

@@ -1,5 +1,3 @@
-// POST /home/chat of the Web UI server: one read-only agent turn per message, with a fake Claude that plays recorded
-// streams. Also the `show` tool of its MCP server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -20,7 +18,6 @@ const PASSPORT = {
   madeOf: { languages: [{ name: 'Go', share: 1 }], files: 12, commits: 40, people: 2, since: null, licence: 'MIT' },
 };
 
-/** A repo with a board config and a README. */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-home-chat-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -36,7 +33,6 @@ const filesIn = (dir) =>
     .map((e) => path.join(e.parentPath, e.name))
     .toSorted();
 
-/** The stream of a turn: the calls of the `show` tool with `inputs`, then the result line. */
 function stream(inputs, { reply = 'Done.', cost = 0.03, session = SESSION, error = false } = {}) {
   const calls = inputs.map((input, i) => ({
     type: 'assistant',
@@ -47,7 +43,6 @@ function stream(inputs, { reply = 'Done.', cost = 0.03, session = SESSION, error
   return [...calls, result].map((line) => JSON.stringify(line)).join('\n');
 }
 
-/** A `spawn` that starts no process. Each turn plays the next recorded stream and records its call. */
 function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
@@ -187,7 +182,6 @@ test('a failed turn is a 502 with what the Provider said', async (t) => {
   });
 });
 
-/** A server with only the route. */
 async function serve(t, root, spawn) {
   const route = homeChatRoute({ root, spawn });
   const server = createServer((req, res) => void route(req, res));

@@ -1,5 +1,3 @@
-// Hidden pairs (#229): files that change in the same commits and import nobody in common, on temp git repos; and the
-// fix-first group of the quality findings.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -11,25 +9,18 @@ import { architectureCounts, pairFindings, qualityFindings } from './architectur
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
-/** Async, so the tests below run side by side: a git spawn is slow on a loaded Windows machine. */
 const exec = (cmd, args, { input, ...options } = {}) =>
   new Promise((resolve, reject) => {
     const child = execFile(cmd, args, { encoding: 'utf8', maxBuffer: 256 << 20, ...options }, (error, stdout) =>
       error ? reject(error) : resolve(stdout),
     );
-    // A git command that reads no input may exit before the write: ignore its EPIPE.
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
 const git = async (cwd, ...args) => (await exec('git', args, { cwd, env: ENV })).trim();
 
-/** A `git fast-import` data block. */
 const block = (text) => `data ${Buffer.byteLength(text)}\n${text}\n`;
 
-/**
- * Build a repo from `commits` (each a list of files to change) in one `git fast-import`:
- * a commit per git spawn is what made this file slow under load.
- */
 async function repoOf(t, commits, extra = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'pairs-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -60,7 +51,6 @@ describe('hidden pairs', { concurrency: true }, () => {
   test('the fixture hidden pair is found with its shared commits and share', async (t) => {
     const repo = makeArchitectureRepo();
     t.after(() => repo.cleanup());
-    // The fixture has 4 shared commits; two more bring the pair to the 5-commit threshold.
     const more = (n) => {
       for (const file of ['saves/format.mjs', 'rendering/palette.mjs']) {
         appendFileSync(
@@ -152,7 +142,6 @@ describe('hidden pairs', { concurrency: true }, () => {
   });
 });
 
-/** A file of the quality record that needs work, with the given churn. */
 const row = (file, churn, grade = 'D') => ({
   file,
   grade,

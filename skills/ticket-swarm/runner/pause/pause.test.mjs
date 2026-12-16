@@ -22,18 +22,14 @@ function tempDir(t) {
   return dir;
 }
 
-/** A pause file as the `pause` command writes it. */
 const fileOf = (fields) => ({ mode: 'soft', until: null, reason: 'lunch', by: 'user', t: PAST, ...fields });
 
 const fixture = (dir, name, fields) =>
   writeFileSync(path.join(dir, `${name}.pause.json`), JSON.stringify(fileOf(fields)));
 
-/** The four fields of a read pause; null stays null. */
 const fields = (p) => p && { mode: p.mode, until: p.until, reason: p.reason, by: p.by };
 
 const read = (dir, key = 'p200') => fields(readPause(dir, key, NOW));
-
-// --- readPause, writePause, clearPause ---
 
 void test('readPause is null with no pause file', (t) => {
   assert.equal(readPause(tempDir(t), 'p200', NOW), null);
@@ -127,8 +123,6 @@ void test('clearPause removes only the named pause, and is safe with no file', (
   assert.doesNotThrow(() => clearPause(dir, 'p200'));
 });
 
-// --- autoPauseFor ---
-
 const cfgOf = (autoPause) => ({ swarm: { autoPause } });
 const CFG = cfgOf({ atPercent: 95, mode: 'soft' });
 
@@ -167,7 +161,6 @@ void test('autoPauseFor is off when swarm.autoPause is omitted', () => {
   assert.equal(autoPauseFor(limitOf(100), null, { swarm: {} }), null);
 });
 
-/** Recorded usage-limit error texts, with the local wall time they name. */
 const CLOCK_ERRORS = [
   ["You've hit your session limit · resets 1:10am", 1, 10],
   ["You've hit your session limit · resets 11pm", 23, 0],
@@ -181,7 +174,6 @@ void test('a usage-limit error hard-pauses until the clock time it names', () =>
     assert.equal(p.by, 'auto', text);
     const until = new Date(p.until);
     assert.deepEqual([until.getHours(), until.getMinutes()], [hour, minute], text);
-    // The next such time, or one at most 5 minutes past, within a day (25 h covers a clock change).
     assert.ok(until.getTime() >= before - 5 * 60e3 && until.getTime() <= before + 25 * 3600e3, `${text}: ${p.until}`);
   }
 });
@@ -209,8 +201,6 @@ void test('other errors do not pause', () => {
     assert.equal(autoPauseFor(null, text, CFG), null, text);
   }
 });
-
-// --- the pause and resume commands ---
 
 function tempRepo(t) {
   const root = tempDir(t);
@@ -264,8 +254,6 @@ void test('the help lists the pause and resume commands', () => {
   assert.match(help, /^\s*pause <key>\|--all/mu);
   assert.match(help, /^\s*resume <key>\|--all/mu);
 });
-
-// --- watch, docs ---
 
 void test('watch prints the PAUSED and RESUMED lines', () => {
   const re = new RegExp(WATCH_MATCH, 'u');

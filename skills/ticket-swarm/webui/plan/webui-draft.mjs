@@ -1,5 +1,3 @@
-// The tracker writes of the Plan view (SPEC 5.5): publish the draft of a session as a parent with its tickets,
-// or make one quick ticket. Each step that ran goes to `done`, so that a retry makes only what is missing.
 import { loadConfig } from '../../../update-gh-board/board.mjs';
 import { swarmExec } from '../server/webui-control.mjs';
 import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
@@ -11,7 +9,6 @@ export { estimate, warnings } from './webui-draft-hints.mjs';
 
 const OUT_MAX = 600;
 
-/** A publish that stopped part way; `parent` and `created` say what the tracker has now. */
 class PublishError extends Error {
   constructor(message, done) {
     super(message);
@@ -28,13 +25,11 @@ const fieldsOf = (raw, name) => ({
   body: bodyField(raw?.body, name),
 });
 
-/** `fields` with the `Unit:` line of `unit` in the body; unchanged with no unit. */
 function withUnit(fields, unit, name) {
   const found = unitField(unit, name);
   return found ? { ...fields, body: bodyField(setUnitLine(fields.body, found), name) } : fields;
 }
 
-/** The tickets with each blocker before the tickets it blocks. */
 function inBlockerOrder(tickets) {
   const placed = new Set();
   const order = [];
@@ -53,7 +48,6 @@ function inBlockerOrder(tickets) {
   return order;
 }
 
-/** The checked draft, its tickets in blocker order. Throws before any tracker write. */
 function checkDraft(draft) {
   const list = Array.isArray(draft?.tickets) ? draft.tickets : [];
   if (list.length === 0) {
@@ -84,12 +78,10 @@ export function repoArgs(root) {
   try {
     return ['--repo', loadConfig(root).repo];
   } catch {
-    // With no board config, `gh` takes the repo of its folder.
     return [];
   }
 }
 
-/** What the tracker has, in words. */
 function made({ parent, created }) {
   const list = [
     ...(parent ? [`#${parent} (parent)`] : []),
@@ -98,7 +90,6 @@ function made({ parent, created }) {
   return list.length > 0 ? `Created: ${list.join(', ')}.` : 'Nothing was created.';
 }
 
-/** The runner of the steps of one publish: each step runs once, also over retries. */
 function stepper({ root, exec, done }) {
   const repo = repoArgs(root);
   const call = async (argv, what) => {
@@ -120,7 +111,6 @@ function stepper({ root, exec, done }) {
     );
   };
   return {
-    /** Make an issue; `keep` records its number, also when `gh` fails after it made the issue. */
     async create({ title, body }, keep) {
       const argv = ['gh', 'issue', 'create', ...repo, '--title', title, '--body', body];
       const result = await call(argv, `create ${title}`);
@@ -147,7 +137,6 @@ function stepper({ root, exec, done }) {
   };
 }
 
-/** `done` with each of its fields. It changes in place. */
 function progress(done) {
   done.parent ??= null;
   done.created ??= [];
@@ -155,7 +144,6 @@ function progress(done) {
   return done;
 }
 
-/** Make one ticket of the draft with its links and its planned model. */
 async function publishTicket(run, done, ticket) {
   let entry = done.created.find((c) => c.draftId === ticket.id);
   if (!entry) {
@@ -175,10 +163,6 @@ async function publishTicket(run, done, ticket) {
 
 const WITHOUT = 'Mockups: the owner chose Create without mockups.';
 
-/**
- * Commit the contract to `parent/<n>` once and put its line in the body of the parent; resolves to the function that
- * gives the body of a ticket with its contract line, its impact lines, its mockup lines and its checks.
- */
 async function commitStep(run, done, parent, parentBody, { screens, uiCheck, commit, body }) {
   if (!done.steps.includes(`mockups ${parent}`)) {
     await commit(parent);
@@ -198,21 +182,6 @@ async function commitStep(run, done, parent, parentBody, { screens, uiCheck, com
   };
 }
 
-/**
- * Make the parent of `draft`, then its tickets in blocker order, each as a sub-issue with its blocked-by links and
- * its planned model. `done` holds what an earlier try made; it grows while this one runs. A failure throws an error
- * with `parent`, `created` and `done`. `mockups` is the contract of the plan (SPEC 5.12): `commit` writes it to
- * `parent/<n>`, the parent and every ticket get its "Contract:" line, and `screens` is empty for a lean contract.
- * With no `mockups` (a quick ticket, or a caller that has no plan) nothing is committed and no body names a contract.
- * @param {{ root: string, exec?: import('../server/webui-control.mjs').Exec,
- *   draft: { title: string, body: string, tickets: { id: string, title: string, body: string, model: string,
- *   blockedBy: string[], unit?: string }[] },
- *   done?: { parent?: number | null, created?: { draftId: string, number: number }[], steps?: string[] },
- *   mockups?: { screens: object[], uiCheck: boolean, commit: (parent: number) => unknown,
- *   body?: ((ticket: object) => string) | null } | null,
- *   withoutMockups?: boolean }} input
- * @returns {Promise<{ parent: number, created: { draftId: string, number: number }[] }>}
- */
 export async function publishDraft({
   root,
   draft,
@@ -247,18 +216,11 @@ ${WITHOUT}`,
   return { parent: state.parent, created: structuredClone(state.created) };
 }
 
-/** The checked fields of a quick ticket. */
 export function checkQuick(raw) {
   const fields = fieldsOf({ title: raw?.title, body: raw?.body ?? raw?.text }, 'the ticket');
   return { ...withUnit(fields, raw?.unit, 'the ticket'), model: modelField(raw?.model, 'the ticket') };
 }
 
-/**
- * Make one ticket with its planned model and its board status. `done` works as in `publishDraft`.
- * @param {{ root: string, exec?: import('../server/webui-control.mjs').Exec, ticket: { title: string, body: string,
- *   model: string, unit?: string }, done?: { created?: { draftId: null, number: number }[], steps?: string[] } }} input
- * @returns {Promise<{ number: number }>}
- */
 export async function quickTicket({ root, exec = swarmExec(root), ticket, done = {} }) {
   const checked = checkQuick(ticket);
   const state = progress(done);

@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The work stage comes from the pipeline: the real runner and git, a fake agent runner and a fake tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -15,8 +12,6 @@ import {
   keep,
   shape,
 } from '../../fixtures/pipeline-work-harness.mjs';
-
-// --- tests ---
 
 void test('with no file, the default run makes the coder, tester and merge worktrees and lands', OPTIONS, async (t) => {
   const run = await runSwarm(t);
@@ -58,7 +53,6 @@ void test('a pipeline with no tester gives the same run as Tests: none', OPTIONS
 
 void test('a third worker gets its own worktree and branch and runs in parallel', OPTIONS, async (t) => {
   const delays = { coder: 400, tester: 400, docs: 400 };
-  // Three workers at once: the agent budget (slots) must allow all three.
   const run = await runSwarm(t, { pipeline: withDocs(), extraRoles: ['docs'], delays, slots: 3 });
   assert.equal(run.tracker.is.state, 'CLOSED', run.log);
   const docs = run.runs.filter((r) => r.role === 'docs');

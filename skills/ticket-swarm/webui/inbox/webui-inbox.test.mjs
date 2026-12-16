@@ -37,12 +37,8 @@ const NOW = new Date('2026-11-20T12:00:00.000Z');
 const PID = 4242;
 const KINDS = new Set(['permission', 'question', 'stop', 'died', 'pr', 'cleanup']);
 
-/**
- * Removes `root`. A git command of the server may still hold it on Windows: the async `rm` retries, `rmSync` does not.
- */
 const remove = (root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
-/** A private copy of the inbox fixture. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-'));
   t.after(() => remove(root));
@@ -50,7 +46,6 @@ function fixture(t) {
   return { root };
 }
 
-/** A private copy of the webui fixture (one live run, one old run). `t` removes it at the end of the test. */
 function webuiFixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-webui-'));
   t.after(() => remove(root));
@@ -71,14 +66,12 @@ const stale = (over = {}) => ({
 });
 const ms = (v) => new Date(v).getTime();
 
-/** An empty swarm root. `t` removes it at the end of the test. */
 function emptyRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-ask-'));
   t.after(() => remove(root));
   return { root };
 }
 
-/** The id of the one open request file in `<dir>/ask/`, once the writer has made it. */
 async function requestId(dir) {
   for await (const _ of loopWhile((k) => k < 200)) {
     const askDir = path.join(dir, 'ask');
@@ -91,7 +84,6 @@ async function requestId(dir) {
   throw new Error('the ask wrote no request file');
 }
 
-/** Fails the test when `fn` refuses; `what` names the answer for the message. */
 function accepted(fn, what) {
   try {
     fn();
@@ -103,7 +95,6 @@ function accepted(fn, what) {
 void test('inbox is empty when nothing waits for the owner', (t) => {
   const { root } = fixture(t);
   assert.deepEqual(inboxModel({ runs: [], features: [], stale: [], now: NOW }), []);
-  // The inbox fixture holds items; an empty root has nothing that waits.
   const empty = mkdtempSync(path.join(tmpdir(), 'inbox-empty-'));
   t.after(() => rmSync(empty, { recursive: true, force: true }));
   assert.deepEqual(view(empty).inbox, []);
@@ -134,10 +125,6 @@ void test('a dead runner makes a died item for its run', (t) => {
   );
 });
 
-/**
- * True when the command `argv` starts the runner of run `key`: its rerun command (`run`, `ticket` or
- * `catchup` of `swarm.mjs`), a `restart` of that key, or for the run of a parent its orchestrator.
- */
 function startsRunner(argv, key) {
   const words = argv.map(String);
   const script = words.findIndex((w) => w.endsWith('swarm.mjs'));
@@ -156,7 +143,6 @@ function startsRunner(argv, key) {
   return (name === 'run' && target === n) || words.some((w) => w.startsWith(`/orchestrate-parent ${n} --provider `));
 }
 
-/** A root whose one run `key` has a log that started and did not finish. */
 function diedRoot(t, key, first) {
   const { root } = emptyRoot(t);
   const dir = path.join(root, '.claude', 'swarm');
@@ -186,7 +172,6 @@ for (const [name, key, make] of [
     assert.ok(restart?.action, 'the died item has no "Restart runner" action');
     assert.notEqual(restart.action.action, 'resume', '`resume` only removes pause files: the runner stays dead');
     const { calls, spawned, post } = await actionServer(t, root);
-    // The start of an orchestrator names its parent and goes to `/orch`; any other action goes to `/action`.
     const status = await post(restart.action, restart.action.parent === undefined ? '/action' : '/orch');
     assert.ok(status >= 200 && status < 300, `${JSON.stringify(restart.action)}: status ${status}`);
     for await (const _ of loopWhile((k) => k < 250 && calls.length + spawned.length === 0)) {
@@ -201,12 +186,10 @@ for (const [name, key, make] of [
   });
 }
 
-/** The inbox item of the stop of ticket `n` in run p200; undefined with none. */
 const stopOf = (root, n) => view(root).inbox.find((i) => i.kind === 'stop' && i.key === 'p200' && i.ticket === n);
 
 const isHold = (answer) => /^hold$/iu.test(answer.label);
 
-/** Removes the NEED and STOP lines of the stopped tickets from the log: only the state tells of those stops. */
 function dropStopLines(root) {
   const log = path.join(root, '.claude', 'swarm', 'p200.log');
   const kept = readFileSync(log, 'utf8')
@@ -215,7 +198,6 @@ function dropStopLines(root) {
   writeFileSync(log, kept.join('\n'));
 }
 
-// Ticket 203 is blocked, 204 is exhausted and 207 is critical.
 for (const [name, prepare] of [
   ['with its log line', () => null],
   ['known from the state only', dropStopLines],
@@ -240,7 +222,6 @@ for (const [name, prepare] of [
   void test(`the server accepts the Hold of each stop ${name}: it leaves the inbox`, { timeout: 60e3 }, async (t) => {
     const { root } = webuiFixture(t);
     prepare(root);
-    // The real command runs, so a Hold that is a `swarm.mjs` command takes effect.
     const { calls, post } = await actionServer(t, root, swarmExec(root));
     for await (const n of [203, 204, 207]) {
       const hold = stopOf(root, n)?.answers.find((a) => isHold(a));
@@ -297,13 +278,11 @@ void test('items are newest first', (t) => {
 void test('an item with a default answer has the time it applies', (t) => {
   const { root } = fixture(t);
   const { inbox } = view(root);
-  // The ask p500 / 504 has a default and a timeout: it applies at its asking time plus the timeout.
   const asked = inbox.find((i) => i.kind === 'question' && i.key === 'p500' && i.ticket === 504);
   assert.ok(asked, 'the ask with a default is not in the inbox');
   assert.ok(asked.deadline !== null && asked.deadline !== undefined, 'the ask with a default has no deadline');
   assert.ok(ms(asked.deadline) > ms(NOW), 'the ask with a default has a deadline that is not after now');
   assert.equal(ms(asked.deadline), ms('2026-11-28T08:30:00.000Z') + 52_560_000 * 60e3);
-  // An ask with no default has no deadline.
   const plain = inbox.find((i) => i.kind === 'question' && i.key === 'p600');
   assert.ok(plain, 'the ask with no default is not in the inbox');
   assert.equal(plain.deadline, null);
@@ -344,7 +323,6 @@ void test('an ask with a default has its deadline once it is asked', { timeout: 
     const left = ms(item.deadline) - now.getTime();
     assert.ok(left > 29 * 60e3 && left <= 30 * 60e3, `the deadline is ${left} ms after now, not 30 min`);
   } finally {
-    // Answers the ask, and waits for it to end, so that its 30 min wait does not hold the test run.
     if (id !== null) {
       writeAnswer(dir, id, 'next');
       await asked;
@@ -368,34 +346,25 @@ void test('every answer maps to an action the server accepts', (t) => {
     for (const answer of item.answers) {
       assert.ok(answer.letter && answer.label, `${item.kind} answer lacks letter or label`);
       assert.ok(answer.action, `${item.kind} answer "${answer.label}" has no action`);
-      // A link opens a URL. The tests of "Restart runner" and of Hold send those answers to the server. Any
-      // other answer is a `POST /action` body.
       if (answer.action.url || item.kind === 'died' || isHold(answer)) {
         continue;
       }
       assert.equal(typeof answer.action, 'object', `${item.kind} answer ${answer.label} has no action`);
       const what = `${item.kind} answer "${answer.label}"`;
-      // A decision answer goes to the server's answer job, which refuses an answer that is not open.
       if (answer.action.action === 'answer') {
         accepted(() => answerJob(dir, answer.action), what);
         continue;
       }
-      // The run holds the ticket of the item, as the server's run of a live run does.
       const run = { key: item.key, tickets: item.ticket === null ? [] : [item.ticket] };
       accepted(() => toArgv(answer.action, run, {}), what);
     }
   }
 });
 
-/** No process runs in these tests, so there is none to end. */
 const noKill = () => {
   assert.fail('a test ends a process');
 };
 
-/**
- * A server on `root` with a fake `exec` and a fake process launcher: `calls` holds each argv of `exec`,
- * `spawned` each launched `[command, ...args]`. With `run`, `exec` records the argv and then runs it.
- */
 async function actionServer(t, root, run = null) {
   const calls = [];
   const spawned = [];
@@ -407,7 +376,6 @@ async function actionServer(t, root, run = null) {
   const spawn = (command, args = []) => {
     spawned.push([command, ...args]);
     const child = { pid: PID, unref: () => null };
-    // A launcher may wait for the `spawn` event of its child.
     child.on = (event, listener) => {
       if (event === 'spawn') {
         process.nextTick(listener);
@@ -420,7 +388,6 @@ async function actionServer(t, root, run = null) {
   const server = await startServer({ root, port: 0, exec, spawn, kill: noKill, home: root });
   t.after(() => server.close());
   const url = server.url.replace(/\/$/u, '');
-  /** POST as the Web UI page does; gives the status. */
   const post = async (body, route = '/action') => {
     const response = await fetch(`${url}${route}`, {
       method: 'POST',
@@ -510,10 +477,8 @@ void test('a stopped ticket of the state with no log line has an inbox item', (t
   }
 });
 
-// #82: a question of the question tool of `ask-mcp.mjs` is a pop-up of the inbox, and its answer reaches the call.
 const ASK_SERVER = fileURLToPath(new URL('../../mcp/ask-mcp.mjs', import.meta.url));
 
-/** The ask MCP server of a chat on `root`, with a JSON-RPC `call` on its stdio; `stop` ends it. */
 function askServer(root) {
   execFileSync('git', ['init', '-q'], { cwd: root });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
@@ -556,7 +521,6 @@ void test('a question of the ask tool is a pop-up whose answer reaches the sessi
   }
 });
 
-/** Asks through the question tool, finds the pop-up in the inbox, answers it, and checks the tool result. */
 async function askedAndAnswered(root, call) {
   await call('initialize', {
     protocolVersion: '2025-06-18',
@@ -594,19 +558,12 @@ async function askedAndAnswered(root, call) {
   );
 }
 
-// "Runner crashed" alerts only when the orchestrator cannot restart the runner.
-
 const ORCH_PID = 5555;
 const orchAlive = (pid) => pid === ORCH_PID;
 const before = (sec) => new Date(NOW.getTime() - sec * 1000);
-/** The local HH:MM stamp of a log line written `sec` seconds before NOW. */
 const stampBefore = (sec) => before(sec).toTimeString().slice(0, 5);
 const startLine = (sec) => `${stampBefore(sec)} START parent #200 base parent/200 slots 2`;
 
-/**
- * A root whose run p200 has a stale heartbeat and no FINISHED line after its last START, `ago` seconds old.
- * `orch` is `live`, `dead` or null (no orchestrator record). `grace` sets `swarm.diedGraceSec`.
- */
 function staleRoot(t, { ago, orch = null, grace, lines = [startLine(ago)] }) {
   const { root } = emptyRoot(t);
   const dir = path.join(root, '.claude', 'swarm');
@@ -637,13 +594,11 @@ function staleRoot(t, { ago, orch = null, grace, lines = [startLine(ago)] }) {
 
 const staleView = (root) => view(root, { pidAlive: orchAlive, key: 'p200' });
 
-/** Asserts that the run, its alerts and the inbox all say `died`. */
 function assertDied(root, died, { orchestrated = false } = {}) {
   const v = staleView(root);
   assert.equal(v.run.died, died, 'run.died');
   assert.equal(v.runs.find((r) => r.key === 'p200').died, died, 'runs[].died');
   assert.equal(v.run.alerts.filter((a) => a.kind === 'died').length, died ? 1 : 0, 'died alerts');
-  // An orchestrator handles its runner's death, or shows its own Bring back item: never both.
   assert.equal(v.inbox.filter((i) => i.kind === 'died').length, died && !orchestrated ? 1 : 0, 'died inbox items');
 }
 
@@ -666,7 +621,6 @@ for (const orch of ['live', null]) {
   void test(`runner crashed: a stop and restart is quiet (${orch ?? 'no'} orchestrator)`, (t) => {
     const stopped = [startLine(1800), `${stampBefore(10)} FINISHED: #203 critical`];
     assertDied(staleRoot(t, { ago: 10, orch, lines: stopped }), false);
-    // The orchestrator restarted it: START is logged, the new heartbeat is not there yet.
     assertDied(staleRoot(t, { ago: 10, orch, lines: [...stopped, startLine(10)] }), false);
   });
 }
@@ -681,7 +635,6 @@ void test('docs/SPEC.md says when "The runner crashed" applies', () => {
 
 const REVIEW = 'https://github.com/owner/name/pull/5';
 
-/** The board of parent 267: `children` default to one closed ticket, so its open PR is ready. */
 const parentBoard = (children = [{ n: 268, title: 'Done work', state: 'CLOSED', status: 'Done' }]) => [
   { parent: { n: 267, title: 'Proofs', state: 'OPEN', pr: { n: 5, url: REVIEW, state: 'OPEN' } }, children },
 ];
@@ -713,7 +666,6 @@ function writeDemoProof(root, milestone, verdict = 'PASS') {
   });
 }
 
-/** The inbox of `root` with the board of parent 267; this process counts as alive. */
 const proofInbox = (root, boards) =>
   view(root, { boards, pidAlive: (pid) => pid === PID || pid === process.pid }).inbox;
 

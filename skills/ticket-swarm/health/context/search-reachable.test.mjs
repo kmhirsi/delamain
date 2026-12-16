@@ -1,5 +1,3 @@
-// The `search-reachable` probe (#138): the agent of each Provider calls the code search tool once.
-// Driven through `scheduleChecks` with a fake exec and the stand-in Provider.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -20,10 +18,6 @@ const CONFIG = { owner: 'acme', number: 9, repo: 'acme/widget', projectId: 'PVT_
 const COCOINDEX = { mcpServers: { 'cocoindex-code': { command: 'ccc', args: ['mcp'] } } };
 const OTHER = { mcpServers: { notes: { command: 'notes', args: ['mcp'] } } };
 
-/**
- * The CLI of the stand-in: counts its runs and prints a stream-json run of the scenario in `scenario.txt`:
- * `hit`, `unlisted` (no search tool), `error` (the call fails) or `nocall` (it claims a hit with no call).
- */
 const FAKE_CLI = `
 const { appendFileSync, readFileSync } = require('node:fs');
 const [scenarioFile, runsFile] = process.argv.slice(2);
@@ -56,7 +50,6 @@ process.stdin.on('data', () => {});
 process.stdin.on('end', emit);
 `;
 
-/** An empty home and PATH, so no agent CLI of the test machine joins the Providers or runs. */
 function bareMachine(t) {
   const empty = mkdtempSync(path.join(tmpdir(), 'search-reach-home-'));
   const names = ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'PATH', 'Path', 'CLAUDE_BIN', 'AGY_BIN'];
@@ -79,10 +72,8 @@ function bareMachine(t) {
   });
 }
 
-/** The runs of the fake CLI that have not ended: a test's cleanup waits for them, else Windows cannot remove its dir. */
 const live = new Set();
 
-/** Run the fake CLI; the answer reads as the output text and as a `{ code, out, err }` of a process. */
 function runCli(command, args, options) {
   const { promise, resolve, reject } = Promise.withResolvers();
   live.add(promise);
@@ -100,11 +91,9 @@ function runCli(command, args, options) {
   return promise;
 }
 
-/** A repo, the stand-in Provider and the fake world of `exec`. */
 function setup(t, scenario, mcp = COCOINDEX) {
   bareMachine(t);
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'search-reach-')));
-  // A CLI that still runs holds `root` as its cwd, and Windows then refuses the removal with EBUSY.
   t.after(async () => {
     await Promise.allSettled(live);
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -152,7 +141,6 @@ function setup(t, scenario, mcp = COCOINDEX) {
   };
 }
 
-/** The `search-reachable` rows of the stand-in: the Provider is in `provider` or in the id. */
 const rows = (schedule) =>
   schedule
     .result()
@@ -166,24 +154,20 @@ function row(schedule) {
 }
 
 const settled = (schedule) => rows(schedule).some((c) => c.status === 'pass' || c.status === 'fail');
-/** A new run keeps the last status, so only the detail tells that it still works. */
 const running = (schedule) => rows(schedule).some((c) => c.detail.startsWith('running at'));
 
-/** Wait for `done`, for at most about a minute: a loaded machine starts the agent late. */
 async function until(done) {
   for await (const _ of loopWhile((i) => i < 1200 && !done())) {
     await sleep(50);
   }
 }
 
-/** Tick and wait until the probe has its verdict; `tick` itself does not wait for it. */
 async function verdict(schedule) {
   void schedule.tick();
   await until(() => settled(schedule) && !running(schedule));
   return row(schedule);
 }
 
-/** A later tick, with the fast checks due again, and the time for a run that should not start. */
 async function again(env, schedule) {
   env.world.time += 6 * 60e3;
   void schedule.tick();
@@ -246,7 +230,6 @@ void test('a second tick on the same HEAD does not run again; a new HEAD of main
 
   env.world.head = SHA_2;
   await again(env, schedule);
-  // The probe must also end here: it holds the temp repo that the teardown removes.
   await until(() => env.runs() === 2 && !running(schedule));
   assert.equal(env.runs(), 2);
   assert.ok(!running(schedule), 'the second probe did not end');

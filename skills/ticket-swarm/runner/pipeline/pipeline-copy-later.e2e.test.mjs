@@ -1,5 +1,3 @@
-// A resume, a retry and a later run keep their copy of the pipeline: the real runner and git.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -24,7 +22,6 @@ void test('a ticket cut by a dead runner resumes with the old pipeline', OPTIONS
   writePipeline(s.root, oldPipeline());
   s.hooks.answer = blockFirstCoder;
   await s.runner().loop({ only: [N] });
-  // A runner that dies leaves the phase `running`.
   const cut = s.state();
   cut.tickets[N].phase = 'running';
   writeFileSync(s.stateFile(), JSON.stringify(cut));

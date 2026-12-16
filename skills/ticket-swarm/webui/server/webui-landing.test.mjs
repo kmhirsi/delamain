@@ -1,4 +1,3 @@
-// The PR node of a feature shows its landing steps and whether it is stuck (#110).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +14,6 @@ import { landingView } from '../inbox/webui-landing.mjs';
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const MINUTE = 60e3;
 
-/** A landing record: in its step for `since` ms, with a beat `beat` ms old at `now`. */
 function record(step, state, { since = MINUTE, beat = 5e3, checks = [], reason = null, now = NOW.getTime() } = {}) {
   const at = (ms) => new Date(now - ms).toISOString();
   return { parent: 7, step, state, since: at(since), beat: at(beat), checks, reason };
@@ -26,8 +24,6 @@ const CHECKS = [
   { name: 'lint', bucket: 'pass' },
   { name: 'build', bucket: 'pending' },
 ];
-
-// --- landingView ------------------------------------------------------------------------------------
 
 void test('no record gives no view', () => {
   assert.equal(landingView(null, NOW), null);
@@ -140,8 +136,6 @@ for (const step of ['catchup', 'tests', 'ci', 'merged']) {
   });
 }
 
-// --- the view model ---------------------------------------------------------------------------------
-
 function tempRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-landing-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -167,9 +161,6 @@ void test('the feature of the view model carries the landing record, or null', (
   assert.deepEqual(featuresModel({ root, boards: [board] }).features[0].landing, rec);
 });
 
-// --- the record is no run ---------------------------------------------------------------------------
-
-/** A root whose swarm folder holds a landing record of parent 7. */
 function landingRoot(t) {
   const root = tempRoot(t);
   const dir = path.join(root, '.claude', 'swarm');
@@ -206,7 +197,6 @@ void test('the Web UI snapshot lists no run for a landing record', (t) => {
 
 void test('swarm.mjs status, peers and gc list no run for a landing record', (t) => {
   const { root } = landingRoot(t);
-  // A git hook exports GIT_* variables: they would point the commands at the real repository.
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, env, stdio: 'pipe' });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
@@ -220,9 +210,6 @@ void test('swarm.mjs status, peers and gc list no run for a landing record', (t)
   assert.doesNotMatch(swarm('gc', '--dry'), /p7-landing/u);
 });
 
-// --- the inbox --------------------------------------------------------------------------------------
-
-/** A feature whose tickets are all done and whose PR is open. */
 const feature = (landing, over = {}) => ({
   n: 7,
   title: 'Feature',

@@ -73,7 +73,6 @@ test('a place has when its view was ready, and the Codebase its slowest paint', 
 test('a press is of its view, or of the panel whose shot has its control, with the box of the control', () => {
   const speed = speedOf(MAP, LOAD);
   const map = speed.get('map');
-  // The label of the press has its number as 0; the bar of every view owns no press.
   assert.deepEqual(
     map.problems.map((p) => [p.label, p.state, p.count, Boolean(p.box)]),
     [
@@ -134,10 +133,8 @@ test('a way has the time of the press that takes it, the slowest of its uses, or
     ],
   };
   const all = waysOf(map, load);
-  // The label of a ticket card is alike whatever its number: the slowest of the two presses is the time.
   assert.deepEqual(all.get('map>feature'), { ms: 180, state: 'warn', label: 'Open the board' });
   assert.equal(waysOf(map, load, 'a').get('map>feature').ms, 40);
-  // A key has no press of the benchmark.
   assert.equal(all.has('tray>map'), false);
   assert.equal(timeOf({ ms: 40.4 }), '40 ms');
   assert.equal(timeOf({ ms: null }), 'no change');

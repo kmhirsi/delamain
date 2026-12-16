@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockupCard, stateOf, undrawnBar, weightOf } from './plan-mockups.mjs';
 
-/** An element of the fake page: its tag, its attributes, its children and its click handler. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -24,7 +23,6 @@ class El {
   }
 }
 
-/** A fake page for the length of test `t`. */
 function fakePage(t) {
   const before = globalThis.document;
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_ns, tag) => new El(tag) };

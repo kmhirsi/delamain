@@ -1,13 +1,8 @@
-// What the Design view shows of a run of the Web UI benchmark: per scene (a load of the app), when each view was
-// ready, the presses that did not answer at once, and the frames of the Codebase canvas. `savePerf` keeps the
-// scenes in `.claude/journeys/perf.json` of the repo, which the Web UI serves as `GET /journeys/perf.json`.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** The file of the scenes, relative to the repo root. */
 export const PERF_FILE = '.claude/journeys/perf.json';
 
-/** What a press that did not answer at once is, by its kind in the report. */
 const STATES = {
   'no change (request only)': 'silent',
   'WAITS FOR POST': 'waits',
@@ -16,21 +11,10 @@ const STATES = {
   'very slow': 'slow',
 };
 
-/** The view of the sweep of `hash`: every feature is the Feature view. */
 const viewOf = (hash) => (hash.startsWith('feature/') ? 'feature' : hash);
 
-/** The label of the control of `key` (`role|label|index`); the label of no control for null. */
 const labelOf = (key) => key?.split('|')[1] ?? null;
 
-/**
- * The scene of `report` for the Design view.
- * @returns {{ scene: string, at: string, cpu: number, postMs: number | null,
- *   views: Record<string, { readyMs?: number, pressed?: number, instant?: number, unreached?: number }>,
- *   problems?: { view: string, zone: string, label: string, via: string | null, state: string,
- *     ms: number | null, request: string | null }[],
- *   presses?: { view: string, zone: string, label: string, ms: number | null, state: string }[],
- *   frames?: { gesture: string, scale: string, paintMs: number, p95: number, over33: number, frames: number }[] }}
- */
 export function perfOf(report, postMs = null) {
   const views = {};
   const view = (id) => (views[id] ??= {});
@@ -50,7 +34,6 @@ export function perfOf(report, postMs = null) {
       counts.instant = (counts.instant ?? 0) + (row.kind === 'instant' ? 1 : 0);
       counts.unreached = (counts.unreached ?? 0) + (reached ? 0 : 1);
       if (reached) {
-        // The time of every press, for the step times on the ways of the Design view.
         presses.push({
           view: id,
           zone: row.zone,
@@ -91,10 +74,6 @@ export function perfOf(report, postMs = null) {
   };
 }
 
-/**
- * `next` over the scene `before` of the same name: a phase that the new run skipped keeps what the run before
- * measured.
- */
 export function mergePerf(before, next) {
   if (!before) {
     return next;
@@ -104,7 +83,6 @@ export function mergePerf(before, next) {
   return { ...before, ...next, views };
 }
 
-/** Write the scene `perf` to the file of the scenes of the repo `root`, beside the scenes of other names. */
 export function savePerf(root, perf) {
   const file = path.join(root, PERF_FILE);
   const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { loads: {} };

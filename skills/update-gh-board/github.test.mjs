@@ -1,4 +1,3 @@
-// Tests for the gh calls of github.mjs: what one retries, how long it waits, and how many a board command makes.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -11,7 +10,6 @@ import { PLANNED, RATE_WAIT, STATUSES, gh, recordWait } from './github.mjs';
 
 const failure = (stderr) => Object.assign(new Error('Command failed: gh'), { stderr });
 
-/** A gh that fails with each of `errors` in turn, then prints `ok`. */
 function flaky(errors) {
   const calls = [];
   const call = (args) => {
@@ -60,8 +58,6 @@ void test('any other failure is thrown at once', () => {
   assert.equal(calls.length, 1);
 });
 
-// The record of the waits. `recordWait` writes under the repo of the cwd, so each test runs in its own
-// temporary repo: no test writes into the real one.
 const home = process.cwd();
 const sandboxes = [];
 function sandbox() {
@@ -84,7 +80,6 @@ const LIMITED = 'gh: You have exceeded a secondary rate limit.';
 const noRecord = () => assert.fail('no record');
 const name = (i) => `call-${String(i).padStart(3, '0')}`;
 
-/** Makes `count` rate-limit waits of `args`, recorded by `recordWait`, as a real `gh` call is. */
 function waitOut(args, count) {
   for (let left = count; left > 0; left -= RATE_WAIT.tries) {
     const { call } = flaky(Array.from({ length: Math.min(left, RATE_WAIT.tries) }, () => LIMITED));
@@ -122,9 +117,6 @@ void test('the record keeps the last 100 waits, each with the first two words of
   assert.doesNotMatch(text, /third-word/u);
 });
 
-// Call counts of the board writes and of `sync`. The CLI runs in its own process, where a preload answers each
-// `gh` call from a board held in a JSON file. The fake runs whatever GraphQL query or mutation it is sent, so
-// these tests do not depend on the shape of a query.
 const FAKE_GH = `
 import cp from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -358,7 +350,6 @@ syncBuiltinESMExports();
 const CLI = path.join(import.meta.dirname, 'board.mjs');
 const selectField = (key, names) => ({ id: `F_${key}`, options: Object.fromEntries(names.map((n) => [n, `o_${n}`])) });
 
-/** Runs `board.mjs <argv>` on a board of `issues`. Gives the exit, the output, the gh calls and the issues after. */
 function board(argv, issues, { stuck = false, planned = PLANNED } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'board-calls-'));
   sandboxes.push(root);
@@ -427,7 +418,6 @@ void test('planned keeps Human and Parent, and refuses a name that is no option'
   assert.match(run.err, /Tier 1, Tier 2, Tier 3, Human, Parent/u);
 });
 
-/** A parent #1 in `status` with `count` children #101.., each made by `child(i)`. */
 function family(count, child, status) {
   const children = Array.from({ length: count }, (_, i) => 101 + i);
   const issues = { 1: ticket({ status, planned: 'Parent', children }) };
@@ -461,7 +451,6 @@ for (const count of [3, 30]) {
   });
 }
 
-/** One child of each kind: closed, in flight, held, blocked by #101's open neighbour, and free. */
 const mixed = () => {
   const kinds = [
     ticket({ state: 'CLOSED', status: 'In review' }),
@@ -491,8 +480,6 @@ void test('a dry sync makes 1 gh call and writes nothing', () => {
   assert.match(run.out, /would move #101 In review -> Done/u);
 });
 
-// ---- archive: finished board items move to the history file ----
-
 const historyDir = mkdtempSync(path.join(tmpdir(), 'board-archive-'));
 after(() => rmSync(historyDir, { recursive: true, force: true }));
 let historyCount = 0;
@@ -509,7 +496,6 @@ const linesOf = (file) => {
     .filter((l) => l.trim())
     .map((l) => JSON.parse(l));
 };
-/** The issue number of a history line, whatever its key. */
 const numberOf = (line) => line.number ?? line.n ?? line.issue;
 const linesFor = (file, n) => linesOf(file).filter((l) => numberOf(l) === n);
 
@@ -591,7 +577,6 @@ void test('an item already in the history file is not written twice', () => {
   const file = historyFile();
   archiveOf(fakeGh(), file);
   const first = linesOf(file).length;
-  // A board that still holds the items, as after a lost delete: the rerun writes no second line.
   const fake = fakeGh();
   archiveOf(fake, file);
   assert.equal(linesOf(file).length, first);
@@ -609,9 +594,7 @@ void test('a failed delete keeps the line and the item for the next run, with no
   const failing = fakeGh({ failDelete: new Set([301]) });
   try {
     archiveOf(failing, file);
-  } catch {
-    // A failed delete may throw; the line and the board are what count.
-  }
+  } catch {}
   assert.equal(linesFor(file, 301).length, 1, 'the line of the failed delete stays');
   assert.ok(failing.board.has(301), 'the item stays on the board');
   const next = fakeGh();

@@ -1,5 +1,3 @@
-// The pipeline of a repo: `docs/agents/pipeline.json`, or the default that describes the loop of today.
-// Design: `docs/PIPELINE.md`.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
@@ -41,13 +39,11 @@ export const DEFAULT_PIPELINE = {
 
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
-/** The stage keys that a file can omit, by stage kind. */
 const OMITTABLE = new Map([
   ['gates', ['commands', 'rerun']],
   ['review', ['splitAbove']],
 ]);
 
-/** `stage`, with the value of `defaults` for each key that it omits. */
 function withDefaults(stage, defaults) {
   const missing = OMITTABLE.get(stage?.kind)?.filter((key) => stage[key] === undefined) ?? [];
   const from = defaults.stages.find((s) => s.kind === stage?.kind);
@@ -61,10 +57,8 @@ const boardLadder = (sw) => ({
   ...defined({ softFailsPerTier: sw.gateFailsPerTier, pin: sw.roleModels }),
 });
 
-/** The default, with what `board.json` says. */
 export function defaultPipeline(sw = {}) {
   const p = structuredClone(DEFAULT_PIPELINE);
-  // The default holds no value for these: the board keys replace them.
   const board = {
     gates: defined({ commands: sw.ticketChecks ?? sw.checks, rerun: sw.rerun }),
     review: defined({ splitAbove: sw.reviewMaxLines }),
@@ -76,7 +70,6 @@ export function defaultPipeline(sw = {}) {
   return p;
 }
 
-/** A file, completed from `board.json`, else the default. A part with a wrong type stays, for the check to name it. */
 export function completed(file, sw) {
   if (!isObject(file) || !Array.isArray(file.stages)) {
     return file;
@@ -95,7 +88,6 @@ export function completed(file, sw) {
 
 export const pipelinePath = (root) => path.join(root, ...PIPELINE_FILE.split('/'));
 
-/** The pipeline in use at `root`, unchecked (see `validatePipeline`). `sw`: the `swarm` block of `board.json`. */
 export function loadPipeline(root, sw = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm ?? {}) {
   const file = pipelinePath(root);
   if (!existsSync(file)) {
@@ -110,7 +102,6 @@ export function loadPipeline(root, sw = readJson(path.join(root, 'docs', 'agents
   return completed(value, sw);
 }
 
-/** The units (profiles) of the pipeline in use at `root`, in the order of the file. */
 export function listUnits(root) {
   const { profiles } = loadPipeline(root) ?? {};
   return Object.entries(isObject(profiles) ? profiles : {}).map(([name, p]) => ({
@@ -120,7 +111,6 @@ export function listUnits(root) {
   }));
 }
 
-/** `listUnits`, or undefined when the pipeline file cannot be read: then no unit is checked. */
 export function knownUnits(root) {
   try {
     return listUnits(root);
@@ -131,7 +121,6 @@ export function knownUnits(root) {
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
-/** `work` first, `merge` second, `land` last, one of each, and at least one `review`. */
 function orderErrors(stages) {
   const out = [];
   const places = new Map([
@@ -157,7 +146,6 @@ function orderErrors(stages) {
   return out;
 }
 
-/** The names that must be unique: stage ids, and roles over all stages. */
 function nameErrors(stages) {
   const out = [];
   const ids = new Set();
@@ -173,7 +161,6 @@ function nameErrors(stages) {
     for (const [k, a] of list(s?.agents).entries()) {
       const field = `stages[${i}].agents[${k}].role`;
       unique(roles, a?.role, field);
-      // These two name branches of the ticket.
       if (a?.role === 'base' || a?.role === 'merge') {
         out.push({ field, message: `"${a.role}" is a reserved name` });
       }
@@ -192,7 +179,6 @@ function agentErrors(stages, root) {
     .map(([name, field]) => ({ field, message: `no agent definition .claude/agents/${name}.md` }));
 }
 
-/** The merge order names `base` and each worker once. */
 function mergeErrors(stages, workers) {
   const i = stages.findIndex((s) => s?.kind === 'merge');
   const order = stages[i]?.order;
@@ -212,7 +198,6 @@ function mergeErrors(stages, workers) {
 
 export const WHO = ['roles-in-findings', 'all-workers'];
 
-/** The `who` of the `back` of a check stage: a `WHO` value, or a list of worker roles. */
 function stageBackErrors(stages, workers) {
   return stages.flatMap((s, i) => {
     const who = s?.back?.who;
@@ -229,7 +214,6 @@ function stageBackErrors(stages, workers) {
   });
 }
 
-/** The errors of the names, the agent definitions, the merge order and the stage `back` of `stages`. */
 function staffErrors(stages, root) {
   const workers = list(stages.find((s) => s?.kind === 'work')?.agents).map((a) => a?.role);
   return [
@@ -240,10 +224,6 @@ function staffErrors(stages, root) {
   ];
 }
 
-/**
- * The check stages (`gates`, `review`) of `stages` that run in a round. With `recheck: 'from-failed'` and the
- * id of the stage that failed last round, those from that stage on; else all of them.
- */
 export function checksFrom(stages, failedId, recheck) {
   const checks = stages.filter((s) => s?.kind === 'gates' || s?.kind === 'review');
   const at = recheck === 'from-failed' && failedId ? checks.findIndex((s) => s.id === failedId) : -1;
@@ -257,22 +237,18 @@ function backErrors(back, stages) {
     : [];
 }
 
-/** The name of the orchestrator in the run settings. It is a skill: it has no file in `.claude/agents/`. */
 export const ORCHESTRATOR_AGENT = 'orchestrator';
 
-/** The definitions whose capped run cannot go to the optimizer: the optimizer, the merger and the orchestrator. */
 const SELF_CAPPED = ['swarm-optimizer', 'swarm-merger', ORCHESTRATOR_AGENT];
 
 const entries = (v) => Object.entries(isObject(v) ? v : {});
 
-/** The stages, whole or in part, that a unit writes: those it adds, the settings it replaces, the agents it appends. */
 const unitStages = (profile) => [
   ...list(profile?.add).map((entry) => entry?.stage),
   ...entries(profile?.stages).map(([, set]) => set),
   ...entries(profile?.agents).map(([, agents]) => ({ agents })),
 ];
 
-/** The definition names that the stages and the units of `pipeline` use, and the resolvers among them. */
 function usedAgents(pipeline) {
   const stages = [...pipeline.stages, ...entries(pipeline.profiles).flatMap(([, profile]) => unitStages(profile))];
   const resolvers = stages.map((s) => s?.resolver).filter((name) => typeof name === 'string');
@@ -280,7 +256,6 @@ function usedAgents(pipeline) {
   return { used: new Set([ORCHESTRATOR_AGENT, ...resolvers, ...agents]), resolvers };
 }
 
-/** The values of the run settings `set` that the schema checker does not read. */
 function capValueErrors(set, at) {
   const out = [];
   const { autocompact, budgetUsd } = set;
@@ -297,10 +272,8 @@ function capValueErrors(set, at) {
   return out;
 }
 
-/** The errors of the run settings `set` of the agent `name`, at the field `at`. */
 function oneRunSettingErrors([name, set], at, { used, selfCapped, root }) {
   const out = [];
-  // A name of another form is no file name: it is not looked up.
   const known = used.has(name) || (/^[A-Za-z][\w-]*$/u.test(name) && existsSync(agentFile(root, name)));
   if (!known) {
     out.push({ field: at, message: `no agent of the pipeline is "${name}", and no file .claude/agents/${name}.md` });
@@ -315,10 +288,6 @@ function oneRunSettingErrors([name, set], at, { used, selfCapped, root }) {
   return out;
 }
 
-/**
- * The errors of the run settings (`agents`, and `settings` of each unit): each key names an agent that the pipeline
- * uses or that has a file in `.claude/agents/`, and an agent that cannot go to the optimizer does not ask for it.
- */
 function runSettingErrors(pipeline, root) {
   const { used, resolvers } = usedAgents(pipeline);
   const known = { used, selfCapped: new Set([...SELF_CAPPED, ...resolvers]), root };
@@ -331,7 +300,6 @@ function runSettingErrors(pipeline, root) {
   );
 }
 
-/** All that is wrong with `pipeline` in the repo at `root`. An empty list: it is valid. */
 export function validatePipeline(pipeline, root) {
   const shape = schemaErrors(pipeline);
   if (!Array.isArray(pipeline?.stages)) {
@@ -350,7 +318,6 @@ export function validatePipeline(pipeline, root) {
 
 const errorLines = (errors) => errors.map((e) => `  ${e.field}: ${e.message}`).join('\n');
 
-/** Throw, with each wrong field, when the pipeline in use at `root` is not valid. */
 function assertValid(root) {
   const errors = validatePipeline(loadPipeline(root), root);
   if (errors.length > 0) {
@@ -359,14 +326,12 @@ function assertValid(root) {
   }
 }
 
-/** Before a run starts: refuse an invalid file. With no file, the swarm runs as it does today. */
 export function checkPipelineFile(root) {
   if (existsSync(pipelinePath(root))) {
     assertValid(root);
   }
 }
 
-/** `swarm.mjs pipeline show|check`. */
 export function pipelineCommand({ root }, [action]) {
   if (action === 'show') {
     console.log(JSON.stringify(loadPipeline(root), null, 2));

@@ -1,6 +1,3 @@
-// The permission that the owner refuses, on the demo repo while an agent waits for it (`../demo.mjs`, scene `asks`):
-// once from the Inbox tray of the Map, and once from the Inbox page. A scene has one item, and an answer takes it
-// out of the list, so each story answers it once. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
@@ -22,7 +19,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: deny,
-      // A phone has the Inbox as a tab of the bar at the bottom, and no bell.
       on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab has the same answers.' } },
       clip: true,
       caption: 'The tray has the answers of the question.',

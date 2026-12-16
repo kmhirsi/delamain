@@ -1,4 +1,3 @@
-// The passport of a repo: the README paragraph, the languages, the licence and the history, read from a real folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +7,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { languagesOf, nameOf, passportOf, passportRoute, readmeOf } from './webui-passport.mjs';
 
-/** A folder with the files `texts` (path to text); with `git`, a repo with one commit of them. */
 function repo(t, texts, { git = false } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-passport-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

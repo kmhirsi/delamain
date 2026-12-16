@@ -1,4 +1,3 @@
-// The run settings of an agent in the pipeline draft, and what changed between two drafts of the canvas.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changedKeys, lineDiff, unitChanges } from './agent-diff.mjs';

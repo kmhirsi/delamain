@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// The Delamain Web UI: a local server and a live page of the swarm runs.
-// Usage: node webui.mjs [--port 4471] [--no-open] [--root <dir>]
-//   [--shot <out.png|dir/> [--view <name>] [--width N] [--theme light|dark]]
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -29,7 +26,6 @@ const HELP = `webui.mjs: local server and live page for ticket swarm runs
   --probe <file>        with --shot: measure the selectors of <file>; writes probe.json beside the image
   -h, --help            show this help`;
 
-/** `swarm.webuiPort` of the board config of `root`; the default when there is none. */
 function configPort(root) {
   try {
     return loadConfig(root).swarm?.webuiPort ?? DEFAULT_PORT;
@@ -38,7 +34,6 @@ function configPort(root) {
   }
 }
 
-/** The page hash of `--view`: `plan` opens the newest saved session of the repo, when there is one. */
 function hashOf(view, { root, home }) {
   if (view !== 'plan') {
     return view;
@@ -47,7 +42,6 @@ function hashOf(view, { root, home }) {
   return newest ? `plan/${newest.id}` : view;
 }
 
-/** The page of `--view`: `ui-check/<n>` is the UI check tab of ticket `n`; any other view is a hash of the app. */
 function pageOf(view, { url, root, home }) {
   const ticket = /^ui-check\/(?<n>[1-9]\d*)$/u.exec(view ?? '')?.groups.n;
   if (ticket) {
@@ -56,7 +50,6 @@ function pageOf(view, { url, root, home }) {
   return view ? `${url}v2#${hashOf(view, { root, home })}` : url;
 }
 
-/** The image file of `--shot`: `out` itself when it names an image, else a file in the folder `out`. */
 function shotFile(out, { view, width, theme }) {
   if (/\.(?:png|jpe?g)$/iu.test(out)) {
     return out;
@@ -94,11 +87,8 @@ export async function main(argv) {
     return;
   }
   const root = path.resolve(values.root ?? repoRoot());
-  // A fixture (a folder with `webui-data.json`) keeps its plan sessions in its own folder.
   const home = existsSync(path.join(root, 'webui-data.json')) ? root : homedir();
-  // A screenshot takes a free port, so it runs beside an open Web UI.
   const fallback = values.shot ? 0 : configPort(root);
-  // Another Web UI may ask this one to end (the repo menu): it closes and leaves.
   const quit = values.shot
     ? undefined
     : () => {
@@ -109,7 +99,6 @@ export async function main(argv) {
   if (values.shot) {
     try {
       await server.loaded();
-      // With no view, `/` shows the Home view.
       const page = pageOf(values.view, { url: server.url, root, home });
       await shoot(page, shotFile(values.shot, values), {
         width: Number(values.width),
@@ -121,8 +110,6 @@ export async function main(argv) {
     }
     return;
   }
-  // The menu of the title bar lists the repos that were opened, and finds this server by its port.
-  // A fixture keeps its files in its own folder, and is no repo of the owner.
   if (home !== root) {
     noteRepo({ home, root, port: Number(new URL(server.url).port) });
   }

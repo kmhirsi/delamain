@@ -1,5 +1,3 @@
-// The Provider usage panel of the status bar badge: the plan windows of each Provider, what a percent costs and
-// when the swarm stops. The figures come from `usage-panel-model.mjs`.
 import { h, icon } from './dom.mjs';
 import { usagePanel } from './usage-panel-model.mjs';
 
@@ -7,7 +5,6 @@ const NOTE =
   'The dollar figures are estimates: the API price of what the swarm spent in the window, divided by the percent ' +
   'the window moved. Your own use of the plan outside the swarm makes 1% look cheaper.';
 
-/** The Provider whose tab is open, and what the panel shows now. */
 const state = { chosen: null, seen: null };
 
 function tabs(el, panel, model) {
@@ -63,10 +60,6 @@ function windowBlock(w) {
   );
 }
 
-/**
- * Draws the usage panel of `model` in `el`. An unchanged panel stays. A `sample` is a picture of the panel in the
- * UI view, of the Provider `chosen`: it reads and writes none of the state of the real panel.
- */
 export function drawUsagePanel(el, model, { sample = false, chosen = null } = {}) {
   const panel = usagePanel(model, sample ? chosen : state.chosen);
   if (!sample) {
@@ -83,7 +76,6 @@ export function drawUsagePanel(el, model, { sample = false, chosen = null } = {}
       : [h('p', { class: 'empty', 'data-size': 'line' }, `No plan usage reading for ${name} yet.`)];
   const history = h('a', { href: '#insights' }, 'Usage history');
   history.addEventListener('click', () => el.closest('[popover]')?.hidePopover());
-  // `replaceChildren` writes a null as the text "null": a single Provider has no tabs.
   el.replaceChildren(
     ...(panel.tabs.length > 1 ? [tabs(el, panel, model)] : []),
     ...windows,

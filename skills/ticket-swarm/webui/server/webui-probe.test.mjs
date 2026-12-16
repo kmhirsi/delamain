@@ -1,4 +1,3 @@
-// The probe input of the UI check: one selector per key; `probePage` with a fake page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { probePage, probeSelectors } from './webui-probe.mjs';

@@ -1,11 +1,8 @@
-// The read-only Plan session on Antigravity: its command line without turbo, the registration of the plan MCP
-// server in the workspace, and the read of its stream.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { streamEvents } from '../agent-streams/stream/stream.mjs';
 
-/** `agy` loads the MCP servers of a workspace from this file only; it has no flag for them. */
 const MCP_CONFIG = path.join('.agents', 'mcp_config.json');
 
 const readConfig = (root) => {
@@ -13,7 +10,6 @@ const readConfig = (root) => {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 };
 
-/** The names of the workspace's MCP servers other than `own`; none when the file cannot be read. */
 function otherServers(root, own) {
   try {
     return Object.keys((root && readConfig(root)?.mcpServers) || {}).filter((name) => name !== own);
@@ -22,10 +18,6 @@ function otherServers(root, own) {
   }
 }
 
-/**
- * The CLI arguments of one plan turn; the message goes in on stdin. No turbo and no `--mode plan`: the deny rules
- * alone refuse the file-writing tool, every shell command and the repo's other MCP servers.
- */
 export function planArgs({ sessionId, model, server, root }) {
   const permissions = {
     allow: ['read_file(*)', `mcp(${server}/*)`],
@@ -50,7 +42,6 @@ export function planArgs({ sessionId, model, server, root }) {
   ];
 }
 
-/** Keep a generated file out of Git, in the repo's own exclude file. */
 function exclude(root, file) {
   const git = spawnSync('git', ['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], {
     cwd: root,
@@ -66,7 +57,6 @@ function exclude(root, file) {
   appendFileSync(to, `\n/${prefix}${file.replaceAll('\\', '/')}\n`);
 }
 
-/** Add the plan MCP server to the workspace config; its other servers stay. */
 export function preparePlan({ root, name, server }) {
   const found = readConfig(root);
   if (JSON.stringify(found?.mcpServers?.[name]) === JSON.stringify(server)) {
@@ -92,7 +82,6 @@ function parsed(value) {
   }
 }
 
-/** The input of a call of the `tool` of `server`, from a tool step; null for another step. */
 function askInput(step, server, tool) {
   const call = step.tool_info?.parameters;
   if (step.tool_name !== 'call_mcp_tool' || call?.ServerName !== server || call.ToolName !== tool) {
@@ -102,7 +91,6 @@ function askInput(step, server, tool) {
   if (!input) {
     return null;
   }
-  // A list or an object may come as its JSON text.
   const fields = { ...input };
   for (const key of ['questions', 'lookups', 'outline', 'draft']) {
     if (key in fields) {
@@ -112,7 +100,6 @@ function askInput(step, server, tool) {
   return Array.isArray(fields.questions) ? fields : null;
 }
 
-/** The calls of the plan tool and the conversation id of an `agy` stream, each finished step once. */
 export function readPlanCalls(text, server, tool) {
   const calls = new Map();
   let sessionId = null;

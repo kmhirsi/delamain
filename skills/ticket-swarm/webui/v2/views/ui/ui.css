@@ -1,4 +1,3 @@
-/* The UI view: the rules of the interface, as a brand guideline. SPEC section 5.15. */
 .ui-head {
   position: sticky;
   top: 0;
@@ -152,7 +151,6 @@
   gap: var(--space-3);
 }
 
-/* Tiles: something shown, with its name. */
 .ui-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
@@ -209,7 +207,6 @@
   color: var(--text);
 }
 
-/* The mark. */
 .ui-mark {
   width: 2.5rem;
   height: 2.5rem;
@@ -301,7 +298,6 @@
   font: var(--text-label) var(--mono);
 }
 
-/* The lockups. */
 .ui-lockup {
   gap: var(--space-2);
 }
@@ -335,7 +331,6 @@
   font-size: var(--text-small);
 }
 
-/* Colour. */
 .ui-colours {
   width: 100%;
   margin-top: var(--space-3);
@@ -475,7 +470,6 @@
   color: var(--text);
 }
 
-/* Type. */
 .ui-specimens,
 .ui-samples {
   margin: 0;
@@ -537,7 +531,6 @@
   font-size: var(--text-small);
 }
 
-/* Space and shape: three cards of the same height side by side, one under the other on a narrow page. */
 .ui-shape {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -621,7 +614,6 @@
   box-shadow: var(--shadow-float);
 }
 
-/* Components. */
 .ui-samples dt {
   font-size: var(--text-small);
   font-weight: 600;
@@ -708,7 +700,6 @@ details.ui-menu > div {
   margin: 0;
 }
 
-/* Icons: each drawn with its name under it. */
 .ui-icon {
   display: grid;
   justify-items: center;
@@ -724,7 +715,6 @@ details.ui-menu > div {
   font-size: var(--text-label);
 }
 
-/* The popovers of the shell as pictures: the width each has in the app, and its own padding. */
 .ui-tray,
 .ui-repo-pop,
 .ui-usage-pop,
@@ -748,7 +738,6 @@ details.ui-menu > div {
   padding: var(--space-4);
 }
 
-/* The branch picker: the title bar as a strip, and its menu as it opens under the branch. */
 .ui-titlebar {
   flex: none;
   height: 2.5rem;
@@ -765,7 +754,6 @@ details.ui-menu > div {
   padding: var(--space-2);
 }
 
-/* The branch strip as a sample: a strip of its own width, framed like the title bar sample. */
 .ui-branch-note {
   flex: 1 1 100%;
   border: 1px solid var(--line-soft);
@@ -801,7 +789,6 @@ details.ui-menu > div {
   color: var(--muted);
 }
 
-/* Motion. */
 .ui-motion {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
@@ -813,7 +800,6 @@ details.ui-menu > div {
   box-shadow: inset 0 0 0 2px var(--blue);
 }
 
-/* Words. */
 .ui-words {
   width: 100%;
   border-collapse: collapse;
@@ -843,7 +829,6 @@ details.ui-menu > div {
   font-weight: 600;
 }
 
-/* Assets. */
 .ui-assets {
   display: grid;
   gap: var(--space-2);
@@ -948,7 +933,6 @@ details.ui-menu > div {
     background: transparent;
   }
 
-  /* On a phone a row is a card: the swatch and the token, the meaning, then light and dark, each named. */
   .ui-colours tbody td:nth-child(3),
   .ui-colours tbody td:nth-child(n + 4) {
     grid-column: 1 / -1;
@@ -975,7 +959,6 @@ details.ui-menu > div {
   }
 }
 
-/* Approved exceptions: each kept piece and each kind of the ratchet, a card of the list with its chip. */
 .ui-exc {
   display: grid;
   gap: var(--space-2);
@@ -1027,7 +1010,6 @@ details.ui-menu > div {
   list-style: none;
 }
 
-/* The samples of the parts the app places by itself: here they stand in the row. */
 .ui-stamp {
   position: static;
   visibility: visible;
@@ -1046,7 +1028,6 @@ details.ui-menu > div {
   max-width: 32rem;
 }
 
-/* Orbs and the gate. */
 .ui-grid-wrap {
   overflow-x: auto;
 }

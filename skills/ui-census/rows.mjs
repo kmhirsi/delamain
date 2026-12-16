@@ -1,17 +1,9 @@
 #!/usr/bin/env node
-// The bookkeeping of the explorers (docs/UI-CENSUS.md): each shard must come back with one valid row per item. A
-// missing, unknown or invalid row sends its items back out; a `missed` line is something the census did not find,
-// and the share of shards with one is the miss rate of the pilot.
-//
-//   node skills/ui-census/rows.mjs <shards-dir>
-//
-// It reads `shards.json` and each `shard-NN.rows.jsonl` beside it, and writes `retry.json` and `labels.json`.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERDICTS } from './shard.mjs';
 
-/** The JSON lines of an explorer's answer, with any text around them left out. */
 export function linesOf(text) {
   const out = [];
   for (const line of text.split('\n')) {
@@ -28,12 +20,6 @@ export function linesOf(text) {
   return out;
 }
 
-/**
- * The check of one shard's rows: `{ rows, missing, unknown, invalid, missed }`. A row is valid when its id is one of
- * the shard's items, its verdict is one of `VERDICTS`, it says what the item is, and a duplicate names what it copies.
- * @param {{ items: string[] }} one
- * @param {any[]} lines
- */
 export function checkRows(one, lines) {
   const wanted = new Set(one.items);
   const rows = new Map();
@@ -57,7 +43,6 @@ export function checkRows(one, lines) {
   return { rows: [...rows.values()], missing, unknown, invalid, missed };
 }
 
-/** The check of every shard in `dir`: the labels, the items to send out again, and the miss rate. */
 export function checkAll(dir) {
   const { shards } = JSON.parse(readFileSync(path.join(dir, 'shards.json'), 'utf8'));
   const labels = [];

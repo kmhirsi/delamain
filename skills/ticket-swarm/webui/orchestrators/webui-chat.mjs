@@ -1,8 +1,6 @@
-// The chat API of the Web UI: the orchestrators (`POST /orch`), their settings and the transcripts.
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { OrchError } from './webui-procs.mjs';
 
-/** An owner message may carry up to 5 images of 5 MB: 5 x 5 MB as base64, and room for the text. */
 const BODY_MAX_IMAGES = 36 * 1024 * 1024;
 
 async function post(req, res, run) {
@@ -15,7 +13,6 @@ async function post(req, res, run) {
   }
 }
 
-/** `GET /sessions` and `GET /transcript?chat=`: 403 while the chats are off. */
 function read(orch, { req, res, url }) {
   if (!orch.chats() || !ownHost(req)) {
     reply(res, 403, { error: 'Turn on "Show orchestrator chats" in Settings.' });
@@ -29,7 +26,6 @@ function read(orch, { req, res, url }) {
   reply(res, chat ? 200 : 404, chat ?? { error: 'No such chat.' });
 }
 
-/** `GET /orch/feed?parent=`: also with the chats off, then with actions and spend only. */
 function feed(orch, { req, res, url }) {
   const parent = Number(url.searchParams.get('parent'));
   if (!ownHost(req)) {
@@ -43,11 +39,9 @@ function feed(orch, { req, res, url }) {
   reply(res, 200, orch.feed(parent));
 }
 
-/** `POST /settings` `{ chats }`, `{ permissionMode }`, `{ autoMerge }`, `{ demonstrator }` or `{ provider }`. */
 function changeSettings(orch, body, saved) {
   if (body?.provider !== undefined) {
     orch.setDefaultProvider(body.provider);
-    // The health checks are those of the default Provider; the answer does not wait for them.
     void saved?.();
     return [200, { provider: body.provider }];
   }
@@ -70,12 +64,6 @@ function changeSettings(orch, body, saved) {
   return [200, { chats: body.chats }];
 }
 
-/**
- * The chat routes. The handler returns true when it took the request; `changed` runs after a change.
- * @param {ReturnType<import('./webui-orch.mjs').orchestrators>} orch
- * @param {() => void} changed
- * @param {() => Promise<void>} [saved] runs the health checks again
- */
 export function chatRoutes(orch, changed, saved) {
   const posts = {
     '/orch': (body) => {

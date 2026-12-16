@@ -1,4 +1,3 @@
-// `affectedTests`: the test files a change touches, or the reason to run the full suite.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,13 +14,6 @@ for (const name of Object.keys(process.env)) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
-/**
- * A committed repo of ES modules:
- * - lib/a.mjs; lib/sub/b.mjs imports a; lib/c.mjs stands alone; lib/lonely.mjs has no test.
- * - lib/a.test.mjs imports a; test/b.test.mjs imports b (so a through b); lib/c.test.mjs imports c.
- * - lib/cycle-x.mjs and lib/cycle-y.mjs import each other; test/cycle.test.mjs imports x.
- * - test/table.test.mjs reads data/table.json at run time; fixtures/case.txt is read by a test.
- */
 const FILES = {
   'package.json': '{ "name": "tmp", "type": "module", "scripts": { "test": "node --test" } }\n',
   'package-lock.json': '{ "name": "tmp", "lockfileVersion": 3 }\n',
@@ -78,7 +70,6 @@ function makeRepo(t) {
   return root;
 }
 
-/** The result of `affectedTests` after the change of `changed` (each file gets a new line, and is committed). */
 async function affectedAfter(t, changed) {
   const root = makeRepo(t);
   for (const file of changed) {

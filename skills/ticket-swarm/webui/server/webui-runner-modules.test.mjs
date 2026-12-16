@@ -1,4 +1,3 @@
-// A runner module a page imports is served at the path the browser resolves it to.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -11,7 +10,6 @@ const RUNNER = path.join(import.meta.dirname, '..', '..', 'runner');
 const IMPORT = /from\s+'(?<spec>(?:\.\.\/)+runner\/[^']+)'/gu;
 const RUNNER_IMPORT = /from\s+'(?<spec>\.{1,2}\/[^']+)'/gu;
 
-// Every runner path a v2 browser module imports, as the browser resolves it from `/v2/<dir>/<file>`.
 const browserPaths = () => {
   const found = new Set();
   const files = readdirSync(V2, { recursive: true })
@@ -28,7 +26,6 @@ const browserPaths = () => {
   return [...found].toSorted();
 };
 
-// The runner modules the pages reach, including the ones a reached module imports or re-exports in turn.
 const reachablePaths = () => {
   const seen = new Set();
   const queue = [...browserPaths()];

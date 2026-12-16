@@ -9,10 +9,6 @@ import { scanSuppressions } from './suppressions.mjs';
 const fixtures = path.resolve(import.meta.dirname, '../fixtures/suppressions');
 const script = path.resolve(import.meta.dirname, 'suppressions.mjs');
 
-/**
- * A private git repo holding `files` (path -> text), all of them tracked.
- * `t` removes it at the end of the test.
- */
 function fixtureRepo(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'suppressions-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -26,7 +22,6 @@ function fixtureRepo(t, files) {
   return root;
 }
 
-/** The hits as `file:line:kind`, sorted, so an assertion shows them all. */
 function keys(hits) {
   return hits.map((h) => `${h.file}:${h.line}:${h.kind}`).toSorted();
 }
@@ -173,10 +168,11 @@ test('the committed hits fixture gives one entry per kind', async () => {
   const got = await scanSuppressions(path.join(fixtures, 'hits'));
   assert.deepEqual(keys(got), [
     'package.json:4:script-bypass',
-    'src/cover.mjs:2:coverage-ignore',
-    'src/lint.mjs:2:lint-disable',
-    'src/types.mjs:3:ts-ignore',
-    'test/skip.test.mjs:3:test-skip',
+    'src/cover.mjs:1:coverage-ignore',
+    'src/lint.mjs:1:lint-disable',
+    'src/note.mjs:2:comment',
+    'src/types.mjs:2:ts-ignore',
+    'test/skip.test.mjs:2:test-skip',
   ]);
 });
 
@@ -192,6 +188,61 @@ test('the CLI exits 0 on the clean fixture and 1 on the hits fixture', () => {
 
   const hits = spawnSync(process.execPath, [script, path.join(fixtures, 'hits')], { encoding: 'utf8' });
   assert.equal(hits.status, 1, hits.stderr);
-  assert.match(hits.stdout, /src\/types\.mjs:3 \[ts-ignore\]/);
-  assert.equal(hits.stdout.trim().split('\n').length, 5);
+  assert.match(hits.stdout, /src\/types\.mjs:2 \[ts-ignore\]/);
+  assert.equal(hits.stdout.trim().split('\n').length, 6);
+});
+
+test('a comment is a hit in every scanned language', async (t) => {
+  const root = fixtureRepo(t, {
+    'src/line.mjs': 'export const a = 1; // why\n',
+    'src/block.mjs': ['/*', ' * what', ' */', 'export const b = 2;', ''].join('\n'),
+    'src/style.css': ['a {', '  color: red; /* brand */', '}', ''].join('\n'),
+    'src/page.html': [
+      '<!-- head -->',
+      '<style>',
+      '  /* style */',
+      '</style>',
+      '<script>',
+      '  // script',
+      '</script>',
+      '',
+    ].join('\n'),
+    'run.sh': ['#!/usr/bin/env bash', '# what', 'echo "#not" $# x # why', ''].join('\n'),
+    'ci.yml': ['on: push # why', "name: 'a # b'", ''].join('\n'),
+  });
+
+  assert.deepEqual(keys(await scanSuppressions(root)), [
+    'ci.yml:1:comment',
+    'run.sh:2:comment',
+    'run.sh:3:comment',
+    'src/block.mjs:1:comment',
+    'src/block.mjs:2:comment',
+    'src/block.mjs:3:comment',
+    'src/line.mjs:1:comment',
+    'src/page.html:1:comment',
+    'src/page.html:3:comment',
+    'src/page.html:6:comment',
+    'src/style.css:2:comment',
+  ]);
+});
+
+test('a shebang, and a comment token inside a string, a template or a regex, are not comments', async (t) => {
+  const root = fixtureRepo(t, {
+    'bin/cli.mjs': [
+      '#!/usr/bin/env node',
+      "const url = 'https://example.com/*x*/';",
+      'const re = /\\/\\/ not/u;',
+      'export const t = `// ${url} ${re}`;',
+      '',
+    ].join('\n'),
+    'src/page.css': ["a::after { content: '/* x */'; }", ''].join('\n'),
+  });
+
+  assert.deepEqual(await scanSuppressions(root), []);
+});
+
+test('a suppression comment is one hit of its own kind, not also a comment', async (t) => {
+  const root = fixtureRepo(t, { 'src/a.mjs': '// @ts-ignore\nexport const a = 1;\n' });
+
+  assert.deepEqual(keys(await scanSuppressions(root)), ['src/a.mjs:1:ts-ignore']);
 });

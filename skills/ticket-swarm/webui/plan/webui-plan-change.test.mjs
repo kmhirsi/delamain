@@ -1,4 +1,3 @@
-// A change asked of the plan session (SPEC 5.5): `POST /plan/change` runs one more turn of the same Claude session.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -65,7 +64,6 @@ const ticketOf = (session, id) => session.draft.tickets.find((x) => x.id === id)
 
 const started = (t, streams) => startedPlan(t, 'change', streams, DRAFT);
 
-/** A session that has its draft after one answered round; `rest` plays after the draft turn. */
 async function withDraft(t, rest = []) {
   const got = await started(t, [FIRST, DRAFT, ...rest]);
   const { server, session } = got;
@@ -78,7 +76,6 @@ async function withDraft(t, rest = []) {
   return { ...got, session: answered.body };
 }
 
-/** A promise and the function that resolves it. */
 function gate() {
   let open = null;
   const wait = new Promise((resolve) => {
@@ -86,8 +83,6 @@ function gate() {
   });
   return { wait, open };
 }
-
-// --- the turn ---
 
 void test('POST /plan/change resumes the same Claude session with the comment, the target and the draft', async (t) => {
   const { server, session } = await withDraft(t, [REWRITE]);
@@ -177,8 +172,6 @@ void test('the session prompt says a comment against a settled decision gets a q
   assert.match(text, /question card/iu);
 });
 
-// --- while the turn runs ---
-
 async function marksWhileRunning(t, ticket) {
   const held = gate();
   const { server, session } = await withDraft(t, [{ wait: held.wait, output: REWRITE }]);
@@ -219,8 +212,6 @@ void test('after the change turn, no ticket is marked rewriting', async (t) => {
   assert.ok(read.body.draft.tickets.every((x) => !x.marks?.includes('rewriting')));
 });
 
-// --- rounds ---
-
 void test('the session lists each change as a round with kind "change" and its comment', async (t) => {
   const { server, session } = await withDraft(t, [REWRITE, REWRITE]);
   const { id } = session;
@@ -234,8 +225,6 @@ void test('the session lists each change as a round with kind "change" and its c
   assert.equal(changes[1].comment, 'second-change-marker');
   assert.equal(changes[1].ticket ?? null, null);
 });
-
-// --- refused ---
 
 void test('an empty comment or an unknown target is refused with 400 and runs no turn', async (t) => {
   const { server, session } = await withDraft(t);
@@ -274,8 +263,6 @@ void test('change() throws a PlanError for an unknown session', async (t) => {
   );
   assert.equal(calls.length, 0);
 });
-
-// --- revisions ---
 
 void test('each turn and edit is a revision with its cost; restore and undo copy one forward with no turn', async (t) => {
   const merged = drafted([draftTicket('both', { title: 'One and two merged' })], {}, 0.26);

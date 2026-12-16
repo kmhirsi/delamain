@@ -1,9 +1,6 @@
-// The Codebase view, on the source of the demo repo (`../demo.mjs`, `writeRepo`): a small notes app with its map
-// and its stories. The shape of a step is in `idea-to-merge.mjs`.
 import { inOrder } from '../in-order.mjs';
 
 const lens = (name) => `button[data-lens="${name}"]`;
-/** The canvas draws after the data: a step rests this long before its shot. */
 const REST = 2500;
 
 export default {
@@ -19,7 +16,6 @@ export default {
       id: 'structure',
       action: 'The owner opens Codebase',
       settle: '.cb-finding',
-      // A phone shows the map and the lenses, and no list of findings.
       on: { 'web-mobile': { settle: lens('structure') } },
       rest: REST,
       caption: 'Structure: the parts of the repo by tier, and how each relies on the others.',

@@ -1,4 +1,3 @@
-// The menu of the status bar badge: it changes the default Provider of the repo.
 import { h, icon } from './dom.mjs';
 import { modelLines, modelsNoteOf, pickerState } from '../views/feature/provider-pick.mjs';
 
@@ -6,7 +5,6 @@ const NOTE =
   'A change edits docs/agents/board.json, a file in git: it applies to everyone once committed. ' +
   'Saved runs and chats keep their Provider.';
 
-/** What each menu shows: a new draw with the same data would take the focus away. */
 const drawn = new WeakMap();
 
 function optionButton(menu, option, selected, post) {
@@ -26,7 +24,6 @@ function optionButton(menu, option, selected, post) {
   return button;
 }
 
-/** Draws the Providers of `model` in `menu`; `post(path, body)` sends the choice. */
 export function drawProviderMenu(menu, model, post) {
   const { providers = [], defaultProvider } = model ?? {};
   const seen = JSON.stringify([providers, defaultProvider]);

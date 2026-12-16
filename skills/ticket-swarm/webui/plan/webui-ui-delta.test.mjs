@@ -1,4 +1,3 @@
-// The UI delta of a mockup against the tokens and classes of the app (SPEC 5.12).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classesOf, coloursOf, cssOf, deltaOf, propertiesOf, selectorClasses } from './webui-ui-delta.mjs';

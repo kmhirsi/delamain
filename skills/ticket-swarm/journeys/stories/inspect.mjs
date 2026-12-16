@@ -1,9 +1,5 @@
-// The inspector of a ticket, on the demo repo while a ticket is in review (`../demo.mjs`, scene `review`): the
-// ladder rail, the actions and the tabs. Then the zoom of the graph, and once the pull request is
-// open (scene `pr`), the proof of the demonstrator. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
-// A ticket on the graph of the Feature view: a node on a wide screen, a smaller card on a phone.
 const PROOF = { id: 'proof', name: 'Proof of the demonstrator', in: 'feature' };
 const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 const insp = '#inspector';
@@ -164,7 +160,6 @@ export default {
         await tap(tab('Timeline'));
         await tap(node(13));
       },
-      // The inspector of a phone covers the graph: the owner closes it to reach another ticket.
       on: {
         'web-mobile': {
           action: 'closes the inspector and taps the ticket that is done',

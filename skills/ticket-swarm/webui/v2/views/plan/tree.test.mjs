@@ -1,9 +1,7 @@
-// The design tree of the Plan view: one node per decision, edges along the `after` links. SPEC section 5.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { treeLayout } from './tree.mjs';
 
-/** A decision of a plan session, as the server saves it. */
 const decision = (id, status, parents = []) => ({
   id,
   question: `Question ${id}?`,
@@ -23,7 +21,6 @@ const byText = (a, b) => a.localeCompare(b);
 
 const ids = ({ nodes }) => nodes.map((node) => node.id).toSorted(byText);
 
-/** The edges as `from>to`, sorted. */
 const links = ({ edges }) => edges.map((e) => `${e.from}>${e.to}`).toSorted(byText);
 
 const reopened = (tree, id) => [...tree.reopens(id)].toSorted(byText);

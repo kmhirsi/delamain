@@ -1,4 +1,3 @@
-// The definitions a run's base branch adds: a real git repo, no runner.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +17,6 @@ function write(root, rel, text) {
 
 const AGENT = '---\nname: x\n---\nfake\n';
 
-/** A unit that adds a review by `agent`. */
 const unitOf = (agent) => ({
   add: [
     { after: 'review', stage: { id: 'demo-review', kind: 'review', agents: [{ role: 'demo', agent }], fail: 'hard' } },
@@ -27,7 +25,6 @@ const unitOf = (agent) => ({
 
 const pipelineWith = (profiles) => ({ ...structuredClone(DEFAULT_PIPELINE), profiles });
 
-/** A repo on `main` with the swarm agents, and a branch `base` that adds `files`. */
 function repo(t, files) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'base-defs-')));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));

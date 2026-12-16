@@ -1,4 +1,3 @@
-// Hidden pairs (SPEC 5.10): two files that changed in the same commits and do not import each other.
 const MIN_SHARED = 5;
 const MIN_SHARE = 0.5;
 const BIG_COMMIT = 30;
@@ -7,16 +6,8 @@ const OWN_TEST = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 
 const DOC_FILE = /(?:^|\/)SKILL\.md$|^docs\/(?:SPEC|MAP)\.md$/u;
 
-/** Whether `file` is a doc whose named files count as links. */
 export const isLinkDoc = (file) => DOC_FILE.test(file);
 
-/**
- * The links of the docs: `{ file, target }` for each tracked file that a doc names by its path, from the repo root or
- * from the doc's folder. `texts` maps a doc path to its text.
- * @param {Map<string, string>} texts
- * @param {Iterable<string>} tracked
- * @returns {Array<{ file: string, target: string }>}
- */
 export function docLinksOf(texts, tracked) {
   const files = [...tracked];
   const links = [];
@@ -38,7 +29,6 @@ export function docLinksOf(texts, tracked) {
   return links;
 }
 
-/** Whether `text` holds `name` as a whole path. */
 function namedIn(text, name) {
   for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
     const before = text[at - 1] ?? ' ';
@@ -54,7 +44,6 @@ function namedIn(text, name) {
   return false;
 }
 
-/** The files of each commit up to `sha`, as lists. */
 async function commitsOf(root, sha, exec) {
   const args = ['-C', root, '-c', 'core.quotepath=off', 'log', '--no-renames', '--name-only', '--format=%x00', sha];
   const out = String((await exec('git', args, { maxBuffer: 256 << 20 })) ?? '');
@@ -73,7 +62,6 @@ async function trackedAt(root, sha, exec) {
   );
 }
 
-/** The files that have a test file of their own next to them. */
 function testedOf(tracked) {
   const tested = new Set();
   for (const file of tracked) {
@@ -86,13 +74,6 @@ function testedOf(tracked) {
   return tested;
 }
 
-/**
- * The hidden pairs of the repo at `sha`: from 5 shared commits and 50% of the commits of the file that changed less.
- * `uses` are the imports (`{ file, target }`); a commit of over 30 files counts for no pair, and a file with its own
- * test is no pair.
- * @param {{ root: string, sha: string, exec: Function, uses?: Array<{ file: string, target?: string | null, route?: boolean }>, docs?: Map<string, string> }} opts
- * @returns {Promise<Array<{ a: string, b: string, shared: number, shareOfLess: number }>>}
- */
 export async function pairsOf({ root, sha, exec, uses = [], docs = new Map() }) {
   const tracked = await trackedAt(root, sha, exec);
   const tested = testedOf(tracked);
@@ -102,7 +83,6 @@ export async function pairsOf({ root, sha, exec, uses = [], docs = new Map() }) 
       !use.target ? [] : [`${use.file}\n${use.target}`, `${use.target}\n${use.file}`],
     ),
   );
-  // A file that imports a page that fetches a route, or that the page imports, moves with the module that serves it.
   for (const link of uses.filter((use) => use.route && use.target)) {
     for (const use of uses.filter(
       (one) => !one.route && one.target && (one.file === link.file || one.target === link.file),

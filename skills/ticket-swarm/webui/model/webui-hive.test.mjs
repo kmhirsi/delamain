@@ -38,7 +38,6 @@ const board = (...extra) => ({
   children: [child(201, 'In progress'), child(205, 'Ready'), child(206, 'Done'), ...extra],
 });
 
-/** Set the file times of the run `key` (state, log, heartbeat, streams) to `at`. */
 function touch(dir, key, at) {
   for (const name of readdirSync(dir, { recursive: true })) {
     if (String(name).startsWith(key)) {
@@ -47,7 +46,6 @@ function touch(dir, key, at) {
   }
 }
 
-/** A private copy of the fixture, with fixed file times. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-hive-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -68,7 +66,6 @@ const view = (root, opts = {}) => snapshot(root, NOW, { board: board(), worktree
 const beat = (ageMs) => JSON.stringify({ pid: PID, t: new Date(NOW.getTime() - ageMs).toISOString(), cmd: 'run 200' });
 const of = (list, key) => list.filter((x) => x.key === key);
 
-/** Replace run p200 with tickets in the given phases; its log has a NEED or STOP line for each that asks. */
 function phases(fx, byTicket, { finished = false } = {}) {
   const tickets = {};
   const lines = ['09:55 START parent #200 base parent/200 slots 2'];
@@ -259,8 +256,6 @@ void test('a root with no swarm files has an empty hive and a grey lead', (t) =>
   assert.equal(v.status.spendToday, 0);
 });
 
-// Usage per Provider.
-
 const record = (time, provider, costUsd, utilization) => ({
   t: `2026-11-20T${time}:00.000Z`,
   key: 'p200',
@@ -273,7 +268,6 @@ const record = (time, provider, costUsd, utilization) => ({
   rateLimit: { status: 'allowed', utilization, resetsAt: '2026-11-20T15:00:00.000Z' },
 });
 
-/** Every object that stands for `name`: the value of a key `name`, or an object with a text value `name`. */
 function entriesOf(x, name) {
   if (!x || typeof x !== 'object') {
     return [];
@@ -290,11 +284,9 @@ const numbersOf = (x) => {
   return x && typeof x === 'object' ? Object.values(x).flatMap((v) => numbersOf(v)) : [];
 };
 
-/** The parts of a model that are about usage, as text. */
 const usageText = (m) => JSON.stringify(Object.entries(m).filter(([name]) => /usage/iu.test(name)));
 
 void test('spendModel gives one usage entry for each Provider, and a merged total that is their sum', () => {
-  // Midday local time: all records are of today and of the last hour in every time zone.
   const now = new Date(2026, 10, 20, 12, 0);
   const ago = (minutes) => new Date(now.getTime() - minutes * 60e3).toISOString();
   const records = [
@@ -328,15 +320,12 @@ void test('a newer reading with a lower share does not replace the highest one',
   const fx = fixture(t);
   appendFileSync(fx.file('usage.jsonl'), `\n${JSON.stringify(record('11:50', 'antigravity', 1, 0.2))}\n`);
   const shown = usageText(view(fx.root).status);
-  // The fixture records name no Provider: they count as claude, with 0.5.
   assert.match(shown, /claude/u);
   assert.match(shown, /0\.5/u);
 });
 
-// The runner and the lock waits in the hive (#321): `runners` holds each live gate, `waits` each live lock wait.
 const listOf = (v, name) => v.hive?.[name] ?? v.status?.[name] ?? v[name];
 
-/** Put ticket `n` of run p200 at the gates step, with a progress file of `done` of 100 files, last written `ageMs` ago. */
 function gateFiles(fx, n, { done = 62, ageMs = 1000, end = null } = {}) {
   const run = JSON.parse(fx.read('p200.json'));
   run.tickets[n] = {
@@ -412,7 +401,6 @@ void test('a runner takes no agent slot: the agents and free slots stay the same
 const minAgo = (m) => new Date(NOW.getTime() - m * 60e3).toISOString();
 const WAIT_LIVE = new Set([PID, 5001, 5002, 5003]);
 
-/** The gates lock: #204 held by the runner; #202 (runner), #201 (an agent) and #203 wait; dead pids too. */
 function waitFiles(fx) {
   mkdirSync(fx.file('lock-wait'), { recursive: true });
   mkdirSync(fx.file('lock-held'), { recursive: true });

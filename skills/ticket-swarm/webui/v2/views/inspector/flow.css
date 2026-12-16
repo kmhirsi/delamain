@@ -1,5 +1,3 @@
-/* The round flow of a ticket, SPEC section 4.10. `flow.mjs` sets the place of each node in `cqw`, so the graph
-   scales with the width of `.flow-canvas`. */
 .round-flow {
   padding: var(--space-2) var(--space-1);
 }
@@ -12,13 +10,11 @@
   margin: 0 auto;
 }
 
-/* `flow.mjs` sets the aspect ratio: it depends on the pipeline. */
 .round-flow.wide .flow-canvas {
   width: 100%;
   max-width: 64rem;
 }
 
-/* `.round-flow` beats the size of the icons of a view. */
 .round-flow .flow-canvas > svg {
   position: absolute;
   inset: 0;

@@ -1,5 +1,3 @@
-// The health checks of the swarm runtime: the agent CLI, the plan usage, the agents, the skills and the
-// shared install.
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -10,7 +8,6 @@ import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '.
 import { configOf, result } from '../registry/shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
-/** The skills the Web UI starts. */
 export const SKILLS = [
   'grilling',
   'to-spec',
@@ -24,12 +21,10 @@ const SETUP = { skill: '/setup-khalil-skills' };
 const TIMEOUT_MS = 60e3;
 const UNLINK = path.join(import.meta.dirname, '..', 'hygiene', 'unlink-deps.mjs');
 
-/** The Provider `id` of the repo `root`; its default with none. */
 function providerOf(root, id, cfg = undefined) {
   return getProvider((cfg === undefined ? configOf(root) : cfg) ?? {}, id);
 }
 
-/** What differs between the agent CLIs: its program, its skills folder, its install and its sign-in. */
 const CLIS = {
   claude: {
     bin: 'claude',
@@ -46,7 +41,6 @@ const CLIS = {
         ? 'powershell -c "irm https://antigravity.google/cli/install.ps1 | iex"'
         : 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
     },
-    // `agy` has no auth command: its usage command needs a signed-in account.
     status: ['usage'],
     signIn: 'agy',
   },
@@ -54,19 +48,16 @@ const CLIS = {
 
 const cliOf = (id) => CLIS[id] ?? CLIS.claude;
 
-/** The id of the default Provider of the repo `root`: `swarm.provider`, else `claude`. */
 export function defaultProvider(root) {
   return configOf(root)?.swarm?.provider || DEFAULT_PROVIDER;
 }
 
-/** The Provider ids that `swarm.roleModels` pins: a `{ provider }` value, or a `<provider>:<model>` string. */
 function roleProviders(cfg) {
   const pins = cfg?.swarm?.roleModels;
   const values = pins && typeof pins === 'object' ? Object.values(pins) : [];
   return values.map((pin) => (typeof pin === 'string' ? pin.split(':')[0] : pin?.provider));
 }
 
-/** True when the CLI of Provider `id` is a file in a folder of PATH. Reads the disk only: it starts no program. */
 function onPath(id) {
   const bin = CLIS[id]?.bin;
   if (!bin) {
@@ -80,13 +71,6 @@ function onPath(id) {
   return dirs.some((dir) => exts.some((ext) => existsSync(path.join(dir, `${bin}${ext.toLowerCase()}`))));
 }
 
-/**
- * The Providers the per-Provider checks run for, the default first: `swarm.provider`, the backup, the Providers of
- * `swarm.roleModels`, and each known one whose CLI is on PATH. A named `provider` (a start on it) is the whole set.
- * @param {string} root
- * @param {{ exec?: (cmd: string, args: string[]) => string, provider?: string }} tools
- * @returns {string[]}
- */
 export function providerSet(root, { provider } = {}) {
   if (provider) {
     return [provider];
@@ -101,10 +85,8 @@ export function providerSet(root, { provider } = {}) {
   return [...new Set([main, ...listed, ...found])];
 }
 
-/** The command that installs the CLI of Provider `id`; null for one with none. */
 export const installCommand = (id) => CLIS[id]?.install ?? null;
 
-/** The skills of `SKILLS` that Provider `providerId` finds neither in the repo `root` nor in the home folder. */
 export function missingSkills(root, providerId, cfg = undefined) {
   const folder = cliOf(providerOf(root, providerId, cfg).id).skills;
   const homes = [root, homedir()].map((dir) => path.join(dir, folder, 'skills'));
@@ -119,7 +101,6 @@ function providerBin(root, provider) {
   }
 }
 
-/** The options of a run of the CLI of `provider`. */
 function execOptions(provider) {
   const env = providerEnv(provider);
   return { timeout: TIMEOUT_MS, ...(env && { env }) };
@@ -127,7 +108,6 @@ function execOptions(provider) {
 
 const AGY_SIGNED_OUT = /not (?:logged|signed) in|please (?:sign|log) ?in|unauthenticated|authentication required/iu;
 
-/** True when `claude auth status` (or `agy usage`) says nobody is logged in. */
 function loggedOut(text) {
   try {
     return JSON.parse(text).loggedIn === false;
@@ -173,13 +153,6 @@ function planUsage(root, { exec, provider: id }) {
   return { ...result(over ? 'warn' : 'pass', usageLine(info)), windows: usageWindows(info) };
 }
 
-/**
- * A Provider with `checkDefinitions` (antigravity) generates its definitions from `.claude/agents` and checks them;
- * the others read those files as they are. `generate` replaces the generator of the Provider.
- * @param {string} root
- * @param {{ exec?: (cmd: string, args: string[], options?: object) => string, provider?: string,
- *   generate?: (root: string, dir: string, role: string) => boolean }} tools
- */
 export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
   const provider = providerOf(root, id);
   const passed = result('pass', `${AGENTS.length} agent definitions`);
@@ -193,7 +166,6 @@ export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
   return missing.length > 0 ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, SETUP) : passed;
 }
 
-/** For a named Provider (a start on it) a missing skill fails; else it only warns. */
 function webuiSkills(root, { provider: id, named = Boolean(id) }) {
   const provider = providerOf(root, id).id;
   const missing = missingSkills(root, provider);
@@ -208,15 +180,10 @@ function webuiSkills(root, { provider: id, named = Boolean(id) }) {
   return result('warn', detail, provider === 'antigravity' ? { command } : SETUP);
 }
 
-/**
- * The install in a checkout that links to a shared install. The links go first: an install through a link
- * empties the shared install that other worktrees use.
- */
 function ownInstall(root, command) {
   return command ? { command: `node "${UNLINK}" "${root}" && ${command}` } : undefined;
 }
 
-/** The shared installs of the repo, by the hash of their key files. */
 function installs(root) {
   const dir = path.join(root, '.claude', 'worktrees');
   const names = existsSync(dir) ? readdirSync(dir) : [];
@@ -246,7 +213,6 @@ function sharedInstall(root) {
 }
 
 const check = (id, title, run) => ({ id, group: 'runtime', title, blocking: false, run });
-/** A check that runs once for each Provider of `providerSet`. */
 const perProvider = (id, title, run) => ({ ...check(id, title, run), perProvider: true });
 
 export const runtimeChecks = [

@@ -1,4 +1,3 @@
-// readTranscript of stream.mjs. Apart from stream.test.mjs, which is at the line limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +12,6 @@ const textsOf = (transcript, kind) => transcript.messages.filter((m) => m.kind =
 const toolsOf = (transcript) => transcript.messages.filter((m) => m.kind === 'tool').map((m) => m.tool);
 const jsonl = (...lines) => lines.map((line) => `${JSON.stringify(line)}\n`).join('');
 
-/** The lines of a second turn, as `--resume` appends them to the same stream file. */
 const SECOND_TURN = [
   { type: 'system', subtype: 'init', session_id: ORCH_ID },
   {

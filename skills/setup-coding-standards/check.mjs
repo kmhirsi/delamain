@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Runs every `check:*` script in package.json (or every `fix:*` script with --fix, then the checks),
-// all of them even when one fails, and prints one line per gate. Exit 1 if any gate failed.
-//
-//   node check.mjs [--fix] [--only <name,name>]
-//
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

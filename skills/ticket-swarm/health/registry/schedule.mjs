@@ -1,10 +1,3 @@
-// When the health checks run: the fast ones at the start and each 5 min, the repo gates, and the search
-// probe of each Provider once for each HEAD. The repo gates come from CI on main (`ci-state.mjs`), and each new HEAD
-// of main gets its quality record from the files in git and the git log (`quality-history.mjs`); no test runs and
-// no lock is taken. Run it as a program with the repo root: it prints the result
-// as one JSON line each time it changes, until its input closes. A line on its input runs the fast checks again
-// and prints the result, and a line `run <provider> [check]` runs the search probe (or the named check) of that Provider now. The Web UI server
-// does that, so no check blocks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -22,15 +15,10 @@ const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
 const GATES = { id: 'repo-gates', group: 'standards', title: 'Repo gates green on main', blocking: true };
 const TESTS = { id: 'tests-ran', group: 'standards', title: 'Tests ran on main', blocking: false };
-/** The gates check and the tests check: the CI state of main, or skipped in a repo with no CI. Runs no test. */
 function gateCheck(root, { exec, now, ciState }) {
   let outcome = result('skip', 'not run yet');
   let tests = outcome;
   const watch = ciWatch(root, { exec, now, read: ciState });
-  /**
-   * The quality record of a new HEAD of main, with its architecture record, from the files in git and the git log:
-   * no gate, no test, no coverage and no lock.
-   */
   let drawn = null;
   const draw = () => {
     const ref = `refs/heads/${mainBranch(root, exec)}`;
@@ -66,17 +54,6 @@ function gateCheck(root, { exec, now, ciState }) {
   return { tick, checks };
 }
 
-/**
- * The health checks of the repo `root` over time. `tick` runs what is due and returns at once: it does not wait
- * for the gates or the search probes. With `again` the fast checks are due now. `run` starts the check `check`
- * (`search-reachable` by default, or `model-check`) of `provider` now. `result` is the outcome of the last runs. `now` gives
- * the time in ms, `lock` is accepted and never called, and `ciState` gives the CI outcome of a HEAD.
- * @param {{ root: string, exec?: (cmd: string, args: string[], options?: object) => any, now?: () => number,
- *   lock?: <T>(name: string, run: () => Promise<T>) => Promise<T>,
- *   ciState?: (root: string, sha: string) => import('../index.mjs').Outcome }} opts
- * @returns {{ tick: (again?: boolean) => void, run: (provider: string, check?: string) => void,
- *   result: () => import('../index.mjs').Health }}
- */
 export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }) {
   const gates = gateCheck(root, { exec, now, ciState });
   const search = searchReachable(root, exec);
@@ -96,7 +73,6 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }
   };
   const run = (provider, check = 'search-reachable') => {
     if (check === 'model-check') {
-      // `run` of the model check never rejects: its outcome holds the error.
       void models.run(provider);
     } else if (check === 'search-reachable') {
       search.run(provider);
@@ -124,7 +100,6 @@ if (isMain()) {
   const step = (again) => {
     checks.tick(again);
     const text = JSON.stringify(checks.result());
-    // The reader waits for the answer to its request, also when nothing changed.
     if (again || text !== sent) {
       sent = text;
       process.stdout.write(`${text}\n`);
@@ -132,7 +107,6 @@ if (isMain()) {
   };
   step(false);
   setInterval(() => step(false), TICK_MS);
-  // With the input closed the reader is gone: nothing reads the result.
   createInterface({ input: process.stdin })
     .on('line', (line) => {
       if (line.startsWith('run ')) {

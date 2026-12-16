@@ -1,5 +1,3 @@
-// The camera of the Codebase view (#232, SPEC 5.10). A camera is `{ x, y, scale }`, as the transform of the other
-// canvas of the page: a world point is on the screen at `world * scale + { x, y }`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fitCamera, levelOf, zoomAt } from './codebase-camera.mjs';

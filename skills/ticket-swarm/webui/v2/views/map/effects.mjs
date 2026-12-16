@@ -1,11 +1,8 @@
-// What each change of `changes.mjs` looks like: one effect per type, on the elements of the new view. An effect
-// gets the queue item, the view, the element of its node or lane, and the state of the choreography.
 import { h, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 
 const SAMPLES = 12;
 
-/** What the queue of the choreography and the effects share. */
 export const state = {
   items: [],
   ends: new Map(),
@@ -13,13 +10,11 @@ export const state = {
   rings: [],
   heights: new Map(),
   model: null,
-  /** The actions of the orchestrator and the optimizer, and where their hive cells were. */
   actions: [],
   cells: new Map(),
   flown: new Set(),
 };
 
-/** The colour token of each change. */
 const COLOURS = {
   created: 'blue',
   unblocked: 'text',
@@ -37,10 +32,8 @@ const COLOURS = {
   changed: 'blue',
 };
 
-/** Starts an animation of `item` on `el`, once; `from` and `to` are its part of the time of the item. */
 export function animate(item, el, { part, frames, from = 0, to = 1, ...options }) {
   const id = `change-${item.id}-${part}`;
-  // The subtree holds the animations of a pseudo element too.
   if (!el || el.getAnimations({ subtree: true }).some((a) => a.id === id)) {
     return;
   }
@@ -63,15 +56,12 @@ export function highlight(item, el) {
   animate(item, el, { part: 'highlight', frames, easing: 'linear' });
 }
 
-/** The node of the ticket of an item; a folded ticket has the folded node of its lane. */
 export const nodeOf = (view, { ticket, lane }) =>
   view.querySelector(`:is(.node, .mini)[data-n="${ticket}"]`) ??
   view.querySelector(`:is(.lane, .feature)[data-n="${lane}"] .mini.fold`);
 
-/** The edges at a node; the folded node has the number of its own. */
 const edges = (node, end) => node.parentElement.querySelectorAll(`.edge[data-${end}="${node.dataset.n ?? 0}"]`);
 
-/** A new lane grows from the trunk, its nodes appear from left to right, then the edges draw. */
 function created(item, view, node) {
   if (item.fresh) {
     const frames = [
@@ -117,10 +107,8 @@ function unblocked(item, view, node) {
 
 export const centre = ({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 });
 
-/** The frame of the orb in flight at a point of the page. */
 export const flightAt = ({ x, y }) => ({ opacity: 1, transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` });
 
-/** An orb leaves a free cell of the hive bar and goes to the node, which then turns blue. */
 function dispatched(item, view, node) {
   animate(item, node, { part: 'node', frames: ring('blue'), from: 0.7 });
   const [origin] = state.rings;
@@ -150,7 +138,6 @@ function phase(item, view, node) {
   animate(item, node, { part: 'node', frames: ring('blue') });
 }
 
-/** The new pip joins the pips; after a FAIL the tier badge climbs. */
 function verdict(item, view, node) {
   const pip = [...node.querySelectorAll(`.pips > .${item.type}`)].at(-1);
   const frames = [
@@ -165,7 +152,6 @@ function verdict(item, view, node) {
   animate(item, node, { part: 'node', frames: ring(COLOURS[item.type]) });
 }
 
-/** The edge paths from the node to the land node. */
 function wayToLand(node) {
   const way = [];
   let [edge] = edges(node, 'from');
@@ -216,9 +202,7 @@ function needs(item, view, node) {
   animate(item, chip, { part: 'chip', frames: grow(1.25) });
 }
 
-/** The chip of the lane pops; when the runner crashed, the branch line turns red. */
 function laneChange(item, view, lane) {
-  // The head of the Feature view has no branch line.
   if (item.type === 'died' && lane.matches('.lane')) {
     const frames = [{ borderColor: 'var(--line)', offset: 0 }];
     animate(item, lane, { part: 'branch', frames, pseudoElement: '::before' });
@@ -226,11 +210,9 @@ function laneChange(item, view, lane) {
   animate(item, lane.querySelector('.chip'), { part: 'chip', frames: grow(1.25) });
 }
 
-/** The lane folds into its Shipped line, and the green dot appears on the trunk. */
 function landed(item, view, line) {
   const height = state.heights.get(item.lane);
   if (height && line.matches('.commit')) {
-    // A redraw during the fold reads the same two heights.
     item.fold ??= [{ height: `${height}px` }, { height: `${line.offsetHeight}px` }];
     animate(item, line, { part: 'fold', frames: item.fold });
     animate(item, line, { part: 'dot', frames: grow(1.8), from: 0.5, pseudoElement: '::before' });
@@ -239,7 +221,6 @@ function landed(item, view, line) {
   }
 }
 
-/** The ring of the gate mark takes its end state and holds it; a pass bursts, a fail shakes. */
 function gateEnd(item, node) {
   const mark = node.querySelector('.gate');
   if (!mark) {

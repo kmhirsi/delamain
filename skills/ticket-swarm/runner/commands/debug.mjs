@@ -1,4 +1,3 @@
-// `swarm.mjs debug`: one agent run in a ticket's worktree, guided by the owner. It never squashes or closes.
 import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../../update-gh-board/board.mjs';
@@ -10,7 +9,6 @@ import { SwarmTicket } from '../loop/ticket.mjs';
 
 export const DEBUG_ROLES = ['coder', 'tester', 'merger'];
 
-/** The model and effort the ladder gives ticket `T` now; the top model when it gives none. */
 function ladderOr(T, planned, ladder) {
   const p = tierKey(planned) ?? String(planned).toLowerCase();
   const tier = tierKey(planned) || T.restart ? ladderTier(T, p, ladder) : null;
@@ -18,7 +16,6 @@ function ladderOr(T, planned, ladder) {
 }
 
 class SwarmDebug extends SwarmTicket {
-  /** The model and effort the owner named; they win over a pinned role. */
   chosen = {};
   costs = 0;
 
@@ -26,10 +23,8 @@ class SwarmDebug extends SwarmTicket {
     return { ...super.agentTier(role, tier, who), ...this.chosen };
   }
 
-  /** A debug run never writes the state: a live runner holds it, and each would overwrite the other. */
   readOnly = true;
 
-  /** The cost goes to a file that the runner takes; with no live runner this process adds it. */
   addCost(n, usd) {
     const name = `${this.key}.cost-${n}-${process.pid}-${++this.costs}.json`;
     writeFileSync(path.join(this.dir, name), JSON.stringify({ n, usd }));
@@ -38,7 +33,6 @@ class SwarmDebug extends SwarmTicket {
     }
   }
 
-  /** The state of ticket `n`, when an agent may work on it now. */
   debuggable(n) {
     const T = this.state.tickets[n];
     if (!T) {
@@ -56,12 +50,10 @@ class SwarmDebug extends SwarmTicket {
     return T;
   }
 
-  /** One agent of `role` on ticket `n`. While it works, no run starts the ticket. */
   async debugTicket(n, request) {
     const T = this.debuggable(n);
     const lock = path.join(this.dir, `${this.key}.debug-${n}.json`);
     writeFileSync(lock, JSON.stringify({ pid: process.pid }));
-    // A debug run has no heartbeat: this tick lets a hard pause cut its agent too.
     const timer = setInterval(() => this.tick(), 10e3);
     try {
       await this.debugRun(n, T, request);
@@ -105,7 +97,6 @@ ${prompt}
   }
 }
 
-/** The value of option `name`, which must be one of `list` when the option is given. */
 function choice(a, name, list) {
   const value = opt(a, name);
   if (a.includes(name) && !list.includes(value)) {
@@ -114,7 +105,6 @@ function choice(a, name, list) {
   return value;
 }
 
-/** `--model`: a tier (tier1, tier2, tier3; Haiku, Sonnet and Opus are read as the same tiers). */
 function tierChoice(a) {
   const value = opt(a, '--model');
   if (a.includes('--model') && !tierKey(value)) {

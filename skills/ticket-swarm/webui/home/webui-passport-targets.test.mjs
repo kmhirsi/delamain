@@ -1,9 +1,7 @@
-// The targets of a passport: each kind of repo gives its rows from its own files, with how each value is known.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { targetsOf } from './webui-passport-targets.mjs';
 
-/** The targets of a repo with the files `texts` (path to text) and the manifest of its `package.json`, if any. */
 function targets(texts) {
   const manifest = texts['package.json'] ? JSON.parse(texts['package.json']) : null;
   return targetsOf({ files: Object.keys(texts), manifest, read: (file) => texts[file] ?? null });

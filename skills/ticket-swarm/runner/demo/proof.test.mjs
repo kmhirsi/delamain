@@ -1,4 +1,3 @@
-// The proof record: folder layout, `proof.json` validation, attempt numbers, the latest proof and the PR text.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -10,7 +9,6 @@ import { latestProof, nextAttempt, proofDir, proofPrText, readProof, validatePro
 const HEAD = 'a'.repeat(40);
 const OTHER_HEAD = 'b'.repeat(40);
 
-/** A proof in the shape of the spec's "The proof record". */
 function proof(over = {}) {
   return {
     version: 1,
@@ -55,14 +53,12 @@ function tempRoot(t) {
   return root;
 }
 
-/** Write a proof into the folder of its parent, milestone and attempt. */
 function save(root, over) {
   const record = proof(over);
   writeProof(proofDir(root, record.parent, record.milestone, record.attempt), record);
   return record;
 }
 
-/** Put raw text as the `proof.json` of one attempt, past any check of `writeProof`. */
 function saveRaw(root, attempt, text) {
   const dir = proofDir(root, 267, 'pr', attempt);
   mkdirSync(dir, { recursive: true });

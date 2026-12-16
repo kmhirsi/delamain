@@ -1,6 +1,3 @@
-// The Web UI draws the round flow, and lists the agents of a step, from the pipeline of the run (#355;
-// docs/PIPELINE.md 3.4). The shape of the items of `pipeline.workers` and `pipeline.stages` is free:
-// the tests read their names and hand the whole value to `flowModel`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
@@ -32,7 +29,6 @@ const reviewStage = (id, roles) => ({
   fail: 'hard',
 });
 
-/** A pipeline copy with the workers `roles` and the check stages `checks` (default: those of today). */
 function pipeline(roles, checks) {
   const p = defaultPipeline();
   const [work, merge, gates, review, land] = p.stages;
@@ -42,7 +38,6 @@ function pipeline(roles, checks) {
   return p;
 }
 
-/** Check stages in an order that is not the default one. */
 const CHECKS = [
   reviewStage('review', ['reviewer']),
   { id: 'lint', kind: 'gates', commands: ['npm run check'], rerun: [], fail: 'soft' },
@@ -50,7 +45,6 @@ const CHECKS = [
 ];
 const CHECK_IDS = CHECKS.map((s) => s.id);
 
-/** A private copy of the fixture, with a live run p200. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -73,7 +67,6 @@ function fixture(t) {
 
 const view = (root, opts = {}) => snapshot(root, NOW, { worktrees: [], pidAlive, ...opts });
 
-/** The view of the fixture whose run p200 has the pipeline `copy` (none: no copy) and ticket 201 at `step`. */
 function runWith(t, copy, step) {
   const f = fixture(t);
   const state = f.state('p200');
@@ -90,7 +83,6 @@ function runWith(t, copy, step) {
 const pipelineOf = (v, key = 'p200') => v.runs.find((r) => r.key === key).pipeline;
 const names = (list) => list.map((item) => (typeof item === 'string' ? item : (item.role ?? item.id)));
 const workerNames = (p) => names(p.workers);
-/** The names of the check stages, in the order the model gives them. */
 const checkNames = (p) => names(p.stages).filter((id) => !['build', 'merge', 'land'].includes(id));
 
 const rolesAtWork = (v) =>
@@ -145,7 +137,6 @@ for (const roles of [['coder'], ['coder', 'tester'], ['coder', 'tester', 'docs']
   });
 }
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const { chrome, skip: SKIP } = await fileBrowser();
 
 void test('the 3 workers are active side by side, and one that finished is done', (t) => {
@@ -245,7 +236,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** The inspector of ticket 316, on a copy of the fixture whose run p312 holds the pipeline `copy`. */
 async function inspect(t, copy) {
   const root = tempDir(t);
   cpSync(FIXTURE, root, { recursive: true });
@@ -277,10 +267,6 @@ async function inspect(t, copy) {
   return { inspector, errors };
 }
 
-/**
- * The box of a visible node. The flow is laid out again as the page settles, so a box that reads null at one
- * moment exists a moment later: sample again, up to a bound, rather than fail at the first null.
- */
 async function boxWhenLaidOut(node, tries = 100) {
   const box = await node.boundingBox();
   if (box || tries === 0) {
@@ -301,7 +287,6 @@ void test(
     for await (const id of [...roles, 'merge', ...CHECK_IDS, 'land']) {
       const node = flow.getByLabel(new RegExp(`^${id}: `, 'u'));
       assert.equal(await node.count(), 1, id);
-      // A box exists only once the node is laid out and visible; read it then, not at the first sample.
       await node.waitFor({ state: 'visible' });
       boxes[id] = await boxWhenLaidOut(node);
       assert.ok(boxes[id], `${id} has a box`);

@@ -1,4 +1,3 @@
-// The entry of an `offThread` worker (`off-thread.mjs`): call one exported function of a module.
 import { workerData } from 'node:worker_threads';
 
 const { moduleUrl, name, args } = workerData;

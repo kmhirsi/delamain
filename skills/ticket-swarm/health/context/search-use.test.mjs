@@ -1,5 +1,3 @@
-// The `search-use` health check (#132): how much the agent runs of the last 7 days used code search, from the
-// `tools` of the records of `usage.jsonl`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +9,6 @@ const HOUR = 3600e3;
 const DAY = 24 * HOUR;
 const SEARCH = 'mcp__cocoindex-code__search';
 
-/** One record of an agent run, `age` ms old; no `tools` when it is undefined. */
 const record = (tools, age = HOUR) => ({
   t: new Date(Date.now() - age).toISOString(),
   key: 'p1',
@@ -24,14 +21,12 @@ const record = (tools, age = HOUR) => ({
   ...(tools ? { tools } : {}),
 });
 
-/** `n` records with these tools. */
 const times = (n, tools) => Array.from({ length: n }, () => record(tools));
 
 const exec = () => {
   throw new Error('the check starts no program');
 };
 
-/** The outcome of the check in a temporary repo with these records; no `usage.jsonl` when `records` is null. */
 function check(t, records) {
   const root = mkdtempSync(path.join(tmpdir(), 'search-use-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));

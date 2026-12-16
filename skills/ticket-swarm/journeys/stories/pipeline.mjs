@@ -1,9 +1,5 @@
-// The story `Change the pipeline` of docs/STORIES.md, on the demo repo (`../demo.mjs`, scene `tour`): the ladder,
-// the pipeline editor, the units and the assistant that drafts a unit or an agent. Nothing is saved.
-// The shape of a step is in `idea-to-merge.mjs`.
 const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
 const newUnit = 'button[title="Ask an agent for a new unit"]';
-// Each list of the open agent takes another choice; the draft is discarded by a later step.
 const pickLists = async ({ page, tap }) => {
   const lists = page.locator('.ae select');
   const count = await lists.count();
@@ -184,7 +180,6 @@ export default {
       action: 'picks the unit no-tests',
       trigger: '[data-item="unit-no-tests"]',
       go: ({ tap }) => tap('[data-item="unit-no-tests"]'),
-      // The settings of a stage cover the editor on a phone: the owner closes them to reach the units.
       on: {
         'web-mobile': {
           action: 'closes the stage and picks the unit no-tests',
@@ -229,7 +224,6 @@ export default {
       place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'goes back to the Default unit',
       trigger: '[data-item="unit-"]',
-      // The settings of a unit cover the editor on a phone: the owner closes them first.
       go: async ({ tap }) => {
         await tap('button[aria-label="Close"] >> visible=true >> nth=0');
         await tap('[data-item="unit-"]');

@@ -1,4 +1,3 @@
-// One shared dependency install per hash of the key files, linked into the worktrees.
 import { existsSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { SwarmAgents } from '../loop/agentrun.mjs';
@@ -7,11 +6,6 @@ import { critical } from '../loop/errors.mjs';
 import { sh, git, gitOk } from '../run-files/proc.mjs';
 
 export class SwarmInstall extends SwarmAgents {
-  /**
-   * Link the worktree's dependency dirs to one install per hash of its key files.
-   * The install runs once in a detached worktree at `.claude/worktrees/deps-<hash>`.
-   * A worktree that holds a private install (`swarm.mjs deps`) keeps it while its key files are unchanged.
-   */
   async ensureDeps(n, p) {
     if (!existsSync(path.join(p, '.git'))) {
       throw critical(`${p} is not a worktree`);
@@ -44,7 +38,6 @@ export class SwarmInstall extends SwarmAgents {
     writeFileSync(mark, `shared ${h}`);
   }
 
-  /** Build the shared install for hash `h` from commit `rev`, once. Concurrent callers wait on the same build. */
   async depsCache(n, h, rev) {
     this.depsJobs ??= new Map();
     if (existsSync(path.join(depsDir(this.root, h), '.swarm-deps-ok'))) {
@@ -81,7 +74,6 @@ export class SwarmInstall extends SwarmAgents {
     }
   }
 
-  /** After a reset or merge: relink shared dependencies when the key files changed. */
   async relinkDeps(n, p) {
     if (this.sw.install && this.sw.shareDeps) {
       await this.ensureDeps(n, p);

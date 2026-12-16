@@ -1,23 +1,12 @@
 #!/usr/bin/env node
-// The runtime crawl of a UI census (docs/UI-CENSUS.md): a headless browser visits each route of the running app in
-// light and dark, keeps a screenshot of each, and records every class that renders. Set against the classes the
-// stylesheets define, it finds what reading the source cannot: pieces the app places by itself, and rules that no
-// page renders. No model.
-//
-//   node skills/ui-census/crawl.mjs <repo> <base-url> <route>... [--out <dir>]
-//
-// The app must already run. A route is a path or a hash (`/settings`, `#ui/assets`). The browser is the one at
-// CHROME_PATH, or the installed Chrome; it needs `playwright-core`.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { census } from './census.mjs';
 import { configOf, excludeOf } from './config.mjs';
 
-/** The class names a selector of the census names. */
 export const classesOf = (selector) => [...selector.matchAll(/\.(-?[_a-z][\w-]*)/giu)].map(([, name]) => name);
 
-/** Every class on the page now, the open shadow roots included. */
 function renderedClasses() {
   const seen = new Set();
   const visit = (root) => {
@@ -36,10 +25,6 @@ function renderedClasses() {
 
 const slug = (route) => route.replaceAll(/[^\w-]+/gu, '-').replaceAll(/^-|-$/gu, '') || 'home';
 
-/**
- * Crawl `routes` of the app at `base` in each scheme: `{ pages, rendered }`, each page `{ route, scheme, classes, shot }`.
- * @param {{ base: string, routes: string[], out: string, schemes?: ('light'|'dark')[], width?: number, height?: number }} options
- */
 export async function crawl({ base, routes, out, schemes = ['light', 'dark'], width = 1440, height = 900 }) {
   const { chromium } = await import('playwright-core');
   const executablePath = process.env.CHROME_PATH;
@@ -71,7 +56,6 @@ export async function crawl({ base, routes, out, schemes = ['light', 'dark'], wi
   }
 }
 
-/** The classes the stylesheets define that no page rendered, and those rendered that no stylesheet defines. */
 export function compare(inventory, rendered) {
   const defined = new Map();
   for (const item of inventory.items.filter((one) => one.kind === 'rule')) {

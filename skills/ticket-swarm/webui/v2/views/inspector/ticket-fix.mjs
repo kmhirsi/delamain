@@ -1,9 +1,6 @@
-// The Fix button of the Brief tab: it asks for a proposed ticket text (`POST /ticket/fix`) and shows the sections
-// it changes, to discard or to save through `POST /ticket/edit`. SPEC section 5.3.
 import { h } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/** The fix of each ticket: `{ busy, body, updatedAt, error }`; `body` is null until a proposal came. */
 const fixes = new Map();
 
 export const dropFix = (id) => fixes.delete(id);
@@ -29,7 +26,6 @@ async function post(path, data) {
   }
 }
 
-/** Saves `edit` of the ticket; resolves to the error, or null. */
 export async function sendEdit(at, edit, updatedAt) {
   const reply = await post('/ticket/edit', { key: at.key, n: at.n, edit, updatedAt });
   return reply.error ?? null;
@@ -68,7 +64,6 @@ export function fixButton(b, at) {
   return h('div', { class: 'edit-buttons' }, actionButton(label, 'fix', run, { disabled: Boolean(fix?.busy) }));
 }
 
-/** The text of each section of an issue body, by its heading; the text before the first heading is `Ticket`. */
 function sectionsOf(body) {
   const sections = new Map();
   let title = 'Ticket';
@@ -82,7 +77,6 @@ function sectionsOf(body) {
   return new Map(Array.from(sections, ([name, text]) => [name, text.trim()]));
 }
 
-/** The sections that differ between two bodies, as `[heading, new text]`. */
 function changedSections(was, next) {
   const before = sectionsOf(was);
   const after = sectionsOf(next);
@@ -91,7 +85,6 @@ function changedSections(was, next) {
   return [...changed, ...removed.map(([name]) => [name, '(removed)'])];
 }
 
-/** The nodes of the proposal of the ticket, or of why there is none; none before Fix ran. */
 export function proposalOf(b, at) {
   const fix = fixes.get(at.id);
   if (!fix) {
@@ -108,7 +101,6 @@ export function proposalOf(b, at) {
   const discard = () => {
     fixes.delete(at.id);
     at.again();
-    // A refused save may mean the ticket changed since it was read.
     at.reread();
   };
   const buttons = h(

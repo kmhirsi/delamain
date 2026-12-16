@@ -11,7 +11,6 @@ import { execFile } from '../index.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..', '..');
 
-/** A git repo in a temp dir holding `files`; removed after the test. */
 function repo(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'quality-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -27,7 +26,6 @@ function repo(t, files) {
 
 const quality = (root) => qualityOf(root, { exec: execFile });
 
-/** The row of `name` in a result. */
 function fileOf(result, name) {
   const row = result.files.find((f) => f.file.replaceAll('\\', '/') === name);
   assert.ok(row, `no file ${name}: ${result.files.map((f) => f.file).join(', ')}`);
@@ -36,14 +34,12 @@ function fileOf(result, name) {
 
 const issuesOf = (result, name, check) => fileOf(result, name).issues.filter((i) => i.check === check);
 
-/** Lines joined; `pre` makes each padding name unique to its file. */
 const lines = (...parts) => `${parts.flat(Infinity).join('\n')}\n`;
 const pad = (pre, n, from = 1) =>
   Array.from({ length: n }, (_, i) => `export const ${pre}_p${i + from} = ${i + from};`);
 const params = (n) => Array.from({ length: n }, (_, i) => `a${i}`).join(', ');
 const ifs = (n, v = 'x') => Array.from({ length: n }, (_, i) => `  if (${v} === ${i}) { n += ${i}; }`);
 
-/** Assert one issue of `check` in `over` with `value` and `line`, and none in `at`. */
 async function overAndAt(t, { check, over, at, value, line, threshold, ext = 'js' }) {
   const name = `src/sample.${ext}`;
   const high = await quality(repo(t, { [name]: over }));
@@ -60,7 +56,6 @@ async function overAndAt(t, { check, over, at, value, line, threshold, ext = 'js
   assert.deepEqual(issuesOf(low, name, check), [], `${check} at its threshold`);
 }
 
-/** A file-level issue sits at the top of the file, or has no line. */
 const fileLine = (line) => assert.ok([undefined, null, 0, 1].includes(line), `file-level line ${line}`);
 
 test('argument-count: above 5 parameters is an issue at the function', async (t) => {
@@ -170,7 +165,6 @@ test('method-count: above 20 functions in a file', async (t) => {
   });
 });
 
-// The function spans its signature to its closing brace; a blank line inside does not count.
 const longFn = (n) => [
   'export function long() {',
   Array.from({ length: n - 3 }, (_, i) => `  const l${i} = ${i};`),
@@ -211,7 +205,6 @@ test('nested-control-flow: above 5 nested control blocks', async (t) => {
     at: lines(pad('n', 1), nest(5)),
     value: 6,
     threshold: 5,
-    // The function opens on line 2 and its sixth `if` sits on line 9.
     line: (line) => assert.ok(line >= 2 && line <= 9, `line ${line}`),
   });
 });
@@ -234,7 +227,6 @@ test('return-statements: above 6 returns in a function', async (t) => {
   });
 });
 
-/** A block of `n` lines; `name` renames its identifiers. */
 const block = (n, name = 'alpha') => [
   `export function ${name}Mix(${name}, offset) {`,
   Array.from({ length: n - 3 }, (_, i) => `  const ${name}${i} = ${name}.value * ${i + 2} + offset - ${i};`),
@@ -285,7 +277,6 @@ test('a duplicated block with renamed names is similar-code', async (t) => {
       'src/four.js': lines(pad('four', 2), block(14, 'gamma')),
     }),
   );
-  // An engine that cannot tell identical from similar reports one `duplicate-code` check.
   if (dupesOf(result, 'src/three.js', new Set(['duplicate-code'])).length > 0) {
     return;
   }
@@ -296,7 +287,6 @@ test('a duplicated block with renamed names is similar-code', async (t) => {
   }
 });
 
-// One argument-count issue (30 min) on line 1, and `n` non-blank lines.
 const one = (pre, n) => lines(`export function ${pre}(${params(6)}) { return a0; }`, pad(pre, n - 1));
 
 test('grades follow the debt bands and the repo grade the summed ratio', async (t) => {
@@ -339,7 +329,6 @@ test('a threshold in health.quality replaces the default', async (t) => {
   assert.equal(hits[0].threshold, 3);
 });
 
-/** Runs `qualityOf` in a child Node where `blocked` packages cannot load, and with `exec` refusing them. */
 function qualityWithout(t, root, blocked) {
   const dir = mkdtempSync(path.join(tmpdir(), 'quality-block-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

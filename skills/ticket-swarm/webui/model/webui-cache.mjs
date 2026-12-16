@@ -1,16 +1,9 @@
-// What the Web UI server read from git and GitHub. Each part is read again when it is old.
 const BOARD_MS = 2 * 60e3;
-/** The source holds the last health result: the health checks have their own times. */
 const HEALTH_MS = 10e3;
-/** Each read asks GitHub for the state of every ticket. */
 const STALE_MS = 60e3;
 const FETCH_MS = 60e3;
 const HEAD_MS = 4e3;
 
-/**
- * A list (or a value, with `empty` null), read again when it is older than `ms` or `force`d. A forced read waits for the one that runs.
- * A failed read keeps the last one. `items` is null before the first read.
- */
 function timedCache({ read, ms, label, empty = [], done }, changed) {
   let items = null;
   let tried = 0;
@@ -39,7 +32,6 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
     pending ??= load();
     await pending;
   };
-  /** The items; it waits for the first read. */
   const first = async () => {
     if (items === null) {
       await (pending ?? refresh(true));
@@ -49,16 +41,13 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
   return { refresh, first, items: () => items, error: () => failure };
 }
 
-/** The parts of `source` that are read again when old. `done` runs after each good read of GitHub. */
 function timedCaches(source, changed, done, readHead) {
   const cache = (options) => timedCache(options, changed);
   const health = cache({ read: source.health, ms: HEALTH_MS, label: 'health checks', empty: null });
-  /** Runs the health checks again and reads their result. */
   const recheckHealth = async () => {
     await source.recheck?.();
     await health.refresh(true);
   };
-  /** Starts the check `check` of `provider` and reads the result, which says that it runs. */
   const runHealth = async (provider, check) => {
     await source.run?.(provider, check);
     await health.refresh(true);
@@ -75,10 +64,6 @@ function timedCaches(source, changed, done, readHead) {
   };
 }
 
-/**
- * Fetches from origin when the last fetch is old, then reads what a fetch changes. A source with no `fetch`
- * (recorded data) has nothing to do. A failed fetch keeps the data and sets `error`.
- */
 function originCache(source, { branches, features }, changed, done) {
   let tried = 0;
   let pending = null;
@@ -101,7 +86,6 @@ function originCache(source, { branches, features }, changed, done) {
     if (!source.fetch) {
       return;
     }
-    // A forced call joins the fetch that runs: two fetches never run at once.
     if (!pending && (force || Date.now() - tried >= FETCH_MS)) {
       pending = load();
     }
@@ -110,10 +94,6 @@ function originCache(source, { branches, features }, changed, done) {
   return { refresh, error: () => failure };
 }
 
-/**
- * When GitHub was last read, and what failed. `errors` gives the failure of each GitHub part, null for none.
- * `all` reads everything again: calls made while it runs share it.
- */
 function readTracker({ errors, all, changed }) {
   let at = null;
   let pending = null;
@@ -133,7 +113,6 @@ function readTracker({ errors, all, changed }) {
     }
   };
   return {
-    // A full refresh stamps once, at its end: a part that reads well must not hide one that fails after it.
     partRead: () => {
       if (!pending) {
         stamp();
@@ -150,7 +129,6 @@ function readTracker({ errors, all, changed }) {
   };
 }
 
-/** The worktrees and live runs of `source`. */
 function worktreeCache(source, changed) {
   let worktrees = null;
   let peers = [];
@@ -163,14 +141,12 @@ function worktreeCache(source, changed) {
     }
     changed();
   };
-  /** Does nothing while a read runs. */
   const refresh = async () => {
     if (!reading) {
       reading = load();
       await reading;
     }
   };
-  /** Reads after the read that runs. A failed read keeps the last one: these are no data of GitHub. */
   const reread = async () => {
     try {
       await reading;
@@ -182,7 +158,6 @@ function worktreeCache(source, changed) {
   return { refresh, reread, worktrees: () => worktrees, peers: () => peers };
 }
 
-/** The board of each parent that was asked for. `done` runs after each good read. */
 function boardCache(source, changed, done) {
   const boards = new Map();
   const load = async (n, entry) => {
@@ -196,7 +171,6 @@ function boardCache(source, changed, done) {
     }
     changed();
   };
-  /** A forced read waits for the one that runs, then reads again. */
   const refresh = async (n, force) => {
     const entry = boards.get(n) ?? { data: null, at: null, error: null, tried: 0, pending: false, running: null };
     boards.set(n, entry);
@@ -220,10 +194,7 @@ function boardCache(source, changed, done) {
   };
 }
 
-/** The git and board data of `source`. `changed` runs after each read. */
 export function dataCache(source, changed, readHead = () => null) {
-  // A read of HEAD runs git in the repo, outside the source: `close` waits for it as the source waits for its own, since
-  // on Windows a folder that a git process is in cannot be removed.
   const heads = new Set();
   const head = () => {
     const read = Promise.resolve().then(readHead);

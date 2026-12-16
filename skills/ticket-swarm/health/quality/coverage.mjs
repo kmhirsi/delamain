@@ -1,5 +1,3 @@
-// The line coverage of a repo, measured on demand: the test script with Node's coverage flag, the report it prints,
-// the last measurement in `.claude/swarm/coverage.json`, and the claim that admits one coverage run at a time.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -10,12 +8,9 @@ const COVERAGE_BANDS = [
   ['C', 0.7],
   ['D', 0.6],
 ];
-/** A `node ... --test` call in a test script; `--test-only` and the like are other flags. */
 const NODE_TEST = /(\bnode(?:\.exe)?\b[^&|;]*?\s--test)(?![\w-])/gu;
-/** The end of a failed coverage run that the note holds. */
 const TAIL = 400;
 
-/** Why a record has no coverage before the first run: the health monitor runs no test. */
 export const NO_COVERAGE = 'No coverage: it is measured on demand, not per HEAD';
 
 const swarmFile = (root, name) => path.join(root, '.claude', 'swarm', name);
@@ -28,7 +23,6 @@ function readText(file) {
   }
 }
 
-/** The letter of a line coverage ratio; null with no coverage. */
 function coverageGradeOf(coverage) {
   if (coverage === null) {
     return null;
@@ -36,10 +30,6 @@ function coverageGradeOf(coverage) {
   return COVERAGE_BANDS.find(([, from]) => coverage >= from)?.[0] ?? 'F';
 }
 
-/**
- * The line coverage (0 to 1) of each file in the coverage report of `node --test`, in the tap or the spec
- * reporter. Newer Node prints a tree: a directory row has no numbers, and each level is one space deeper.
- */
 function parseCoverage(output, dir) {
   const found = new Map();
   const parents = [];
@@ -73,7 +63,6 @@ function parseCoverage(output, dir) {
   return found;
 }
 
-/** The test script of the checkout `dir` with the coverage flag; null when it does not use `node --test`. */
 export function coverageCommand(dir) {
   let script;
   try {
@@ -85,13 +74,11 @@ export function coverageCommand(dir) {
   return command.includes('--experimental-test-coverage') ? command : null;
 }
 
-/** The number of lines Node counts for the coverage of a file. */
 const lineCount = (file) =>
   readText(file)
     .replace(/\r?\n$/u, '')
     .split('\n').length;
 
-/** The grade of the repo: covered over relevant lines of those of `names` that the report has. */
 function repoGrade(dir, names, found) {
   let covered = 0;
   let relevant = 0;
@@ -102,17 +89,11 @@ function repoGrade(dir, names, found) {
       relevant += lines;
     }
   }
-  // The rounding keeps a ratio on a band edge from falling below it by a float error.
   return coverageGradeOf(relevant > 0 ? Number((covered / relevant).toFixed(10)) : null);
 }
 
 const failed = (error) => ({ note: `Coverage run failed: ${String(error.message ?? error).slice(-TAIL)}` });
 
-/**
- * Runs `command` through `run` and reads its report. Gives the ratio of each file and the grade of the repo over the
- * files `names` (all reported ones with none), or the `note` of a failed run.
- * @param {{ dir: string, command: string, run: (line: string) => Promise<string>, names: string[] }} opts
- */
 export async function runReport({ dir, command, run, names }) {
   try {
     const output = String(await run(command));
@@ -127,7 +108,6 @@ export async function runReport({ dir, command, run, names }) {
   }
 }
 
-/** The last measurement of `root`; with none, an empty one. */
 export function readCoverage(root) {
   try {
     return JSON.parse(readText(swarmFile(root, 'coverage.json')));
@@ -141,7 +121,6 @@ export function writeCoverage(root, store) {
   writeFileSync(swarmFile(root, 'coverage.json'), JSON.stringify(store));
 }
 
-/** The quality record with the coverage of `store`; `note` is the note of the grades, without that of coverage. */
 export function withCoverage(record, store, note) {
   const files = record.files.map((entry) => {
     const coverage = store.files[entry.file] ?? null;
@@ -157,7 +136,6 @@ export function withCoverage(record, store, note) {
   };
 }
 
-/** Whether the process `pid` runs. */
 function alive(pid) {
   try {
     process.kill(pid, 0);
@@ -167,10 +145,6 @@ function alive(pid) {
   }
 }
 
-/**
- * Claims the one coverage run of `root`, across processes; gives the function that ends the claim. Throws "a coverage
- * run is in progress" while a live process holds it.
- */
 export function claimCoverage(root) {
   const file = swarmFile(root, 'coverage.running');
   mkdirSync(path.dirname(file), { recursive: true });

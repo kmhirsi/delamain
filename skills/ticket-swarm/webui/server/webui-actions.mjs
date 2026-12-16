@@ -1,5 +1,3 @@
-// The actions of the Web UI: each one is a `swarm.mjs` command, or the fix of a health check. Checks every
-// argument of a request.
 import { availableParallelism } from 'node:os';
 import { DEBUG_ROLES, MAX_SLOTS } from '../../runner/interface-files.mjs';
 import { EFFORTS } from '../../runner/interface-ladder.mjs';
@@ -9,7 +7,6 @@ import { slotsMax } from '../model/webui-agents.mjs';
 import { ActionError } from './webui-http.mjs';
 import { allowedModels, resolveModelChoice } from '../model/webui-providers.mjs';
 
-/** Keeps a command line under the limit of Windows. */
 const TEXT_MAX = 8000;
 
 function ticketArg({ n }, run) {
@@ -19,7 +16,6 @@ function ticketArg({ n }, run) {
   return String(n);
 }
 
-/** `['--model', tier]` for an optional model tier or provider model name; nothing when omitted. */
 function modelArg(args, cfg, id) {
   const value = args.model;
   if (value === undefined || value === null || value === '') {
@@ -32,7 +28,6 @@ function modelArg(args, cfg, id) {
   return ['--model', tier];
 }
 
-/** `[flag, value]` for an optional value from `list`; nothing when it is not given. */
 function choiceArg(args, name, list) {
   const value = args[name];
   if (value === undefined || value === null || value === '') {
@@ -44,7 +39,6 @@ function choiceArg(args, name, list) {
   return [`--${name}`, value];
 }
 
-/** An optional true or false. */
 function flagArg(args, name) {
   if (![undefined, true, false].includes(args[name])) {
     throw new ActionError(`The ${name} flag must be true or false.`);
@@ -52,7 +46,6 @@ function flagArg(args, name) {
   return Boolean(args[name]);
 }
 
-/** A free text of the owner. One that starts like an option would change how `swarm.mjs` reads the command. */
 function textArg(value, name) {
   if (typeof value !== 'string' || value.length > TEXT_MAX || value.includes('\0')) {
     throw new ActionError(`The ${name} must be a text of at most ${TEXT_MAX} characters.`);
@@ -174,13 +167,6 @@ const ACTIONS = {
   },
 };
 
-/**
- * The fix of the check `id`: `['shell', <command>]`, or `[<provider>, ...]` for a skill. Only the registry
- * gives the command: the request names the check and nothing else.
- * @param {unknown} id
- * @param {import('../../health/index.mjs').Health | null} health
- * @param {{ swarm?: { provider?: string, modelMap?: Record<string, string> } } | null | undefined} cfg
- */
 function healthFix(id, health, cfg) {
   const check = health?.checks.find((c) => c.id === id);
   if (!check) {
@@ -200,15 +186,6 @@ function healthFix(id, health, cfg) {
   throw new ActionError('This check has no fix to run.');
 }
 
-/**
- * The arguments of `swarm.mjs` for a Web UI request; for `health-fix`, the fix of the check `req.id`, and `run`
- * is then the result of the health checks.
- * Only `gc` and `health-fix` take no run `key`.
- * @param {{ key?: string | null, action: string, id?: string, args?: Record<string, unknown> }} req
- * @param {{ tickets: number[], live: boolean, provider?: string } | import('../../health/index.mjs').Health | null} run
- * @param {{ swarm?: { slotsMax?: number, provider?: string, modelMap?: Record<string, string> } }} cfg
- * @returns {string[]}
- */
 export function toArgv(req, run, cfg) {
   const { key, action, args } = req ?? {};
   if (action === 'health-fix') {
