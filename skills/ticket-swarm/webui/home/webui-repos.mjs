@@ -36,6 +36,12 @@ export function readRepos(home) {
   }
 }
 
+export function repoRoots({ home, root }) {
+  const seen = new Set([keyOf(root)]);
+  const others = readRepos(home).filter((entry) => !seen.has(keyOf(entry.root)) && seen.add(keyOf(entry.root)));
+  return [path.resolve(root), ...others.map((entry) => path.resolve(entry.root))];
+}
+
 export function noteRepo({ home, root, port, now = new Date() }) {
   const entry = { root: path.resolve(root), port, openedAt: now.toISOString() };
   const others = readRepos(home).filter((other) => keyOf(other.root) !== keyOf(root));

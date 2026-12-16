@@ -12,7 +12,7 @@ import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { homeChatRoute } from '../home/webui-home-chat.mjs';
 import { passportRoute } from '../home/webui-passport.mjs';
-import { hereRoute, openRoute, quitRoute, reposRoute, stopRoute } from '../home/webui-repos.mjs';
+import { hereRoute, openRoute, quitRoute, repoRoots, reposRoute, stopRoute } from '../home/webui-repos.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
@@ -37,7 +37,7 @@ const own = (handler) => (request) => {
   return null;
 };
 
-function insightsRoute({ root }, { res, url }) {
+function insightsRoute({ root, home }, { res, url }) {
   const range = url.searchParams.get('range') ?? '7d';
   const scope = url.searchParams.get('scope') ?? 'repo';
   if (!Object.hasOwn(RANGES, range) || !SCOPES.has(scope)) {
@@ -45,7 +45,7 @@ function insightsRoute({ root }, { res, url }) {
     return;
   }
   try {
-    reply(res, 200, insightsOf(root, range));
+    reply(res, 200, insightsOf(scope === 'all' ? repoRoots({ home, root }) : [root], range));
   } catch (error) {
     reply(res, 500, { error: error.message });
   }
@@ -327,7 +327,7 @@ export function pageRoutes(options) {
     '/health-file': own(onTree(root, async (request) => healthFile({ root: request.tree.root, health }, request))),
     '/context-docs': own(onTree(root, (request) => docsRoute({ root: request.tree.root }, request))),
     '/agent-file': async (request) => agentFile({ root }, request),
-    '/insights': own((request) => insightsRoute({ root }, request)),
+    '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),
