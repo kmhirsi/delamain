@@ -289,7 +289,7 @@ void test('allFiles is every test file, unit and end-to-end', () => {
 
 void test('runFiles prints the total line before any file output, then one done line per file', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const head = "import { test } from 'node:test';\n";
   writeFileSync(path.join(dir, 'a.test.mjs'), `${head}test('a', () => {});\n`);
   writeFileSync(path.join(dir, 'b.test.mjs'), `${head}test('b', () => { throw new Error('no'); });\n`);
@@ -365,7 +365,7 @@ void test('a run alone records no time: a file alone runs faster than in the ful
 
 void test('runFiles gives ok:false to a timed-out file', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   writeFileSync(
     path.join(dir, 'hung.test.mjs'),
     "import { test } from 'node:test';\ntest('leaks', () => { setInterval(() => {}, 1000); });\n",
@@ -385,7 +385,7 @@ void test('runFiles gives ok:false to a timed-out file', async (t) => {
 
 void test('runFiles runs at most `concurrency` files at once', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const names = ['a', 'b', 'c', 'd', 'e'].map((n) => `${n}.test.mjs`);
   for (const name of names) {
     writeFileSync(
