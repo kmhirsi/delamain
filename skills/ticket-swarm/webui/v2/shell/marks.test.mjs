@@ -19,9 +19,16 @@ void test('each role has its orb pattern', () => {
   }
 });
 
-void test('the tier badge names the model', () => {
-  for (const model of ['haiku', 'sonnet', 'opus']) {
-    assert.equal(tierLabel({ model, effort: 'medium' }, model).model.toLowerCase(), model);
+void test('the tier badge names the tier, and an old model name as its tier', () => {
+  for (const [model, tier] of [
+    ['tier1', 'tier1'],
+    ['tier2', 'tier2'],
+    ['tier3', 'tier3'],
+    ['haiku', 'tier1'],
+    ['Sonnet', 'tier2'],
+    ['opus', 'tier3'],
+  ]) {
+    assert.equal(tierLabel({ model, effort: 'medium' }, model).model, tier);
   }
 });
 

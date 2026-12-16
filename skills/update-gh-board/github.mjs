@@ -3,9 +3,14 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { tierKey, tierTitle } from './tiers.mjs';
 
 export const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
-export const PLANNED = ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'];
+// The Planned model options: the three model tiers (Tier 1 is the cheapest), then the two that are never swarmed.
+export const PLANNED = ['Tier 1', 'Tier 2', 'Tier 3', 'Human', 'Parent'];
+
+/** The board name of a planned model: `Tier N` for a tier in any spelling (Haiku, Sonnet and Opus too). */
+export const plannedName = (name) => tierTitle(name) ?? name;
 const HELD = new Set(['Human', 'Parent']);
 const IN_FLIGHT = new Set(['In progress', 'In review']);
 
@@ -135,7 +140,7 @@ function itemOf(cfg, node) {
   return {
     id: node.id,
     status: val(cfg.fields.status.id)?.name ?? null,
-    planned: val(cfg.fields.planned.id)?.name ?? null,
+    planned: plannedName(val(cfg.fields.planned.id)?.name ?? null),
     rounds: val(cfg.fields.rounds.id)?.number ?? null,
     cost: cfg.fields.cost ? (val(cfg.fields.cost.id)?.number ?? null) : null,
   };
@@ -231,17 +236,28 @@ function writeField(cfg, { itemId, fieldId, input, declare = '', vars = [], exec
   return valueOf(node, fieldId);
 }
 
+/**
+ * The option id of `want` in `field`. A board not yet migrated (`board.mjs migrate-tiers`) has a tier under its
+ * old model name (`Opus` for `Tier 3`): that option is the one.
+ */
+function optionId(field, want) {
+  const key = tierKey(want);
+  const old = key && Object.keys(field.options).find((name) => tierKey(name) === key);
+  return field.options[want] ?? (old ? field.options[old] : undefined);
+}
+
 /** Writes the single-select field `key` of an issue already read; returns the issue after the write. */
 function writeSelect(cfg, is, { key, want, exec }) {
   const field = cfg.fields[key];
-  const got = writeField(cfg, {
+  const raw = writeField(cfg, {
     itemId: is.item.id,
     fieldId: field.id,
     input: 'singleSelectOptionId:$optionId',
     declare: ',$optionId:String!',
-    vars: [`optionId=${field.options[want]}`],
+    vars: [`optionId=${optionId(field, want)}`],
     exec,
   })?.name;
+  const got = key === 'planned' ? plannedName(raw ?? null) : raw;
   if (got !== want) {
     throw new Error(`#${is.n}: ${key} write did not stick (read back "${got}")`);
   }
@@ -257,7 +273,7 @@ export function setSelect(cfg, n, { key, list, name, exec = gh }) {
 export const setStatus = (cfg, n, s, { exec } = {}) =>
   setSelect(cfg, n, { key: 'status', list: STATUSES, name: s, exec });
 export const setPlanned = (cfg, n, m, { exec } = {}) =>
-  setSelect(cfg, n, { key: 'planned', list: PLANNED, name: m, exec });
+  setSelect(cfg, n, { key: 'planned', list: PLANNED, name: plannedName(m), exec });
 
 function setNumber(cfg, n, { key, value, exec = gh }) {
   if (!cfg.fields[key]) {
@@ -420,7 +436,9 @@ export function readHistory(file) {
     .filter((line) => line.trim())
     .flatMap((line) => {
       try {
-        return [JSON.parse(line)];
+        // A line archived before tiers names its planned model by the old name (Opus): it reads as its tier.
+        const entry = JSON.parse(line);
+        return [entry.planned ? { ...entry, planned: plannedName(entry.planned) } : entry];
       } catch {
         return [];
       }

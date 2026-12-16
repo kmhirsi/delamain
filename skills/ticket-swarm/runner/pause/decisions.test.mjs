@@ -85,7 +85,7 @@ const LOG = [
   '10:35 #204 STOP exhausted: ladder exhausted',
   '10:45 #202 NEED permission: coder needs permission: npm run seed (add a rule to swarm.allow in board.json, then rerun)',
   '10:55 #203 STOP blocked: coder blocker: the seam names no export',
-  '11:00 #205 NEED planned model (board.mjs planned 205 <Haiku|Sonnet|Opus>)',
+  '11:00 #205 NEED planned model (board.mjs planned 205 <tier1|tier2|tier3>)',
 ];
 
 /** The runner decision of ticket `n` for the fixture log. */
@@ -119,10 +119,11 @@ void test('a quiet log has no decision', (t) => {
 
 void test('NEED planned model offers each model and runs board.mjs planned', (t) => {
   const d = runnerDecision(t, 205);
-  for (const model of ['haiku', 'sonnet', 'opus']) {
-    const o = option(d, new RegExp(model, 'iu'));
+  assert.deepEqual(labels(d), ['Tier 1', 'Tier 2', 'Tier 3']);
+  for (const tier of ['tier1', 'tier2', 'tier3']) {
+    const o = option(d, new RegExp(`^tier ${tier.at(-1)}$`, 'iu'));
     assert.match(actionText(o), /planned/u);
-    assert.match(actionText(o).toLowerCase(), new RegExp(model, 'u'));
+    assert.match(actionText(o), new RegExp(`"${tier}"`, 'u'));
   }
 });
 
@@ -138,9 +139,9 @@ void test('NEED permission offers Always allow, with the command, and Deny', (t)
 void test('STOP exhausted offers Retry, Retry on a model and Hold', (t) => {
   const d = runnerDecision(t, 204);
   assert.match(actionText(option(d, /^retry$/iu)), /retry/u);
-  const onModel = d.options.filter((o) => /opus|sonnet|haiku|model/iu.test(o.label));
-  assert.ok(onModel.length > 0, `no model retry in ${labels(d).join(', ')}`);
-  assert.match(actionText(onModel[0]), /retry|model/u);
+  const onModel = d.options.filter((o) => /^retry on tier \d$/iu.test(o.label));
+  assert.equal(onModel.length, 3, `no model retry in ${labels(d).join(', ')}`);
+  assert.match(actionText(onModel[2]), /retry.*"--model","tier3"/u);
   assert.doesNotMatch(actionText(option(d, /^hold/iu)), /retry/u);
 });
 
@@ -446,7 +447,7 @@ void test('allDecisions with a cache reads an unchanged log or ask file once, an
   assert.deepEqual(read, [], 'unchanged files were read again');
   assert.deepEqual(second, first);
 
-  writeFileSync(log, [...LOG, '11:10 #206 NEED planned model (board.mjs planned 206 <Haiku|Sonnet|Opus>)'].join('\n'));
+  writeFileSync(log, [...LOG, '11:10 #206 NEED planned model (board.mjs planned 206 <tier1|tier2|tier3>)'].join('\n'));
   askRequest(dir, 'q1', 19, 30);
   const third = allDecisions(dir, NOW, new Set(), cache);
   assert.ok(

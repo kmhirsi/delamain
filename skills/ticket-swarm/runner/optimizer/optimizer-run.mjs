@@ -4,7 +4,7 @@ import { branchName } from '../loop/base.mjs';
 import { StopError, critical } from '../loop/errors.mjs';
 import { readJson } from '../files.mjs';
 import { SwarmLand } from '../merge/land.mjs';
-import { tierName } from '../ladder/ladder.mjs';
+import { asTier, tierName } from '../ladder/ladder.mjs';
 import { applyAnswer, ghTracker, undoAnswer } from './optimizer-apply.mjs';
 import { optimizerRows, readEvents, writeEvent } from './optimizer-events.mjs';
 import { git, gitOk, cleanWorktree } from '../run-files/proc.mjs';
@@ -13,7 +13,7 @@ import path from 'node:path';
 import { OPTIMIZER_SCHEMA } from '../loop/schemas.mjs';
 
 /** The optimizer has its own tier: the ticket's ladder is for the work. `swarm.roleModels.optimizer` pins a model. */
-const OPTIMIZER_TIER = { model: 'sonnet', effort: 'medium' };
+const OPTIMIZER_TIER = { model: 'tier2', effort: 'medium' };
 
 /** What the optimizer's agent runs cost on ticket state `T`. */
 const optimizerCost = (T) =>
@@ -138,14 +138,14 @@ ${facts.join('\n')}
         answer: answer.action,
         reasons: answer.reason?.trim() ?? '',
         children: out.children,
-        model: answer.action === 'replan' ? String(answer.model).toLowerCase() : null,
+        model: answer.action === 'replan' ? asTier(String(answer.model).toLowerCase()) : null,
         applied: out.applied,
         before,
       });
     }
     if (out.applied && answer.action === 'replan') {
       // The ladder starts again at the new planned model.
-      T.restart = { model: answer.model.toLowerCase(), at: T.failures };
+      T.restart = { model: asTier(answer.model.toLowerCase()), at: T.failures };
     }
     this.save();
     if (!out.applied || answer.action !== 'split') {
@@ -190,7 +190,8 @@ ${facts.join('\n')}
     const T = this.t(n);
     if (action === 'replan') {
       // With no earlier restart, one at failure 0 is the ladder of the planned model.
-      T.restart = before?.restart ?? (before?.planned ? { model: before.planned.toLowerCase(), at: 0 } : undefined);
+      T.restart =
+        before?.restart ?? (before?.planned ? { model: asTier(before.planned.toLowerCase()), at: 0 } : undefined);
     } else {
       for (const child of children) {
         delete this.state.tickets[child];

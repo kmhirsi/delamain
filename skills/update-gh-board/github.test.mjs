@@ -134,7 +134,7 @@ const file = process.env.FAKE_BOARD;
 const real = cp.execFileSync;
 const OPTIONS = {
   status: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
-  planned: ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'],
+  planned: ['Tier 1', 'Tier 2', 'Tier 3', 'Human', 'Parent'],
 };
 const NAMES = { status: 'Status', planned: 'Planned', rounds: 'Rounds', cost: 'Cost' };
 let world;
@@ -359,14 +359,14 @@ const CLI = path.join(import.meta.dirname, 'board.mjs');
 const selectField = (key, names) => ({ id: `F_${key}`, options: Object.fromEntries(names.map((n) => [n, `o_${n}`])) });
 
 /** Runs `board.mjs <argv>` on a board of `issues`. Gives the exit, the output, the gh calls and the issues after. */
-function board(argv, issues, { stuck = false } = {}) {
+function board(argv, issues, { stuck = false, planned = PLANNED } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'board-calls-'));
   sandboxes.push(root);
   execFileSync('git', ['init', '-q'], { cwd: root, windowsHide: true });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   const fields = {
     status: selectField('status', STATUSES),
-    planned: selectField('planned', PLANNED),
+    planned: selectField('planned', planned),
     rounds: { id: 'F_rounds' },
     cost: { id: 'F_cost' },
   };
@@ -386,11 +386,11 @@ function board(argv, issues, { stuck = false } = {}) {
   return { code: run.status, out: run.stdout, err: run.stderr, calls, issues: left };
 }
 
-const ticket = (over = {}) => ({ state: 'OPEN', status: 'Backlog', planned: 'Sonnet', ...over });
+const ticket = (over = {}) => ({ state: 'OPEN', status: 'Backlog', planned: 'Tier 2', ...over });
 
 const CHANGES = [
   { command: 'status', value: 'In progress', key: 'status', want: 'In progress' },
-  { command: 'planned', value: 'Opus', key: 'planned', want: 'Opus' },
+  { command: 'planned', value: 'tier3', key: 'planned', want: 'Tier 3' },
   { command: 'rounds', value: '3', key: 'rounds', want: 3 },
   { command: 'cost', value: '1.25', key: 'cost', want: 1.25 },
 ];
@@ -410,6 +410,39 @@ for (const { command, value, key, want } of CHANGES) {
     assert.deepEqual(run.calls, ['read', 'write']);
   });
 }
+
+// A board not yet migrated (`board.mjs migrate-tiers`) names its tiers Haiku, Sonnet and Opus.
+const LEGACY = ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'];
+
+void test('planned takes a tier in any spelling and writes its Tier option', () => {
+  for (const value of ['tier1', 'Tier 1', 'haiku', 'HAIKU']) {
+    const run = board(['planned', '5', value], { 5: ticket() });
+    assert.equal(run.code, 0, run.err);
+    assert.equal(run.issues[5].planned, 'Tier 1', value);
+    assert.match(run.out, /#5 planned=Tier 1/u);
+  }
+});
+
+void test('on a board not yet migrated, planned writes the old option of the tier and reads it as the tier', () => {
+  const run = board(['planned', '5', 'tier3'], { 5: ticket({ planned: 'Haiku' }) }, { planned: LEGACY });
+  assert.equal(run.code, 0, run.err);
+  assert.equal(run.issues[5].planned, 'Opus');
+  assert.match(run.out, /#5 planned=Tier 3/u);
+  assert.deepEqual(run.calls, ['read', 'write']);
+});
+
+void test('a planned value with an old model name reads as its tier', () => {
+  const run = board(['issue', '5'], { 5: ticket({ planned: 'Sonnet' }) }, { planned: LEGACY });
+  assert.equal(run.code, 0, run.err);
+  assert.equal(JSON.parse(run.out).planned, 'Tier 2');
+});
+
+void test('planned keeps Human and Parent, and refuses a name that is no option', () => {
+  assert.equal(board(['planned', '5', 'human'], { 5: ticket() }).issues[5].planned, 'Human');
+  const run = board(['planned', '5', 'tier4'], { 5: ticket() });
+  assert.notEqual(run.code, 0);
+  assert.match(run.err, /Tier 1, Tier 2, Tier 3, Human, Parent/u);
+});
 
 /** A parent #1 in `status` with `count` children #101.., each made by `child(i)`. */
 function family(count, child, status) {

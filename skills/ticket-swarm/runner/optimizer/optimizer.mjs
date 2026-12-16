@@ -1,6 +1,6 @@
 // The optimizer decisions: when to start it, and whether a proposed split is valid. Pure.
 // A ticket that is too big (timeout, compactions, cost, work left undone) is split: its model is not raised for that.
-import { MODELS } from '../ladder/ladder.mjs';
+import { tierKey } from '../ladder/ladder.mjs';
 
 /**
  * @typedef {{ compactions?: number, timedOut?: boolean, cost?: number }} Attempt one agent run
@@ -113,7 +113,7 @@ function missingParts(child) {
   if (!child.files?.length) {
     missing.push('owned files');
   }
-  if (!MODELS.includes(String(child.model).toLowerCase())) {
+  if (!tierKey(child.model)) {
     missing.push('planned model');
   }
   return missing.map((part) => `child ${child.id}: no ${part}`);

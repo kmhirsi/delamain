@@ -6,7 +6,7 @@ import { getIssue, gh } from '../../../update-gh-board/board.mjs';
 import { choiceFile, choiceOf } from '../ladder/backup.mjs';
 import { debug } from './debug.mjs';
 import { readJson, runnerLive } from '../files.mjs';
-import { MODELS, STOPPED } from '../ladder/ladder.mjs';
+import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
 import { MAX_SLOTS, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
@@ -98,9 +98,10 @@ function requestResume(cfg, { command, key, n }, request) {
 
 /** Mark a stopped ticket to resume on the next run, from the branches its stop kept. */
 function retry(cfg, [key, n, ...rest]) {
-  const model = opt(rest, '--model');
-  if (model && !MODELS.includes(model)) {
-    throw new Error(`retry: --model must be one of ${MODELS.join(', ')}`);
+  const given = opt(rest, '--model');
+  const model = given ? tierKey(given) : given;
+  if (given && !model) {
+    throw new Error(`retry: --model must be one of ${TIERS.join(', ')}`);
   }
   const T = requestResume(cfg, { command: 'retry', key, n }, { model: model ?? null });
   console.log(

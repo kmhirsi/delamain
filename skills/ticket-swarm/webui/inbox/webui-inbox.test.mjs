@@ -227,7 +227,7 @@ for (const [name, prepare] of [
       const item = stopOf(root, n);
       assert.ok(item, `no stop item of ticket ${n}`);
       const labels = item.answers.map((a) => a.label);
-      for (const wanted of [/^retry$/iu, /retry on opus/iu, /split/iu, /^hold$/iu]) {
+      for (const wanted of [/^retry$/iu, /retry on tier 3/iu, /split/iu, /^hold$/iu]) {
         assert.ok(
           labels.some((l) => wanted.test(l)),
           `ticket ${n} lacks the answer ${wanted}: ${labels.join(', ')}`,

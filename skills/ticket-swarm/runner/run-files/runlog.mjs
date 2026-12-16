@@ -1,5 +1,5 @@
 // What a run's event log says, for the runner and the Web UI: events, failures, alerts, slots and tiers.
-import { STOPPED } from '../ladder/ladder.mjs';
+import { STOPPED, tierKey } from '../ladder/ladder.mjs';
 
 const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
 const BOARD = 'node .claude/skills/update-gh-board/board.mjs';
@@ -124,7 +124,7 @@ function alertKind(text) {
 
 function alertCommand(kind, text, { key, ticket, rerun }) {
   if (text.startsWith('NEED planned model')) {
-    return `${BOARD} planned ${ticket} <Haiku|Sonnet|Opus>`;
+    return `${BOARD} planned ${ticket} <tier1|tier2|tier3>`;
   }
   const retries = kind === 'blocked' || kind === 'exhausted' || text.startsWith('NEED blocked ');
   return retries ? `${SWARM} retry ${key} ${ticket}` : rerun;
@@ -191,9 +191,10 @@ export function slotCount(lines) {
 /** The tier of ticket `n`'s last round in the log; null when it has none. */
 export function loggedTier(lines, n) {
   for (const l of lines.toReversed()) {
-    const g = l.ticket === n ? /^round \d+ (?<model>haiku|sonnet|opus) (?<effort>\w+):/u.exec(l.text)?.groups : null;
+    const g =
+      l.ticket === n ? /^round \d+ (?<model>tier[123]|haiku|sonnet|opus) (?<effort>\w+):/u.exec(l.text)?.groups : null;
     if (g) {
-      return { model: g.model, effort: g.effort };
+      return { model: tierKey(g.model), effort: g.effort };
     }
   }
   return null;

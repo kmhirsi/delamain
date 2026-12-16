@@ -32,13 +32,13 @@ const ALL_COMMANDS = {
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>] [--[no-]backup]   swarm every ready child until none is left
   ticket <n>[,<n>...] [--base <branch>] [--provider <id>] [--[no-]backup]   swarm the named tickets only
-  catchup <parent> [--from <ref>] [--model <m>] [--effort <e>] [--note <text>] [--land-failed]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates (--land-failed: land even when a gate fails, for a ticket that fixes it)
+  catchup <parent> [--from <ref>] [--model <tier>] [--effort <e>] [--note <text>] [--land-failed]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates (--land-failed: land even when a gate fails, for a ticket that fixes it)
   automerge <parent> [--on] [--ci-timeout <min>]   with swarm.autoMerge on, or --on (this call only, no setting changed):
                                                  merge the parent's PR into the default branch once
                                                  every child is closed, blocking parents landed, CI green, no conflicts;
                                                  prints OFF, WAIT, HELD (a decision in the Web UI) or MERGED
   status [<key>]                                 phase, rounds and tier of each ticket in a run
-  retry <key> <n>                                [--model <m>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <m>; else exhausted: one more top-tier round)
+  retry <key> <n>                                [--model <tier>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <tier>: tier1, tier2 or tier3; else exhausted: one more top-tier round)
   split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
   unit <n> <name|default>                        set the Unit: line of issue <n> (default: remove it)
   undo <key> <n> [<answer id>]                   take back the optimizer's split or replan while no sub-ticket has started
@@ -56,7 +56,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   ask --key <key> --question <text> [--option <label>]... [--default <label>] [--timeout <min>] [--ticket <n>]
                                                  ask the owner in the Web UI; print the answer, or the default after the timeout (30)
   allow <rule>                                   add a permission rule to swarm.allow
-  debug <key> <n> --prompt <text> [--role coder|tester|merger] [--model <m>] [--effort <e>]
+  debug <key> <n> --prompt <text> [--role coder|tester|merger] [--model <tier>] [--effort <e>]
                                                  one agent in the ticket's worktree with your guidance; no squash, no close
   usage                                          plan usage per window and its reset time (claude -p /usage: no model call, no cost)
   watch <key> [--match <regex>] [--min <m>]      print new event-log lines that match (default: stops, needs, failures); exit at FINISHED or after <m> min (29)
@@ -75,6 +75,7 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
 run: base defaults to parent/<parent>, made when missing from --from (default: the default branch fetched from origin);
      one live runner per parent: a second run of it refuses and names the live one; gc runs at the end.
 ticket: base defaults to the current branch.
+<tier> (--model): tier1 (the cheapest), tier2 or tier3; Haiku, Sonnet and Opus, in any case, read as the same tiers.
 --provider (claude, antigravity): the agent CLI of every agent of the run; default: the saved one, else swarm.provider. The run
      keeps it; another one is refused until every ticket is done or closed. catchup and automerge use that of run p<parent>.
 --backup / --no-backup: when a Provider runs out of usage, restart each ticket on it on the other one (default: the

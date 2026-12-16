@@ -178,7 +178,7 @@ void test('a ticket row holds its title, phase, step, tier, cost, commit and rea
   assert.equal(a.step, 'code+test');
   assert.equal(ms(a.stepAt), ms(STEP_AT));
   assert.equal(a.round, 3);
-  assert.deepEqual(a.tier, { model: 'sonnet', effort: 'high' });
+  assert.deepEqual(a.tier, { model: 'tier2', effort: 'high' });
   assert.equal(a.ladderIndex, 4);
   assert.equal(a.softFails, 0);
   assert.equal(a.costUsd, 1.5);
@@ -189,7 +189,7 @@ void test('a ticket row holds its title, phase, step, tier, cost, commit and rea
   assert.equal(b.step, null);
   assert.equal(b.stepAt, null);
   assert.equal(b.reason, 'coder needs permission: npm run seed');
-  assert.deepEqual(b.tier, { model: 'haiku', effort: 'medium' });
+  assert.deepEqual(b.tier, { model: 'tier1', effort: 'medium' });
   assert.equal(b.ladderIndex, 0);
   assert.equal(ticket(v, 205).softFails, 1);
   assert.equal(ticket(v, 206).commit, 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0');
@@ -198,9 +198,9 @@ void test('a ticket row holds its title, phase, step, tier, cost, commit and rea
   assert.equal(ticket(v, 204).ladderIndex, 8);
 });
 
-void test('ladderIndex follows the ladder from haiku medium to opus xhigh', (t) => {
+void test('ladderIndex follows the ladder from tier1 medium to tier3 xhigh', (t) => {
   const fx = fixture(t);
-  const ladder = ['haiku', 'sonnet', 'opus'].flatMap((model) =>
+  const ladder = ['tier1', 'tier2', 'tier3'].flatMap((model) =>
     ['medium', 'high', 'xhigh'].map((effort) => ({ model, effort })),
   );
   const board = { ...BOARD, children: [child(201, 'In progress', 'Haiku')] };
@@ -224,7 +224,7 @@ void test('agents holds one entry per running role, and the free slot with the n
   );
   for (const a of busy) {
     assert.equal(a.ticket, 201);
-    assert.equal(a.model, 'sonnet');
+    assert.equal(a.model, 'tier2');
     assert.equal(a.effort, 'high');
     assert.equal(a.round, 3);
     assert.equal(ms(a.since), ms(STEP_AT));
@@ -671,7 +671,7 @@ void test('snapshot includes provider defaulting to Claude Code with 3 models an
   assert.equal(provider.models.length, 3);
   assert.deepEqual(
     provider.models.map((m) => m.tier),
-    ['haiku', 'sonnet', 'opus'],
+    ['tier1', 'tier2', 'tier3'],
   );
   for (const entry of provider.models) {
     assert.equal(typeof entry.model, 'string');
@@ -692,7 +692,7 @@ void test('snapshot includes the stand-in provider when board.json sets swarm.pr
   assert.equal(provider.displayName, 'Stand-in');
   assert.deepEqual(
     provider.models.map((m) => [m.tier, m.model]),
-    ['haiku', 'sonnet', 'opus'].map((tier) => [tier, `standin-${tier}`]),
+    ['tier1', 'tier2', 'tier3'].map((tier) => [tier, `standin-${tier}`]),
   );
   assert.equal(provider.capabilities.proactiveUsage, false);
   assert.equal(provider.capabilities.interactivePermissions, false);
@@ -903,7 +903,7 @@ for (const [state, options] of [
     writeOrch(root, 300, options);
     const { orchestrator } = featureOf(orchView(root, [orchBoard(300)]), 300);
     assert.equal(orchestrator?.state, state);
-    assert.match(String(orchestrator.model), /opus/iu);
+    assert.match(String(orchestrator.model), /^tier3$/u);
     assert.equal(tokenCount(orchestrator.tokens), 1500);
     assert.equal(orchestrator.costUsd ?? orchestrator.spend, 2.5);
     assert.match(JSON.stringify(orchestrator.lastAction ?? null), /Bash|gh issue view/u);

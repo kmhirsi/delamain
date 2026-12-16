@@ -1,6 +1,6 @@
 // The marks all views of Web UI v2 share: the thinking orb, the tier badge, the round pips and the state mark.
 // SPEC sections 2 and 4; the styles are in `shell.css`. The import has no DOM access, so Node can test it.
-import { EFFORTS, MODELS, tierAt } from '../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, tierAt, tierKey } from '../../../runner/interface-ladder.mjs';
 
 /** The pattern of an orb is the role of the agent. */
 export const PATTERNS = {
@@ -17,7 +17,7 @@ export const PATTERNS = {
 /** Every pattern of the orb engine: those of the roles, then `listening` (Claude waits for you) and `breathing` (no role). */
 export const ORB_PATTERNS = [...Object.values(PATTERNS), 'listening', 'breathing'];
 
-const rung = ({ model, effort }) => MODELS.indexOf(model) * EFFORTS.length + EFFORTS.indexOf(effort);
+const rung = ({ model, effort }) => TIERS.indexOf(tierKey(model)) * EFFORTS.length + EFFORTS.indexOf(effort);
 
 /**
  * What a tier badge says: the model, the number of effort bars, and the rungs climbed above the planned tier.
@@ -30,12 +30,12 @@ export function tierLabel(tier, planned) {
   if (plan === 'human') {
     return { model: 'human', bars: 0, climbed: 0 };
   }
-  const first = MODELS.includes(plan) ? tierAt(plan, 0) : null;
+  const first = tierKey(plan) ? tierAt(tierKey(plan), 0) : null;
   const now = tier ?? first;
   if (!now) {
     return { model: null, bars: 0, climbed: 0 };
   }
-  const model = now.model.toLowerCase();
+  const model = tierKey(now.model) ?? now.model.toLowerCase();
   const climbed = first ? Math.max(0, rung({ model, effort: now.effort }) - rung(first)) : 0;
   return { model, bars: EFFORTS.indexOf(now.effort) + 1, climbed };
 }
@@ -170,11 +170,11 @@ function effortBars(bars) {
 }
 
 /**
- * The number of a tier, 1 the lightest: the place of its key (`haiku`, `sonnet`, `opus`, as the runner and the
+ * The number of a tier, 1 the lightest: the place of its key (`tier1` to `tier3`, or an old name such as `haiku`, as the runner and the
  * board send it) in the ladder. 0 for no known tier. The interface never names a model or a Provider's family: a
  * tier is a number, so a new model or a new Provider changes no word and no colour.
  */
-export const tierNumber = (tier) => MODELS.indexOf(String(tier ?? '').toLowerCase()) + 1;
+export const tierNumber = (tier) => TIERS.indexOf(tierKey(tier)) + 1;
 
 /** The class and token of a tier: `tier-1` to `tier-3`, or null for no known tier. */
 export const tierClass = (tier) => (tierNumber(tier) ? `tier-${tierNumber(tier)}` : null);

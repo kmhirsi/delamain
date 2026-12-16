@@ -340,7 +340,7 @@ function top(session, actions) {
     h(
       'div',
       { class: 'pf-meta' },
-      h('span', {}, `${tierName('opus')} · ${costOf(session)}`),
+      h('span', {}, `${tierName('tier3')} · ${costOf(session)}`),
       button(
         'history',
         () => (actions.history ? actions.historyClose?.() : actions.historyOpen?.()),

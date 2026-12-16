@@ -73,7 +73,7 @@ Example:
     { "id": "land", "kind": "land" }
   ],
   "back": { "to": "build", "who": "roles-in-findings" },
-  "ladder": { "softFailsPerTier": 2, "pin": { "merger": "haiku" } },
+  "ladder": { "softFailsPerTier": 2, "pin": { "merger": "tier1" } },
   "profiles": { "no-tests": { "when": "Tests: none", "remove": ["tester"] } }
 }
 ```
@@ -130,30 +130,30 @@ A unit is a named variant of the pipeline: an entry of `profiles` (see 3.2). A t
 
 A worker with `skipWhen` is then removed from a ticket whose text or labels match it.
 
-**Agent `model` and `effort`.** A `worker` or `reviewer` entry can set `model` (`haiku`, `sonnet`, `opus`) and `effort` (`medium`, `high`, `xhigh`). The model of an agent is the first of: its entry's `model`, the `ladder.pin` of its role, the model of the ticket's tier. Its effort is the first of: its entry's `effort`, the effort of the tier. An entry's `model` is fixed: that agent does not climb the ladder. The `model:` in the frontmatter of the agent file does not fix a model; only the pipeline entry does (#206).
+**Agent `model` and `effort`.** A `worker` or `reviewer` entry can set `model`, a tier (`tier1`, `tier2`, `tier3`; the old `haiku`, `sonnet` and `opus` read as the same tiers) and `effort` (`medium`, `high`, `xhigh`). The model of an agent is the first of: its entry's `model`, the `ladder.pin` of its role, the model of the ticket's tier. Its effort is the first of: its entry's `effort`, the effort of the tier. An entry's `model` is fixed: that agent does not climb the ladder. The `model:` in the frontmatter of the agent file does not fix a model; only the pipeline entry does (#206).
 
 **Stage `back`.** A `gates` or `review` stage can set `back`. `who` (`roles-in-findings`, `all-workers`, or a list of worker roles) replaces the pipeline's `who` when that stage fails. `recheck` (`all`, the default, or `from-failed`) sets which check stages run in the next round: all of them, or those from the stage that failed.
 
 **The blocked verdict.** A reviewer answers `FAIL` with `kind: "blocked"` and a `reason` when it cannot do the review, for example when a UI reviewer cannot take its screenshots. A blocked FAIL sends no findings back and takes no ladder step. The ticket stops as `blocked` with the reason. `retry` runs the checks again from this stage.
 
-**Example: `light`.** One worker, no gates, one Haiku reviewer. For small text changes. A ticket with the line `Unit: light` gets it.
+**Example: `light`.** One worker, no gates, one Tier 1 reviewer. For small text changes. A ticket with the line `Unit: light` gets it.
 
 ```json
 "light": {
-  "about": "One worker, no gates, one Haiku reviewer. For small text changes.",
+  "about": "One worker, no gates, one Tier 1 reviewer. For small text changes.",
   "remove": ["tester"],
   "drop": ["gates"],
   "stages": {
-    "review": { "agents": [{ "role": "reviewer", "agent": "swarm-reviewer", "model": "haiku" }] }
+    "review": { "agents": [{ "role": "reviewer", "agent": "swarm-reviewer", "model": "tier1" }] }
   }
 }
 ```
 
-**Example: `ui`.** Adds the UI check after the review (SPEC 5.13). It runs only when the review passes. A ticket with a `Mockup:` line gets it through `when`, and a ticket with the line `Unit: ui` gets it too. Before the stage, the runner takes the screenshots with `swarm.shot` in both themes, with the placeholders `{out}`, `{view}`, `{width}`, `{theme}`, `{fixture}` and `{probe}`, and runs the checks of the screen from `checks.json` (SPEC 5.12) against `probe.json` itself: `present`, `absent` and `layout` need no agent. The stage's agent, `swarm-ui-reviewer` on Sonnet, judges only the `look` checks, from the mockup PNG and the screenshots. A failed check of either kind is a finding; a FAIL sends the findings back to the coder or the tester (a missing fixture is the tester's), and the next round checks again only from the UI check on. A ticket with a `Mockup:` line and no screenshots, because `swarm.shot` is missing or fails, gets FAIL kind `blocked`.
+**Example: `ui`.** Adds the UI check after the review (SPEC 5.13). It runs only when the review passes. A ticket with a `Mockup:` line gets it through `when`, and a ticket with the line `Unit: ui` gets it too. Before the stage, the runner takes the screenshots with `swarm.shot` in both themes, with the placeholders `{out}`, `{view}`, `{width}`, `{theme}`, `{fixture}` and `{probe}`, and runs the checks of the screen from `checks.json` (SPEC 5.12) against `probe.json` itself: `present`, `absent` and `layout` need no agent. The stage's agent, `swarm-ui-reviewer` on Tier 2, judges only the `look` checks, from the mockup PNG and the screenshots. A failed check of either kind is a finding; a FAIL sends the findings back to the coder or the tester (a missing fixture is the tester's), and the next round checks again only from the UI check on. A ticket with a `Mockup:` line and no screenshots, because `swarm.shot` is missing or fails, gets FAIL kind `blocked`.
 
 ```json
 "ui": {
-  "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Sonnet.",
+  "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Tier 2.",
   "when": "Mockup:",
   "add": [
     {
@@ -161,7 +161,7 @@ A worker with `skipWhen` is then removed from a ticket whose text or labels matc
       "stage": {
         "id": "ui-review",
         "kind": "review",
-        "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "sonnet" }],
+        "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "tier2" }],
         "fail": "hard",
         "back": { "who": ["coder", "tester"], "recheck": "from-failed" }
       }
@@ -263,18 +263,18 @@ Example:
 
 | #   | Ticket                                                                | Planned |
 | --- | --------------------------------------------------------------------- | ------- |
-| 1   | Pipeline model: schema, default pipeline, `pipeline show` and `check` | Sonnet  |
-| 2   | Runner: the `work` stage and its worktrees come from the pipeline     | Opus    |
-| 3   | Runner: `merge`, `gates` and `review` stages in pipeline order        | Opus    |
-| 4   | Runner: the way back and the ladder come from the pipeline            | Sonnet  |
-| 5   | Runner: the pipeline copy in the state, resume and retry              | Sonnet  |
-| 6   | Profiles, with `Tests: none` as the built-in one                      | Sonnet  |
-| 7   | Web UI: round flow, phase track and step agents from the pipeline     | Sonnet  |
-| 8   | Web UI: the editor in the Agents view, validation and save            | Sonnet  |
-| 9   | Health check, and the stage that failed in the round history          | Haiku   |
-| 10  | Runner: the run settings of an agent reach its run (3.6)              | Sonnet  |
-| 11  | Runner: the caps of a run and "At a cap" (3.6)                        | Opus    |
-| 12  | Runner: the Provider of one agent                                     | Opus    |
+| 1   | Pipeline model: schema, default pipeline, `pipeline show` and `check` | Tier 2  |
+| 2   | Runner: the `work` stage and its worktrees come from the pipeline     | Tier 3  |
+| 3   | Runner: `merge`, `gates` and `review` stages in pipeline order        | Tier 3  |
+| 4   | Runner: the way back and the ladder come from the pipeline            | Tier 2  |
+| 5   | Runner: the pipeline copy in the state, resume and retry              | Tier 2  |
+| 6   | Profiles, with `Tests: none` as the built-in one                      | Tier 2  |
+| 7   | Web UI: round flow, phase track and step agents from the pipeline     | Tier 2  |
+| 8   | Web UI: the editor in the Agents view, validation and save            | Tier 2  |
+| 9   | Health check, and the stage that failed in the round history          | Tier 1  |
+| 10  | Runner: the run settings of an agent reach its run (3.6)              | Tier 2  |
+| 11  | Runner: the caps of a run and "At a cap" (3.6)                        | Tier 3  |
+| 12  | Runner: the Provider of one agent                                     | Tier 3  |
 
 Tickets 2 and 3 change the shared core of the runner: they are the risk. Ticket 1 blocks all. Tickets 7 and 8 need the Feature and Agents views of the Web UI.
 

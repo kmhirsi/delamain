@@ -310,7 +310,7 @@ function drawAsk(c) {
     h(
       'label',
       { class: 'ac-ask-box' },
-      state.running ? null : orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 24 }),
+      state.running ? null : orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 24 }),
       area,
     ),
     h(

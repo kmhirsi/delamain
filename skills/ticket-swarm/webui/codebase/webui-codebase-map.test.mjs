@@ -100,12 +100,12 @@ void test('a first map is a dry run with no file, and accept makes docs/MAP.md',
   assert.equal(read(root).trimEnd(), MAP.trimEnd());
 });
 
-void test('the first map runs the map-codebase skill on Opus', async (t) => {
+void test('the first map runs the map-codebase skill on Tier 3', async (t) => {
   const root = repoWith(t, null);
   const { run, calls } = fakeRun(root, MAP);
   await mapRunOf({ root, mode: 'first', dryRun: true, run });
   const [asked] = calls;
-  assert.match(String(asked.model), /opus/iu);
+  assert.match(String(asked.model), /^tier3$/u);
   const skill = skillText(root, 'map-codebase');
   assert.ok(asked.skill === 'map-codebase' || asked.prompt.includes(skill), 'the run gets the map-codebase skill');
 });

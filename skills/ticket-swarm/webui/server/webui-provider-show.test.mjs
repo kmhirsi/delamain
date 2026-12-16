@@ -17,8 +17,8 @@ import { loopWhile } from '../../runner/loop/loop-while.mjs';
 registerStandInProvider(OWN_CHOICES);
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
-const TIERS = ['haiku', 'sonnet', 'opus'];
-const STAND_IN = { haiku: 'standin-haiku', sonnet: 'standin-sonnet', opus: 'standin-opus' };
+const TIERS = ['tier1', 'tier2', 'tier3'];
+const STAND_IN = { tier1: 'standin-tier1', tier2: 'standin-tier2', tier3: 'standin-tier3' };
 
 function write(file, value) {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -75,7 +75,8 @@ void test('the selected run has the models and capabilities of its Provider', (t
 
   const claude = look(root, 'p200').run.provider;
   assert.equal(claude.id, 'claude');
-  assert.deepEqual(modelIds(claude), TIERS);
+  // Claude names each tier by the model ID its CLI takes.
+  assert.deepEqual(modelIds(claude), ['haiku', 'sonnet', 'opus']);
   assert.deepEqual(claude.capabilities, { proactiveUsage: true, interactivePermissions: true });
 });
 
@@ -110,7 +111,7 @@ for (const action of ['retry', 'debug']) {
 
   void test(`${action} refuses a model of the default that the run's Provider lacks`, () => {
     const cfg = { swarm: { provider: 'standin' } };
-    assert.throws(() => toArgv(request(action, STAND_IN.opus), runOn('claude'), cfg), { name: 'ActionError' });
+    assert.throws(() => toArgv(request(action, STAND_IN.tier3), runOn('claude'), cfg), { name: 'ActionError' });
   });
 }
 
@@ -118,14 +119,14 @@ void test("a refused model names the models of the run's Provider", () => {
   const cfg = { swarm: { provider: 'claude' } };
   assert.throws(
     () => toArgv(request('retry', 'nope'), runOn('standin'), cfg),
-    (error) => error.name === 'ActionError' && error.message.includes(STAND_IN.opus),
+    (error) => error.name === 'ActionError' && error.message.includes(STAND_IN.tier3),
   );
 });
 
 void test("an override of the run's Provider is a valid model", () => {
   const cfg = { swarm: { provider: 'claude', providers: { standin: { modelMap: { opus: 'standin-custom' } } } } };
   const argv = toArgv(request('retry', 'standin-custom'), runOn('standin'), cfg);
-  assert.equal(argv[argv.indexOf('--model') + 1], 'opus');
+  assert.equal(argv[argv.indexOf('--model') + 1], 'tier3');
   assert.throws(() => toArgv(request('retry', 'standin-custom'), runOn('claude'), cfg), { name: 'ActionError' });
 });
 
@@ -161,18 +162,18 @@ const retry = (model) => ({ key: 'p200', action: 'retry', args: { n: 202, model 
 
 void test('POST /action checks the model against the saved Provider of the run', { timeout: 30e3 }, async (t) => {
   const { url, calls } = await actionServer(t, 'standin');
-  const status = await post(url, retry(STAND_IN.sonnet));
+  const status = await post(url, retry(STAND_IN.tier2));
   assert.ok(status >= 200 && status < 300, `status ${status}`);
   const end = Date.now() + 5000;
   for await (const _ of loopWhile(() => calls.length === 0 && Date.now() < end)) {
     await sleep(20);
   }
-  assert.deepEqual(calls, [['retry', 'p200', '202', '--model', 'sonnet']]);
+  assert.deepEqual(calls, [['retry', 'p200', '202', '--model', 'tier2']]);
 });
 
 void test("POST /action refuses a model the run's Provider lacks", { timeout: 30e3 }, async (t) => {
   const { url, calls } = await actionServer(t, 'claude');
-  const status = await post(url, retry(STAND_IN.sonnet));
+  const status = await post(url, retry(STAND_IN.tier2));
   assert.ok(status >= 400 && status < 500, `status ${status}`);
   assert.deepEqual(calls, []);
 });
@@ -187,13 +188,13 @@ void test('providerInfo gives Antigravity the mode turbo and Claude Code the mod
 void test('a model that Antigravity runs under xhigh has its highest effort as maxEffort', () => {
   const caps = (id, cfg) => info(id, cfg).models.map((m) => [m.tier, m.maxEffort]);
   assert.deepEqual(caps('antigravity'), [
-    ['haiku', undefined],
-    ['sonnet', undefined],
-    ['opus', 'high'],
+    ['tier1', undefined],
+    ['tier2', undefined],
+    ['tier3', 'high'],
   ]);
   // The cap is of the model, not of the tier: a tier mapped to the capped model has it too.
   const mapped = { swarm: { providers: { antigravity: { modelMap: { haiku: 'gemini-4-carbon' } } } } };
-  assert.deepEqual(caps('antigravity', mapped)[0], ['haiku', 'high']);
+  assert.deepEqual(caps('antigravity', mapped)[0], ['tier1', 'high']);
   assert.ok(info('claude').models.every((m) => !Object.hasOwn(m, 'maxEffort')));
 });
 
@@ -201,9 +202,9 @@ void test('the Antigravity models show by name', () => {
   assert.deepEqual(
     info('antigravity').models.map((m) => [m.tier, m.model, m.label]),
     [
-      ['haiku', 'gemini-4-hydrogen', 'Tier 1'],
-      ['sonnet', 'gemini-4-neon', 'Tier 2'],
-      ['opus', 'gemini-4-carbon', 'Tier 3'],
+      ['tier1', 'gemini-4-hydrogen', 'Tier 1'],
+      ['tier2', 'gemini-4-neon', 'Tier 2'],
+      ['tier3', 'gemini-4-carbon', 'Tier 3'],
     ],
   );
 });

@@ -106,7 +106,7 @@ function fly(view, flight) {
     return;
   }
   state.flown.add(key);
-  const model = flight.from === 'optimizer' ? 'sonnet' : 'opus';
+  const model = flight.from === 'optimizer' ? 'tier2' : 'tier3';
   const el = h('div', { class: 'flight' }, orb({ model, role: flight.from }));
   document.body.append(el);
   const frames = [flightAt(centre(origin)), flightAt(centre(host.getBoundingClientRect()))];

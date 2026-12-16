@@ -21,7 +21,7 @@ const TICKETS = [
     n: 13,
     id: 'a',
     title: 'Theme colours as tokens',
-    planned: 'Haiku',
+    planned: 'Tier 1',
     blockedBy: [],
     why: 'Both other tickets read them.',
     file: 'src/theme.js',
@@ -30,7 +30,7 @@ const TICKETS = [
     n: 14,
     id: 'b',
     title: 'Toggle in Settings',
-    planned: 'Sonnet',
+    planned: 'Tier 2',
     blockedBy: [],
     why: 'The owner picks the theme here.',
     file: 'src/settings.js',
@@ -39,7 +39,7 @@ const TICKETS = [
     n: 15,
     id: 'c',
     title: 'Remember the choice',
-    planned: 'Haiku',
+    planned: 'Tier 1',
     blockedBy: [13, 14],
     why: 'The theme stays after a reload.',
     file: 'src/store.js',
@@ -102,7 +102,7 @@ const UNHEALTHY = {
 
 const agent = (role, model, minutes, costUsd) => ({ role, model, effort: 'medium', ms: minutes * 60e3, costUsd });
 const gate = (ok) => ({ cmd: 'npm run check', ok, ms: 21e3 });
-const tier = (model) => ({ model: model.toLowerCase(), effort: 'medium' });
+const tier = (model) => ({ model: model.toLowerCase().replaceAll(' ', ''), effort: 'medium' });
 
 /** How long a round takes, in minutes. */
 const ROUND_MIN = 12;
@@ -184,7 +184,7 @@ export const inReview = (t) => ({
       endedAt: null,
       verdict: 'running',
       stage: 'review',
-      agents: [agent('coder', 'sonnet', 5, 0.11), agent('tester', 'sonnet', 3, 0.06)],
+      agents: [agent('coder', 'tier2', 5, 0.11), agent('tester', 'tier2', 3, 0.06)],
     },
   ],
 });
@@ -237,8 +237,8 @@ const SEARCH = {
     pr: { n: 8, url: 'https://github.com/example/notes/pull/8', state: 'MERGED' },
   }),
   children: [
-    done({ n: 6, title: 'Index the notes', planned: 'Sonnet', blockedBy: [] }, 2, 3 * DAY),
-    done({ n: 7, title: 'Search box', planned: 'Haiku', blockedBy: [6] }, 1, 2 * DAY + 60),
+    done({ n: 6, title: 'Index the notes', planned: 'Tier 2', blockedBy: [] }, 2, 3 * DAY),
+    done({ n: 7, title: 'Search box', planned: 'Tier 1', blockedBy: [6] }, 1, 2 * DAY + 60),
   ],
 };
 
@@ -247,13 +247,13 @@ const MERGED = { ...SEARCH, parent: { ...SEARCH.parent, closedAt: ago(60) } };
 
 /** The tickets of the long lane of the `busy` scene: a chain of five that are done, and two that wait. */
 const BUSY = [
-  ['Read the settings', 'Haiku', []],
-  ['Name the themes', 'Haiku', [20]],
-  ['Load the tokens', 'Sonnet', [21]],
-  ['Apply the tokens', 'Sonnet', [22]],
-  ['Switch the page', 'Sonnet', [23]],
-  ['Keep the choice', 'Haiku', [24]],
-  ['Show the choice', 'Haiku', [24]],
+  ['Read the settings', 'Tier 1', []],
+  ['Name the themes', 'Tier 1', [20]],
+  ['Load the tokens', 'Tier 2', [21]],
+  ['Apply the tokens', 'Tier 2', [22]],
+  ['Switch the page', 'Tier 2', [23]],
+  ['Keep the choice', 'Tier 1', [24]],
+  ['Show the choice', 'Tier 1', [24]],
 ].map(([title, planned, blockedBy], i) => {
   const t = { n: 20 + i, title, planned, blockedBy };
   return i < 5 ? done(t) : ready(t);
@@ -379,7 +379,7 @@ const DRAFTS = { warned: WARNED, fixed: FIXED };
 /** A ticket of no feature: a quick ticket the owner made for a small fix. */
 const LOOSE = {
   parent: null,
-  children: [ready({ n: 17, title: 'Fix the typo in the empty state', planned: 'Haiku', blockedBy: [] })],
+  children: [ready({ n: 17, title: 'Fix the typo in the empty state', planned: 'Tier 1', blockedBy: [] })],
 };
 
 const question = (id, text, recommended, options, more = {}) => ({
@@ -795,7 +795,7 @@ const BOARD = {
     },
     planned: {
       id: 'PVTSSF_planned',
-      options: { Opus: 'b1', Sonnet: 'b2', Haiku: 'b3', Human: 'b4', Parent: 'b5' },
+      options: { 'Tier 3': 'b1', 'Tier 2': 'b2', 'Tier 1': 'b3', Human: 'b4', Parent: 'b5' },
     },
     rounds: { id: 'PVTF_rounds' },
     cost: { id: 'PVTF_cost' },

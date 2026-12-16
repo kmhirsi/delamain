@@ -38,7 +38,7 @@ Rules:
 ## Verdict
 
 - `PASS`: you looked at the proof and every story is met on `head`. No gaps.
-- `GAPS`: one gap per story that is not met, with `id`, `story`, `problem` (what the user sees), `evidence` (the image, clip or transcript that shows it), `size` (`small` for a local fix, `large` for a design or behavior fix) and `planned`, the model for the fix: `Haiku`, `Sonnet` or `Opus`.
+- `GAPS`: one gap per story that is not met, with `id`, `story`, `problem` (what the user sees), `evidence` (the image, clip or transcript that shows it), `size` (`small` for a local fix, `large` for a design or behavior fix) and `planned`, the model tier for the fix: `Tier 1`, `Tier 2` or `Tier 3`.
 - `BLOCKED`: you cannot show the feature, because there is no browser, the app does not start, or there is no way to reach it. Give the `reason`. Never pass without proof.
 
 ## proof.json
@@ -118,7 +118,7 @@ A `PASS`:
       "problem": "At 390 px the Export button is off the screen.",
       "evidence": "phone-after.png",
       "size": "small",
-      "planned": "Sonnet"
+      "planned": "Tier 2"
     }
   ],
   "script": "scenario.mjs",

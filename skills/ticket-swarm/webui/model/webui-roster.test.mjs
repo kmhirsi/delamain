@@ -174,8 +174,8 @@ void test('each role has runs, mean time and mean cost of the last 30 days', (t)
 
 void test('each model has mean cost per agent run and its round pass rate with counts', (t) => {
   const { models } = view(fixture(t));
-  const haiku = find(models, 'model', 'Haiku');
-  const sonnet = find(models, 'model', 'Sonnet');
+  const haiku = find(models, 'model', 'Tier 1');
+  const sonnet = find(models, 'model', 'Tier 2');
   assert.ok(near(haiku.meanCost, 0.15));
   assert.deepEqual({ passed: haiku.passed, rounds: haiku.rounds }, { passed: 2, rounds: 3 });
   assert.ok(near(sonnet.meanCost, 0.3));
@@ -184,7 +184,7 @@ void test('each model has mean cost per agent run and its round pass rate with c
 
 void test('each model has the plan-when rubric of update-gh-board', () => {
   const { models } = roster({ root: REPO, usage: USAGE, history: HISTORY, now: NOW });
-  for (const name of ['Haiku', 'Sonnet', 'Opus']) {
+  for (const name of ['Tier 1', 'Tier 2', 'Tier 3']) {
     const m = find(models, 'model', name);
     assert.equal(typeof m.planWhen, 'string', `${name} planWhen is a string`);
     assert.ok(m.planWhen.length > 0, `${name} planWhen is not empty`);
@@ -216,8 +216,8 @@ void test('the counts are those of the active Provider only', () => {
   ];
   const claude = roster({ root: REPO, usage, history: [], now: NOW, provider: 'claude' });
   const antigravity = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
-  assert.ok(near(find(claude.models, 'model', 'Sonnet').meanCost, 0.3));
-  assert.ok(near(find(antigravity.models, 'model', 'Sonnet').meanCost, 5));
+  assert.ok(near(find(claude.models, 'model', 'Tier 2').meanCost, 0.3));
+  assert.ok(near(find(antigravity.models, 'model', 'Tier 2').meanCost, 5));
   assert.equal(find(antigravity.roles, 'role', 'coder').runs, 1);
   assert.equal(find(claude.roles, 'role', 'coder').runs, 2);
 });
@@ -226,8 +226,8 @@ void test('a record with no provider counts under the default Provider', () => {
   const usage = [{ ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.4, durationMs: 1 }), provider: null }];
   const claude = roster({ root: REPO, usage, history: [], now: NOW });
   const other = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
-  assert.ok(near(find(claude.models, 'model', 'Haiku').meanCost, 0.4));
-  assert.ok(near(find(other.models, 'model', 'Haiku').meanCost, 0));
+  assert.ok(near(find(claude.models, 'model', 'Tier 1').meanCost, 0.4));
+  assert.ok(near(find(other.models, 'model', 'Tier 1').meanCost, 0));
 });
 
 void test('the round pass rates count only the rounds of the active Provider', () => {
@@ -237,7 +237,7 @@ void test('the round pass rates count only the rounds of the active Provider', (
     round(3, 'haiku', 'pass'), // no provider: the default
   ];
   const haiku = (provider) => {
-    const m = find(roster({ root: REPO, usage: [], history, now: NOW, provider }).models, 'model', 'Haiku');
+    const m = find(roster({ root: REPO, usage: [], history, now: NOW, provider }).models, 'model', 'Tier 1');
     return { passed: m.passed, rounds: m.rounds };
   };
   assert.deepEqual(haiku('claude'), { passed: 1, rounds: 2 });
@@ -248,7 +248,7 @@ void test('each model entry carries its tier', () => {
   const { models } = roster({ root: REPO, usage: [], history: [], now: NOW });
   assert.deepEqual(
     models.map((m) => m.tier),
-    ['haiku', 'sonnet', 'opus'],
+    ['tier1', 'tier2', 'tier3'],
   );
 });
 
@@ -262,7 +262,7 @@ void test('snapshot adds the roster', (t) => {
 });
 
 const withProvider = (record, provider) => (provider === undefined ? record : { ...record, provider });
-const sonnetCost = (models) => find(models, 'model', 'Sonnet').meanCost;
+const sonnetCost = (models) => find(models, 'model', 'Tier 2').meanCost;
 const CLAUDE_SONNET = withProvider(
   usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 0.5, durationMs: 60_000 }),
   'claude',
@@ -324,7 +324,7 @@ void test('a usage record with no provider counts under the default provider', (
 void test('each model entry carries its tier', (t) => {
   const { models } = view(fixture(t), { provider: 'claude' });
   const tiers = Object.fromEntries(models.map((m) => [m.model, m.tier]));
-  assert.deepEqual(tiers, { Haiku: 'haiku', Sonnet: 'sonnet', Opus: 'opus' });
+  assert.deepEqual(tiers, { 'Tier 1': 'tier1', 'Tier 2': 'tier2', 'Tier 3': 'tier3' });
 });
 
 void test('round pass rates count only the rounds of the active provider; no provider is the default', (t) => {
@@ -335,7 +335,7 @@ void test('round pass rates count only the rounds of the active provider; no pro
     withProvider(round(3, 'haiku', 'pass'), undefined),
   ];
   const haiku = (provider) =>
-    find(roster({ root, usage: [], history: rounds, now: NOW, provider }).models, 'model', 'Haiku');
+    find(roster({ root, usage: [], history: rounds, now: NOW, provider }).models, 'model', 'Tier 1');
   assert.deepEqual({ passed: haiku('claude').passed, rounds: haiku('claude').rounds }, { passed: 2, rounds: 2 });
   assert.deepEqual(
     { passed: haiku('antigravity').passed, rounds: haiku('antigravity').rounds },
@@ -364,16 +364,16 @@ void test('each model has one rung per effort with its rounds and the mean cost 
   ];
   const { models } = view(fixture(t), { usage, history });
   assert.deepEqual(
-    find(models, 'model', 'Haiku').rungs.map((r) => r.effort),
+    find(models, 'model', 'Tier 1').rungs.map((r) => r.effort),
     ['medium', 'high', 'xhigh'],
   );
-  const medium = rungOf(models, 'Haiku', 'medium');
+  const medium = rungOf(models, 'Tier 1', 'medium');
   assert.deepEqual({ passed: medium.passed, rounds: medium.rounds }, { passed: 1, rounds: 3 });
   assert.ok(near(medium.meanCost, 0.2));
-  assert.deepEqual(rungOf(models, 'Haiku', 'high'), { effort: 'high', passed: 1, rounds: 1, meanCost: null });
-  assert.equal(rungOf(models, 'Haiku', 'xhigh').meanCost, 2);
+  assert.deepEqual(rungOf(models, 'Tier 1', 'high'), { effort: 'high', passed: 1, rounds: 1, meanCost: null });
+  assert.equal(rungOf(models, 'Tier 1', 'xhigh').meanCost, 2);
   // No run and no round: the cost is not a zero.
-  assert.deepEqual(rungOf(models, 'Opus', 'medium'), { effort: 'medium', passed: 0, rounds: 0, meanCost: null });
+  assert.deepEqual(rungOf(models, 'Tier 3', 'medium'), { effort: 'medium', passed: 0, rounds: 0, meanCost: null });
 });
 
 void test('without the tickets the roster has no landed, starts, stopped or units', (t) => {
@@ -415,17 +415,17 @@ const counted = (t) => view(fixture(t), { tickets: TICKETS });
 
 void test('a rung has the tickets that landed at it', (t) => {
   const { models } = counted(t);
-  assert.equal(rungOf(models, 'Sonnet', 'medium').landed, 1);
-  assert.equal(rungOf(models, 'Haiku', 'medium').landed, 1);
-  assert.equal(rungOf(models, 'Haiku', 'high').landed, 1);
-  assert.equal(rungOf(models, 'Haiku', 'xhigh').landed, 0);
+  assert.equal(rungOf(models, 'Tier 2', 'medium').landed, 1);
+  assert.equal(rungOf(models, 'Tier 1', 'medium').landed, 1);
+  assert.equal(rungOf(models, 'Tier 1', 'high').landed, 1);
+  assert.equal(rungOf(models, 'Tier 1', 'xhigh').landed, 0);
   // A pass of the review is not a landing.
-  assert.equal(rungOf(models, 'Opus', 'medium').landed, 0);
+  assert.equal(rungOf(models, 'Tier 3', 'medium').landed, 0);
 });
 
 void test('a model has the tickets that started on it in the 30 days', (t) => {
   const starts = Object.fromEntries(counted(t).models.map((m) => [m.model, m.starts]));
-  assert.deepEqual(starts, { Haiku: 2, Sonnet: 1, Opus: 2 });
+  assert.deepEqual(starts, { 'Tier 1': 2, 'Tier 2': 1, 'Tier 3': 2 });
 });
 
 void test('stopped counts the tickets that failed every rung', (t) => {

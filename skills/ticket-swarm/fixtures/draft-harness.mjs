@@ -184,9 +184,9 @@ export const draft = () => ({
   title: 'Layout per room',
   body: 'parent-body-marker',
   tickets: [
-    { id: 'c', title: 'Show the layout', body: 'body-c', model: 'Haiku', blockedBy: ['b', 'a'] },
-    { id: 'a', title: 'Store the layout', body: 'body-a', model: 'Opus', blockedBy: [] },
-    { id: 'b', title: 'Load the layout', body: 'body-b', model: 'Sonnet', blockedBy: ['a'] },
+    { id: 'c', title: 'Show the layout', body: 'body-c', model: 'Tier 1', blockedBy: ['b', 'a'] },
+    { id: 'a', title: 'Store the layout', body: 'body-a', model: 'Tier 3', blockedBy: [] },
+    { id: 'b', title: 'Load the layout', body: 'body-b', model: 'Tier 2', blockedBy: ['a'] },
   ],
 });
 
@@ -357,8 +357,8 @@ export const QUICK = {
   title: 'Fix the cable colour',
   body: 'quick-body-marker',
   text: 'quick-body-marker',
-  model: 'Sonnet',
+  model: 'Tier 2',
 };
 
 export const WARN_BODY = '## What to build\nChange the webui.\n\n## Acceptance criteria\n- [ ] One item holds.';
-export const WARN = { title: 'Change the webui', body: WARN_BODY, model: 'Sonnet' };
+export const WARN = { title: 'Change the webui', body: WARN_BODY, model: 'Tier 2' };

@@ -20,11 +20,11 @@ const round = (n, at, verdict) => ({
 const states = (result) => result.rungs.map((r) => r.state);
 const spread = (...groups) => groups.flatMap(([state, count]) => Array.from({ length: count }, () => state));
 
-void test('the rail has the 9 rungs of the ladder, from haiku medium to opus xhigh', () => {
-  const result = rungs(ticket({ tier: tier('haiku', 'medium') }));
+void test('the rail has the 9 rungs of the ladder, from tier1 medium to tier3 xhigh', () => {
+  const result = rungs(ticket({ tier: tier('tier1', 'medium') }));
   assert.deepEqual(
     result.rungs.map((r) => `${r.model} ${r.effort}`),
-    ['haiku', 'sonnet', 'opus'].flatMap((m) => ['medium', 'high', 'xhigh'].map((e) => `${m} ${e}`)),
+    ['tier1', 'tier2', 'tier3'].flatMap((m) => ['medium', 'high', 'xhigh'].map((e) => `${m} ${e}`)),
   );
 });
 

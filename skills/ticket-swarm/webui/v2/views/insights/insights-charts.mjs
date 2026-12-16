@@ -1,5 +1,5 @@
 // The plan usage and the seven charts of the Insights view (SPEC section 5.7), each with its table view.
-import { MODELS } from '../../../../runner/interface-ladder.mjs';
+import { TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierClass, tierName } from '../../shell/marks.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
@@ -89,7 +89,7 @@ const FIELD = { provider: 'providers', model: 'models' };
 /** The series of the spend: the ladder models in order, then any other key of the data. */
 function seriesOf(days, stack) {
   const seen = new Set(days.flatMap((d) => Object.keys(d[FIELD[stack]] ?? {})));
-  const known = stack === 'model' ? MODELS : [];
+  const known = stack === 'model' ? TIERS : [];
   const others = [...seen].filter((k) => !known.includes(k)).toSorted((a, b) => a.localeCompare(b));
   return [...known.filter((k) => seen.has(k)), ...others];
 }

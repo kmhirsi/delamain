@@ -35,7 +35,7 @@ const acceptAnswers = (list) => Object.fromEntries(list.map((d) => [d.id, d.reco
 export const thinking = (session) => session.state === 'thinking';
 
 export const writing = (text) =>
-  h('div', { class: 'writing' }, orb({ role: 'orchestrator', model: 'opus', size: 96 }), h('p', {}, text));
+  h('div', { class: 'writing' }, orb({ role: 'orchestrator', model: 'tier3', size: 96 }), h('p', {}, text));
 
 function button(text, mark, { kind = null, off = false, click, extra = {} }) {
   const el = h('button', { type: 'button', class: kind, 'data-item': mark, disabled: off, ...extra }, ...[text].flat());
@@ -85,7 +85,7 @@ function lookup(d) {
     'p',
     { class: 'lookup', title: text },
     // An orb while the agent looks the fact up; once it is found, the agent thinks no more.
-    open ? orb({ role: 'reviewer', model: 'opus', size: 32 }) : icon('pass'),
+    open ? orb({ role: 'reviewer', model: 'tier3', size: 32 }) : icon('pass'),
     h('span', {}, text),
   );
 }
@@ -212,7 +212,7 @@ function changeForm(ui) {
   const form = h(
     'form',
     { class: 'answer-box change-box' },
-    orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 28 }),
+    orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 28 }),
     pill,
     input,
     h('kbd', {}, 'Enter'),
@@ -283,7 +283,7 @@ function answerBox(ui, session) {
   const form = h(
     'form',
     { class: 'answer-box' },
-    orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 28 }),
+    orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 28 }),
     input,
     h('kbd', {}, 'Enter'),
   );

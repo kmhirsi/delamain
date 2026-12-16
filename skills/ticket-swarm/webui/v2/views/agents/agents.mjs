@@ -27,7 +27,7 @@ import {
 const CLAUDE = {
   id: 'claude',
   displayName: 'Claude Code',
-  models: ['haiku', 'sonnet', 'opus'].map((tier) => ({
+  models: ['tier1', 'tier2', 'tier3'].map((tier) => ({
     tier,
     model: tier,
     label: tierName(tier),

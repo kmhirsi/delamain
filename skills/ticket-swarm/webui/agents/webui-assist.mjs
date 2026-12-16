@@ -6,7 +6,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SERVER, TOOL } from '../../mcp/agent-mcp.mjs';
-import { DEFAULT_PROVIDER } from '../../providers/index.mjs';
+import { DEFAULT_PROVIDER, claudeProvider } from '../../providers/index.mjs';
 import {
   readLines,
   defErrors,
@@ -15,7 +15,7 @@ import {
   loadPipeline,
   validatePipeline,
 } from '../../runner/interface-files.mjs';
-import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS } from '../../runner/interface-ladder.mjs';
 import { definitionErrors, definitionFile, TEXT_MAX } from './webui-agent-file.mjs';
 import { ID, readBoardConfig, runTurn, sessionRoute, turnText } from '../plan/webui-plan-turn.mjs';
 import { roster } from '../model/webui-roster.mjs';
@@ -166,7 +166,8 @@ const AGENT_RULES = [
   '- The name is "swarm-", a letter, then small letters, digits or "-".',
   '- The file starts with a frontmatter block between two "---" lines, with one "key: value" per line.',
   '- The frontmatter has "name" (the same name), "description" (one line; in double quotes when it has ": " or',
-  `  " #") and "model" (one of ${MODELS.join(', ')}). The model there fixes nothing: the pipeline entry does.`,
+  `  " #") and "model" (one of ${TIERS.map((t) => claudeProvider.mapModel(t)).join(', ')}, the Claude Code names of the`,
+  '  tiers). The model there fixes nothing: the pipeline entry does.',
   '- Below the frontmatter comes the prompt of the agent: what it does, then its rules as a list.',
   '- A read-only agent says "Read-only." in its description.',
   '- Read a definition file of the repo for the form before you write one.',
@@ -187,7 +188,7 @@ const UNIT_RULES = [
   '- "ladder": keys of the pipeline ladder the unit replaces (models, efforts, softFailsPerTier, pin).',
   '- "settings": { <agent definition name>: { ... } }, the run settings of an agent in this unit.',
   `- A worker entry is { role, agent, owns }, a reviewer entry { role, agent }. Each can set "model" (one of`,
-  `  ${MODELS.join(', ')}) and "effort" (one of ${EFFORTS.join(', ')}); a model there is fixed.`,
+  `  ${TIERS.join(', ')}) and "effort" (one of ${EFFORTS.join(', ')}); a model there is fixed.`,
   '- Roles are unique over all stages and are not "base" or "merge". Each agent has a definition file. A unit',
   '  leaves an agent in each work and review stage.',
 ];

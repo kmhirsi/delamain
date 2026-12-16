@@ -46,7 +46,7 @@ const KINDS = [
     (impact) => list(impact.places).length + list(impact.ways).length > 0,
     (impact) => ({
       title: 'Recapture the Design map',
-      model: 'Sonnet',
+      model: 'Tier 2',
       lines: [
         'The feature changes the places of the app and the ways between them. Capture the journeys again so the',
         'Design map shows the app as it is now (`npm run journeys`), and update the stories they follow.',
@@ -67,7 +67,7 @@ const KINDS = [
       colours.length > 0,
     (impact, colours) => ({
       title: 'Update the UI view',
-      model: 'Sonnet',
+      model: 'Tier 2',
       lines: [
         'The feature adds to the rules of the interface. Draw each new or extended component in the UI view as its',
         'approved mockup shows it, list the assets, and give each colour the mockups add a token with its light value.',
@@ -92,7 +92,7 @@ const KINDS = [
     (impact) => list(impact.files).some((f) => f.change === 'new' || f.change === 'remove'),
     (impact) => ({
       title: 'Refresh the Codebase map (docs/MAP.md)',
-      model: 'Haiku',
+      model: 'Tier 1',
       lines: [
         'The feature adds or removes files. Name each one in docs/MAP.md, in the entry of its area, so the Codebase map',
         'and the agents that read it find it.',

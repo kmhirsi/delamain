@@ -6,6 +6,7 @@ import { opt } from './options.mjs';
 import { checkPipelineFile } from '../pipeline/pipeline.mjs';
 import { git, gitOk, refuseDefaultBranch } from '../run-files/proc.mjs';
 import { listProviders } from '../../providers/index.mjs';
+import { asTier } from '../ladder/ladder.mjs';
 
 /**
  * The ref a new parent branch is cut from: `from` when given, else the default branch fetched from origin.
@@ -98,7 +99,7 @@ async function run({ cfg }, a) {
 async function catchup({ cfg, current }, a) {
   const parent = parentNumber('catchup', a);
   const s = new Swarm(cfg, `p${parent}-catchup`, `parent/${parent}`);
-  const tier = { model: opt(a, '--model', 'opus'), effort: opt(a, '--effort', 'high') };
+  const tier = { model: asTier(opt(a, '--model', 'tier3')), effort: opt(a, '--effort', 'high') };
   const from = opt(a, '--from', current === '' ? 'HEAD' : current);
   await s.holdRun(async () => {
     s.joinPeers([]);

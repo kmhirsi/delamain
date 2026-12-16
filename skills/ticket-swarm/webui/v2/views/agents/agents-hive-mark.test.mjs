@@ -6,27 +6,27 @@ import { cellPlace, hiveCells, hiveCore, liveByRole } from './agents-hive-mark.m
 void test('liveByRole counts the agents at work of each role, with the model of the first', () => {
   const hive = {
     agents: [
-      { role: 'coder', model: 'sonnet' },
-      { role: 'coder', model: 'opus' },
+      { role: 'coder', model: 'tier2' },
+      { role: 'coder', model: 'tier3' },
       { role: 'reviewer', model: null },
     ],
     optimizers: [{ ticket: 4 }],
     orchestrators: [
-      { state: 'turn', model: 'opus' },
-      { state: 'idle', model: 'opus' },
+      { state: 'turn', model: 'tier3' },
+      { state: 'idle', model: 'tier3' },
     ],
   };
   assert.deepEqual(liveByRole(hive), {
-    coder: { model: 'sonnet', count: 2 },
+    coder: { model: 'tier2', count: 2 },
     reviewer: { model: null, count: 1 },
-    optimizer: { model: 'sonnet', count: 1 },
-    orchestrator: { model: 'opus', count: 1 },
+    optimizer: { model: 'tier2', count: 1 },
+    orchestrator: { model: 'tier3', count: 1 },
   });
   assert.deepEqual(liveByRole(undefined), {});
 });
 
 void test('hiveCells has a cell per role, per role at work that the roster lacks, and per free slot', () => {
-  const live = { coder: { model: 'haiku', count: 1 }, worker: { model: 'opus', count: 1 } };
+  const live = { coder: { model: 'tier1', count: 1 }, worker: { model: 'tier3', count: 1 } };
   assert.deepEqual(hiveCells(['coder', 'tester', 'orchestrator'], live, 2), [
     { role: 'coder', live: live.coder },
     { role: 'tester', live: null },
@@ -57,10 +57,10 @@ void test('the first six cells make a ring at one distance, the next twelve a ri
 });
 
 void test('the centre is the orchestrator: lit in the colour of its model while it thinks, still when idle', () => {
-  const models = [{ tier: 'opus', model: 'o-id', label: 'Carbon' }];
-  assert.deepEqual(hiveCore({ orchestrator: { model: 'opus', count: 1 } }, models), {
+  const models = [{ tier: 'tier3', model: 'o-id', label: 'Carbon' }];
+  assert.deepEqual(hiveCore({ orchestrator: { model: 'tier3', count: 1 } }, models), {
     lit: true,
-    tone: 'opus',
+    tone: 'tier-3',
     title: 'Orchestrator: thinks on Tier 3',
   });
   assert.deepEqual(hiveCore({ orchestrator: { model: null, count: 1 } }), {
@@ -68,7 +68,7 @@ void test('the centre is the orchestrator: lit in the colour of its model while 
     tone: 'blue',
     title: 'Orchestrator: thinks',
   });
-  assert.deepEqual(hiveCore({ coder: { model: 'haiku', count: 2 } }), {
+  assert.deepEqual(hiveCore({ coder: { model: 'tier1', count: 2 } }), {
     lit: false,
     tone: 'blue',
     title: 'Orchestrator: idle',

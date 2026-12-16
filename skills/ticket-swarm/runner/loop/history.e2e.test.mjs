@@ -33,8 +33,8 @@ void test('a FAIL then a PASS gives 2 rounds in order, with tier, agents and the
   assert.deepEqual(numbers(T.history), [1, 2]);
   assert.deepEqual(verdicts(T.history), ['fail', 'pass']);
   assert.equal(first.stage, 'review');
-  assert.deepEqual(first.tier, { model: 'sonnet', effort: 'medium' });
-  assert.deepEqual(second.tier, { model: 'sonnet', effort: 'high' });
+  assert.deepEqual(first.tier, { model: 'tier2', effort: 'medium' });
+  assert.deepEqual(second.tier, { model: 'tier2', effort: 'high' });
   assertTimes(first);
   assertTimes(second);
   assert.ok(time(second.startedAt) >= time(first.startedAt));
@@ -42,7 +42,7 @@ void test('a FAIL then a PASS gives 2 rounds in order, with tier, agents and the
   assert.deepEqual(rolesOf(first), ['coder', 'reviewer', 'tester']);
   assert.deepEqual(rolesOf(second), ['coder', 'reviewer'], 'round 2 reruns only the role of the finding');
   const coder = first.agents.find((a) => a.role === 'coder');
-  assert.equal(coder.model, 'sonnet');
+  assert.equal(coder.model, 'tier2');
   assert.equal(coder.effort, 'medium');
   assert.ok(Math.abs(coder.costUsd - 0.25) < 1e-9, `cost ${coder.costUsd}`);
   assert.ok(coder.ms >= 250, `ms ${coder.ms}`);

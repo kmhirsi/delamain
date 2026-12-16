@@ -6,7 +6,8 @@ import { leavesRepo, NAME } from './webui-agent-new.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { frontmatter } from '../model/webui-roster.mjs';
 import { writeAtomic, textDiff } from '../../runner/interface-files.mjs';
-import { MODELS } from '../../runner/interface-ladder.mjs';
+import { TIERS } from '../../runner/interface-ladder.mjs';
+import { claudeProvider } from '../../providers/index.mjs';
 
 /** The most characters of a definition file: what `GET /agent-file` gives the page. */
 export const TEXT_MAX = 100_000;
@@ -15,6 +16,9 @@ export const TEXT_MAX = 100_000;
 const DIRS = ['.claude/agents', 'agents'];
 
 const refusal = (status, error) => ({ error, status });
+
+/** The models a frontmatter may name: Claude Code reads it, so they are the Claude names of the tiers. */
+const CLAUDE_MODELS = TIERS.map((t) => claudeProvider.mapModel(t));
 
 /** The errors of the frontmatter block `head` of the definition `name`. */
 function headErrors(name, head) {
@@ -28,8 +32,8 @@ function headErrors(name, head) {
     meta.name !== name && `The name in the frontmatter must be "${name}".`,
     !String(meta.description ?? '').trim() && 'The frontmatter needs a description.',
     /: | #/u.test(plain) && 'A description with ": " or " #" must be in double quotes.',
-    !MODELS.includes(String(meta.model ?? '').toLowerCase()) &&
-      `The model in the frontmatter is one of ${MODELS.join(', ')}.`,
+    !CLAUDE_MODELS.includes(String(meta.model ?? '').toLowerCase()) &&
+      `The model in the frontmatter is one of ${CLAUDE_MODELS.join(', ')}.`,
   ].filter(Boolean);
 }
 

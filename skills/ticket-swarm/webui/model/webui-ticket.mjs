@@ -25,14 +25,14 @@ import {
 import { git } from './webui-git.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
-import { ladderTier, tierAt, MODELS, STOPPED } from '../../runner/interface-ladder.mjs';
+import { asTier, ladderTier, tierAt, tierKey, tierTitle, TIERS, STOPPED } from '../../runner/interface-ladder.mjs';
 import { gateFile } from './webui-gate-progress.mjs';
 import { readdirSync } from 'node:fs';
 
 export { gateOf } from './webui-gate-progress.mjs';
 
-/** Every tier, haiku medium first. */
-const LADDER = Array.from({ length: MODELS.length * 3 }, (_, i) => tierAt(MODELS[0], i));
+/** Every tier, tier1 medium first. */
+const LADDER = Array.from({ length: TIERS.length * 3 }, (_, i) => tierAt(TIERS[0], i));
 
 /**
  * The tickets of a state. One that was closed on GitHub shows `closed`: the state keeps the phase it had when
@@ -51,15 +51,15 @@ export function ticketStates(state, { live, closed }) {
 /** What the Web UI draws of the pipeline copy in `state`, a run's. */
 export const runPipeline = (state) => webuiPipeline(state?.pipeline);
 
-/** The place of a tier on the ladder: haiku medium is 0, opus xhigh is 8. Null for no known tier. */
+/** The place of a tier on the ladder: tier1 medium is 0, tier3 xhigh is 8. Null for no known tier. */
 function ladderIndex(tier) {
-  const i = LADDER.findIndex((t) => t.model === tier?.model && t.effort === tier.effort);
+  const i = LADDER.findIndex((t) => t.model === asTier(tier?.model) && t.effort === tier.effort);
   return i === -1 ? null : i;
 }
 
 /** The tier of the last logged round; before the first round, the one the board's planned model gives. */
 function ticketTier(logged, T, planned) {
-  if (logged || !MODELS.includes(String(planned).toLowerCase())) {
+  if (logged || !tierKey(planned)) {
     return logged;
   }
   return ladderTier({ failures: T.failures ?? 0, restart: T.restart }, planned);
@@ -207,7 +207,8 @@ async function briefOf({ exec, n, T, parent, lessons, units }) {
   const { issue } = await boardIssue({ exec, n, parent });
   const body = issue.body ?? '';
   const title = issue.title ?? '';
-  const model = issue.planned ?? null;
+  // A board not yet migrated names a model: it shows as its tier.
+  const model = tierTitle(issue.planned) ?? issue.planned ?? null;
   return {
     body,
     acceptance: acceptanceOf(body, T),

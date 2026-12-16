@@ -388,7 +388,7 @@ function screensStage(session, fx, at) {
     body = h(
       'div',
       { class: 'pu-png pu-empty', 'data-state': mockup.running ? 'drawing' : 'to draw' },
-      mockup.running ? orb({ role: 'designer', model: 'opus', size: 48 }) : null,
+      mockup.running ? orb({ role: 'designer', model: 'tier3', size: 48 }) : null,
       h('p', {}, mockup.running ? 'The designer is drawing it.' : 'Not drawn yet: Draw asks the designer for it.'),
     );
   } else if (fx.opened?.screen === screen.id) {
@@ -474,7 +474,7 @@ function componentCard(session, fx, screen, focused) {
       : h(
           'div',
           { class: 'pu-png pu-empty' },
-          mockup.running ? orb({ role: 'designer', model: 'opus', size: 32 }) : null,
+          mockup.running ? orb({ role: 'designer', model: 'tier3', size: 32 }) : null,
           mockup.running ? 'drawing' : 'not drawn yet',
         ),
     h(
