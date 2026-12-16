@@ -40,7 +40,7 @@ function proof(over = {}) {
         problem: 'Escape does not close the pop-up',
         evidence: 'g1-evidence.png',
         size: 'small',
-        planned: 'Sonnet',
+        planned: 'Tier 2',
       },
     ],
     script: 'scenario.mjs',

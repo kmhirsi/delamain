@@ -92,7 +92,7 @@ const ticket = (n, title, extra = {}) => ({
   id: `t${n}`,
   title,
   body: bodyOf(n),
-  model: 'Sonnet',
+  model: 'Tier 2',
   why: 'A small change.',
   blockedBy: [],
   ...extra,
@@ -110,7 +110,7 @@ const DRAFT = turn({
       // Seven acceptance items give this ticket a warning.
       ticket(2, TITLES[1], {
         body: bodyOf(2, 7),
-        model: 'Opus',
+        model: 'Tier 3',
         blockedBy: ['t1'],
         from: { sections: ['Storage rules', 'Format rules'], decisions: ['storage'] },
       }),
@@ -651,7 +651,7 @@ const FIXED = turn({
       ticket(1, TITLES[0]),
       ticket(2, TITLES[1], {
         body: bodyOf(2).replace('seam-marker-2', 'fixed-marker'),
-        model: 'Opus',
+        model: 'Tier 3',
         blockedBy: ['t1'],
         from: { sections: ['Storage rules', 'Format rules'], decisions: ['storage'] },
       }),
@@ -1224,7 +1224,7 @@ async function todoBrief(t, body) {
   const root = tempDir(t, 'webui-v2-plan-brief-');
   cpSync(FIXTURE, root, { recursive: true });
   addUnits(root);
-  const issue = { n: 316, number: 316, title: 'Todo ticket', body, state: 'OPEN', status: 'Ready', planned: 'Haiku' };
+  const issue = { n: 316, number: 316, title: 'Todo ticket', body, state: 'OPEN', status: 'Ready', planned: 'Tier 1' };
   const child = { ...issue, blockedBy: [], openBlockers: [], rounds: null, cost: null };
   const feature = { parent: { n: 312, number: 312, title: 'Parent' }, children: [child] };
   const dataFile = path.join(root, 'webui-data.json');

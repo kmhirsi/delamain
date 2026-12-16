@@ -35,7 +35,7 @@ void test('POST /plan/publish after an edit and a drop creates the merged draft'
   const id = session();
   const change = async (fields) => ok(await post('/plan/edit', { id, ...fields }));
   await change({ ticket: 'b', drop: true });
-  await change({ ticket: 'c', edit: { title: 'Show the new layout', model: 'Sonnet', blockedBy: [] } });
+  await change({ ticket: 'c', edit: { title: 'Show the new layout', model: 'Tier 2', blockedBy: [] } });
   await change({ ticket: 'a', edit: { body: 'edited-body-a', blockedBy: ['c'] } });
   assert.deepEqual(tracker.writes, [], 'an edit writes nothing to the tracker');
   const got = await post('/plan/publish', publishBody(id));

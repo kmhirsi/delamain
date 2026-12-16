@@ -5,6 +5,9 @@ import { tierName } from './marks.mjs';
 const HOUR = 3600e3;
 const SHORT = new Set(['five_hour', 'session']);
 
+/** The tier of each Claude model family, as Claude Code names its weekly plan windows after them. */
+const CLAUDE_FAMILY_TIER = { haiku: 'tier1', sonnet: 'tier2', opus: 'tier3' };
+
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
 /** A dollar figure with no cents from $10 up. */
@@ -17,7 +20,7 @@ export function windowLabel(name) {
   }
   const model = /^seven_day_(?<m>\w+)$/u.exec(name)?.groups.m ?? /^week \((?<m>[^)]+)\)$/iu.exec(name)?.groups.m;
   if (model && !/^all/iu.test(model)) {
-    return `${tierName(model)}, week`;
+    return `${tierName(CLAUDE_FAMILY_TIER[model.toLowerCase()] ?? model)}, week`;
   }
   if (/^(?:seven_day|week)/iu.test(name)) {
     return 'Week';

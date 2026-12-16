@@ -65,7 +65,7 @@ async function seed(home, root) {
       title: 'Pins',
       body: '## What to build\nA shelf.',
       tickets: [
-        { id: 'b', title: 'Shelf on Home', body: 'The shelf.', model: 'Sonnet', blockedBy: [], screens: [SCREEN.id] },
+        { id: 'b', title: 'Shelf on Home', body: 'The shelf.', model: 'Tier 2', blockedBy: [], screens: [SCREEN.id] },
       ],
     },
     impact: {

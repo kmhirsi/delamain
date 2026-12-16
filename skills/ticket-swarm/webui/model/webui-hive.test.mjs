@@ -28,7 +28,7 @@ const child = (n, status) => ({
   title: `Title of ${n}`,
   state: status === 'Done' ? 'CLOSED' : 'OPEN',
   status,
-  planned: 'Sonnet',
+  planned: 'Tier 2',
   rounds: null,
   cost: null,
   openBlockers: [],
@@ -83,7 +83,7 @@ function phases(fx, byTicket, { finished = false } = {}) {
       step: running ? 'code' : null,
       stepAt: running ? '2026-11-20T11:40:00.000Z' : null,
     };
-    lines.push(`10:00 #${n} round 1 sonnet medium: coder`);
+    lines.push(`10:00 #${n} round 1 tier2 medium: coder`);
     if (phase === 'permission') {
       lines.push(`10:45 #${n} NEED permission: coder needs permission: npm run seed`);
     } else if (['blocked', 'exhausted', 'critical'].includes(phase)) {

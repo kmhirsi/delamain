@@ -81,7 +81,7 @@ void test('the selected run has the models and capabilities of its Provider', (t
 });
 
 void test('the models of a run respect the overrides of its Provider', (t) => {
-  const swarm = { providers: { standin: { modelMap: { opus: 'standin-custom' } } } };
+  const swarm = { providers: { standin: { modelMap: { tier3: 'standin-custom' } } } };
   const root = makeRepo(t, { swarm, runs: { p100: 'standin' } });
   const { run, runs } = look(root, 'p100');
   assert.ok(modelIds(run.provider).includes('standin-custom'));
@@ -124,7 +124,7 @@ void test("a refused model names the models of the run's Provider", () => {
 });
 
 void test("an override of the run's Provider is a valid model", () => {
-  const cfg = { swarm: { provider: 'claude', providers: { standin: { modelMap: { opus: 'standin-custom' } } } } };
+  const cfg = { swarm: { provider: 'claude', providers: { standin: { modelMap: { tier3: 'standin-custom' } } } } };
   const argv = toArgv(request('retry', 'standin-custom'), runOn('standin'), cfg);
   assert.equal(argv[argv.indexOf('--model') + 1], 'tier3');
   assert.throws(() => toArgv(request('retry', 'standin-custom'), runOn('claude'), cfg), { name: 'ActionError' });
@@ -193,7 +193,7 @@ void test('a model that Antigravity runs under xhigh has its highest effort as m
     ['tier3', 'high'],
   ]);
   // The cap is of the model, not of the tier: a tier mapped to the capped model has it too.
-  const mapped = { swarm: { providers: { antigravity: { modelMap: { haiku: 'gemini-4-carbon' } } } } };
+  const mapped = { swarm: { providers: { antigravity: { modelMap: { tier1: 'gemini-4-carbon' } } } } };
   assert.deepEqual(caps('antigravity', mapped)[0], ['tier1', 'high']);
   assert.ok(info('claude').models.every((m) => !Object.hasOwn(m, 'maxEffort')));
 });

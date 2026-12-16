@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { tierKey, tierTitle } from './tiers.mjs';
+import { tierTitle } from './tiers.mjs';
 
 export const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 // The Planned model options: the three model tiers (Tier 1 is the cheapest), then the two that are never swarmed.
@@ -236,14 +236,9 @@ function writeField(cfg, { itemId, fieldId, input, declare = '', vars = [], exec
   return valueOf(node, fieldId);
 }
 
-/**
- * The option id of `want` in `field`. A board not yet migrated (`board.mjs migrate-tiers`) has a tier under its
- * old model name (`Opus` for `Tier 3`): that option is the one.
- */
+/** The option id of `want` in `field`. */
 function optionId(field, want) {
-  const key = tierKey(want);
-  const old = key && Object.keys(field.options).find((name) => tierKey(name) === key);
-  return field.options[want] ?? (old ? field.options[old] : undefined);
+  return field.options[want];
 }
 
 /** Writes the single-select field `key` of an issue already read; returns the issue after the write. */
@@ -436,9 +431,7 @@ export function readHistory(file) {
     .filter((line) => line.trim())
     .flatMap((line) => {
       try {
-        // A line archived before tiers names its planned model by the old name (Opus): it reads as its tier.
-        const entry = JSON.parse(line);
-        return [entry.planned ? { ...entry, planned: plannedName(entry.planned) } : entry];
+        return [JSON.parse(line)];
       } catch {
         return [];
       }

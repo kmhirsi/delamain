@@ -36,7 +36,7 @@ const plan = (more = {}) => ({
   state: 'done',
   decisions: [{ id: 'q1', question: 'Where?', answer: 'The board', status: 'settled' }],
   outline: [],
-  draft: { title: 'Pins', body: '', tickets: [{ id: 'one', title: 'Pins', body: 'b', model: 'Sonnet' }] },
+  draft: { title: 'Pins', body: '', tickets: [{ id: 'one', title: 'Pins', body: 'b', model: 'Tier 2' }] },
   impact: IMPACT,
   ...more,
 });
