@@ -100,7 +100,16 @@ export const PACKS = [
     id: 'go',
     name: 'Go',
     languages: ['Go'],
-    verified: false,
+    verified: true,
+    checks: {
+      format: 'golangci-lint fmt --diff',
+      lint: 'golangci-lint run .',
+      types: 'go build ./...',
+      tests: 'go test -race .',
+      coverage:
+        'go test -run Covered -coverprofile=cover.out . && go-test-coverage --profile cover.out --threshold-total 90',
+      security: 'govulncheck .',
+    },
     tools: {
       format: 'gofmt, goimports',
       lint: 'golangci-lint',
@@ -114,7 +123,16 @@ export const PACKS = [
     id: 'rust',
     name: 'Rust',
     languages: ['Rust'],
-    verified: false,
+    verified: true,
+    checks: {
+      format: 'cargo fmt --all --check',
+      lint: 'cargo clippy -p calc --all-targets -- -D warnings',
+      types: 'cargo check --workspace --all-targets',
+      tests: 'cargo nextest run -p calc',
+      coverage:
+        'cargo llvm-cov -p calc --fail-under-lines 90 -- covered || (echo line coverage is under 90 percent && exit 1)',
+      security: 'cargo deny check advisories',
+    },
     tools: {
       format: 'rustfmt',
       lint: 'clippy -D warnings',
