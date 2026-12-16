@@ -2,7 +2,7 @@
 // the Copy buttons. SPEC section 5.15.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -105,7 +105,7 @@ void test('the view has its eleven sections, each named in the rail, and every c
 });
 
 void test(
-  'every pattern of the orb is shown in each model, in each motion and tone, and every gate mode at each size',
+  'every pattern of the orb is shown in each tier, in each motion and tone, and every gate mode at each size',
   OPTIONS,
   async (t) => {
     const { page, errors } = await open(t, '#ui/orbs');
@@ -120,9 +120,9 @@ void test(
       );
     for (const [i, pattern] of rows.entries()) {
       assert.deepEqual(cells[i], [
-        [pattern, 'c-haiku'],
-        [pattern, 'c-sonnet'],
-        [pattern, 'c-opus'],
+        [pattern, 'c-tier-1'],
+        [pattern, 'c-tier-2'],
+        [pattern, 'c-tier-3'],
       ]);
     }
     const motions = await orbs.locator('canvas[data-motion]').evaluateAll((all) => all.map((el) => el.dataset.motion));
@@ -236,7 +236,7 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
   };
   const css = await copied('Copy the tokens as CSS');
   assert.match(css, /--blue: light-dark\(#0969da, #4493f8\);/u);
-  assert.match(css, /--brand-opus: light-dark\(#c2255c, #e64980\);/u);
+  assert.match(css, /--brand-tier-3: light-dark\(#c2255c, #e64980\);/u);
   const json = JSON.parse(await copied('Copy the tokens as JSON'));
   assert.deepEqual(json.canvas, { light: '#f6f8fa', dark: '#0d1117' });
   const mark = await copied('Copy the mark as SVG');
@@ -246,4 +246,24 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
   assert.match(lockup, /fill="#e6edf3"[^>]*>DELAMAIN<\/text>/u);
   const file = await page.getByRole('link', { name: 'Download the light lockup' }).getAttribute('download');
   assert.equal(file, 'delamain-lockup-light.svg');
+});
+
+/** The logo files of the folder `dir`, the mark of Delamain aside. */
+const logoFiles = (dir) =>
+  readdirSync(new URL(dir, import.meta.url)).filter((name) => /\.(?:svg|png)$/u.test(name) && name !== 'delamain.svg');
+
+void test('Assets shows every logo file of the app, each to download', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui/assets');
+  await page.waitForSelector('.ui .ui-logos img');
+  const files = [...logoFiles('../codebase/logos/'), ...logoFiles('../../shell/logos/')].toSorted();
+  const shown = await page
+    .locator('.ui-logos a')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('download')).toSorted());
+  assert.deepEqual(shown, files, 'each logo file is on the page once, and nothing else');
+  await page.waitForFunction(() => [...document.querySelectorAll('.ui-logos img')].every((img) => img.complete));
+  const broken = await page
+    .locator('.ui-logos img')
+    .evaluateAll((imgs) => imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src));
+  assert.deepEqual(broken, [], 'every logo loads');
+  assert.deepEqual(errors, []);
 });

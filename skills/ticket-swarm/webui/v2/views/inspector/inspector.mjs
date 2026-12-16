@@ -7,7 +7,7 @@ import { h } from '../../shell/dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
 import { orchPanel } from './orch-tab.mjs';
 import { modelsOf, providerTag } from '../../shell/provider-mark.mjs';
-import { pips, stateMark } from '../../shell/marks.mjs';
+import { pips, stateMark, tierName } from '../../shell/marks.mjs';
 import { agentsOf, isHuman, lookOf, placeLinks } from '../feature/node.mjs';
 import { demoBadge, humanProof, openProof } from '../inbox/proof-viewer.mjs';
 import { pipelineOf } from '../../../agents/webui-stages.mjs';
@@ -85,7 +85,7 @@ function headOf(ticket, { feature, model, nav }) {
         'GitHub ↗',
       )
     : null;
-  const numbers = [`$${(costUsd ?? 0).toFixed(2)}`, planned ? `planned ${planned}` : null].filter(Boolean);
+  const numbers = [`$${(costUsd ?? 0).toFixed(2)}`, planned ? `planned ${tierName(planned)}` : null].filter(Boolean);
   const state = h(
     'span',
     { class: 'chip insp-state', 'data-state': look, 'data-tone': STATE_TONES[look] },

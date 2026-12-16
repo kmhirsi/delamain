@@ -14,7 +14,7 @@ function token(name) {
   return { light: match[1], dark: match[2] };
 }
 
-const MODELS = ['haiku', 'sonnet', 'opus'];
+const MODELS = ['tier-1', 'tier-2', 'tier-3'];
 
 for (const scheme of ['light', 'dark']) {
   test(`the model colours pass the palette checks in ${scheme}, every pair compared`, () => {
@@ -26,9 +26,9 @@ for (const scheme of ['light', 'dark']) {
     assert.ok(result.normal >= NORMAL_FLOOR, `worst ΔE for full colour vision is ${result.normal.toFixed(1)}`);
   });
 
-  test(`Opus is not read as the red of a failure in ${scheme}`, () => {
-    const distance = deltaE(token('opus')[scheme], token('red')[scheme]);
-    assert.ok(distance >= NORMAL_FLOOR, `Opus is ΔE ${distance.toFixed(1)} from red`);
+  test(`Tier 3 is not read as the red of a failure in ${scheme}`, () => {
+    const distance = deltaE(token('tier-3')[scheme], token('red')[scheme]);
+    assert.ok(distance >= NORMAL_FLOOR, `Tier 3 is ΔE ${distance.toFixed(1)} from red`);
   });
 }
 

@@ -8,12 +8,12 @@
   --green: light-dark(#1a7f37, #3fb950);
   --amber: light-dark(#976500, #d29922);
   --red: light-dark(#cf222e, #f85149);
-  --haiku: light-dark(#477502, #7dae1e);
-  --sonnet: light-dark(#077a9a, #1a9dc7);
-  --opus: light-dark(#8b2766, #f94cb6);
-  --brand-haiku: light-dark(#4c8c00, #82c91e);
-  --brand-sonnet: light-dark(#0891b2, #22b8cf);
-  --brand-opus: light-dark(#c2255c, #e64980);
+  --tier-1: light-dark(#477502, #7dae1e);
+  --tier-2: light-dark(#077a9a, #1a9dc7);
+  --tier-3: light-dark(#8b2766, #f94cb6);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
   --chrome: light-dark(#eaeef2, #010409);
   --canvas: light-dark(#f6f8fa, #0d1117);
   --panel: light-dark(#fff, #161b22);
@@ -377,15 +377,15 @@ pre {
 }
 
 .brand-cell-h {
-  fill: var(--brand-haiku);
+  fill: var(--brand-tier-1);
 }
 
 .brand-cell-s {
-  fill: var(--brand-sonnet);
+  fill: var(--brand-tier-2);
 }
 
 .brand-cell-o {
-  fill: var(--brand-opus);
+  fill: var(--brand-tier-3);
 }
 
 .brand-name {
@@ -1455,24 +1455,24 @@ main:has(> .hive) > .map {
 }
 
 /* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */
-.c-haiku,
-.mp.haiku {
-  --c: var(--haiku);
+.c-tier-1,
+.mp.tier-1 {
+  --c: var(--tier-1);
 }
 
-.c-sonnet,
-.mp.sonnet {
-  --c: var(--sonnet);
+.c-tier-2,
+.mp.tier-2 {
+  --c: var(--tier-2);
 }
 
-.c-opus,
-.mp.opus {
-  --c: var(--opus);
+.c-tier-3,
+.mp.tier-3 {
+  --c: var(--tier-3);
 }
 
-.c-haiku,
-.c-sonnet,
-.c-opus {
+.c-tier-1,
+.c-tier-2,
+.c-tier-3 {
   color: var(--c);
 }
 

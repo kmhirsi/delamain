@@ -120,16 +120,16 @@
   --series: var(--muted);
 }
 
-.insights [data-model='haiku'] {
-  --series: var(--haiku);
+.insights [data-tier='tier-1'] {
+  --series: var(--tier-1);
 }
 
-.insights [data-model='sonnet'] {
-  --series: var(--sonnet);
+.insights [data-tier='tier-2'] {
+  --series: var(--tier-2);
 }
 
-.insights [data-model='opus'] {
-  --series: var(--opus);
+.insights [data-tier='tier-3'] {
+  --series: var(--tier-3);
 }
 
 .insights [data-provider] {

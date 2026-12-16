@@ -26,9 +26,9 @@ export const GROUPS = [
     id: 'models',
     name: 'Models',
     tokens: [
-      ['haiku', 'Haiku: its label, orb, cell and series', 'text'],
-      ['sonnet', 'Sonnet: its label, orb, cell and series', 'text'],
-      ['opus', 'Opus: its label, orb, cell and series', 'text'],
+      ['tier-1', 'Tier 1: its label, orb, cell and series', 'text'],
+      ['tier-2', 'Tier 2: its label, orb, cell and series', 'text'],
+      ['tier-3', 'Tier 3: its label, orb, cell and series', 'text'],
     ],
   },
   {
@@ -44,9 +44,9 @@ export const GROUPS = [
     id: 'brand',
     name: 'Brand',
     tokens: [
-      ['brand-haiku', 'The Haiku cell of the mark', 'mark'],
-      ['brand-sonnet', 'The Sonnet cell of the mark', 'mark'],
-      ['brand-opus', 'The Opus cell of the mark', 'mark'],
+      ['brand-tier-1', 'The Tier 1 cell of the mark', 'mark'],
+      ['brand-tier-2', 'The Tier 2 cell of the mark', 'mark'],
+      ['brand-tier-3', 'The Tier 3 cell of the mark', 'mark'],
     ],
   },
 ];

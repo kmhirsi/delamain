@@ -147,7 +147,7 @@ void test('a node label says the number, title, state, round and tier', () => {
     round: 3,
     tier: { model: 'haiku', effort: 'high' },
   });
-  assert.equal(nodeLabel(t), '#316, Feature graph, in review, round 3, Haiku high');
+  assert.equal(nodeLabel(t), '#316, Feature graph, in review, round 3, Tier 1 high');
 });
 
 void test('a node label follows the state and the tier of the ticket', () => {
@@ -159,7 +159,7 @@ void test('a node label follows the state and the tier of the ticket', () => {
     round: 2,
     tier: { model: 'sonnet', effort: 'xhigh' },
   });
-  assert.equal(nodeLabel(t), '#7, Branches, stopped, round 2, Sonnet xhigh');
+  assert.equal(nodeLabel(t), '#7, Branches, stopped, round 2, Tier 2 xhigh');
 });
 
 void test('a node label of a ticket with no round names no round and no missing value', () => {

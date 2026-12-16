@@ -202,7 +202,7 @@
 }
 
 .ui-tile[data-bg='tint'] {
-  background: color-mix(in srgb, var(--opus) 35%, var(--panel));
+  background: color-mix(in srgb, var(--tier-3) 35%, var(--panel));
 }
 
 .ui-tile[data-bg='tint'] figcaption {
@@ -217,9 +217,9 @@
 }
 
 .ui-mark.one-colour {
-  --brand-haiku: var(--blue);
-  --brand-sonnet: var(--blue);
-  --brand-opus: var(--blue);
+  --brand-tier-1: var(--blue);
+  --brand-tier-2: var(--blue);
+  --brand-tier-3: var(--blue);
 }
 
 .ui-mark.turned {
@@ -600,7 +600,7 @@
 .ui-radii i,
 .ui-lines i {
   display: block;
-  height: 2rem;
+  height: var(--space-8);
   border: 1px solid var(--line);
   background: var(--raised);
 }
@@ -843,8 +843,8 @@ details.ui-menu > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-half);
-  width: 2rem;
-  height: 2rem;
+  width: var(--space-8);
+  height: var(--space-8);
 }
 
 .ui-swatch4 i {
@@ -1073,4 +1073,35 @@ details.ui-menu > div {
 
 #ui-orbs > :is(.ui-tiles, .ui-orb-sizes, .ui-grid-wrap + .ui-grid-wrap, .ui-orb-sizes + .ui-grid-wrap) {
   margin-top: var(--space-5);
+}
+
+.ui-logos {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-logos a {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+.ui-logos a:hover {
+  background: var(--raised);
+}
+
+.ui-logos img {
+  width: var(--space-8);
+  height: var(--space-8);
+  object-fit: contain;
 }

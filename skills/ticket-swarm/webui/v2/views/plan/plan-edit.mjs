@@ -1,6 +1,7 @@
 // The edit form of a draft ticket in the middle column of the Plan view (SPEC 5.5): title, planned model with the
 // rubric, blockers, and the text with Write and Preview. `ui.state.edit` keeps the fields over a new draw.
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { specNote, switcher } from './plan-ticket.mjs';
 import { RUBRIC } from '../../../../runner/ladder/rubric.mjs';
@@ -54,7 +55,7 @@ function modelChoice(ui, form) {
     radio.addEventListener('change', () => {
       form.model = model;
     });
-    return h('label', {}, radio, ` ${model}`);
+    return h('label', {}, radio, ` ${tierName(model)}`);
   });
   const rubric = h(
     'dl',

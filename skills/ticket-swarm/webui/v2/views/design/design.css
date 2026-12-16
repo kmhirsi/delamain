@@ -122,7 +122,7 @@
 }
 
 [data-category='answer'] {
-  --dz-category: var(--opus);
+  --dz-category: var(--tier-3);
 }
 
 [data-category='read'] {
