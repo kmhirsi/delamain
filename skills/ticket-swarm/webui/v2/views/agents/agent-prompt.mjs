@@ -3,6 +3,7 @@
 // agent. The view `v` is that of `agent-editor.mjs`.
 import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { action, choice, field, request, segments } from './agent-form.mjs';
 import { PROVIDER_NAMES, setStageKey, stageEntries, thousands, tokenGuess } from './agent-settings.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
@@ -188,7 +189,11 @@ function modelSection(v) {
       v.redraw();
     };
     const none = inherited?.[key] && !entry.agent[key] ? `${inherited[key]} (inherited)` : 'ladder';
-    const control = choice(entry.agent[key], [['', none], ...values.map((value) => [value, value])], set);
+    const control = choice(
+      entry.agent[key],
+      [['', none], ...values.map((value) => [value, key === 'model' ? tierName(value) : value])],
+      set,
+    );
     const label = key === 'model' ? 'Model' : 'Effort';
     // In a unit, the entries of a stage are one field of the file.
     return field(label, control, { hint, path: v.unit ? entry.path : `${entry.path}.${key}` });

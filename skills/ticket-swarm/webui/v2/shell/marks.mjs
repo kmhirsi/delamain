@@ -168,15 +168,28 @@ function effortBars(bars) {
   return el;
 }
 
-/** The name of the tier `tier` in the model list `models` of a Provider. */
-export const modelName = (tier, models) => models?.find((m) => m.tier === tier)?.label ?? capital(tier);
+/**
+ * The number of a tier, 1 the lightest: the place of its key (`haiku`, `sonnet`, `opus`, as the runner and the
+ * board send it) in the ladder. 0 for no known tier. The interface never names a model or a Provider's family: a
+ * tier is a number, so a new model or a new Provider changes no word and no colour.
+ */
+export const tierNumber = (tier) => MODELS.indexOf(String(tier ?? '').toLowerCase()) + 1;
+
+/** The class and token of a tier: `tier-1` to `tier-3`, or null for no known tier. */
+export const tierClass = (tier) => (tierNumber(tier) ? `tier-${tierNumber(tier)}` : null);
+
+/** The name of a tier: `Tier 1` to `Tier 3`; a key that is no tier keeps its own word. */
+export const tierName = (tier) => (tierNumber(tier) ? `Tier ${tierNumber(tier)}` : capital(String(tier ?? '')));
+
+/** The name of the tier `tier` in the model list `models` of a Provider: its number, the same for every Provider. */
+export const modelName = (tier, models) => tierName(models?.find((m) => m.tier === tier)?.tier ?? tier);
 
 function modelLabel({ model, bars }, { mini, models }) {
   if (model === 'human') {
     return element('span', 'mp', icon('person'), ...(mini ? [] : ['Human']));
   }
   const name = model ? modelName(model, models) : '?';
-  const label = element('span', `mp ${model ?? ''}`, mini ? name.charAt(0) : name);
+  const label = element('span', `mp ${tierClass(model) ?? ''}`, mini ? `T${tierNumber(model) || '?'}` : name);
   if (bars > 0) {
     label.append(effortBars(bars));
   }
@@ -197,8 +210,8 @@ function tierText({ model, bars, climbed }, models) {
 }
 
 /**
- * The tier badge: the model label with its effort bars, the effort word and `↑N`. A mini badge has the letter
- * of the model and no effort word.
+ * The tier badge: the model label with its effort bars, the effort word and `↑N`. A mini badge has the number
+ * of the tier (`T2`) and no effort word.
  */
 export function tierBadge(tier, planned, { mini = false, models } = {}) {
   const label = tierLabel(tier, planned);
@@ -381,7 +394,7 @@ export function orb({ model, models, role, size = 20, still = false, idle = fals
   start();
   const name = (model ?? '').toLowerCase();
   const unknown = plain ? 'text' : 'blue';
-  const tone = MODELS.includes(name) ? name : unknown;
+  const tone = tierClass(name) ?? unknown;
   const canvas = element('canvas', `orb c-${tone}`);
   canvas.style.width = `${size / 16}rem`;
   canvas.style.height = canvas.style.width;
@@ -392,5 +405,5 @@ export function orb({ model, models, role, size = 20, still = false, idle = fals
   const key = `${pattern} ${size} ${tone}`;
   orbs.set(canvas, { canvas, key, size, pattern, still, idle, rate, seen: false, painted: false });
   schedule();
-  return describe(canvas, tone === unknown ? role : `${modelName(tone, models)} ${role}`);
+  return describe(canvas, tone === unknown ? role : `${modelName(name, models)} ${role}`);
 }

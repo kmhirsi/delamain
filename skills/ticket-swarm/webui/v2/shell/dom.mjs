@@ -61,7 +61,8 @@ const ICONS = {
 };
 
 // The Providers with a logo in `shell/logos/`: the files their owners publish, never redrawn or recoloured.
-const LOGOS = new Set(['claude', 'antigravity']);
+/** The Providers that have a logo in `shell/logos`, a PNG each. */
+export const LOGOS = new Set(['claude', 'antigravity']);
 
 const shape = (paths) =>
   s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...paths.map((d) => s('path', { d })));

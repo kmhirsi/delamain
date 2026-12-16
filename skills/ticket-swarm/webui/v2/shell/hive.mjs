@@ -1,8 +1,7 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
 // one per optimizer run, one per gate the runner has in progress and one per free slot.
-import { MODELS } from '../../../runner/interface-ladder.mjs';
 import { gateMark, gateText, updateGateMark } from '../views/feature/gate-mark.mjs';
-import { orb } from './marks.mjs';
+import { orb, tierClass } from './marks.mjs';
 import { queueBubble } from '../views/feature/node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
@@ -304,7 +303,7 @@ function cell(className, { mark, head, line }) {
 
 /** The ring of a slot whose agent is at its ticket, in the colour of its model. */
 function awayRing(model) {
-  const ring = element('span', `ring away c-${MODELS.includes(model) ? model : 'blue'}`);
+  const ring = element('span', `ring away c-${tierClass(model) ?? 'blue'}`);
   ring.setAttribute('aria-hidden', 'true');
   return ring;
 }

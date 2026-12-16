@@ -67,35 +67,35 @@
 }
 
 .ladder .grp {
-  --c: var(--haiku);
+  --c: var(--tier-1);
 
   display: grid;
   justify-items: center;
   gap: var(--space-1);
 }
 
-.ladder .grp.c-sonnet {
-  --c: var(--sonnet);
+.ladder .grp.c-tier-2 {
+  --c: var(--tier-2);
 }
 
-.ladder .grp.c-opus {
-  --c: var(--opus);
+.ladder .grp.c-tier-3 {
+  --c: var(--tier-3);
 }
 
 .ladder .mp {
   --c: inherit;
 }
 
-.ladder .mp.haiku {
-  --c: var(--haiku);
+.ladder .mp.tier-1 {
+  --c: var(--tier-1);
 }
 
-.ladder .mp.sonnet {
-  --c: var(--sonnet);
+.ladder .mp.tier-2 {
+  --c: var(--tier-2);
 }
 
-.ladder .mp.opus {
-  --c: var(--opus);
+.ladder .mp.tier-3 {
+  --c: var(--tier-3);
 }
 
 .ladder .rungs {

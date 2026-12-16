@@ -310,7 +310,7 @@ void test('the node of a ticket on the Map has one orb per agent at work on it',
   ]);
   const node = nodeOf(featureGraph(feature, undefined, model), 301);
   assert.deepEqual(
-    orbsOf(node).map((orb) => labelOf(orb).trim().split(' ')[1]),
+    orbsOf(node).map((orb) => labelOf(orb).trim().split(' ').at(-1)),
     ['coder', 'tester'],
   );
 });

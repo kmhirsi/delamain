@@ -3,8 +3,19 @@
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
-import { h, icon } from '../../shell/dom.mjs';
-import { ORB_PATTERNS, PATTERNS, humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
+import { LOGOS, h, icon } from '../../shell/dom.mjs';
+import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
+import {
+  ORB_PATTERNS,
+  PATTERNS,
+  humanCoin,
+  orb,
+  pips,
+  stateMark,
+  stepMark,
+  tierBadge,
+  tierName,
+} from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { row as healthRow } from '../health/health.mjs';
 import { gateMark } from '../feature/gate-mark.mjs';
@@ -74,7 +85,7 @@ function markSection() {
   return section(
     'mark',
     'Mark',
-    'Three hexagon cells, one per model tier, rising from Haiku to Sonnet to Opus. The cells are the hive: the same shape the Agents view draws for each agent at work. The Opus cell carries the dot.',
+    'Three hexagon cells, one per model tier, rising from Tier 1 to Tier 2 to Tier 3. The cells are the hive: the same shape the Agents view draws for each agent at work. The Tier 3 cell carries the dot.',
     h(
       'div',
       { class: 'ui-mark-stage' },
@@ -95,8 +106,8 @@ function markSection() {
         rules(
           'The cells sit in a box of 48 × 48 with 2.6 units between them. The box is the clear space: nothing else comes inside it.',
           '16 px is the smallest size. Below it the gutters close and the dot is lost.',
-          'The mark rests still. It pulses, Haiku then Sonnet then Opus, only while a run is live, and never under `prefers-reduced-motion`.',
-          'The brand colours (`--brand-haiku`, `--brand-sonnet`, `--brand-opus`) are for the mark alone. A ticket, an orb and a chart keep the model colours.',
+          'The mark rests still. It pulses, Tier 1 then Tier 2 then Tier 3, only while a run is live, and never under `prefers-reduced-motion`.',
+          'The brand colours (`--brand-tier-1`, `--brand-tier-2`, `--brand-tier-3`) are for the mark alone. A ticket, an orb and a chart keep the tier colours.',
         ),
       ),
     ),
@@ -128,7 +139,7 @@ function markSection() {
       tile({
         show: mark({ px: 40, class: 'turned' }),
         name: 'Turned',
-        text: 'Haiku stays bottom left, Opus at the right.',
+        text: 'Tier 1 stays bottom left, Tier 3 at the right.',
         verdict: 'no',
       }),
       tile({
@@ -247,7 +258,7 @@ function colourSection(rows) {
     h(
       'p',
       { class: 'ui-note' },
-      'A model colour shows on four things only: the label of the model, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
+      'A tier colour shows on four things only: the label of the tier, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
     ),
     h('h3', {}, 'Surfaces'),
     h(
@@ -578,7 +589,7 @@ function componentsSection() {
         tierBadge(null, 'Sonnet', { mini: true }),
         tierBadge(null, 'Human'),
       ],
-      'The colour and the name are the model, the bars the effort, and ↑ the rungs above the plan.',
+      'The colour and the name are the tier, the bars the effort, and ↑ the rungs above the plan.',
     ],
     [
       'Round pips',
@@ -597,7 +608,7 @@ function componentsSection() {
         humanCoin(),
         humanCoin({ due: true }),
       ],
-      'An orb is an agent that thinks: its colour is the model, its pattern the role. A coin is a person. Every pattern, motion and size is under Orbs and the gate.',
+      'An orb is an agent that thinks: its colour is the tier, its pattern the role. A coin is a person. Every pattern, motion and size is under Orbs and the gate.',
     ],
     [
       'Pills',
@@ -691,7 +702,7 @@ function componentsSection() {
       'Form field',
       [
         h('label', { class: 'field' }, 'Branch', h('input', { type: 'text', value: 'parent/12' })),
-        h('label', { class: 'field' }, 'Model', h('select', {}, h('option', {}, 'Sonnet'), h('option', {}, 'Opus'))),
+        h('label', { class: 'field' }, 'Tier', h('select', {}, h('option', {}, 'Tier 2'), h('option', {}, 'Tier 3'))),
         h('label', { class: 'field' }, 'Note', h('textarea', { rows: '2' }, 'Keep the old route.')),
         h(
           'label',
@@ -743,7 +754,7 @@ function componentsSection() {
           h(
             'div',
             {},
-            h('button', { type: 'button', class: 'ghost' }, 'With a stronger model'),
+            h('button', { type: 'button', class: 'ghost' }, 'With a higher tier'),
             h('button', { type: 'button', class: 'ghost' }, 'From the first round'),
           ),
         ),
@@ -812,7 +823,7 @@ function componentsSection() {
     ],
     [
       'Tooltip',
-      [h('span', { class: 'tooltip ui-tip' }, '#13 · Sonnet · 2 rounds · $0.12')],
+      [h('span', { class: 'tooltip ui-tip' }, '#13 · Tier 2 · 2 rounds · $0.12')],
       'Words about the thing under the pointer, over the page. It follows the pointer and takes no click.',
     ],
     [
@@ -996,11 +1007,11 @@ function orbsSection() {
   return section(
     'orbs',
     'Orbs and the gate',
-    'Every pattern of the orb, in each model, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
+    'Every pattern of the orb, in each tier, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
     h(
       'div',
       { class: 'ui-grid-wrap', inert: true },
-      grid('The pattern is the work', ['Pattern', 'Whose work', 'Haiku', 'Sonnet', 'Opus'], patterns),
+      grid('The pattern is the work', ['Pattern', 'Whose work', ...MODEL_NAMES.map(tierName)], patterns),
     ),
     h(
       'div',
@@ -1022,8 +1033,8 @@ function orbsSection() {
       }),
       tile({
         show: orb({ role: 'orchestrator', size: 40 }),
-        name: 'No model',
-        text: 'Blue: the brand, or an agent whose model is not known.',
+        name: 'No tier',
+        text: 'Blue: the brand, or an agent whose tier is not known.',
       }),
       tile({
         show: orb({ role: 'coder', size: 40, plain: true, still: true }),
@@ -1049,7 +1060,7 @@ function orbsSection() {
       grid('The gate is a ring, not an orb', ['Mode', 'What it says', 'Mini', 'Node', 'Big'], gates),
     ),
     rules(
-      'The colour is the model, the pattern the work. An orb is never a spinner: a load, a gate or a git command is not thinking.',
+      'The colour is the tier, the pattern the work. An orb is never a spinner: a load, a gate or a git command is not thinking.',
       'Below 20 px the dots do not read. A small orb gets more ink.',
       'The runner is no model: a ticket at its gates has the gate mark, never an orb.',
       'One loop paints every orb, and stops while the tab is hidden.',
@@ -1068,7 +1079,7 @@ function motionSection() {
       tile({
         show: lockup({ live: true, wordmark: false }),
         name: 'The mark, while a run is live',
-        text: 'Haiku, Sonnet, Opus: one cascade every 2.1 s.',
+        text: 'Tier 1, Tier 2, Tier 3: one cascade every 2.1 s.',
         bg: 'chrome',
       }),
       tile({
@@ -1116,7 +1127,7 @@ function wordsSection() {
   const shapes = [
     ['Orb', 'An AI agent that thinks now'],
     ['Hexagon cell', 'An agent of the swarm, in the hive'],
-    ['Coloured label', 'A model: Haiku, Sonnet or Opus'],
+    ['Coloured label', 'A tier: Tier 1, Tier 2 or Tier 3'],
     ['Person icon', 'A person'],
     ['Chip', 'A state, in its tone and in words'],
     ['Pill', 'A git ref or a PR'],
@@ -1176,9 +1187,9 @@ async function markText() {
 function assetsSection(values, scale) {
   const lockupOf = (scheme) =>
     lockupSvg({
-      h: hexOfToken(values, scheme, 'brand-haiku'),
-      s: hexOfToken(values, scheme, 'brand-sonnet'),
-      o: hexOfToken(values, scheme, 'brand-opus'),
+      h: hexOfToken(values, scheme, 'brand-tier-1'),
+      s: hexOfToken(values, scheme, 'brand-tier-2'),
+      o: hexOfToken(values, scheme, 'brand-tier-3'),
       text: hexOfToken(values, scheme, 'text'),
     });
   const swatch = h(
@@ -1215,6 +1226,18 @@ function assetsSection(values, scale) {
         download('Download the light lockup', 'delamain-lockup-light.svg', dataUrl('image/svg+xml', lockupOf('light'))),
       ),
       assetRow(
+        h('img', { src: logoOf('javascript'), alt: '', width: 24, height: 24 }),
+        'Language logos',
+        'The logo of each language the Codebase view names, beside its share of the lines. Each is the file of devicon v2.16.0 (MIT licence), unchanged: `views/codebase/logos/`. A new language takes the devicon file of the same name.',
+        logoStrip(LANGUAGES.map(({ id, name }) => ({ name, src: logoOf(id) }))),
+      ),
+      assetRow(
+        h('img', { src: '/v2/shell/logos/claude.png', alt: '', width: 24, height: 24 }),
+        'Provider logos',
+        'The logo of each Provider, as its maker draws it, on its tag and in the Provider menu: `shell/logos/`. A Provider with no logo gets the neutral icon.',
+        logoStrip([...LOGOS].map((id) => ({ name: id, src: `/v2/shell/logos/${id}.png` }))),
+      ),
+      assetRow(
         swatch,
         'Tokens',
         `The ${allTokens().length} colours of \`shell/shell.css\`, each in light and in dark, and its scale of shape, space and type.`,
@@ -1233,6 +1256,25 @@ function assetsSection(values, scale) {
 }
 
 const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
+
+/** Every logo of a group, by its name, each a link that downloads its file. */
+const logoStrip = (logos) =>
+  h(
+    'ul',
+    { class: 'ui-logos' },
+    ...logos.map(({ name, src }) =>
+      h(
+        'li',
+        {},
+        h(
+          'a',
+          { href: src, download: src.split('/').pop(), 'aria-label': `Download the logo of ${name}` },
+          h('img', { src, alt: '', width: 32, height: 32 }),
+          h('span', {}, name),
+        ),
+      ),
+    ),
+  );
 
 // ---- Exceptions
 

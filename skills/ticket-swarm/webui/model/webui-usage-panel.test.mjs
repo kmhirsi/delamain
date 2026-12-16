@@ -46,8 +46,8 @@ void test('window labels read as words', () => {
   assert.equal(windowLabel('session'), '5-hour window');
   assert.equal(windowLabel('seven_day'), 'Week');
   assert.equal(windowLabel('week (all models)'), 'Week');
-  assert.equal(windowLabel('seven_day_opus'), 'Opus, week');
-  assert.equal(windowLabel('week (Opus)'), 'Opus, week');
+  assert.equal(windowLabel('seven_day_opus'), 'Tier 3, week');
+  assert.equal(windowLabel('week (Opus)'), 'Tier 3, week');
 });
 
 const model = {

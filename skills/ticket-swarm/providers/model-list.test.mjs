@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cachedModels, MODEL_LABELS, tierModels } from './model-list.mjs';
+import { cachedModels, TIER_LABELS, tierModels } from './model-list.mjs';
 
 let seq = 0;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -20,9 +20,8 @@ function adapter(extra = {}) {
   };
 }
 
-test('MODEL_LABELS holds the static tier labels', () => {
-  assert.deepEqual(MODEL_LABELS.antigravity, { haiku: 'Hydrogen', sonnet: 'Neon', opus: 'Carbon' });
-  assert.deepEqual(MODEL_LABELS.claude, { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' });
+test('TIER_LABELS names each tier by its number, for every Provider', () => {
+  assert.deepEqual(TIER_LABELS, { haiku: 'Tier 1', sonnet: 'Tier 2', opus: 'Tier 3' });
 });
 
 test('cachedModels gives null before the first answer, then the entry', async () => {
@@ -81,31 +80,31 @@ test('an adapter without listModels always gives null', async () => {
   assert.equal(calls, 0);
 });
 
-test('with no list the labels are Hydrogen/Neon/Carbon and the source is defaults', () => {
+test('with no list the labels are the tiers and the source is defaults', () => {
   const a = adapter({ id: 'antigravity' });
   const out = tierModels(a, {}, null);
   assert.equal(out.modelsSource, 'defaults');
   assert.deepEqual(
     out.models.map((m) => [m.tier, m.label, m.listed]),
     [
-      ['haiku', 'Hydrogen', null],
-      ['sonnet', 'Neon', null],
-      ['opus', 'Carbon', null],
+      ['haiku', 'Tier 1', null],
+      ['sonnet', 'Tier 2', null],
+      ['opus', 'Tier 3', null],
     ],
   );
   assert.equal(out.models[0].model, a.mapModel('haiku', {}));
 });
 
-test('an unknown Provider falls back to the tier as label', () => {
+test('an unknown Provider gets the same tier labels', () => {
   const a = adapter();
   const out = tierModels(a, {}, null);
   assert.deepEqual(
     out.models.map((m) => m.label),
-    ['haiku', 'sonnet', 'opus'],
+    ['Tier 1', 'Tier 2', 'Tier 3'],
   );
 });
 
-test('with a list, a model missing from it is listed: false and the CLI name is the label', () => {
+test('with a list, a model missing from it is listed: false, the label is the tier and the CLI name is kept', () => {
   const a = adapter({ id: 'antigravity' });
   const cfg = { swarm: { providers: { antigravity: { modelMap: { opus: 'not-in-list' } } } } };
   const haiku = a.mapModel('haiku', cfg);
@@ -115,7 +114,9 @@ test('with a list, a model missing from it is listed: false and the CLI name is 
   const byTier = Object.fromEntries(out.models.map((m) => [m.tier, m]));
   assert.equal(byTier.opus.model, 'not-in-list');
   assert.equal(byTier.opus.listed, false);
-  assert.equal(byTier.opus.label, 'Carbon');
+  assert.equal(byTier.opus.label, 'Tier 3');
+  assert.equal(byTier.opus.name, null);
   assert.equal(byTier.haiku.listed, true);
-  assert.equal(byTier.haiku.label, 'CLI Haiku Name');
+  assert.equal(byTier.haiku.label, 'Tier 1');
+  assert.equal(byTier.haiku.name, 'CLI Haiku Name');
 });
