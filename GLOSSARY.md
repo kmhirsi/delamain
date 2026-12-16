@@ -44,7 +44,7 @@ _Avoid_: Backend, engine
 The language model an agent runs on, named by a ticket's `Planned model` and by the model tiers of the ladder. Not the Provider.
 
 **Model tier**:
-The rank of a model in the ladder, by number: Tier 1 (the lightest), Tier 2, Tier 3 (the strongest). The code, the CLI (`tier1|tier2|tier3`) and the board's `Planned model` (`Tier 1|Tier 2|Tier 3`) name models only this way, for every Provider, since the models behind a tier change; each Provider maps a tier to its real model. The old names Haiku, Sonnet and Opus, in any case, still read as Tier 1, 2 and 3. Not the map's Tier.
+The rank of a model in the ladder, by number: Tier 1 (the lightest), Tier 2, Tier 3 (the strongest). The code, the CLI (`tier1|tier2|tier3`) and the board's `Planned model` (`Tier 1|Tier 2|Tier 3`) name models only this way, for every Provider, since the models behind a tier change; each Provider maps a tier to its real model. Not the map's Tier.
 _Avoid_: naming a model or a model family in the UI
 
 **UI census**:

@@ -34,7 +34,7 @@ const request = (root, over = {}) => ({
   name: 'swarm-ui-reviewer2',
   kind: 'reviewer',
   description: 'Checks the screens of the Web UI.',
-  model: 'opus',
+  model: 'tier3',
   prompt: 'Look at every screen at phone width.',
   ...over,
 });
@@ -48,7 +48,7 @@ function parts(text) {
   return match.groups;
 }
 
-test('a reviewer with Opus writes one file with model: opus and the reviewer rules', async (t) => {
+test('a reviewer on tier 3 writes one file with model: opus and the reviewer rules', async (t) => {
   const root = tempDir(t);
 
   const result = await newAgent(request(root));
@@ -71,7 +71,7 @@ test('a worker gets the coder rules and is not read-only', async (t) => {
   const root = tempDir(t);
 
   const result = await newAgent(
-    request(root, { name: 'swarm-docs', kind: 'worker', model: 'sonnet', prompt: 'Write the docs of one ticket.' }),
+    request(root, { name: 'swarm-docs', kind: 'worker', model: 'tier2', prompt: 'Write the docs of one ticket.' }),
   );
 
   assert.equal(result.error, undefined);
@@ -92,7 +92,7 @@ test('a second create with the same name returns 409 and leaves the file unchang
   const before = readFileSync(agentFile(root, 'swarm-ui-reviewer2'), 'utf8');
 
   const result = await newAgent(
-    request(root, { kind: 'worker', model: 'haiku', description: 'Other.', prompt: 'Other.' }),
+    request(root, { kind: 'worker', model: 'tier1', description: 'Other.', prompt: 'Other.' }),
   );
 
   assert.equal(result.status, 409);

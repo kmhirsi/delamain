@@ -131,7 +131,7 @@ const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', ''
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const FIELDS = {
   status: { id: 'S', options: Object.fromEntries(STATUSES.map((s) => [s, s])) },
-  planned: { id: 'M', options: { Sonnet: 'Sonnet' } },
+  planned: { id: 'M', options: { 'Tier 2': 'Tier 2' } },
   rounds: { id: 'R' },
   cost: { id: 'C' },
 };
@@ -151,7 +151,7 @@ function fakeTracker({ body, labels }) {
   let status = 'Ready';
   const values = () => [
     { name: status, field: { id: 'S' } },
-    { name: 'Sonnet', field: { id: 'M' } },
+    { name: 'Tier 2', field: { id: 'M' } },
   ];
   const issue = () => ({
     ...is,

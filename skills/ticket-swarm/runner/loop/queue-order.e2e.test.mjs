@@ -33,7 +33,7 @@ function fakeTracker({ numbers, blocks, closed }) {
           fieldValues: {
             nodes: [
               { name: status.get(n) ?? 'Ready', field: { id: 'S' } },
-              { name: 'Sonnet', field: { id: 'M' } },
+              { name: 'Tier 2', field: { id: 'M' } },
             ],
           },
         },

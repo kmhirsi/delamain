@@ -170,8 +170,8 @@ function effortBars(bars) {
 }
 
 /**
- * The number of a tier, 1 the lightest: the place of its key (`tier1` to `tier3`, or an old name such as `haiku`, as the runner and the
- * board send it) in the ladder. 0 for no known tier. The interface never names a model or a Provider's family: a
+ * The number of a tier, 1 the lightest: the place of its key (`tier1` to `tier3`, or `Tier 1` to `Tier 3`, as the runner and the board send
+ * it) in the ladder. 0 for no known tier. The interface never names a model or a Provider's family: a
  * tier is a number, so a new model or a new Provider changes no word and no colour.
  */
 export const tierNumber = (tier) => TIERS.indexOf(tierKey(tier)) + 1;

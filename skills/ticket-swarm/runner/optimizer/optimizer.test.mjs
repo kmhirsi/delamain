@@ -178,7 +178,7 @@ const child = (id, over = {}) => ({
   acceptance: [`${id} done`],
   testSeam: `src/${id}/${id}.test.ts`,
   files: [`src/${id}/${id}.ts`],
-  model: 'Sonnet',
+  model: 'Tier 2',
   blockedBy: [],
   ...over,
 });

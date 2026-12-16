@@ -61,13 +61,13 @@ const child = (n, status, planned) => ({
 const BOARD = {
   parent: { n: 200, title: 'Parent', state: 'OPEN', status: 'In progress' },
   children: [
-    child(201, 'In progress', 'Sonnet'),
-    child(202, 'Backlog', 'Haiku'),
-    child(203, 'Backlog', 'Opus'),
-    child(204, 'Backlog', 'Opus'),
-    child(205, 'Ready', 'Haiku'),
-    child(206, 'Done', 'Sonnet'),
-    child(207, 'Backlog', 'Sonnet'),
+    child(201, 'In progress', 'Tier 2'),
+    child(202, 'Backlog', 'Tier 1'),
+    child(203, 'Backlog', 'Tier 3'),
+    child(204, 'Backlog', 'Tier 3'),
+    child(205, 'Ready', 'Tier 1'),
+    child(206, 'Done', 'Tier 2'),
+    child(207, 'Backlog', 'Tier 2'),
   ],
 };
 
@@ -203,7 +203,7 @@ void test('ladderIndex follows the ladder from tier1 medium to tier3 xhigh', (t)
   const ladder = ['tier1', 'tier2', 'tier3'].flatMap((model) =>
     ['medium', 'high', 'xhigh'].map((effort) => ({ model, effort })),
   );
-  const board = { ...BOARD, children: [child(201, 'In progress', 'Haiku')] };
+  const board = { ...BOARD, children: [child(201, 'In progress', 'Tier 1')] };
   for (const [i, tier] of ladder.entries()) {
     const state = fx.state('p200');
     state.tickets = { 201: { ...state.tickets[201], failures: i, rounds: i + 1 } };
@@ -256,7 +256,7 @@ void test('slots.now comes from the slots now line, with no pending request', (t
 
 void test('slots.now comes from the START line when the log has no slots now line', (t) => {
   const fx = fixture(t);
-  fx.write('p200.log', '09:55 START parent #200 base parent/200 slots 5\n10:05 #201 round 1 sonnet medium: coder\n');
+  fx.write('p200.log', '09:55 START parent #200 base parent/200 slots 5\n10:05 #201 round 1 tier2 medium: coder\n');
   assert.equal(view(fx.root).run.slots.now, 5);
 });
 
@@ -477,7 +477,7 @@ void test('a new start after FINISHED that stops with no FINISHED died', (t) => 
   const fx = fixture(t);
   appendFileSync(
     fx.file('p100.log'),
-    '09:00 START parent #100 base parent/100 slots 2\n09:00 #101 resuming at round 2\n09:01 #101 round 2 opus medium: coder\n',
+    '09:00 START parent #100 base parent/100 slots 2\n09:00 #101 resuming at round 2\n09:01 #101 round 2 tier3 medium: coder\n',
   );
   fx.write('p100.alive', beat(3_600_000));
   assert.equal(view(fx.root, { key: 'p100' }).run.died, true);
@@ -530,7 +530,7 @@ void test('usage totals cover the run, today and the last 7 days', (t) => {
 void test('usage splits the run by model and into 10-minute buckets', (t) => {
   const { usage } = view(fixture(t).root).run;
   const models = Object.fromEntries(usage.byModel.map((m) => [m.model, [m.costUsd, tokenCount(m.tokens)]]));
-  assert.deepEqual(models, { sonnet: [1.5, 1380], haiku: [0.25, 46] });
+  assert.deepEqual(models, { tier2: [1.5, 1380], tier1: [0.25, 46] });
   const spent = usage.series.filter((p) => p.costUsd > 0).map((p) => [ms(p.t), p.costUsd]);
   assert.deepEqual(spent, [
     [ms('2026-11-20T11:00:00.000Z'), 0.75],
@@ -633,7 +633,7 @@ void test('a later NEED line of the same ticket gets a new alert id', (t) => {
   const [first] = alertsOf(view(fx.root), 'need');
   appendFileSync(
     fx.file('p200.log'),
-    '11:50 #202 round 2 haiku medium: coder\n11:55 #202 NEED permission: coder needs permission: npm run seed\n',
+    '11:50 #202 round 2 tier1 medium: coder\n11:55 #202 NEED permission: coder needs permission: npm run seed\n',
   );
   const [second] = alertsOf(view(fx.root), 'need');
   assert.ok(first.id && second.id);
@@ -846,8 +846,8 @@ void test('a catch-up changes no ticket total, round or cost of its parent', (t)
 const orchBoard = (n) => ({
   parent: { n, title: `Feature ${n}`, state: 'OPEN', status: 'In progress' },
   children: [
-    { ...child(n + 1, 'Ready', 'Sonnet'), cost: 1.25 },
-    { ...child(n + 2, 'Ready', 'Sonnet'), cost: 2 },
+    { ...child(n + 1, 'Ready', 'Tier 2'), cost: 1.25 },
+    { ...child(n + 2, 'Ready', 'Tier 2'), cost: 2 },
   ],
 });
 
@@ -865,7 +865,7 @@ function writeOrch(root, parent, { pid = 999_999_999, result = true, stopped = f
   ];
   writeFileSync(stream, lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
   const record = { parent, pid, sessionId: session, stream, startedAt: new Date().toISOString(), stopped };
-  const kind = { provider: 'claude', model: 'opus', mode: 'orch', ledger: true };
+  const kind = { provider: 'claude', model: 'tier3', mode: 'orch', ledger: true };
   writeFileSync(path.join(dir, `p${parent}.json`), JSON.stringify({ ...record, ...kind }));
   const spend = [
     { costUsd: 2, usage: { input: 100, output: 50, cacheRead: 1000, cacheWrite: 200 } },
@@ -876,7 +876,7 @@ function writeOrch(root, parent, { pid = 999_999_999, result = true, stopped = f
         t: NOW.toISOString(),
         key: `p${parent}`,
         role: 'orchestrator',
-        model: 'opus',
+        model: 'tier3',
         parent,
         provider: 'claude',
         sessionId: session,

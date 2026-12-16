@@ -276,14 +276,14 @@ void test('undo of a split closes the children and restores the source ticket', 
 
 void test('undo of a replan restores the planned model', () => {
   const tracker = fakeTracker();
-  apply(tracker, { action: 'replan', model: 'haiku', reason: 'the work is simple' });
+  apply(tracker, { action: 'replan', model: 'tier1', reason: 'the work is simple' });
   undoAnswer({ source: SOURCE, action: 'replan', planned: 'Tier 2', tracker, log: () => null });
   assert.equal(tracker.state.planned.get(SOURCE), 'Tier 2');
   assert.equal(tracker.state.closed.size, 0);
 });
 
-void test('a replan that names an old model sets its tier', () => {
+void test('a replan that names the board name of a tier sets it', () => {
   const tracker = fakeTracker();
-  apply(tracker, { action: 'replan', model: 'Opus', reason: 'a design choice is left open' });
+  apply(tracker, { action: 'replan', model: 'Tier 3', reason: 'a design choice is left open' });
   assert.equal(tracker.state.planned.get(SOURCE), 'Tier 3');
 });

@@ -352,15 +352,6 @@ void test('board-config fails when a configured field is not in the project', (t
   assert.match(check.detail, /cost/u);
 });
 
-void test('board-config warns while the Planned model field names models, and names migrate-tiers', (t) => {
-  const options = { Opus: 'p-3', Sonnet: 'p-2', Haiku: 'p-1', Human: 'p-Human', Parent: 'p-Parent' };
-  const fields = { ...CONFIG.fields, planned: { ...CONFIG.fields.planned, options } };
-  const check = rowOf(run(repo(t, { config: { ...CONFIG, fields } })), 'board-config');
-  assert.equal(check.status, 'warn', check.detail);
-  assert.match(check.detail, /Opus, Sonnet, Haiku/u);
-  assert.match(JSON.stringify(check), /migrate-tiers/u);
-});
-
 const GB = 1024 ** 3;
 /** A fake `statfs` with `gb` GB free. */
 const freeDisk = (gb) => () => ({ bsize: 4096, bavail: Math.round((gb * GB) / 4096) });

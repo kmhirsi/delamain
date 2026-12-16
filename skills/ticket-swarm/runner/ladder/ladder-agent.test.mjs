@@ -46,14 +46,14 @@ void test('with no new keys, the agent runs at the tier', () => {
   }
 });
 
-void test('an old model name in an entry, a pin or the tier reads as its tier', () => {
-  const ladder = pinned({ reviewer: 'Sonnet' });
-  assert.deepEqual(agentTier(entry({ model: 'OPUS' }), ladder, TIER1, 'reviewer'), {
+void test('a board name in an entry, a pin or the tier reads as its tier', () => {
+  const ladder = pinned({ reviewer: 'Tier 2' });
+  assert.deepEqual(agentTier(entry({ model: 'TIER 3' }), ladder, TIER1, 'reviewer'), {
     model: 'tier3',
     effort: 'medium',
   });
   assert.deepEqual(agentTier(entry(), ladder, TIER1, 'reviewer'), { model: 'tier2', effort: 'medium' });
-  assert.deepEqual(agentTier(undefined, DEFAULT_LADDER, { model: 'haiku', effort: 'high' }, 'reviewer'), {
+  assert.deepEqual(agentTier(undefined, DEFAULT_LADDER, { model: 'Tier 1', effort: 'high' }, 'reviewer'), {
     model: 'tier1',
     effort: 'high',
   });

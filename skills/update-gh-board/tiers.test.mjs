@@ -1,7 +1,7 @@
-// The tier vocabulary: the keys, the board names, and the old model names read as their tier.
+// The tier vocabulary: the keys and the board names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEGACY_TIERS, TIERS, asTier, tierKey, tierTitle } from './tiers.mjs';
+import { TIERS, asTier, tierKey, tierTitle } from './tiers.mjs';
 
 void test('the tiers are tier1, tier2, tier3, the cheapest first', () => {
   assert.deepEqual(TIERS, ['tier1', 'tier2', 'tier3']);
@@ -15,21 +15,10 @@ void test('a tier key, its board name and its number read as the key, in any cas
   }
 });
 
-void test('the old model names read as their tier, in any case', () => {
-  const cases = {
-    haiku: 'tier1',
-    Haiku: 'tier1',
-    HAIKU: 'tier1',
-    sonnet: 'tier2',
-    Sonnet: 'tier2',
-    opus: 'tier3',
-    Opus: 'tier3',
-    ' opus ': 'tier3',
-  };
-  for (const [name, key] of Object.entries(cases)) {
-    assert.equal(tierKey(name), key, name);
+void test('the old model names are no tier', () => {
+  for (const name of ['haiku', 'Sonnet', 'OPUS']) {
+    assert.equal(tierKey(name), null, name);
   }
-  assert.deepEqual(LEGACY_TIERS, { haiku: 'tier1', sonnet: 'tier2', opus: 'tier3' });
 });
 
 void test('a name that is no tier reads as null, and asTier keeps it as given', () => {
@@ -38,13 +27,13 @@ void test('a name that is no tier reads as null, and asTier keeps it as given', 
   }
   assert.equal(asTier('Human'), 'Human');
   assert.equal(asTier('claude-opus-5-5'), 'claude-opus-5-5');
-  assert.equal(asTier('Opus'), 'tier3');
+  assert.equal(asTier('Tier 3'), 'tier3');
   assert.equal(asTier(undefined), undefined);
 });
 
-void test('the board name of a tier is Tier and its number, from a key or an old name', () => {
+void test('the board name of a tier is Tier and its number, from its key or board name', () => {
   assert.equal(tierTitle('tier1'), 'Tier 1');
-  assert.equal(tierTitle('sonnet'), 'Tier 2');
-  assert.equal(tierTitle('Opus'), 'Tier 3');
+  assert.equal(tierTitle('TIER 2'), 'Tier 2');
+  assert.equal(tierTitle('tier3'), 'Tier 3');
   assert.equal(tierTitle('Human'), null);
 });

@@ -31,7 +31,7 @@ node .claude/skills/ticket-swarm/swarm.mjs status | gc [--dry] [--only <name>] |
 
 ## Before a run
 
-Every ticket needs a planned model on the board: Tier 1 (the cheapest), Tier 2 or Tier 3 (the old names Haiku, Sonnet and Opus read as the same tiers). Set a missing one with the rubric in `update-gh-board`: `node .claude/skills/update-gh-board/board.mjs planned <n> <Model>`.
+Every ticket needs a planned model on the board: Tier 1 (the cheapest), Tier 2 or Tier 3. Set a missing one with the rubric in `update-gh-board`: `node .claude/skills/update-gh-board/board.mjs planned <n> <Model>`.
 
 ## What the script does
 

@@ -9,7 +9,7 @@ import { trackerChecks } from '../runtime/tracker.mjs';
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
 const FIELDS = {
   status: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
-  planned: ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'],
+  planned: ['Tier 3', 'Tier 2', 'Tier 1', 'Human', 'Parent'],
 };
 
 const CONFIG = {

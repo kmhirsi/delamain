@@ -128,9 +128,9 @@ async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
     path.join(swarm, 'p312.log'),
     [
       '10:00 START p312 base parent/312',
-      '10:00 #316 round 1 haiku medium: code+test',
-      '10:20 #316 round 2 haiku high: code',
-      '10:40 #316 round 3 haiku high: code',
+      '10:00 #316 round 1 tier1 medium: code+test',
+      '10:20 #316 round 2 tier1 high: code',
+      '10:40 #316 round 3 tier1 high: code',
       ...(phase === 'blocked' ? ['10:50 #316 STOP blocked: no land node', '10:51 FINISHED'] : []),
       '',
     ].join('\n'),

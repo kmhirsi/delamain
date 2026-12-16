@@ -2,7 +2,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PLANNED, STATUSES, configPath, gh, repoRoot } from './github.mjs';
-import { tierKey } from './tiers.mjs';
 
 const VALID_COLORS = new Set(['GRAY', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'PINK', 'PURPLE']);
 const STATUS_COLORS = {
@@ -27,17 +26,12 @@ function optionIds(f, names) {
   return o;
 }
 
-/**
- * The option ids of the Planned model field. A board not yet migrated names a tier by its old model name (Opus for
- * Tier 3): that option stands for the tier, under its own name, until `board.mjs migrate-tiers --apply`.
- */
+/** The option ids of the Planned model field. */
 function plannedIds(f) {
   const options = f.options || [];
   const o = {};
   for (const nm of PLANNED) {
-    const hit =
-      options.find((x) => x.name.toLowerCase() === nm.toLowerCase()) ??
-      options.find((x) => tierKey(nm) && tierKey(x.name) === tierKey(nm));
+    const hit = options.find((x) => x.name.toLowerCase() === nm.toLowerCase());
     if (!hit) {
       throw new Error(`Field "${f.name}" lacks option "${nm}". Add it in the board UI, then rerun init.`);
     }

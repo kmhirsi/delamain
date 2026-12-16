@@ -411,30 +411,13 @@ for (const { command, value, key, want } of CHANGES) {
   });
 }
 
-// A board not yet migrated (`board.mjs migrate-tiers`) names its tiers Haiku, Sonnet and Opus.
-const LEGACY = ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'];
-
 void test('planned takes a tier in any spelling and writes its Tier option', () => {
-  for (const value of ['tier1', 'Tier 1', 'haiku', 'HAIKU']) {
+  for (const value of ['tier1', 'Tier 1', 'TIER1', 'tier 1']) {
     const run = board(['planned', '5', value], { 5: ticket() });
     assert.equal(run.code, 0, run.err);
     assert.equal(run.issues[5].planned, 'Tier 1', value);
     assert.match(run.out, /#5 planned=Tier 1/u);
   }
-});
-
-void test('on a board not yet migrated, planned writes the old option of the tier and reads it as the tier', () => {
-  const run = board(['planned', '5', 'tier3'], { 5: ticket({ planned: 'Haiku' }) }, { planned: LEGACY });
-  assert.equal(run.code, 0, run.err);
-  assert.equal(run.issues[5].planned, 'Opus');
-  assert.match(run.out, /#5 planned=Tier 3/u);
-  assert.deepEqual(run.calls, ['read', 'write']);
-});
-
-void test('a planned value with an old model name reads as its tier', () => {
-  const run = board(['issue', '5'], { 5: ticket({ planned: 'Sonnet' }) }, { planned: LEGACY });
-  assert.equal(run.code, 0, run.err);
-  assert.equal(JSON.parse(run.out).planned, 'Tier 2');
 });
 
 void test('planned keeps Human and Parent, and refuses a name that is no option', () => {

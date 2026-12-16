@@ -13,7 +13,7 @@ const ticket = (n, title, more = {}) => ({
   status: 'Ready',
   phase: null,
   run: null,
-  planned: 'Haiku',
+  planned: 'Tier 1',
   round: 0,
   costUsd: 0,
   blockedBy: [],
@@ -145,7 +145,7 @@ void test('a node label says the number, title, state, round and tier', () => {
     state: 'In review',
     status: 'In review',
     round: 3,
-    tier: { model: 'haiku', effort: 'high' },
+    tier: { model: 'tier1', effort: 'high' },
   });
   assert.equal(nodeLabel(t), '#316, Feature graph, in review, round 3, Tier 1 high');
 });
@@ -155,9 +155,9 @@ void test('a node label follows the state and the tier of the ticket', () => {
     state: 'blocked',
     status: 'In progress',
     phase: 'blocked',
-    planned: 'Sonnet',
+    planned: 'Tier 2',
     round: 2,
-    tier: { model: 'sonnet', effort: 'xhigh' },
+    tier: { model: 'tier2', effort: 'xhigh' },
   });
   assert.equal(nodeLabel(t), '#7, Branches, stopped, round 2, Tier 2 xhigh');
 });

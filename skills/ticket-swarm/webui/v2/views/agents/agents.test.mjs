@@ -92,7 +92,7 @@ const PIPELINE = {
   ladder: { softFailsPerTier: 3, pin: {} },
   agents: { 'swarm-coder': { budgetUsd: 3, autocompact: 200_000 } },
   profiles: {
-    light: { about: 'One worker.', remove: ['tester'], ladder: { models: ['haiku', 'sonnet'] } },
+    light: { about: 'One worker.', remove: ['tester'], ladder: { models: ['tier1', 'tier2'] } },
   },
 };
 

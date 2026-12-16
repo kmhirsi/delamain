@@ -40,7 +40,7 @@ const card = (n, blockedBy, body = '') => ({
   title: `Title of ${n}`,
   state: 'OPEN',
   status: 'In progress',
-  planned: 'Haiku',
+  planned: 'Tier 1',
   rounds: null,
   cost: null,
   body,
@@ -107,7 +107,7 @@ function addRun(root) {
   writeFileSync(path.join(swarm, 'p312.json'), JSON.stringify(RUN));
   writeFileSync(
     path.join(swarm, 'p312.log'),
-    ['10:00 START parent #312 base parent/312 slots 2', '10:00 #316 round 1 haiku medium: code+test', ''].join('\n'),
+    ['10:00 START parent #312 base parent/312 slots 2', '10:00 #316 round 1 tier1 medium: code+test', ''].join('\n'),
   );
   for (const name of ['316-coder', '316-tester', '317-coder', '3160-merger']) {
     writeFileSync(path.join(swarm, 'p312', `${name}.jsonl`), '{"type":"system","subtype":"init"}\n');
@@ -277,7 +277,7 @@ function tracker({ status = 'Ready', body = BODY } = {}) {
   const issues = new Map(
     rows.map(([n, blockedBy, text]) => [
       n,
-      { n, number: n, title: `Title of ${n}`, body: text, blockedBy, state: 'OPEN', status, planned: 'Haiku' },
+      { n, number: n, title: `Title of ${n}`, body: text, blockedBy, state: 'OPEN', status, planned: 'Tier 1' },
     ]),
   );
   const board = {
@@ -370,7 +370,7 @@ for (const [status, tickets, editable] of [
 void test('an edit writes title and body with gh, the model with board.mjs and the blocker changes', async (t) => {
   const fake = tracker();
   const root = editRoot(t, fake);
-  await save(root, fake, { title: 'New title', body: 'New body', model: 'Sonnet', blockedBy: [315] });
+  await save(root, fake, { title: 'New title', body: 'New body', model: 'Tier 2', blockedBy: [315] });
   assert.deepEqual(flagged(fake.writes, '--title'), ['New title']);
   assert.deepEqual(flagged(fake.writes, '--body'), ['New body']);
   const edits = fake.writes.filter((argv) => argv[0] === 'gh');
@@ -385,7 +385,7 @@ void test('an edit writes title and body with gh, the model with board.mjs and t
 
 void test('a partial edit writes only what it names', async (t) => {
   const fake = tracker();
-  await save(editRoot(t, fake), fake, { model: 'Opus' });
+  await save(editRoot(t, fake), fake, { model: 'Tier 3' });
   assert.deepEqual(fake.writes, [['board.mjs', 'planned', '316', 'Tier 3']]);
 });
 
@@ -402,7 +402,7 @@ async function refusedEdit(fake, run, statuses, message) {
   assert.deepEqual(fake.writes, []);
 }
 
-const EDIT = { title: 'New title', body: 'New body', model: 'Sonnet', blockedBy: [315] };
+const EDIT = { title: 'New title', body: 'New body', model: 'Tier 2', blockedBy: [315] };
 
 void test('a stale updatedAt is refused with 409 and writes nothing', async (t) => {
   const fake = tracker();
@@ -599,7 +599,7 @@ void test('fixTicket makes one read-only call with the body, the warnings and th
   }
   assert.ok(stdin.includes('Edit graph.mjs.'), stdin);
   assert.ok(stdin.includes('the graph draws one node per ticket'), stdin);
-  const found = warnings({ title: 'Title of 316', body: WARNED, model: 'Haiku' });
+  const found = warnings({ title: 'Title of 316', body: WARNED, model: 'Tier 1' });
   assert.ok(found.length > 0);
   for (const warning of found) {
     assert.ok(stdin.includes(warning.text), `no "${warning.text}" in: ${stdin}`);

@@ -136,10 +136,10 @@ void test('the antigravity Provider is registered with the members of the Claude
   assert.equal(typeof antigravityProvider.prepareRun, 'function');
 });
 
-void test('haiku, sonnet and opus map to the Gemini 4 models', () => {
-  assert.equal(antigravityProvider.mapModel('haiku', {}), 'gemini-4-hydrogen');
-  assert.equal(antigravityProvider.mapModel('sonnet', {}), 'gemini-4-neon');
-  assert.equal(antigravityProvider.mapModel('opus', {}), 'gemini-4-carbon');
+void test('tier1, tier2 and tier3 map to the Gemini 4 models', () => {
+  assert.equal(antigravityProvider.mapModel('tier1', {}), 'gemini-4-hydrogen');
+  assert.equal(antigravityProvider.mapModel('tier2', {}), 'gemini-4-neon');
+  assert.equal(antigravityProvider.mapModel('tier3', {}), 'gemini-4-carbon');
 });
 
 void test('findAgy takes AGY_BIN first, then swarm.agyBin', (t) => {
@@ -243,23 +243,23 @@ const near = (got, want, why) => assert.ok(Math.abs(got.usd - want) < 1e-6, `${w
 
 void test('the cost is estimated from token counts at each model rate', () => {
   const M = 1_000_000;
-  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'haiku'), 1.5 + 7.5, 'hydrogen');
-  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'sonnet'), 3 + 15, 'neon');
-  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'opus'), 4 + 20, 'carbon');
-  assert.equal(costOf({ input_tokens: M, output_tokens: 0 }, 'sonnet').estimate, true);
+  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'tier1'), 1.5 + 7.5, 'hydrogen');
+  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'tier2'), 3 + 15, 'neon');
+  near(costOf({ input_tokens: M, output_tokens: M, cache_read_tokens: 0 }, 'tier3'), 4 + 20, 'carbon');
+  assert.equal(costOf({ input_tokens: M, output_tokens: 0 }, 'tier2').estimate, true);
 });
 
 void test('cached input is charged apart from input_tokens', () => {
   const M = 1_000_000;
-  const got = costOf({ input_tokens: M, output_tokens: 0, cache_read_tokens: M }, 'sonnet');
+  const got = costOf({ input_tokens: M, output_tokens: 0, cache_read_tokens: M }, 'tier2');
   assert.ok(Math.abs(got.usd - (3 + 0.15)) < 1e-6, String(got.usd));
-  const carbon = costOf({ input_tokens: 0, output_tokens: 0, cache_read_tokens: M }, 'opus');
+  const carbon = costOf({ input_tokens: 0, output_tokens: 0, cache_read_tokens: M }, 'tier3');
   assert.ok(Math.abs(carbon.usd - 0.2) < 1e-6, String(carbon.usd));
 });
 
 void test('thinking tokens are not charged on top of output_tokens', () => {
   const M = 1_000_000;
-  const got = costOf({ input_tokens: 0, output_tokens: M, thinking_tokens: M, thoughts_tokens: M }, 'sonnet');
+  const got = costOf({ input_tokens: 0, output_tokens: M, thinking_tokens: M, thoughts_tokens: M }, 'tier2');
   assert.ok(Math.abs(got.usd - 15) < 1e-6, String(got.usd));
 });
 

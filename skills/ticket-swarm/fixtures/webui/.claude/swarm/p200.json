@@ -66,14 +66,14 @@
       "history": [
         {
           "round": 1,
-          "tier": { "model": "sonnet", "effort": "medium" },
+          "tier": { "model": "tier2", "effort": "medium" },
           "verdict": "pass",
           "stage": null,
           "startedAt": "2026-11-20T11:00:00.000Z",
           "endedAt": "2026-11-20T11:30:00.000Z",
           "agents": [
-            { "role": "coder", "model": "sonnet", "effort": "medium", "ms": 900000, "costUsd": 1.1 },
-            { "role": "tester", "model": "sonnet", "effort": "medium", "ms": 300000, "costUsd": 0.5 }
+            { "role": "coder", "model": "tier2", "effort": "medium", "ms": 900000, "costUsd": 1.1 },
+            { "role": "tester", "model": "tier2", "effort": "medium", "ms": 300000, "costUsd": 0.5 }
           ],
           "gates": [],
           "findings": []

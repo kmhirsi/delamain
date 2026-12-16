@@ -17,7 +17,7 @@ const ticket = (id, extra = {}) => ({
   id,
   title: `Ticket ${id}`,
   body: `Build ${id}.`,
-  model: 'Sonnet',
+  model: 'Tier 2',
   blockedBy: [],
   ...extra,
 });

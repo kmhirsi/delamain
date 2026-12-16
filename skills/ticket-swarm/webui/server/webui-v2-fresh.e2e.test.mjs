@@ -317,7 +317,7 @@ function seedSession(home, root) {
     draft: {
       title: 'Board',
       body: '## What to build\nA board.',
-      tickets: [{ id: 'b', title: 'Board', body: 'The board.', model: 'Sonnet', blockedBy: [], screens: [SCREEN.id] }],
+      tickets: [{ id: 'b', title: 'Board', body: 'The board.', model: 'Tier 2', blockedBy: [], screens: [SCREEN.id] }],
     },
     impact: {
       story: { text: 'As an owner, I want a board in Plan.', stories: [] },

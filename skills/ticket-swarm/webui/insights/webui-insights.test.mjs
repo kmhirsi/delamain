@@ -32,7 +32,7 @@ const buckets = (x) =>
 /** One round of a ticket's history. */
 const round = (over) => ({
   round: 1,
-  tier: { model: 'haiku', effort: 'medium' },
+  tier: { model: 'tier1', effort: 'medium' },
   verdict: 'pass',
   stage: null,
   startedAt: at(NOON1),
@@ -50,7 +50,7 @@ const usage = [
     key: 'p1',
     ticket: 1,
     role: 'coder',
-    model: 'haiku',
+    model: 'tier1',
     effort: 'medium',
     costUsd: 1,
     usage: { input: 100, output: 50 },
@@ -60,7 +60,7 @@ const usage = [
     key: 'p1',
     ticket: 2,
     role: 'coder',
-    model: 'haiku',
+    model: 'tier1',
     effort: 'medium',
     costUsd: 3,
     usage: { input: 300, output: 100 },
@@ -70,7 +70,7 @@ const usage = [
     key: 'p1',
     ticket: 2,
     role: 'tester',
-    model: 'sonnet',
+    model: 'tier2',
     effort: 'medium',
     costUsd: 2,
     usage: { input: 200, output: 0 },
@@ -80,7 +80,7 @@ const usage = [
     key: 'p1',
     ticket: 3,
     role: 'coder',
-    model: 'haiku',
+    model: 'tier1',
     effort: 'medium',
     costUsd: 4,
     usage: { input: 500, output: 0 },
@@ -89,35 +89,35 @@ const usage = [
 
 /** The rounds of all tickets, as `history` takes them. Ticket 2 failed in review, ticket 3 failed twice in gates. */
 const rounds = [
-  round({ agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 1 }] }),
+  round({ agents: [{ role: 'coder', model: 'tier1', effort: 'medium', ms: 1000, costUsd: 1 }] }),
   round({
     round: 1,
     verdict: 'fail',
     stage: 'review',
     startedAt: at(NOON1 + 5 * 60e3),
-    agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 3 }],
+    agents: [{ role: 'coder', model: 'tier1', effort: 'medium', ms: 1000, costUsd: 3 }],
     findings: [{ role: 'reviewer', severity: 'small', text: 'a.ts:1: unclear' }],
   }),
   round({
     round: 2,
-    tier: { model: 'sonnet', effort: 'medium' },
+    tier: { model: 'tier2', effort: 'medium' },
     startedAt: at(NOON2),
-    agents: [{ role: 'tester', model: 'sonnet', effort: 'medium', ms: 1000, costUsd: 2 }],
+    agents: [{ role: 'tester', model: 'tier2', effort: 'medium', ms: 1000, costUsd: 2 }],
   }),
   round({
     round: 1,
     verdict: 'fail',
     stage: 'gates',
     startedAt: at(NOON2 + 30 * 60e3),
-    agents: [{ role: 'coder', model: 'haiku', effort: 'medium', ms: 1000, costUsd: 4 }],
+    agents: [{ role: 'coder', model: 'tier1', effort: 'medium', ms: 1000, costUsd: 4 }],
   }),
   round({ round: 2, verdict: 'fail', stage: 'gates', startedAt: at(NOON2 + 45 * 60e3) }),
 ];
 
-/** The tickets that landed: ticket 1 passed in round 1 (haiku), ticket 2 in round 2 (sonnet, planned haiku). */
+/** The tickets that landed: ticket 1 passed in round 1 (tier1), ticket 2 in round 2 (tier2, planned tier1). */
 const ROWS = [
-  { t: at(NOON1 + 10 * 60e3), key: 'p1', ticket: 1, round: 1, planned: 'haiku', passed: 'haiku', landed: true },
-  { t: at(NOON2), key: 'p1', ticket: 2, round: 2, planned: 'haiku', passed: 'sonnet', landed: true },
+  { t: at(NOON1 + 10 * 60e3), key: 'p1', ticket: 1, round: 1, planned: 'tier1', passed: 'tier1', landed: true },
+  { t: at(NOON2), key: 'p1', ticket: 2, round: 2, planned: 'tier1', passed: 'tier2', landed: true },
 ];
 
 const scene = (over = {}) => ({ usage, rows: ROWS, history: rounds, from: NOON1 - DAY, to: NOON2 + DAY, ...over });
@@ -134,8 +134,8 @@ void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost p
 void test('spend per day is split by model', () => {
   const { spendByDay } = insights(scene());
   const shown = JSON.stringify(spendByDay);
-  assert.ok(shown.includes('tier1') && shown.includes('tier2'), 'both models appear, the old names as their tiers');
-  // Day 1: haiku 4. Day 2: sonnet 2 and haiku 4.
+  assert.ok(shown.includes('tier1') && shown.includes('tier2'), 'both tiers appear');
+  // Day 1: tier1 4. Day 2: tier2 2 and tier1 4.
   assert.ok(has(spendByDay, 4) && has(spendByDay, 2), 'the spend of each model on each day');
 });
 
@@ -156,7 +156,7 @@ void test('the planned against the passed model is a 3 by 3 table of counts', ()
   const { plannedPassed } = insights(scene());
   const cells = numbers(plannedPassed);
   assert.equal(cells.length, 9, 'nine cells');
-  // Ticket 1: haiku to haiku. Ticket 2: haiku to sonnet. Ticket 3 never passed.
+  // Ticket 1: tier1 to tier1. Ticket 2: tier1 to tier2. Ticket 3 never passed.
   assert.equal(total(cells), 2, 'two passed tickets are counted');
 });
 
@@ -290,7 +290,7 @@ const recent = [
     key: 'p1',
     ticket: 1,
     role: 'coder',
-    model: 'haiku',
+    model: 'tier1',
     effort: 'medium',
     costUsd: 10,
     usage: { input: 10, output: 0 },
@@ -301,7 +301,7 @@ const old = {
   key: 'p1',
   ticket: 0,
   role: 'coder',
-  model: 'haiku',
+  model: 'tier1',
   effort: 'medium',
   costUsd: 100,
   usage: { input: 1, output: 0 },
@@ -352,10 +352,10 @@ const RESET_AGY = '2026-11-13T09:00:00.000Z';
 const limit = (utilization, resetsAt) => ({ status: 'allowed', utilization, resetsAt });
 const run = (ms, over) => ({ t: at(ms), key: 'p1', ticket: 1, role: 'coder', ...over });
 const twoProviders = ({ claudeReset = RESET_CLAUDE, agyReset = RESET_AGY } = {}) => [
-  run(NOON2, { model: 'haiku', costUsd: 1, usage: { input: 10 }, rateLimit: limit(0.99, claudeReset) }),
+  run(NOON2, { model: 'tier1', costUsd: 1, usage: { input: 10 }, rateLimit: limit(0.99, claudeReset) }),
   run(NOON2 + 1000, {
     provider: 'claude',
-    model: 'sonnet',
+    model: 'tier2',
     costUsd: 2,
     usage: { input: 20 },
     rateLimit: limit(0.4, claudeReset),

@@ -53,7 +53,7 @@ function fakeTracker() {
           fieldValues: {
             nodes: [
               { name: status.get(n), field: { id: 'S' } },
-              { name: 'Sonnet', field: { id: 'M' } },
+              { name: 'Tier 2', field: { id: 'M' } },
             ],
           },
         },
@@ -180,7 +180,7 @@ void test(
         id: 'S',
         options: Object.fromEntries(['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((s) => [s, s])),
       },
-      planned: { id: 'M', options: Object.fromEntries(['Opus', 'Sonnet', 'Haiku'].map((s) => [s, s])) },
+      planned: { id: 'M', options: Object.fromEntries(['Tier 3', 'Tier 2', 'Tier 1'].map((s) => [s, s])) },
       rounds: { id: 'R' },
       cost: { id: 'C' },
     };
