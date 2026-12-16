@@ -4,7 +4,7 @@
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
 import { h, icon } from '../../shell/dom.mjs';
-import { humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
+import { ORB_PATTERNS, PATTERNS, humanCoin, orb, pips, stateMark, stepMark, tierBadge } from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { row as healthRow } from '../health/health.mjs';
 import { gateMark } from '../feature/gate-mark.mjs';
@@ -42,6 +42,7 @@ const RAIL = [
     'Expression',
     [
       ['components', 'Components'],
+      ['orbs', 'Orbs and the gate'],
       ['motion', 'Motion and sound'],
       ['words', 'Words'],
     ],
@@ -596,7 +597,7 @@ function componentsSection() {
         humanCoin(),
         humanCoin({ due: true }),
       ],
-      'An orb is an agent that thinks: its colour is the model, its pattern the role. A coin is a person.',
+      'An orb is an agent that thinks: its colour is the model, its pattern the role. A coin is a person. Every pattern, motion and size is under Orbs and the gate.',
     ],
     [
       'Pills',
@@ -848,9 +849,10 @@ function componentsSection() {
         gateMark({ mode: 'estimate', pct: 40, eta: 95e3 }),
         gateMark({ mode: 'pass', total: 412 }),
         gateMark({ mode: 'fail' }),
+        gateMark({ mode: 'unknown', elapsedMs: 72e3 }),
         gateMark({ mode: 'waiting', ahead: 1 }, { size: 'mini' }),
       ],
-      'The runner testing a ticket: a ring round a flask that fills as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or an hourglass while it waits for the lock.',
+      'The runner testing a ticket: a ring round a flask that fills as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or an hourglass while it waits for the lock. Every mode at each size is under Orbs and the gate.',
     ],
     [
       'Queue bubble',
@@ -911,6 +913,146 @@ function componentsSection() {
           h('dd', { class: 'ui-why' }, why),
         ),
       ),
+    ),
+  );
+}
+
+// ---- Orbs and the gate
+
+/** Whose work each pattern of the orb is. */
+const ORB_WORK = {
+  working: 'Coder: writes the code of a ticket',
+  composing: 'Tester: writes the tests of a ticket',
+  searching: 'Reviewer: reads the branch against its ticket',
+  weaving: 'Merger: settles a merge that stopped on conflicts',
+  solving: 'Optimizer: splits a ticket that ran too long',
+  connecting: 'Orchestrator: runs the turns of a feature',
+  shaping: 'An agent that waits for a lock',
+  listening: 'Claude waits for you: the answer box of Plan, the ask box of an assistant',
+  breathing: 'No role: the mark of a role, and the brand',
+};
+const MODEL_NAMES = ['haiku', 'sonnet', 'opus'];
+/** The sizes of the orb, in px, and where each one is. */
+const ORB_SIZES = [
+  [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
+  [22, 'An agent of a stage card (Agents)'],
+  [24, 'The brand in the title bar; listening in the ask box of the assistant'],
+  [28, 'An agent row (Agents); listening in the answer box (Plan)'],
+  [32, 'The running round (Inspector); a fact lookup (Plan); the head of the agent inspector'],
+  [40, 'A cell of the hive bar; the orchestrator of a lane'],
+  [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
+];
+/** The modes of the gate mark: `[mode, what it says, a gate in that mode]`. */
+const GATE_MODES = [
+  [
+    'count',
+    'The tests are counted: the share of the files that passed',
+    { mode: 'count', pct: 62, done: 62, total: 100 },
+  ],
+  ['estimate', 'Guessed from a past run, with the time left', { mode: 'estimate', pct: 40, eta: 95e3 }],
+  ['unknown', 'No count and no past run: a spinning arc and the time', { mode: 'unknown', elapsedMs: 72e3 }],
+  ['waiting', 'Waits for the test lock: its place in line', { mode: 'waiting', ahead: 1 }],
+  ['pass', 'Passed: a full green ring and a tick', { mode: 'pass', total: 412 }],
+  ['fail', 'Failed: a red ring, stopped where it was', { mode: 'fail', pct: 71 }],
+];
+const GATE_SIZES = [
+  ['mini', '20 px: a mini node'],
+  ['node', '30 px: the state icon of a node'],
+  ['big', '108 px: the Inspector'],
+];
+
+/** The role whose pattern `pattern` is, for the name of its orb; the pattern itself for one that is no role. */
+const roleOf = (pattern) => Object.keys(PATTERNS).find((role) => PATTERNS[role] === pattern) ?? pattern;
+
+/** A table of the UI view: its caption, the heads of its columns, and its rows. */
+const grid = (caption, heads, rows) =>
+  h(
+    'table',
+    { class: 'ui-grid' },
+    h('caption', {}, caption),
+    h('thead', {}, h('tr', {}, ...heads.map((head) => h('th', { scope: 'col' }, head)))),
+    h('tbody', {}, ...rows),
+  );
+
+function orbsSection() {
+  const patterns = ORB_PATTERNS.map((pattern) =>
+    h(
+      'tr',
+      { 'data-pattern': pattern },
+      h('th', { scope: 'row' }, h('code', {}, pattern)),
+      h('td', {}, ORB_WORK[pattern]),
+      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role: roleOf(pattern), pattern, size: 32 }))),
+    ),
+  );
+  const gates = GATE_MODES.map(([mode, text, gate]) =>
+    h(
+      'tr',
+      { 'data-mode': mode },
+      h('th', { scope: 'row' }, h('code', {}, mode)),
+      h('td', {}, text),
+      ...GATE_SIZES.map(([size]) => h('td', {}, gateMark(gate, { size }))),
+    ),
+  );
+  return section(
+    'orbs',
+    'Orbs and the gate',
+    'Every pattern of the orb, in each model, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
+    h(
+      'div',
+      { class: 'ui-grid-wrap', inert: true },
+      grid('The pattern is the work', ['Pattern', 'Whose work', 'Haiku', 'Sonnet', 'Opus'], patterns),
+    ),
+    h(
+      'div',
+      { class: 'ui-tiles', inert: true },
+      tile({
+        show: orb({ model: 'sonnet', role: 'coder', size: 40 }),
+        name: 'At work',
+        text: 'Its agent runs: the orb moves at full speed.',
+      }),
+      tile({
+        show: orb({ model: 'sonnet', role: 'coder', size: 40, idle: true }),
+        name: 'Slowed',
+        text: 'The run is paused, or the agent waits for a lock: a tenth of the speed.',
+      }),
+      tile({
+        show: orb({ model: 'sonnet', role: 'orchestrator', size: 40, still: true }),
+        name: 'Held',
+        text: 'A stopped or dead orchestrator holds one frame. The speed eases between states; it never jumps.',
+      }),
+      tile({
+        show: orb({ role: 'orchestrator', size: 40 }),
+        name: 'No model',
+        text: 'Blue: the brand, or an agent whose model is not known.',
+      }),
+      tile({
+        show: orb({ role: 'coder', size: 40, plain: true, still: true }),
+        name: 'The mark of a role',
+        text: 'White and still: a role with no agent at work (Agents).',
+      }),
+    ),
+    h(
+      'div',
+      { class: 'ui-orb-sizes', inert: true },
+      ...ORB_SIZES.map(([size, where]) =>
+        h(
+          'figure',
+          { class: 'ui-orb-size', 'data-size': String(size) },
+          h('div', { class: 'ui-show' }, orb({ model: 'opus', role: 'reviewer', size })),
+          h('figcaption', {}, h('b', {}, `${size} px`), where),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'ui-grid-wrap', inert: true },
+      grid('The gate is a ring, not an orb', ['Mode', 'What it says', 'Mini', 'Node', 'Big'], gates),
+    ),
+    rules(
+      'The colour is the model, the pattern the work. An orb is never a spinner: a load, a gate or a git command is not thinking.',
+      'Below 20 px the dots do not read. A small orb gets more ink.',
+      'The runner is no model: a ticket at its gates has the gate mark, never an orb.',
+      'One loop paints every orb, and stops while the tab is hidden.',
     ),
   );
 }
@@ -1330,6 +1472,7 @@ export function render(el, _model, nav) {
         typeSection(scale),
         spaceSection(scale),
         componentsSection(),
+        orbsSection(),
         motionSection(),
         wordsSection(),
         assetsSection(values, scale),

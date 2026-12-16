@@ -22,3 +22,4 @@ Each value went to the nearest token. A space went to the nearest step. A font s
 - The pieces a view keeps of its own (`KEPT`) are unchanged. They are named, approved exceptions, each with its reason.
 - The Assets section of the UI view gives the tokens as `delamain-tokens.css` and `delamain-tokens.json`, colours and scale together. A new repo takes these two files and the rule test, `ui-ratchet.mjs` with its baseline at 0, to start from the same system.
 - A new kind of value needs a token in `shell/shell.css`, its row in `SCALE` of `views/ui/ui-tokens.mjs`, and its line in SPEC 5.15, all in the same change.
+- The UI view is complete per variant, not per component. One sample of the orb hid eight patterns, two motions, six sizes and a mode of the gate mark; the section Orbs and the gate shows them all, and a test fails when the engine has a pattern the page does not show.
