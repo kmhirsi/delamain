@@ -36,6 +36,7 @@ jobs:
       GOLANGCI_LINT: v2.16.0
       GOVULNCHECK: v1.11.0
       GO_TEST_COVERAGE: v2.23.1
+      LLVM_WINDOWS: 22.1.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,7 +89,10 @@ jobs:
               sudo apt-get install -y clang clang-format clang-tidy llvm
               ;;
             Windows)
-              echo "$(cygpath -u "$(clang -print-resource-dir)")/lib/windows" >> "$GITHUB_PATH"
+              choco upgrade llvm --version "$LLVM_WINDOWS" -y --no-progress
+              llvm="/c/Program Files/LLVM/bin"
+              echo "$llvm" >> "$GITHUB_PATH"
+              echo "$(cygpath -u "$("$llvm/clang" -print-resource-dir)")/lib/windows" >> "$GITHUB_PATH"
               ;;
             macOS)
               brew install llvm
