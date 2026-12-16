@@ -1,7 +1,7 @@
 /* The round flow of a ticket, SPEC section 4.10. `flow.mjs` sets the place of each node in `cqw`, so the graph
    scales with the width of `.flow-canvas`. */
 .round-flow {
-  padding: 0.5rem 0.25rem;
+  padding: var(--space-2) var(--space-1);
 }
 
 .flow-canvas {
@@ -60,7 +60,7 @@
 .flow-canvas text {
   fill: var(--muted);
   stroke: none;
-  font-size: 10px;
+  font-size: var(--text-label);
   text-anchor: middle;
 }
 
@@ -70,7 +70,7 @@
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -108,7 +108,8 @@
   --ring: var(--blue);
 
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 20%, transparent);
+  --ring-soft: color-mix(in srgb, var(--ring) 20%, transparent);
+  box-shadow: 0 0 0 var(--bar) var(--ring-soft);
 }
 
 .flow-node[data-kind='review'][data-state='active'] {

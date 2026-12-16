@@ -14,8 +14,8 @@
 .inbox-list header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -27,13 +27,13 @@
 .inbox-row {
   display: grid;
   grid-template-columns: 1rem minmax(0, 1fr) auto;
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   width: 100%;
   height: auto;
-  padding: 0.625rem 1rem;
+  padding: var(--space-2) var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--line-soft);
-  border-left: 0.1875rem solid transparent;
+  border-left: var(--bar) solid transparent;
   border-radius: 0;
   background: none;
   text-align: left;
@@ -87,7 +87,7 @@
 
 .inbox-detail {
   overflow: auto;
-  padding: 1.5rem 2rem;
+  padding: var(--space-6) var(--space-8);
 }
 
 .inbox-detail > * {
@@ -97,14 +97,14 @@
 .inbox-meta {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   color: var(--muted);
 }
 
 .inbox-timer {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin-left: auto;
 }
 
@@ -114,8 +114,8 @@
 }
 
 .inbox-detail h1 {
-  margin: 1rem 0 0.75rem;
-  font-size: 1.25rem;
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-heading);
   overflow-wrap: anywhere;
 }
 
@@ -127,7 +127,7 @@
 .inbox-detail pre {
   overflow: auto;
   max-height: 18rem;
-  padding: 0.75rem;
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -138,12 +138,12 @@
 .inbox-answers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .inbox-detail h2 {
-  margin: 1.5rem 0 0.5rem;
+  margin: var(--space-6) 0 var(--space-2);
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
@@ -160,8 +160,8 @@
 .inbox-hint {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  margin-top: 1.5rem;
+  gap: var(--space-1);
+  margin-top: var(--space-6);
   color: var(--faint);
   font-size: var(--text-small);
 }
@@ -180,7 +180,7 @@
   }
 
   .inbox-detail {
-    padding: 1rem;
+    padding: var(--space-4);
   }
 }
 
@@ -189,7 +189,7 @@
 #inbox-tray {
   inset: 2.75rem 0.75rem auto auto;
   overflow: auto;
-  width: min(26.75rem, calc(100vw - 1.5rem));
+  width: min(26.75rem, calc(100vw - var(--space-6)));
   max-height: 70vh;
 }
 
@@ -201,15 +201,15 @@
 }
 
 #inbox-bell .badge {
-  top: -0.25rem;
-  right: -0.25rem;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
 }
 
 #inbox-tray header {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -231,14 +231,14 @@
 
 #inbox-tray p {
   margin: 0;
-  padding: 1rem;
+  padding: var(--space-4);
   color: var(--muted);
 }
 
 /* The section label of the shell, with the room of the tray. */
 .caps.tray-section {
   margin: 0;
-  padding: 0.625rem 1rem 0.25rem;
+  padding: var(--space-2) var(--space-4) var(--space-1);
 }
 
 .caps.tray-section[data-tone='amber'] {
@@ -279,17 +279,17 @@ section:last-of-type > .tray-item:last-child {
 
 .tray-item .inbox-answers {
   margin: 0;
-  padding: 0 1rem 0.75rem 2.75rem;
+  padding: 0 var(--space-4) var(--space-3) calc(var(--space-6) + var(--space-5));
 }
 
 #inbox-tray footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-top: 1px solid var(--line-soft);
-  border-radius: 0 0 0.5rem 0.5rem;
+  border-radius: 0 0 var(--radius-node) var(--radius-node);
   background: var(--chrome);
   color: var(--muted);
   font-size: var(--text-small);

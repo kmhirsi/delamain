@@ -9,7 +9,7 @@ export const APPROVAL = { date: '15 December 2026', ticket: '#402' };
  * The count of each kind of the ratchet that is written by hand and approved. It may only go down: a new hand-written
  * value fails the test, and a count under it asks for it to be lowered here.
  */
-export const BASELINE = { radius: 79, shadow: 20, fontSize: 59, offGrid: 408, colour: 22, border: 40 };
+export const BASELINE = { radius: 0, shadow: 0, fontSize: 0, space: 0, colour: 0, border: 0 };
 
 /**
  * The pieces a view keeps of its own in place of a shell class: `{ selector, file, view, why }`. Each selector must
