@@ -749,7 +749,7 @@ const feature = (n) => ({
       status: 'Ready',
       phase: null,
       run: null,
-      planned: 'Haiku',
+      planned: 'Tier 1',
       round: 0,
       costUsd: 0,
       blockedBy: [],
@@ -923,7 +923,7 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     decisions: [],
     draft: {
       title: 'New thing',
-      tickets: [{ id: 'A', title: 'First part', model: 'Sonnet', blockedBy: [], warnings: [] }],
+      tickets: [{ id: 'A', title: 'First part', model: 'Tier 2', blockedBy: [], warnings: [] }],
     },
     outline: [],
     published: null,

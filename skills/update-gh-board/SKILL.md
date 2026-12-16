@@ -13,7 +13,6 @@ node $B show <n>                  # status, planned, rounds, cost, open blockers
 node $B json <parent>             # parent and children as one JSON document (read only)
 node $B status <n> <Status>       # Backlog | Ready | In progress | In review | Done
 node $B planned <n> <Model>       # Tier 1 | Tier 2 | Tier 3 | Human | Parent
-node $B migrate-tiers [--apply]   # rename old options Haiku/Sonnet/Opus to Tier 1/2/3; dry run by default
 node $B rounds <n> <k> / cost <n> <usd>
 node $B done <n> [rounds] [msg]   # close with msg, set Rounds and Done
 node $B sync <parent> [--dry]     # children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
@@ -28,7 +27,7 @@ If `docs/agents/board.json` is missing: either create and link a new project in 
 
 ## Planned model
 
-Every ticket gets a planned model when it is created (`to-tickets`): a tier, so the board names no model of any Provider (each Provider maps a tier to its model). `planned` also reads the old names Haiku, Sonnet and Opus, in any case, as Tier 1, 2 and 3, and writes the tier. `migrate-tiers` renames a board's old options in place, so every item keeps its value, and rewrites `board.json`. The swarm starts its ladder there. Choose by what makes the ticket hard:
+Every ticket gets a planned model when it is created (`to-tickets`): a tier, so the board names no model of any Provider (each Provider maps a tier to its model). The swarm starts its ladder there. Choose by what makes the ticket hard:
 
 | Planned | Pick when                                                                                                                                                               |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

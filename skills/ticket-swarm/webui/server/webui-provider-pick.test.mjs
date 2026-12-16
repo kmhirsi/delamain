@@ -321,7 +321,7 @@ for (const [name, phases, locked] of [
   });
 }
 
-const start = (more = {}) => ({ action: 'start', parent: 200, model: 'opus', ...more });
+const start = (more = {}) => ({ action: 'start', parent: 200, model: 'tier3', ...more });
 const isStandIn = ({ argv }) => argv.some((a) => a.includes('--provider standin'));
 
 void test('start with provider standin runs its checks and starts it on a claude repo', async (t) => {

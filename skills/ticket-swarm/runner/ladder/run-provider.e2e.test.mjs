@@ -37,8 +37,8 @@ void test('getProvider takes the id, else the configured default, else claude', 
 
 void test('getProvider with an id keeps the flat overrides on the default Provider', () => {
   const cfg = { swarm: { ...FLAT } };
-  assert.equal(getProvider(cfg, 'standin').mapModel('sonnet', cfg), 'standin-tier2');
-  assert.equal(getProvider(cfg, 'claude').mapModel('sonnet', cfg), 'flat-tier2');
+  assert.equal(getProvider(cfg, 'standin').mapModel('tier2', cfg), 'standin-tier2');
+  assert.equal(getProvider(cfg, 'claude').mapModel('tier2', cfg), 'flat-tier2');
   assert.equal(cfg.swarm.provider, undefined);
 });
 
@@ -109,11 +109,11 @@ void test('model and co-author overrides follow the Provider of the run', (t) =>
   const root = makeRepo(t);
   const cfg = configOf(root, { ...FLAT });
   const other = new Swarm(cfg, 't200', 'base', { provider: 'standin' });
-  assert.equal(other.provider.mapModel('sonnet', other.cfg), 'standin-tier2');
-  assert.equal(other.coAuthor('sonnet'), 'Co-Authored-By: Stand-in (standin-tier2) <noreply@example.com>');
+  assert.equal(other.provider.mapModel('tier2', other.cfg), 'standin-tier2');
+  assert.equal(other.coAuthor('tier2'), 'Co-Authored-By: Stand-in (standin-tier2) <noreply@example.com>');
   const usual = new Swarm(cfg, 't201', 'base');
-  assert.equal(usual.provider.mapModel('sonnet', usual.cfg), 'flat-tier2');
-  assert.match(usual.coAuthor('sonnet'), /Flat Author/u);
+  assert.equal(usual.provider.mapModel('tier2', usual.cfg), 'flat-tier2');
+  assert.match(usual.coAuthor('tier2'), /Flat Author/u);
 });
 
 void test('`run <parent> --provider` saves the Provider in the run state', OPTIONS, async (t) => {

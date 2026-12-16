@@ -11,7 +11,7 @@ import { proofDir, writeProof } from './proof.mjs';
 const PARENT = 267;
 const HUMAN = 300;
 const MILESTONE = `human-${HUMAN}`;
-const MODELS = ['Haiku', 'Sonnet', 'Opus'];
+const MODELS = ['Tier 1', 'Tier 2', 'Tier 3'];
 
 /** An in-memory tracker. Every call is kept in `calls`, also of methods it does not model. */
 function fakeTracker() {

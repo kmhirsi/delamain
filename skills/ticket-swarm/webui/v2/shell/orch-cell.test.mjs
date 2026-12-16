@@ -47,7 +47,7 @@ function writeOrch(root, parent, { pid = DEAD_PID, result = true, stopped = fals
 
 const board = (n) => ({
   parent: { n, title: `Feature ${n}`, state: 'OPEN', status: 'In progress' },
-  children: [{ n: n + 1, title: 'A ticket', state: 'OPEN', status: 'Ready', planned: 'Sonnet', openBlockers: [] }],
+  children: [{ n: n + 1, title: 'A ticket', state: 'OPEN', status: 'Ready', planned: 'Tier 2', openBlockers: [] }],
 });
 
 function tempRoot(t) {

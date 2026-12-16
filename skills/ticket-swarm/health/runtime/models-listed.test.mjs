@@ -48,11 +48,11 @@ test('a mapped ID missing from the list warns and names its tier and ID', (t) =>
   assert.ok(outcome.detail.includes(FIX), `detail names the fix: ${outcome.detail}`);
 });
 
-test('a missing override ID, under its old key, names the overridden tier and the ID it maps to', (t) => {
+test('a missing override ID names the overridden tier and the ID it maps to', (t) => {
   const cfg = {
     swarm: {
       provider: 'antigravity',
-      providers: { antigravity: { modelMap: { sonnet: 'gemini-9-neon' } } },
+      providers: { antigravity: { modelMap: { tier2: 'gemini-9-neon' } } },
     },
   };
   const root = rootOf(t, cfg);

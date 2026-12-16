@@ -10,7 +10,6 @@ import {
   configPath,
   loadConfig,
   readWaits,
-  tierKey,
 } from '../../../update-gh-board/board.mjs';
 
 /** What the planned-model check reads of each item: its single-select values and the issue behind it. */
@@ -41,12 +40,7 @@ function ghLogin(_root, { exec }) {
 /** The names the board config lacks. */
 function missingKeys({ owner, number, repo, projectId, fields = {} }) {
   const keys = Object.entries({ owner, number, repo, projectId }).filter(([, value]) => !value);
-  // A board not yet migrated names a tier by its old model name (Opus for Tier 3): that option stands for it.
-  const has = (key, name) =>
-    Boolean(fields[key]?.options?.[name]) ||
-    (key === 'planned' &&
-      Boolean(tierKey(name)) &&
-      Object.keys(fields.planned?.options ?? {}).some((o) => tierKey(o) === tierKey(name)));
+  const has = (key, name) => Boolean(fields[key]?.options?.[name]);
   const options = (key, names) =>
     names.filter((name) => !has(key, name)).map((name) => `fields.${key}.options.${name}`);
   return [
@@ -74,11 +68,6 @@ function boardConfig(root, { exec }) {
     .map(([key]) => key);
   if (gone.length > 0) {
     return result('fail', `the project has no such field: ${gone.join(', ')}`, { command: INIT });
-  }
-  const legacy = Object.keys(cfg.fields.planned.options ?? {}).filter((name) => tierKey(name) && !/^tier/iu.test(name));
-  if (legacy.length > 0) {
-    const command = `node "${BOARD}" migrate-tiers`;
-    return result('warn', `the Planned model field still names models: ${legacy.join(', ')}`, { command });
   }
   return result('pass', 'board.json is complete and the project has each field');
 }

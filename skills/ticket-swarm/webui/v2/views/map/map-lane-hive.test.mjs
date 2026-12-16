@@ -13,7 +13,7 @@ const featureView = await import('../feature/feature.mjs');
 
 const board = (n) => ({
   parent: { n, title: `Feature ${n}`, state: 'OPEN', status: 'In progress' },
-  children: [{ n: n + 1, title: 'A ticket', state: 'OPEN', status: 'Ready', planned: 'Sonnet', openBlockers: [] }],
+  children: [{ n: n + 1, title: 'A ticket', state: 'OPEN', status: 'Ready', planned: 'Tier 2', openBlockers: [] }],
 });
 
 const KEY = 'p300-catchup';

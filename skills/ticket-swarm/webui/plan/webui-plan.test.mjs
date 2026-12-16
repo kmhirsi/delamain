@@ -610,7 +610,7 @@ const draftTicket = (id, extra = {}) => ({
   id,
   title: `Ticket ${id}`,
   body: 'What to build.',
-  model: 'Sonnet',
+  model: 'Tier 2',
   blockedBy: [],
   ...extra,
 });

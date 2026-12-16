@@ -220,7 +220,7 @@ const SOURCE = 100;
 const BASE = `parent/${PARENT}`;
 const ACCEPTANCE = ['the a file exists', 'the b file exists'];
 const BODY = ['## Acceptance criteria', '', ...ACCEPTANCE.map((a) => `- [ ] ${a}`)].join('\n');
-const TIER = { model: 'sonnet', effort: 'medium' };
+const TIER = { model: 'tier2', effort: 'medium' };
 const HIT = { trigger: 'failRounds', reason: 'three FAIL rounds in a row' };
 const TRIGGER = /failRounds|three FAIL rounds in a row/u;
 
@@ -232,7 +232,7 @@ const child = (id, acceptance) => ({
   covers: [],
   testSeam: 'Tests: none',
   files: [`part-${id}.txt`],
-  model: 'haiku',
+  model: 'tier1',
   blockedBy: [],
 });
 
@@ -247,7 +247,7 @@ const answerOf = (action, reason, over = {}) => ({
 const SPLIT = answerOf('split', 'zebra: too much for one agent', {
   children: [child('a', ACCEPTANCE[0]), child('b', ACCEPTANCE[1])],
 });
-const REPLAN = answerOf('replan', 'walrus: the work is simple', { model: 'haiku' });
+const REPLAN = answerOf('replan', 'walrus: the work is simple', { model: 'tier1' });
 const KEEP = answerOf('keep', 'otter: one file only');
 
 function fakeTracker() {
@@ -321,7 +321,7 @@ function writeOrch(root) {
   writeFileSync(stream, `${JSON.stringify({ type: 'system', subtype: 'init', session_id: 's1' })}\n`);
   const startedAt = new Date(Date.now() - 60_000).toISOString();
   const record = { parent: PARENT, pid: 999_999_999, sessionId: 's1', stream, startedAt, provider: 'claude' };
-  writeFileSync(path.join(dir, `${KEY}.json`), JSON.stringify({ ...record, model: 'opus', stopped: true }));
+  writeFileSync(path.join(dir, `${KEY}.json`), JSON.stringify({ ...record, model: 'tier3', stopped: true }));
 }
 
 /** A repo with a run of parent #1 whose ticket #100 is in its first round. */
@@ -374,7 +374,7 @@ async function setup() {
 const board = (childStatus) => ({
   parent: { n: PARENT, title: 'Feature', state: 'OPEN', status: 'In progress' },
   children: [
-    { n: SOURCE, title: 'Two files', state: 'OPEN', status: 'In progress', planned: 'Sonnet', openBlockers: [] },
+    { n: SOURCE, title: 'Two files', state: 'OPEN', status: 'In progress', planned: 'Tier 2', openBlockers: [] },
     ...[200, 201].map((n) => ({ n, title: `Part ${n}`, state: 'OPEN', status: childStatus, openBlockers: [] })),
   ],
 });
@@ -473,7 +473,7 @@ function assertRow(el, where, { reason, answer, cost }) {
 const ANSWERS = [
   { name: 'split', run: splitRun, out: SPLIT, answer: /split/iu, cost: '$0.37' },
   { name: 'keep', run: keptThenReplanned, out: KEEP, answer: /keep|kept/iu, cost: '$0.11' },
-  { name: 'replan', run: keptThenReplanned, out: REPLAN, answer: /replan|haiku/iu, cost: '$0.22' },
+  { name: 'replan', run: keptThenReplanned, out: REPLAN, answer: /replan|tier 1/iu, cost: '$0.22' },
 ];
 
 for (const { name, run, out, answer, cost } of ANSWERS) {

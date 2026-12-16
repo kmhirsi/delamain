@@ -211,7 +211,7 @@ const sessionsDir = (home = homedir()) => path.join(home, '.gemini', 'antigravit
 /** The transcript of conversation `id` in `dir`. */
 const sessionFile = (dir, id) => path.join(dir, id, '.system_generated', 'logs', 'transcript.jsonl');
 
-/** Map a tier (`tier1`, or a legacy name such as `haiku`) to the Gemini model passed to `agy`. */
+/** Map a tier (`tier1`) to the Gemini model passed to `agy`. */
 function mapModel(tierModel, cfg) {
   return providerOverride(cfg, ANTIGRAVITY_ID, 'modelMap', tierModel) ?? MODEL_MAP[tierKey(tierModel)] ?? tierModel;
 }

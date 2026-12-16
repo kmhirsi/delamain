@@ -4,7 +4,7 @@ import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
 import { readJson, readLines } from '../../runner/interface-files.mjs';
-import { LEGACY_TIERS, tierKey } from '../../runner/interface-ladder.mjs';
+import { tierKey } from '../../runner/interface-ladder.mjs';
 import { processLive } from './webui-procs.mjs';
 import { actionText, isRead, ticketOfAction } from './webui-orch-feed-text.mjs';
 import { transcriptOf } from '../model/webui-transcripts.mjs';
@@ -84,14 +84,9 @@ function actionsOf(messages, parent) {
     .slice(-ACTIONS);
 }
 
-/**
- * The tier of the model that the record names (a tier, or a model ID such as `claude-opus-4` of a record made
- * before tiers), else that name.
- */
+/** The tier that the record names, else that name. */
 function tierOf(choice = 'tier3') {
-  const name = String(choice).toLowerCase();
-  const legacy = Object.keys(LEGACY_TIERS).find((old) => name.includes(old));
-  return tierKey(name) ?? (legacy ? LEGACY_TIERS[legacy] : String(choice));
+  return tierKey(choice) ?? String(choice);
 }
 
 /**

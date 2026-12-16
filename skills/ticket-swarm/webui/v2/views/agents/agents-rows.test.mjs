@@ -65,7 +65,7 @@ void test('unitChanges says in one line what a unit does to the pipeline', () =>
     agents: { review: [{ role: 'second' }] },
     stages: { review: { splitAbove: 100 } },
     settings: { 'swarm-coder': { budgetUsd: 1 } },
-    ladder: { models: ['haiku', 'sonnet'] },
+    ladder: { models: ['tier1', 'tier2'] },
   };
   assert.equal(
     unitChanges(profile),

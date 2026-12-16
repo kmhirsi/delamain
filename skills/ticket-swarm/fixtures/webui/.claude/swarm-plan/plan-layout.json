@@ -20,7 +20,7 @@
         "title": "Store the layout",
         "why": "The other tickets read it.",
         "body": "## What to build\n\nKeep the layout of each room.\n\n## Test seam\n\n## Acceptance criteria\n\n- [ ] The layout saves per room.\n",
-        "model": "Sonnet",
+        "model": "Tier 2",
         "blockedBy": []
       },
       {
@@ -28,7 +28,7 @@
         "title": "Show the layout",
         "why": "The room view draws it.",
         "body": "## What to build\n\nDraw the layout of the room.\n\n## Test seam\n\n`drawLayout(room)` in `layout.mjs`.\n\n## Acceptance criteria\n\n- [ ] The layout draws.\n- [ ] The empty room draws.\n- [ ] A wall draws.\n- [ ] A door draws.\n- [ ] A window draws.\n- [ ] The labels draw.\n- [ ] The grid draws.\n",
-        "model": "Haiku",
+        "model": "Tier 1",
         "blockedBy": ["a"]
       }
     ]

@@ -17,9 +17,9 @@
     "planned": {
       "id": "PVTSSF_lAHOA2XHg84BuNPRzhsS0Rg",
       "options": {
-        "Opus": "bf40cf6e",
-        "Sonnet": "3e424f67",
-        "Haiku": "d6509b4d",
+        "Tier 3": "bf40cf6e",
+        "Tier 2": "3e424f67",
+        "Tier 1": "d6509b4d",
         "Human": "8ae21c70",
         "Parent": "d932f515"
       }

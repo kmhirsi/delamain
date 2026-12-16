@@ -85,7 +85,7 @@ export const FIELDS = {
     id: 'S',
     options: Object.fromEntries(['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((s) => [s, s])),
   },
-  planned: { id: 'M', options: Object.fromEntries(['Opus', 'Sonnet', 'Haiku'].map((s) => [s, s])) },
+  planned: { id: 'M', options: Object.fromEntries(['Tier 3', 'Tier 2', 'Tier 1'].map((s) => [s, s])) },
   rounds: { id: 'R' },
   cost: { id: 'C' },
 };
@@ -243,7 +243,7 @@ export function agyFailure() {
  * Fake `gh` and `agy`. Returns the agent runs: `{ role, args, cwd, stdin, defs, settings, schema }`.
  * `quota.text()` is what `agy usage` prints; `quota.fails(role, index)` makes that agent run fail.
  */
-export function fakeCli(t, root, planned = 'Sonnet', stepsOf = {}, quota = {}) {
+export function fakeCli(t, root, planned = 'Tier 2', stepsOf = {}, quota = {}) {
   const agy = path.join(root, '.claude', 'agy-fake');
   const gh = fakeTracker(planned);
   const runs = [];
@@ -375,7 +375,7 @@ export function usageOutput({ reset, fiveHour = 80, weekly = 51, others = 90 }) 
 export async function runWithQuota(t, quota, { atPercent = 95, onPause } = {}) {
   const root = makeRepo(t);
   fakeHome(t);
-  const runs = fakeCli(t, root, 'Sonnet', {}, quota);
+  const runs = fakeCli(t, root, 'Tier 2', {}, quota);
   const dir = path.join(root, '.claude', 'swarm');
   const alive = setInterval(() => null, 1000); // the held run waits on unreferenced timers
   t.after(() => clearInterval(alive));

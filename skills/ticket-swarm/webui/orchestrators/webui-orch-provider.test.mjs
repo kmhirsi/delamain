@@ -123,7 +123,7 @@ function setup(t, provider = 'claude') {
   return { ...repo, home, turns, orch };
 }
 
-const start = (orch, parent, more = {}) => orch.act({ action: 'start', parent, model: 'opus', ...more });
+const start = (orch, parent, more = {}) => orch.act({ action: 'start', parent, model: 'tier3', ...more });
 
 const recordFile = (root, parent) => path.join(root, '.claude', 'swarm', 'orch', `p${parent}.json`);
 const recordOf = (root, parent) => JSON.parse(readFileSync(recordFile(root, parent), 'utf8'));
@@ -142,20 +142,20 @@ function seedRun(root, parent, provider, phases) {
 const is400 = (error) => error.status === 400;
 
 void test('orchArgv with a Provider uses its flags, whatever the repo default', () => {
-  const standin = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'standin');
+  const standin = orchArgv(7, 'tier3', { swarm: { provider: 'claude' } }, 'standin');
   assertStandInArgv(standin);
   assert.equal(after(standin, '-p'), prompt(7, 'standin'));
   assert.equal(after(standin, '--model'), 'standin-tier3');
 
-  const claude = orchArgv(7, 'opus', { swarm: { provider: 'standin' } }, 'claude');
+  const claude = orchArgv(7, 'tier3', { swarm: { provider: 'standin' } }, 'claude');
   assertClaudeArgv(claude);
   assert.equal(after(claude, '-p'), prompt(7, 'claude'));
   assert.equal(after(claude, '--model'), 'opus');
 });
 
 void test('orchArgv with no Provider names the repo default in the prompt', () => {
-  assert.equal(after(orchArgv(7, 'opus', { swarm: { provider: 'standin' } }), '-p'), prompt(7, 'standin'));
-  assert.equal(after(orchArgv(7, 'opus'), '-p'), prompt(7, 'claude'));
+  assert.equal(after(orchArgv(7, 'tier3', { swarm: { provider: 'standin' } }), '-p'), prompt(7, 'standin'));
+  assert.equal(after(orchArgv(7, 'tier3'), '-p'), prompt(7, 'claude'));
 });
 
 void test('resumeArgv with a Provider uses its arguments, whatever the repo default', () => {
@@ -358,7 +358,7 @@ async function webui(t) {
 
 void test('POST /orch starts the asked Provider and refuses a bad one with 400', { timeout: 30e3 }, async (t) => {
   const s = await webui(t);
-  const body = { action: 'start', parent: 942, model: 'opus' };
+  const body = { action: 'start', parent: 942, model: 'tier3' };
   assert.equal((await s.post('/orch', { ...body, provider: 'nope' })).status, 400);
   seedRun(s.root, 942, 'standin', ['running']);
   assert.equal((await s.post('/orch', { ...body, provider: 'claude' })).status, 400);

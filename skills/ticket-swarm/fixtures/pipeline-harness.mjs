@@ -7,7 +7,7 @@ import { issueTracker } from './fake-tracker.mjs';
 import { boardOf, commitFile, fakeAgents, fieldsWith, makeRepo } from './runner-harness.mjs';
 
 export const N = 100;
-export const FIELDS = fieldsWith('Opus', 'Sonnet', 'Haiku', 'Human', 'Parent');
+export const FIELDS = fieldsWith('Tier 3', 'Tier 2', 'Tier 1', 'Human', 'Parent');
 export const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');
 /** The roles of the agent definitions of every repo. */
 export const ROLES = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];

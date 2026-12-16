@@ -62,11 +62,11 @@ const usageRecord = (daysAgo, { role, model, costUsd, durationMs }) => ({
 });
 
 const USAGE = [
-  usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 60_000 }),
-  usageRecord(2, { role: 'coder', model: 'Sonnet', costUsd: 0.3, durationMs: 120_000 }),
-  usageRecord(3, { role: 'reviewer', model: 'Haiku', costUsd: 0.2, durationMs: 30_000 }),
+  usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 60_000 }),
+  usageRecord(2, { role: 'coder', model: 'Tier 2', costUsd: 0.3, durationMs: 120_000 }),
+  usageRecord(3, { role: 'reviewer', model: 'Tier 1', costUsd: 0.2, durationMs: 30_000 }),
   // older than 30 days: left out
-  usageRecord(50, { role: 'coder', model: 'Opus', costUsd: 9, durationMs: 999_000 }),
+  usageRecord(50, { role: 'coder', model: 'Tier 3', costUsd: 9, durationMs: 999_000 }),
 ];
 
 const round = (daysAgo, model, verdict) => ({
@@ -82,12 +82,12 @@ const round = (daysAgo, model, verdict) => ({
 });
 
 const HISTORY = [
-  round(1, 'haiku', 'pass'),
-  round(2, 'haiku', 'pass'),
-  round(3, 'haiku', 'fail'),
-  round(0.5, 'haiku', 'running'), // still running: not a finished round
-  round(4, 'sonnet', 'pass'),
-  round(50, 'sonnet', 'pass'), // older than 30 days: left out
+  round(1, 'tier1', 'pass'),
+  round(2, 'tier1', 'pass'),
+  round(3, 'tier1', 'fail'),
+  round(0.5, 'tier1', 'running'), // still running: not a finished round
+  round(4, 'tier2', 'pass'),
+  round(50, 'tier2', 'pass'), // older than 30 days: left out
 ];
 
 const view = (root, opts = {}) => roster({ root, usage: USAGE, history: HISTORY, now: NOW, ...opts });
@@ -102,11 +102,11 @@ void test('roles come from the agent files and the orchestrator', (t) => {
 });
 
 void test('a role has its description, agent file and pinned tier', (t) => {
-  const { roles } = view(fixture(t, { roleModels: { merger: 'haiku' } }));
+  const { roles } = view(fixture(t, { roleModels: { merger: 'tier1' } }));
   const merger = roles.find((r) => roleOf(r) === 'merger');
   const coder = roles.find((r) => roleOf(r) === 'coder');
   assert.equal(merger.description, AGENTS['swarm-merger'][0]);
-  assert.equal(merger.pinned, 'haiku');
+  assert.equal(merger.pinned, 'tier1');
   assert.ok(merger.file.endsWith('swarm-merger.md'));
   assert.equal(coder.description, AGENTS['swarm-coder'][0]);
   assert.equal(coder.pinned, null);
@@ -131,11 +131,11 @@ void test('each role has the name of its definition', (t) => {
 
 void test('each role has its mean compactions per run of the last 30 days', (t) => {
   const usage = [
-    { ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 3 },
-    { ...usageRecord(2, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 0 },
+    { ...usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 3 },
+    { ...usageRecord(2, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 0 },
     // A record with no count, as an orchestrator turn has, counts as none.
-    usageRecord(3, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
-    { ...usageRecord(50, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), compactions: 99 },
+    usageRecord(3, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }),
+    { ...usageRecord(50, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 99 },
   ];
   const { roles } = view(fixture(t), { usage });
   assert.equal(find(roles, 'role', 'coder').compactions, 1);
@@ -144,10 +144,10 @@ void test('each role has its mean compactions per run of the last 30 days', (t) 
 
 void test('spawnTokens is the mean of the records that have it, and null with none', (t) => {
   const usage = [
-    { ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), spawnTokens: 18_000 },
-    { ...usageRecord(2, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }), spawnTokens: 20_000 },
-    usageRecord(3, { role: 'coder', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
-    usageRecord(3, { role: 'reviewer', model: 'Haiku', costUsd: 0.1, durationMs: 1 }),
+    { ...usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), spawnTokens: 18_000 },
+    { ...usageRecord(2, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), spawnTokens: 20_000 },
+    usageRecord(3, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }),
+    usageRecord(3, { role: 'reviewer', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }),
   ];
   const { roles } = view(fixture(t), { usage });
   assert.equal(find(roles, 'role', 'coder').spawnTokens, 19_000);
@@ -212,7 +212,7 @@ void test('a repo without a board config still lists the roles, with no pin', (t
 void test('the counts are those of the active Provider only', () => {
   const usage = [
     ...USAGE,
-    { ...usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 5, durationMs: 1 }), provider: 'antigravity' },
+    { ...usageRecord(1, { role: 'coder', model: 'Tier 2', costUsd: 5, durationMs: 1 }), provider: 'antigravity' },
   ];
   const claude = roster({ root: REPO, usage, history: [], now: NOW, provider: 'claude' });
   const antigravity = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
@@ -223,7 +223,9 @@ void test('the counts are those of the active Provider only', () => {
 });
 
 void test('a record with no provider counts under the default Provider', () => {
-  const usage = [{ ...usageRecord(1, { role: 'coder', model: 'Haiku', costUsd: 0.4, durationMs: 1 }), provider: null }];
+  const usage = [
+    { ...usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.4, durationMs: 1 }), provider: null },
+  ];
   const claude = roster({ root: REPO, usage, history: [], now: NOW });
   const other = roster({ root: REPO, usage, history: [], now: NOW, provider: 'antigravity' });
   assert.ok(near(find(claude.models, 'model', 'Tier 1').meanCost, 0.4));
@@ -232,9 +234,9 @@ void test('a record with no provider counts under the default Provider', () => {
 
 void test('the round pass rates count only the rounds of the active Provider', () => {
   const history = [
-    { ...round(1, 'haiku', 'pass'), provider: 'antigravity' },
-    { ...round(2, 'haiku', 'fail'), provider: 'claude' },
-    round(3, 'haiku', 'pass'), // no provider: the default
+    { ...round(1, 'tier1', 'pass'), provider: 'antigravity' },
+    { ...round(2, 'tier1', 'fail'), provider: 'claude' },
+    round(3, 'tier1', 'pass'), // no provider: the default
   ];
   const haiku = (provider) => {
     const m = find(roster({ root: REPO, usage: [], history, now: NOW, provider }).models, 'model', 'Tier 1');
@@ -253,7 +255,7 @@ void test('each model entry carries its tier', () => {
 });
 
 void test('snapshot adds the roster', (t) => {
-  const root = fixture(t, { roleModels: { merger: 'haiku' } });
+  const root = fixture(t, { roleModels: { merger: 'tier1' } });
   cpSync(FIXTURE, root, { recursive: true });
   const v = snapshot(root, NOW, { board: BOARD, worktrees: WORKTREES, pidAlive });
   assert.ok(Array.isArray(v.roster.roles));
@@ -264,15 +266,15 @@ void test('snapshot adds the roster', (t) => {
 const withProvider = (record, provider) => (provider === undefined ? record : { ...record, provider });
 const sonnetCost = (models) => find(models, 'model', 'Tier 2').meanCost;
 const CLAUDE_SONNET = withProvider(
-  usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 0.5, durationMs: 60_000 }),
+  usageRecord(1, { role: 'coder', model: 'Tier 2', costUsd: 0.5, durationMs: 60_000 }),
   'claude',
 );
 const ANTIGRAVITY_SONNET = withProvider(
-  usageRecord(1, { role: 'coder', model: 'Sonnet', costUsd: 7, durationMs: 60_000 }),
+  usageRecord(1, { role: 'coder', model: 'Tier 2', costUsd: 7, durationMs: 60_000 }),
   'antigravity',
 );
 const NO_PROVIDER_SONNET = withProvider(
-  usageRecord(2, { role: 'coder', model: 'Sonnet', costUsd: 0.3, durationMs: 60_000 }),
+  usageRecord(2, { role: 'coder', model: 'Tier 2', costUsd: 0.3, durationMs: 60_000 }),
   undefined,
 );
 
@@ -330,9 +332,9 @@ void test('each model entry carries its tier', (t) => {
 void test('round pass rates count only the rounds of the active provider; no provider is the default', (t) => {
   const root = fixture(t);
   const rounds = [
-    withProvider(round(1, 'haiku', 'pass'), 'claude'),
-    withProvider(round(2, 'haiku', 'fail'), 'antigravity'),
-    withProvider(round(3, 'haiku', 'pass'), undefined),
+    withProvider(round(1, 'tier1', 'pass'), 'claude'),
+    withProvider(round(2, 'tier1', 'fail'), 'antigravity'),
+    withProvider(round(3, 'tier1', 'pass'), undefined),
   ];
   const haiku = (provider) =>
     find(roster({ root, usage: [], history: rounds, now: NOW, provider }).models, 'model', 'Tier 1');
@@ -353,14 +355,14 @@ const ticket = (phase, rounds, more = {}) => ({ phase, rounds, cost: 0, provider
 const rungOf = (models, model, effort) => find(models, 'model', model).rungs.find((r) => r.effort === effort);
 
 void test('each model has one rung per effort with its rounds and the mean cost of a run', (t) => {
-  const usage = [runAt('haiku', 'medium', 0.1), runAt('haiku', 'medium', 0.3), runAt('haiku', 'xhigh', 2)];
+  const usage = [runAt('tier1', 'medium', 0.1), runAt('tier1', 'medium', 0.3), runAt('tier1', 'xhigh', 2)];
   const history = [
-    roundAt(1, 'haiku', 'medium', 'pass'),
-    roundAt(2, 'haiku', 'medium', 'fail'),
-    roundAt(2, 'haiku', 'medium', 'soft'),
-    roundAt(1, 'haiku', 'medium', 'running'),
-    roundAt(3, 'haiku', 'high', 'pass'),
-    roundAt(50, 'haiku', 'high', 'pass'), // older than 30 days: left out
+    roundAt(1, 'tier1', 'medium', 'pass'),
+    roundAt(2, 'tier1', 'medium', 'fail'),
+    roundAt(2, 'tier1', 'medium', 'soft'),
+    roundAt(1, 'tier1', 'medium', 'running'),
+    roundAt(3, 'tier1', 'high', 'pass'),
+    roundAt(50, 'tier1', 'high', 'pass'), // older than 30 days: left out
   ];
   const { models } = view(fixture(t), { usage, history });
   assert.deepEqual(
@@ -388,27 +390,27 @@ const TICKETS = [
   ticket(
     'done',
     [
-      roundAt(5, 'haiku', 'medium', 'fail'),
-      roundAt(4, 'haiku', 'xhigh', 'fail'),
-      roundAt(3, 'sonnet', 'medium', 'pass'),
+      roundAt(5, 'tier1', 'medium', 'fail'),
+      roundAt(4, 'tier1', 'xhigh', 'fail'),
+      roundAt(3, 'tier2', 'medium', 'pass'),
     ],
     { cost: 3, unit: 'default' },
   ),
-  ticket('done', [roundAt(2, 'haiku', 'medium', 'pass')], { cost: 1, unit: 'default' }),
+  ticket('done', [roundAt(2, 'tier1', 'medium', 'pass')], { cost: 1, unit: 'default' }),
   // Every tier failed: it needs a person.
-  ticket('exhausted', [roundAt(6, 'opus', 'high', 'fail'), roundAt(5, 'opus', 'xhigh', 'fail')], {
+  ticket('exhausted', [roundAt(6, 'tier3', 'high', 'fail'), roundAt(5, 'tier3', 'xhigh', 'fail')], {
     cost: 9,
     unit: 'ui',
   }),
   // Passed the review but did not land.
-  ticket('critical', [roundAt(1, 'opus', 'medium', 'pass')], { cost: 2, unit: 'ui' }),
+  ticket('critical', [roundAt(1, 'tier3', 'medium', 'pass')], { cost: 2, unit: 'ui' }),
   // Still running, and its log names no unit.
-  ticket('running', [roundAt(1, 'sonnet', 'medium', 'running')], { cost: 5 }),
+  ticket('running', [roundAt(1, 'tier2', 'medium', 'running')], { cost: 5 }),
   // Started before the 30 days and landed in them.
-  ticket('done', [roundAt(40, 'haiku', 'medium', 'fail'), roundAt(20, 'haiku', 'high', 'pass')], { unit: 'light' }),
+  ticket('done', [roundAt(40, 'tier1', 'medium', 'fail'), roundAt(20, 'tier1', 'high', 'pass')], { unit: 'light' }),
   // Too old, another Provider, and no round: all left out.
-  ticket('done', [roundAt(50, 'haiku', 'medium', 'pass')], { unit: 'default' }),
-  ticket('exhausted', [roundAt(1, 'opus', 'xhigh', 'fail')], { provider: 'antigravity', unit: 'ui' }),
+  ticket('done', [roundAt(50, 'tier1', 'medium', 'pass')], { unit: 'default' }),
+  ticket('exhausted', [roundAt(1, 'tier3', 'xhigh', 'fail')], { provider: 'antigravity', unit: 'ui' }),
   ticket('exhausted', [], { unit: 'ui' }),
 ];
 const counted = (t) => view(fixture(t), { tickets: TICKETS });
@@ -455,10 +457,10 @@ void test('ticketsOf reads the unit of a ticket from the log of its run', () => 
         line(1, 'profile ui, no tester'),
         line(2, 'Tests: none, no tester (profile no-tests)'),
         line(3, 'Tests: none, no tester'),
-        line(4, 'round 1 sonnet medium: coder + tester'),
+        line(4, 'round 1 tier2 medium: coder + tester'),
       ],
       tickets: {
-        1: { phase: 'done', cost: 2, history: [round(1, 'haiku', 'pass')] },
+        1: { phase: 'done', cost: 2, history: [round(1, 'tier1', 'pass')] },
         2: { phase: 'done' },
         3: { phase: 'done' },
         4: { phase: 'running', provider: 'antigravity' },

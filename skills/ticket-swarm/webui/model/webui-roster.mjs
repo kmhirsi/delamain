@@ -71,7 +71,7 @@ export const ticketsOf = (runs) =>
 const mean = (xs) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const num = (x) => Number(x) || 0;
 const same = (a, b) => String(a ?? '').toLowerCase() === b.toLowerCase();
-/** Whether `a` names the tier `tier`: a tier key, or an old model name of a record made before tiers. */
+/** Whether `a` names the tier `tier`, in any spelling of it. */
 const sameTier = (a, tier) => tierKey(a) === tier;
 /** The Provider of a record or a round; one with none is the default Provider. */
 const providerOf = (x) => x.provider || DEFAULT_PROVIDER;

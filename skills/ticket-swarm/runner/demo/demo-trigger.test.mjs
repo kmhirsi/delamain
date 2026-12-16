@@ -65,7 +65,7 @@ void test('a Human ticket that is not open starts no demo', () => {
 });
 
 void test('a ticket planned for a model other than Human starts no demo', () => {
-  const issue = humanTicket({ item: { planned: 'Sonnet' } });
+  const issue = humanTicket({ item: { planned: 'Tier 2' } });
   assert.equal(demoDue(freshState(), issue, { on: true, head: HEAD, siblings: SIBLINGS }), false);
 });
 

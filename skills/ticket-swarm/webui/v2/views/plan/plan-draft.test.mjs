@@ -39,14 +39,14 @@ const all = (el) => [el, ...el.children.filter((c) => c instanceof El).flatMap(a
 const find = (el, item) => all(el).find((e) => e.attrs.get('data-item') === item);
 
 const TICKETS = [
-  { id: 't1', title: 'Server', body: '', model: 'Sonnet', blockedBy: [], screens: [] },
-  { id: 't2', title: 'Client', body: '', model: 'Sonnet', blockedBy: ['t1'], screens: [] },
+  { id: 't1', title: 'Server', body: '', model: 'Tier 2', blockedBy: [], screens: [] },
+  { id: 't2', title: 'Client', body: '', model: 'Tier 2', blockedBy: ['t1'], screens: [] },
 ];
 const MAP = (id, title, more = {}) => ({
   id,
   title,
   body: '',
-  model: 'Sonnet',
+  model: 'Tier 2',
   blockedBy: ['t1', 't2'],
   screens: [],
   map: true,

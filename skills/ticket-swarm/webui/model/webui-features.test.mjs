@@ -21,7 +21,7 @@ const child = (n, status, blockers = []) => ({
   title: `Title of ${n}`,
   state: status === 'Done' ? 'CLOSED' : 'OPEN',
   status,
-  planned: 'Sonnet',
+  planned: 'Tier 2',
   rounds: null,
   cost: null,
   openBlockers: blockers,

@@ -16,7 +16,7 @@
         {
           "round": 1,
           "tier": {
-            "model": "opus",
+            "model": "tier3",
             "effort": "medium"
           },
           "verdict": "running",
@@ -84,7 +84,7 @@
         {
           "round": 1,
           "tier": {
-            "model": "sonnet",
+            "model": "tier2",
             "effort": "medium"
           },
           "verdict": "fail",
@@ -134,7 +134,7 @@
         {
           "round": 2,
           "tier": {
-            "model": "sonnet",
+            "model": "tier2",
             "effort": "medium"
           },
           "verdict": "running",

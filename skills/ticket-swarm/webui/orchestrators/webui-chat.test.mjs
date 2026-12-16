@@ -131,7 +131,7 @@ async function webui(t, root = webuiRoot(t)) {
   return { root, home, url, turns: claude.turns, killed, ...page(url) };
 }
 
-const start = async (server, parent) => await server.post('/orch', { action: 'start', parent, model: 'opus' });
+const start = async (server, parent) => await server.post('/orch', { action: 'start', parent, model: 'tier3' });
 const send = async (server, text) => await server.post('/orch', { action: 'send', parent: 201, text });
 const chats = async (server, on) => await server.post('/settings', { chats: on });
 const texts = (chat) => chat.messages.map((m) => m.text);
@@ -167,7 +167,7 @@ void test('Start spawns Claude in the repo root and writes the record and the st
   assert.equal(started.status, 202);
   assert.equal(server.turns.length, 1);
   const [turn] = server.turns;
-  assert.deepEqual(turn.argv, liveArgv({ model: 'opus', provider: 'claude' }));
+  assert.deepEqual(turn.argv, liveArgv({ model: 'tier3', provider: 'claude' }));
   assert.deepEqual(turn.inbox(), [inputLine(orchPrompt(201, 'claude'))], 'the first prompt is the first inbox line');
   assert.equal(
     turn.options.env.SWARM_INBOX,
@@ -487,7 +487,7 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
   const started = await server.post('/orch', {
     action: 'start',
     parent: 201,
-    model: 'opus',
+    model: 'tier3',
     provider: 'antigravity',
   });
   assert.equal(started.status, 202, JSON.stringify(started.body));
@@ -514,7 +514,7 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
 
 // #82: the Orchestrator asks through our question tool, not through Claude Code's own.
 void test('Claude Code orchestrator turns refuse its built-in question tool', async () => {
-  for (const argv of [orchArgv(201, 'opus'), resumeArgv(SESSION, 'go on')]) {
+  for (const argv of [orchArgv(201, 'tier3'), resumeArgv(SESSION, 'go on')]) {
     assert.ok(argv.includes('--permission-prompt-tool'), `no permission prompt tool in ${argv.join(' ')}`);
   }
   let asked = false;

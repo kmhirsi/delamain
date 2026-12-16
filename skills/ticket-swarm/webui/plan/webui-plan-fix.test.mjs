@@ -50,7 +50,7 @@ const ticket = (id, title, body) => ({
   id,
   title,
   body,
-  model: 'Sonnet',
+  model: 'Tier 2',
   why: 'A small change.',
   blockedBy: [],
 });

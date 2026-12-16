@@ -115,7 +115,7 @@ const ticket = (step, history, more = {}) => ({
   status: 'In progress',
   phase: 'running',
   run: 'p312',
-  planned: 'Sonnet',
+  planned: 'Tier 2',
   tier: { model: 'sonnet', effort: 'medium' },
   round: history.length,
   step,

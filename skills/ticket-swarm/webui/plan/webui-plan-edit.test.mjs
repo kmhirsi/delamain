@@ -60,7 +60,7 @@ const ticket = (id, title, blockedBy = [], extra = {}) => ({
   id,
   title,
   body: bodyOf(id),
-  model: 'Sonnet',
+  model: 'Tier 2',
   why: 'A small change.',
   blockedBy,
   ...extra,
@@ -217,7 +217,7 @@ for (const [field, value] of Object.entries(EDITS)) {
 void test('two edits of one ticket add up and the spec does not change', async (t) => {
   const { ok, read } = await started(t);
   await ok({ ticket: 'tk-bravo', edit: { title: EDITS.title } });
-  await ok({ ticket: 'tk-bravo', edit: { model: 'Haiku' } });
+  await ok({ ticket: 'tk-bravo', edit: { model: 'Tier 1' } });
   const after = await read();
   assert.equal(ticketOf(after, 'tk-bravo').title, EDITS.title);
   assert.equal(ticketOf(after, 'tk-bravo').model, 'Tier 1');
@@ -307,12 +307,12 @@ void test('a drop and an undo keep my edit of the ticket', async (t) => {
 void test('the warnings and the estimate are those of the merged draft', async (t) => {
   const body = bodyOf('large', 7);
   const { ok, read } = await started(t);
-  await ok({ ticket: 'tk-alpha', edit: { body, model: 'Opus' } });
+  await ok({ ticket: 'tk-alpha', edit: { body, model: 'Tier 3' } });
   await ok({ ticket: 'tk-echo', drop: true });
   const after = await read();
   // A session whose own draft is already the merged one.
   const [alpha, ...rest] = TICKETS.slice(0, 4);
-  const merged = [{ ...alpha, body, model: 'Opus' }, ...rest];
+  const merged = [{ ...alpha, body, model: 'Tier 3' }, ...rest];
   const wanted = (await started(t, merged)).first;
   const warned = ticketOf(after, 'tk-alpha').warnings;
   assert.ok(warned.length > 0, 'the edited text has a warning');

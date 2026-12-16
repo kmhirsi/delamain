@@ -70,7 +70,7 @@ const proof = (attempt = 2) => ({
       problem: 'The export button is off the screen',
       evidence: 'phone-after.png',
       size: 'small',
-      planned: 'Sonnet',
+      planned: 'Tier 2',
     },
   ],
 });
