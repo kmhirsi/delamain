@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { insights } from './webui-insights.mjs';
 import { startServer } from '../server/webui-server.mjs';
+import { noteRepo } from '../home/webui-repos.mjs';
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
@@ -250,11 +251,15 @@ function repo(t, records, history) {
   return root;
 }
 
-async function serve(t, root) {
+function homeOf(t) {
   const home = mkdtempSync(path.join(tmpdir(), 'insights-home-'));
   t.after(async () => {
     await promises.rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
+  return home;
+}
+
+async function serve(t, root, home = homeOf(t)) {
   const server = await startServer({ root, port: 0, exec: unused, spawn: unused, home });
   t.after(() => server.close());
   await server.loaded();
@@ -310,11 +315,23 @@ void test('GET /insights cuts the spend at the range: 24 h leaves out the record
   assert.ok(has(every.body.tiles, 110), 'all shows both records');
 });
 
-void test('GET /insights accepts scope=all', async (t) => {
-  const get = await serve(t, repo(t, recent, oneRound));
-  const { status, body } = await get('/insights?range=7d&scope=all');
-  assert.equal(status, 200);
-  assert.ok(has(body.tiles, 10));
+void test('GET /insights with scope=all sums every repo of the Home list; scope=repo reads this repo only', async (t) => {
+  const home = homeOf(t);
+  const other = repo(t, [{ ...recent[0], costUsd: 5 }], oneRound);
+  noteRepo({ home, root: other, port: 5999 });
+  const get = await serve(t, repo(t, recent, oneRound), home);
+  const all = await get('/insights?range=7d&scope=all');
+  assert.equal(all.status, 200);
+  assert.ok(has(all.body.tiles, 15), 'both repos: 10 + 5');
+  const one = await get('/insights?range=7d&scope=repo');
+  assert.ok(has(one.body.tiles, 10), 'this repo: 10');
+  assert.ok(!has(one.body.tiles, 15), 'this repo leaves the other out');
+});
+
+void test('GET /insights rejects an unknown scope', async (t) => {
+  const get = await serve(t, repo(t, [], []));
+  const { status } = await get('/insights?range=7d&scope=org');
+  assert.equal(status, 400);
 });
 
 void test('GET /insights in an empty repo gives zeros', async (t) => {

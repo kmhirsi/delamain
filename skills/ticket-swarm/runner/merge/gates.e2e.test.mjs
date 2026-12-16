@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmGates } from './gates.mjs';
+import { readFlaky } from './flaky.mjs';
 import { TIMED_OUT, withLock } from '../commands/lock.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 import { defaultPipeline } from '../pipeline/pipeline.mjs';
@@ -464,6 +465,13 @@ if (!existsSync(mark)) {
     lines.join('\n'),
   );
   assert.match(readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8'), /"gates"/u);
+  const record = readFlaky(root);
+  assert.deepEqual(
+    Object.keys(record),
+    [sw.ticketChecks[0]],
+    'a whole gate that passes on a rerun is recorded as flaky',
+  );
+  assert.deepEqual(record[sw.ticketChecks[0]].tickets, [1]);
 });
 
 function retestRepo(t, pass) {
@@ -508,6 +516,10 @@ void test('a failed rerun gate retests only its failed test files, and passes as
     .split('\n')
     .filter((l) => /"gates"/u.test(l));
   assert.equal(held.length, 2, 'the files run again under the gates lock, as the full run did');
+  const record = readFlaky(root)['lib/a.test.mjs'];
+  assert.equal(record?.hits, 1, 'the flaky file is recorded');
+  assert.deepEqual(record.tickets, [1]);
+  assert.match(record.output, /it works/u, 'the record keeps the output of the failed run');
 });
 
 void test('a failed rerun gate whose failed test files fail again alone fails with no full rerun', async (t) => {
@@ -518,6 +530,7 @@ void test('a failed rerun gate whose failed test files fail again alone fails wi
   assert.deepEqual(args(), ['lib/a.test.mjs']);
   assert.ok(!lines.some((l) => /check failed, rerun/u.test(l)), lines.join('\n'));
   assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u, 'the finding is the output of the files run alone');
+  assert.deepEqual(readFlaky(root), {}, 'a real failure is not recorded as flaky');
 });
 
 function cacheRepo(t, { nocache = [] } = {}) {

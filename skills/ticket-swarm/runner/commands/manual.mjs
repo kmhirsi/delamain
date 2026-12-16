@@ -4,6 +4,7 @@ import path from 'node:path';
 import { getIssue, gh } from '../../../update-gh-board/board.mjs';
 import { choiceFile, choiceOf } from '../ladder/backup.mjs';
 import { debug } from './debug.mjs';
+import { dismissFlaky, fileFlakyIssues, openFlaky, readFlaky } from '../merge/flaky.mjs';
 import { readJson, runnerLive } from '../files.mjs';
 import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
 import { MAX_SLOTS, testSlots } from './lockrecord.mjs';
@@ -150,6 +151,45 @@ function testJobsCommand(cfg, [key, n, value]) {
   console.log(`${key}: #${n} test files at once: ${value}; a live runner takes it within a few seconds`);
 }
 
+export function flakyIssueCreator(cfg, run = gh) {
+  return ({ title, body, labels }) => {
+    for (const label of labels) {
+      run(['label', 'create', label, '--repo', cfg.repo, '--force']);
+    }
+    const args = ['issue', 'create', '--repo', cfg.repo, '--title', title, '--body', body];
+    const url = run([...args, ...labels.flatMap((label) => ['--label', label])]);
+    return Number(String(url).trim().split('/').pop());
+  };
+}
+
+function flakyCommand(cfg, a) {
+  if (a.includes('--dismiss')) {
+    console.log(`flaky: ${dismissFlaky(cfg.root)} files dismissed until they are flaky again`);
+    return;
+  }
+  if (a.includes('--issues')) {
+    const opened = fileFlakyIssues(cfg.root, flakyIssueCreator(cfg));
+    for (const { file, issue } of opened) {
+      console.log(`flaky: #${issue} ${file}`);
+    }
+    if (opened.length === 0) {
+      console.log('flaky: no open flaky test');
+    }
+    return;
+  }
+  const open = openFlaky(readFlaky(cfg.root));
+  if (a.includes('--json')) {
+    console.log(JSON.stringify(open));
+    return;
+  }
+  for (const f of open) {
+    console.log(`${f.file}: ${f.hits} hits, last ${f.last}, tickets ${f.tickets.map((n) => `#${n}`).join(' ')}`);
+  }
+  if (open.length === 0) {
+    console.log('flaky: no open flaky test');
+  }
+}
+
 function testSlotsCommand(cfg, a) {
   const file = path.join(stateDir(cfg.root), 'test-slots.json');
   const next = { ...readJson(file) };
@@ -244,6 +284,7 @@ export const MANUAL_COMMANDS = {
   drain,
   slots,
   'test-slots': testSlotsCommand,
+  flaky: flakyCommand,
   'test-jobs': testJobsCommand,
   provider,
   pause,

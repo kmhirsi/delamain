@@ -140,6 +140,14 @@ const ACTIONS = {
     const note = textArg(args.note ?? '', 'note');
     return ['catchup', parent, ...(note ? ['--note', note] : [])];
   },
+  flaky: ({ args }) => {
+    const issues = flagArg(args, 'issues');
+    const dismiss = flagArg(args, 'dismiss');
+    if (issues === dismiss) {
+      throw new ActionError('Open issues or dismiss, one of the two.');
+    }
+    return ['flaky', issues ? '--issues' : '--dismiss'];
+  },
   gc: ({ args }) => {
     const dry = flagArg(args, 'dry');
     const { only } = args;
@@ -191,7 +199,7 @@ export function toArgv(req, run, cfg) {
   if (action === 'health-fix') {
     return healthFix(req.id, run, cfg);
   }
-  const noRun = key === null && (action === 'gc' || action === 'testSlots');
+  const noRun = key === null && (action === 'gc' || action === 'testSlots' || action === 'flaky');
   if (!noRun && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {
     throw new ActionError('No such run.');
   }
