@@ -1,4 +1,3 @@
-// `qualityRecords` reads old lines with no architecture counts and new lines with them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

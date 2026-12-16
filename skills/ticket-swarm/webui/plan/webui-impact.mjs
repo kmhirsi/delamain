@@ -1,6 +1,3 @@
-// The impact of a plan session (SPEC 5.12): the story the feature serves, the places of the app it changes, the
-// files it edits and the components it adds, as one turn of the planner writes them, each checked by code against
-// the repo. The owner signs each lens off before Create.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,7 +8,6 @@ import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs'
 import { isSigned, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
-/** The lenses the owner signs off, in order. */
 export const LENSES = ['story', 'code', 'ui'];
 
 const CHANGES = {
@@ -30,19 +26,14 @@ const json = (value) => JSON.stringify(value, null, 2);
 const text = (value, max = 400) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const list = (value) => (Array.isArray(value) ? value : []);
 
-/** The fields of package.json that name the packages a repo depends on. */
 const PACKAGE_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
-/** A path of the repo as the planner wrote it, with forward slashes and no leading `./`. */
 const slashed = (value) => text(value, 300).replaceAll('\\', '/').replace(/^\.\//u, '');
 
-/** The sessions with an impact turn that runs in this process. */
 const running = new Set();
 
-/** True while the impact turn of session `id` runs. */
 export const impactRunning = (id) => running.has(id);
 
-/** What the repo has to check an impact against: its stories, the places of its app, its map and its files. */
 export function repoFacts(root) {
   const read = (file) => {
     try {
@@ -56,9 +47,7 @@ export function repoFacts(root) {
     tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
       .split(/\r?\n/u)
       .filter(Boolean);
-  } catch {
-    // No git: every file is a guess.
-  }
+  } catch {}
   const storiesText = read('docs/STORIES.md');
   const mapText = read('docs/MAP.md');
   let places = null;
@@ -89,7 +78,6 @@ export function repoFacts(root) {
   };
 }
 
-/** The impact in the text of an answer: the first json fence, else the whole text; null when it is no object. */
 export function impactOf(answer) {
   const s = String(answer ?? '');
   for (const raw of [s.match(JSON_FENCE)?.[1], s]) {
@@ -98,14 +86,11 @@ export function impactOf(answer) {
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         return value;
       }
-    } catch {
-      // The next form.
-    }
+    } catch {}
   }
   return null;
 }
 
-/** The items of `raw[name]` with a known change, each cut to its fields. */
 function items(raw, name, fields) {
   return list(raw?.[name]).flatMap((one) => {
     if (!one || typeof one !== 'object' || !CHANGES[name].includes(one.change)) {
@@ -115,7 +100,6 @@ function items(raw, name, fields) {
   });
 }
 
-/** The impact as the planner wrote it, cut to the known fields; the checks come after. */
 export function cleanImpact(raw) {
   const story = raw?.story ?? {};
   return {
@@ -167,7 +151,6 @@ export function cleanImpact(raw) {
   };
 }
 
-/** The area of the map that holds `file`, or of the folder it goes in: `{ part, area }`, or nulls. */
 function areaOf(map, file) {
   const dir = path.posix.dirname(file);
   for (const part of map ?? []) {
@@ -187,22 +170,12 @@ function areaOf(map, file) {
   return { part: null, area: null };
 }
 
-/** The route of an interface name, as `/path`, or null for one that is no route. */
 const routeOf = (name) => /^(?:(?:GET|POST|PUT|DELETE|PATCH)\s+)?(\/[\w/-]*)/u.exec(name)?.[1] ?? null;
 
-/** The folder Create writes the mockups of a feature in: no file of the impact. */
 const MOCKUPS = 'docs/mockups/';
 
-/** A check's result: `ok`, with `why` when it fails. */
 const pass = (ok, why) => (ok ? { ok: true } : { ok: false, why });
 
-/**
- * Check each item of `impact` against the facts of the repo (`repoFacts`): a story to change is a `###` of
- * STORIES.md, a place to change is on the journeys map, a file to edit or remove is tracked and was read this turn, a
- * new one goes in a folder the repo has, no file is a mockup, and a route to change is in the code. Each item gets `ok`, and `why` when it fails; a
- * check with no facts to check against says so in `why` and passes. A dep to add is not in package.json yet and one
- * to remove is; a new asset goes at a path the repo does not have, in a folder it has.
- */
 export function checkImpact(impact, facts, readFile = (file) => readFileSync(file, 'utf8')) {
   const names = new Map(
     (facts.stories ?? []).flatMap((s) => s.stories.map((story) => [storyId(story.name), story.name])),
@@ -315,16 +288,10 @@ export function checkImpact(impact, facts, readFile = (file) => readFileSync(fil
   };
 }
 
-/** `one` with the fields of its check. */
 function withCheck(one, ...fields) {
   return Object.assign({}, one, ...fields);
 }
 
-/**
- * The place on the journeys map of each screen of the plan (`facts.screens`, their ids): a place the map has, or a new
- * place of the impact. A screen the impact does not place gets a row that fails; a screen the plan does not have, or
- * named twice, fails too.
- */
 function placeScreens(impact, facts) {
   const known = facts.screens ?? null;
   const fresh = new Set(
@@ -361,13 +328,11 @@ function placeScreens(impact, facts) {
   ];
 }
 
-/** `file`, as a tool call named it, as a path of the repo at `root` with forward slashes. */
 export function repoPath(root, file) {
   const rel = path.isAbsolute(file) ? path.relative(root, file) : file;
   return rel.replaceAll('\\', '/').replace(/^\.\//u, '');
 }
 
-/** The impact with each file's `read` from the files the turn read (`reads`); unchanged when that is null. */
 export function withReads(impact, reads) {
   if (!reads) {
     return impact;
@@ -375,10 +340,8 @@ export function withReads(impact, reads) {
   return { ...impact, files: impact.files.map((one) => ({ ...one, read: reads.has(one.path) })) };
 }
 
-/** The rows of `rows` whose check fails. */
 const failing = (rows) => list(rows).filter((one) => one.ok === false);
 
-/** The items of a checked impact that fail, by lens. Components are checked by the page, against the UI view. */
 export function problemsOf(impact) {
   return {
     story: [...failing(impact?.story?.stories), ...failing(impact?.places)],
@@ -392,7 +355,6 @@ export function problemsOf(impact) {
   };
 }
 
-/** The message of an impact turn. */
 export function impactMessage({ idea, outline, decisions, tickets, screens, stories, places, ask, last, errors }) {
   const parts = [
     'Estimate the impact of this feature before it is built, as one JSON object in a ```json fence. Read the repo: ' +
@@ -454,7 +416,6 @@ const SETTLED = (session) =>
     .filter((d) => d.answer !== null && d.answer !== undefined)
     .map((d) => ({ id: d.id, question: d.question, answer: d.answer }));
 
-/** What failed of a checked impact, as lines for the next turn. */
 const failures = (checked) =>
   [
     ...checked.story.stories.map((one) => [one, `story "${one.name}" (${one.change})`]),
@@ -466,14 +427,6 @@ const failures = (checked) =>
     ...list(checked.screens).map((one) => [one, `screen ${one.id}${one.place ? ` at ${one.place}` : ''}`]),
   ].flatMap(([one, name]) => (one.ok === false ? [`${name}: ${one.why}`] : []));
 
-/**
- * One impact turn for session `id`: the planner writes the impact, code checks it, and an impact with failed items
- * is told why and written again once. The impact is saved with its checks; a signed lens whose content changed shows
- * as changed since signed. `ask` is
- * the owner's change of the last impact.
- * @param {{ home?: string, root: string, spawn?: Function, cfg?: object, provider?: string }} ctx
- * @param {{ id: string, ask?: string }} input
- */
 export async function impactTurn(ctx, { id, ask }) {
   const { home = homedir(), root, spawn, cfg } = ctx;
   const session = loadSession({ home, id });
@@ -506,9 +459,7 @@ export async function impactTurn(ctx, { id, ask }) {
     let cost = 0;
     let sessionId = null;
     let checked = null;
-    // What the turns read, or null when the provider does not say: then the planner's word counts.
     let reads = null;
-    // One turn, and one more with its errors when the first does not check.
     const attempt = async (errors, again) => {
       const turn = await runTurn({ root, spawn, cfg, provider }, sessionId, impactMessage({ ...base, errors }));
       cost += Number(turn.result?.total_cost_usd) || 0;
@@ -531,7 +482,6 @@ export async function impactTurn(ctx, { id, ask }) {
       throw new PlanError(422, 'The planner gave no impact: its answer had no JSON object.');
     }
     const impact = { ...checked, at: new Date().toISOString(), ask: base.ask };
-    // A choice stays while its decision still offers it; a signature stays and shows the lens changed since.
     const kept = (choices) =>
       Object.fromEntries(
         Object.entries(choices ?? {}).filter(([key, option]) =>
@@ -555,22 +505,12 @@ export async function impactTurn(ctx, { id, ask }) {
   }
 }
 
-/**
- * The lenses the owner signs off for `session`: Story and Code always, UI only with a screen or a new or extended
- * component to draw. With `withoutMockups` the owner left the screens out, and the UI lens with them.
- */
 export function lensesOf(session, { withoutMockups = false } = {}) {
   return screensFor(session).length > 0 && !withoutMockups ? LENSES : LENSES.filter((lens) => lens !== 'ui');
 }
 
-/** The decisions of the impact of `session` that have no choice yet. */
 export const openChoices = (session) => list(session.impact?.decisions).filter((d) => !session.choices?.[d.id]);
 
-/**
- * Sign lens `lens` off (`on` true), or take the sign-off back. A lens with a failed item cannot be signed off, nor
- * the last lens of the session (UI with a screen, else Code) while a decision has no choice, nor the UI lens while a
- * screen has no approved mockup: the mockups are part of the UI lens.
- */
 export function signOff({ home = homedir(), id, lens, on = true }) {
   if (!LENSES.includes(lens)) {
     throw new PlanError(400, `Name a lens: ${LENSES.join(', ')}.`);
@@ -613,7 +553,6 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
   });
 }
 
-/** Choose `option` for decision `decision` of the impact: the last lens changes, so its signature no longer counts. */
 export function choose({ home = homedir(), id, decision, option }) {
   return patchSession({
     home,
@@ -631,10 +570,6 @@ export function choose({ home = homedir(), id, decision, option }) {
   });
 }
 
-/**
- * What keeps Create off for `session`: `impact` while it has none, else the lenses it needs that are not signed off.
- * Every plan needs its contract (SPEC 5.12): a plan with no screen signs Story and Code off.
- */
 export function unsigned(session, { withoutMockups = false } = {}) {
   if (!session.impact) {
     return ['impact'];
@@ -642,10 +577,8 @@ export function unsigned(session, { withoutMockups = false } = {}) {
   return lensesOf(session, { withoutMockups }).filter((lens) => !isSigned(session, lens));
 }
 
-/** A `##` section of `story.md`, or nothing when it has no row. */
 const block = (title, rows) => (rows.length > 0 ? [`## ${title}`, '', ...rows, ''] : []);
 
-/** The `story.md` that Create stores beside the mockups. */
 export function storyFile(impact, choices = {}) {
   const lines = [`# ${impact.story.text || 'The story'}`, ''];
   if (impact.story.category) {
@@ -672,34 +605,20 @@ export function storyFile(impact, choices = {}) {
   return `${lines.join('\n').trim()}\n`;
 }
 
-/** `, at <place>` for the screen `id` the impact places, or nothing. */
 const placeOf = (impact, id) => {
   const found = list(impact.screens).find((p) => p.id === id && p.place);
   return found ? `, at ${found.name ?? found.place}${found.fresh ? ' (new place)' : ''}` : '';
 };
 
-/** The file name of the contract in the folder of a parent. */
 export const CONTRACT = 'contract.md';
 
 const lensName = { story: 'Story', code: 'Code', ui: 'UI' };
 
-/** `n` and `word`, plural unless one. */
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The files of the approved mockup of screen `s`, as the contract names them. */
 const mockupOf = (s) =>
   `${s.id}.html, version ${s.version}${s.pngFile ? `, picture ${s.id}.png` : ''}, ${(s.checks ?? []).length} checks`;
 
-/**
- * The `contract.md` of a parent (SPEC 5.12): what the owner signed before Create, which each ticket of the parent
- * fulfils. A plan with no screen gets a lean one (the story, the places, the code, the decisions); a plan with screens
- * or component mockups adds the screens, their mockups and checks, and the components, each new or extended one with
- * its own mockup. It names the other files of the folder.
- * @param {{ parent: number | string, draft: { title: string, tickets: { id: string, title: string, screens?: string[] }[] },
- *   impact: object, choices?: Record<string, string>, signoff?: Record<string, boolean>,
- *   screens?: { id: string, title?: string, version: number, pngFile?: string | null, checks?: object[] }[],
- *   withoutMockups?: boolean, lenses: string[] }} input
- */
 export function contractFile({
   parent,
   draft,
@@ -802,10 +721,6 @@ export function contractFile({
   return `${lines.join('\n').trim()}\n`;
 }
 
-/**
- * The lines Create adds to a ticket from the impact: a `Touches:` line with the files the ticket edits, and an
- * acceptance item for each new or extended component. A ticket the impact does not name keeps its body.
- */
 export function impactText(ticket, impact) {
   if (!impact) {
     return ticket.body;
@@ -828,7 +743,6 @@ export function impactText(ticket, impact) {
   return parts.join('\n').trim();
 }
 
-/** The impact of `session`, with whether its turn runs, for the page. */
 export function impactFor(session) {
   return { impact: session.impact ?? null, impactRunning: running.has(session.id), signoff: session.signoff ?? {} };
 }

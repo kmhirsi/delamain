@@ -1,5 +1,3 @@
-// Write the map and Update the map (#242, SPEC 5.10): `mapRun` with a fake agent run on the architecture fixture repo,
-// and the routing of `POST /codebase/map`. No test starts a real agent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -19,15 +17,12 @@ for (const name of Object.keys(process.env)) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
-/** The map of the fixture that also names a file that is gone. `tools/stray.mjs` is on no area of it. */
 const OLD_MAP = MAP.replace('`cli/export.mjs`', '`cli/export.mjs`, `cli/gone.mjs`');
-/** What the fake agent answers: the stray file placed and the gone file removed. */
 const NEW_MAP = OLD_MAP.replace(', `cli/gone.mjs`', ', `tools/stray.mjs`');
 
 const mapFile = (root) => path.join(root, 'docs', 'MAP.md');
 const read = (root) => (existsSync(mapFile(root)) ? readFileSync(mapFile(root), 'utf8') : null);
 
-/** The fixture repo with `map` as its committed map doc; none with null. */
 function repoWith(t, map, files = {}) {
   const repo = makeArchitectureRepo();
   t.after(() => repo.cleanup());
@@ -45,13 +40,11 @@ function repoWith(t, map, files = {}) {
   return repo.root;
 }
 
-/** A stand-in for the agent run: it keeps what it was asked and answers with the map `next`. */
 function fakeRun(root, next) {
   const calls = [];
   const run = async (options) => {
     calls.push(options);
     const at = options.root ?? options.cwd;
-    // A run in a copy of the repo writes the map there; the repo itself is never written by the fake.
     if (at && path.resolve(at) !== path.resolve(root)) {
       mkdirSync(path.dirname(mapFile(at)), { recursive: true });
       writeFileSync(mapFile(at), next);

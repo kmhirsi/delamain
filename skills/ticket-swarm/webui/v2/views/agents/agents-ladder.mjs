@@ -1,30 +1,19 @@
-// The ladder card of the Agents view: the Provider switch, the stairs with one step per rung, and the facts of each
-// model under them. The styles are in `agents.css`. The import has no DOM access.
 import { EFFORTS, TIERS, tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
 import { modelName, orb, tierBadge } from '../../shell/marks.mjs';
 
-/** The height of the first step and what each rung adds, in px. */
 const FIRST = 88;
 const RISE = 9;
 const DASH = '–';
 
 const share = (passed, rounds) => Math.round((100 * passed) / rounds);
 
-/** `high` when the Provider runs `effort` of this model lower, at `high`; else null. */
 function cappedAt(entry, effort) {
   const max = entry?.maxEffort;
   return max && EFFORTS.includes(max) && EFFORTS.indexOf(effort) > EFFORTS.indexOf(max) ? max : null;
 }
 
-/**
- * The steps of the stairs, lowest first. `stats` are the models of the roster (null: no numbers), `models` those
- * of the picked Provider, `used` the tiers of the ladder of the picked unit. A step has the numbers of its rung
- * when the roster has them (`rungs` of a model, by effort; `starts`: the tickets that start at the model, when
- * there is one), else
- * null for each. `idle` is why a step has no number to show: `no run` at its rung, or `no numbers` of the Provider.
- */
 export function ladderSteps({ stats, models, used = TIERS }) {
   return TIERS.flatMap((tier, k) => {
     const stat = stats?.find((m) => m.tier === tier);
@@ -60,7 +49,6 @@ function stepEl(step, { provider, models }) {
     step.starts === null
       ? []
       : [glyph('down'), `${step.starts} ${step.starts === 1 ? 'ticket starts' : 'tickets start'}`];
-  // A step with no run says so: it is never an empty block.
   const numbers = step.idle
     ? [h('small', { class: 'idle' }, step.idle)]
     : [
@@ -102,7 +90,6 @@ function stopStep(last, stopped) {
   );
 }
 
-/** The pass rate of a model with its bar, or why it has none. */
 function rateRow(stat, tier) {
   if (!stat) {
     return row(muted('Round pass rate'), muted(DASH));
@@ -122,7 +109,6 @@ function rateRow(stat, tier) {
   );
 }
 
-/** The facts of one model: its name at the Provider, the cost of a run, the pass rate, when to plan it. */
 function factsOf(tier, { stats, models, provider, used, roles }) {
   const stat = stats?.find((m) => m.tier === tier) ?? null;
   const entry = models?.find((m) => m.tier === tier);
@@ -155,7 +141,6 @@ function factsOf(tier, { stats, models, provider, used, roles }) {
   );
 }
 
-/** The switch of the Provider whose models the card names. */
 function providerSwitch(providers, picked, pick) {
   const buttons = providers.map((p) => {
     const el = h(
@@ -170,15 +155,9 @@ function providerSwitch(providers, picked, pick) {
   return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': 'Provider' }, ...buttons);
 }
 
-/**
- * The card. `roster` has the numbers of the Provider `active`; `providers` are all of them and `picked` the id of
- * the one to show. `unit` is `{ name, models }` when the picked unit has its own ladder. `pick(id)` shows another
- * Provider.
- */
 export function ladderCard({ roster, providers, picked, active, unit = null, softFails = 2, pick }) {
   const provider = providers.find((p) => p.id === picked) ?? providers[0];
   const { models } = provider;
-  // The roster counts the runs of the active Provider only.
   const stats = provider.id === active ? roster.models : null;
   const used = unit?.models?.map(tierKey).filter(Boolean) ?? TIERS;
   const steps = ladderSteps({ stats, models, used });

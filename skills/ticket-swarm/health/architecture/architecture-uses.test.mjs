@@ -1,6 +1,3 @@
-// The uses of the architecture record (#226): exports, imports and who relies on each name, on the fixture repo.
-// The shapes under `interfaces` and `uses` are read by their content, not by field names.
-// The slow tests of this subject are in architecture-uses.e2e.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +15,6 @@ for (const name of Object.keys(process.env)) {
 const exec = (cmd, args, options) => execFileSync(cmd, args, { encoding: 'utf8', stdio: 'pipe', ...options });
 const git = (cwd, ...args) => exec('git', args, { cwd }).trim();
 
-/** The fixture repo with `extra` files committed on main, and its snapshot. */
 async function snapshotOf(t, extra = {}) {
   const repo = makeArchitectureRepo();
   t.after(() => repo.cleanup());
@@ -36,7 +32,6 @@ async function snapshotOf(t, extra = {}) {
 
 const text = (value) => JSON.stringify(value ?? null);
 
-/** The entries (objects) of a tree whose own text holds every needle, the smallest first. */
 function entriesWith(tree, ...needles) {
   const found = [];
   const walk = (value) => {
@@ -89,8 +84,6 @@ test('a name offered and used by no part is marked', async (t) => {
   assert.ok(entry, 'exportSave of saves/index.mjs');
   assert.ok(!text(entry).includes('loadSave'), 'the mark sits on exportSave only');
 });
-
-// --- a fetched route and a spawned script are links (#375) ---
 
 const ROUTE_FILES = {
   'srv/server.mjs': [

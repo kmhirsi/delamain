@@ -49,7 +49,6 @@ void test('a repo whose every language over a tenth has a verified pack is suppo
   });
   assert.equal(support.level, 'supported');
   assert.equal(support.label, LEVELS.supported.label);
-  // Shell is under a tenth of the files: it does not count, and it is not checked.
   const shell = support.languages.find((l) => l.name === 'Shell');
   assert.equal(shell.counted, false);
   assert.deepEqual(support.notRunning, [{ language: 'Shell', why: 'Delamain has no standards pack for Shell yet.' }]);
@@ -95,7 +94,6 @@ void test('HTML and CSS ride on the JavaScript or TypeScript pack of the repo', 
   });
   assert.equal(support.level, 'supported');
   assert.equal(support.languages.find((l) => l.name === 'CSS').pack.id, 'typescript');
-  // With no script beside them, nothing checks them.
   assert.equal(
     supportOf({
       languages: share([

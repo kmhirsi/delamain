@@ -1,4 +1,3 @@
-// Optimistic send: a pending owner message joins the transcript at once and gives way to the server's echo.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

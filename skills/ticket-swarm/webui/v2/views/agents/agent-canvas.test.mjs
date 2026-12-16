@@ -1,4 +1,3 @@
-// The assistant canvas talks to `POST /agents/assist`, shows each proposal as a draft, and writes on Keep only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buttonOf, fakeFetch, find, settle, typeIn } from './agent-test-dom.mjs';
@@ -28,7 +27,6 @@ const pipeline = () => ({
 
 const roster = { roles: [{ role: 'coder', definition: 'swarm-coder' }] };
 
-/** A canvas with what its view saw: the closes and the keeps. */
 function open(kind, more = {}) {
   const seen = { closed: 0, kept: 0 };
   const ctx = {
@@ -46,7 +44,6 @@ function open(kind, more = {}) {
   return { el: agentCanvas(kind, ctx), seen };
 }
 
-/** Types `message` in the change box and sends it. */
 async function say(el, message) {
   typeIn(
     find(el, (c) => c.getAttribute('aria-label') === 'Message to the assistant'),
@@ -60,7 +57,6 @@ const keepOf = (el) => find(el, (c) => c.tagName === 'BUTTON' && c.textContent.s
 const areaOf = (el, label) => find(el, (c) => c.tagName === 'TEXTAREA' && c.getAttribute('aria-label') === label);
 const cellOf = (el, key) => find(el, (c) => c.getAttribute('data-key') === key && c.tagName === 'LABEL');
 
-/** Answers of the assistant for an agent, one per turn. */
 function agentTurns() {
   const proposals = [
     { kind: 'agent', name: 'swarm-a11y', text: text('Take your own screenshots.'), settings: { tokenCap: 400_000 } },
@@ -316,13 +312,11 @@ void test('a copy opens the file and the settings of an agent as Draft 0 of a ne
   assert.equal(find(cellOf(el, 'budgetUsd'), (c) => c.tagName === 'INPUT').value, '3');
   assert.equal(keepOf(el).disabled, true, 'the copy has no name yet');
   assert.equal(keepOf(el).getAttribute('title'), 'Give the draft a name');
-  // The name goes to the file too.
   const name = find(el, (c) => c.tagName === 'INPUT' && c.parentElement.classList.contains('ae-inp'));
   assert.equal(name.value, '');
   typeIn(name, 'swarm-docs');
   assert.equal(areaOf(el, 'Definition file').value, coder.replace('swarm-coder', 'swarm-docs'));
   assert.equal(keepOf(el).textContent, 'Keep: write 2 files');
-  // The first message starts from the copy and names no target.
   await say(el, 'Only docs.');
   const { body } = calls.at(-1);
   assert.equal(body.target, undefined);

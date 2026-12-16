@@ -1,6 +1,3 @@
-// `webui.mjs --shot`: a headless Chrome screenshot of the Web UI page, drawn on the real GPU.
-// The browser is driven from a worker thread: the Web UI server shares the main thread and can block it for seconds
-// (synchronous `git` and `gh` calls), which would stall every Playwright message and time out the screenshot.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,14 +6,12 @@ import { probePage } from './webui-probe.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 
-/** The GPU that a new WebGL2 context draws on. Evaluated in the browser page. */
 function rendererName() {
   const g = document.createElement('canvas').getContext('webgl2');
   const e = g?.getExtension('WEBGL_debug_renderer_info') ?? null;
   return g === null || e === null ? 'unknown' : String(g.getParameter(e.UNMASKED_RENDERER_WEBGL));
 }
 
-/** True when a headless Chrome with the screenshot's GPU flags draws on a real GPU. CI runners have none. */
 export async function hasHardwareGl() {
   let chromium;
   try {
@@ -38,12 +33,10 @@ export async function hasHardwareGl() {
   }
 }
 
-/** Open the page at `url` and save the whole of it to `out`, from a worker thread. Throws on software GL. */
 export function shoot(url, out, { width, theme, probe }) {
   return offThread(import.meta.url, 'shootHere', url, out, { width, theme, probe });
 }
 
-/** `shoot` in this thread. With `probe` (a JSON file of selectors), `probe.json` goes beside `out`. */
 export async function shootHere(url, out, { width, theme, probe }) {
   let chromium;
   try {
@@ -87,21 +80,12 @@ export async function shootHere(url, out, { width, theme, probe }) {
   }
 }
 
-/**
- * Render the HTML file `htmlPath` to the PNG `out` at `width` and `theme`, from a worker thread. No wait for the app.
- * With `crop` the PNG holds only the sheet: the element marked `data-sheet`, else what the body holds, with a margin.
- */
 export function renderFile(htmlPath, out, { width, theme, crop = false }) {
   return offThread(import.meta.url, 'renderFileHere', htmlPath, out, { width, theme, crop });
 }
 
-/** The margin around a cropped sheet, in CSS pixels. */
 const SHEET_MARGIN = 16;
 
-/**
- * The box of the sheet of the page, in page pixels, `margin` around it and inside the page: the element marked
- * `data-sheet`, else the union of what the body holds. Null when nothing shows. Evaluated in the browser page.
- */
 function sheetBox(margin) {
   const marked = document.querySelector('[data-sheet]');
   const shown = marked
@@ -122,7 +106,6 @@ function sheetBox(margin) {
   return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null;
 }
 
-/** `renderFile` in this thread: no GL check and no wait for `body[data-ready]`. */
 export async function renderFileHere(htmlPath, out, { width, theme, crop = false }) {
   let chromium;
   try {

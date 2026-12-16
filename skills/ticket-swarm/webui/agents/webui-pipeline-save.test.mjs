@@ -1,4 +1,3 @@
-// POST /pipeline of the Web UI server: the editor of the Agents view checks, shows the diff and saves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -25,7 +24,6 @@ const stringify = (pipeline) => `${JSON.stringify(pipeline, null, 2)}\n`;
 
 const remove = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 
-/** A copy of the fixture with the agent definitions; `file` is its pipeline file. */
 function repo(file) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-save-'));
   cpSync(FIXTURE, root, { recursive: true });
@@ -41,18 +39,15 @@ function repo(file) {
   return root;
 }
 
-/** The fake `exec`: each command ends well. */
 const exec = async () => {
   await Promise.resolve();
   return { code: 0, out: '' };
 };
 
-/** The fake `spawn`: a save starts no process. */
 function spawn() {
   throw new Error('the test starts no process');
 }
 
-/** A server on a repo, with a fake `exec` and `spawn`. It closes before its folders go away. */
 async function serve(t, file) {
   const root = repo(file);
   const home = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-home-'));
@@ -67,7 +62,6 @@ async function serve(t, file) {
   return { root, url };
 }
 
-/** POST /pipeline as the Web UI page does. A string `body` goes as it is. */
 async function post(url, body, headers = {}) {
   const response = await fetch(`${url}/pipeline`, {
     method: 'POST',
@@ -79,22 +73,18 @@ async function post(url, body, headers = {}) {
   let json = null;
   try {
     json = JSON.parse(text);
-  } catch {
-    // A refusal may have no JSON body.
-  }
+  } catch {}
   return { status: response.status, json };
 }
 
 const stageOf = (p, kind) => p.stages.find((s) => s.kind === kind);
 
-/** The default pipeline with a second reviewer. */
 function withReviewer() {
   const p = structuredClone(DEFAULT_PIPELINE);
   stageOf(p, 'review').agents.push({ role: 'ui', agent: 'ui-reviewer' });
   return p;
 }
 
-/** The answer is 200 with no errors and a diff text. */
 function assertClean({ status, json }) {
   assert.equal(status, 200, JSON.stringify(json));
   assert.deepEqual(json.errors, []);
@@ -127,7 +117,6 @@ void test('the diff shows a removed agent', { timeout: 30e3 }, async (t) => {
 
 void test('a save writes the file and does not commit it', { timeout: 30e3 }, async (t) => {
   const { root, url } = await serve(t, DEFAULT_PIPELINE);
-  // The git repo comes after the start: the server then reads no remote.
   git(root, 'init', '-q');
   git(root, 'config', 'core.autocrlf', 'false');
   git(root, 'add', 'docs', '.claude/agents');
@@ -169,7 +158,6 @@ void test('a saved reviewer is used by the next run', { timeout: 60e3 }, async (
   assert.match(shown.stdout, /ui-reviewer/u);
 });
 
-/** Each edit that makes the pipeline invalid, with the field that the page must mark. */
 const INVALID = [
   [
     'an agent with no definition',

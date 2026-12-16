@@ -1,4 +1,3 @@
-// The Feature view of Web UI v2: the head with the run controls, and the graph of the tickets. SPEC section 5.2.
 import { graphCanvas } from './canvas.mjs';
 import { catchUpRow, updateCatchUpRow } from './catch-up.mjs';
 import { dismissChat, restoreChat } from '../inspector/chat.mjs';
@@ -18,10 +17,8 @@ import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 
 const MINUTE = 60e3;
 
-/** The canvas of each feature element. */
 const canvases = new WeakMap();
 
-/** The time since the stamp `HH:MM` of the last start of a run; empty with none. */
 function since(stamp, now = new Date()) {
   const [hours, minutes] = String(stamp ?? '')
     .split(':')
@@ -31,7 +28,6 @@ function since(stamp, now = new Date()) {
   }
   const at = new Date(now);
   at.setHours(hours, minutes, 0, 0);
-  // A stamp later than now is of the day before.
   if (at > now) {
     at.setDate(at.getDate() - 1);
   }
@@ -41,7 +37,6 @@ function since(stamp, now = new Date()) {
 function runnerChip(feature, model) {
   const info = laneInfo(feature, model);
   const own = model.webui?.selected === `p${feature.n}` ? model.run : null;
-  // The chip of a landing has no run time: the PR node shows the age of its step.
   const time = info.live && own?.live && !landingOf(feature)?.chip ? since(own.startedAt) : '';
   const text = [info.chip.text, time].filter(Boolean).join(' ');
   return h('span', { class: 'chip', 'data-tone': info.chip.tone }, text);
@@ -53,7 +48,6 @@ function button(text, { disabled = false, title = null, kind = null, click }) {
   return el;
 }
 
-/** Resume for a paused run, else the Pause menu: now, or drain. */
 function pauseControl(key, run, post) {
   const act = (action, args) => () => post('/action', { key, action, args });
   if (run?.pause) {
@@ -71,7 +65,6 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
-/** Opens the orchestrator chat of parent `n`; a second press closes it, as the bubble of a messenger does. */
 function openOrchestrator(nav, n) {
   if (nav.query?.tab === 'orch' && !nav.query?.sel) {
     nav.inspector.replaceChildren();
@@ -81,7 +74,6 @@ function openOrchestrator(nav, n) {
     return;
   }
   dismissChat(nav.inspector);
-  // The tab shows at once, with a placeholder body until the feed fills it in.
   nav.inspector.replaceChildren(h('p', { class: 'orch-pending', role: 'status' }, `Loading Orchestrator #${n}…`));
   nav.inspector.hidden = false;
   chooseTab('Orchestrator');
@@ -89,7 +81,6 @@ function openOrchestrator(nav, n) {
   nav.redraw();
 }
 
-/** The button that opens the orchestrator tab, with its orb and spend once it is delegated. */
 function orchButton({ n, orchestrator }, model, nav) {
   const models = modelsOf(model, `p${n}`);
   const orch = orchestrator ?? { state: 'idle', model: null };
@@ -101,10 +92,8 @@ function orchButton({ n, orchestrator }, model, nav) {
   return el;
 }
 
-/** The demo of the PR of a feature, from its Inbox item; null with none. */
 const prDemo = (n, model) => model.inbox?.find((i) => i.id === `p${n}|pr`)?.demo ?? null;
 
-/** `See proof` and its badge once the feature has a PR. */
 function proofControls({ n, pr }, model) {
   if (pr?.state !== 'OPEN') {
     return [];
@@ -136,7 +125,6 @@ function headOf(feature, model, nav) {
     behind > 0 ? button(`${behind} behind main · Catch up`, { click: catchUp }) : null,
     ...proofControls(feature, model),
     pauseControl(key, run, nav.post),
-    // With an orchestrator, its orb in the hive bar opens the chat; this is the way in before there is one.
     feature.orchestrator ? null : orchButton(feature, model, nav),
   ].filter(Boolean);
 }
@@ -153,16 +141,13 @@ function shellOf(el, n) {
   return box;
 }
 
-/** The catch-up row between the head and the graph; none without a catch-up. */
 function showCatchUp(box, catchUp, minute, open = false) {
   const old = box.querySelector(':scope > .catch-up');
   if (!catchUp) {
     old?.remove();
     return;
   }
-  // Only a wait says how long it has taken.
   const seen = JSON.stringify([catchUp, catchUp.phase === 'waiting' ? minute : null]);
-  // An unchanged row stays; a changed one is updated in place, so a panel or gate output the owner opened stays open.
   if (old?.dataset.seen === seen) {
     return;
   }
@@ -173,21 +158,17 @@ function showCatchUp(box, catchUp, minute, open = false) {
   }
   const row = catchUpRow(catchUp);
   row.dataset.seen = seen;
-  // A click on the banner of the Map comes with `?catchup=open`: the panel starts open.
   if (open) {
     row.querySelector('details.cu-open')?.setAttribute('open', '');
   }
   box.querySelector(':scope > .feature-head').after(row);
 }
 
-/** The content for a number with no open feature; before the data has loaded, only that it loads. */
 function missing(el, model, n) {
   const waits = !model || !viewReady('feature', model.webui);
   const url = waits || !n ? null : issueUrl(model.webui?.repo, n);
-  // A shipped feature keeps the feed of its orchestrator.
   const feed = !waits && Boolean(model.webui?.orchestrators?.some((o) => o.parent === n));
   const seen = JSON.stringify([waits, n, url, feed]);
-  // An unchanged message stays: a new one would drop the focus of its links.
   if (el.querySelector(':scope > .empty')?.dataset.seen === seen) {
     return;
   }
@@ -209,10 +190,8 @@ function missing(el, model, n) {
   el.replaceChildren(h('div', { class: 'empty', 'data-seen': seen }, ...body));
 }
 
-/** The proof that the route asked for last, so a closed viewer does not open again. */
 let linked = null;
 
-/** `?proof=<milestone>` of the route opens the viewer: a link to a proof. */
 function openLinked(n, milestone) {
   const at = milestone ? `${n}|${milestone}` : null;
   if (at && at !== linked) {
@@ -238,16 +217,12 @@ export function render(el, model, nav) {
   if (!box.isConnected) {
     el.prepend(box);
   }
-  // A line with a time changes each minute.
   const minute = Math.floor(Date.now() / MINUTE);
   const run = model.runs?.find((r) => r.key === `p${n}`);
   const { orchestrator: orch } = feature;
-  // The agents and waiting tickets of the selected run come from its parent board: until it is read, they may be
-  // missing.
   const keys = featureRuns(feature, model).map((r) => r.key);
   const boardWaits = keys.includes(model.webui?.selected) && sourcePending('board', model);
   const seen = JSON.stringify([
-    // The last action and the tokens change often and are not in the head.
     { ...feature, orchestrator: orch && [orch.state, orch.model, orch.costUsd] },
     minute,
     run?.live,
@@ -258,10 +233,8 @@ export function render(el, model, nav) {
     boardWaits,
   ]);
   const head = box.querySelector(':scope > .feature-head');
-  // An unchanged head stays: a new one would close the Pause menu.
   if (head.dataset.seen !== seen) {
     head.dataset.seen = seen;
-    // `replaceChildren` writes a null as the text "null".
     head.replaceChildren(
       ...[...headOf(feature, model, nav), boardWaits && pendingNote(['board'], model)].filter(Boolean),
     );
@@ -288,7 +261,6 @@ export function render(el, model, nav) {
     showTicket(ticket, { feature, model, nav });
   }
   hiveBar(el, model, { parent: n });
-  // A selected ticket or the feed has the inspector; the chat comes back after it.
   if (!selected && nav.query?.tab === 'orch') {
     showOrchestrator(n, { model, nav });
   } else if (!selected) {

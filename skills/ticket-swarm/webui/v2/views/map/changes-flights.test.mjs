@@ -1,4 +1,3 @@
-// Flights and stamps of the actions of an orchestrator or optimizer. SPEC section 5.9.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ const NOW = Date.parse('2026-12-05T10:00:00.000Z');
 const WIDE = 1280;
 const NARROW = 800;
 
-/** An action on `ticket` at `at`, in ms. */
 const action = (ticket, at = NOW, type = 'change') => {
   const text = `${type} #${ticket}`;
   return { ticket, at, t: new Date(at).toISOString(), type, kind: type, read: type === 'read', text };
@@ -61,7 +59,6 @@ test('actions more than 5 s apart do not collapse', () => {
 });
 
 test('more than 3 actions within 5 s give one flight and a stamp on each ticket', () => {
-  // The plan leaves out what is over at `now`, so the actions are not in the past.
   const { flights, stamps } = plan([1, 2, 3, 4].map((n) => action(n, NOW + (n - 1) * 1000)));
   assert.equal(flights.length, 1);
   assertOneAtATime(flights);

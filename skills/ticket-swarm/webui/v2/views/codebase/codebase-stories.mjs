@@ -1,9 +1,6 @@
-// The DOM of the Stories lens (SPEC 5.10): the bar with its counts, and the list of the stories at the right, the
-// traced one with its steps and frames.
 import { storyBar, storyListOf } from './codebase-lens.mjs';
 import { h } from '../../shell/dom.mjs';
 
-/** The frame of a step: a drawn placeholder with its caption, or the note of a plumbing step. */
 function frameOf(step) {
   if (step.note) {
     return h('p', { class: 'cb-no-frame' }, step.note);
@@ -30,12 +27,6 @@ function stepItem(step) {
   );
 }
 
-/**
- * The bar and the list of the Stories lens.
- * @param {object} snapshot the answer of `GET /codebase`
- * @param {{ hover: (id: string | null) => void, pick: (id: string) => void }} acts
- * @returns {{ bar: HTMLElement, list: HTMLElement, show: (on: boolean, story: string | null) => void }}
- */
 export function storyPanel(snapshot, { hover, pick }) {
   const stories = storyListOf(snapshot);
   const bar = h(

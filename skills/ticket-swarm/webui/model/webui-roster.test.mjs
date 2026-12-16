@@ -25,7 +25,6 @@ const AGENTS = {
   'swarm-optimizer': ['Ticket-swarm optimizer. Read-only. Returns a split.', 'sonnet'],
 };
 
-/** A temp repo root with the agent files of AGENTS and, when `roleModels` is given, a board config. */
 function fixture(t, { roleModels, withConfig = true } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'roster-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -65,7 +64,6 @@ const USAGE = [
   usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 60_000 }),
   usageRecord(2, { role: 'coder', model: 'Tier 2', costUsd: 0.3, durationMs: 120_000 }),
   usageRecord(3, { role: 'reviewer', model: 'Tier 1', costUsd: 0.2, durationMs: 30_000 }),
-  // older than 30 days: left out
   usageRecord(50, { role: 'coder', model: 'Tier 3', costUsd: 9, durationMs: 999_000 }),
 ];
 
@@ -85,9 +83,9 @@ const HISTORY = [
   round(1, 'tier1', 'pass'),
   round(2, 'tier1', 'pass'),
   round(3, 'tier1', 'fail'),
-  round(0.5, 'tier1', 'running'), // still running: not a finished round
+  round(0.5, 'tier1', 'running'),
   round(4, 'tier2', 'pass'),
-  round(50, 'tier2', 'pass'), // older than 30 days: left out
+  round(50, 'tier2', 'pass'),
 ];
 
 const view = (root, opts = {}) => roster({ root, usage: USAGE, history: HISTORY, now: NOW, ...opts });
@@ -125,7 +123,6 @@ void test('each role has the name of its definition', (t) => {
   const names = Object.fromEntries(roles.map((r) => [r.role, r.definition]));
   assert.equal(names.coder, 'swarm-coder');
   assert.equal(names.optimizer, 'swarm-optimizer');
-  // The orchestrator is a skill: its settings key is its role.
   assert.equal(names.orchestrator, 'orchestrator');
 });
 
@@ -133,7 +130,6 @@ void test('each role has its mean compactions per run of the last 30 days', (t) 
   const usage = [
     { ...usageRecord(1, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 3 },
     { ...usageRecord(2, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 0 },
-    // A record with no count, as an orchestrator turn has, counts as none.
     usageRecord(3, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }),
     { ...usageRecord(50, { role: 'coder', model: 'Tier 1', costUsd: 0.1, durationMs: 1 }), compactions: 99 },
   ];
@@ -236,7 +232,7 @@ void test('the round pass rates count only the rounds of the active Provider', (
   const history = [
     { ...round(1, 'tier1', 'pass'), provider: 'antigravity' },
     { ...round(2, 'tier1', 'fail'), provider: 'claude' },
-    round(3, 'tier1', 'pass'), // no provider: the default
+    round(3, 'tier1', 'pass'),
   ];
   const haiku = (provider) => {
     const m = find(roster({ root: REPO, usage: [], history, now: NOW, provider }).models, 'model', 'Tier 1');
@@ -362,7 +358,7 @@ void test('each model has one rung per effort with its rounds and the mean cost 
     roundAt(2, 'tier1', 'medium', 'soft'),
     roundAt(1, 'tier1', 'medium', 'running'),
     roundAt(3, 'tier1', 'high', 'pass'),
-    roundAt(50, 'tier1', 'high', 'pass'), // older than 30 days: left out
+    roundAt(50, 'tier1', 'high', 'pass'),
   ];
   const { models } = view(fixture(t), { usage, history });
   assert.deepEqual(
@@ -374,7 +370,6 @@ void test('each model has one rung per effort with its rounds and the mean cost 
   assert.ok(near(medium.meanCost, 0.2));
   assert.deepEqual(rungOf(models, 'Tier 1', 'high'), { effort: 'high', passed: 1, rounds: 1, meanCost: null });
   assert.equal(rungOf(models, 'Tier 1', 'xhigh').meanCost, 2);
-  // No run and no round: the cost is not a zero.
   assert.deepEqual(rungOf(models, 'Tier 3', 'medium'), { effort: 'medium', passed: 0, rounds: 0, meanCost: null });
 });
 
@@ -386,7 +381,6 @@ void test('without the tickets the roster has no landed, starts, stopped or unit
 });
 
 const TICKETS = [
-  // Started on Haiku, climbed, landed at Sonnet medium.
   ticket(
     'done',
     [
@@ -397,18 +391,13 @@ const TICKETS = [
     { cost: 3, unit: 'default' },
   ),
   ticket('done', [roundAt(2, 'tier1', 'medium', 'pass')], { cost: 1, unit: 'default' }),
-  // Every tier failed: it needs a person.
   ticket('exhausted', [roundAt(6, 'tier3', 'high', 'fail'), roundAt(5, 'tier3', 'xhigh', 'fail')], {
     cost: 9,
     unit: 'ui',
   }),
-  // Passed the review but did not land.
   ticket('critical', [roundAt(1, 'tier3', 'medium', 'pass')], { cost: 2, unit: 'ui' }),
-  // Still running, and its log names no unit.
   ticket('running', [roundAt(1, 'tier2', 'medium', 'running')], { cost: 5 }),
-  // Started before the 30 days and landed in them.
   ticket('done', [roundAt(40, 'tier1', 'medium', 'fail'), roundAt(20, 'tier1', 'high', 'pass')], { unit: 'light' }),
-  // Too old, another Provider, and no round: all left out.
   ticket('done', [roundAt(50, 'tier1', 'medium', 'pass')], { unit: 'default' }),
   ticket('exhausted', [roundAt(1, 'tier3', 'xhigh', 'fail')], { provider: 'antigravity', unit: 'ui' }),
   ticket('exhausted', [], { unit: 'ui' }),
@@ -421,7 +410,6 @@ void test('a rung has the tickets that landed at it', (t) => {
   assert.equal(rungOf(models, 'Tier 1', 'medium').landed, 1);
   assert.equal(rungOf(models, 'Tier 1', 'high').landed, 1);
   assert.equal(rungOf(models, 'Tier 1', 'xhigh').landed, 0);
-  // A pass of the review is not a landing.
   assert.equal(rungOf(models, 'Tier 3', 'medium').landed, 0);
 });
 

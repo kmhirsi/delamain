@@ -1,10 +1,8 @@
-// The startable-ticket ranking: transitive open dependents, then the longest chain.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rankGroup, score } from './queue-order.mjs';
 
 void test('score counts the transitive dependents of a ticket and its longest chain', () => {
-  // 2 waits on 1, and 3 waits on 2: 1 has two dependents through one another.
   const graph = new Map([
     [1, [2]],
     [2, [3]],
@@ -14,7 +12,6 @@ void test('score counts the transitive dependents of a ticket and its longest ch
 });
 
 void test('score counts a dependent reached by two paths once', () => {
-  // 1 blocks 2 and 3; both block 4, which must be counted once.
   const graph = new Map([
     [1, [2, 3]],
     [2, [4]],
@@ -34,10 +31,8 @@ void test('score of a leaf is zero dependents and zero chain', () => {
 
 void test('rankGroup sorts by dependents, then the longer chain, then input order', () => {
   const graph = new Map([
-    // 5 and 7: two dependents, chain 1.
     [5, [8, 9]],
     [7, [12, 13]],
-    // 6: two dependents, chain 2.
     [6, [10]],
     [10, [11]],
     [8, []],

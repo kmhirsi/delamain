@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// A run keeps a copy of its pipeline: the real runner and git, a fake agent runner and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -18,8 +15,6 @@ import {
   rolesOf,
   OLD_ROLES,
 } from '../../fixtures/pipeline-copy-harness.mjs';
-
-// --- the tests ---
 
 void test('the state holds the pipeline of the run and of each ticket', OPTIONS, async (t) => {
   const s = setup(t);

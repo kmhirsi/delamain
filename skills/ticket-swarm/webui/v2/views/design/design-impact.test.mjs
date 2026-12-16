@@ -29,11 +29,9 @@ test('overlaidMap marks the places a plan changes, and adds a ghost card per new
   const edge = map.edges.find((one) => one.key === 'plan>popup');
   assert.equal(edge.ghost, true);
   assert.equal(marks.ways.get('plan>popup').label, 'Type @');
-  // The layout places the ghost and draws the new way, as for any other place.
   const layout = layoutMap(map);
   assert.ok(layout.places.has('popup'));
   assert.ok(layout.edges.get('plan>popup').d.startsWith('M'));
-  // The map it was given is left as it was.
   assert.equal(
     MAP.places.some((one) => one.id === 'popup'),
     false,
@@ -55,7 +53,6 @@ test('overlaidMap marks a removed way the map has, and keeps aside what it canno
     ],
   });
   assert.equal(marks.ways.get('map>ticket').change, 'remove');
-  // A new way that the map has already is marked, not added twice.
   assert.equal(marks.ways.get('map>plan').change, 'new');
   assert.equal(map.edges.length, MAP.edges.length);
   assert.deepEqual(

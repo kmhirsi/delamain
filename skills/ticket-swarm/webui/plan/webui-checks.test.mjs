@@ -1,4 +1,3 @@
-// Approve and the checks of a mockup (SPEC 5.12): the schema, the owner's edits, approve and the routes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

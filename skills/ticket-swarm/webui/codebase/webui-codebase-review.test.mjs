@@ -1,6 +1,3 @@
-// The agent review of a part or an area (#241, SPEC 5.10): `reviewPlace`, `POST /codebase/review` and the panel. The
-// stand-in Provider answers in place of the agent, with an answer made from the schema the review asks for.
-// The slow tests of this subject are in webui-codebase-review.e2e.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +15,6 @@ for (const name of Object.keys(process.env)) {
   }
 }
 
-// Imported on first use, so each test fails on its own while the module is missing.
 const reviewPlace = async (options) => (await import('./webui-codebase-review.mjs')).reviewPlace(options);
 const COST = 0.0347;
 const ADR = 'Keep the saves as JSON';
@@ -28,7 +24,6 @@ const STRENGTHS = new Set(['Strong', 'Worth exploring', 'Speculative']);
 const SAVES_FILES = ['saves/index.mjs', 'saves/store.mjs', 'saves/format.mjs'];
 const CANDIDATE_FILE = 'saves/store.mjs';
 
-/** The CLI of the stand-in: keeps its prompt, counts its run and prints the answer as a stream-json result. */
 const FAKE_CLI = `
 const { appendFileSync, readFileSync } = require('node:fs');
 const [answerFile, runsFile] = process.argv.slice(2);
@@ -45,10 +40,6 @@ process.stdin.on('end', () => {
 });
 `;
 
-/**
- * A value that fits the schema node `node` at the property path `at`, for candidate `n`. A text names its candidate
- * and property (`m0-problem`). Only the first candidate contradicts the ADR.
- */
 function sample(node, at, n) {
   const key = at.at(-1) ?? '';
   const type = [node?.type].flat().find((t) => t !== 'null');
@@ -70,7 +61,6 @@ function sample(node, at, n) {
   }
   if (type === 'integer' || type === 'number') return 1;
   if (type === 'boolean') return true;
-  // The names of the path inside a candidate: the list that holds the candidates is left out.
   const inner = at.length > 1 ? at.slice(1) : at;
   return `m${n}-${inner.join('.')}`;
 }
@@ -83,15 +73,11 @@ function write(root, name, text) {
   writeFileSync(file, text);
 }
 
-/** The architecture fixture with an ADR and the skills, whose agent runs are the stand-in. */
 function repo(t, { health } = {}) {
   const { root } = makeArchitectureRepo();
-  // What holds the folder, such as a server and its health child: closed before the folder goes. One hook does
-  // both, because a hook that fails skips the hooks after it, and a server left open keeps this file running.
   const closers = [];
   t.after(async () => {
     await Promise.all(closers.map((close) => close()));
-    // Not `rmSync`: its retries block the event loop, and the health child then never reads the end of its input.
     await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
   });
   write(
@@ -122,7 +108,6 @@ function repo(t, { health } = {}) {
     },
     costOf: () => ({ usd: COST, estimate: false }),
   });
-  /** The prompts of the reviews that ran. */
   const prompts = () =>
     readFileSync(runsFile, 'utf8')
       .split('\n')

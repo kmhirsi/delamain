@@ -1,4 +1,3 @@
-// Unit tests for shard.mjs: how a census is cut into explorer shards, and the brief each explorer gets.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { briefOf, clustersOf, shard, VERDICTS } from './shard.mjs';
@@ -18,7 +17,6 @@ const itemOf = (file, line, weight = 1) => ({
   name: '.x',
   weight,
 });
-/** An inventory of files, each with `count` items of weight 1 spread over its lines. */
 const inventoryOf = (files) => ({
   files,
   items: files.flatMap((file) => Array.from({ length: Math.round(file.weight) }, (_, n) => itemOf(file.path, n + 1))),

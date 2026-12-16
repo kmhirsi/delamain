@@ -1,4 +1,3 @@
-// The lesson routes of the Web UI (SPEC 5.7): `GET /lessons`, `POST /retro` and `POST /lesson`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
@@ -17,7 +16,6 @@ async function post(req, res, run) {
   }
 }
 
-/** `POST /lesson { id, status, preview? }`: Apply (`applied`) writes the change; `preview` only shows it. */
 function lessonPost({ root, home }, body) {
   const { id, status, preview } = body ?? {};
   if (typeof id !== 'string' || !id) {
@@ -34,10 +32,6 @@ function lessonPost({ root, home }, body) {
   throw new LessonError(400, 'A lesson can be applied or dismissed.');
 }
 
-/**
- * The lesson routes. The handler returns true when it took the request.
- * @param {{ root: string, home?: string, spawn?: Function }} options
- */
 export function lessonRoutes({ root, home = homedir(), spawn = nodeSpawn }) {
   let running = false;
   const retro = async (body) => {

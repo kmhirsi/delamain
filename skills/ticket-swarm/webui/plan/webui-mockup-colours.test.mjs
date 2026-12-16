@@ -1,5 +1,3 @@
-// Unit tests of the colours the mockups that ship of a plan add (SPEC 5.12), read on the server for the map ticket
-// "Update the UI view".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +19,6 @@ const SCREENS = JSON.stringify([
   { id: 'board', title: 'Board', view: 'board', width: 1440, exists: true },
 ]);
 
-/** A session `s1` in a new home, with a version 1 mockup of each screen in `html`, and `approved`. */
 function sessionWith(html, approved) {
   const home = mkdtempSync(path.join(tmpdir(), 'mockup-colours-'));
   for (const [screen, text] of Object.entries(html)) {

@@ -1,7 +1,3 @@
-// The story checks (#228, SPEC 5.10): each story of the stories doc traced over the code. The shared fixture repo holds
-// a story with no steps, a broken step and a surface with no story. The small repo below holds each way a step reaches
-// the next: through an interface name, around an interface, with no interface, through a declared contract, and by a
-// cycle; and a step whose file is gone.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +8,6 @@ import { architectureOf } from './architecture.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 
-// No GIT_* variable, so git works on the temporary repos (also inside a commit hook).
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
     Reflect.deleteProperty(process.env, name);
@@ -22,13 +17,11 @@ for (const name of Object.keys(process.env)) {
 const exec = (cmd, args, options) => execFileSync(cmd, args, { encoding: 'utf8', stdio: 'pipe', ...options });
 const git = (cwd, ...args) => exec('git', args, { cwd }).trim();
 
-/** The text of a finding, whatever its shape, so that a test names what a finding says. */
 const textOf = (finding) => (typeof finding === 'string' ? finding : JSON.stringify(finding));
 const findingsAbout = (findings, ...words) =>
   findings.filter((finding) => words.every((word) => textOf(finding).includes(word)));
 const storyOf = (snapshot, id) => snapshot.stories.find((story) => story.id === id);
 
-/** A git repo on `main` with the files committed; removed when the file's tests end. */
 function repoOf(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'story-checks-'));
   after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -46,9 +39,6 @@ function repoOf(files) {
   return root;
 }
 
-// --- the shared fixture repo ---
-
-// Each snapshot is built once and shared: the tests only read it, and a build runs git and the scan.
 let fixturePromise = null;
 function fixtureSnapshot() {
   fixturePromise ??= (async () => {
@@ -120,8 +110,6 @@ test('checkStories returns the stories with their steps and the findings', async
   assert.equal(checked.stories.find((story) => story.id === 'share-a-save').hasPath, false);
   assert.equal(checked.stories.find((story) => story.id === 'play-a-level').steps[1].broken, true);
 });
-
-// --- a small repo that holds each way a step reaches the next ---
 
 const MAP = `# Map
 
@@ -268,8 +256,6 @@ test('a step whose file is gone is broken, and a finding names the story, the st
   assert.ok(findingsAbout(snapshot.findings, 'Print an entry', 'web/print.mjs').length > 0);
 });
 
-// --- a story step through a fetched route or a spawned script is not broken (#375) ---
-
 const LINK_FILES = {
   'README.md': '# App\n\nA small app.\n',
   'ui/plan.mjs': "export const load = () => fetch('/plan/data');\n",
@@ -360,8 +346,6 @@ test('a step from a module to the script it spawns is not broken', async () => {
   assert.equal(step.broken, false);
   assert.equal(findingsAbout(snapshot.findings, 'Show the board').length, 0);
 });
-
-// --- a doc that names a file is linked to it (#374) ---
 
 const DOC_MAP = `# Map
 

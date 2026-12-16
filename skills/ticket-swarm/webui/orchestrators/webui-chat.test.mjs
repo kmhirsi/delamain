@@ -1,4 +1,3 @@
-// The chat API of the Web UI server, with a fake Claude: start, send, stop, attach and the chat setting.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn as spawnProcess } from 'node:child_process';
@@ -29,7 +28,6 @@ import { startServer } from '../server/webui-server.mjs';
 import { sessionList } from '../model/webui-transcripts.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
-// A test run under Delamain inherits it: it must come from the code under test.
 Reflect.deleteProperty(process.env, 'AGY_CLI_DISABLE_AUTO_UPDATE');
 
 const SECRET = 'chat-secret-marker';
@@ -37,11 +35,8 @@ const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
 const ATTACHED = '9f8e7d6c-aaaa-4bbb-8ccc-ddddeeeeffff';
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const INTERACTIVE = path.join(import.meta.dirname, '../..', 'fixtures', 'stream', 'interactive.jsonl');
-const ignore = () => {
-  // A closed stream may fail.
-};
+const ignore = () => {};
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the streams and the server end before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -75,7 +70,6 @@ function webuiRoot(t) {
   return root;
 }
 
-/** The lines that a live process got in its inbox file so far. */
 const inboxLines = (file) =>
   file && existsSync(file)
     ? readFileSync(file, 'utf8')
@@ -84,11 +78,6 @@ const inboxLines = (file) =>
         .map((l) => `${l}\n`)
     : [];
 
-/**
- * A `spawn` that starts no process. Each process writes the session and a reply to its output, as Claude does,
- * and lives until `end()`; `inbox()` has the lines that it got in its inbox file. The pids are those of real
- * processes, so they count as alive.
- */
 function fakeClaude() {
   const turns = [];
   const spawn = (command, argv, options) => {
@@ -136,7 +125,6 @@ const send = async (server, text) => await server.post('/orch', { action: 'send'
 const chats = async (server, on) => await server.post('/settings', { chats: on });
 const texts = (chat) => chat.messages.map((m) => m.text);
 
-/** What the event stream at `address` sent so far, as a function. `host` replaces the Host header. */
 async function listen(t, address, host) {
   let seen = '';
   const request = httpGet(address, host ? { headers: { host } } : {});
@@ -286,7 +274,6 @@ void test('Attach follows an interactive transcript, read-only', SLOW, async (t)
   await until(() => seen().includes('typed in the terminal'), 'the new line');
 });
 
-/** A root with a live orchestrator of parent 200 whose stream holds `SECRET`. */
 function secretRoot(t) {
   const root = webuiRoot(t);
   mkdirSync(orchFile(root, ''), { recursive: true });
@@ -313,7 +300,6 @@ void test('with the chat setting off by default, /events carries no transcript t
   }
 });
 
-/** The status of a `GET` of `address` that names `host` as its host. */
 async function statusFor(t, address, host) {
   const request = httpGet(address, { headers: { host } });
   request.on('error', ignore);
@@ -362,11 +348,8 @@ void test('sessionList discovers recent interactive .jsonl logs', (t) => {
   assert.ok(claudeSessions[0].title.length > 0);
 });
 
-// --- #80: chats on Antigravity ---
-
 const CONVERSATION = 'c0ffee00-1111-4222-8333-444455556666';
 
-/** The lines of an `agy` conversation log, `brain/<id>/.system_generated/logs/transcript.jsonl`. */
 const AGY_LOG = [
   {
     step_index: 0,
@@ -393,7 +376,6 @@ const AGY_LOG = [
   .map(line)
   .join('');
 
-/** Puts the log of an `agy` conversation under `home`, changed now. */
 function agyConversation(home) {
   const logs = path.join(home, '.gemini', 'antigravity-cli', 'brain', CONVERSATION, '.system_generated', 'logs');
   mkdirSync(logs, { recursive: true });
@@ -442,7 +424,6 @@ void test('an Antigravity chat is listed with its Provider, next to an unchanged
   assert.ok(texts(claude.body).includes('One ticket is open: 293.'));
 });
 
-/** A server whose repo has a fake `agy`; each turn writes an `agy` stream and lives until `end()`. */
 async function agyWebui(t) {
   const saved = process.env.AGY_BIN;
   delete process.env.AGY_BIN;
@@ -512,7 +493,6 @@ void test('a message continues the same Antigravity conversation, in turbo', SLO
   assert.deepEqual(shown.slice(-3), ['agy reply 1', 'go on', 'agy reply 2']);
 });
 
-// #82: the Orchestrator asks through our question tool, not through Claude Code's own.
 void test('Claude Code orchestrator turns refuse its built-in question tool', async () => {
   for (const argv of [orchArgv(201, 'tier3'), resumeArgv(SESSION, 'go on')]) {
     assert.ok(argv.includes('--permission-prompt-tool'), `no permission prompt tool in ${argv.join(' ')}`);
@@ -531,7 +511,6 @@ void test('Claude Code orchestrator turns refuse its built-in question tool', as
 
 const ASK_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'ask-mcp.mjs');
 
-/** The ask MCP server of orchestrator `p<parent>` on `root`, with a JSON-RPC `call`; `stop` ends it. */
 function askServer(root, parent) {
   execFileSync('git', ['init', '-q'], { cwd: root });
   const env = { ...process.env, SWARM_ASK_KEY: `p${parent}`, SWARM_ASK_MODE: 'chat', SWARM_HEADLESS: '1' };
@@ -586,7 +565,6 @@ void test('a question whose tool call timed out reaches the chat on resume', SLO
       return id !== null;
     }, 'the question');
   } finally {
-    // The tool call times out: the server that held it ends.
     await asker.stop();
   }
   const answered = await server.post('/action', { key: 'p201', action: 'answer', args: { id, label: '9090' } });

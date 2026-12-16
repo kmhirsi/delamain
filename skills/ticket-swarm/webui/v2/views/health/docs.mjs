@@ -1,6 +1,3 @@
-// The docs reader of the Health view: `#health/docs[/<page>[/<item>]]`. A page is `rules`, `map`, `glossary`,
-// `adr` or `standards`; an item is a glossary term or the file name of an ADR.
-// `#health/docs/lines/<path>/<n>` shows the source of one doc with its line numbers, at line `n`.
 import { branchQuery } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
@@ -9,7 +6,6 @@ import { failureOf } from '../../shell/failure.mjs';
 const PAGES = { rules: 'Rules', map: 'Map', glossary: 'Glossary', adr: 'ADRs', standards: 'Coding standards' };
 const TERM = /^\*\*(?<name>[^*]+)\*\*[ \t]*:/u;
 
-/** The anchor of a glossary term: lower case, words joined by `-`. */
 export const slug = (term) =>
   term
     .toLowerCase()
@@ -26,7 +22,6 @@ const decoded = (part) => {
 
 const nameOf = (file) => file.split('/').at(-1).replace(/\.md$/u, '');
 
-/** The glossary text in order: `{ term, text }` for each term, `{ term: null, text }` for what lies between. */
 function parts(text) {
   const out = [{ term: null, lines: [] }];
   for (const line of text.replaceAll('\r\n', '\n').split('\n')) {
@@ -43,7 +38,6 @@ function parts(text) {
   return out.map(({ term, lines }) => ({ term, text: lines.join('\n') }));
 }
 
-/** The glossary: a search that filters the terms, and one anchored block per term. */
 function glossary(doc, wanted) {
   const terms = [];
   const body = parts(doc.text).flatMap(({ term, text }) => {
@@ -51,7 +45,6 @@ function glossary(doc, wanted) {
       return renderMarkdown(text);
     }
     const anchor = slug(term);
-    // The `_Avoid_` line is its own paragraph.
     const nodes = renderMarkdown(text.replaceAll(/\n(?=_Avoid_)/gu, '\n\n'));
     const target = anchor === wanted ? true : null;
     const el = h('article', { class: 'term', id: `term-${anchor}`, 'data-target': target }, ...nodes);
@@ -86,13 +79,11 @@ function adrList(docs) {
   return h('ul', { class: 'adr-list' }, ...rows);
 }
 
-/** One doc: its path, for an ADR its status and date, and its rendered text. */
 function article(doc) {
   const meta = doc.kind === 'adr' ? `${doc.path} · ${doc.status ?? 'no status'} · ${doc.date ?? 'no date'}` : doc.path;
   return h('article', { 'data-doc': doc.path }, h('p', { class: 'docs-path' }, meta), ...renderMarkdown(doc.text));
 }
 
-/** The branch the reader shows, as the `branch` parameter of its reads; empty for the checked-out one. */
 let onBranch = '';
 
 async function read(query) {
@@ -106,7 +97,6 @@ async function read(query) {
 
 const readDoc = (doc) => read(`?path=${encodeURIComponent(doc.path)}`);
 
-/** The source of a doc, one numbered row per line; the line `wanted` is the target. A heading line is a heading. */
 function source(doc, wanted) {
   let fenced = false;
   const rows = doc.text
@@ -125,7 +115,6 @@ function source(doc, wanted) {
   return { nodes: [el], target: rows[wanted - 1] };
 }
 
-/** The content of a page, and the element to scroll to. */
 async function content(page, item, line) {
   if (page === 'lines') {
     return source(await readDoc({ path: item }), Number(line));
@@ -168,9 +157,7 @@ async function fill(box, page, item, line) {
   shown.target?.scrollIntoView({ block: 'start' });
 }
 
-/** Draws the reader into `el`; `path` is the route after `docs`; `viewed` the branch it reads (the checkout by default). */
 export function renderDocs(el, [page = '', item = '', line = ''], viewed = { query: null }) {
-  // The index would list the pages of the nav a second time: the bare address opens the first page.
   if (page === '') {
     location.replace('#health/docs/rules');
     return;
@@ -178,7 +165,6 @@ export function renderDocs(el, [page = '', item = '', line = ''], viewed = { que
   const wanted = decoded(item);
   onBranch = branchQuery(viewed);
   const seen = `${page}/${wanted}/${line}${onBranch}`;
-  // A new model must not redraw: the search text and the scroll position stay.
   if (el.querySelector(':scope > .docs')?.dataset.seen === seen) {
     return;
   }

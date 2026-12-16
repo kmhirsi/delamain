@@ -1,5 +1,3 @@
-// The Web UI v2 shell in a browser: the routes, the activity bar, the views, the stream and the themes.
-// Apart from v2/shell/shell.test.mjs, which is at the line limit.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,10 +10,6 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
-/**
- * The views of the activity bar on a wide screen (the Inbox and the Plan view open from the title bar): the route, and
- * the axis name that the bar shows.
- */
 const BAR = [
   ['map', 'Execution'],
   ['agents', 'Agents'],
@@ -35,7 +29,6 @@ function fixtureCopy(t) {
   return root;
 }
 
-/** The fake `exec` and `spawn`: the shell starts no process. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -44,7 +37,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** A server on a copy of the fixture that starts no process. Returns its URL with no final slash. */
 async function webui(t, { live = false } = {}) {
   const root = fixtureCopy(t);
   if (live) {
@@ -60,7 +52,6 @@ async function webui(t, { live = false } = {}) {
 
 let chrome = null;
 
-/** One headless Chrome for the file. These tests read the DOM only, they take no picture. */
 const HAS_PLAYWRIGHT = (() => {
   try {
     createRequire(import.meta.url).resolve('playwright-core');
@@ -70,7 +61,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -84,7 +74,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The v2 page at `hash`, once it says it is ready (the same mark `--shot` waits for). */
 async function open(t, { hash = '', theme = 'light', live = false } = {}) {
   const url = await webui(t, { live });
   chrome ??= launchBrowser();
@@ -92,12 +81,10 @@ async function open(t, { hash = '', theme = 'light', live = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
   t.after(() => context.close());
   const page = await context.newPage();
-  // The suite runs many Chrome files at once: 10 s is too short for a view under that load.
   page.setDefaultTimeout(30e3);
   const errors = [];
   const requests = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // Chrome asks for a favicon by itself: its 404 is no error of the page.
   page.on('console', (message) => {
     if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) {
       errors.push(`${message.text()} ${message.location().url}`);
@@ -109,16 +96,13 @@ async function open(t, { hash = '', theme = 'light', live = false } = {}) {
   return { page, errors, requests };
 }
 
-/** How often the visible text of the page has the word `word`. */
 const says = async (page, word) => {
   const text = await page.locator('body').innerText();
   return text.match(new RegExp(String.raw`\b${word}\b`, 'giu'))?.length ?? 0;
 };
 
-/** The name of the view the shell draws, from its route (not from the text). */
 const shownView = (page) => page.evaluate(() => document.querySelector('#view')?.dataset.view ?? null);
 
-/** Goes to `#hash` and waits two frames, so the view is drawn. */
 async function go(page, hash) {
   await page.evaluate(async (next) => {
     location.hash = next;
@@ -205,7 +189,6 @@ void test('each view module renders its name into the element', OPTIONS, async (
       stream.close();
       const el = document.createElement('div');
       document.body.append(el);
-      // `nav` can be called, and so can each of its members.
       const nav = new Proxy(Function.prototype, { get: () => Function.prototype });
       await render(el, model, nav);
       const shown = el.textContent;
@@ -216,7 +199,6 @@ void test('each view module renders its name into the element', OPTIONS, async (
   }
 });
 
-/** Reads the title bar brand mark, wordmark, favicon and live-pulse state from the page. */
 const readBrand = (page) =>
   page.evaluate(() => {
     const el = document.querySelector('#brand');
@@ -257,7 +239,6 @@ void test('the title bar shows the Delamain mark, tracked wordmark, SVG favicon 
   assert.deepEqual(live.errors, []);
 });
 
-// SPEC section 2: [light, dark].
 const TOKENS = {
   grey: ['#636c76', '#858d98'],
   text: ['#1f2328', '#e6edf3'],

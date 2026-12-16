@@ -1,4 +1,3 @@
-// The Health view links the CI run of a repo-gates outcome, as the health checks send it to the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render } from './health.mjs';
@@ -15,7 +14,6 @@ const OUTCOMES = {
   pending: { status: 'pending', detail: 'CI is running at abcdef12' },
 };
 
-/** Just enough of an element for the view. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -46,7 +44,6 @@ class El {
 
 const all = (node) => (node instanceof El ? [node, ...node.children.flatMap(all)] : []);
 
-/** The Health view of the outcomes `health`, as its elements. */
 function view(t, health) {
   const before = globalThis.document;
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_, tag) => new El(tag) };

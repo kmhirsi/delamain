@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// A static page of the world of the Codebase view (SPEC 5.10), so the owner can look at the layout of a repo before
-// any canvas exists: `node skills/ticket-swarm/webui/codebase/webui-codebase-layout-page.mjs --out <file> [--root <repo>]`.
-// It writes one HTML file with the world as SVG, in the dark and the light theme (`#light` or `#dark` picks one).
-// The world is fitted to the width and height of the window; the head is folded in a corner over it.
-// The snapshot is that of HEAD of the repo (this repo by default).
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -41,7 +36,6 @@ const text = (x, y, value, cls) => `<text class="${cls}" x="${n(x)}" y="${n(y)}"
 const line = (points, cls) =>
   `<polyline class="${cls}" points="${points.map((p) => `${n(p.x)},${n(p.y)}`).join(' ')}"/>`;
 
-/** The interface line of a part head (SPEC 5.10). */
 function interfaceLine(part, snapshot) {
   const face = (snapshot.interfaces ?? []).find((one) => one.part === part.name);
   if (!face) {
@@ -58,7 +52,6 @@ function interfaceLine(part, snapshot) {
   return `No interface · ${(face.reached ?? []).length} of ${files} files are used from outside`;
 }
 
-/** The words of `value` in at most `count` lines of `width` at `size`, the last cut with an ellipsis. */
 function wrap(value, width, size, count) {
   const room = Math.max(1, Math.floor(width / (size * CHAR_W)));
   const lines = [];
@@ -103,7 +96,6 @@ function partSvg(part, snapshot) {
   }
   const size = part.title.size;
   const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
-  // The layout makes each part wide enough for its name and its state in full.
   out.push(text(r.x + 10, r.y + size + 4, part.name, 'part-name'));
   if (part.stray) {
     const rest = `${files} files that no area of the map holds`;
@@ -119,7 +111,6 @@ function partSvg(part, snapshot) {
     if (part.state) {
       out.push(text(r.x + r.width - 10, r.y + size + 2, part.state, 'part-state'));
     }
-    // The lines under the name keep clear of a column of tags that starts beside them.
     const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
     const column = beside ? TAG_W / 2 + 4 : 0;
     const x = r.x + 10 + (part.side === 'left' ? column : 0);
@@ -156,12 +147,6 @@ function partSvg(part, snapshot) {
   return out.join('');
 }
 
-/**
- * The HTML page of `world`, the layout of `snapshot`, with the dark and the light theme.
- * @param {ReturnType<typeof layoutWorld>} world
- * @param {object} snapshot
- * @param {{ title?: string }} [opts]
- */
 export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
   const svg = [];
   const files = world.parts.reduce(
@@ -295,7 +280,6 @@ apply();
 `;
 }
 
-/** Writes the page of the repo `root` at its HEAD to `out`. */
 export async function writeLayoutPage({ root = REPO, out }) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const snapshot = await architectureOf(root, { exec: execFile, sha });

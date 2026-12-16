@@ -12,7 +12,6 @@ const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 const SCHEMA = new URL('pipeline.schema.json', import.meta.url);
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer', 'swarm-optimizer'];
 
-/** A temp git repo with a board.json (`swarm` block) and the swarm agent definitions. */
 function tempRepo(t, swarm = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-pipeline-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -37,7 +36,6 @@ const kinds = (p) => p.stages.map((s) => s.kind);
 const roles = (p) => stage(p, 'work').agents.map((a) => a.role);
 const worker = (role) => ({ role, agent: 'swarm-coder', owns: 'source' });
 
-/** Assert that `p` has an error whose `field` matches. */
 function assertWrong(p, root, field) {
   const errors = validatePipeline(p, root);
   assert.ok(
@@ -167,9 +165,9 @@ void test('the values of the file win over the old keys', (t) => {
 void test('work is first, merge second, land last', (t) => {
   const root = tempRepo(t);
   const moves = [
-    (s) => s.splice(0, 2, s[1], s[0]), // work not first
-    (s) => s.splice(-1, 0, ...s.splice(1, 1)), // merge not second
-    (s) => s.push(...s.splice(-2, 1)), // land not last
+    (s) => s.splice(0, 2, s[1], s[0]),
+    (s) => s.splice(-1, 0, ...s.splice(1, 1)),
+    (s) => s.push(...s.splice(-2, 1)),
   ];
   for (const move of moves) {
     const p = copy();
@@ -212,7 +210,6 @@ void test('gates are optional, and a second review is allowed', (t) => {
   assert.deepEqual(validatePipeline(p, root), []);
 });
 
-/** The default with `n` workers; the merge order stays in step with the roles. */
 function withWorkers(n) {
   const p = copy();
   const names = Array.from({ length: n }, (_, i) => `w${i}`);
@@ -272,10 +269,8 @@ void test('run settings of known agents are valid, in the file and in a unit', (
       staticPrompt: true,
     },
     'swarm-reviewer': { autocompact: 'auto', budgetUsd: 0.5 },
-    // Not in a stage: it has a file in `.claude/agents/`.
     'swarm-optimizer': { atCap: 'stop' },
     'swarm-merger': { atCap: 'ask', mcp: [] },
-    // A skill: it has no file.
     orchestrator: { atCap: 'climb' },
   };
   p.profiles = {

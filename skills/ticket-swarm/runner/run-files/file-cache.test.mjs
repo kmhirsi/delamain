@@ -9,20 +9,17 @@ import { fileCache } from './file-cache.mjs';
 const T1 = new Date('2026-11-20T10:00:00.000Z');
 const T2 = new Date('2026-11-20T10:05:00.000Z');
 
-/** A private directory, removed at the end of the test. */
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'file-cache-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
 
-/** Write `text` to `file` and set its times to `at`. */
 function put(file, text, at = T1) {
   writeFileSync(file, text);
   utimesSync(file, at, at);
 }
 
-/** Runs `fn` and counts the content reads (readFileSync or openSync) of `file`. */
 function contentReads(t, file, fn) {
   let count = 0;
   const counted = (name) => {
@@ -128,7 +125,6 @@ void test('a deleted file leaves the cache', (t) => {
   assert.equal(cache.text(log), '', 'a deleted log still gives its old text');
   assert.equal(cache.json(ask), null, 'a deleted ask file still gives its old request');
 
-  // The same size and mtime as before: only a file that left the cache is read afresh.
   put(log, 'bbbb', T1);
   put(ask, JSON.stringify({ text: 'bbbb' }), T1);
   assert.equal(cache.text(log), 'bbbb');

@@ -1,6 +1,3 @@
-// How fresh the Design capture is, in a plan session (SPEC 5.12): the planner and the designer read the shots of the
-// journeys, so a plan whose places changed since their capture says so, above the map of the Story lens and over a
-// screen of the UI part. Reads `GET /journeys/status` once and again while a capture runs.
 import { h } from '../../shell/dom.mjs';
 import {
   andList,
@@ -14,16 +11,13 @@ import {
   staleOf,
 } from '../design/design-fresh.mjs';
 
-/** How often the status is read again while a capture runs, and else at most. */
 const POLL = 3000;
 const AGE = 30000;
 
-/** The status last read, when, and whether a read is on its way. */
 let last = null;
 let reading = false;
 let timer = null;
 
-/** The status of the journeys (`GET /journeys/status`), null before it is read; `refresh` draws again when it moved. */
 export function journeysStatus(refresh) {
   const now = Date.now();
   const due = !last || now - last.read > (last.status?.running ? POLL : AGE);
@@ -48,7 +42,6 @@ export function journeysStatus(refresh) {
   return last?.status ?? null;
 }
 
-/** Capture the `stories` again (every story with none); the status is read again at once. */
 async function runJourneys(stories, refresh) {
   await fetch('/journeys/run', {
     method: 'POST',
@@ -59,7 +52,6 @@ async function runJourneys(stories, refresh) {
   refresh?.();
 }
 
-/** The Capture the screens button of a warning: it captures again the stories through the stale places, or every story. */
 function runButton(item, status, stories, refresh) {
   const el = h(
     'button',
@@ -73,22 +65,18 @@ function runButton(item, status, stories, refresh) {
   return el;
 }
 
-/** The stale places of the capture among `ids`, in the order of `ids`. */
 function staleAmong(status, ids) {
   const stale = new Map(staleOf(status?.freshness).map((one) => [one.id, one]));
   return [...new Set(ids)].filter((id) => stale.has(id)).map((id) => stale.get(id));
 }
 
-/** The stories through `places`, each once. */
 const storiesOf = (places) => [...new Set(places.flatMap((one) => one.stories))].toSorted();
 
-/** The places of the map a plan changes: its places and the places of its screens. */
 const planPlaces = (impact) => [
   ...(impact?.places ?? []).map((one) => one.id),
   ...(impact?.screens ?? []).map((one) => one.place).filter(Boolean),
 ];
 
-/** The name of a place, as the plan names it, or from its id. */
 function namer(impact) {
   const names = new Map();
   for (const one of impact?.screens ?? []) {
@@ -100,10 +88,6 @@ function namer(impact) {
   return (id) => names.get(id) ?? id[0].toUpperCase() + id.slice(1);
 }
 
-/**
- * The places of the Story map with a shot older than the commits that changed them, and the tag each shows: the map
- * greys and hatches them.
- */
 export function oldShots(status) {
   if (freshMode(status) !== 'stale' && !status?.running) {
     return new Map();
@@ -112,10 +96,6 @@ export function oldShots(status) {
   return new Map(staleOf(status.freshness).map((one) => [one.id, `◷ old shot · ${day}`]));
 }
 
-/**
- * The warning above the map of the Story lens when places the plan changes changed since the Design capture, or the
- * capture is of unknown age; null when it is fresh.
- */
 export function storyWarning(session, refresh) {
   const status = journeysStatus(refresh);
   const mode = freshMode(status);
@@ -171,13 +151,8 @@ export function storyWarning(session, refresh) {
   );
 }
 
-/** Where Draw anyway is kept for a screen: the capture and HEAD it was pressed for. */
 const drawKey = (session, screen) => `webui.plan.draw-anyway.${session.id}.${screen.id}`;
 
-/**
- * The note over a screen of the UI part when the views it redraws changed since the Design capture: the designer
- * starts from their shots. Draw anyway hides it for this screen, until the capture or HEAD changes.
- */
 export function screenNote(session, screen, refresh) {
   const status = journeysStatus(refresh);
   const fresh = status?.freshness;

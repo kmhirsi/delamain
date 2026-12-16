@@ -1,5 +1,3 @@
-// A unit and an agent that only the run's base branch has: a sibling ticket landed them. The real runner and git.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +14,6 @@ import {
   setup,
 } from '../../fixtures/pipeline-copy-harness.mjs';
 
-/** The base branch gets the agent `swarm-demo` and a pipeline file whose unit `demo` adds its review. */
 function landOnBase(root) {
   const p = structuredClone(DEFAULT_PIPELINE);
   const stage = { id: 'demo-review', kind: 'review', agents: [{ role: 'demo', agent: 'swarm-demo' }], fail: 'hard' };
@@ -34,7 +31,7 @@ function landOnBase(root) {
 void test('a ticket runs a unit that only its base branch defines', OPTIONS, async (t) => {
   const s = setup(t, { body: `${BODY}\n\nUnit: demo` });
   s.hooks.answer = (run) => (run.role === 'demo' ? PASS : null);
-  await s.runner().loop({ only: [] }); // the run starts before the sibling lands
+  await s.runner().loop({ only: [] });
   landOnBase(s.root);
   await s.runner().loop({ only: [N] });
   const state = s.state();

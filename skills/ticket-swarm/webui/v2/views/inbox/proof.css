@@ -1,4 +1,3 @@
-/* The Proof viewer: a modal over any view. */
 dialog.proof {
   width: min(70rem, calc(100vw - 2rem));
   max-width: none;
@@ -26,7 +25,6 @@ dialog.proof {
   font-size: var(--text-title);
 }
 
-/* The milestone of the proof: a note beside the title, so plain text. */
 .proof-head .proof-milestone {
   color: var(--muted);
 }

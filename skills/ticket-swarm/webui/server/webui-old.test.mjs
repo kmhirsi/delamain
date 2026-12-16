@@ -1,4 +1,3 @@
-// Closed issues in the Web UI: they ask for nothing, and their finished runs are old.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

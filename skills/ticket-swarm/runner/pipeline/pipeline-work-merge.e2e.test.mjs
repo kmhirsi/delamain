@@ -1,5 +1,3 @@
-// The round merge of the workers: the real runner and git, a fake agent runner and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WATCH_MATCH } from '../commands/watch.mjs';

@@ -1,4 +1,3 @@
-// Unit tests for coverage.mjs: which census items a UI view shows or excuses, and the ratchet of the findings.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { coverage, FINDINGS } from './coverage.mjs';

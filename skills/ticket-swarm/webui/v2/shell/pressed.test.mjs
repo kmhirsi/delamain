@@ -1,5 +1,3 @@
-// The busy mark of a pressed control: on from the press until the answer, kept over a redraw, and deaf to a second
-// press. A small fake DOM: a tree of elements with a tag, attributes and text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hold, onPress, remark } from './pressed.mjs';
@@ -50,7 +48,6 @@ class El {
   }
 }
 
-/** A press on `target`: its turn ends when `end()` is called. */
 function press(target) {
   const event = { target, stopped: false, prevented: false };
   event.preventDefault = () => {
@@ -64,7 +61,6 @@ function press(target) {
   return { event, end: () => turn.forEach((fn) => fn()) };
 }
 
-/** A request that waits for `answer()`. */
 function request() {
   const { promise, resolve, reject } = Promise.withResolvers();
   return { promise, answer: resolve, refuse: reject };

@@ -1,4 +1,3 @@
-// board.mjs init: discover the ids of a project and write docs/agents/board.json.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PLANNED, STATUSES, configPath, gh, repoRoot } from './github.mjs';
@@ -13,7 +12,6 @@ const STATUS_COLORS = {
 };
 const DEFAULT_TEST_FILE = String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`;
 
-// The option ids of a single-select field, by option name. Throws when the field lacks one.
 function optionIds(f, names) {
   const o = {};
   for (const nm of names) {
@@ -26,7 +24,6 @@ function optionIds(f, names) {
   return o;
 }
 
-/** The option ids of the Planned model field. */
 function plannedIds(f) {
   const options = f.options || [];
   const o = {};
@@ -72,7 +69,6 @@ function parseUpdatedOptions(out) {
   }
 }
 
-/** Add any missing canonical Status options via GraphQL while preserving existing options. */
 function ensureStatusOptions(status, exec) {
   const existing = status.options || [];
   const missing = STATUSES.filter((nm) => !existing.some((x) => x.name.toLowerCase() === nm.toLowerCase()));
@@ -164,7 +160,6 @@ function detectChecksFromScripts(scripts, pm) {
   return checks;
 }
 
-/** Inspect a repo root and return sensible default `swarm` config keys. */
 export function detectSwarmDefaults(root = repoRoot()) {
   const defaults = {
     slots: 2,
@@ -190,11 +185,6 @@ export function detectSwarmDefaults(root = repoRoot()) {
   };
 }
 
-/**
- * Discover ids for a project and write docs/agents/board.json.
- * Optionally creates & links the project (`create: true`), creates missing fields,
- * adds missing canonical Status options, and merges auto-detected `swarm` defaults.
- */
 export function init({ owner, number, repo, root = repoRoot(), create = false, title, ghExec = gh }) {
   let projectNumber = number;
   let createdProjectId = null;

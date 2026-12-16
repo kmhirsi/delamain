@@ -141,7 +141,6 @@ test('the loose scene has one ticket of no feature, and no feature', () => {
   assert.equal(data.features[0].children.length, 1);
 });
 
-/** The last ticket of the draft of a scene. */
 const last = (name) => scene(name).sessions[SESSION].draft.tickets.at(-1);
 
 test('the warned draft has a ticket with no test seam, and the fixed one a suggestion that has it', () => {

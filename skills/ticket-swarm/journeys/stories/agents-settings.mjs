@@ -1,6 +1,3 @@
-// The story `Change the pipeline` of docs/STORIES.md, the part about settings: the lists and fields of a stage and of
-// an agent, and the assistant that is asked from the agent. Nothing is saved.
-// The shape of a step is in `idea-to-merge.mjs`.
 import { inOrder } from '../in-order.mjs';
 
 const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
@@ -9,7 +6,6 @@ const coder = '[aria-label="Coder: open its settings"]';
 const STAGE_LISTS = '#inspector select';
 const AGENT_LISTS = '.ae select';
 
-// Escape closes an open list; the Close button closes the panel, which covers the editor on a phone.
 const close = async (page) => {
   await page.keyboard.press('Escape');
   const button = page.locator('#inspector button[aria-label="Close"]:visible').first();
@@ -19,7 +15,6 @@ const close = async (page) => {
   await page.keyboard.press('Escape');
 };
 
-// Each list of a panel takes its second choice, then the first again; nothing is saved.
 const pickAll = async ({ page, tap }, lists) => {
   const count = await page.locator(lists).count();
   await inOrder(
@@ -208,7 +203,6 @@ export default {
       trigger: 'button:has-text("Duplicate")',
       go: async ({ page, tap }) => {
         const duplicate = 'button:has-text("Duplicate")';
-        // Leaving the assistant brings the editor of the agent back as it was.
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
         await page.locator(`#inspector ${duplicate}`).waitFor();
         await tap(duplicate);

@@ -1,4 +1,3 @@
-// A repo with no remote has no GitHub to ask: the reads of git and GitHub end with an empty answer, not an error.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -7,7 +6,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dataSource, hasOrigin } from './webui-git.mjs';
 
-/** A git repo with one commit and no remote. */
 function localRepo(t) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'webui-git-')));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));

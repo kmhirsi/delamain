@@ -1,6 +1,3 @@
-// The UI check tab of the inspector (SPEC 5.3, 5.13): its head, panes, views, theme switch and check list.
-// What `GET /ticket/ui-check` gives is in webui-ticket.test.mjs; the tab list of the inspector is in
-// inspector.test.mjs.
 import { buttonOf, find } from '../agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +24,6 @@ const checks = [
   },
 ];
 
-/** A screen as `uiCheckOf` gives it: the URL of each shot is a string. */
 const screen = (id, themes, list = checks) => ({
   id,
   mockup: { path: `mockups/${id}.html`, version: '3', png: `/mockup.png?id=${id}` },

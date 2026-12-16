@@ -1,5 +1,3 @@
-// The Markdown of a ticket text as elements: headings, lists, code, quotes and paragraphs, with inline code, bold,
-// italic and web links. The text stays data: no HTML of it is read.
 import { h } from '../../shell/dom.mjs';
 
 const FENCE = /^\s*(?:```|~~~)/u;
@@ -33,10 +31,6 @@ function inline(text) {
   return out.filter((part) => part !== '');
 }
 
-/**
- * The lines of `text`, each with `code` true when it is in or on a code fence.
- * @param {string} text
- */
 export function fenced(text) {
   let open = false;
   return String(text ?? '')
@@ -49,7 +43,6 @@ export function fenced(text) {
     });
 }
 
-/** One list item; a `[ ]` or `[x]` at its start is a check box. */
 function item(text) {
   const task = /^\[(?<done>[ xX])\]\s+(?<rest>.*)$/u.exec(text);
   if (!task) {
@@ -59,7 +52,6 @@ function item(text) {
   return h('li', { class: 'task' }, box, ' ', ...inline(task.groups.rest));
 }
 
-/** The lists of `items`; an item with more indent starts a list in the item before it. */
 function lists(items) {
   const root = [];
   const stack = [];
@@ -83,7 +75,6 @@ function lists(items) {
   return root;
 }
 
-/** The blocks of the lines: each one has a kind and its lines. */
 function blocks(lines) {
   const out = [];
   let open = null;
@@ -116,7 +107,6 @@ function blocks(lines) {
     } else if (QUOTE.test(line)) {
       start('quote').push(line.replace(QUOTE, ''));
     } else if (open?.kind === 'list' && /^\s/u.test(line)) {
-      // A wrapped line of the item before.
       open.parts.at(-1).text += ` ${line.trim()}`;
     } else {
       start('text').push(line.trim());
@@ -133,6 +123,5 @@ const DRAW = {
   text: (parts) => [h('p', {}, ...inline(parts.join(' ')))],
 };
 
-/** The element of the Markdown `text`. */
 export const markdown = (text) =>
   h('div', { class: 'markdown' }, ...blocks(fenced(text)).flatMap(({ kind, parts }) => DRAW[kind](parts)));

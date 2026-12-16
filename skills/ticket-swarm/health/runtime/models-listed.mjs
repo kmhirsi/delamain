@@ -1,5 +1,3 @@
-// "Models listed", one per registered Provider: each mapped model ID of a Provider must be in its CLI's model list.
-// It reads only the cache of the list and never waits on the CLI.
 import { getProvider, listProviders } from '../../providers/index.mjs';
 import { providerSet } from './runtime.mjs';
 import { result } from '../registry/shared.mjs';
@@ -8,7 +6,6 @@ const ID = 'models-listed';
 const TITLE = 'Models listed';
 const FIX = 'docs/agents/board.json';
 
-/** The check of one Provider `adapter`; `models` gives its cached list, or null when it has none. */
 function checkOf(adapter, cfg, models) {
   return {
     id: ID,
@@ -19,7 +16,6 @@ function checkOf(adapter, cfg, models) {
   };
 }
 
-/** The outcome of the check of `adapter` against its cached list. */
 function outcomeOf(adapter, cfg, models) {
   const list = models(adapter, cfg);
   if (!Array.isArray(list)) {
@@ -39,14 +35,6 @@ function outcomeOf(adapter, cfg, models) {
   return result('warn', detail, { open: FIX });
 }
 
-/**
- * The model checks, one for each Provider of `providerSet` that is registered. `models(adapter, cfg)` gives the
- * cached model list of a Provider, or null with none; a Provider with no list is skipped.
- * @param {string} root
- * @param {object} cfg the board config of `root`
- * @param {{ models: (adapter: object, cfg: object) => object[] | null }} deps
- * @returns {object[]}
- */
 export function modelsListed(root, cfg, { models }) {
   const known = listProviders();
   return providerSet(root)

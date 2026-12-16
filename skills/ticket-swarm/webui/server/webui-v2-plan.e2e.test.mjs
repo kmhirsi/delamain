@@ -1,5 +1,3 @@
-// A draft ticket read in the Plan view (SPEC 5.5): the preview row, the middle column and "From the spec".
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -19,7 +17,6 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { tierNumber } from '../v2/shell/marks.mjs';
 import { gitInit, leanImpact } from '../../fixtures/draft-harness.mjs';
 
-/** The words the UI shows for the tier of `model`: `Tier 3`, or `T3` in a mini badge; the UI never names the model. */
 const tierWords = (model) => new RegExp(String.raw`\bT(?:ier )?${tierNumber(model)}\b`, 'iu');
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
@@ -107,7 +104,6 @@ const DRAFT = turn({
     body: SPEC,
     tickets: [
       ticket(1, TITLES[0]),
-      // Seven acceptance items give this ticket a warning.
       ticket(2, TITLES[1], {
         body: bodyOf(2, 7),
         model: 'Tier 3',
@@ -120,7 +116,6 @@ const DRAFT = turn({
   },
 });
 
-/** A `spawn` that starts no process. Each plan turn plays the next recorded stream. */
 function fakeClaude(streams) {
   const queue = [...streams];
   return (command, argv) => {
@@ -161,7 +156,6 @@ const UNITS = [
   { name: 'zeta-unit', about: 'about-zeta-marker', when: 'when-zeta-marker' },
 ];
 
-/** Gives the repo at `root` a pipeline with the units of `UNITS`. */
 function addUnits(root) {
   const dir = path.join(root, 'docs', 'agents');
   mkdirSync(dir, { recursive: true });
@@ -169,10 +163,6 @@ function addUnits(root) {
   writeFileSync(path.join(dir, 'pipeline.json'), JSON.stringify({ ...DEFAULT_PIPELINE, profiles }));
 }
 
-/**
- * The Delegate dialog confirms only on a Provider that can start: gives Claude Code a CLI and the skills of the
- * Web UI, on a machine that has neither too.
- */
 function canStartClaude(t, root) {
   for (const name of SKILLS) {
     const dir = path.join(root, '.claude', 'skills', name);
@@ -190,7 +180,6 @@ function canStartClaude(t, root) {
   });
 }
 
-/** A server with one plan session that has a draft of four tickets. */
 async function webui(t, extra = [], { tracker, units } = {}) {
   const root = tempDir(t, 'webui-v2-plan-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -213,7 +202,6 @@ async function webui(t, extra = [], { tracker, units } = {}) {
   t.after(() => server.close());
   await server.loaded?.();
   if (tracker) {
-    // Create commits the contract to parent/<n> from the default branch (SPEC 5.12).
     gitInit(root);
   }
   const url = server.url.replace(/\/$/u, '');
@@ -234,10 +222,6 @@ async function webui(t, extra = [], { tracker, units } = {}) {
   return { url, id, home, post, session: await read.json() };
 }
 
-/**
- * Gives the session an impact whose items all check and signs Story and Code through the route, as the owner does
- * on the rail (SPEC 5.12): the tickets are behind the gate until every part is signed.
- */
 async function signAll({ id, home, post }) {
   const file = path.join(home, '.claude', 'swarm-plan', `${id}.json`);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
@@ -257,7 +241,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -271,11 +254,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/**
- * The page of the session in its Tickets step. A draft not yet on the board opens in the sign-off rail (SPEC 5.12),
- * which shows no ticket; once every part is signed the gate opens the Tickets step: the preview, the ticket and Create.
- * `middle` is the second of its three columns. With `unsigned` the parts stay unsigned and the page stays on the rail.
- */
 async function open(t, { extra = [], before, tracker, units, unsigned = false } = {}) {
   const served = await webui(t, extra, { tracker, units });
   const { url, id, session } = served;
@@ -300,7 +278,6 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
     await preview.waitFor();
   }
   const middle = page.locator('#view > div > *').nth(1);
-  /** The preview row of ticket `n`: the preview is the last column. */
   const row = (n) =>
     page
       .getByRole('listitem')
@@ -315,13 +292,11 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
   return { page, middle, row, select, errors, session, url, id, served };
 }
 
-/** The visible text on one line. */
 const textOf = async (locator) => {
   const text = await locator.innerText();
   return text.replaceAll(/\s+/gu, ' ');
 };
 
-/** True when the row, or an element directly in it, shows a solid blue border. */
 const blueBorder = (row) =>
   row.evaluate((li) => {
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -356,7 +331,6 @@ void test(
   async (t) => {
     const { page, served, errors } = await open(t, { unsigned: true });
     const preview = page.getByText('Ticket preview');
-    // One part after the other: each click redraws the page the next one reads.
     const look = async (part) => {
       const button = page.locator(`[data-item="part:${part}"]`);
       if ((await button.count()) > 0) {
@@ -459,17 +433,14 @@ void test('the toggle switches between the design tree and the selected ticket',
   await tree.click();
   await page.getByText(TREE_HELP).waitFor();
   assert.equal(await middle.getByText('build-marker-2').isVisible(), false, 'the ticket is gone');
-  // The view reads the session again: the choice of the tree stays.
   await page.waitForTimeout(1500);
   assert.equal(await page.getByText(TREE_HELP).isVisible(), true, 'the tree stays');
-  // The other control of the toggle shows the selected ticket again.
   await tree.locator('xpath=..').locator('button, [role="tab"]').filter({ hasNotText: 'Design tree' }).click();
   await middle.getByText('build-marker-2').waitFor();
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
   assert.deepEqual(errors, []);
 });
 
-/** The preview row with the title `title`. */
 const rowTitled = (page, title) =>
   page
     .getByRole('listitem')
@@ -573,7 +544,6 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   const form = page.locator('.plan-quick');
   await form.locator('#quick-title').fill('Change the webui');
   await form.locator('#quick-body').fill('Change the webui.');
-  // The warnings come after typing stops (a short debounce).
   const warning = form.getByText('No test seam');
   await warning.waitFor();
   const field = await form.locator('#quick-body').boundingBox();
@@ -584,9 +554,6 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   assert.deepEqual(errors, []);
 });
 
-// --- ask for a change ---
-
-/** The change box: the answer box after the last round. */
 const changeBox = (page) =>
   page
     .getByRole('textbox', { name: /change/iu })
@@ -598,7 +565,6 @@ void test('the change box shows the target pill: whole draft, then the ticket', 
   const box = changeBox(page);
   await box.waitFor();
   await page.getByText('Whole draft', { exact: true }).first().waitFor();
-  // The smallest element around the box that holds the pill.
   const holder = await box.evaluateHandle((el) => {
     let node = el;
     while (node && !node.textContent.includes('Whole draft')) {
@@ -621,7 +587,6 @@ void test('the change box shows the target pill: whole draft, then the ticket', 
   assert.deepEqual(errors, []);
 });
 
-/** Ask the session for a change of the whole draft before the page opens. */
 const askChange = async ({ url, id }) => {
   const response = await fetch(`${url}/plan/change`, {
     method: 'POST',
@@ -639,9 +604,6 @@ void test('a change shows in the conversation as a round titled "Change: <commen
   assert.deepEqual(errors, []);
 });
 
-// --- Fix ---
-
-/** The draft with ticket 2 small enough: its warning is gone. */
 const FIXED = turn({
   questions: [],
   draft: {
@@ -665,7 +627,6 @@ const ticket2 = async (view) => (await readPlan(view)).draft.tickets.find((x) =>
 const keepIn = (scope) => scope.getByRole('button', { name: /^keep/iu }).first();
 const discardIn = (scope) => scope.getByRole('button', { name: /^discard/iu }).first();
 
-/** Click Fix on the warning of ticket 2 and wait for the suggestion. */
 async function fixTwo({ page, middle, select }) {
   await select(2);
   const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/fix'));
@@ -742,14 +703,12 @@ void test('the create button shows the warning count and stays on', OPTIONS, asy
   assert.ok(total > 0, 'the draft has a warning');
   const create = page.getByRole('button', { name: /^create .*on the board/iu });
   await create.waitFor();
-  // The count is in the button or next to it.
   const near = await textOf(create.locator('xpath=..'));
   assert.match(near, new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu'));
   assert.equal(await create.isEnabled(), true, 'warnings never block');
   assert.deepEqual(errors, []);
 });
 
-/** A draft whose ticket 4 has an empty Test seam section between two others. */
 const EMPTY_SEAM = turn({
   questions: [],
   draft: {
@@ -767,7 +726,6 @@ const EMPTY_SEAM = turn({
 });
 
 void test('"Write it myself" opens the edit form at the Test seam section', OPTIONS, async (t) => {
-  // The change turn brings the draft with the empty seam.
   const { middle, select, errors } = await open(t, { extra: [EMPTY_SEAM], before: askChange });
   await select(4);
   await middle
@@ -783,13 +741,10 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
   assert.deepEqual(errors, []);
 });
 
-// --- create on the board, then delegate ---
-
 const REPO = 'kodawari-gh/pipeline-city';
 const FIRST_NUMBER = 501;
 const DB = 900_000;
 
-/** The value after `flag`, or of `flag=value`; undefined when the flag is absent. */
 function flag(args, name) {
   const at = args.indexOf(name);
   return at === -1 ? args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) : args[at + 1];
@@ -797,10 +752,6 @@ function flag(args, name) {
 
 const numberIn = (text) => Number(/(?<n>\d+)\/?$/u.exec(String(text))?.groups.n);
 
-/**
- * A tracker in memory behind `exec`: it makes issues and their links. `failOnce` is the title of an issue
- * whose first create fails.
- */
 function fakeTracker({ failOnce = null } = {}) {
   const issues = new Map();
   let failed = false;
@@ -893,7 +844,6 @@ function fakeTracker({ failOnce = null } = {}) {
   };
 }
 
-/** The page of a draft over a fake tracker. `actions` holds each `/action` body; none reaches the server. */
 async function board(t, options) {
   const view = await open(t, { tracker: fakeTracker(options) });
   const actions = [];
@@ -959,7 +909,6 @@ void test('Delegate is beside Create and off before the draft is published', OPT
 void test('a publish starts nothing and stays on the Plan view', OPTIONS, async (t) => {
   const { page, id, publish, starts, errors } = await board(t);
   await publish();
-  // Time for a late start or a late move to another view.
   await sleep(1000);
   assert.deepEqual(starts(), []);
   assert.equal(new URL(page.url()).hash, `#plan/${id}`);
@@ -977,7 +926,6 @@ void test('the published list shows the parent and each ticket with number, mode
 
   const items = column.getByRole('listitem');
   const rows = await Promise.all((await items.all()).map(async (item) => ({ item, text: await textOf(item) })));
-  // The row of a ticket names its own title before the title of any other, such as a blocker.
   const own = (title) =>
     rows.find((r) => {
       const at = TITLES.map((x) => r.text.indexOf(x)).filter((i) => i !== -1);
@@ -1052,16 +1000,12 @@ void test('a create that stops part way keeps Delegate off until the retry', OPT
   assert.deepEqual(errors, []);
 });
 
-// --- the unit picker ---
-
-/** The unit select of `scope`: the one with a "Default" option. */
 const unitPicker = (scope) =>
   scope.locator('select').filter({ has: scope.page().locator('option', { hasText: /^\s*Default/u }) });
 
 const optionsOf = (select) =>
   select.evaluate((el) => Array.from(el.options, (o) => ({ value: o.value, text: o.textContent.trim() })));
 
-/** The value of the option of unit `name`; `Default` for none. Waits until the units are there. */
 async function valueOf(select, name) {
   let found;
   await eventually(async () => {
@@ -1072,7 +1016,6 @@ async function valueOf(select, name) {
   return found.value;
 }
 
-/** Picks unit `name` in `scope`, behind Edit and before Save where the view has them. */
 async function pickUnit(scope, name) {
   const select = unitPicker(scope).first();
   const shown = await select.waitFor({ timeout: 3000 }).then(
@@ -1092,7 +1035,6 @@ async function pickUnit(scope, name) {
   }
 }
 
-/** What `unitSelect(units, current)` builds in the page. */
 const built = (page, current) =>
   page.evaluate(
     async ({ units, current: unit }) => {
@@ -1152,7 +1094,6 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
 
 void test('the card of a draft ticket names its unit only when it is not the default', OPTIONS, async (t) => {
   const { middle, row, select, errors } = await open(t, { units: true });
-  // The text of the row and of the ticket, without what a select lists.
   const shown = async () => {
     const ticketText = await middle.evaluate((el) => {
       const copy = el.cloneNode(true);
@@ -1171,7 +1112,6 @@ void test('the card of a draft ticket names its unit only when it is not the def
   assert.deepEqual(errors, []);
 });
 
-/** A page at `hash` on `url`, with its page errors. */
 async function visit(t, url, hash) {
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -1212,14 +1152,9 @@ for (const [name, unit] of [
 const EDITED_AT = '2026-11-29T10:00:00Z';
 const TODO_TEXT = '## What to build\n\nbrief-marker\n\n## Test seam\n\nseam-marker';
 
-/** What a read of `issue` prints. */
 const issueOutput = (issue) =>
   JSON.stringify({ ...issue, blockedBy: [], blocks: [], updatedAt: EDITED_AT, parent: 312 });
 
-/**
- * The Brief tab of the Todo ticket 316, over a tracker in memory that keeps the text of the issue.
- * `issue.body` is that text.
- */
 async function todoBrief(t, body) {
   const root = tempDir(t, 'webui-v2-plan-brief-');
   cpSync(FIXTURE, root, { recursive: true });

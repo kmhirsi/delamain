@@ -1,4 +1,3 @@
-// The Provider a ticket attempt runs on when usage runs out: the priority one, else the backup, else a pause.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseProvider } from './backup.mjs';
@@ -47,7 +46,6 @@ void test('the limit of one Provider does not pause the other', () => {
   assert.equal(chooseProvider({ priority: 'claude', backup: null, limits, now: NOW }), 'claude');
 });
 
-/** The choice with the priority out until `reset` and a free backup. */
 const waiting = (reset, waitMin) =>
   chooseProvider({ priority: 'claude', backup: 'standin', limits: { claude: reset }, now: NOW, waitMin });
 

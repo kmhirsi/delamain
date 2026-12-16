@@ -4,17 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Delamain Web UI: design mock</title>
-    <!--
-      Design mock for docs/SPEC.md. Static sample data, no server.
-      Open the file in a browser. Views: #map #feature #inbox #plan #agents #insights #codebase #health.
-      To see the thinking orbs, serve the repo root over http (python -m http.server 8765) and open
-      http://127.0.0.1:8765/docs/mock.html.
-      Query: ?theme=light|dark, ?still (no demo loop), ?sel=<ticket> (open the inspector). Agents view:
-      ?agent=coder&tab=prompt|limits|permissions|context (the agent inspector), ?assist=agent|unit (the assistant
-      canvas), ?unit=light|ui (the unit that the flow and the ladder show), ?provider=claude|antigravity (the ladder).
-      Codebase view: ?path=<folder> (the part that is open), ?area=<name> (the area of that part),
-      ?mod=<folder or file> (the panel), ?review (the panel with the candidates of an agent review).
-    -->
     <style>
       :root {
         color-scheme: light dark;
@@ -235,7 +224,6 @@
         animation: pulse 1.6s ease-in-out infinite;
       }
 
-      /* ---------- shell ---------- */
       .app {
         display: grid;
         grid-template:
@@ -409,7 +397,6 @@
         background: var(--amber);
       }
 
-      /* ---------- view head ---------- */
       .vhead {
         position: sticky;
         top: 0;
@@ -464,7 +451,6 @@
         background-size: 1.25rem 1.25rem;
       }
 
-      /* ---------- hex, tier, pips, phases ---------- */
       .orb {
         display: block;
         flex: none;
@@ -647,7 +633,6 @@
         animation: shimmer 1.4s linear infinite;
       }
 
-      /* ---------- nodes and edges ---------- */
       .graph {
         position: relative;
         flex: none;
@@ -891,7 +876,6 @@
         color: var(--purple);
       }
 
-      /* ---------- map ---------- */
       .map {
         padding: 1rem 1.25rem 1.5rem 2.75rem;
       }
@@ -1033,7 +1017,6 @@
         font-weight: 500;
       }
 
-      /* ---------- hive dock ---------- */
       .hive {
         position: sticky;
         bottom: 0;
@@ -1089,7 +1072,6 @@
         pointer-events: none;
       }
 
-      /* ---------- inspector ---------- */
       .insp-h {
         padding: 0.875rem 1rem;
         border-bottom: 1px solid var(--line-soft);
@@ -1326,7 +1308,6 @@
         font-size: 0.75rem;
       }
 
-      /* ---------- generic cards and lists ---------- */
       .page {
         padding: 1rem 1.25rem 2rem;
         display: grid;
@@ -1393,7 +1374,6 @@
         transform: translateY(-0.125rem);
       }
 
-      /* ---------- inbox ---------- */
       .inbox {
         display: grid;
         grid-template-columns: 24rem 1fr;
@@ -1461,7 +1441,6 @@
         padding: 0 0.875rem;
       }
 
-      /* ---------- plan ---------- */
       .plan {
         display: grid;
         grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.5fr) 19rem;
@@ -1602,8 +1581,6 @@
         font-size: 0.75rem;
       }
 
-      /* ---------- agents ---------- */
-      /* The mark of the Agents view: a honeycomb, one cell per agent. A cell is lit in the colour of the model while its agent thinks. */
       .hive-mark {
         flex: none;
         width: 2.75rem;
@@ -1662,7 +1639,6 @@
         }
       }
 
-      /* A Provider logo: the file its owner publishes, never recoloured. */
       .plogo {
         width: 0.875rem;
         height: 0.875rem;
@@ -1675,7 +1651,6 @@
         margin-right: 0.3rem;
       }
 
-      /* The ladder as stairs: one step per rung, a FAIL climbs one step to the right. */
       .stairs {
         display: grid;
         grid-template-columns: repeat(9, minmax(0, 1fr)) 6.5rem;
@@ -1791,7 +1766,6 @@
         background: var(--blue);
       }
 
-      /* The pipeline flow: stage cards on the canvas, left to right, with the ways back under them. */
       .pflow-box {
         overflow: hidden;
         padding: 0.75rem 0.875rem;
@@ -1999,7 +1973,6 @@
         white-space: nowrap;
       }
 
-      /* The roster: one row per agent, or per unit. */
       .ag-rows > div {
         display: grid;
         grid-template-columns:
@@ -2070,7 +2043,6 @@
         opacity: 0.25;
       }
 
-      /* The agent inspector and the canvas: form fields. */
       .isec {
         display: grid;
         gap: 0.625rem;
@@ -2259,7 +2231,6 @@
         fill: var(--muted);
       }
 
-      /* The assistant canvas: the conversation, and the proposal that each turn changes in place. */
       .canvas {
         display: grid;
         grid-template-columns: 23rem minmax(0, 1fr);
@@ -2382,7 +2353,6 @@
         color: var(--muted);
       }
 
-      /* ---------- insights ---------- */
       .kpis {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2487,7 +2457,6 @@
         white-space: nowrap;
       }
 
-      /* ---------- health ---------- */
       .hero {
         display: flex;
         align-items: center;
@@ -2527,7 +2496,6 @@
         grid-column: 3;
       }
 
-      /* ---------- codebase ---------- */
       .gb {
         display: inline-grid;
         place-items: center;
@@ -2794,7 +2762,6 @@
         font-size: 0.75rem;
       }
 
-      /* The architecture map: parts, areas, files. */
       .cbmap {
         position: relative;
         width: 1000px;
@@ -2947,7 +2914,6 @@
         font-size: 0.75rem;
       }
 
-      /* A component as a box of its size, with its subcomponents inside. */
       .zb {
         position: absolute;
         border: 1px solid var(--line);
@@ -3018,7 +2984,6 @@
         white-space: normal;
       }
 
-      /* The interface of a part: what it offers, and who relies on it. */
       .door {
         position: absolute;
         left: 6px;
@@ -3136,7 +3101,6 @@
         color: var(--muted);
       }
 
-      /* The canvas: one world, the camera moves. */
       .cvwrap {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 18rem;
@@ -3722,7 +3686,6 @@
       }
       const $ = (s) => document.querySelector(s);
 
-      // ---------- icons (16 px grid, 1.5 px stroke) ----------
       const PATHS = {
         map: '<circle cx="3.5" cy="4" r="1.75"/><circle cx="12.5" cy="4" r="1.75"/><circle cx="8" cy="12" r="1.75"/><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5"/>',
         inbox: '<path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5"/>',
@@ -3771,7 +3734,6 @@
       const icon = (name, cls = '') =>
         `<svg class="i ${cls}" viewBox="0 0 16 16" aria-hidden="true">${PATHS[name]}</svg>`;
 
-      // ---------- the tier language: a label in the colour of the model, bars = effort ----------
       const MODELS = ['haiku', 'sonnet', 'opus'];
       const EFF = { medium: 1, high: 2, xhigh: 3 };
       const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -3779,7 +3741,6 @@
 
       const eff = (e) => `<span class="eff e${EFF[e]}" title="Effort: ${e}"><i></i><i></i><i></i></span>`;
 
-      /** The label of a model: its name (or its letter) and, with `effort`, the effort bars. */
       function pill(model, { short = false, effort = null } = {}) {
         if (model === 'human') {
           return `<span class="mp" title="A person does this">${icon('person')}${short ? '' : 'Human'}</span>`;
@@ -3787,16 +3748,12 @@
         return `<span class="mp ${model}">${short ? cap(model)[0] : cap(model)}${effort ? eff(effort) : ''}</span>`;
       }
 
-      // ---------- thinking orbs: the v1 engine. The orb is the agent: colour = model, pattern = what it does ----------
-      // The engine is a module, so it loads only over http (serve the repo root). Opened as a file, the mock
-      // falls back to a ring with an orbit dot.
       let ORBS = null;
       try {
         ORBS = await import('../../.claude/skills/ticket-swarm/vendor/thinking-orbs/engine.es.js');
       } catch {
         ORBS = null;
       }
-      /** The pattern is the role: one kind of thinking each. */
       const ROLE_ORB = {
         coder: 'working',
         tester: 'composing',
@@ -3807,10 +3764,8 @@
         lookup: 'searching',
       };
 
-      /** The orb of a phase of the runner, by index of PHASES. */
       const PHASE_ORB = ['working', 'weaving', 'solving', 'searching', 'solving'];
 
-      /** An orb: `pattern` is a state of the engine, `tone` a colour class (a model, or blue, purple, ink). */
       function orb(pattern, size, tone, title = '') {
         if (!ORBS) {
           return `<svg class="orb c-${tone}" width="${size}" height="${size}" viewBox="0 0 24 24"><title>${title}</title><circle class="ring" cx="12" cy="12" r="8"/><g class="orbit"><circle cx="12" cy="4" r="2.25"/></g></svg>`;
@@ -3835,7 +3790,6 @@
           ctx.setTransform(px / base, 0, 0, px / base, 0, 0);
           ctx.clearRect(0, 0, base, base);
           ctx.fillStyle = ctx.strokeStyle = getComputedStyle(canvas).color;
-          // A small orb has few pixels: it gets more ink.
           const boost = canvas.clientWidth <= 28 ? 2 : 1.2;
           const ink = (p) => Math.min(1, (p.a ?? 1) * (1 - 0.8 * Math.min(1, Math.max(0, p.white))) * boost);
           for (const line of lines) {
@@ -4172,7 +4126,6 @@
         </div>`;
       }
 
-      // ---------- hive dock: one cell per agent, one per free slot ----------
       function hive(lists, { slots = 3, extra = '' } = {}) {
         const busy = lists.filter((t) => running(t) && !t.flag);
         const cells = busy.flatMap((t) =>
@@ -4192,7 +4145,6 @@
         </div>`;
       }
 
-      // ---------- view: Map ----------
       const COLORS = { done: 'green', review: 'purple', progress: 'blue', ready: 'text', backlog: 'grey' };
 
       function lane(f) {
@@ -4505,15 +4457,11 @@
         </div>`;
       }
 
-      // ---------- view: Agents ----------
-      // Query: ?agent=coder (the agent inspector), &tab=prompt|limits|permissions|context, ?assist=agent|unit (the
-      // assistant canvas), ?unit=light|ui (the unit that the flow shows).
       let agentSel = qs.get('agent');
       let agentTab = qs.get('tab') ?? 'limits';
       let assist = qs.get('assist');
       let unitSel = qs.get('unit') ?? 'default';
 
-      // ctx: the tokens at spawn, in thousands. comp: the compactions per run. own: the settings that are not the default.
       const AGENTS = [
         {
           id: 'coder',
@@ -4627,7 +4575,6 @@
         },
       };
 
-      // ----- Providers: the ladder names map to the models of each one -----
       let provSel = qs.get('provider') ?? 'claude';
       const PROVIDERS = {
         claude: { name: 'Claude Code', models: { haiku: 'haiku', sonnet: 'sonnet', opus: 'opus' }, max: {} },
@@ -4639,11 +4586,8 @@
       };
       const plogo = (id) =>
         `<img class="plogo" src="../skills/ticket-swarm/webui/v2/shell/logos/${id}.png" alt="${PROVIDERS[id].name}" title="${PROVIDERS[id].name}">`;
-      /** A setting that only one Provider can honour. */
       const only = (id, text = 'only') => `<span class="only">${plogo(id)} ${text}</span>`;
 
-      // Per Provider and model: the cost per run, the round pass rate with its counts, the tickets that start there,
-      // and per effort [landed tickets, pass rate, cost per run].
       const LADDER_OF = {
         claude: {
           haiku: [
@@ -4733,10 +4677,8 @@
           null,
         ],
       };
-      /** The models of the ladder of a unit; the default has all three. */
       const UNIT_LADDER = { light: ['haiku', 'sonnet'] };
 
-      /** The ladder card: the stairs of the 9 rungs for the picked Provider, then the facts of each model. */
       function ladderCard() {
         const P = PROVIDERS[provSel];
         const of = LADDER_OF[provSel];
@@ -4791,14 +4733,12 @@
           ? orb(ROLE_ORB[id] ?? 'searching', size, 'ink', `${cap(id)}: its thinking pattern`)
           : `<span class="row faint">${icon('agents')}</span>`;
 
-      /** The agents that think now, by role: the model and how many. Their orb has the colour of the model and moves. */
       const LIVE = { coder: ['sonnet', 2], tester: ['sonnet', 1], reviewer: ['haiku', 1] };
       const liveOrb = (id, size) =>
         LIVE[id] && ORBS
           ? orb(ROLE_ORB[id], size, LIVE[id][0], `${LIVE[id][1]} ${id} at work on ${cap(LIVE[id][0])}`)
           : agentOrb(id, size);
 
-      /** The mark of the view: the centre cell has the count at work, a ring cell per agent (lit: it thinks), a dashed one per free slot. */
       function hiveMark() {
         const R = 7;
         const D = R * Math.sqrt(3) + 1.5;
@@ -4833,11 +4773,6 @@
       const STAGE_ICON = { work: 'code', merge: 'merge', gates: 'check', review: 'eye' };
       const MID = 76;
 
-      /**
-       * The flow of a pipeline: stage cards from left to right, the land pill, and under them the way back of each
-       * check stage. `marks` gives a stage or a role `add`, `chg` or `drop`; `tiers` the fixed model of a role;
-       * `commands` those of the gates; `extra` is a review stage after the review: { id, agents: [[role, note, tier]] }.
-       */
       function pipeFlow({
         marks = {},
         tiers = {},
@@ -4944,7 +4879,6 @@
             ? `<span class="row" style="gap:.375rem">${plogo(prov)}<span class="muted">session model</span></span>`
             : `<span class="row" style="gap:.375rem">${plogo(prov)}${pill(t)}<span class="muted">pinned</span></span>`;
 
-      // ----- form parts of the inspector and of the canvas -----
       const fld = (label, control, hint = '') =>
         `<label class="af"><span>${label}</span>${control}${hint ? `<small>${hint}</small>` : ''}</label>`;
       const inp = (value, { unit = '', ph = '', chg = false } = {}) =>
@@ -4958,7 +4892,6 @@
       const tools = (on, off) =>
         `<div class="tools">${on.map((t) => `<span class="tool on">${t}</span>`).join('')}${off.map((t) => `<span class="tool">${t}</span>`).join('')}</div>`;
 
-      /** The tokens of the runs of 30 days as dots, with the cap as a line. `max` in thousands. */
       function tokenStrip(runs, capAt, max) {
         const x = (k) => 4 + (k / max) * 340;
         const dots = runs.map((k) => `<circle cx="${x(k)}" cy="12" r="3" fill="var(--blue)" opacity=".55"/>`).join('');
@@ -4975,7 +4908,6 @@
         ['Ticket and facts', 1.2],
       ];
 
-      /** The agents that cannot hand a capped run to the optimizer. */
       const SELF_CAPPED = new Set(['optimizer', 'merger', 'orchestrator']);
 
       const AGENT_TABS = {
@@ -5766,7 +5698,6 @@
         'src/core': ['Core', 'The store, events and geometry that every part shares.'],
         tools: ['Tools', 'Scripts. No part of the app.'],
       };
-      // The areas of a part: name, what it does, its files (the entry first).
       const AREAS = {
         'src/render': [
           ['Scene', 'Builds each frame from the store.', ['scene.mjs', 'camera.mjs', 'shaders.mjs', 'index.mjs']],
@@ -5795,7 +5726,6 @@
         'src/net': [['Sync', 'Sends changes and applies those of the peer.', ['sync.mjs', 'client.mjs', 'codec.mjs']]],
         tools: [['Scripts', 'Run by hand or in CI.', ['bake-tiles.mjs', 'profile.mjs', 'seed.mjs']]],
       };
-      // What a file is for (in the real view: the comment at its top) and the files of its part it uses.
       const ROLES = {
         'scene.mjs': ['Entry. Makes the frame: camera, tiles, labels.', ['camera.mjs', 'shaders.mjs', 'tiles.mjs']],
         'camera.mjs': ['Pan, zoom and the view matrix.', []],
@@ -5806,8 +5736,6 @@
         'tiles.mjs': ['Entry. Loads and draws the ground tiles.', ['labels.mjs']],
         'labels.mjs': ['Places the names on the tiles.', []],
       };
-      // The interface of a part: the files it offers (in the real view: `Interface:` in docs/MAP.md) and the names
-      // that other parts import from them, each with the parts that use it. `more` names are not listed here.
       const IFACE = {
         'src/render': {
           files: ['index.mjs'],
@@ -5853,12 +5781,10 @@
           more: 25,
         },
       };
-      // The uses that go around an interface: from, the file reached, the names taken, the places.
       const AROUND = [
         ['src/ui', 'src/render/camera.mjs', ['viewMatrix', 'project'], 6],
         ['src/sim', 'src/render/scene.mjs', ['sceneBounds'], 2],
       ];
-      // A part with no interface: the files that other parts reach, the parts, the number of names.
       const REACHED = {
         'src/sim': [
           ['traffic.mjs', ['src/render'], 6],
@@ -5869,7 +5795,6 @@
         ],
         'src/ui': [['theme.mjs', ['src/core'], 1]],
       };
-      // What a part uses from outside the repo: the package, the files that import it.
       const PKGS = {
         'src/render': [['three', 4]],
         'src/net': [['ws', 1]],
@@ -5882,14 +5807,10 @@
           ['node:fs', 3],
         ],
       };
-      // The agents that work now: ticket, part, area, role, the file they change.
       const AT_WORK = [
         [315, 'src/render', 'Interaction', 'coder', 'interact.mjs'],
         [317, 'src/data', 'Save files', 'coder', 'save.mjs'],
       ];
-      // The user: a component of its own, at the front of the map. Each story is one thing a person can do with the
-      // app (in the real view: docs/STORIES.md). A step: the file, the interface name it is reached through, what
-      // happens, the caption of its frame (null: hidden from the user), and what is unclear about the contract.
       const USER = { x: -178, y: 40, w: 160, h: 500 };
       const FLAW = {
         open: 'reaches a part with no interface',
@@ -6034,7 +5955,6 @@
         return `<span>${icon('door', 'c-amber')} <b class="c-amber">No interface</b> · ${REACHED[dir].length} of ${filesOf(dir).length} files are used from outside</span>`;
       }
 
-      /** The share of the lines of some files that is healthy, has some debt, needs work: a bar and its words. */
       function healthBar(files) {
         const all = total(files, 'lines');
         const share = (key) =>
@@ -6049,7 +5969,6 @@
         return `<span class="hbar" role="img" aria-label="${words}" data-tip="${words}">${parts.join('')}</span>`;
       }
 
-      /** The one thing to say about a part, the worst first. */
       function partState(dir) {
         if (cbLens === 'quality') {
           const all = filesOf(dir);
@@ -6075,7 +5994,6 @@
         return tell('green', 'done', 'Clear contracts');
       }
 
-      /** A squarified layout: the rectangle of each item, by its `v`, inside the box. */
       function squarify(items, x, y, w, h) {
         const sum = items.reduce((a, i) => a + i.v, 0);
         let rest = items.toSorted((a, b) => b.v - a.v).map((i) => ({ i, a: (i.v / sum) * w * h }));
@@ -6122,7 +6040,6 @@
       const tint = (f) =>
         `color-mix(in srgb, var(--${HEALTH[healthOf(f)][0]}) ${healthOf(f) === 'ok' ? 13 : 24}%, var(--panel))`;
 
-      /** `face` for a file of the interface of its part, `hit` for one that other parts reach around it. */
       function faceOf(file) {
         const dir = file.slice(0, file.lastIndexOf('/'));
         const name = file.slice(dir.length + 1);
@@ -6132,11 +6049,8 @@
         return AROUND.some(([, to]) => to === file) || REACHED[dir]?.some(([n]) => n === name) ? 'hit' : '';
       }
 
-      // ----- the canvas: one world of parts, interfaces and files; the camera moves -----
       const WORLD = { x: -190, y: 0, w: 1400, h: 800 };
       const BASE_HEAD = 64;
-      // The region of each part in the world: its area is its lines. The parts with a surface are on the left,
-      // the base is below.
       const REGION = {
         'src/ui': { x: 30, y: 40, w: 240, h: 290 },
         tools: { x: 30, y: 400, w: 200, h: 140 },
@@ -6147,13 +6061,11 @@
         'src/core': { x: 240, y: 660, w: 700, h: 130 },
       };
       const HEAD = 108;
-      // The uses that show with no focus: those between neighbours. A part in focus shows all of its uses.
       const NEAR = new Set(['src/ui>src/render', 'src/ui>src/net', 'src/render>src/sim', 'src/sim>src/render']);
       for (const pair of ['src/net>src/data', 'src/sim>src/data', 'tools>src/render', 'src/core>src/ui']) {
         NEAR.add(pair);
       }
 
-      /** Where the areas, the files and the interface names of each part are in the world. */
       function placeAll() {
         const areas = [];
         const files = {};
@@ -6193,7 +6105,6 @@
         return { areas, files, ports, portAt };
       }
       const PLACE = placeAll();
-      // Where the tag of each story is in the user component: beside the part that the story starts in.
       const STORY_AT = {};
       for (const [on, y] of [
         ['src/ui', 158],
@@ -6204,7 +6115,6 @@
         });
       }
 
-      /** The path of a story over the map: from its tag through each step, in order, and the mark of each step. */
       function featPath(f) {
         const tag = STORY_AT[f.id];
         let prev = { x: tag.x + tag.w, y: tag.y + tag.h / 2 };
@@ -6231,7 +6141,6 @@
         return { segs, marks };
       }
 
-      /** What `from` takes from `to`: the names of the interface, the uses around it, the files of a part with no interface. */
       function taken(from, to) {
         return {
           names: (IFACE[to]?.names ?? []).filter(([, users]) => users.includes(from)).map(([n]) => n),
@@ -6240,7 +6149,6 @@
         };
       }
 
-      /** The path of a wire from the edge of a part to `end`, which it enters in the direction `into`. */
       function wirePath(from, end, into) {
         const f = REGION[from];
         const c = { x: f.x + f.w / 2, y: f.y + f.h / 2 };
@@ -6256,7 +6164,6 @@
         return `M${s.x},${s.y} C${s.x + n.x * d},${s.y + n.y * d} ${ap.x},${ap.y} ${end.x},${end.y}`;
       }
 
-      /** The end of a wire on a file, on the side that faces the part `from`. */
       function fileEnd(from, r) {
         const f = REGION[from];
         const [dx, dy] = [r.x + r.w / 2 - f.x - f.w / 2, r.y + r.h / 2 - f.y - f.h / 2];
@@ -6265,7 +6172,6 @@
           : { end: { x: r.x + r.w / 2, y: dy > 0 ? r.y : r.y + r.h }, into: { x: 0, y: Math.sign(dy) } };
       }
 
-      // One wire for each name that a part takes from another, and for each file it reaches with no interface between.
       const WIRES = CB_EDGES.flatMap(([from, to, , kind = '']) => {
         const t = taken(from, to);
         const far = NEAR.has(`${from}>${to}`) ? '' : 'far';
@@ -6411,14 +6317,11 @@
           'Save files',
         ],
       ];
-      // The lens of each finding: s for Structure (contracts and how parts talk), q for Code quality.
       const FIND_LENS = 'sssssqsqsssqq';
-      /** The findings of the lens, each with the number of its pin. */
       const findings = () =>
         FINDINGS.map((f, i) => ({ f, i }))
           .filter(({ i }) => FIND_LENS[i] === { structure: 's', quality: 'q' }[cbLens])
           .map((x, n) => ({ ...x, n: n + 1 }));
-      // Where the pin of each finding is: a file, a part, or a story.
       const PINS = [
         'src/ui/theme.mjs',
         'src/sim/traffic.mjs',
@@ -6435,14 +6338,12 @@
         'src/data/migrate.mjs',
       ];
 
-      /** The quality of the repo, as one sentence. */
       function qualityLine() {
         const bad = CB_FILES.filter((f) => healthOf(f) === 'bad');
         return `<span class="grow"><b>${many(issuesOf(CB_FILES), 'issue')} in ${CB_FILES.length} files.</b>
           <span class="muted">${many(bad.length, 'file')} need work: ${bad.map((f) => f.name).join(', ')}. The colour of a file is its state.</span></span>${healthBar(CB_FILES)}`;
       }
 
-      /** The stories of the app, or the one that is traced, as one sentence. */
       function featureLine() {
         const f = feature();
         if (!f) {
@@ -6456,7 +6357,6 @@
           <button class="sm" data-feature="${f.id}">Close</button>`;
       }
 
-      /** How modular the repo is, as one sentence. */
       function modular() {
         const used = Object.keys(PARTS).filter((dir) => usesOf(dir).length > 0);
         const clean = used.filter((dir) => IFACE[dir] && aroundOf(dir).length === 0);
@@ -6464,7 +6364,6 @@
           <span class="muted">Rendering is used around its interface in ${placesOf(aroundOf('src/render'))} places. Simulation has no interface: ${REACHED['src/sim'].length} of its 6 files are used from outside. Core uses Screen, which no part should use.</span></span>`;
       }
 
-      /** What a part offers and who relies on it, as one sentence. */
       function faceLine(dir) {
         const users = usesOf(dir);
         if (!IFACE[dir]) {
@@ -6477,7 +6376,6 @@
         return `Offers ${many(faceSize(dir), 'name')} to ${many(users.length, 'part')}. ${around ? `${around} of their ${all} uses go around the interface.` : `All ${all} uses go through the interface.`}`;
       }
 
-      /** The world: every part, its interface, its areas and files, and the wires between them. */
       function worldOf() {
         const feat = feature();
         const focus = feat ? '' : cbPath;
@@ -6507,7 +6405,6 @@
               ? 'off'
               : '';
         const quality = cbLens === 'quality';
-        // The user and the stories: a component of its own, in front of the parts a person can touch.
         const stories = STORIES.map((f) => {
           const p = STORY_AT[f.id];
           const r = REGION[f.on];
@@ -6663,7 +6560,6 @@
         return `<aside class="look"><header>${cbPath ? 'To look at here' : 'To look at'}<span class="muted num" style="font-weight:400">${rows.length}</span></header>${rows.join('') || '<div class="lk muted" style="cursor:default"><span></span><span>Nothing.</span></div>'}</aside>`;
       }
 
-      /** The canvas with what is in focus over it, its controls and the list of findings. */
       function canvas() {
         const area = cbPath && cbArea && AREAS[cbPath].find(([n]) => n === cbArea);
         const bar =
@@ -6691,7 +6587,6 @@
             </div></div>${lookList()}</div>`;
       }
 
-      /** The camera that shows the place in focus: the repo, a part with the space around it, or an area. */
       function camFor(cv) {
         const area = cbPath && cbArea && PLACE.areas.find((a) => a.dir === cbPath && a.name === cbArea);
         const feat = feature();
@@ -6703,13 +6598,11 @@
           trace = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
         }
         const [r, pad] = trace ? [trace, 24] : area ? [area.r, 14] : cbPath ? [REGION[cbPath], 70] : [WORLD, 16];
-        // The controls cover the bottom of the canvas.
         const [w, h] = [cv.clientWidth, cv.clientHeight - 52];
         const k = Math.min(w / (r.w + 2 * pad), h / (r.h + 2 * pad));
         return { k, x: w / 2 - k * (r.x + r.w / 2), y: h / 2 - k * (r.y + r.h / 2) };
       }
 
-      /** Puts the world at the camera. The level of detail follows the scale: parts, then names, then the text of a file. */
       function camApply(cv, cam, glide) {
         const el = cv.querySelector('.world');
         el.style.transition = glide ? 'transform .5s cubic-bezier(.3,.7,.2,1)' : 'none';
@@ -6719,7 +6612,6 @@
         cv.querySelector('.zoomv').textContent = `${Math.round(cam.k * 100)}%`;
       }
 
-      /** After a render: keeps the camera, or glides to the new place in focus. */
       function camPlace() {
         const cv = document.querySelector('.cv');
         if (!cv) {
@@ -6740,14 +6632,12 @@
         cbCamKey = key;
       }
 
-      /** Zooms by `factor` around the point (px, py) of the canvas. */
       function camZoom(cv, factor, px, py) {
         const k = Math.max(0.3, Math.min(9, cbCam.k * factor));
         cbCam = { k, x: px - ((px - cbCam.x) * k) / cbCam.k, y: py - ((py - cbCam.y) * k) / cbCam.k };
         camApply(cv, cbCam, false);
       }
 
-      // ----- the module panel -----
       function beforeAfter([n, before], after) {
         const box = (x, y, w, h) =>
           `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--raised)" stroke="var(--line)"/><rect x="${x}" y="${y - 1}" width="${w}" height="3" rx="1" fill="var(--text)"/>`;
@@ -6783,7 +6673,6 @@
             ${cards || none}</section>`;
       }
 
-      /** The names a part or a file offers to other parts, each with the parts that use it. */
       function offersOf(mod, folder) {
         const dir = folder ? mod : mod.slice(0, mod.lastIndexOf('/'));
         const li = (name, users, warn) =>
@@ -6905,7 +6794,6 @@
           ${canvas()}`;
       }
 
-      // ---------- shell ----------
       const NAV = [
         ['map', 'map', 'Map'],
         ['inbox', 'inbox', 'Inbox', '6'],

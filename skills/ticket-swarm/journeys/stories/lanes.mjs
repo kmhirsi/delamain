@@ -1,7 +1,3 @@
-// A feature behind the default branch, and a long lane. In scene `behind` the head of the Feature view offers a
-// catch-up; in scene `busy` the Map folds the done tickets of a lane that has grown long. Catch up sends a
-// command to the runner, which has no GitHub in the demo repo, so it ends with an error. The shape of a step is in
-// `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;

@@ -1,6 +1,3 @@
-// The plan routes of the Web UI (SPEC 5.5): `POST /plan`, `POST /plan/answer`, `POST /plan/edit`, `POST /plan/change`,
-// `POST /plan/fix`, `POST /plan/restore`, `GET /plan?id=`, `GET /plan/compare` and the tracker
-// writes of `webui-draft-routes.mjs`.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -46,10 +43,6 @@ import {
 import { askQuestion } from './webui-plan-question.mjs';
 import { revisionsFor, signedMap } from './webui-revisions.mjs';
 
-/**
- * The session as the page reads it: its revisions without their snapshots, `signoff` as booleans and `signatures`
- * (SPEC 5.12). A session shown already stays as it is.
- */
 const shown = (session) =>
   session && Array.isArray(session.decisions) && session.signatures === undefined
     ? { ...session, ...revisionsFor(session) }
@@ -72,7 +65,6 @@ function withScreens(session, home, root) {
   };
 }
 
-/** The session with its screens and mockups (SPEC 5.12), and the hints of its draft (SPEC 5.5). */
 function hintsOf(session, { root, home }) {
   if (!session.draft) {
     return withScreens(session, home, root);
@@ -94,7 +86,6 @@ async function post(req, res, run) {
   }
 }
 
-/** `GET /plan?id=`: one session; with no id, the sessions of the repo. */
 function read({ root, home }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a plan.' });
@@ -122,7 +113,6 @@ function read({ root, home }, { req, res, url }) {
   }
 }
 
-/** `GET /plan/compare?id=&rev=&to=`: revision `rev` compared, part by part, with `to` or the plan as it stands. */
 function compareRoute({ home }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a plan.' });
@@ -138,7 +128,6 @@ function compareRoute({ home }, { req, res, url }) {
 
 const MOCKUP_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
 
-/** `GET /plan/mockup?id=&screen=&v=` (the HTML, under a CSP with no network) and `GET /plan/mockup.png`. */
 function serveMockup({ home }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a mockup.' });
@@ -169,40 +158,6 @@ function serveMockup({ home }, { req, res, url }) {
   }
 }
 
-/**
- * The plan routes. The handler returns true when it took the request; `changed` runs after a change.
- * `POST /plan/answer` takes `{ id, answers }`, or `{ id, reopen }` to open a settled decision again.
- * `POST /plan/edit` takes `{ id, ticket, edit?, drop?: true, undo?: true, keep?: true, discard?: true }`; it runs no
- * turn. `POST /plan/fix` takes `{ id, ticket? }`: one turn suggests a fix of the warnings of that ticket, or of all.
- * `POST /plan/change` takes `{ id, comment, ticket? }`: one turn rewrites that ticket, or the whole draft.
- * `POST /plan/mockup` takes `{ id, screen?, ask? }`: one designer turn for that screen, or for all; a drawn screen
- * continues the take of its newest version. With a screen it also takes `{ take, ask, from? }` (the next version of
- * take `take`, from its newest or from version `from`), `{ from, ask }` (a new take that branches from version
- * `from`) or `{ takes: [{ hint }], from, ask? }` (one to three new takes, one turn each, one after the other, from
- * version `from` or, with none, from the spec alone). `POST /plan/mockup/fold` takes `{ id, screen, take, folded }`
- * or `{ id, screen, keep }` (fold every other take) and runs no turn. `POST /plan/mockup/stop` takes `{ id, screen }`:
- * it stops the turn that draws it, which costs what it used so far. `POST /plan/mockup/estimate` takes
- * `{ id, screen, n }` and replies `{ turns, meanUsd, usd }`; it writes nothing. `POST /plan/mockup/restore` takes
- * `{ id, screen, v }`: version `v` is copied forward as the next version of its take, with no turn; it replies
- * `{ version, parent, take, session }`.
- * `POST /plan/screen` takes `{ id, screen }`: it adds the screen (title, view, width, theme, fixture, exists) and starts
- * one designer turn.
- * `POST /plan/approve` takes `{ id, screen, version }`: it approves and a designer turn writes the checks.
- * `POST /plan/impact` takes `{ id, ask? }`: one planner turn writes the impact (story, places, files, interfaces,
- * components, decisions) and code checks it. `POST /plan/signoff` takes `{ id, lens, on }` for the story, code or ui
- * lens. `POST /plan/choose` takes `{ id, decision, option }` for a decision of the impact. `POST /plan/map-ticket` takes
- * `{ id, ticket, drop }`: drop a map ticket of the plan (`drop` false keeps it again).
- * `POST /plan/checks` takes `{ id, screen, checks }`: it saves the list when it validates, else replies 422 with `errors`.
- * `GET /plan/mockup?id=&screen=&v=` and `GET /plan/mockup.png` serve a saved version.
- * `POST /plan/restore` takes `{ id, rev, part? }` (copy revision `rev`, or only its `part`, forward as a new revision)
- * or `{ id, undo }` (the parts that revision `undo` changed go back to the revision before it); it runs no turn.
- * `GET /plan/compare?id=&rev=&to=` compares revision `rev` with revision `to`, or with the plan as it stands.
- * `POST /plan/publish` takes `{ id, confirm }`; `POST /ticket/quick` takes `{ title, body, model, unit?, confirm }`.
- * `POST /ticket/warnings` takes `{ title, body, model, unit? }` and replies `{ warnings }`; it writes nothing.
- * `exec` runs the tracker writes; `saved` runs after them, also when one failed, and no reply waits for it.
- * @param {{ root: string, home?: string, exec: import('../server/webui-control.mjs').Exec, spawn?: Function,
- *   changed?: () => void, saved?: () => unknown }} options
- */
 export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved }) {
   const posts = {
     ...draftPosts({ root, home, exec, saved }),
@@ -218,7 +173,6 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         root,
         home,
       }),
-    // A question about the History reads the plan and changes nothing of it; the reply is the session with it.
     '/plan/question': async (body) => {
       await askQuestion({ home, id: body?.id, question: body?.question, rev: body?.rev ?? null, spawn });
       const session = loadSession({ home, id: body?.id });
@@ -237,7 +191,6 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       return hintsOf(await editDraft({ home, id, ticket, edit, drop, undo, keep, discard }), { root, home });
     },
   };
-  // The reads that write nothing: no `changed` after them.
   const reads = {
     '/plan/mockup/estimate': async (body) => {
       const session = loadSession({ home, id: body?.id });
@@ -261,7 +214,6 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
         throw Object.assign(new Error('No such session.'), { status: 404 });
       }
       const all = screensFor(session);
-      // `undrawn` draws only the screens with no version and no turn, such as the mockups of new components.
       const screens = body?.screen
         ? all.filter((s) => (s.name ?? s.id) === body.screen)
         : body?.undrawn

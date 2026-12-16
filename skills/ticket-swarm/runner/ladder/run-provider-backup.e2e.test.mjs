@@ -1,5 +1,3 @@
-// A ticket out of usage on its Provider restarts on the backup: the real runner and git, fake agents and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -93,13 +91,10 @@ void test('out of usage on its Provider, a ticket restarts on the backup from th
   assert.match(standin.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(/u);
   assert.doesNotMatch(log, /waiting 10 min/u, 'a backup is no wait');
 
-  // From the base branch: the new attempt does not build on the old work.
-  // The squash drops the ticket branches, so read the result on the base branch.
   assert.match(git(root, 'show', 'base:source.txt'), /source\.txt/u, `the stand-in coder landed\n${log}`);
   assert.equal(reaches(root, 'base', old), false, 'the base branch must not build on the old attempt');
   assert.throws(() => git(root, 'show', 'base:old-work.txt'), 'the old work is not on the base branch');
 
-  // The old work is kept on a ref the log names.
   const tokens = log.split(/\s+/u).map((w) => w.replace(/^[`'"([]+|[`'"),.;:\]]+$/gu, ''));
   const named = tokens.filter((w) => w.length > 0 && !/^[0-9a-f]{7,40}$/u.test(w) && reaches(root, w, old));
   assert.ok(named.length > 0, `a ref in the log keeps ${old}\n${log}`);
@@ -145,9 +140,7 @@ void test('a failed ticket is not restarted on the backup', OPTIONS, async (t) =
   seedState(root, `t${N}`, { provider: 'claude', phases: ['critical'], attempts: ['claude'] });
   try {
     await STARTS.ticket({ cfg: configOf(root, { backup: 'standin' }), current: '' }, [String(N), '--base', 'base']);
-  } catch {
-    // The resumed attempt fails again.
-  }
+  } catch {}
   assert.deepEqual(
     runs.filter((r) => r.bin === 'standin').map((r) => r.role),
     [],

@@ -1,4 +1,3 @@
-// The orchestrator's model setting, and one spend record in `usage.jsonl` for each `result` of its sessions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +8,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { OWN_CHOICES, registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
 import { startServer } from '../server/webui-server.mjs';
 
-// The stand-in keeps the cost of Claude Code: only its model IDs tell it apart.
 registerStandInProvider({ mapModel: OWN_CHOICES.mapModel });
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
@@ -23,7 +21,6 @@ const TOTAL_2 = { usd: 1.6, usage: { input: 160, output: 80, cacheRead: 1500, ca
 const DELTA_2 = { input: 60, output: 30, cacheRead: 500, cacheWrite: 0 };
 
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -47,13 +44,11 @@ function tempDir(t, prefix) {
 
 const line = (value) => `${JSON.stringify(value)}\n`;
 
-/** The argument that follows `flag`. */
 const after = (argv, flag) => {
   assert.ok(argv.includes(flag), `no ${flag} in ${argv.join(' ')}`);
   return argv[argv.indexOf(flag) + 1];
 };
 
-/** A `result` event with the running totals of its session, as the CLI writes it. */
 function resultEvent(session, { usd, usage }) {
   const { input, output, cacheRead, cacheWrite } = usage;
   return {
@@ -82,7 +77,6 @@ function resultEvent(session, { usd, usage }) {
   };
 }
 
-/** A repo from the `fixtures/webui` copy, with a fake CLI for each Provider and `orchestrator` in its board. */
 function makeRepo(t, orchestrator) {
   const saved = process.env.CLAUDE_BIN;
   delete process.env.CLAUDE_BIN;
@@ -108,10 +102,6 @@ function makeRepo(t, orchestrator) {
   return { root, claude, standin };
 }
 
-/**
- * A `spawn` that starts no process. Each turn writes the next entry of `script` (`{ session, totals }`: one
- * `result` event for each total) and lives until `end()`.
- */
 function fakeCli(script, pid) {
   const turns = [];
   const spawn = (command, argv, options) => {
@@ -138,7 +128,6 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-/** The server on `repo`; `script` is shared with the caller, so that a later server goes on with it. */
 async function serve(t, repo, script, pid = process.pid) {
   const home = tempDir(t, 'orch-usage-home-');
   const { turns, spawn } = fakeCli(script, pid);
@@ -185,7 +174,6 @@ function recordsOf(root) {
     .filter((r) => r.role === 'orchestrator');
 }
 
-/** The orchestrator records once there are `count`; a second look of the server must add none. */
 async function settled(root, count) {
   const end = Date.now() + 8000;
   const wait = async () => {
@@ -281,7 +269,6 @@ void test("a resumed session's record is the difference from its last total", { 
 });
 
 void test('a session resumed after a Web UI restart continues from its last total', { timeout: 60e3 }, async (t) => {
-  // The pid of a process that ended: the next server sees no live turn.
   const { pid } = spawnSync(process.execPath, ['-e', '']);
   const script = [
     { session: FIRST, totals: [TOTAL_1] },

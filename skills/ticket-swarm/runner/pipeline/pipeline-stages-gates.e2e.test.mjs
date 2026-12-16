@@ -1,5 +1,3 @@
-// The second review stage and the gate stages: the real runner and git, fake agents and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

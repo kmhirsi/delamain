@@ -1,6 +1,3 @@
-// The focus of the Codebase view (#233, SPEC 5.10): what stays lit around a place, and the camera for it. A place is
-// `{ part, area? }`, as the route `#codebase/<part>[/<area>]` names it. The ids of `litSet` are read by what they
-// mention: a file by its path, an interface name by the name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fitCamera, focusCamera } from './codebase-camera.mjs';
@@ -141,7 +138,6 @@ void test('an area in focus keeps its files and dims other parts', () => {
   );
 });
 
-/** The part of the viewport that `rect` takes through `camera`, and how far its middle is from the middle. */
 function onScreen(rect, camera) {
   const width = rect.width * camera.scale;
   const height = rect.height * camera.scale;

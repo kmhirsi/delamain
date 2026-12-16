@@ -1,4 +1,3 @@
-// A ticket's worktrees: make, prepare for a round and remove them, and keep uncommitted work.
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { run } from '../../../update-gh-board/board.mjs';
@@ -8,11 +7,9 @@ import { critical } from '../loop/errors.mjs';
 import { sh, git, gitOk, gitOptions, cleanWorktree } from '../run-files/proc.mjs';
 import { SwarmInstall } from './sharedinstall.mjs';
 
-/** The roles of the fixed loop: a stop and gc also clean these, whatever the pipeline says. */
 const LOOP_ROLES = ['coder', 'tester', 'merge'];
 
 export class SwarmWorktrees extends SwarmInstall {
-  /** Make the worktree and branch of each role of the `work` stage of `pipeline` (see `resolvePipeline`). */
   async ensureWorktrees(n, pipeline = this.pipelineOf(n)) {
     const roles = this.roles(n, pipeline);
     const fresh = [];
@@ -35,14 +32,12 @@ export class SwarmWorktrees extends SwarmInstall {
     }
   }
 
-  /** Make the role's worktree when it is missing. True when made. */
   addWorktree(n, role) {
     const p = this.wt(n, role);
     const b = branchName(n, role);
     if (existsSync(path.join(p, '.git'))) {
       return false;
     }
-    // A folder without .git is a leftover of a failed removal: git there would act on the main checkout.
     if (!removeWorktree(this.root, this.sw.shareDeps, p)) {
       throw critical(`${p} is a leftover folder in use`);
     }
@@ -67,7 +62,6 @@ export class SwarmWorktrees extends SwarmInstall {
     }
   }
 
-  /** Every role that can have a worktree of ticket `n`: those of the loop and of its pipeline. */
   allRoles(n, pipeline = this.pipelineOf(n)) {
     return [...new Set([...LOOP_ROLES, ...this.roles(n, pipeline)])];
   }
@@ -85,13 +79,11 @@ export class SwarmWorktrees extends SwarmInstall {
     gitOk(this.root, 'worktree', 'prune');
   }
 
-  /** Put the work saveWip kept back into a re-made worktree, uncommitted, so a resumed agent goes on from it. */
   restoreWip(n, role, p) {
     const ref = `refs/swarm/wip/${n}-${role}`;
     if (!gitOk(this.root, 'rev-parse', '--verify', ref)) {
       return;
     }
-    // Only when the wip sits on the branch tip: a moved branch makes the old diff unsafe to replay.
     if (git(this.root, 'rev-parse', `${ref}^`) !== git(p, 'rev-parse', 'HEAD')) {
       this.emit(`#${n} kept ${ref}: branch moved since it was saved`);
       return;
@@ -102,10 +94,6 @@ export class SwarmWorktrees extends SwarmInstall {
     this.emit(`#${n} restored uncommitted ${role} work from ${ref}`);
   }
 
-  /**
-   * Keep each worktree's uncommitted work as a commit under refs/swarm/wip/<n>-<role> before a stop drops it.
-   * Uses a private index and commit-tree: no hooks run and the worktree and branch stay as they are.
-   */
   saveWip(n, pipeline = this.pipelineOf(n)) {
     const kept = [];
     for (const role of this.allRoles(n, pipeline)) {
@@ -121,7 +109,6 @@ export class SwarmWorktrees extends SwarmInstall {
     return kept;
   }
 
-  /** Keep the uncommitted work of a cut agent's worktree under its wip ref; the worktree stays as it is. */
   saveCut(n, cwd) {
     if (!git(cwd, 'status', '--porcelain')) {
       return;
@@ -132,7 +119,6 @@ export class SwarmWorktrees extends SwarmInstall {
     }
   }
 
-  /** Commit the uncommitted work an agent left on its ticket branch. No hooks run: it can be half done. */
   commitWip(n, cwd) {
     if (!git(cwd, 'status', '--porcelain')) {
       return;
@@ -148,7 +134,6 @@ export class SwarmWorktrees extends SwarmInstall {
     this.emit(`#${n} uncommitted ${role} work committed on ${branchName(n, role)}`);
   }
 
-  /** The ref that holds the role's uncommitted work, or null when it could not be saved. */
   saveRoleWip(n, role, p) {
     const index = path.join(this.dir, `wip-${n}-${role}.index`);
     try {
@@ -170,11 +155,6 @@ export class SwarmWorktrees extends SwarmInstall {
     }
   }
 
-  /**
-   * Prepare a role worktree for a round: drop leftovers and, from round 2, move it to `tip`.
-   * After a cut-off run (`T.cut`), uncommitted work stays for the agent when `tip` fast-forwards over it.
-   * Returns the prompt note about the work that stays.
-   */
   prepare(n, p, tip) {
     const T = this.t(n);
     const keep =
@@ -185,7 +165,6 @@ export class SwarmWorktrees extends SwarmInstall {
     if (keep) {
       return 'An earlier run was cut off. Its uncommitted work is in your worktree: check it, finish it, and commit after each few files.\n';
     }
-    // A pause cut this round: its commits and edits are the round's work so far.
     if (T.cut && T.heldRound === T.rounds) {
       gitOk(p, 'merge', '--ff-only', tip);
       return 'A pause cut this round. Keep the commits and edits in your worktree, commit them, and finish.\n';
@@ -197,11 +176,6 @@ export class SwarmWorktrees extends SwarmInstall {
     return '';
   }
 
-  /**
-   * Open a ticket's integration worktree. Returns true when the round resumes at the merge.
-   * After a cut-off run it saves uncommitted work first; with one worker that worktree is the coder's,
-   * so `prepare` decides what happens to the work.
-   */
   reopen(n, workers) {
     const T = this.t(n);
     const int = this.intRole(n);
@@ -209,8 +183,6 @@ export class SwarmWorktrees extends SwarmInstall {
     if (T.cut) {
       this.saveWip(n);
     }
-    // Resume after an interrupted round merge: review the role commits already made before any agent reruns.
-    // A review cut off by a stop resumes at the review: the same merge, no new round.
     const pending = T.rounds > 0 && this.resumesAtMerge(n, merge, workers);
     if (pending || !T.cut || int === 'merge') {
       cleanWorktree(merge);
@@ -218,10 +190,6 @@ export class SwarmWorktrees extends SwarmInstall {
     return pending;
   }
 
-  /**
-   * True when a stop cut a round after its workers finished: a role commit is not merged yet, or the merge
-   * stopped in the gates (`gateHead`) or in the review (`reviewHead`). The round then resumes at the merge.
-   */
   resumesAtMerge(n, merge, workers) {
     const head = git(merge, 'rev-parse', 'HEAD');
     const t = this.t(n);

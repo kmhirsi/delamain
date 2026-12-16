@@ -1,5 +1,3 @@
-/* The pipeline editor: the Pipeline card of the Agents view with its flow, the save bar, and the settings of a
-   stage in the inspector. */
 .statusbar > #status-pipeline,
 .statusbar > #status-origin {
   color: var(--amber);
@@ -19,7 +17,6 @@
   font-size: var(--text-small);
 }
 
-/* The flow: stage cards on the canvas, left to right, with the ways back under them. */
 .pflow-box {
   overflow: auto hidden;
   padding: var(--space-3) var(--space-4);
@@ -170,7 +167,6 @@
   font-family: var(--mono);
 }
 
-/* The point on a wire where a stage can go in. */
 .pflow .ins {
   position: absolute;
   z-index: 2;
@@ -257,7 +253,6 @@
   font-size: var(--text-label);
 }
 
-/* What the picked unit changes, under its flow. */
 .pipe-changes {
   display: grid;
   margin: 0;
@@ -298,12 +293,10 @@
   font-size: var(--text-small);
 }
 
-/* The page leaves room under its last card for the bar, so the bar covers none of them at the end of the page. */
 .ag-page:has(> .pipe-bar:not([hidden])) {
   padding-bottom: calc(var(--space-8) * 2.5);
 }
 
-/* The save bar: it stays at the bottom of the view while a change waits. */
 .pipe-bar {
   position: sticky;
   bottom: var(--space-3);
@@ -403,7 +396,6 @@
   outline: 1px solid var(--red);
 }
 
-/* The `drop` and `remove` of a unit have no input: the box of their buttons takes the mark. */
 .pipe-settings :is(.pipe-buttons, .pipe-removed)[data-invalid] {
   outline: 1px solid var(--red);
   outline-offset: 4px;

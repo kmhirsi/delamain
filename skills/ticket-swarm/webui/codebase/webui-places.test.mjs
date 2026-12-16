@@ -1,4 +1,3 @@
-// `ticket.places` (#239): the files a ticket in progress changed, mapped to areas of the map snapshot.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -111,7 +110,6 @@ test('with no map doc the places are the top folders', async (t) => {
   assert.deepEqual(saves.files, ['saves/store.mjs']);
 });
 
-// #244: places are cached between model builds.
 const counting = () => {
   const calls = [];
   const fn = (file, args, opts) => {
@@ -181,7 +179,6 @@ test('a ticket not in progress runs no git', async (t) => {
   assert.equal(c.calls.length, 0);
 });
 
-// #245: a build after the status TTL with nothing changed runs only `git status`, and keeps the same places array.
 test('a build a minute later with nothing changed runs only git status and keeps the same places', async (t) => {
   const { root, tree } = repo(t);
   put(tree, 'saves/store.mjs', 'b\n');

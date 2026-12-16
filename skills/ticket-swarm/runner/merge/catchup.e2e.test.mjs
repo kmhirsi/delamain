@@ -1,5 +1,3 @@
-// `catchup` runs the repo gates again only when the parent branch moved while it ran.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,10 +14,6 @@ import {
 } from '../../fixtures/catchup-harness.mjs';
 import { STARTS } from '../commands/start.mjs';
 
-/**
- * The gate: records its name and the files it saw. When `.claude/land` names a commit, the first run moves
- * the parent branch to it, as a ticket that lands during the catch-up does.
- */
 const GATE = `
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
@@ -61,7 +55,6 @@ function gateRuns(root) {
 
 const onBranch = (root, ref) => git(root, 'merge-base', ref, BRANCH) === git(root, 'rev-parse', ref);
 
-/** Make a ticket land on the parent branch while the first gate of the catch-up runs; returns its commit. */
 function landDuringGates(root) {
   git(root, 'checkout', '-q', '-b', 'ticket', BRANCH);
   const landed = commitFile(root, 'landed.txt');
@@ -70,7 +63,6 @@ function landDuringGates(root) {
   return landed;
 }
 
-/** A catch-up that lands: its name, the options of `runCatchUp`, and the gates it runs. */
 const LANDS = [
   ['a catch-up whose parent branch does not move runs each gate once', {}, ['first', 'second']],
   ['with swarm.affected, a catch-up still runs the full gate commands', { affected: true }, ['first', 'second']],
@@ -143,17 +135,14 @@ void test('a second catch-up of a tree that already passed runs no gate again', 
   assert.equal(gateRuns(root).length, before, 'the same tree passed the same gates: they come from the cache');
 });
 
-/** The state file of the catch-up of the parent. */
 const catchUpState = (root) => claudeJson(root, 'swarm', `p${PARENT}-catchup.json`);
 
-/** The named steps the catch-up recorded, in order. */
 function stepsOf(root) {
   const { steps } = catchUpState(root);
   assert.ok(Array.isArray(steps), 'the state keeps no steps');
   return steps.filter((s) => s.step);
 }
 
-/** Whether `want` comes in `names` in that order, with other names between allowed. */
 function inOrder(names, want) {
   let at = 0;
   for (const name of names) {

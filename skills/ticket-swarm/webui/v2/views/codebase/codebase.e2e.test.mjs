@@ -1,6 +1,3 @@
-// The Codebase view (#232, SPEC 5.10) in a browser. The page and its view model are from a real server on the recorded
-// fixture; `GET /codebase` is answered by the real route on the architecture fixture repo. The canvas is read through
-// what it is told to draw: each text with its place and colour, and each stroke with its width on the screen.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +23,6 @@ for (const name of Object.keys(process.env)) {
 
 const FIXTURE = path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'webui');
 const VIEWPORT = { width: 1440, height: 900 };
-/** The lines of each file after the padding, so its block has room for its text. */
 const SIZES = {
   'saves/format.mjs': 3111,
   'saves/store.mjs': 900,
@@ -39,7 +35,6 @@ const SIZES = {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
-/** The architecture fixture with larger files, one package import and a quality record of its HEAD. */
 function codebaseRepo() {
   const repo = makeArchitectureRepo();
   const store = path.join(repo.root, 'saves/store.mjs');
@@ -137,7 +132,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** Runs in the page: keeps each text and stroke of every 2D canvas, in screen pixels. */
 function recordCanvas() {
   const log = { texts: [], strokes: [], lines: [], inks: [], fills: [] };
   globalThis.drawn = log;
@@ -159,8 +153,6 @@ function recordCanvas() {
       return real.call(this, text, x, y, ...rest);
     };
   }
-  // The points of the path being built, in the units they are given in: those of the world. A round corner (`arcTo`)
-  // counts as its corner point.
   const paths = new WeakMap();
   for (const name of ['beginPath', 'moveTo', 'lineTo', 'arcTo']) {
     const real = proto[name];
@@ -182,7 +174,6 @@ function recordCanvas() {
     const m = this.getTransform();
     const box = this.canvas.getBoundingClientRect?.();
     const ratio = box?.width ? this.canvas.width / box.width : 1;
-    // To a hundredth: a width of 1.25 is 1.2499… at some scales, and a tenth would round it both ways.
     log.strokes.push(Math.round(((this.lineWidth * Math.hypot(m.a, m.b)) / ratio) * 100) / 100);
     log.lines.push((paths.get(this) ?? []).map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' '));
     log.inks.push({ colour: String(this.strokeStyle), dashed: this.getLineDash().length > 0 });
@@ -230,7 +221,6 @@ const settle = async (page) => {
   await sleep(150);
 };
 
-/** The Codebase view with its world drawn. */
 async function codebase(t, options) {
   const opened = await open(t, options);
   await canvasOf(opened.page).waitFor();
@@ -238,7 +228,6 @@ async function codebase(t, options) {
   return opened;
 }
 
-/** What one redraw of the canvas holds: the world is dragged a little and back, and only the way back is kept. */
 async function frame(page) {
   const box = await canvasOf(page).boundingBox();
   const x = box.x + box.width / 2;
@@ -267,7 +256,6 @@ async function frame(page) {
   return { ...drawn, text };
 }
 
-/** Where the name of the part Saves is drawn, in pixels of the canvas. */
 async function savesAt(page) {
   const { texts } = await frame(page);
   const found = texts.findLast((one) => one.text === 'Saves');
@@ -275,7 +263,6 @@ async function savesAt(page) {
   return found;
 }
 
-/** Sizes the window until the fitted repo is at `percent`. */
 async function fitAt(page, percent) {
   let { width, height } = VIEWPORT;
   for await (const target of Array.from({ length: 40 }, () => percent)) {
@@ -283,7 +270,6 @@ async function fitAt(page, percent) {
     await settle(page);
     const now = await scaleOf(page);
     if (now === target) return;
-    // Far from the target the window is scaled; near it, it grows a few pixels at a time, so no step jumps over it.
     const factor = Math.abs(percent - now) > 2 ? percent / now : 1;
     const step = Math.sign(percent - now);
     width = Math.round(width * factor) === width ? width + 4 * step : Math.round(width * factor);
@@ -438,7 +424,6 @@ void test('lines keep their width on the screen at every scale', OPTIONS, async 
   const widths = [];
   for await (const percent of [160, 260]) {
     await fitAt(page, percent);
-    // The pointer is off the map: a part pointed at lights wires that show only then.
     await page.mouse.move(0, 0);
     const { strokes } = await frame(page);
     assert.ok(strokes.length > 0, 'wires and edges are stroked');
@@ -456,13 +441,10 @@ void test('the canvas is drawn in the colours of the dark and of the light theme
   assert.notEqual(colours[0], colours[1]);
 });
 
-// Focus, dimming and Interfaces only (#233).
-
 const placeOf = (page) => page.evaluate(() => decodeURIComponent(location.hash.split('?')[0]));
 const atPlace = (page, want) =>
   page.waitForFunction((hash) => decodeURIComponent(location.hash.split('?')[0]) === hash, want);
 
-/** Clicks the canvas on the text `label` as it is drawn now. */
 async function clickText(page, label) {
   const { texts } = await frame(page);
   const found = texts.findLast((one) => one.text === label);
@@ -472,7 +454,6 @@ async function clickText(page, label) {
   await settle(page);
 }
 
-/** Zooms with the wheel until the names of the interfaces and of the files show. */
 async function zoomToNames(page) {
   const box = await canvasOf(page).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -483,7 +464,6 @@ async function zoomToNames(page) {
   assert.ok(scale > 145 && scale < 290, `at the level of the names: ${scale}%`);
 }
 
-/** How each of `labels` is drawn: colour and opacity. */
 async function looks(page, labels) {
   const { texts } = await frame(page);
   return Object.fromEntries(
@@ -495,14 +475,12 @@ async function looks(page, labels) {
   );
 }
 
-/** Asserts that the `lit` texts look as on the plain map, and the `dim` ones do not. */
 async function assertLooks(page, plain, { lit, dim }) {
   const now = await looks(page, [...lit, ...dim]);
   for (const label of lit) assert.equal(now[label], plain[label], `${label} stays lit`);
   for (const label of dim) assert.notEqual(now[label], plain[label], `${label} is dimmed`);
 }
 
-/** The looks of `labels` on the map with no focus. */
 async function plainLooks(page, labels) {
   await zoomToNames(page);
   const plain = await looks(page, labels);
@@ -531,13 +509,10 @@ void test(
   },
 );
 
-/** A line as the points of its stroke. */
 const keyOfLine = (points) => points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
-/** A wire as the points of its stroke: as far as its tag, or as far as the edge of the part of its file. */
 const keyOf = (world, wire) => keyOfLine(wireLines(world, wire).main);
 
 void test('all wires of the part in focus show, also those that cross other parts', OPTIONS, async (t) => {
-  // The fixture has only wires between neighbours: one use of a file outside the columns crosses the map.
   const snapshot = JSON.parse(snapshotText);
   snapshot.uses.push({
     user: 'Command line',
@@ -550,7 +525,6 @@ void test('all wires of the part in focus show, also those that cross other part
     noInterface: true,
   });
   const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
-  // A wire to a system outside always shows: it is not of this test.
   const far = world.wires.filter((wire) => !wire.near && wire.kind !== 'outside');
   assert.ok(far.length > 0, 'the fixture has a wire that is not between neighbours');
   const name = far[0].from;
@@ -569,7 +543,6 @@ void test('all wires of the part in focus show, also those that cross other part
   for (const wire of own) {
     const { main, past } = wireLines(world, wire, true);
     assert.ok(lines.includes(keyOfLine(main)), `the wire from ${wire.from} to ${wire.to} (${wire.file}) shows`);
-    // A wire of the place in focus goes on past the edge of the part, to the edge of its file.
     assert.ok(!past || lines.includes(keyOfLine(past)), `the wire to ${wire.file} goes on to its file`);
   }
 });
@@ -705,7 +678,6 @@ void test(
   },
 );
 
-// The panel of a file and of a part (#235).
 const PANEL_FILE = 'saves/format.mjs';
 const PANEL_HASH = `#codebase?file=${PANEL_FILE}`;
 const PART_NAMES = ['exportSave', 'loadSave', 'writeSave', 'writeRecord'];
@@ -721,7 +693,6 @@ const issue = (page) =>
     .getByText(/return[- ]statements/iu)
     .first();
 
-/** The text from `name` to the next name of the list. */
 function textAfter(text, name) {
   const from = text.indexOf(name);
   assert.ok(from >= 0, `${name} is listed in: ${text}`);
@@ -802,7 +773,6 @@ void test('Plan a fix opens Plan with the place, the findings and the skill, and
   await planFix(page).click();
   await page.waitForFunction(() => /^#\/?plan/u.test(location.hash));
   await page.locator('#view[data-view="plan"] textarea').first().waitFor();
-  // The Plan view draws again when it has read its sessions; the seed must stay.
   await sleep(2000);
   const seed = await page.evaluate(() =>
     [...document.querySelectorAll('#view input, #view textarea')].map((el) => el.value).join('\n'),
@@ -816,21 +786,13 @@ void test('Plan a fix opens Plan with the place, the findings and the skill, and
   );
 });
 
-// The Structure lens (#234).
-
 const lens = () => import('./codebase-lens.mjs');
 const structureOf = (snapshot) => snapshot.lenses?.structure ?? snapshot.findings;
 const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id?.startsWith(id)).text;
-/** A text of the view that shows now: the outline holds the findings too, hidden at this width. */
 const shown = (page, text) => page.locator('#view').getByText(text).locator('visible=true');
 
-/**
- * The rows of the findings list that hold `text`: a row has its title, and its sentence too, which shows once the row
- * is open.
- */
 const rowOf = (page, text) => page.locator('#view .cb-findings li').filter({ hasText: text }).locator('visible=true');
 
-/** The number at the row of the finding `text`: that of its pin. */
 const rowNumber = async (page, text) => Number(await rowOf(page, text).first().locator('.cb-n').innerText());
 
 void test('with no focus the bar has the sentence on how modular the repo is', OPTIONS, async (t) => {
@@ -942,7 +904,6 @@ for (const [id, place] of [
   });
 }
 
-/** Runs in the page: keeps the fill of each rounded rect and circle, in world units, and the place of each stroke. */
 function recordShapes() {
   const shapes = { rects: {}, circles: {}, texts: {}, strokes: {} };
   globalThis.shapes = shapes;
@@ -980,7 +941,6 @@ function recordShapes() {
   });
 }
 
-/** The Codebase view with its shapes recorded: it is drawn again after the recorder is in. */
 async function shapesOf(t, options) {
   const { page } = await codebase(t, options);
   await page.evaluate(recordShapes);
@@ -1061,7 +1021,6 @@ void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) =>
         });
       });
     const seen = [];
-    // Wires on one path are one line: its tip has the sentence of each.
     const said = (title) => (title ?? '').split('\n').some((one) => wanted.includes(one));
     for await (const spot of spots) {
       await page.mouse.move(spot.x, spot.y);
@@ -1072,15 +1031,11 @@ void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) =>
   }
 });
 
-// The Stories lens (#237).
-
-/** The amber of the dark theme. */
 const AMBER = '#d29922';
 
 const queryOf = (page) =>
   page.evaluate(() => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] ?? '')));
 
-/** The snapshot with one more story, whose steps are `steps`. */
 function withStory(id, name, steps) {
   const snapshot = JSON.parse(snapshotText);
   snapshot.stories.push({
@@ -1100,7 +1055,6 @@ const IN_SAVES = [
   { text: 'The record is stored.', file: 'saves/store.mjs', part: 'Saves', reach: 'interface' },
 ];
 
-/** Where each of `labels` is drawn from Saves, in units of the world. */
 async function placesOf(page, labels) {
   await page.keyboard.press('0');
   await settle(page);
@@ -1122,7 +1076,6 @@ const go = async (page, hash) => {
   await settle(page);
 };
 
-/** The visible text of the view, once it has `wanted`. */
 async function viewText(page, wanted) {
   const view = page.locator('#view');
   await view.getByText(wanted).filter({ visible: true }).first().waitFor();
@@ -1245,9 +1198,6 @@ void test('the bar of Stories with no story counts paths and unclear contracts',
   assert.ok(text.includes('Share a save'), 'the list has the story with no path');
 });
 
-// Write the map and Update the map (#242). `POST /codebase/map` is answered by the test; the snapshots are real.
-
-/** The snapshot of the real `GET /codebase` of the fixture repo after `change` of its map doc is committed. */
 async function snapshotWith(t, change) {
   const made = makeArchitectureRepo();
   t.after(() => made.cleanup());
@@ -1269,7 +1219,6 @@ async function snapshotWith(t, change) {
 
 const noMap = (t) => snapshotWith(t, (file) => rmSync(file));
 
-/** Answers each `POST /codebase/map` of the page with one proposal. */
 const proposes = (page) =>
   page.route(
     (url) => url.pathname === '/codebase/map',
@@ -1285,7 +1234,6 @@ const action = (page, name) => page.locator('#view').getByRole('button', { name 
 const WRITE = /^\s*Write the map\s*$/u;
 const UPDATE = /^\s*Update the map\s*$/u;
 
-/** The view with no map doc, its action shown and the map route answered. */
 async function emptyState(t) {
   const opened = await open(t, { body: await noMap(t) });
   await proposes(opened.page);
@@ -1347,8 +1295,6 @@ void test('a map that names a gone file has Update the map', OPTIONS, async (t) 
   await action(page, UPDATE).first().waitFor();
 });
 
-// The Code quality lens (#238).
-
 const QUALITY = '#codebase?lens=quality';
 const historyFile = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
 
@@ -1360,7 +1306,6 @@ function writeHistory(root, records) {
 const issuesOf = (count) =>
   Array.from({ length: count }, (_, n) => ({ check: 'method-complexity', line: 80 + n, value: 29, threshold: 17 }));
 
-/** The snapshot with a quality state for each file: healthy and tested, but for `states`. `lines` resizes files. */
 function qualitySnapshot(states = {}, lines = {}) {
   const snapshot = JSON.parse(snapshotText);
   for (const file of snapshot.files) file.lines = lines[file.path] ?? file.lines;
@@ -1384,7 +1329,6 @@ const DEBT = {
   'webui/play.mjs': { grade: 'C', coverage: 0.31, churn: 20 },
 };
 
-/** Each text that the view shows or names. */
 const toldBy = (page) =>
   page.evaluate(() => {
     const view = document.querySelector('#view');
@@ -1447,7 +1391,6 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
-/** Saves with `debt` of 4,000 lines in a file that needs work. */
 function savesWith(debt) {
   return qualitySnapshot(
     { 'saves/format.mjs': { grade: 'D', issues: issuesOf(1) } },
@@ -1544,7 +1487,6 @@ const historyRecord = (at, grade, count, id) => ({
   files: [{ file: 'saves/format.mjs', grade: 'D', lines: 3111, issues: issuesOf(count), churn: 4, hotspot: 100 }],
 });
 
-/** A HEAD of 2026-05-15 with grade D and 5 issues; a week before there were 3. */
 function weekHistory(sha) {
   return [
     historyRecord('2026-05-01T10:00:00.000Z', 'A', 9, '1'.repeat(40)),
@@ -1571,21 +1513,15 @@ void test('the head of Code quality has the grade, the issues and their change o
   assert.doesNotMatch(told, /\d\s?(min|h|hours?|minutes?)\b|time to fix/iu, 'no time to fix');
 });
 
-// Agents at work on the map (#240).
-
 const BLUE = '#4493f8';
 const SAVE_STORE = { part: 'Saves', area: 'Save store' };
 
-/** A ticket in progress that changed `files` of the Save store. */
 const working = (n, files) => ({
   n,
   places: [{ ...SAVE_STORE, files, interface: files.includes('saves/index.mjs') }],
 });
 const INNER = working(317, ['saves/format.mjs', 'saves/store.mjs']);
 
-/**
- * Runs in the page: each view model of the stream has the tickets of `work` in progress, each with a coder at work.
- */
 function streamWork(work) {
   const tickets = work.map((one) => ({ title: `Ticket ${one.n}`, phase: 'code', run: 'p200', ...one }));
   const agents = work.map((one) => ({
@@ -1624,14 +1560,12 @@ const bluesOf = (drawn) =>
     (one) => one.toLowerCase() === BLUE,
   ).length;
 
-/** The visible matches of `wanted` in the list at the right of the map. */
 async function atRight(page, wanted) {
   const canvas = await canvasOf(page).boundingBox();
   await rowOf(page, wanted).first().waitFor();
   const found = [];
   for await (const one of await rowOf(page, wanted).all()) {
     const box = await one.boundingBox();
-    // The sentence of a row is in it when the row is shut too.
     if (box.x > canvas.x + canvas.width / 2) found.push(await one.textContent());
   }
   return found;
@@ -1686,7 +1620,6 @@ void test('the row Agents at work under the map lists the tickets with their pla
 });
 
 void test('a ticket that changes an interface file is a finding with the relying parts', OPTIONS, async (t) => {
-  // The parts that rely on the changed file, not those that only go around the interface to other files.
   const face = JSON.parse(snapshotText).interfaces.find((one) => one.part === 'Saves');
   const offered = face.names.filter((one) => one.file === 'saves/index.mjs');
   const relying = [...new Set(offered.flatMap((one) => one.reliedOnBy))];

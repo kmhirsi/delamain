@@ -1,4 +1,3 @@
-// The auto merge setting of the Web UI (#45): POST /settings { autoMerge } writes swarm.autoMerge.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { noSpawn, settingsRepo, settingsServer } from '../../fixtures/webui-settings-harness.mjs';

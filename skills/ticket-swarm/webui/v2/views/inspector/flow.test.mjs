@@ -1,5 +1,3 @@
-// The round flow of a ticket: the swarm loop as a graph (SPEC section 4.10). A ticket with the line
-// `Tests: none` reaches the view model as `noTests: true`.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,14 +36,12 @@ const ticket = (step, history, more = {}) => ({
   ...more,
 });
 
-/** A ticket at `step` of round 1. The landing starts after the round passed. */
 const first = (step, agents = [], more = {}) => {
   const verdict = step === 'squash' ? 'pass' : 'running';
   const stage = STAGE_OF[step] === undefined ? step : STAGE_OF[step];
   return ticket(step, [round(1, verdict, { stage, agents })], more);
 };
 
-/** The states of the nodes, in the order of the nodes: `id:state`. */
 const states = (t) =>
   flowModel(t)
     .nodes.map(({ id, state }) => `${id}:${state}`)
@@ -146,7 +142,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -160,7 +155,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** The page on a copy of the fixture whose run p312 holds ticket 316 as `state`. */
 async function open(t, { state = { phase: 'running' }, hash = '' } = {}) {
   const root = tempDir(t);
   cpSync(path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'webui'), root, { recursive: true });
@@ -186,11 +180,9 @@ async function open(t, { state = { phase: 'running' }, hash = '' } = {}) {
 
 const oneLine = (text) => text.replaceAll(/\s+/gu, ' ');
 
-/** Draws `roundFlow(subject)` in a box of `width` px. Returns its text and the span of its visible parts. */
 async function draw(page, subject, { width = 400, wide = false } = {}) {
   await page.evaluate(
     async (arg) => {
-      // A URL of the Web UI server, not a file path: a literal here is an unresolved import to the dead-code gate.
       const { roundFlow } = await import(arg.url);
       document.querySelector('#flow-box')?.remove();
       const el = document.createElement('div');
@@ -262,13 +254,11 @@ void test('the graph fits the inspector width and a full width', OPTIONS, async 
     const at = `${width} px, wide ${wide}: from ${left} to ${right}`;
     assert.ok(left >= -1 && right <= width + 1, `nothing leaves the box at ${at}`);
     if (wide) {
-      // A very wide place may cap the graph, so ask for no more than the share of an 800 px one.
       assert.ok(right - left >= Math.min(width, 800) * 0.75, `the graph uses the width at ${at}`);
     }
   }
 });
 
-/** The text of the inspector of ticket 316 as the run holds it. */
 async function inspect(t, state) {
   const { page, errors } = await open(t, { state, hash: '#feature/312?sel=316' });
   const inspector = page.locator('#inspector');

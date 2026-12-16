@@ -1,4 +1,3 @@
-// The colour tokens of the UI view: what is read of a colour, its contrast, and the audit of the head.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +20,6 @@ import {
 
 const CSS = readFileSync(path.join(import.meta.dirname, '..', '..', 'shell', 'shell.css'), 'utf8');
 
-/** The values of the tokens as the stylesheet of the shell declares them: `{ light: {…}, dark: {…} }`. */
 function declared() {
   const values = { light: {}, dark: {} };
   for (const [, token, light, dark] of CSS.matchAll(/--([\w-]+): light-dark\((#[\da-f]+), (#[\da-f]+)\);/giu)) {
@@ -63,12 +61,9 @@ test('the opacity of a colour is read from rgb(), rgba() and hex with alpha', ()
 });
 
 test('a translucent colour is measured as the page paints it: blended over the canvas', () => {
-  // Black at 30 % on white paints rgb(179 179 179), far from the 21:1 of black.
   assert.equal(contrast('rgb(0 0 0 / 30%)', '#fff').toFixed(2), contrast('#b3b3b3', '#fff').toFixed(2));
   assert.ok(contrast('rgb(0 0 0 / 30%)', '#fff') < 2.5);
-  // Fully transparent is the canvas itself.
   assert.equal(contrast('rgba(255, 0, 0, 0)', '#0d1117'), 1);
-  // Opaque colours are untouched.
   assert.equal(contrast('#000', '#fff'), 21);
 });
 

@@ -1,5 +1,3 @@
-// The Plan view of Web UI v2 (SPEC 5.5): the saved sessions, the rounds of one session as question cards, the design
-// tree and the spec outline beside them. `#plan` starts a feature; `#plan/<id>` is one session.
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
@@ -16,53 +14,34 @@ import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf 
 import { designTree } from './plan-tree.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
-/** How old the data may be before a draw reads it again, and the wait between two reads of a running turn. */
 const FRESH_MS = 1000;
 const POLL_MS = 1500;
 
 const state = {
   nav: null,
-  /** The view model of the last draw. */
   model: null,
-  /** The route that the data belongs to: a session id, or '' for the list. */
   key: null,
   data: null,
   at: 0,
   loading: false,
   poll: 0,
-  /** True while an answer is on its way, until the session shows a turn or the request ends. */
   sending: false,
-  /** A new session: its idea, and the ids that were there before it. Null for none. */
   starting: null,
-  /** The text of the idea box and of the answer box; a new draw keeps them. */
   idea: '',
   reply: '',
-  /** The seed of the route that filled the idea box; null for none. */
   seeded: null,
-  /** The question that the answer box answers; null for the first one. */
   target: null,
-  /** True when the change box targets the whole draft and not the selected ticket. */
   whole: false,
-  /** The selected draft ticket; null for the first one. */
   ticket: null,
-  /** The step the owner picked in the step bar; null for the step of the session. */
   step: null,
-  /** The Review step: its tab (null: Mockups with screens, else Story), the selected screen, the open version, the screen with its versions listed. */
   mtab: null,
   screen: null,
   opened: null,
   listed: null,
   adding: false,
-  /** What the change box of the Mockups step holds. */
   designerText: '',
-  /** True while this page waits for an impact turn (SPEC 5.12); a count that grows when a mockup delta is read. */
   impacting: false,
   lensTick: 0,
-  /**
-   * The frame of a session (`plan-frame.mjs`): the part picked on the rail and its row (null: the part of the next
-   * thing), the tab of the side panel, the area of the code map, Thread or Graph for the Interview, the change whose
-   * diff is open, and the text of the ask bar.
-   */
   part: null,
   sub: null,
   side: null,
@@ -70,55 +49,31 @@ const state = {
   iview: null,
   openDiff: null,
   askText: '',
-  /**
-   * The UI part of the frame (`plan-ui.mjs`): the version shown of each screen (none: its newest), the swipe that
-   * compares two versions of one screen `{ screen, a }`, where its bar stands, and whether the caret menu is open.
-   */
   shown: {},
   compare: null,
   swipe: 50,
   uiMenu: false,
-  /**
-   * The takes of a mockup (`plan-takes-view.mjs`): Compare of the takes of one screen `{ screen, mode, a, b, pick,
-   * off }`, whether the menu of the folded takes is open, and the Options of the ask bar `{ screen, n, from, hints }`.
-   */
   takesView: null,
   foldMenu: false,
   options: null,
-  /**
-   * The History of the whole plan (`plan-history.mjs`): whether it is open in place of the stage, the revision
-   * compared with now, the part its table is filtered to, the answer of `GET /plan/compare` and its error.
-   */
   history: false,
   histRev: null,
   histPart: null,
   histData: null,
   histError: '',
   histLoading: false,
-  /** The question about the History being answered now, as `{ question, rev }`; null for none. */
   asked: null,
-  /** What the middle column shows: 'tree', 'ticket', or null for the default of the session. */
   middle: null,
-  /** The open edit form of a draft ticket (`plan-edit.mjs`); null for none. */
   edit: null,
-  /** What the last drop changed; empty for none. */
   note: '',
-  /** True while a direct edit is on its way. */
   saving: false,
-  /** The folded rounds that are open, as `<session>:<round>`. */
   open: new Set(),
-  /** True while a tracker write runs. */
   publishing: false,
-  /** The parents whose swarm this page started. */
   started: new Set(),
-  /** The fields of the quick ticket; a new draw keeps them. */
   quick: { title: '', body: '', model: 'Tier 2', unit: '' },
-  /** The pending state of the planned model select of the quick ticket. */
   modelState: modelState('Tier 2'),
   modelError: '',
-  /** What the last quick ticket made. */
   quickMade: '',
-  /** The warnings of the quick ticket, as `POST /ticket/warnings` replied them; empty for none. */
   quickWarnings: [],
 };
 
@@ -128,7 +83,6 @@ async function read(key) {
   return response.ok ? body : { error: body.error };
 }
 
-/** A new session shows in the list while its first turn still runs: the view then moves to it. */
 async function followStart() {
   const { starting } = state;
   const { sessions = [] } = await read('');
@@ -174,13 +128,11 @@ async function load() {
 }
 
 function redraw() {
-  // The shell draws the view of its route: a read that ends after a route change draws that view again.
   if (document.querySelector('#view')?.dataset.view === 'plan') {
     state.nav.redraw();
   }
 }
 
-/** Reads again later while a turn runs: no file of the repo changes then. */
 function schedule() {
   clearTimeout(state.poll);
   if (waits()) {
@@ -191,7 +143,6 @@ function schedule() {
   }
 }
 
-/** Sends `answers` as `{ id: text }`. The request ends after the turn of Claude, when the round is complete. */
 async function send(answers) {
   const { key } = state;
   if (state.sending) {
@@ -205,7 +156,6 @@ async function send(answers) {
   redraw();
 }
 
-/** Asks for a change of draft ticket `ticket`, or of the whole draft for null. The request ends after the turn. */
 async function ask(comment, ticket) {
   const { key } = state;
   if (state.sending) {
@@ -220,10 +170,6 @@ async function ask(comment, ticket) {
   redraw();
 }
 
-/**
- * Asks the planner a question about the History, about revision `rev` compared with now when given. The turn reads
- * the plan and changes nothing of it; the answer comes back with the session. The request ends after the turn.
- */
 async function question(text, rev) {
   const { key } = state;
   if (state.sending) {
@@ -240,7 +186,6 @@ async function question(text, rev) {
   redraw();
 }
 
-/** Sends one designer turn: `text` asks a change of mockup `screen`; the request ends after the turn. */
 async function designer(text, screen, from = null, branch = false) {
   const { key } = state;
   if (state.sending) {
@@ -249,13 +194,10 @@ async function designer(text, screen, from = null, branch = false) {
   state.sending = true;
   state.designerText = '';
   state.screen = screen;
-  // The new version shows once it is drawn: the stepper goes back to the newest.
   state.shown = { ...state.shown, [screen]: undefined };
   state.compare = null;
   redraw();
   schedule();
-  // A change goes on in the take of the version shown, from that version; a branch sends `from` alone, which starts
-  // a new take from it.
   const take = from && !branch ? takeOf(screen, from) : null;
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
   await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
@@ -264,13 +206,11 @@ async function designer(text, screen, from = null, branch = false) {
   redraw();
 }
 
-/** The take of version `v` of mockup `screen`, as the server reads it: take A for a version that names none. */
 function takeOf(screen, v) {
   const mockup = (state.data?.mockups ?? []).find((m) => m.screen === screen);
   return mockup?.versions?.find((x) => x.version === v)?.take ?? 'A';
 }
 
-/** Draws every mockup with no version and no turn: one designer turn each; the request ends after the turns. */
 async function drawUndrawn() {
   const { key } = state;
   if (state.sending) {
@@ -285,7 +225,6 @@ async function drawUndrawn() {
   redraw();
 }
 
-/** Posts `body` to a route of the lenses (SPEC 5.12); a refusal shows as the note, and the session is read again. */
 async function lensPost(path, body, flag = 'saving') {
   const { key } = state;
   if (state[flag]) {
@@ -315,13 +254,11 @@ async function lensPost(path, body, flag = 'saving') {
   redraw();
 }
 
-/** One impact turn: the planner writes the lenses again, with `wanted` as the owner's change. */
 async function impact(wanted) {
   state.designerText = '';
   await lensPost('/plan/impact', { ask: wanted }, 'impacting');
 }
 
-/** Adds a screen with the fields of the form and starts one designer turn for it. */
 async function addScreen(screen) {
   const { key } = state;
   if (state.sending) {
@@ -337,7 +274,6 @@ async function addScreen(screen) {
   redraw();
 }
 
-/** Asks Claude to fix the warnings of draft ticket `ticket`, or of every ticket for null. */
 async function fix(ticket) {
   const { key } = state;
   if (state.sending) {
@@ -375,7 +311,6 @@ async function start() {
   redraw();
 }
 
-/** The `Y` key: accepts the recommended answer of the card in focus, else of the first card. */
 export function accept() {
   const cards = [...document.querySelectorAll('#view [data-accept]')];
   const focused = document.activeElement?.closest('[data-question]');
@@ -394,11 +329,9 @@ const focusReply = () => {
 function answerBoxFocus(id) {
   state.target = id;
   redraw();
-  // The shell draws after this event: the focus moves to the box of the new draw.
   setTimeout(focusReply, 50);
 }
 
-/** Runs a tracker write: one at a time, then reads the data again. */
 async function write(run) {
   if (state.publishing) {
     return;
@@ -414,7 +347,6 @@ async function write(run) {
   }
 }
 
-/** Opens the Delegate dialog of the published `parent`; `then` runs after its start. */
 function delegate(parent, then = () => {}) {
   openDelegate(parent, {
     model: () => state.model,
@@ -426,10 +358,6 @@ function delegate(parent, then = () => {}) {
   });
 }
 
-/**
- * Creates the tickets of session `id`; the swarm does not start. With `andDelegate`, the Delegate dialog of the new
- * parent then opens, and its start moves to the Map.
- */
 const publish = async (id, andDelegate = false, withoutMockups = false) =>
   write(async () => {
     if (
@@ -451,12 +379,10 @@ const quick = async () =>
     }
   });
 
-/** The wait after the last key of the quick ticket before its warnings are asked. */
 const QUICK_WARN_MS = 400;
 let quickTimer = 0;
 let quickAsked = 0;
 
-/** The reply came: the planned model is confirmed, or the old one is back with the error. */
 function settleQuickModel(failed) {
   if (!state.modelState.pending) {
     return;
@@ -466,7 +392,6 @@ function settleQuickModel(failed) {
   state.modelError = failed ?? '';
 }
 
-/** Asks the warnings of the quick ticket once typing stops. A reply to an older ask is replaced by the newer one. */
 function warnQuick() {
   clearTimeout(quickTimer);
   quickTimer = setTimeout(async () => {
@@ -495,13 +420,11 @@ function warnQuick() {
   }, QUICK_WARN_MS);
 }
 
-/** Shows the design tree or draft ticket `id` in the middle column. */
 function show(middle, id) {
   Object.assign(state, { middle, ticket: id, whole: false });
   redraw();
 }
 
-/** The note of a drop: the dropped ticket and the tickets whose blockers changed. */
 function dropNote({ draft, changed }, ticket) {
   const gone = draft.dropped.find((t) => t.id === ticket);
   const names = changed.map((id) => draft.tickets.find((t) => t.id === id)?.title ?? id);
@@ -509,7 +432,6 @@ function dropNote({ draft, changed }, ticket) {
   return `Dropped "${gone?.title ?? ticket}".${more}`;
 }
 
-/** Saves a direct edit, a drop or an undo of a drop; a refusal shows in the open form, else as the note. */
 async function change(body) {
   const { key } = state;
   if (state.saving) {
@@ -539,7 +461,6 @@ async function change(body) {
   } else if (reply.error) {
     state.note = reply.error;
   } else {
-    // The reply is the merged session: it shows at once.
     state.data = reply;
     state.edit = body.edit ? null : state.edit;
     state.note = body.drop ? dropNote(reply, body.ticket) : '';
@@ -548,7 +469,6 @@ async function change(body) {
   redraw();
 }
 
-/** Opens the edit form of draft ticket `id`; `section` names the heading of the text that takes the cursor. */
 function edit(id, section) {
   Object.assign(state, { middle: 'ticket', ticket: id, edit: { id, section }, note: '' });
   redraw();
@@ -573,16 +493,11 @@ const ui = {
   edit,
   cancel,
   change,
-  /** Drops map ticket `ticket` before Create (`drop` true), or keeps it again. */
   mapTicket: (ticket, drop) => lensPost('/plan/map-ticket', { ticket, drop }),
   redraw,
   other: answerBoxFocus,
 };
 
-/**
- * The middle column and the spec outline. With a draft, the column shows the selected ticket once no decision is
- * open in the tree, until the owner picks the other side of its toggle.
- */
 function columns(data) {
   const tickets = data.draft?.tickets ?? [];
   if (tickets.length === 0) {
@@ -598,7 +513,6 @@ function columns(data) {
   return [column, outline(data, preview(ui, data, selected))];
 }
 
-/** What the Mockups step reads and does (`plan-mockups.mjs`). */
 function mockupActions(data) {
   const head = () =>
     h(
@@ -614,7 +528,6 @@ function mockupActions(data) {
   };
   return {
     id: state.key,
-    // `''` is no screen selected: the change box of the UI lens then goes to the planner.
     selected: state.screen === '' ? null : (state.screen ?? data.screens?.[0]?.id ?? null),
     tab: state.mtab,
     opened: state.opened,
@@ -653,7 +566,6 @@ function mockupActions(data) {
   };
 }
 
-/** The `N` key: goes to the next thing that needs the owner, as the Next button of the rail does. */
 export function nextPart() {
   const next = document.querySelector('#view [data-item="next"]');
   if (!next || next.disabled) {
@@ -663,10 +575,6 @@ export function nextPart() {
   return true;
 }
 
-/**
- * Sends what the ask bar holds, scoped to part `part`: an answer, a change of the draft, a question about the
- * History, a designer or an impact turn.
- */
 function askSend(part, selected, from = null) {
   const text = state.askText.trim();
   const data = state.data;
@@ -680,7 +588,6 @@ function askSend(part, selected, from = null) {
   } else if (part === 'interview') {
     void ask(text, null);
   } else if (part === 'history') {
-    // `selected` is the revision compared with now: the question goes to the planner about it, and changes nothing.
     void question(text, selected);
   } else if (part === 'ui' && selected) {
     void designer(text, selected, from);
@@ -689,7 +596,6 @@ function askSend(part, selected, from = null) {
   }
 }
 
-/** Moves the view to the row `sub` of the stage once it is drawn: an anchor of the stage, or a section of the UI lens. */
 function scrollTo(sub) {
   setTimeout(() => {
     const at = document.querySelector(`#view [data-anchor="${sub}"]`) ?? document.getElementById(`ui-lens-${sub}`);
@@ -697,10 +603,6 @@ function scrollTo(sub) {
   }, 50);
 }
 
-/**
- * Reads revision `state.histRev` compared with the plan as it stands (`GET /plan/compare`); the answer is kept with
- * the revision of the plan it was read at, so a new revision reads it again.
- */
 async function loadCompare() {
   const { key, histRev: rev } = state;
   const at = state.data?.rev ?? 0;
@@ -726,10 +628,8 @@ async function loadCompare() {
   redraw();
 }
 
-/** What the frame of a session reads and does (`plan-frame.mjs`): the actions of the lenses, and its own. */
 function frameActions(data) {
   const base = mockupActions(data);
-  // A restore or a turn makes a new revision: what the compare read is then old, and is read again.
   if (state.history && state.histRev && state.histData && state.histData.at !== data.rev) {
     void loadCompare();
   }
@@ -776,7 +676,6 @@ function frameActions(data) {
     },
     askSend: (part, selected = base.selected, from = null) => askSend(part, selected, from),
     restore: (body) => lensPost('/plan/restore', body),
-    // The History of the whole plan (`plan-history.mjs`): open at a revision, pick one, filter, close.
     historyOpen: (rev = null, part = null) => {
       mine({ history: true, histRev: rev, histPart: part, histData: null, histError: '' });
       void loadCompare();
@@ -787,11 +686,9 @@ function frameActions(data) {
     },
     histFilter: (histPart) => mine({ histPart }),
     historyClose: () => mine({ history: false }),
-    // The UI part (`plan-ui.mjs`).
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
     compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),
-    // The bar of the swipe moves the view itself: where it stands is kept, with no draw.
     swipeSet: (at) => {
       state.swipe = at;
     },
@@ -799,7 +696,6 @@ function frameActions(data) {
     approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
-    // Branch: a new take from version `v`, with what the ask bar says; with nothing typed, the ask bar asks for it.
     branch: (screen, v) => {
       const text = state.askText.trim();
       if (!text) {
@@ -810,7 +706,6 @@ function frameActions(data) {
       Object.assign(state, { askText: '', note: '' });
       void designer(text, screen, v, true);
     },
-    // The takes of a mockup (SPEC 5.12).
     takesView: state.takesView,
     foldMenu: state.foldMenu,
     options: state.options,
@@ -824,7 +719,6 @@ function frameActions(data) {
       state.foldMenu = false;
       void lensPost('/plan/mockup/fold', { screen, take, folded });
     },
-    // Continue with a take: the others fold, its newest version shows, and Compare closes.
     continueWith: (screen, take, v) => {
       Object.assign(state, {
         shown: { ...state.shown, [screen]: v },
@@ -836,7 +730,6 @@ function frameActions(data) {
     stopTake: (screen) => lensPost('/plan/mockup/stop', { screen }),
     optionsTo: (screen) => mine({ options: screen ? { screen, n: null, from: 'shown', hints: [] } : null }),
     optionsSet: (patch) => mine({ options: { ...state.options, ...patch } }),
-    // Typing in a line of the Options keeps it with no draw, as the ask bar does.
     optionsType: (i, text) => {
       if (state.options) {
         const hints = [...(state.options.hints ?? [])];
@@ -854,7 +747,6 @@ function frameActions(data) {
       const takes = Array.from({ length: n }, (_, i) => ({ hint: String(hints?.[i] ?? '').trim() }));
       void lensPost('/plan/mockup', { screen, takes, from }, 'sending');
     },
-    // A fix fills the ask bar and points it at the screen; nothing is sent until the owner sends it.
     prefill: (screen, text) => {
       mine({ askText: text, screen });
       setTimeout(() => {
@@ -865,7 +757,6 @@ function frameActions(data) {
         }
       }, 50);
     },
-    // The gate of Create opens the Tickets step: the tickets, their edits and Create on the board are behind it.
     create: () => {
       if (signedAll(data)) {
         mine({ step: 'tickets' });
@@ -874,21 +765,15 @@ function frameActions(data) {
   };
 }
 
-/** True when every part of the plan is signed and every mockup approved: the Tickets step may open. */
 const signedAll = (data) => {
   const gate = gateOf(data);
   return gate.signed === gate.of && mockupsLeft(data).length === 0;
 };
 
-/**
- * True when session `data` shows in the frame: it has a draft not yet on the board, and it is at Review, or its
- * impact is in and the owner picked no step (a question that asks again, or every part signed, stays in the frame).
- */
 function framed(data) {
   if (!data.draft || data.published) {
     return false;
   }
-  // The tickets are not shown before every part is signed: until then a draft always opens in the frame.
   return !(state.step === 'tickets' && signedAll(data));
 }
 
@@ -920,7 +805,6 @@ function parts() {
   return [conversation(ui, data), ...columns(data)];
 }
 
-/** A seed in the route fills the idea box once, so a later draw keeps what the owner writes. */
 function seed(query) {
   const idea = seedIdea(query);
   if (idea !== null && idea !== state.seeded) {
@@ -950,7 +834,6 @@ export function render(el, model, nav) {
   }
   schedule();
   const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade, [...state.started]];
-  // The title and the text of the edit form are left out: typing does not draw the view again.
   const { id, tab, rev, error } = state.edit ?? {};
   const edits = [id, tab, rev, error, state.note, state.saving];
   const seen = JSON.stringify([
@@ -964,22 +847,18 @@ export function render(el, model, nav) {
     [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     [state.shown, state.compare, state.uiMenu],
-    // The lines of the Options are left out, as the text of the ask bar is.
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
     [state.history, state.histRev, state.histPart, state.histData, state.histError, state.asked],
     edits,
     state.quickWarnings,
     state.modelState,
     state.modelError,
-    // A late read of the units draws the selects again.
     pipelineUnits(redraw),
   ]);
-  // An unchanged view stays, so that a box keeps its text cursor and a button its focus.
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;
   }
   el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
-  // The newest question about the History and its answer show at the foot of the dock.
   const asked = el.querySelector('[data-item="questions"]');
   if (asked) {
     asked.scrollTop = asked.scrollHeight;

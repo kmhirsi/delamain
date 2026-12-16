@@ -1,7 +1,3 @@
-// The Plan view past the questions, on the demo repo with a draft (`../demo.mjs`, scene `draft`): the quick
-// ticket and where it lands (scene `loose`), the saved sessions, the design tree, the edit of a draft ticket, and a
-// warning of the draft with its fix (scenes `warned` and `fixed`: the scene stands in for the agent turn).
-// The shape of a step is in `idea-to-merge.mjs`.
 import { SESSION } from '../demo.mjs';
 
 const saved = `a[href="#plan/${SESSION}"]`;

@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// The census of a codebase's UI (docs/UI-CENSUS.md): every file that draws, styles or holds a picture, and every item
-// in it that a UI view must show or excuse. Scripts only, no model: what it lists is the ground truth that the cheap
-// explorers label, shard by shard, and that the coverage check holds the UI view to.
-//
-//   node skills/ui-census/census.mjs <repo> [--out <file>]
-//
-// The `exclude` lines of the repo's `ui-census.json` (config.mjs) leave out what is not the product's UI.
-//
-// It finds a UI file by what it holds, not by where it is: a `style=` in `server/helpers/` is UI.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -15,10 +6,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { configOf, excludeOf } from './config.mjs';
 
-/** Folders never read: installs, builds and caches. */
 const IGNORED =
   /(^|\/)(node_modules|\.git|dist|build|out|coverage|\.next|\.nuxt|\.svelte-kit|\.turbo|\.cache|target|vendor|__pycache__|\.venv|\.claude)(\/|$)/u;
-/** Files never read: minified, maps, lockfiles, tests, stories, fixtures and mocks. */
 const SKIPPED =
   /\.min\.\w+$|\.map$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(test|spec|e2e|stories)\.\w+$|(^|\/)(__tests__|e2e|fixtures|__fixtures__|__mocks__)\//u;
 
@@ -27,7 +16,6 @@ const STYLE = /\.(css|scss|sass|less|styl|pcss)$/iu;
 const MARKUP = /\.(html?|vue|svelte|astro|jsx|tsx)$/iu;
 const SCRIPT = /\.(m?js|cjs|ts|mts|cts)$/iu;
 
-/** What makes a script a UI file: it writes markup, classes or styles. */
 const UI_SIGNALS = [
   /<(div|span|svg|button|section|ul|li|a|p|img|input|label|header|nav|main|table|tr|td|canvas|path|g)\b[^>]*>/iu,
   /\bclass(Name|List)?\s*[=:.(]/u,
@@ -37,7 +25,6 @@ const UI_SIGNALS = [
   /\b(getContext\(['"]2d|fillStyle|strokeStyle)\b/u,
 ];
 
-/** The weight of each kind of item: what one costs an explorer to judge. 40 make a shard (shard.mjs). */
 export const WEIGHTS = {
   component: 1,
   variantMap: 1,
@@ -49,7 +36,6 @@ export const WEIGHTS = {
   duplicate: 3,
 };
 
-/** The paths of `root`'s files: those git tracks, or a walk without the ignored folders. */
 export function filesOf(root) {
   try {
     const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {
@@ -84,7 +70,6 @@ const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 const hash = (text) => createHash('sha1').update(text).digest('hex').slice(0, 10);
 const stripComments = (text) => text.replaceAll(/\/\*[\s\S]*?\*\//gu, (c) => c.replaceAll(/[^\n]/gu, ' '));
 
-/** Each innermost rule of a stylesheet: `{ selector, decls, line }`. */
 export function rulesOf(source) {
   const text = stripComments(source);
   const found = [];
@@ -115,12 +100,10 @@ export function rulesOf(source) {
 
 const COLOUR = /#[\da-f]{3}(?:[\da-f]{1,5})?\b|\b(?:rgb|hsl|oklch|oklab|lab|lch)a?\(/iu;
 const LENGTH = /(?<![\w.-])-?\d*\.?\d+(?:px|rem|em)\b/gu;
-/** The properties whose lengths should come from a scale: space, radius, type, lines and depth. */
 const SCALED =
   /^(margin|padding)(-[\w-]+)?$|^(row-|column-)?gap$|radius$|^font(-size)?$|^border(-(top|right|bottom|left))?(-width)?$|^box-shadow$|^line-height$|^letter-spacing$/u;
 const outsideVar = (value) => value.replaceAll(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/gu, '');
 
-/** The values of one declaration written by hand instead of with a token: `['colour'|'length', value]`. */
 export function literalsOf(property, value) {
   if (property.startsWith('--') || property.startsWith('$') || property.startsWith('@')) {
     return [];
@@ -141,7 +124,6 @@ export function literalsOf(property, value) {
   return out;
 }
 
-/** The census items of a stylesheet's text. */
 function styleItems(file, text) {
   const items = [{ kind: 'stylesheet', file, line: 1, name: path.basename(file) }];
   for (const rule of rulesOf(text)) {
@@ -173,13 +155,8 @@ function styleItems(file, text) {
   return items;
 }
 
-/**
- * Where each top-level declaration starts, exported or not, or an assignment such as `W.panel = {`:
- * a script splits into these parts, and a part ends where the next begins, so a helper is not given the markup below it.
- */
 const PART =
   /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\*?\s+([\w$]+)|(?:const|let|var|class)\s+([\w$]+))|^[\w$]+(?:\.[\w$]+)*\.([\w$]+)\s*=(?!=)/gmu;
-/** The tags of HTML and SVG, so `a < b > c` is not markup: a custom element (with a dash) or a JSX component counts too. */
 const TAGS =
   'mesh|group|primitive|points|lineSegments|instancedMesh|[a-z]\\w*(?:Geometry|Material|Light|Camera)|a|abbr|article|aside|b|blockquote|br|button|canvas|caption|circle|code|col|dd|details|dialog|div|dl|dt|ellipse|em|fieldset|figcaption|figure|footer|form|g|h[1-6]|header|hr|i|img|input|kbd|label|legend|li|line|linearGradient|main|mark|menu|meter|nav|ol|optgroup|option|output|p|path|pattern|picture|polygon|polyline|pre|progress|rect|section|select|small|source|span|stop|strong|sub|summary|sup|svg|table|tbody|td|template|text|textarea|tfoot|th|thead|time|tr|tspan|u|ul|use|video';
 const MARKUP_IN = new RegExp(
@@ -194,7 +171,6 @@ const INLINE =
 const ARBITRARY = /\b[\w:-]+-\[(#[\da-f]{3,8}|-?\d*\.?\d+(?:px|rem|em))\]/giu;
 const STYLE_BLOCK = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
 
-/** The keys of the object or array literal that starts at `index` of `text`: how many variants a map holds. */
 function keysAt(text, index) {
   const open = text[index];
   const close = open === '{' ? '}' : ']';
@@ -216,20 +192,13 @@ function keysAt(text, index) {
   return body.trim() ? parts - (/,\s*$/u.test(body) ? 1 : 0) : 0;
 }
 
-/** Names of maps that hold the looks of something: its modes, tones, sizes or states. */
 const VISUAL_NAME =
   /PATTERN|MODE|TONE|SIZE|STATE|STATUS|KIND|VARIANT|COLOU?R|THEME|ICON|SHAPE|STYLE|TIER|GRADE|MARK|BADGE|CHIP|LABEL|PALETTE|SCALE|MOTION|LAYOUT/u;
-/** The same for a union type's name, in PascalCase: a union of other words (roles, phases, languages) is data. */
 const VISUAL_TYPE =
   /pattern|mode|tone|size|state|status|kind|variant|colou?r|theme|icon|shape|style|tier|grade|mark|badge|chip|palette|scale|motion|layout|intent|appearance|density/iu;
-/** Values that are looks: a colour, a custom property (read, or set as `'--x':`), a length, a class or a light/dark pair. */
 const VISUAL_VALUE =
   /#[\da-f]{3,8}\b|var\(--|['"]--[\w-]+['"]\s*:|\d(px|rem|em)\b|\b(light|dark|class|tone|colou?r|icon|svg)\b/iu;
 
-/**
- * Whether the constant `name`, whose literal starts at `start` of `text`, is a map of variants a UI view must show:
- * its name or its values are about looks, or a template of the file reads it inside `${...}`.
- */
 function isVisualMap(name, text, start) {
   const body = text.slice(start, start + 2000);
   return (
@@ -239,11 +208,9 @@ function isVisualMap(name, text, start) {
   );
 }
 
-/** `text` with its comments and regex group names blanked, at the same length, so `<p>` in a doc comment is not markup. */
 const codeOnly = (text) =>
   text.replaceAll(/\/\*[\s\S]*?\*\/|(?<=^|[\s;])\/\/[^\n]*|\(\?<[\w$]+>/gmu, (m) => m.replaceAll(/[^\n]/gu, ' '));
 
-/** The census items of a script or markup file's text. */
 function codeItems(file, text) {
   const items = [];
   const starts = [...text.matchAll(PART)].map((m) => ({ index: m.index, name: m[1] ?? m[2] ?? m[3] }));
@@ -311,7 +278,6 @@ function codeItems(file, text) {
 const IMPORT =
   /\bimport\s+(?:[^'"]*?\sfrom\s+)?['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]|\brequire\(\s*['"](\.{1,2}\/[^'"]+)['"]|@import\s+(?:url\()?['"]?(\.{0,2}\/?[^'")\s;]+)|url\(\s*['"]?(\.{1,2}\/[^'")]+)/gu;
 
-/** The repo paths that `file` imports or links by a relative path. */
 function importsOf(file, text, known) {
   const out = new Set();
   for (const m of text.matchAll(IMPORT)) {
@@ -334,7 +300,6 @@ function importsOf(file, text, known) {
   return [...out];
 }
 
-/** Mark each item whose fingerprint another file shares: a near-duplicate, the strongest sign of a digression. */
 function markDuplicates(items) {
   const groups = Map.groupBy(
     items.filter((item) => item.fingerprint),
@@ -361,12 +326,6 @@ function markDuplicates(items) {
   return out;
 }
 
-/**
- * The census of `root`: `{ root, files, items, totals }`. A file is `{ path, sort, lines, imports, weight }`, an item
- * `{ id, kind, file, line, name, detail?, weight }`.
- * @param {string} root
- * @param {{ exclude?: RegExp[] }} [options]
- */
 export function census(root, { exclude = [] } = {}) {
   const all = filesOf(root).filter(
     (file) => !IGNORED.test(file) && !SKIPPED.test(file) && !exclude.some((re) => re.test(file)),

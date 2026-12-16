@@ -1,15 +1,8 @@
-// What a run's event log says, for the runner and the Web UI: events, failures, alerts, slots and tiers.
 import { STOPPED, tierKey } from '../ladder/ladder.mjs';
 
 const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
 const BOARD = 'node .claude/skills/update-gh-board/board.mjs';
 
-/** @typedef {{ t: string, ticket: number | null, text: string }} LogLine */
-
-/**
- * The stamped lines of a log. A line with no stamp (the rest of a long message) is left out.
- * @returns {LogLine[]}
- */
 export function logLines(text) {
   return text.split(/\r?\n/u).flatMap((line) => {
     const g = /^(?<t>\d\d:\d\d) (?:#(?<n>\d+):? )?(?<text>.*)$/u.exec(line)?.groups;
@@ -17,14 +10,10 @@ export function logLines(text) {
   });
 }
 
-// A catch-up run logs no START: it starts with `catch-up: merge <ref> into <base>` and ends with
-// `catch-up DONE` or `catch-up FAILED`.
 const lastStart = (lines) => lines.findLastIndex((l) => /^(?:START |catch-up: merge .* into )/u.test(l.text));
 
-/** The stamp of the last start line, null with none. */
 export const startedAt = (lines) => lines[lastStart(lines)]?.t ?? null;
 
-/** True when no end line follows the last start line. */
 export function unfinished(lines) {
   const start = lastStart(lines);
   return !lines.slice(start + 1).some((l) => /^(?:FINISHED|catch-up (?:DONE|FAILED))/u.test(l.text));
@@ -38,7 +27,6 @@ const KINDS = [
 
 const kindOf = (text) => KINDS.find(([, re]) => re.test(text))?.[0] ?? 'info';
 
-/** The last 50 lines, in log order. */
 export const events = (lines) =>
   lines.slice(-50).map(({ t, ticket, text }) => ({ t, ticket, text, kind: kindOf(text) }));
 
@@ -54,10 +42,6 @@ function findingOf(f) {
   return { role: f.role ?? null, size: f.size ?? null, text: `${f.file ?? ''}${at} ${f.problem ?? ''}`.trim() };
 }
 
-/**
- * The last 20 failures, newest first. The state keeps only a ticket's latest findings: they go to its newest
- * review or gate failure.
- */
 export function failures(lines, tickets) {
   const used = new Set();
   const found = [];
@@ -80,10 +64,6 @@ export function failures(lines, tickets) {
   return found;
 }
 
-/**
- * The `swarm.mjs` arguments that start the run again, from its log, else from its key; null for no run key.
- * `base` is that of the state; a run with no state has it in its start line.
- */
 export function rerunArgv(key, base, lines) {
   const start = lines.findLast((l) => l.text.startsWith('START '))?.text ?? '';
   const target = base ?? / base (?<base>\S+)/u.exec(start)?.groups.base;
@@ -97,7 +77,6 @@ export function rerunArgv(key, base, lines) {
     return null;
   }
   if (p.catchup) {
-    // With no `--from`, a catch-up merges the branch that is checked out now.
     const from = lines.map((l) => /^catch-up: merge (?<ref>\S+) into /u.exec(l.text)?.groups.ref).findLast(Boolean);
     return ['catchup', p.n, ...(from ? ['--from', from] : [])];
   }
@@ -105,16 +84,13 @@ export function rerunArgv(key, base, lines) {
   return ['run', p.n, ...(other ? ['--base', target] : [])];
 }
 
-/** The command line of `rerunArgv`. */
 export function rerunCommand(key, base, lines) {
   const argv = rerunArgv(key, base, lines);
   return argv && [SWARM, ...argv].join(' ');
 }
 
-/** Lines after which an earlier NEED or STOP of the same ticket needs nobody. */
 const CLEARS = /^(?:round \d+|resuming |retry taken|DONE |passed review|closed outside)/u;
 
-/** The alert kind of a log line; null when it asks for nothing. */
 function alertKind(text) {
   if (text.startsWith('NEED ')) {
     return 'need';
@@ -130,7 +106,6 @@ function alertCommand(kind, text, { key, ticket, rerun }) {
   return retries ? `${SWARM} retry ${key} ${ticket}` : rerun;
 }
 
-/** The open NEED or STOP line of each ticket. */
 function openLines(lines) {
   const open = new Map();
   for (const l of lines.filter((x) => x.ticket !== null)) {
@@ -144,16 +119,13 @@ function openLines(lines) {
   return open;
 }
 
-/** The id of the answer "Hold" of a stop. A retry of the ticket, and its next stop, give another id. */
 export function holdId(key, lines, { kind, ticket }) {
   const turns = lines.filter((l) => l.ticket === ticket && (l.text.startsWith('STOP ') || CLEARS.test(l.text)));
   return `${key}-${ticket}-${kind}-hold-${turns.length}`;
 }
 
-/** The stable id of an alert. `t` is the time of its log line; an alert from the state alone has none. */
 export const alertId = (key, { t, kind, ticket }) => `${key}|${t ?? ''}|${kind}|${ticket ?? ''}`;
 
-/** What needs the owner now: the open log lines, and each stopped ticket of the state the log says nothing of. */
 export function ticketAlerts({ key, lines, tickets, rerun }) {
   const open = openLines(lines);
   for (const [n, T] of Object.entries(tickets)) {
@@ -174,7 +146,6 @@ export function ticketAlerts({ key, lines, tickets, rerun }) {
   }));
 }
 
-/** The runner's slot count: the last one the log names; a `ticket` run has at least one per ticket. */
 export function slotCount(lines) {
   let slots = 2;
   for (const { text } of lines) {
@@ -188,7 +159,6 @@ export function slotCount(lines) {
   return slots;
 }
 
-/** The tier of ticket `n`'s last round in the log; null when it has none. */
 export function loggedTier(lines, n) {
   for (const l of lines.toReversed()) {
     const g =

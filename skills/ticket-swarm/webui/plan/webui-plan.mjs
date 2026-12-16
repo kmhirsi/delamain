@@ -1,6 +1,3 @@
-// The plan session of the Web UI (SPEC 5.5): a headless grill session. Claude asks through the `ask` tool of
-// `plan-mcp.mjs`; the Web UI reads the tool input from the stream, saves the decisions and resumes the session with
-// the answers. The session can read the code, but it cannot change the repo or the tracker.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -55,7 +52,6 @@ ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
 
 export { mergedDraft, PlanError };
 
-/** The sessions with a turn that runs in this process, by file. */
 const running = new Set();
 
 const plansDir = (home) => path.join(home, '.claude', 'swarm-plan');
@@ -76,7 +72,6 @@ function save(home, session) {
   return next;
 }
 
-/** Add `usd` (the cost of a designer turn) to the cost of the session. */
 export function addCost({ home = homedir(), id, usd }) {
   const session = loadSession({ home, id });
   if (!session) {
@@ -85,13 +80,6 @@ export function addCost({ home = homedir(), id, usd }) {
   return save(home, { ...session, costUsd: (session.costUsd ?? 0) + (Number(usd) || 0) });
 }
 
-/**
- * Add one line to the mockup chat: the ask of the owner, if any, and the answer of the designer, with `costUsd`, the
- * cost of the turn. The turn is a revision of the UI part by the designer, and the line names it (`rev`). The entry's
- * `parent` is the version the turn edited (null for a first one) and `take` the take it belongs to (A with none);
- * `mockupVersions` keeps both, and `cropped` when its PNG holds only the sheet of a component. `label` (such as `B1`)
- * names the version in the revision when the screen has takes.
- */
 export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   const session = loadSession({ home, id });
   if (!session) {
@@ -119,15 +107,10 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
   });
 }
 
-/** `mockupVersions` with `kept` (`{ parent, restored, take? }`) for version `version` of `screen`. */
 export function versionKept(all, screen, version, kept) {
   return { ...all, [screen]: { ...all?.[screen], [version]: kept } };
 }
 
-/**
- * Merge the fields that `patch(session)` returns into the saved session. With `revision` (an entry of `revise`, or a
- * function of the patched session that returns one or null) the change is a revision of the plan.
- */
 export function patchSession({ home = homedir(), id, patch, revision }) {
   const session = loadSession({ home, id });
   if (!session) {
@@ -138,7 +121,6 @@ export function patchSession({ home = homedir(), id, patch, revision }) {
   return save(home, entry ? revise(next, entry) : next);
 }
 
-/** Keep `screen` (a screen the owner added) in the session. */
 export function addScreen({ home = homedir(), id, screen }) {
   const session = loadSession({ home, id });
   if (!session) {
@@ -148,14 +130,8 @@ export function addScreen({ home = homedir(), id, screen }) {
   return save(home, { ...session, addedScreens: [...others, screen] });
 }
 
-/**
- * Run a turn of `session` with `message` and save what it gave. A change turn (`keep`) keeps the draft when the
- * turn gives none, and the edits of the owner: an edited ticket gets the rewrite as its suggestion. A fix turn
- * (`fixing`, the targeted tickets by id) keeps the whole draft: each rewrite is only a suggestion.
- */
 async function turn({ home, spawn }, session, message, { keep = false, fixing, by = 'planner', what = 'A turn' } = {}) {
   const file = fileOf(home, session.id);
-  // A chat saved with no Provider runs on the default and keeps it, also when the default changes during the turn.
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   running.add(file);
   try {
@@ -164,8 +140,6 @@ async function turn({ home, spawn }, session, message, { keep = false, fixing, b
       session.claudeSession,
       message,
     );
-    // A turn gives a new draft: an old one does not fit the new answers.
-    // The edits belong to the old draft too.
     let merged;
     if (fixing) {
       merged = mergeFix({ ...session, provider: pinned }, rounds, fixing);
@@ -195,7 +169,6 @@ async function turn({ home, spawn }, session, message, { keep = false, fixing, b
     };
     const revised = revise(next, { by, what, costUsd: cost, parts: ['interview'] });
     const n = revised.revisions.at(-1).n;
-    // The change round of this turn names its cost and its revision.
     const lastRound = revised.rounds?.at(-1);
     if (keep && lastRound?.kind === 'change' && lastRound.costUsd === undefined) {
       const chat = [...revised.rounds.slice(0, -1), { ...lastRound, costUsd: cost, rev: n }];
@@ -207,16 +180,11 @@ async function turn({ home, spawn }, session, message, { keep = false, fixing, b
   }
 }
 
-/** The ids of the draft tickets that the owner edited. */
 const editedIds = (session) =>
   Object.entries(session.edits ?? {})
     .filter(([, entry]) => entry?.edit)
     .map(([id]) => id);
 
-/**
- * Give `provider` to each saved session of the repo `root` that has none; its other fields stay as saved.
- * @param {{ home?: string, root: string, provider: string }} input
- */
 export function pinSessions({ home = homedir(), root, provider }) {
   const dir = plansDir(home);
   for (const name of listFiles(dir).filter((f) => f.endsWith('.json'))) {
@@ -254,8 +222,6 @@ function issueArg(value) {
   return n;
 }
 
-/** The first message of a session: the idea, or the issue to read. */
-/** How the session gets issue `issue`: it reads it, or with no shell it gets the text here. */
 function issueText(provider, root, issue) {
   const view = `gh issue view ${issue} --comments`;
   if (provider.planShell) {
@@ -280,10 +246,6 @@ function startMessage({ idea, issue, root, provider: id }) {
   return parts.join('');
 }
 
-/**
- * Start a session from an idea or an issue number and run its first turn. Resolves to the session after the turn.
- * @param {{ home?: string, root: string, idea?: string, issue?: number, spawn?: Function }} input
- */
 export async function createSession({ home = homedir(), root, idea, issue, spawn = nodeSpawn }) {
   const fields = { idea: ideaArg(idea), issue: issueArg(issue) };
   if (fields.idea === null && fields.issue === null) {
@@ -292,7 +254,6 @@ export async function createSession({ home = homedir(), root, idea, issue, spawn
   const id = `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   const createdAt = new Date().toISOString();
   const base = { id, root: path.resolve(root), ...fields, createdAt, claudeSession: null, costUsd: 0, error: null };
-  // The chat keeps this Provider when the repo default changes.
   const provider = getProvider(readBoardConfig(base.root)).id;
   const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [] });
   return turn({ home, spawn }, session, startMessage(session), {
@@ -301,11 +262,6 @@ export async function createSession({ home = homedir(), root, idea, issue, spawn
   });
 }
 
-/**
- * The saved session `id`; null when there is none. A turn that a restart of the server cut shows as `asking`:
- * an answer runs the turn again.
- * @param {{ home?: string, id: string }} input
- */
 export function loadSession({ home = homedir(), id }) {
   const file = fileOf(home, id);
   const session = readJson(file);
@@ -315,11 +271,6 @@ export function loadSession({ home = homedir(), id }) {
   return session.state === 'thinking' && !running.has(file) ? { ...session, state: 'asking' } : session;
 }
 
-/**
- * The saved sessions of the repo `root` (each repo when `root` is not given), the newest first.
- * A folder that is its own home (a fixture) keeps sessions of any root: they all show.
- * @param {{ home?: string, root?: string }} input
- */
 export function listSessions({ home = homedir(), root } = {}) {
   let names = [];
   try {
@@ -345,7 +296,6 @@ function mustLoad(home, id) {
   return session;
 }
 
-/** A session that may change: one whose tickets are not on the tracker. */
 function mustChange(home, id) {
   const session = mustLoad(home, id);
   if (session.published) {
@@ -354,11 +304,6 @@ function mustChange(home, id) {
   return session;
 }
 
-/**
- * The session `id` ready to publish: its tree has no open node and it has a draft. The draft is the merged one.
- * It refuses while a screen of the session has no approved mockup, unless `withoutMockups`.
- * @param {{ home?: string, id: string, withoutMockups?: boolean }} input
- */
 export function publishable({ home = homedir(), id, withoutMockups = false }) {
   const session = mustLoad(home, id);
   const open = session.decisions.filter((d) => d.status !== 'settled');
@@ -375,14 +320,6 @@ export function publishable({ home = homedir(), id, withoutMockups = false }) {
   return { ...session, draft: mergedDraft(session) };
 }
 
-/**
- * Save an edit, a drop, an undo of a drop, or the keep or discard of the pending suggestion of one draft ticket of
- * session `id`. No turn runs and the spec stays.
- * Resolves to the saved session with the merged draft, and `changed`: the tickets whose blockers a drop or undo
- * changed.
- * @param {{ home?: string, id: string, ticket: string, edit?: { title?: string, body?: string, model?: string,
- *   blockedBy?: string[] }, drop?: boolean, undo?: boolean, keep?: boolean, discard?: boolean }} input
- */
 export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo, keep, discard }) {
   const session = mustChange(home, id);
   if (!session.draft) {
@@ -407,15 +344,10 @@ export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo
   return { ...saved, draft: mergedDraft(saved), changed };
 }
 
-/**
- * Save what the publish of session `id` made.
- * @param {{ home?: string, id: string, published: object }} input
- */
 export function savePublished({ home = homedir(), id, published }) {
   return save(home, { ...loadSession({ home, id }), published });
 }
 
-/** The `[id, answer]` pairs of `{ id: answer }` or `[{ id, answer }]`. */
 function answerPairs(answers) {
   const pairs = Array.isArray(answers) ? answers.map((a) => [a?.id, a?.answer]) : Object.entries(answers ?? {});
   for (const [id, text] of pairs) {
@@ -426,7 +358,6 @@ function answerPairs(answers) {
   return pairs.map(([id, text]) => [id, text.trim()]);
 }
 
-/** The message that resumes Claude: the answers, and the decisions that a changed answer opened again. */
 function answerMessage(pairs, opened, decisions) {
   const lines = ['ANSWERS:', ...pairs.map(([id, text]) => `- ${id}: ${text}`)];
   if (opened.size > 0) {
@@ -437,12 +368,6 @@ function answerMessage(pairs, opened, decisions) {
   return lines.join('\n');
 }
 
-/**
- * Give answers to session `id`. A changed answer opens the decisions after it again. When no question waits or
- * an answer changed, the answers go back to Claude and the session resolves after its next turn.
- * @param {{ home?: string, id: string, answers: Record<string, string> | { id: string, answer: string }[],
- *   spawn?: Function }} input
- */
 export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn }) {
   const session = mustChange(home, id);
   const pairs = answerPairs(answers);
@@ -471,10 +396,6 @@ export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn 
   return turn({ home, spawn }, next, message, { by: 'you', what });
 }
 
-/**
- * Open the settled decision `decision` of session `id` again: it and each decision after it lose their answer.
- * @param {{ home?: string, id: string, decision: string }} input
- */
 export function reopen({ home = homedir(), id, decision }) {
   const session = mustChange(home, id);
   if (!session.decisions.some((d) => d.id === decision)) {
@@ -486,7 +407,6 @@ export function reopen({ home = homedir(), id, decision }) {
   return save(home, revise(next, { by: 'you', what: `Opened ${decision} again`, parts: ['interview'] }));
 }
 
-/** The message of a change turn: the comment, its target and the current merged draft. */
 function changeMessage(comment, ticket, draft) {
   const { dropped: _dropped, ...rest } = draft;
   const tickets = rest.tickets.map(({ marks: _marks, againstSpec: _against, suggestion: _s, ...t }) => t);
@@ -507,12 +427,6 @@ function changeMessage(comment, ticket, draft) {
   ].join('\n');
 }
 
-/**
- * Ask session `id` for a change of draft ticket `ticket`, or of the whole draft when `ticket` is null. One turn
- * runs in the same provider session with the comment, the target and the merged draft. Resolves to the session
- * after the turn.
- * @param {{ home?: string, id: string, comment: string, ticket?: string | null, spawn?: Function }} input
- */
 export async function change({ home = homedir(), id, comment, ticket = null, spawn = nodeSpawn }) {
   const session = mustChange(home, id);
   const text = typeof comment === 'string' ? comment.trim() : '';
@@ -539,7 +453,6 @@ export async function change({ home = homedir(), id, comment, ticket = null, spa
   });
 }
 
-/** The message of a fix turn: the warnings of each targeted ticket and the current merged draft. */
 function fixMessage(targets, draft) {
   const { dropped: _dropped, ...rest } = draft;
   const tickets = rest.tickets.map(({ marks: _marks, againstSpec: _against, suggestion: _s, ...t }) => t);
@@ -556,12 +469,6 @@ function fixMessage(targets, draft) {
   ].join('\n');
 }
 
-/**
- * Ask session `id` to fix the warnings of draft ticket `ticket`, or of every ticket that has one when `ticket` is
- * null. One turn runs; each rewrite is saved as the pending suggestion of its ticket. Resolves to the session after
- * the turn.
- * @param {{ home?: string, root?: string, id: string, ticket?: string | null, spawn?: Function }} input
- */
 export async function fix({ home = homedir(), root, id, ticket = null, spawn = nodeSpawn }) {
   const session = mustChange(home, id);
   const draft = mergedDraft(session);
@@ -594,12 +501,6 @@ export async function fix({ home = homedir(), root, id, ticket = null, spawn = n
 
 const PART_NAME = { interview: 'Interview', story: 'Story', code: 'Code', ui: 'UI' };
 
-/**
- * Copy revision `rev` of session `id` forward as a new revision: the whole plan, or only `part` (interview, story,
- * code or ui). With `undo` instead, the parts that revision `undo` changed go back to the revision before it. Nothing
- * is deleted and no turn runs. Resolves to the saved session.
- * @param {{ home?: string, id: string, rev?: number, part?: string, undo?: number }} input
- */
 export function restore({ home = homedir(), id, rev, part, undo }) {
   const session = mustChange(home, id);
   const undoing = undo !== undefined && undo !== null && undo !== '';
@@ -634,10 +535,6 @@ export function restore({ home = homedir(), id, rev, part, undo }) {
   );
 }
 
-/**
- * Revision `rev` of session `id` compared with revision `to`, or with the plan as it stands.
- * @param {{ home?: string, id: string, rev: number, to?: number | null }} input
- */
 export function compareRevisions({ home = homedir(), id, rev, to = null }) {
   const session = loadSession({ home, id });
   if (!session) {

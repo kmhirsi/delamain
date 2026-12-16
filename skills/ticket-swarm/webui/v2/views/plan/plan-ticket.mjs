@@ -1,11 +1,8 @@
-// One draft ticket in the middle column of the Plan view (SPEC 5.5): its whole text, and under it the spec sections
-// and the decisions it comes from. `ui` holds the state of the view and its actions.
 import { h } from '../../shell/dom.mjs';
 import { fenced, markdown } from '../inspector/ticket-markdown.mjs';
 import { tierBadge } from '../../shell/marks.mjs';
 import { numberOf, suggestion } from './plan-draft.mjs';
 
-/** How old the read units may be before they are read again. */
 const UNITS_MS = 10_000;
 const unitCache = { list: [], at: 0 };
 
@@ -23,7 +20,6 @@ async function readUnits(redraw) {
   }
 }
 
-/** The units of the pipeline as last read; `redraw` runs when a new read changes them. */
 export function pipelineUnits(redraw) {
   if (Date.now() - unitCache.at >= UNITS_MS) {
     unitCache.at = Date.now();
@@ -32,16 +28,8 @@ export function pipelineUnits(redraw) {
   return unitCache.list;
 }
 
-/** The unit that the `Unit:` line of `body` names; empty for none. */
 export const unitInBody = (body) => /^unit:[ \t]*(?<name>\S+)/imu.exec(body ?? '')?.groups.name ?? '';
 
-/**
- * The select of a unit: Default (the value ''), then `units`, each with its `about` as the hint. A `current` unit
- * that `units` does not have keeps its own option.
- * @param {{ name: string, about?: string }[]} units
- * @param {string | null | undefined} current
- * @returns {HTMLElement}
- */
 export function unitSelect(units, current) {
   const chosen = current ?? '';
   const known = chosen === '' || units.some((u) => u.name === chosen);
@@ -61,7 +49,6 @@ export function unitSelect(units, current) {
   return select;
 }
 
-/** The unit select with its label, and the `about` of the chosen unit as a line under it. */
 export function unitPicker(list, current, mark, change) {
   const select = unitSelect(list, current);
   Object.assign(select.dataset, mark);
@@ -73,11 +60,9 @@ export function unitPicker(list, current, mark, change) {
   return h('div', { class: 'unit-picker' }, h('label', {}, h('span', {}, 'Unit'), select), about);
 }
 
-/** The unit select of a draft ticket: a choice saves at once. */
 function draftUnit(ui, ticket) {
   const current = ticket.unit ?? unitInBody(ticket.body);
   const save = (unit) => {
-    // A `Unit:` line of the text would stay after the choice of Default.
     const body =
       !unit && unitInBody(ticket.body) ? { body: ticket.body.replaceAll(/^unit:[ \t]*\S.*\n?/gimu, '') } : {};
     void ui.change({ ticket: ticket.id, edit: { unit, ...body } });
@@ -87,13 +72,11 @@ function draftUnit(ui, ticket) {
   return picker;
 }
 
-/** `#12` for a ticket on the board, else its place in the draft: `Ticket 2`. */
 function nameOf({ draft, published }, ticket) {
   const number = numberOf(published, ticket.id);
   return number ? `#${number}` : `Ticket ${draft.tickets.indexOf(ticket) + 1}`;
 }
 
-/** The toggle of the middle column: the design tree, or draft ticket `ticketId`. `shown` is `tree` or `ticket`. */
 export function switcher(ui, session, ticketId, shown) {
   const ticket = session.draft.tickets.find((t) => t.id === ticketId);
   const side = (view, text) => {
@@ -117,7 +100,6 @@ const plain = (title) =>
     .trim()
     .toLowerCase();
 
-/** The text under the heading `name` of `body`, up to the next heading of its level; null with no such heading. */
 function sectionOf(body, name) {
   const lines = fenced(body);
   const headings = lines.map(({ line, code }) => (code ? undefined : headingOf(line)));
@@ -155,7 +137,6 @@ function decision(decisions, id) {
   );
 }
 
-/** "From the spec": empty for a ticket with no `from`. */
 function sources({ draft, decisions }, { from }) {
   return h(
     'section',
@@ -166,13 +147,11 @@ function sources({ draft, decisions }, { from }) {
   );
 }
 
-/** `Blocked by: A, B` or `Blocks: C`, by the titles; nothing for none. */
 function links(label, tickets) {
   const names = tickets.map((t) => t.title);
   return names.length > 0 ? h('p', { class: 'plan-note' }, `${label}: ${names.join(', ')}`) : null;
 }
 
-/** The note of an edit that took out what the spec or a decision says; nothing for none. */
 export function specNote({ againstSpec = [] }) {
   if (againstSpec.length === 0) {
     return null;
@@ -182,7 +161,6 @@ export function specNote({ againstSpec = [] }) {
   return h('p', { class: 'banner draft-warn', role: 'note' }, text);
 }
 
-/** Edit and Drop. */
 function actions(ui, ticket) {
   const button = (text, mark, click) => {
     const el = h('button', { type: 'button', 'data-item': mark, disabled: ui.state.saving }, text);
@@ -203,7 +181,6 @@ function warnButton(text, mark, off, click) {
   return el;
 }
 
-/** The warnings of a ticket, with Fix and "Write it myself"; nothing for none. */
 function warningBox(ui, session, ticket) {
   const list = ticket.warnings ?? [];
   if (list.length === 0) {
@@ -225,7 +202,6 @@ function warningBox(ui, session, ticket) {
   ];
 }
 
-/** The element of the middle column for draft ticket `ticketId` of `session`. */
 export function ticketView(ui, session, ticketId) {
   const { tickets } = session.draft;
   const ticket = tickets.find((t) => t.id === ticketId);

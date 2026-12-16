@@ -1,4 +1,3 @@
-// The PATH hits of a Provider CLI: on Windows only a binary a process can start with no shell.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { onPath } from './find-bin.mjs';

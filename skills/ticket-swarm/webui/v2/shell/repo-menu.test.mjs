@@ -1,4 +1,3 @@
-// The words of the repo menu of the title bar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shortPath, stateOf } from './repo-menu.mjs';

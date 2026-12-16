@@ -1,5 +1,3 @@
-// The end gates (#324): the full suite after the last ticket of a parent, visible in the run state.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -7,7 +5,6 @@ import path from 'node:path';
 import { BRANCH, OPTIONS, claudeJson, configOf, makeRepo } from '../../fixtures/catchup-harness.mjs';
 import { Swarm } from '../loop/loop.mjs';
 
-/** The gate: copies the run state it sees to `seen-<name>.json`, and fails as `red`. */
 const SEEN_GATE = `
 import { copyFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +16,6 @@ if (process.argv[2] === 'red') {
 }
 `;
 
-/** Run the end gates of done ticket 5 in a new repo, from the end gates state `endGates` when given. */
 async function runEndGates(t, { red = false, endGates } = {}) {
   const root = makeRepo(t, 'swarm-end-gates-', SEEN_GATE);
   const gate = path.join(root, '.claude', 'gate.mjs');

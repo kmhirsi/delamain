@@ -1,15 +1,11 @@
-// The takes of a mockup on the UI part (SPEC 5.12): the reads of plan-takes, the badges of the head, Compare of the
-// takes, the Options of the ask bar, the rail word, and the track map of the History tab.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { test } from 'node:test';
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-/** An element of the fake page: its tag, attributes, children, style and listeners, and the text in it. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -71,10 +67,6 @@ const items = (el) =>
 const flat = (kids) => kids.filter(Boolean).flatMap((k) => (k instanceof El ? all(k) : []));
 const click = (el) => el.on.click?.({ preventDefault() {} });
 
-/**
- * Home with three takes: A (v1, v2) from before the takes, B (v3, v5) from the spec, C (v4) branched from v2. `over`
- * replaces fields of the mockup.
- */
 function mockup(over = {}) {
   return {
     screen: 'home',
@@ -161,7 +153,6 @@ test('defaultShown, approvedNow and shippingOf: a folded take neither shows nor 
   assert.deepEqual(shippingOf(mockup({ approved: 5 })), [5]);
   assert.deepEqual(shippingOf(mockup({ shipping: [4] })), [4]);
   assert.equal(approvedNow(mockup({ approved: 5 })), true);
-  // C1 drawn after B2 was approved leaves B2 approved; B3 would not.
   assert.equal(approvedNow(mockup({ approved: 3 })), false);
 });
 
@@ -317,7 +308,6 @@ test('Options: with one take, 2 or 3 in all, from the version shown or the spec,
   assert.ok(item(panel, 'take-hint:B') && item(panel, 'take-hint:C'));
   assert.equal(item(panel, 'take-hint:B').value, 'Chips');
   assert.match(item(panel, 'estimate').textContent, /2 designer turns · about \$0\.24.*cost \$0\.12 each/u);
-  // Draw sends the lines as they stand, typed after the panel was drawn too.
   item(panel, 'take-hint:C').value = 'A column';
   click(item(panel, 'draw-takes'));
   assert.deepEqual(drawn, [['home', { n: 2, from: 2, hints: ['Chips', 'A column'] }]]);
@@ -407,13 +397,10 @@ test('History of UI with takes: the track map, a card per version of the open ta
     rows.map((li) => li.attrs.get('data-v') ?? `fold:${li.attrs.get('data-take')}`),
     ['5', '4', '3', 'fold:A'],
   );
-  // B2 is shown: to approve, with its time and its line, and no links.
   assert.match(rows[0].textContent, /B2 12:31.*to approve.*Chips sit on one line, drawn from B1/u);
   assert.ok(!items(rows[0]).some((name) => name.endsWith(':5')));
-  // C1 branched from A2; B1 is approved and the first of its take, so it is named by its take.
   assert.match(rows[1].textContent, /C1.*from A2.*A column at the left, drawn from A2/u);
   assert.match(rows[2].textContent, /B1.*approved.*Chips in one line, the first draw/u);
-  // Restore is on all but the newest of a take: C1 and B2 are the newest of theirs, B1 is not.
   assert.deepEqual(items(rows[2]), ['compare-v:home:3', 'restore-v:home:3', 'branch-v:home:3']);
   assert.deepEqual(items(rows[1]), ['compare-v:home:4', 'branch-v:home:4']);
   assert.match(rows[3].textContent, /AWhat you had2 versionsUnfold/u);

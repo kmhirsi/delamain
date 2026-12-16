@@ -1,8 +1,3 @@
-// The settings tabs of the agent inspector: Limits, Permissions and Context. Each control edits one key of the
-// run settings of the agent in the pipeline draft and has the path of its key in `data-field`.
-//
-// A tab takes the view `v` of `agent-editor.mjs`: `agent` (the roster entry), `ctx`, `path` (of the settings),
-// `own()` (the settings that the draft holds), `base()` (those a unit inherits), `set(key, value)` and `redraw()`.
 import { h, icon } from '../../shell/dom.mjs';
 import { action, choice, field, only, textBox, toggle } from './agent-form.mjs';
 import {
@@ -20,7 +15,6 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const money = (usd) => `$${usd.toFixed(2)}`;
 const section = (title, ...parts) => h('section', { class: 'ae-sec' }, h('h3', {}, title), ...parts);
 
-/** The text box of the setting `key`. A unit shows the value it inherits as the placeholder. */
 function box(v, key, { unit = null, placeholder = null } = {}) {
   const inherited = showSetting(v.base()[key]);
   return textBox(showSetting(v.own()[key]), {
@@ -32,7 +26,6 @@ function box(v, key, { unit = null, placeholder = null } = {}) {
 
 const at = (v, key) => `${v.path}.${key}`;
 
-/** A choice of the setting `key`. Its first entry is no value: the default, or what the unit inherits. */
 function pick(v, key, labels, fallback, redraw = false) {
   const inherited = v.base()[key];
   const none = inherited === undefined ? `${fallback} (default)` : `${labels[inherited] ?? inherited} (inherited)`;
@@ -53,7 +46,6 @@ const CAP_HINTS = {
   ask: 'The ticket waits, and the Inbox asks you what to do.',
 };
 
-/** What the runner does at a cap. An agent that cannot go to the optimizer stops the ticket by default. */
 function atCap(v) {
   const { own, base } = { own: v.own(), base: v.base() };
   const fallback = v.selfCapped ? 'stop' : 'optimizer';
@@ -136,12 +128,7 @@ export function limitsTab(v) {
   ];
 }
 
-/**
- * A list of the runner for the roster entry `agent`: `value` is the list, or a map of lists by the kind of the
- * agent (`worker`, or `reviewer` for a read-only one). Null when the roster has none, and for the orchestrator.
- */
 export function byKind(value, agent) {
-  // The lists are those of the swarm agents: the orchestrator, a skill, has its own.
   if (agent?.role === 'orchestrator') {
     return null;
   }
@@ -152,7 +139,6 @@ export function byKind(value, agent) {
   return Array.isArray(value?.[kind]) ? value[kind] : null;
 }
 
-/** The tools as chips. With no `tools` setting, the chips show what the runner gives. */
 function toolChips(v) {
   const own = v.own().tools;
   const defaults = byKind(v.ctx.baseTools, v.agent) ?? DEFAULT_TOOLS;
@@ -175,7 +161,6 @@ function toolChips(v) {
     v.set('tools', undefined);
     v.redraw();
   };
-  // The way back is always there; it works once a list is set.
   const state = [
     action('Use the default', reset, { disabled: !own }),
     own ? null : h('small', {}, v.base().tools ? 'Inherited from the pipeline.' : 'The default of the runner.'),
@@ -188,11 +173,9 @@ function toolChips(v) {
   );
 }
 
-/** The rule `rule` with each absolute path cut to its file name, so that it fits its row. */
 export const shortRule = (rule) =>
   rule.replace(/(?:[A-Za-z]:)?[\\/](?:[^\s\\/"'()]+[\\/])+(?<file>[^\s\\/"'()]+)/gu, '$<file>');
 
-/** The rules `rules` that nobody can remove, each with a lock. The whole rule is the title of its row. */
 const locked = (rules) =>
   h(
     'div',
@@ -200,7 +183,6 @@ const locked = (rules) =>
     ...rules.map((rule) => h('div', { title: rule }, icon('lock'), h('span', {}, shortRule(rule)))),
   );
 
-/** The extra rules of the key `key`: each with its remove button, and a box that adds one. */
 function ruleList(v, key, title) {
   const rules = list(v.own()[key]);
   const change = (next) => {
@@ -270,7 +252,6 @@ export function permissionsTab(v) {
   ];
 }
 
-/** The tokens of the first turn, with the bar of its parts when the entry has them. */
 function spawnSection(v) {
   const { spawnTokens, spawnParts, runs } = v.agent;
   const known = Number.isFinite(spawnTokens);
@@ -305,7 +286,6 @@ function spawnSection(v) {
   );
 }
 
-/** The switch list of the MCP servers. With no list, the agent gets the servers of the run. */
 function mcpSection(v) {
   const own = v.own().mcp;
   const held = own ?? v.base().mcp;
@@ -341,7 +321,6 @@ function mcpSection(v) {
     : held
       ? 'Inherited from the pipeline.'
       : 'No list: the agent gets the MCP servers of the run.';
-  // The way back is always there; it works once a list is set.
   const state = h(
     'div',
     { class: 'ae-row' },
@@ -358,7 +337,6 @@ function mcpSection(v) {
   );
 }
 
-/** The switch of `staticPrompt`. Off removes the key; a unit holds a state that differs from the one it inherits. */
 function cacheSection(v) {
   const inherited = v.base().staticPrompt;
   const on = v.own().staticPrompt ?? inherited ?? false;

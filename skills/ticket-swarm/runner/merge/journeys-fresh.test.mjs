@@ -17,10 +17,8 @@ const stamp = {
   },
 };
 
-/** A log entry as `git log --format=%x01%H%x02%s --name-only` prints it, with the subject `Commit <sha>`. */
 const entry = (sha, ...files) => `\u0001${sha}\u0002Commit ${sha}\n\n${files.join('\n')}\n`;
 
-/** A git that knows HEAD and the logs from each commit to it; anything else throws, as git does. */
 function fakeGit(logs, calls = []) {
   return (...args) => {
     calls.push(args.join(' '));
@@ -91,7 +89,6 @@ test('a place git cannot tell about has no count, and makes no story stale', () 
   assert.deepEqual(fresh.stale, []);
 });
 
-/** A git out of any repository. */
 const noGit = () => {
   throw new Error('not a git repository');
 };

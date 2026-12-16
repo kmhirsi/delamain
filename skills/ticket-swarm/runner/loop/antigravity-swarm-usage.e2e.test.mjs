@@ -1,5 +1,3 @@
-// The quota failures and the updater env of agy in a run: the real runner and git, a fake agy and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -74,10 +72,8 @@ void test('the usage command starts agy with its updater off', async (t) => {
 void test('the usage command starts Claude Code with the environment it had', async (t) => {
   const root = makeRepo(t);
   const runs = fakeCli(t, root);
-  // The fake stands in for the program named as the Claude Code binary.
   await COMMANDS.usage(configOf(root, { provider: 'claude', claudeBin: path.join(root, '.claude', 'agy-fake') }));
   assert.equal(runs.spawns.length, 1);
-  // Every start drops the variables of the hidden host (an orchestrator of the Web UI runs the tests in one).
   const had = hostFreeEnv(process.env);
   assert.deepEqual(differs(hostFreeEnv(runs.spawns[0].env ?? process.env), had), []);
 });

@@ -19,7 +19,6 @@ const maps = {
   },
 };
 const prefix = 'skills/ticket-swarm/webui/v2/';
-/** A git that answers the top of the checkout and its HEAD. */
 const gitAt = (_, args) => {
   const answers = { '--show-toplevel': '/repo\n', HEAD: 'abc123\n' };
   return { status: 0, stdout: answers[args.at(-1)] };

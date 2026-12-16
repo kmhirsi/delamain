@@ -1,10 +1,8 @@
-// What the Home view says about a view model: the tiles of the status row, the one message and the chat lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VIEWS } from '../../shell/router.mjs';
 import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
 
-/** A view model with nothing in it, and all sources read. */
 const model = (over = {}) => ({
   inbox: [],
   features: [],

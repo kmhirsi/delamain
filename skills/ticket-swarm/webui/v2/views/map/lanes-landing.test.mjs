@@ -1,4 +1,3 @@
-// The PR node and the lane chip on the Map show the landing steps of a feature (#110, #324).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inboxModel } from '../../../inbox/webui-inbox.mjs';
@@ -8,7 +7,6 @@ import { featureGraph, wholeGraph } from './mini-graph.mjs';
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const MINUTE = 60e3;
 
-/** A landing record: in its step for `since` ms, with a beat `beat` ms old at `now`. */
 function record(step, state, { since = MINUTE, beat = 5e3, checks = [], reason = null, now = NOW.getTime() } = {}) {
   const at = (ms) => new Date(now - ms).toISOString();
   return { parent: 7, step, state, since: at(since), beat: at(beat), checks, reason };
@@ -20,7 +18,6 @@ const CHECKS = [
   { name: 'build', bucket: 'pending' },
 ];
 
-/** A feature whose tickets are all done and whose PR is open. */
 const feature = (landing, over = {}) => ({
   n: 7,
   title: 'Feature',
@@ -49,9 +46,6 @@ for (const [step, state] of [
   });
 }
 
-// --- the node and the chip --------------------------------------------------------------------------
-
-/** Just enough of a DOM element to build a graph and read what a person sees. */
 function element() {
   const attrs = new Map();
   const children = [];
@@ -64,7 +58,6 @@ function element() {
     removeAttribute: (name) => attrs.delete(name),
     append: (...kids) => children.push(...kids),
     addEventListener: () => {},
-    // only the class selectors the gate mark uses (".arc", ".gate-text", ".gate-sub")
     querySelector(selector) {
       const name = selector.replace(/^\./u, '');
       const find = (node) => {
@@ -108,7 +101,6 @@ const titles = (node) =>
 const dump = (node) =>
   typeof node === 'string' ? node : { attrs: [...node.attrs], children: node.children.map(dump) };
 
-/** The "PR to main" node of a graph. */
 function landOf(graph) {
   const node = graph.children.find((child) => /^\s*PR (?:to main|#)/u.test(textOf(child).trim()));
   assert.ok(node, 'the graph has no PR node');
@@ -206,8 +198,6 @@ void test('while a ticket is open, an old record changes neither the node nor th
   }
 });
 
-// --- end gates on the PR node (#324) ------------------------------------------------------------------
-
 const END_GATE = { mode: 'count', pct: 62, done: 31, total: 50, cmd: 'npm test', i: 1, of: 1, eta: 180e3 };
 const endState = (over) => ({
   phase: 'running',
@@ -258,9 +248,6 @@ for (const [name, graph] of GRAPHS) {
   });
 }
 
-// --- the catch-up banner on the Map -----------------------------------------------------------------
-
-// The step marks: each keeps its step state as data-s.
 const dotsOf = (node) =>
   typeof node === 'string' ? [] : [...(node.attrs.has('data-s') ? [node] : []), ...node.children.flatMap(dotsOf)];
 const stateOf = (dot) => [...dot.attrs.values()].join(' ');

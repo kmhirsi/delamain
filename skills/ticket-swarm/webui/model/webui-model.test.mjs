@@ -71,7 +71,6 @@ const BOARD = {
   ],
 };
 
-/** Set the file times of the run `key` (state, log, heartbeat, streams) to `at`. */
 function touch(dir, key, at) {
   for (const name of readdirSync(dir, { recursive: true })) {
     if (String(name).startsWith(key)) {
@@ -80,7 +79,6 @@ function touch(dir, key, at) {
   }
 }
 
-/** A private copy of the fixture, with fixed file times. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -103,7 +101,6 @@ const ticket = (v, n) => v.run.tickets.find((x) => x.n === n);
 const beat = (ageMs, pid = PID) =>
   JSON.stringify({ pid, t: new Date(NOW.getTime() - ageMs).toISOString(), cmd: 'run 200' });
 const ms = (v) => new Date(v).getTime();
-/** A log time as local HH:MM, from the stamp itself or from a date. */
 function clock(v) {
   if (/^\d\d:\d\d$/u.test(String(v))) {
     return String(v);
@@ -237,14 +234,12 @@ void test('agents holds one entry per running role, and the free slot with the n
   assert.equal(tester.lastTool.name, 'Bash');
   assert.match(tester.lastTool.target, /lock -- npm run shot/u);
   const free = agents.filter((a) => a.state === 'free');
-  // Slots are an agent budget: 3 slots minus the coder and the tester.
   assert.equal(free.length, 1);
   assert.equal(free[0].next, 205);
 });
 
 const freeCount = (v) => v.run.agents.filter((a) => a.state === 'free').length;
 
-/** Write the board config of `root`, with the `swarm` part. */
 function boardConfig(root, swarm) {
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r', swarm }));
@@ -483,7 +478,6 @@ void test('a new start after FINISHED that stops with no FINISHED died', (t) => 
   assert.equal(view(fx.root, { key: 'p100' }).run.died, true);
 });
 
-// A catch-up run logs no START line: its merge line is the start.
 for (const [name, again, died] of [
   ['a finished catch-up run is not a death', '', false],
   ['a catch-up rerun after catch-up DONE that stops died', '09:00 #100 catch-up: merge main into parent/100\n', true],
@@ -702,7 +696,6 @@ const MERGE_LINE = '11:00 #200 catch-up: merge main into parent/200';
 const CHECK_OK = '11:10 #200 check ok (40s): npm run check (full gate)';
 const WAIT_SINCE = new Date(NOW.getTime() - 38 * 60e3).toISOString();
 
-/** Write the files of the catch-up of parent 200: its log, and its heartbeat of age `age` (null: none). */
 function catchUpFiles(fx, lines, { age = 1000 } = {}) {
   fx.write('p200-catchup.json', JSON.stringify({ base: 'parent/200', tickets: {} }));
   fx.write('p200-catchup.log', `${lines.join('\n')}\n`);
@@ -776,7 +769,6 @@ const PEERS_LINE = '11:00 PEERS: p100 (tickets #101)';
 const CHECK_FAILED = '11:10 #200 check failed (40s): npm run check (full gate)';
 const DONE_LINE = '11:20 #200 catch-up DONE: parent/200 at abc1234';
 
-// A start writes its PEER lines before the merge line; a run that starts later appends them after it.
 for (const [name, lines, expected] of [
   ['written after the merge line', [MERGE_LINE, overlapLine('p100', 12)], 12],
   [
@@ -851,7 +843,6 @@ const orchBoard = (n) => ({
   ],
 });
 
-/** The record, stream and spend of the orchestrator of `parent`, as the Web UI server writes them. */
 function writeOrch(root, parent, { pid = 999_999_999, result = true, stopped = false } = {}) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   mkdirSync(dir, { recursive: true });
@@ -932,9 +923,6 @@ void test('spendModel counts orchestrator records in the total', () => {
   assert.equal(spend.spendToday, 3.5);
 });
 
-// #245: with nothing changed, `ticket.places` must not make a later build slow; the stream builds every 500 ms. A build
-// that reuses its places hands back the same arrays: it ran no diff and no grouping. That holds under any machine load,
-// where a bound on the wall clock does not (`webui-places.test.mjs` counts the git calls of such a build).
 void test('a build with nothing changed reuses the places of the first, also seconds later', async (t) => {
   const { root } = fixture(t);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
@@ -965,7 +953,6 @@ void test('a build with nothing changed reuses the places of the first, also sec
   }
 });
 
-/** Runs `fn` and lists the run logs and ask files it read the content of (readFileSync or openSync). */
 function contentReads(t, dir, fn) {
   const read = [];
   const watched = (p) => {
@@ -993,7 +980,6 @@ function contentReads(t, dir, fn) {
   return { read, value };
 }
 
-/** An open ask request of #201 with `text`. */
 const askRequest = (text) =>
   JSON.stringify({
     text,
@@ -1002,7 +988,6 @@ const askRequest = (text) =>
     since: new Date(NOW.getTime() - 300_000).toISOString(),
     timeoutMin: 120,
   });
-/** The text of the open decision q1 of snapshot `v`. */
 const textOf = (v) => v.decisions.find((d) => d.id === 'q1')?.text;
 
 void test('two snapshots with one shared cache: the second reads no unchanged run log or ask file', (t) => {
@@ -1020,14 +1005,12 @@ void test('two snapshots with one shared cache: the second reads no unchanged ru
   assert.equal(textOf(second.value), 'first question');
   assert.deepEqual(second.value.run.slots, first.run.slots);
 
-  // A changed log and ask file are read again, and the snapshot shows the change.
   appendFileSync(fx.file('p200.log'), '11:50 slots now 5\n');
   fx.write('ask/q1.json', askRequest('second question, longer'));
   const third = view(fx.root, { cache });
   assert.equal(third.run.slots.now, 5);
   assert.equal(textOf(third), 'second question, longer');
 
-  // A deleted ask file leaves the snapshot.
   rmSync(fx.file('ask/q1.json'));
   assert.equal(textOf(view(fx.root, { cache })), undefined);
 });
@@ -1040,7 +1023,6 @@ void test('a snapshot with no cache reads as before', (t) => {
   assert.ok(again.read.includes('p200.log'), 'a snapshot with no cache read no run log');
 });
 
-// The gate of a ticket from the live progress file of the runner (#313, #314).
 const gateProgressFile = (over = {}) =>
   JSON.stringify({
     cmds: [
@@ -1062,7 +1044,6 @@ const gateProgressFile = (over = {}) =>
     ...over,
   });
 
-/** The fixture with ticket 201 at the step `step` and the progress file `progress` for it. */
 function gateFixture(t, step, progress) {
   const fx = fixture(t);
   const state = fx.state('p200');
@@ -1101,12 +1082,9 @@ void test('a ticket at the gates with no progress file has no gate', (t) => {
   assert.equal(ticket(view(fx.root), 201).gate, undefined);
 });
 
-// The queue of the test lock (#315): `lockWait.ahead` counts the live waits before it; `lockWait.holder` names
-// the live holder.
 const minutesAgo = (m) => new Date(NOW.getTime() - m * 60e3).toISOString();
 const LIVE = new Set([PID, 5001, 5002, 5003]);
 
-/** Hold and wait files of the gates lock: 204 held by the runner, 202, 201 and 203 wait; dead pids ahead of all. */
 function queueFiles(fx) {
   mkdirSync(fx.file('lock-wait'), { recursive: true });
   mkdirSync(fx.file('lock-held'), { recursive: true });
@@ -1120,9 +1098,9 @@ function queueFiles(fx) {
       path.join('lock-wait', `${pid}.json`),
       JSON.stringify({ name: 'gates', ticket: n, by: 'runner', since: minutesAgo(m) }),
     );
-  held(9001, 206, 'runner', 20); // dead
+  held(9001, 206, 'runner', 20);
   held(5001, 204, 'runner', 10);
-  wait(9002, 205, 9); // dead
+  wait(9002, 205, 9);
   wait(5002, 202, 8);
   wait(PID, 201, 5);
   wait(5003, 203, 2);
@@ -1163,7 +1141,6 @@ void test('the first waiter with no holder has nobody ahead and no holder', (t) 
   assert.equal(lockWait?.holder ?? null, null);
 });
 
-// The end gates of a run (#324): `feature.endGates` from the state, with `gate` from the `end` progress file.
 function endFixture(t, endGates, progress) {
   const fx = fixture(t);
   const state = fx.state('p200');
@@ -1226,7 +1203,6 @@ const gateWatched = (p) => {
   const f = path.resolve(String(p));
   return /[\\/](gates|lock-wait|lock-held)[\\/]/u.test(f) || f.endsWith(`${path.sep}board.json`);
 };
-// #339: the gate progress files, lock records and board.json are read through the cache, once per snapshot.
 void test('a second snapshot with one cache reads no gate progress file, lock record or board.json content', (t) => {
   const fx = gateFixture(t, 'gates', gateProgressFile());
   queueFiles(fx);

@@ -1,10 +1,7 @@
-// The History of a plan session: the stage of the whole plan with one revision compared with now and its restores,
-// and the History tab of a part with Compare and Restore, and on UI the versions of the mockups.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { test } from 'node:test';
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
@@ -13,7 +10,6 @@ const { changesLine, clock, compareCards, historyStage, partHistory, questionTur
   await import('./plan-history.mjs');
 const { planFrame } = await import('./plan-frame.mjs');
 
-/** An element of the fake page: its tag, attributes, children, style and listeners, and the text in it. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -66,7 +62,6 @@ const items = (el) =>
 const flat = (kids) => kids.filter(Boolean).flatMap((k) => (k instanceof El ? all(k) : []));
 const click = (el) => el.on.click?.({ preventDefault() {} });
 
-/** A session at r5 with Story, Code and UI; `over` replaces its fields. */
 function session(over = {}) {
   return {
     id: 'shelf',
@@ -109,7 +104,6 @@ function session(over = {}) {
   };
 }
 
-/** The answer of `GET /plan/compare` for r3 against now: Code changed, Story the same, one version moved. */
 const compared = {
   from: 3,
   to: null,
@@ -165,7 +159,6 @@ test('historyStage: one line per revision, newest first, the newest marked now, 
   assert.equal(rows[2].attrs.get('aria-selected'), 'true');
   assert.match(rows[2].textContent, /compared with now/u);
   assert.match(stage.textContent, /5 revisions · r5 is now/u);
-  // The total of every turn, under the table.
   assert.match(stage.textContent, /\$1\.40/u);
   assert.match(stage.textContent, /r3 compared with now/u);
 });
@@ -175,7 +168,6 @@ test('historyStage: Restore rN copies the whole plan, "Only <Part> back to rN" o
   const stage = historyStage(session(), { histRev: 3, histData: compared, restore: (body) => posts.push(body) });
   const names = items(stage);
   assert.ok(names.includes('restore-rev:3'));
-  // Only the parts that changed since r3 offer their own restore.
   assert.ok(names.includes('restore-part:code:3'));
   assert.ok(names.includes('restore-part:ui:3'));
   assert.ok(!names.includes('restore-part:story:3'));
@@ -225,13 +217,11 @@ test('partHistory: each revision of the part with Compare and Restore, the newes
   const fx = { historyOpen: (rev, part) => calls.push(['open', rev, part]), restore: (body) => calls.push(body) };
   const out = flat(partHistory(session(), fx, 'code'));
   const names = new Set(out.map((el) => el.attrs.get('data-item')).filter(Boolean));
-  // r5 is the plan as it stands: nothing to compare it with.
   assert.ok(!names.has('compare-rev:5'));
   assert.ok(names.has('compare-rev:2'));
   click(out.find((el) => el.attrs.get('data-item') === 'compare-rev:2'));
   click(out.find((el) => el.attrs.get('data-item') === 'restore-rev:code:2'));
   assert.deepEqual(calls, [['open', 2, 'code'], { rev: 2, part: 'code' }]);
-  // Story last changed at r3: r3 is Story as it stands, so it is the one marked now.
   const story = new Set(flat(partHistory(session(), fx, 'story')).map((el) => el.attrs.get('data-item')));
   assert.ok(!story.has('compare-rev:3'));
   assert.ok(story.has('compare-rev:2'));
@@ -250,7 +240,6 @@ test('partHistory on UI: each version of each mockup as a card, with Compare, Re
     list.children.map((li) => li.attrs.get('data-v')),
     ['3', '2', '1'],
   );
-  // v3 is the newest, so the one shown: it is to approve, and has no links.
   assert.equal(list.children[0].attrs.get('aria-current'), 'true');
   assert.match(list.children[0].textContent, /v3.*to approve.*restored from v1/u);
   assert.match(list.children[1].textContent, /v2 · \$0\.12approved.*drawn from v1/u);
@@ -283,7 +272,6 @@ test('planFrame: History on the rail opens the History of the plan in place of t
   assert.equal(open.attrs.get('data-part'), 'history');
   assert.equal(item(open, 'history').attrs.get('aria-pressed'), 'true');
   assert.ok(item(open, 'revisions'));
-  // No part is current on the rail while the History is open.
   assert.ok(!all(open).some((el) => el.attrs.get('aria-current') === 'true'));
   click(item(open, 'history'));
   assert.deepEqual(calls, ['open', 'close']);
@@ -306,7 +294,6 @@ test('historyStage: each part of a row says whether it was signed at that revisi
   const r5 = of('5')[0];
   assert.equal(r5.attrs.get('data-signed'), 'changed');
   assert.ok(all(r5).some((el) => el.attrs.get('data-mark') === 'changed'));
-  // A part with no signature at that revision has no mark.
   const r2 = of('2');
   assert.deepEqual(
     r2.map((el) => [el.textContent, el.attrs.has('data-signed')]),
@@ -322,7 +309,6 @@ test('historyStage: Diff on a changed part opens what changed between the revisi
   const calls = [];
   const fx = { histRev: 3, histData: compared, diffTo: (key) => calls.push(key) };
   const closed = historyStage(session(), fx);
-  // Only the parts that changed offer Diff.
   assert.ok(item(closed, 'cmp-diff:code'));
   assert.ok(item(closed, 'cmp-diff:ui'));
   assert.ok(!item(closed, 'cmp-diff:story'));
@@ -358,13 +344,11 @@ test('historyStage: Diff on a changed part opens what changed between the revisi
   click(item(code, 'cmp-diff:code'));
   assert.deepEqual(calls, ['cmp:code:3', null]);
 
-  // On UI the versions of the mockups that moved.
   const ui = historyStage(session(), { ...fx, openDiff: 'cmp:ui:3' });
   assert.deepEqual(
     item(ui, 'cmp-lines:ui').children.map((li) => li.textContent),
     ['mockup Home with the shelf v1 → v3'],
   );
-  // A Diff opened at another revision stays closed here.
   assert.ok(!item(historyStage(session(), { ...fx, openDiff: 'cmp:ui:2' }), 'cmp-lines:ui'));
 });
 
@@ -378,7 +362,6 @@ test('planFrame: the ask bar of the History asks the planner about the revision 
   assert.match(item(open, 'ask-send').textContent, /Send to the planner/u);
   const form = all(open).find((el) => el.tag === 'form');
   form.on.submit({ preventDefault() {} });
-  // The send names the History and the revision; the turn itself runs only once the owner sends it.
   assert.deepEqual(sent, [['history', 4, undefined]]);
   assert.match(planFrame(session(), { history: true }).textContent, /@ History/u);
 });

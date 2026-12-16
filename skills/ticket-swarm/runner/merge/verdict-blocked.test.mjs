@@ -1,4 +1,3 @@
-// A reviewer that cannot judge the work returns FAIL with `kind: "blocked"` and a reason.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseVerdict } from './verdict.mjs';

@@ -1,6 +1,3 @@
-// The rail of a plan session (SPEC 5.5): the parts of the plan in the order the owner signs them (Interview, Story,
-// Code and UI), where each one stands, the one next thing that needs the owner, and the gate of Create. The pure
-// reads come first; the rail itself reads them and draws them. `actions` is what the frame can do; all optional.
 import { h, s } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
@@ -11,22 +8,14 @@ import { hasTakes, screenWord, vLabel } from './plan-takes.mjs';
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The parts of a plan, with the name of each. */
 export const PARTS = [['interview', 'Interview'], ...LENSES];
 
-/** The name of part `part`. */
 export const partName = (part) => PARTS.find(([key]) => key === part)?.[1] ?? part;
 
-/** The parts of `session`, in the order of the rail: Interview, then its lenses. */
 export const partsOf = (session) => ['interview', ...lensesIn(session)];
 
 const failing = (items) => list(items).filter((one) => one?.ok === false);
 
-/**
- * Where lens `lens` of `session` stands: `{ kind, word, loud }`, where kind is `waiting` (the impact turn runs),
- * `blocked`, `signed`, `changed` (signed, then changed: it needs the owner again) or `ready` (to sign). A loud state
- * needs the owner.
- */
 export function lensState(session, lens, impacting = false) {
   const sig = session.signatures?.[lens];
   const at = sig?.signedAt ? `r${sig.signedAt}` : null;
@@ -49,7 +38,6 @@ export function lensState(session, lens, impacting = false) {
   return { kind: 'ready', word: 'to sign', loud: true };
 }
 
-/** Where the Interview stands: Claude writes, a question asks the owner, or every question is settled. */
 export function interviewState(session) {
   if (thinking(session)) {
     return { kind: 'waiting', word: 'writing', loud: false };
@@ -62,21 +50,14 @@ export function interviewState(session) {
   return { kind: 'done', word: `${settled} settled`, loud: false };
 }
 
-/** Where part `part` stands, the Interview included. */
 export const partState = (session, part, impacting = false) =>
   part === 'interview' ? interviewState(session) : lensState(session, part, impacting);
 
-/** The words of the changes since the signature: `1 new`, `2 changed`. */
 const changedWord = (changes) =>
   changes.every((c) => c.change === 'added') ? `${changes.length} new` : `${changes.length} changed`;
 
-/** The mockup of `screen`; undefined before the first draw. */
 const mockupFor = (session, screen) => list(session.mockups).find((m) => m.screen === screen);
 
-/**
- * What a row of mockups asks of `screens`: for one screen `v3 to approve`, `B2 to approve`, `3 takes to pick`,
- * `drawing take C` or `to draw` (`screenWord`); `2 to approve` for more.
- */
 function screensNeed(session, screens) {
   const left = screens.filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0);
   if (left.length === 0) {
@@ -85,17 +66,11 @@ function screensNeed(session, screens) {
   return left.length > 1 ? `${left.length} to approve` : screenWord(mockupFor(session, left[0].id));
 }
 
-/** What a row of one approved mockup with takes says: `B2 approved`; empty otherwise. */
 function screensOk(session, screens) {
   const mockup = screens.length === 1 ? mockupFor(session, screens[0].id) : null;
   return mockup?.approved && hasTakes(mockup) ? `${vLabel(mockup, mockup.approved)} approved` : '';
 }
 
-/**
- * The rows under lens `lens` on the rail, each `{ key, name, count, kind, word, fails, changes }`: kind is `changed`
- * (changed since the signature), `fail` (an item does not check), `need` (a step of the owner's), `ok` or `quiet` (a
- * row with no state of its own). `changes` are the changes since the signature that the row covers.
- */
 export function subRows(session, lens) {
   const impact = session.impact ?? {};
   const since = list(session.signatures?.[lens]?.changes);
@@ -143,7 +118,6 @@ export function subRows(session, lens) {
       decisionsRow(),
     ].filter(Boolean);
   }
-  // Screens are the views of the app; Components the mockups that draw one component alone (`plan-ui.mjs`).
   const views = list(session.screens).filter((one) => !one.component);
   const comps = list(session.screens).filter((one) => one.component);
   return [
@@ -165,11 +139,6 @@ export function subRows(session, lens) {
   ].filter(Boolean);
 }
 
-/**
- * What needs the owner, in the order of the rail: each `{ part, sub, text }`. The open questions first, then the
- * impact to estimate, then per lens not signed: the items to fix, the mockups to approve, the decisions to choose,
- * and the sign-off itself once nothing else is left in the lens.
- */
 export function nextThings(session, impacting = false) {
   const things = asking(session).map((d) => ({ part: 'interview', sub: null, text: `answer ${label(session, d)}` }));
   if (!session.draft || session.published || session.impactRunning || impacting) {
@@ -208,11 +177,6 @@ export function nextThings(session, impacting = false) {
   return things;
 }
 
-/**
- * The gate of Create: a segment per lens (`signed`, `changed` or `open`), how many are signed of how many, the
- * tickets Create makes, and `ready` once every lens is signed, no question is open, every mockup is approved and no
- * turn runs.
- */
 export function gateOf(session) {
   const lenses = lensesIn(session);
   const segs = lenses.map((lens) => ({
@@ -232,8 +196,6 @@ export function gateOf(session) {
   return { segs, signed, of: lenses.length, tickets, ready };
 }
 
-// ---- The marks, drawn on a grid of 16
-
 const PATHS = {
   check: ['M3.5 8.5l3 3 6-7'],
   chevron: ['M6.5 4.5 10 8l-3.5 3.5'],
@@ -248,7 +210,6 @@ const PATHS = {
     'M4 4.5a1.5 1.5 0 1 0 0-.01M12 4.5a1.5 1.5 0 1 0 0-.01M8 12.5a1.5 1.5 0 1 0 0-.01M5.2 5.3 7 10.9M10.8 5.3 9 10.9',
   ],
   link: ['M9.25 2.75h4v4M13.25 2.75 7.5 8.5', 'M11.5 9.5v3.75H2.75V4.5H6.5'],
-  // The takes of a mockup (SPEC 5.12): three sheets side by side, a swipe, an overlay, a branch, fold, stop.
   takes: ['M2 3.5h3.5v9H2zM6.25 3.5h3.5v9h-3.5zM10.5 3.5H14v9h-3.5z'],
   swipe: ['M2.5 3.5h11v9h-11zM8 2v12'],
   overlay: ['M2.5 5.5h8v8h-8z', 'M5.5 5.5v-3h8v8h-3'],
@@ -262,7 +223,6 @@ const PATHS = {
 };
 const RING = 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z';
 
-/** A line icon of the rail: `name` from the paths above. */
 export const glyph = (name) =>
   s(
     'svg',
@@ -273,7 +233,6 @@ export const glyph = (name) =>
 const path = (d, extra = {}) => s('path', { d, ...extra });
 const dot = (cx, cy, r) => s('circle', { cx, cy, r, class: 'pf-fill' });
 
-/** The mark of a state: `done`/`signed` and `ok` a check in a ring, `changed` an open ring with a dot, and so on. */
 export function mark(kind) {
   const svg = (...kids) =>
     s('svg', { class: 'pf-mark', 'data-mark': kind, viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...kids);
@@ -299,15 +258,12 @@ export function mark(kind) {
   }
 }
 
-/** A button of the rail; `item` names it for the keys and the tests. */
 function button(item, click, props, ...kids) {
   const el = h('button', { type: 'button', 'data-item': item, ...props }, ...kids);
   el.addEventListener('click', click);
   return el;
 }
 
-/** The cost of the session, in dollars. */
-/** The tone of the chip of each kind of state. */
 const KIND_TONES = {
   signed: 'green',
   done: 'green',
@@ -321,16 +277,11 @@ const KIND_TONES = {
   fail: 'red',
 };
 
-/** The chip of a state of kind `kind`, in the tone of that kind; `kids` are its mark and its words. */
 export const kindChip = (kind, ...kids) =>
   h('span', { class: 'chip', 'data-tone': KIND_TONES[kind] ?? 'grey', 'data-kind': kind }, ...kids);
 
 export const costOf = (session) => `$${(Number(session.costUsd) || 0).toFixed(2)}`;
 
-/**
- * The top of the rail: back to the sessions, the title, the model and the cost, and History at the newest revision,
- * which opens the History of the whole plan in place of the stage.
- */
 function top(session, actions) {
   return h(
     'div',
@@ -357,7 +308,6 @@ function top(session, actions) {
   );
 }
 
-/** One part on the rail: its row, then its rows under it. */
 function partRow(session, actions, part, current) {
   const state = partState(session, part, actions.impacting);
   const row = button(
@@ -403,7 +353,6 @@ function partRow(session, actions, part, current) {
   );
 }
 
-/** The foot of the rail: the next thing that needs the owner, on key N, and the gate of Create. */
 function foot(session, actions) {
   const things = nextThings(session, actions.impacting);
   const next =
@@ -448,7 +397,6 @@ function foot(session, actions) {
   return h('div', { class: 'pf-foot' }, next, bar, line);
 }
 
-/** The rail of `session`, with part `current` selected. */
 export function rail(session, actions = {}, current = null) {
   return h(
     'nav',

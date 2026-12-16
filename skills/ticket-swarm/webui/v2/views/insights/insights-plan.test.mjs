@@ -1,4 +1,3 @@
-// The Insights view draws the usage per Provider (Plan usage), the spend columns and the lock waits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { insights } from '../../../insights/webui-insights.mjs';
@@ -11,7 +10,6 @@ const NOON1 = Date.parse('2026-11-10T12:00:00Z');
 const NOON2 = Date.parse('2026-11-12T12:00:00Z');
 const at = (ms) => new Date(ms).toISOString();
 
-/** One record of `locks.jsonl`. */
 const lockRecord = (ms, waitedMs, over = {}) => ({
   t: at(ms),
   name: 'gates',
@@ -52,13 +50,11 @@ const twoProviders = ({ claudeReset = RESET_CLAUDE, agyReset = RESET_AGY } = {})
   }),
 ];
 
-/** The texts and the attribute values (tooltips, labels) of an element and all it holds. */
 const wordsOf = (el) =>
   `${el.textContent} ${all(el)
     .flatMap((e) => Array.from(e.attrs.values()))
     .join(' ')}`;
 
-/** Draw the Insights view on `usageRecords` for `range`; returns the root element. */
 const draw = (t, usageRecords, range, locks = []) =>
   drawInsights(
     t,
@@ -67,7 +63,6 @@ const draw = (t, usageRecords, range, locks = []) =>
     range,
   );
 
-/** The smallest element that is headed 'Plan usage' and names both Providers. */
 function planBlock(el) {
   const found = all(el).filter((e) => [/plan usage/iu, /claude/iu, /antigravity/iu].every((r) => r.test(wordsOf(e))));
   const block = found.toSorted((a, b) => all(a).length - all(b).length)[0];
@@ -75,7 +70,6 @@ function planBlock(el) {
   return block;
 }
 
-/** The bars of the block: meters, else the outermost elements of a Provider, else list items. */
 function barsOf(block) {
   const meters = all(block).filter(
     (e) => ['METER', 'PROGRESS'].includes(e.tagName) || ['meter', 'progressbar'].includes(e.getAttribute('role')),
@@ -140,7 +134,6 @@ void test('the toggle switches the spend columns between stacking by Provider an
 void test('the Insights view has a Waiting for locks block only when a wait is recorded', async (t) => {
   const none = await draw(t, twoProviders(), '7d');
   assert.doesNotMatch(wordsOf(none), /waiting for locks/iu);
-  // The view keeps the numbers of a range for 30 s, and an earlier test drew 30d.
   const later = Date.now() + 60_000;
   t.mock.method(Date, 'now', () => later);
   const some = await draw(t, twoProviders(), '30d', LOCKS);

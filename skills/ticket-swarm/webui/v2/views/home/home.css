@@ -1,4 +1,3 @@
-/* The Home view: a calm column (the repo, one message, the chat box) over a row of read-only status tiles. */
 .home {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -17,7 +16,6 @@
   padding: var(--space-8) var(--space-5) var(--space-5);
 }
 
-/* Before the first message the column sits in the middle of the page; a talk fills it from the top. */
 .home:not([data-talking]) .home-col::before,
 .home:not([data-talking]) .home-col::after {
   content: '';
@@ -128,8 +126,6 @@
   gap: var(--space-2);
 }
 
-/* How a target is known, by the border of its chip: green for one a CI run tests, a line for a declared one,
-   dashed for a guess. A dot means one thing in the app: a question waits for you. */
 .home-proof[data-proof='ci'] {
   border-color: var(--green);
 }
@@ -192,7 +188,6 @@ button.home-pass-open {
   display: none;
 }
 
-/* The one message before any talk stands in the middle, under the passport. */
 .home:not([data-talking]) .home-said {
   justify-items: center;
   text-align: center;
@@ -227,7 +222,6 @@ button.home-pass-open {
   margin: 0;
 }
 
-/* The chat box is a shell field whose box holds the text and the bar of its buttons. */
 .home-box {
   flex: none;
   color: var(--text);
@@ -304,7 +298,6 @@ button.home-pass-open {
   height: 0.75rem;
 }
 
-/* The passport, in the inspector. */
 .home-passport {
   display: grid;
   gap: var(--space-2);
@@ -466,7 +459,6 @@ button.home-pass-open {
   }
 }
 
-/* The pictures of the passport: a platform or language logo, or the icon of a kind of device, a line of text high. */
 .home-ink {
   display: inline-block;
   background: currentcolor;
@@ -514,7 +506,6 @@ button.home-pass-open {
   margin-right: 0;
 }
 
-/* The support of the repo: the level and its reason, each counted language with its pack, and what runs or not. */
 .home-support {
   --tone: var(--grey);
 

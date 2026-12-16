@@ -1,5 +1,3 @@
-// The provider command, the pause with both Providers out and the final gates: the real runner and git.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -79,9 +77,7 @@ void test('swarm.mjs shows the Provider of each attempt, and the time and reason
   let shown = status;
   try {
     shown += swarmCli(root, 'provider', 't200');
-  } catch {
-    // With no choice to change, the command may refuse; status then shows the facts.
-  }
+  } catch {}
   const first = status.slice(status.indexOf(`#${N}`), status.indexOf(`#${N + 1}`));
   assert.match(first, /claude/iu, status);
   assert.match(shown.slice(shown.indexOf(`#${N + 1}`)), /stand-?in/iu, shown);
@@ -103,11 +99,9 @@ void test('a new attempt waiting for a near reset does not hold the ticket on th
     try {
       return readState(root, key).tickets[N].phase === 'done';
     } catch {
-      return false; // the state file is being written
+      return false;
     }
   };
-  // The clock stands still until the ticket on the backup is done, so its agents must start before the reset.
-  // The time limit lets a runner that holds that ticket too fail on the assertions, not hang.
   let deadline = 0;
   fakeClock(t, root, async () => {
     deadline ||= performance.now() + 30_000;

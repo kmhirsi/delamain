@@ -1,4 +1,3 @@
-// The round merge on a real git repo: which conflicts the role rule may settle.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { SwarmMerge } from './merge.mjs';
 import { git } from '../run-files/proc.mjs';
 
-/** A repo on branch `base` with one file `a.js`, and a `coder` branch that changed it. */
 function repo(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'merge-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -29,7 +27,6 @@ function repo(t) {
   return { dir, commit };
 }
 
-/** The `this` of a merge in `dir`. `calls` counts the merger agent runs. */
 function swarm(dir) {
   const run = Object.create(SwarmMerge.prototype);
   return Object.assign(run, {

@@ -1,4 +1,3 @@
-// Tests for what a demo proof does: gap tickets, the loop cap and blocked demos, with a fake tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -13,7 +12,6 @@ const HUMAN = 300;
 const MILESTONE = `human-${HUMAN}`;
 const MODELS = ['Tier 1', 'Tier 2', 'Tier 3'];
 
-/** An in-memory tracker. Every call is kept in `calls`, also of methods it does not model. */
 function fakeTracker() {
   const issues = new Map(
     [PARENT, HUMAN].map((n) => [n, { n, number: n, title: `Issue ${n}`, body: '', state: 'OPEN' }]),
@@ -68,7 +66,6 @@ const gap = (id, planned) => ({
 
 const gapsOf = (attempt) => MODELS.map((m) => gap(`do-${m.toLowerCase()}-${attempt}`, m));
 
-/** A temp repo with its tracker and recorders; `answer` is what the owner picks in a raised item. */
 function setup(t, { answer } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'demo-gaps-'));
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
@@ -87,7 +84,6 @@ function setup(t, { answer } = {}) {
     startDemo: async (...args) => void demos.push(args),
     log: () => {},
   };
-  /** Write the proof of one attempt as a demo does, then hand it to `onProof`. */
   const prove = async (verdict, { attempt = 1, milestone = MILESTONE, ...over } = {}) => {
     const proof = {
       version: 1,
@@ -115,7 +111,6 @@ function setup(t, { answer } = {}) {
   return { ...fake, root, deps, raised, demos, owner, prove };
 }
 
-/** Every state the runner could have kept: the JSON files under the repo, and the config. */
 function states({ root, deps }) {
   const files = readdirSync(root, { recursive: true })
     .map(String)
@@ -129,7 +124,6 @@ const accepted = (env, milestone = MILESTONE) =>
     .map((s) => acceptedHead(s, PARENT, milestone))
     .find(Boolean);
 
-/** Two loops of gap tickets, each closed again. */
 async function twoLoops(env) {
   const loop = async (attempt) => {
     const { result } = await env.prove('GAPS', { attempt });

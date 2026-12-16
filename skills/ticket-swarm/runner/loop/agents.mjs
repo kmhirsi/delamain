@@ -1,4 +1,3 @@
-// What every swarm agent gets: backwards-compatible re-exports from the default Claude provider adapter.
 export {
   SELF,
   AGENT_ALLOW,

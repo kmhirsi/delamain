@@ -1,12 +1,9 @@
-// The fast health checks of the standards on main: CI and the git hooks. `ciOnBranch` reads CI of another branch.
-// The repo gates are slow: see `schedule.mjs`.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { configOf, mainBranch, result, tryExec } from '../registry/shared.mjs';
 
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 
-/** The runs of the newest commit that CI ran on main. */
 function ciRuns(repo, branch, exec) {
   const fields = 'databaseId,status,conclusion,headSha,workflowName';
   const args = ['run', 'list', '--repo', repo, '--branch', branch, '--limit', '20', '--json', fields];
@@ -18,11 +15,6 @@ function ciOnMain(root, { exec }) {
   return ciOnBranch(root, mainBranch(root, exec), null, { exec });
 }
 
-/**
- * CI on the branch `branch`: its runs of the newest commit CI ran, which must be `sha` when one is given (a branch that
- * is not checked out, SPEC 5.8).
- * @returns {import('../index.mjs').Outcome}
- */
 export function ciOnBranch(root, branch, sha, { exec }) {
   const repo = configOf(root)?.repo;
   if (!repo) {
@@ -46,14 +38,12 @@ export function ciOnBranch(root, branch, sha, { exec }) {
     : result('pass', `${runs.length} runs green on ${branch}`);
 }
 
-/** The folder git reads its hooks from. */
 function hooksDir(root, exec) {
   const own = tryExec(exec, 'git', ['-C', root, 'config', 'core.hooksPath']);
   const dir = own || tryExec(exec, 'git', ['-C', root, 'rev-parse', '--git-path', 'hooks']) || '.git/hooks';
   return path.resolve(root, dir);
 }
 
-/** The fix that installs the hooks: the `prepare` script of the repo, else the setup skill. */
 function hooksFix(root) {
   const file = path.join(root, 'package.json');
   const prepare = existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).scripts?.prepare;

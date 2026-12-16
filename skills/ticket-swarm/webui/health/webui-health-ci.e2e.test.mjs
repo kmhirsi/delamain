@@ -1,5 +1,3 @@
-// The Health view links the CI run that `repo-gates` read (ticket #182). The health result comes from the real
-// scheduler with a fake `gh`, so the test does not depend on how the check carries the url.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +24,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -69,7 +66,6 @@ function fakeExec(conclusion) {
   };
 }
 
-/** The health result of a repo with a CI workflow whose latest run ended with `conclusion`. */
 async function healthOf(t, conclusion) {
   const root = tempDir(t);
   const config = { owner: 'acme', number: 9, repo: 'acme/widget', swarm: { checks: ['gate-one'] } };

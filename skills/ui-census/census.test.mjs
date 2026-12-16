@@ -1,4 +1,3 @@
-// Unit tests for census.mjs: what the census finds in a small repo on disk, and the helpers it exports.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +8,6 @@ import { excludeOf } from './config.mjs';
 
 const roots = [];
 
-/** A repo in a temp dir (not a git repo, so the census walks it) holding `files`, a map of path to text. */
 function repoOf(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'ui-census-'));
   roots.push(root);

@@ -1,6 +1,3 @@
-// The Agents view of Web UI v2: the hive mark, the ladder, the pipeline, the agents and the units. A click on an
-// agent opens its inspector; New agent, New unit and Ask an agent… replace the page with the assistant canvas.
-// SPEC section 5.6; the styles are in `agents.css` and `pipeline.css`.
 import { agentCanvas } from './agent-canvas.mjs';
 import { agentEditor, markAgentFields } from './agent-editor.mjs';
 import { hiveMark, liveByRole } from './agents-hive-mark.mjs';
@@ -23,7 +20,6 @@ import {
   watchPipeline,
 } from './pipeline-editor.mjs';
 
-/** The Provider of a view model that names none. */
 const CLAUDE = {
   id: 'claude',
   displayName: 'Claude Code',
@@ -35,12 +31,6 @@ const CLAUDE = {
 };
 const TABS = new Set(['prompt', 'limits', 'permissions', 'context']);
 
-/**
- * What the owner picked: the agent in the inspector with its tab, the canvas (`{ kind, target, from }`), and the
- * Provider of the ladder card. `query` is the query of the route that set them last; `shown` is what the
- * inspector holds, `canvas` the element of the open canvas, `read` the state of the read of the pipeline that a
- * canvas waits for (`wait`, then `done`).
- */
 const ui = {
   agent: null,
   tab: 'limits',
@@ -53,7 +43,6 @@ const ui = {
   read: null,
 };
 
-/** Takes the choices of a link: `?agent=`, `&tab=`, `?assist=agent|unit` (`&from=`), `?provider=`, `?unit=`. */
 function readQuery(query = {}) {
   const text = JSON.stringify(query);
   if (text === ui.query) {
@@ -76,13 +65,11 @@ const providersOf = (model) => {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The parts of the head: the hive mark, the title, the count at work and the two buttons. */
 function head(model, roles, { assist }) {
   const { hive, status } = model ?? {};
   const free = status?.free ?? hive?.free?.length ?? 0;
   const count = status?.agents ?? 0;
   const button = (text, kind, accent) => {
-    // The name is the visible text; the title says what the press does.
     const el = h(
       'button',
       {
@@ -111,14 +98,12 @@ function head(model, roles, { assist }) {
 
 const slot = (name) => h('div', { class: `ag-slot ag-${name}-slot` });
 
-/** The page: a slot for each card that a change draws again, around the Pipeline card that stays. */
 function skeleton(el, editor) {
   const page = h('div', { class: 'ag-page' }, slot('ladder'), editor, slot('rows'), slot('units'), pipelineBar());
   el.replaceChildren(h('header', { class: 'ag-head' }), page);
   return page;
 }
 
-/** Shows the inspector of the picked agent, or takes it away. It stays as it is while nothing of it changed. */
 function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
   const agent = roster.roles.find((r) => r.role === ui.agent) ?? null;
   const { draft, unit, errors, dirty } = pipelineState();
@@ -132,7 +117,6 @@ function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
   }
   const key = { agent: agent.role, tab: ui.tab, draft, unit };
   const same = ui.shown && ui.shown.el.parentElement === aside;
-  // After a save the footer of the inspector is drawn again: nothing waits any more.
   const saved = ui.shown?.dirty && !dirty;
   if (same && !saved && Object.keys(key).every((name) => ui.shown[name] === key[name])) {
     ui.shown.dirty = dirty;
@@ -168,12 +152,10 @@ function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
   ui.shown = { el, ...key, dirty };
 }
 
-/** Replaces the page with the assistant canvas; it stays until it closes. */
 function drawCanvas(el, model, { nav, deps }) {
   if (ui.canvas && ui.canvas.parentElement === el) {
     return;
   }
-  // A link opens the canvas before the pipeline is read: the canvas waits for that read, once.
   if (!pipelineState().draft && ui.read !== 'done') {
     if (!ui.read) {
       ui.read = 'wait';
@@ -208,13 +190,11 @@ function drawCanvas(el, model, { nav, deps }) {
   el.replaceChildren(ui.canvas);
 }
 
-/** The ladder of the picked unit, when it has its own models. */
 function unitLadder(draft, unit) {
   const models = draft?.profiles?.[unit]?.ladder?.models;
   return unit && Array.isArray(models) && models.length > 0 ? { name: unit, models } : null;
 }
 
-/** Draws the cards that follow the model and the draft. */
 function fill(page, model, { nav, live, providers }) {
   const { roster } = model;
   const { draft, unit } = pipelineState();
@@ -247,15 +227,11 @@ function fill(page, model, { nav, live, providers }) {
     .replaceChildren(unitsCard({ draft, picked: unit, models, stats: roster.units }, pickUnit));
 }
 
-/** What the cards show of the editor: a change of it draws them again. */
 function draftKey() {
   const { draft, unit, selected } = pipelineState();
   return [draft?.agents, draft?.profiles, draft?.ladder, draft?.stages?.map((s) => s.id), unit, selected];
 }
 
-/**
- * Draws the view in `el`. `deps` has the inspector of an agent and the assistant canvas: a test gives its own.
- */
 export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAgentFields }) {
   readQuery(nav.query);
   const tools = { nav, deps };
@@ -266,7 +242,6 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   }
   const roster = model?.roster;
   const assist = (kind, target, from) => {
-    // The open agent stays: when the canvas closes, the editor is as it was.
     ui.assist = { kind, target, from };
     nav.redraw?.();
   };
@@ -294,7 +269,6 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
     pickUnit(ui.unit);
     ui.unit = pipelineState().draft ? null : ui.unit;
   }
-  // A stage in the inspector takes the place of an agent.
   if (pipelineState().selected !== null) {
     ui.agent = null;
   }
@@ -311,7 +285,6 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
     ui.provider,
     draftKey(),
   ]);
-  // An unchanged view stays, so that a button keeps its focus.
   if (page.dataset.seen === seen) {
     return;
   }

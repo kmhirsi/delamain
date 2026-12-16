@@ -1,6 +1,3 @@
-// The run loop starts the tickets of each queue group by what they unblock, and logs the new order.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The loop, the board reads and the run log are real; the tracker is fake and a ticket "run" only closes it.
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -13,7 +10,6 @@ import { Swarm } from './loop.mjs';
 
 const PARENT = 100;
 
-/** `blocks` maps a ticket to the tickets it blocks; a blocker counts while it is open. */
 function fakeTracker({ numbers, blocks, closed }) {
   const state = new Map([PARENT, ...numbers].map((n) => [n, closed.includes(n) ? 'CLOSED' : 'OPEN']));
   const reads = [];
@@ -65,10 +61,6 @@ function fakeTracker({ numbers, blocks, closed }) {
   return { gh, reads, close: (n) => state.set(n, 'CLOSED') };
 }
 
-/**
- * Run the loop with one slot. `states` seeds the run state; `again` lists tickets whose first run
- * leaves them as they were, so the next scan sees the same queue.
- */
 async function run(t, { numbers, blocks = {}, closed = [], only = numbers, parent, states = {}, again = [] }) {
   const root = makeRepo(t, []);
   const tracker = fakeTracker({ numbers, blocks, closed });
@@ -88,7 +80,6 @@ async function run(t, { numbers, blocks = {}, closed = [], only = numbers, paren
   };
   const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: FIELDS };
   const swarm = new Swarm({ ...cfg, swarm: swarmCfg }, `t${PARENT}`, 'base');
-  // One copy per ticket: tickets that share a seed object must not share their phase.
   for (const [n, T] of Object.entries(states)) {
     swarm.state.tickets[n] = { ...T };
   }
@@ -106,7 +97,6 @@ async function run(t, { numbers, blocks = {}, closed = [], only = numbers, paren
       swarm.state.tickets[n].phase = 'done';
     }
   };
-  /** The issue numbers read during each queue scan. */
   const scans = [];
   const queue = swarm.queue.bind(swarm);
   swarm.queue = (...args) => {
@@ -141,7 +131,6 @@ test('transitive dependents count, not only the direct ones', OPTIONS, async (t)
     numbers: [1, 2, 3, 4, 5, 6, 7],
     blocks: { 1: [6, 7], 2: [3], 3: [4], 4: [5] },
   });
-  // Once 2 is done, 3 and 1 both unblock two; the longer chain of 3 goes first.
   assert.deepEqual(started.slice(0, 2), [2, 3]);
   assert.equal(lines[0], 'queue 2(3) 1(2)');
 });
@@ -165,7 +154,6 @@ test(
     const sub = { phase: 'new', rounds: 0, source: 100 };
     const { started } = await run(t, {
       numbers: [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 24, 25],
-      // The ready group unblocks the most, the resume group the least.
       blocks: { 2: [3], 12: [13, 4], 22: [23, 24, 25] },
       only: [1, 2, 3, 4, 21, 22, 23, 24, 25],
       states: { 1: resumed, 2: resumed, 11: sub, 12: sub, 13: sub },

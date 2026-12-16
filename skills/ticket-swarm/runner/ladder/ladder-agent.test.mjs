@@ -1,4 +1,3 @@
-// The model and effort of one agent: its pipeline entry, the pinned role and the ticket's tier.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LADDER, agentTier } from './ladder.mjs';

@@ -1,6 +1,3 @@
-// The Home view of Web UI v2, the first page of an opened repo: one sentence on what the repo is with its targets
-// (the passport), one message on what matters now, a chat box to ask an agent about Delamain, the repo and the next
-// step, and one read-only tile per view with its state. Nothing is managed here: each tile opens its view.
 import { h, icon } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { providerBadge } from '../../shell/status.mjs';
@@ -11,9 +8,7 @@ import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 import { INK_LOGOS, LANGUAGE_LOGOS, logoFile, targetPicture } from './home-logos.mjs';
 
 const STORE = 'webui.home.chat';
-/** The most target chips of the passport line; the panel has them all. */
 const CHIP_MAX = 5;
-/** The tone and icon of each support level of a repo (docs/STACKS.md). */
 const SUPPORT = {
   supported: { tone: 'green', icon: 'pass', label: 'Supported' },
   best: { tone: 'amber', icon: 'need', label: 'Best effort' },
@@ -33,7 +28,6 @@ const STARTERS = {
   known: ['What should I do next?', 'What is going on right now?', 'Explain this repo', 'Take me on a tour'],
 };
 
-/** The chat of the page: the session of the agent, the messages, and whether a turn runs. */
 function storedChat() {
   try {
     const { id = null, messages = [] } = JSON.parse(sessionStorage.getItem(STORE)) ?? {};
@@ -43,10 +37,6 @@ function storedChat() {
   }
 }
 
-/**
- * `passport` is null until read; `drafts` the count of plan drafts, null until read; `head` the commit the passport
- * was read at; `box` the chat box, kept over the draws so that a typed text stays.
- */
 const state = {
   nav: null,
   model: null,
@@ -67,9 +57,7 @@ function keepChat() {
   const { id, messages } = state.chat;
   try {
     sessionStorage.setItem(STORE, JSON.stringify({ id, messages }));
-  } catch {
-    // A full or blocked store only loses the chat on a reload.
-  }
+  } catch {}
 }
 
 async function getJson(url) {
@@ -81,22 +69,16 @@ async function getJson(url) {
   return body;
 }
 
-/**
- * Reads the passport of the viewed branch, again when it is another branch or at another commit, and once the drafts
- * of the Planning view.
- */
 function read(model) {
   const viewed = viewedBranch(model?.webui?.head);
   const at = `${viewed.query ?? ''}@${viewed.sha}`;
   if (state.head !== at) {
-    // Another branch: its passport is not the one shown, so the line waits for it.
     if (state.head?.split('@')[0] !== at.split('@')[0]) {
       state.passport = null;
     }
     state.head = at;
     getJson(`/passport${branchQuery(viewed)}`).then(
       (passport) => {
-        // A late answer of a branch no longer viewed is dropped.
         if (state.head !== at) {
           return;
         }
@@ -124,7 +106,6 @@ function read(model) {
   }
 }
 
-/** Sends `text` to the agent: the answer, or the refusal, shows as the next message. */
 async function send(text) {
   const { chat } = state;
   const message = text.trim();
@@ -167,7 +148,6 @@ function newChat() {
 
 const nameOf = (model) => state.passport?.name ?? model?.webui?.repo?.split('/').at(-1) ?? 'this repo';
 
-/** The mark of the title bar, large. */
 function mark() {
   const svg = document.querySelector('#brand .brand-mark')?.cloneNode(true);
   svg?.setAttribute('class', 'brand-mark home-mark');
@@ -175,30 +155,22 @@ function mark() {
 }
 
 function hero(model, fresh) {
-  // The name opens the menu of the title bar: the repos that were opened, and a folder to open.
   const name = h(
     'button',
     { type: 'button', class: 'home-repo', popovertarget: 'repo-menu', title: 'Switch repo' },
     nameOf(model),
   );
   const title = fresh ? ['Welcome. This is ', name, '.'] : ['What next for ', name, '?'];
-  // A screen reader hears which page this is: the visible title is a question.
   return h('header', { class: 'home-hero' }, mark(), h('h1', {}, h('span', { class: 'sr-only' }, 'Home. '), ...title));
 }
 
-/** The first sentence of `text`. */
 const sentence = (text) => /^.*?[.!?](?=\s|$)/su.exec(text)?.[0] ?? text;
 
-/**
- * A logo of `logos/`, the size of a line of text; it is decoration, the words beside it say what it is. A logo in black
- * alone is a mask filled with the colour of the text, so it shows in the dark theme too.
- */
 const logo = (file) =>
   INK_LOGOS.has(file)
     ? h('span', { class: 'home-logo home-ink', 'data-logo': file, 'aria-hidden': 'true' })
     : h('img', { class: 'home-logo', src: logoFile(file), alt: '', width: 16, height: 16 });
 
-/** The picture of a target value: its platform logo, or the icon of its kind of device; none for the rest. */
 function picture(value) {
   const found = targetPicture(value);
   if (found?.logo) {
@@ -207,10 +179,8 @@ function picture(value) {
   return found?.icon ? h('span', { class: 'home-glyph' }, icon(found.icon)) : null;
 }
 
-/** The logo of a language; none for a language devicon has no logo of. */
 const languageLogo = (name) => (LANGUAGE_LOGOS[name] ? logo(LANGUAGE_LOGOS[name]) : null);
 
-/** A target as a chip, green when a CI run tests it, with its picture and the mark of how it is known. */
 const chip = ({ value, proof, source }) =>
   h(
     'span',
@@ -224,7 +194,6 @@ const chip = ({ value, proof, source }) =>
     value,
   );
 
-/** The support level of the repo as a badge: its icon and label in its tone, with the reason on hover. */
 const supportBadge = (support) =>
   support
     ? h(
@@ -237,7 +206,6 @@ const supportBadge = (support) =>
 
 const percent = (share) => `${Math.max(1, Math.round(share * 100))}%`;
 
-/** A language of the repo: its logo, name and share, its support level, and the tool of each gate of its pack. */
 function stackRow(row) {
   const { tone, label } = SUPPORT[row.level];
   let packWords = 'No standards pack yet';
@@ -269,7 +237,6 @@ function stackRow(row) {
   );
 }
 
-/** What Delamain can check in the repo: the level and its reason, each language's pack, and what does not run. */
 function supportSection(support) {
   if (!support) {
     return [];
@@ -317,7 +284,6 @@ function togglePassport() {
   redraw();
 }
 
-/** The passport line: what the repo is in one sentence, where it runs, and the way to the whole passport. */
 function passLine() {
   const { passport, passportError } = state;
   if (!passport) {
@@ -347,7 +313,6 @@ const fact = (label, value) =>
     ? null
     : h('div', { class: 'home-fact' }, h('dt', {}, label), h('dd', {}, String(value)));
 
-/** The whole passport, in the inspector: where the repo runs, each value with how it is known, and what it is made of. */
 function passportPanel() {
   const { passport } = state;
   const { madeOf } = passport;
@@ -419,7 +384,6 @@ function passportPanel() {
 
 const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
 
-/** The card of a view the agent pointed at: its name, the reason, and the way there. */
 const shownCard = ({ view, why }) =>
   h('a', { class: 'card', href: `#${view}` }, h('b', {}, AXIS_NAME.get(view) ?? view), h('span', {}, why));
 
@@ -434,7 +398,6 @@ function messageEl({ who, text, shown = [] }) {
   );
 }
 
-/** The talk: the one message on what matters now, then the chat. */
 function talk(model) {
   const { chat } = state;
   const brief = briefOf(model, { drafts: state.drafts });
@@ -468,7 +431,6 @@ function talk(model) {
   );
 }
 
-/** The chat box: built once, so that a draw keeps the typed text and the focus. */
 function box() {
   if (state.box) {
     return state.box;
@@ -482,7 +444,6 @@ function box() {
   const badge = h('span', { class: 'home-model' });
   const fresh = h('button', { type: 'button', class: 'ghost home-new' }, 'New chat');
   const go = h('button', { type: 'submit', class: 'primary home-send' }, 'Send');
-  // A shell field: the box holds the text and the bar of its buttons as one control.
   const form = h(
     'form',
     { class: 'field home-box' },
@@ -519,10 +480,8 @@ function starters(fresh) {
   return h('div', { class: 'home-starters' }, ...pills);
 }
 
-/** The state mark of each tone of a tile: the shape says it too, not the colour alone. */
 const TILE_MARK = { amber: 'needs', green: 'done', red: 'stopped', blue: 'progress', purple: 'review' };
 
-/** The status row: one tile per view. A tile the agent just pointed at is lit. */
 function statusRow(model) {
   const lit = new Set((state.chat.messages.at(-1)?.shown ?? []).map((s) => s.view));
   const tiles = tilesOf(model, { drafts: state.drafts }).map((t) =>
@@ -536,7 +495,6 @@ function statusRow(model) {
   return h('nav', { class: 'home-row', 'aria-label': 'Status of each view' }, ...tiles);
 }
 
-/** Shows the passport in the inspector, or takes it away. A closed passport leaves the inspector as it is. */
 function drawPassport(inspector) {
   const open = state.open && Boolean(state.passport);
   if (!open && !state.shown) {
@@ -547,12 +505,6 @@ function drawPassport(inspector) {
   inspector.replaceChildren(...(open ? [passportPanel()] : []));
 }
 
-/**
- * Draws the Home view.
- * @param {HTMLElement} el
- * @param {object | null} model
- * @param {object} nav
- */
 export function render(el, model, nav) {
   state.nav = nav;
   state.model = model;
@@ -563,7 +515,6 @@ export function render(el, model, nav) {
   read(model);
   const fresh = isFresh(model, { drafts: state.drafts });
   const form = box();
-  // Read before the form moves into the new tree: moving it takes the focus away.
   const focused = document.activeElement === form.querySelector('.home-input');
   const { chat } = state;
   form.querySelector('.home-model').textContent = providerBadge(model);
@@ -583,7 +534,6 @@ export function render(el, model, nav) {
   const scrolled = el.querySelector('.home-col')?.scrollTop ?? null;
   const grew = el.querySelectorAll('.home-said').length !== root.querySelectorAll('.home-said').length || chat.busy;
   el.replaceChildren(root);
-  // The talk follows its newest message; else the place of the reader stays.
   column.scrollTop = grew || scrolled === null ? column.scrollHeight : scrolled;
   if (focused) {
     form.querySelector('.home-input').focus({ preventScroll: true });

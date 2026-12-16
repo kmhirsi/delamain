@@ -1,4 +1,3 @@
-// The Web UI v2 shell at /: the files, the router and `--shot --view`. The page is in server/webui-v2-page.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -34,7 +33,6 @@ function fixtureCopy(t) {
   return root;
 }
 
-/** The fake `exec` and `spawn`: the shell starts no process. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -43,7 +41,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** A server on a copy of the fixture that starts no process. Returns its URL with no final slash. */
 async function webui(t) {
   const root = fixtureCopy(t);
   const home = tempDir(t, 'webui-v2-home-');
@@ -53,7 +50,6 @@ async function webui(t) {
   return server.url.replace(/\/$/u, '');
 }
 
-/** GET with the path sent as it is: `fetch` would remove the `..` segments first. */
 async function rawGet(url, route) {
   const { hostname, port } = new URL(url);
   return new Promise((resolve, reject) => {
@@ -76,7 +72,6 @@ async function rawGet(url, route) {
   });
 }
 
-/** The modules, styles and images of the `v2/` folder, as paths with `/`. */
 const assets = () =>
   readdirSync(V2, { recursive: true })
     .map((file) => file.replaceAll('\\', '/'))
@@ -87,7 +82,6 @@ void test('GET / serves the v2 page', async (t) => {
   const page = await rawGet(url, '/');
   assert.equal(page.status, 200);
   assert.match(page.type, /^text\/html/u);
-  // The server adds generated `modulepreload` links to the head; the rest is the file.
   const withoutPreloads = page.body.replaceAll(/^[ \t]*<link rel="modulepreload"[^>]*>\r?\n/gmu, '');
   assert.equal(withoutPreloads, readFileSync(path.join(V2, 'shell', 'index.html'), 'utf8'));
 });
@@ -175,7 +169,6 @@ void test('parseHash reads the view, the argument and the query', async () => {
   assert.equal(new URLSearchParams(asked.query).get('ticket'), '201');
 });
 
-// A stand-in for playwright-core: it records the theme and the address of the shot, and draws nothing.
 const FAKE_BROWSER = `
 import { appendFileSync } from 'node:fs';
 const log = (entry) => appendFileSync(process.env.SHOT_LOG, JSON.stringify(entry) + '\\n');
@@ -195,7 +188,6 @@ export const chromium = {
 };
 `;
 
-/** Runs `webui.mjs --shot` with the fake browser. Returns what the browser was asked for. */
 function shot(t, args) {
   const dir = tempDir(t, 'webui-v2-shot-');
   const fake = pathToFileURL(path.join(dir, 'fake.mjs')).href;
@@ -280,7 +272,6 @@ function makeModel(provider, extra = {}) {
   };
 }
 
-/** Minimal fake DOM element for pure unit tests of v2 modules in Node without Playwright. */
 class FakeEl {
   constructor(tag) {
     this.tagName = tag.toUpperCase();
@@ -394,7 +385,6 @@ function walk(root, predicate, found = []) {
   return found;
 }
 
-/** Installs a minimal `document` (and optional `EventSource`) on `globalThis` for the duration of test `t`. */
 function withFakeDom(t, { eventSources = null } = {}) {
   const prevDoc = globalThis.document;
   const prevES = globalThis.EventSource;
@@ -570,7 +560,6 @@ void test('icon shows a neutral svg for a Provider with no logo', async (t) => {
   }
 });
 
-/** The view model of a live run whose ticket 201 is at the gates, waiting as `lockWait` says. */
 function lockModel(lockWait) {
   const ticket = {
     n: 201,
@@ -599,7 +588,6 @@ function lockModel(lockWait) {
   return { model, ticket };
 }
 
-/** A wait that began a little over 4 minutes ago. */
 const waitOf = (name) => ({ name, since: new Date(Date.now() - 4 * 60e3 - 5000).toISOString() });
 
 for (const [name, words] of [

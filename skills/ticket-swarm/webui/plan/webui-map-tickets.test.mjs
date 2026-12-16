@@ -1,5 +1,3 @@
-// Unit tests of the map-update tickets of a plan (SPEC 5.12): which maps a feature makes stale, the tickets that
-// keep them up to date, and the owner dropping one before Create.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -102,7 +100,6 @@ void test('mapTickets gives none with no impact or no feature ticket', () => {
   assert.deepEqual(mapTickets(undefined, TICKETS), []);
   assert.deepEqual(mapTickets(FULL, []), []);
   assert.deepEqual(mapTickets(FULL, undefined), []);
-  // A map ticket already in the list is not a feature ticket, and blocks nothing.
   assert.deepEqual(mapTickets(FULL, [{ id: 'map-ui' }]), []);
   assert.deepEqual(mapTickets(FULL, [...TICKETS, { id: 'map-code' }])[0].blockedBy, ['t1', 't2']);
 });
@@ -131,7 +128,6 @@ void test('withMapTickets adds the kept map tickets after the feature tickets', 
     assert.equal('dropped' in t, false);
     assert.deepEqual(t.blockedBy, ['t1', 't2']);
   }
-  // The draft itself is left as it was.
   assert.equal(draft.tickets.length, 2);
 });
 

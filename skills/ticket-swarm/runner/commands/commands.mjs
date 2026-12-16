@@ -1,4 +1,3 @@
-// The commands that need the board config but start no run.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { attemptsOf, backupOf, choiceFile, choiceOf } from '../ladder/backup.mjs';
@@ -15,7 +14,6 @@ import { watch, WATCH_MATCH } from './watch.mjs';
 
 const stateDir = (cfg) => path.join(cfg.root, '.claude', 'swarm');
 
-/** The priority and backup of a run, and a change that its runner has not taken yet. */
 function choiceLines(cfg, state) {
   const name = ({ priority, backup }) =>
     `priority ${priority}, backup ${backupOf(backup ?? cfg.swarm?.backup ?? false, priority) ?? 'off'}`;
@@ -24,7 +22,6 @@ function choiceLines(cfg, state) {
   return request ? [...lines, `  next attempt: ${name(choiceOf(state, request))}`] : lines;
 }
 
-/** One line for each attempt of a ticket that the swarm switched. */
 function switchLines(T) {
   const attempts = attemptsOf(T);
   if (!attempts.some((a) => a.at)) {
@@ -44,7 +41,7 @@ function status(cfg, [key]) {
   for (const f of files) {
     const s = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
     if (!s.tickets) {
-      continue; // not a run state
+      continue;
     }
     console.log(`${s.key} (base ${s.base})`);
     for (const line of choiceLines(cfg, s)) {
@@ -83,7 +80,6 @@ async function watchRun(cfg, a) {
 
 function collect(cfg, a) {
   if (a.includes('--json')) {
-    // The Web UI reads the items: a JSON list removes nothing.
     console.log(JSON.stringify(staleList(cfg)));
     return;
   }

@@ -1,6 +1,3 @@
-// The takes of a mockup (SPEC 5.12): several directions of one screen, each a track of versions. A session with no
-// takes reads as one take A; new takes draw one turn each, one after the other; a take continues, branches, folds and
-// unfolds; a restore stays in its take; a turn can be stopped and costs what it used.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -44,7 +41,6 @@ const mockup = (home) => mockupsOf({ home, session: loadSession({ home, id: 's1'
 const rows = (home) => mockup(home).versions.map((v) => [v.version, v.take, v.label, v.parent]);
 const takeRows = (home) => mockup(home).takes.map((t) => [t.id, t.title, t.from, t.folded, t.versions]);
 
-/** Two versions of take A drawn the way the first build drew them: no take kept with them. */
 async function twoVersions(home) {
   const { spawn } = fakeClaude([drawn('a1', 0.1), drawn('a2', 0.3)]);
   const ctx = { home, root: home, spawn, render, provider: 'claude' };
@@ -216,7 +212,6 @@ test('a restore copies a version forward as the next one of its own take, free',
   assert.deepEqual([last.what, last.costUsd], ['Restored Board B1 as B2', 0]);
 });
 
-/** A spawn whose first turn writes `partial` and then waits until it is killed; the others play `streams`. */
 function stalling(partial, streams) {
   const rest = fakeClaude(streams);
   let first = true;

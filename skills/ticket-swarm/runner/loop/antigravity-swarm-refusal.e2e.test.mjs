@@ -1,4 +1,3 @@
-// The refusals of an agy run: the real runner and git, a fake agy and tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

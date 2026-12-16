@@ -1,4 +1,3 @@
-// The pipeline file of this repo (docs/agents/pipeline.json), read from the repo root.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

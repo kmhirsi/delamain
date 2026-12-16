@@ -1,5 +1,3 @@
-// The Orchestrator's questions and switches: a card in its tab, and an Inbox item, one answer for
-// both, and the Auto merge and optimizer switches in the Settings popover of the tab head.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,9 +22,7 @@ const SESSION = 'sess-ask';
 const QUESTION = 'Ship the graph ticket now (marker-169)?';
 const PICK = 'Ship-169';
 const SAFE = 'Wait-169';
-/** The pid of a turn that has ended. */
 const GONE = 999_999;
-/** A countdown of a deadline 30 minutes away: `29m`, `29 min`, `29:59`. */
 const COUNTDOWN = /\b(?:29|30)\s*(?:m\b|min)|\b(?:29|30):\d\d\b/u;
 
 const swarmDir = (root) => path.join(root, '.claude', 'swarm');
@@ -38,7 +34,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** The ended turn of the stand-in orchestrator of #312, which left a question for the owner. */
 function writeOrchestrator(root) {
   const dir = path.join(swarmDir(root), 'orch');
   mkdirSync(dir, { recursive: true });
@@ -71,13 +66,11 @@ const ask = (root, text = QUESTION) =>
     default: SAFE,
   });
 
-/** The fake `exec`: the page starts no command. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
 };
 
-/** A server on a copy of `fixtures/webui` with a stand-in orchestrator; `question` says whether it asked. */
 async function serve(t, { question = true, text = QUESTION } = {}) {
   const root = tempDir(t, 'orch-q-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -97,7 +90,6 @@ async function serve(t, { question = true, text = QUESTION } = {}) {
   const server = await startServer({ root, port: 0, exec, spawn, kill: () => {}, home });
   t.after(() => server.close());
   await server.loaded();
-  /** The turns that got the answer. */
   const sent = () => spawned.filter((argv) => argv.some((a) => a.includes(PICK)));
   return { root, id, url: server.url.replace(/\/$/u, ''), sent };
 }
@@ -116,10 +108,8 @@ async function until(check, what, ms = 20e3) {
 const openItems = (root) =>
   inboxModel({ asks: allDecisions(swarmDir(root), new Date()), now: new Date() }).filter((i) => i.detail === QUESTION);
 
-/** The answer reached the orchestrator once, in its own session, and no second time later. */
 async function sentOnce(s) {
   await until(() => s.sent().length > 0, 'the answer did not reach the orchestrator');
-  // Long enough for another look of the server for answers to send.
   await sleep(6000);
   assert.equal(s.sent().length, 1, 'the answer was sent more than once');
   const [argv] = s.sent();
@@ -153,8 +143,6 @@ void test('an answered question goes to the orchestrator once and leaves the Inb
   await sentOnce(s);
 });
 
-// --- the page ------------------------------------------------------------------------------------------
-
 let chrome = null;
 
 const HAS_PLAYWRIGHT = (() => {
@@ -179,7 +167,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** Closes the question pop-up with Later, if it opens: the question stays open. */
 async function later(page) {
   const popup = page.getByRole('dialog', { name: 'Question' });
   const opened = await popup.waitFor({ state: 'visible', timeout: 2000 }).then(
@@ -207,7 +194,6 @@ async function openPage(t, s) {
   return { page, errors };
 }
 
-/** Goes to the Orchestrator tab of #312 and returns the inspector. */
 async function toTab(page) {
   await page.evaluate((n) => {
     location.hash = `#feature/${n}`;
@@ -251,7 +237,6 @@ async function toInbox(page) {
   await page.locator('.inbox').first().waitFor({ state: 'visible' });
 }
 
-/** The two places that ask; each goes there and returns where its answer buttons are. */
 const PLACES = {
   tab: async (page) => {
     await toTab(page);
@@ -317,8 +302,6 @@ void test('an answered card folds to one line that shows the answer', OPTIONS, a
   const s = await serve(t);
   const { page, errors } = await openPage(t, s);
   const card = await PLACES.tab(page);
-  // The page redraws the card at any time, and a card replaced while it is measured has no box: each assert
-  // uses what the wait saw.
   let before = null;
   await until(async () => {
     before = await card.boundingBox();
@@ -339,12 +322,9 @@ void test('an answered card folds to one line that shows the answer', OPTIONS, a
   assert.deepEqual(errors, []);
 });
 
-// --- the switches of the tab head ----------------------------------------------------------------------
-
 const switchOf = (inspector, name) =>
   inspector.getByRole('switch', { name }).or(inspector.getByRole('checkbox', { name })).first();
 
-/** The switch `name` of the tab, with the Settings popover that holds it open. */
 async function openSwitch(page, name) {
   const inspector = await toTab(page);
   const popover = inspector.locator('details.orch-settings');
@@ -382,7 +362,6 @@ void test('the optimizer switch of the tab head changes the optimizer of the run
   const s = await serve(t, { question: false });
   const { page, errors } = await openPage(t, s);
   const box = await openSwitch(page, /optimi[sz]er/iu);
-  // The same request that a start from the Delegate dialog leaves for the runner.
   const saved = () => readJsonFile(choiceFile(swarmDir(s.root), KEY))?.optimizer;
   assert.equal(await box.isChecked(), true, 'the optimizer is on by default');
   await box.click();

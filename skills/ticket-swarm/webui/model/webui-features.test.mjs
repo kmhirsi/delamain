@@ -41,7 +41,6 @@ const RUNNING = board(200, [
 ]);
 const PLANNED = board(150, [child(151, 'Ready'), child(152, 'Backlog', [151])]);
 
-/** A private copy of the fixture, with fixed file times. `t` removes it at the end of the test. */
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-features-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -186,7 +185,6 @@ void test('a board that was not read does not crash the model', (t) => {
   assert.deepEqual(childNumbers(v, 150), [151, 152]);
 });
 
-/** The base address of a Web UI server on the recorded fixture. `t` stops it. */
 async function serve(t) {
   const { root } = fixture(t);
   const server = spawn(process.execPath, [WEBUI, '--root', root, '--port', '0', '--no-open']);
@@ -206,7 +204,6 @@ async function serve(t) {
   throw new Error(`no address; output: ${out}`);
 }
 
-/** The first model of the event stream with three features. */
 async function threeFeatures(url) {
   const response = await fetch(`${url}/events`, { signal: AbortSignal.timeout(10e3) });
   const decoder = new TextDecoder();

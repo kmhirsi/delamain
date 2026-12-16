@@ -1,5 +1,3 @@
-// The Inbox view of Web UI v2: the list of the items that wait for the owner, and the detail of one with its
-// answer buttons and its ticket node. SPEC section 5.4.
 import { permission, askPermission } from '../../shell/alarm.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { elapsed, ticketNode } from '../feature/node.mjs';
@@ -19,16 +17,12 @@ export const KINDS = {
   human: { word: 'Your turn', icon: 'need', tone: 'amber' },
 };
 const MINUTE = 60e3;
-/** How long an answered item takes no second answer while the model still has it. */
 const PENDING_MS = 10e3;
 
-/** The open item and its place, the answered items that the model may still have, and the last draw. */
 const state = { id: null, index: 0, pending: new Set(), items: [], el: null, nav: null, timer: 0, askedNotices: false };
 
-/** The age of an item; empty for one that no source dates. */
 export const ageOf = (item) => (Date.parse(item.at) > 0 ? elapsed(item.at) : '');
 
-/** `auto-deny in 24m`; null for an item with no default answer. */
 export function timerText({ deadline, fallback }) {
   if (!deadline) {
     return null;
@@ -46,7 +40,6 @@ function open(id) {
   state.nav.redraw();
 }
 
-/** Opens the item `step` places down the list. */
 export function move(step) {
   const next = state.items[Math.min(state.items.length - 1, Math.max(0, state.index + step))];
   if (next) {
@@ -55,19 +48,16 @@ export function move(step) {
   return Boolean(next);
 }
 
-/** Presses the button of the open item that has the key `letter`. */
 export function press(letter) {
   const found = state.el?.querySelector(`.inbox-detail button[data-answer="${letter}"]:enabled`);
   found?.click();
   return Boolean(found);
 }
 
-/** Sends the answer, then opens the next item. A refused answer opens its item again. */
 async function send(item, action) {
   state.pending.add(item.id);
   const next = state.items[state.index + 1] ?? state.items[state.index - 1];
   open(next?.id ?? item.id);
-  // An action of an orchestrator names its parent.
   const ran = await state.nav.post(action.parent === undefined ? '/action' : '/orch', action);
   if (ran) {
     setTimeout(() => {
@@ -115,9 +105,7 @@ function row(item, selected) {
   return el;
 }
 
-/** The ticket of an item with its feature; null for an item of no ticket that the model has. */
 function ticketOf(item, model) {
-  // With no board, the selected run still has its tickets.
   const own = model.webui?.selected === item.key ? model.run?.tickets : [];
   const parent = Number(/^p(?<n>\d+)/u.exec(item.key)?.groups.n ?? 0);
   const groups = [...model.features, { n: 0, tickets: model.loose ?? [] }, { n: parent, tickets: own }];
@@ -183,7 +171,6 @@ function detail(item, model) {
   );
 }
 
-/** The page with no item; `reading` is the placeholder of a source still pending, or null. */
 function nothing(answeredAt, reading) {
   const ago = elapsed(answeredAt);
   const last = answeredAt ? `Last answer at ${eventTime(answeredAt)}${ago ? ` (${ago} ago)` : ''}` : 'No answer yet';
@@ -191,7 +178,6 @@ function nothing(answeredAt, reading) {
   return h('div', { class: 'empty' }, h('div', {}, ...words));
 }
 
-/** What the Inbox head says of desktop notifications: the way to allow them, or why they cannot be. */
 export function noticeLine(permissionNow, pressed) {
   if (permissionNow === 'denied') {
     return 'Desktop notifications are blocked: allow them for this site in the browser settings.';
@@ -215,12 +201,10 @@ function notices() {
   return h('span', { class: 'notices' }, el, hint);
 }
 
-/** The item that the route asks for with `?item=<id>` or `?ticket=<n>`. */
 function asked(items, query = {}) {
   return items.find((i) => i.id === query.item || (query.ticket && String(i.ticket) === query.ticket));
 }
 
-/** The open item: the same one, else the one now at its place. */
 function current(items, query) {
   const found = state.id === null ? asked(items, query) : items.find((i) => i.id === state.id);
   const item = found ?? items[Math.min(state.index, items.length - 1)];
@@ -229,7 +213,6 @@ function current(items, query) {
   return item;
 }
 
-/** The times of the view change each half minute. */
 function tick(el, nav) {
   clearTimeout(state.timer);
   state.timer = setTimeout(() => {
@@ -240,7 +223,6 @@ function tick(el, nav) {
 }
 
 export function render(el, model, nav) {
-  // A new visit takes the item of its route.
   if (!el.querySelector(':scope > .inbox, :scope > .empty')) {
     state.id = asked(model?.inbox ?? [], nav.query)?.id ?? state.id;
   }
@@ -253,7 +235,6 @@ export function render(el, model, nav) {
   const item = current(items, nav.query);
   const found = item?.ticket ? ticketOf(item, model) : null;
   const minute = Math.floor(Date.now() / MINUTE);
-  // The cleanup items come from the stale list: until it is read, the Inbox says so.
   const reading = pendingNote(['stale'], model);
   const seen = JSON.stringify([
     items,
@@ -266,7 +247,6 @@ export function render(el, model, nav) {
     !reading,
   ]);
   const old = el.firstElementChild;
-  // An unchanged view stays: a new one would lose the scroll of the output.
   if (old?.dataset.seen === seen) {
     return;
   }

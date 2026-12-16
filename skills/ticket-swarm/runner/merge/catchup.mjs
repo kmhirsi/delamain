@@ -1,4 +1,3 @@
-// Parent catch-up: merge a ref into the parent's base branch.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../../update-gh-board/board.mjs';
@@ -11,18 +10,11 @@ import { MERGE_SCHEMA } from '../loop/schemas.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
 export class SwarmCatchUp extends SwarmMerge {
-  /**
-   * Merge `ref` into the base in a worktree of its own, then run the repo gates. A merger agent settles
-   * conflicts. A rerun resumes in the kept worktree. The worktree is detached, so a live runner's squashes
-   * keep landing on the base meanwhile; `landCatchUp` takes them in at the end.
-   */
   async catchUp(parent, ref, { tier, note, landFailed = false }) {
     this.landing(parent, { step: 'catchup', state: 'run', checks: [], reason: null });
     const stop = keepBeat(this.root, parent);
-    // A rerun starts with nothing of the last one.
     const cleared = { commits: undefined, failedCmd: undefined, failedTests: undefined, tail: undefined };
     const fresh = { steps: [], pass: 1, newCommits: undefined, sha: undefined };
-    // A run that died left its step; without it, `mark` dates the first step of this run.
     this.state.step = null;
     this.mark({
       ...cleared,
@@ -38,11 +30,9 @@ export class SwarmCatchUp extends SwarmMerge {
       this.mark({ phase: 'done', step: null });
       this.landing(parent, { step: 'tests', state: 'done' });
     } catch (error) {
-      // The first line names what failed; the rest is output.
       const reason = String(error.message).split(/\r?\n/u)[0].slice(0, 300);
       this.mark({ phase: 'failed', step: null, reason });
       this.landing(parent, { state: 'failed', reason });
-      // The end line: without it the Web UI takes the catch-up for a runner that died, and restarts it.
       this.emit(`#${parent} catch-up FAILED: ${reason}`);
       throw error;
     } finally {
@@ -50,10 +40,6 @@ export class SwarmCatchUp extends SwarmMerge {
     }
   }
 
-  /**
-   * Save where the catch-up stands in its state file, for the Web UI. A new `step` gets a new `stepAt`, closes the
-   * time `ms` of the step before in `steps`, and is added there as `{ step, at }`; a null step only closes it.
-   */
   mark(patch) {
     const moved = patch.step !== undefined && patch.step !== this.state.step;
     if (!moved) {
@@ -75,7 +61,6 @@ export class SwarmCatchUp extends SwarmMerge {
     this.save();
   }
 
-  /** Write the landing record of `parent`. */
   landing(parent, patch) {
     writeLanding(this.root, parent, patch);
   }
@@ -101,7 +86,6 @@ export class SwarmCatchUp extends SwarmMerge {
     }
     this.mark({ step: 'merging' });
     if (gitOk(p, 'rev-parse', '-q', '--verify', `${ref}^{commit}`)) {
-      // Not from HEAD: the worktree kept by a failed run already holds its merge.
       this.mark({ commits: Number(git(p, 'rev-list', '--count', `${this.base}..${ref}`)) });
     }
     this.emit(`#${parent} catch-up: merge ${ref} into ${this.base}`);
@@ -115,14 +99,9 @@ export class SwarmCatchUp extends SwarmMerge {
     this.emit(`#${parent} catch-up DONE: ${this.base} at ${git(this.root, 'rev-parse', '--short', this.base)}`);
   }
 
-  /**
-   * With `landFailed` (`--land-failed`), a failed gate is logged and the merge still lands: a clean merge whose
-   * tests fail can then be fixed by a ticket on the parent branch, which never holds the failing code otherwise.
-   */
   async catchUpGates(parent, p, landFailed = false) {
     this.landing(parent, { step: 'tests', state: 'run' });
     this.mark({ step: 'gates' });
-    // A catch-up runs the unit level, like a ticket round; the full suite runs at the end gates and in CI.
     const commands = this.sw.ticketChecks ?? this.sw.checks ?? [];
     const stage = { commands, rerun: this.sw.rerun ?? [], fail: 'soft' };
     const { stage: ran, level, e2e } = this.ticketGates(parent, p, stage);
@@ -138,10 +117,6 @@ export class SwarmCatchUp extends SwarmMerge {
     this.emit(`#${parent} catch-up gate failed, landing anyway (--land-failed): ${failed.cmd}${tests && `: ${tests}`}`);
   }
 
-  /**
-   * The end of a `ticket` run whose tickets `only` are all done: the full repo gates once on the base branch, in a
-   * detached worktree of their own. Logs the result; returns the failure, or null.
-   */
   async endGates(only) {
     if ((this.sw.checks ?? []).length === 0 || !only.every((n) => this.state.tickets[n]?.phase === 'done')) {
       return null;
@@ -193,11 +168,6 @@ export class SwarmCatchUp extends SwarmMerge {
     return failed;
   }
 
-  /**
-   * Move the base to the catch-up tip. Tickets that landed meanwhile are merged in first (a conflict goes
-   * to the merger, as in the first merge) and the gates rerun; update-ref checks the old tip. The first merge is
-   * pass 1; each merge of a moved base is the `resync` step of the next pass, up to pass 5.
-   */
   async landCatchUp(parent, p, tier, landFailed = false) {
     for await (const i of loopWhile((turn) => turn < 4)) {
       const cur = git(this.root, 'rev-parse', this.base);
@@ -214,7 +184,6 @@ export class SwarmCatchUp extends SwarmMerge {
       }
       this.mark({ step: 'land' });
       if (gitOk(this.root, 'update-ref', `refs/heads/${this.base}`, git(p, 'rev-parse', 'HEAD'), cur)) {
-        // A checkout of the base elsewhere would keep the old tree in its index: a squash there sees it as busy.
         const dir = checkoutOf(this.root, this.base);
         if (dir && !syncMovedCheckout(dir) && !gitOk(dir, 'diff', '--cached', '--quiet')) {
           this.emit(`#${parent} catch-up: ${dir} has ${this.base} checked out and could not move to the new tip`);
@@ -260,10 +229,6 @@ Guidance from the orchestrator: ${note}`
     }`;
   }
 
-  /**
-   * An aborted first merge leaves nothing to resume. Keep the worktree when its HEAD holds a settled
-   * merge that is not on the base yet (an aborted landing merge).
-   */
   dropSettledCatchUp(p) {
     if (
       !gitOk(p, 'rev-parse', '-q', '--verify', 'MERGE_HEAD') &&

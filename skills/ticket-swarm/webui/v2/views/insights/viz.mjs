@@ -1,5 +1,3 @@
-// The parts all charts of the Insights view share: the number formats, the card with its chart or table view, and
-// the tooltip.
 import { h } from '../../shell/dom.mjs';
 
 export const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -9,7 +7,6 @@ export const compact = new Intl.NumberFormat('en', { notation: 'compact', maximu
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const total = (xs) => xs.reduce((a, b) => a + b, 0);
 
-/** A mark with a tooltip: a pointer or the keyboard shows it. */
 export const marked = (tag, { tip, ...props }, ...kids) =>
   h(tag, { ...props, 'data-tip': tip, tabindex: '0', 'aria-label': tip }, ...kids);
 
@@ -34,12 +31,6 @@ export function card({ id, title, extra = null }, body) {
 
 export const emptyText = (text) => h('p', { class: 'empty', 'data-size': 'line' }, text);
 
-/**
- * A card with the chart of a block, or its table when `tables` is true. `empty` says there is no data.
- * @param {{ id: string, title: string, extra?: Node, empty: boolean, chart: () => Node[], head: string[],
- *   rows: () => unknown[][] }} block
- * @param {boolean} tables
- */
 export function blockOf({ empty, chart, head, rows, ...top }, tables) {
   if (empty) {
     return card({ ...top, extra: null }, [emptyText('No data in this range.')]);
@@ -47,7 +38,6 @@ export function blockOf({ empty, chart, head, rows, ...top }, tables) {
   return tables ? card({ ...top, extra: null }, [table(head, rows())]) : card(top, chart());
 }
 
-/** Puts the box `tip` above the mark, or below it when there is no room. */
 function place(tip, mark) {
   const box = mark.getBoundingClientRect();
   const own = tip.getBoundingClientRect();
@@ -57,7 +47,6 @@ function place(tip, mark) {
   tip.style.top = `${above < 4 ? box.bottom + 6 : above}px`;
 }
 
-/** The tooltip of the page: one box that goes to the mark under the pointer or with the focus. */
 export function listenTips(root, tip) {
   const show = (event) => {
     const mark = event.target.closest?.('[data-tip]');

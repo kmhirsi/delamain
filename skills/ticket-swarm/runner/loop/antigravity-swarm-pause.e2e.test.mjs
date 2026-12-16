@@ -1,4 +1,3 @@
-// The auto-pause of a run on the usage of agy: the real runner and git, a fake agy and tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { N, OPTIONS, inHours, usageOutput, runWithQuota } from '../../fixtures/antigravity-swarm-harness.mjs';

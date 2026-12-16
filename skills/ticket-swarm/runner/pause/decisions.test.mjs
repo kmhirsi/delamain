@@ -1,4 +1,3 @@
-// The Decisions inbox: runner events from the log, and questions from `swarm.mjs ask`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -15,7 +14,6 @@ import { loopWhile } from '../loop/loop-while.mjs';
 
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 
-/** A temporary repository with a board config and an empty swarm folder. */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'decisions-'));
   const children = [];
@@ -34,9 +32,7 @@ function repo(t) {
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
 
-  /** Start `swarm.mjs <args>`; `done` resolves with its exit code and output. */
   const run = (...args) => {
-    // Headless, whatever session runs the tests: an interactive question has no answer buttons.
     const env = { ...process.env, SWARM_HEADLESS: '1' };
     const child = spawn(process.execPath, [SWARM, ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
@@ -58,7 +54,6 @@ function repo(t) {
   return { root, dir, config, run };
 }
 
-/** The first open decision that `match` accepts, within 10 s. */
 async function appears(dir, match) {
   const end = Date.now() + 10e3;
   for await (const _ of loopWhile()) {
@@ -88,7 +83,6 @@ const LOG = [
   '11:00 #205 NEED planned model (board.mjs planned 205 <tier1|tier2|tier3>)',
 ];
 
-/** The runner decision of ticket `n` for the fixture log. */
 function runnerDecision(t, n, lines = LOG) {
   const { dir } = repo(t);
   const found = openDecisions(dir, lines, new Date()).filter((d) => d.ticket === n);
@@ -216,7 +210,6 @@ void test('a question past its timeout is not open', { timeout: 30e3 }, async (t
   run(...ASK, '--default', 'main');
   const d = await appears(dir, isAsk);
   const after = (min) => openDecisions(dir, [], new Date(Date.now() + min * 60e3)).map((x) => x.id);
-  // The default timeout is 30 min.
   assert.deepEqual(after(25), [d.id]);
   assert.deepEqual(after(31), []);
 });
@@ -231,18 +224,15 @@ void test('allow adds the rule to swarm.allow and keeps the old rules', { timeou
 
 const BOARD = fileURLToPath(new URL('../../../../docs/agents/board.json', import.meta.url));
 
-/** A board config's text without its `swarm.allow` list (rules hold no brackets). */
 function outsideList(text) {
   const at = text.indexOf('"allow"');
   return text.slice(0, at) + text.slice(text.indexOf(']', at) + 1);
 }
 
-/** The repo's prettier settings, for a file at `file`. */
 async function options(file) {
   return { ...(await resolveConfig(BOARD)), filepath: file };
 }
 
-/** Board configs as the repo writes them: raw JSON, formatted by prettier before the test. */
 const SHAPES = {
   'a list on one line': '{"repo":"o/r","swarm":{"allow":["Bash(npm test)"]}}',
   'a list on several lines':
@@ -279,7 +269,6 @@ for (const shape of ['a list on one line', 'a list on several lines', 'an empty 
     const after = readFileSync(config, 'utf8');
     const oldRules = JSON.parse(before).swarm.allow;
     assert.deepEqual(JSON.parse(after).swarm.allow.toSorted(), [...oldRules, 'Bash(npm run seed:*)'].toSorted());
-    // The text before the list and after its closing bracket must not change.
     assert.equal(outsideList(after), outsideList(before));
   });
 }
@@ -288,7 +277,6 @@ void test('a one-line list that would pass the width becomes one rule per line',
   const { config, run } = repo(t);
   const before = await format('{"repo":"o/r","swarm":{"allow":["Bash(npm test)"]}}', await options(config));
   writeFileSync(config, before);
-  // Long enough that the one-line list, at the rule's indent, would pass 120 columns.
   const rule = 'Bash(npm run seed:* -- --reset-fixtures-for-every-board-column-and-lane-and-every-swim-lane:*)';
 
   const { code, err } = await run('allow', rule).done;
@@ -313,7 +301,6 @@ void test('unitOptions offers each unit name and default, each running a command
 
 void test('NEED unit is one open decision with the units of the run pipeline copy and default', (t) => {
   const { dir } = repo(t);
-  // A run keeps its copy of the pipeline file in its state: the units come from there.
   const pipeline = { profiles: { ui: { remove: ['tester'] }, light: { remove: ['tester'] } } };
   writeFileSync(path.join(dir, 'p200.json'), JSON.stringify({ key: 'p200', tickets: {}, pipeline }));
   const lines = [LOG[0], '10:00 #206 NEED unit nope'];
@@ -326,11 +313,9 @@ void test('NEED unit is one open decision with the units of the run pipeline cop
   assert.match(actionText(option(open[0], /^ui$/u)), /206/u);
 });
 
-/** The instant the fixture decisions are read at. */
 const NOW = new Date(2026, 11, 9, 12, 0);
 const minutesAgo = (min) => new Date(NOW.getTime() - min * 60e3).toISOString();
 
-/** Writes the ask request `<id>.json` of ticket `n`, asked `min` minutes before NOW. */
 function askRequest(dir, id, n, min) {
   mkdirSync(path.join(dir, 'ask'), { recursive: true });
   const request = {
@@ -357,7 +342,6 @@ void test('allDecisions: a decision in two logs shows once; answered and closed 
 
   const found = allDecisions(dir, NOW, new Set([203]));
 
-  // 202 is answered, 203 is closed, q2 is answered; the rest come oldest first.
   assert.deepEqual(
     found.map((d) => d.ticket),
     [204, 205, 7, 9],

@@ -1,4 +1,3 @@
-// The Structure findings of the architecture record (#227), on the fixture repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -28,7 +27,6 @@ process.on('exit', () => {
   }
 });
 
-/** The fixture repo with `rules` in its board.json, and its snapshot; built once for each rules and files. */
 function snapshotOf(_t, rules, extra = {}) {
   const key = JSON.stringify([rules, extra]);
   if (!cache.has(key)) {
@@ -76,7 +74,6 @@ test('structureFindings returns findings of the structure lens with the full sha
     assert.equal(typeof f.text, 'string');
     assert.ok(Array.isArray(f.files));
     assert.ok(Array.isArray(f.parts));
-    // What a list shows of it: its kind, a short title, and its measure in a few words.
     assert.equal(f.kind, f.id.split(':')[0]);
     assert.ok(f.title.length > 0 && f.title.length < f.text.length, `${f.id}: ${f.title}`);
     assert.ok(f.measure.length > 0 && f.measure.length <= 40, `${f.id}: ${f.measure}`);
@@ -276,7 +273,6 @@ test('the runner imports nothing from the Web UI', () => {
   assert.deepEqual(bad, []);
 });
 
-/** A small record: a Web UI file that imports two Runner files, one on the interface and one not. */
 const EXCEPT_SNAPSHOT = {
   files: [
     { path: 'webui/play.mjs', part: 'Web UI', area: 'Play' },
@@ -314,7 +310,6 @@ test('a rule without except still breaks on every import of the denied part', ()
   assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/loop.mjs'), breaks[0].text);
 });
 
-/** A record: a Web UI file and its test both import a Runner file that is not on the interface. */
 const EXCEPT_FROM_SNAPSHOT = {
   files: [
     { path: 'webui/play.mjs', part: 'Web UI', area: 'Play' },

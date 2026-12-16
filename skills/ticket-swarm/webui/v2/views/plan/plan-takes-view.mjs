@@ -1,6 +1,3 @@
-// The takes of a mockup on the UI part (SPEC 5.5, 5.12): the badges of the head, Compare of the takes (side by side,
-// a swipe or an overlay of two), the Options that ask the designer for more takes, and the track map of the History
-// tab. The reads are `plan-takes.mjs`; `fx` is what the frame reads and does (`plan.mjs`), every part optional.
 import { h, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { takeFacts } from './plan-lenses.mjs';
@@ -30,26 +27,16 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-/** The badge of take `id`: its letter in a square; `on` for the take shown, `fold` for a folded one. */
 export const takeBadge = (id, state = null) =>
   h('span', { class: 'pu-tb', 'data-state': state, 'aria-hidden': 'true' }, id);
 
-/** The name of a take: the hint it was drawn from, else `Take B` (`What you had` for the take of the first draws). */
 export const takeName = (take) => take.title || (take.id === 'A' ? 'What you had' : `Take ${take.id}`);
 
-/** The version of `mockup` numbered `v`. */
 const versionOf = (mockup, v) => list(mockup?.versions).find((x) => x.version === v) ?? null;
 
-/** The designer turn that drew version `v` of `screen`; null for none. */
 const turnOf = (session, screen, v) =>
   list(session.mockupChat).findLast((c) => c.screen === screen && c.version === v) ?? null;
 
-// ---- The head
-
-/**
- * The takes in the head of a screen with takes: one badge per open take (pressed for the take shown, a check on the
- * approved one), then `+2 folded`, a menu of the folded takes, each with Unfold. Empty with one take.
- */
 export function headTakes(fx, at) {
   const { screen, mockup, shown } = at;
   if (!hasTakes(mockup)) {
@@ -114,7 +101,6 @@ export function headTakes(fx, at) {
   return [switcher, fold];
 }
 
-/** `branched from B1`: the chip of a version whose parent is in another take; null otherwise. */
 export function branchChip(mockup, v) {
   const parent = versionOf(mockup, v)?.parent;
   if (!parent || !hasTakes(mockup) || takeOfV(mockup, parent)?.id === takeOfV(mockup, v)?.id) {
@@ -128,10 +114,6 @@ export function branchChip(mockup, v) {
   );
 }
 
-/**
- * True while the stage of `screen` compares its takes: the owner opened Compare, or a take of several is drawn and
- * the owner did not close it.
- */
 export function compareOn(mockup, fx, screen) {
   const view = fx.takesView;
   if (view?.screen === screen) {
@@ -140,10 +122,8 @@ export function compareOn(mockup, fx, screen) {
   return Boolean(drawingTake(mockup)) && openTakes(mockup).length > 1;
 }
 
-/** Side by side, Swipe or Overlay: the mode of Compare. */
 const modeOf = (fx, screen) => (fx.takesView?.screen === screen ? fx.takesView.mode : null) ?? 'side';
 
-/** The head of Compare: how many takes and where they stand, its three modes, and Close compare. */
 export function compareHead(fx, at) {
   const { screen, mockup } = at;
   const open = openTakes(mockup);
@@ -187,9 +167,6 @@ export function compareHead(fx, at) {
   };
 }
 
-// ---- Compare, side by side
-
-/** The facts the server and the HTML give of version `v`: its colours, its classes, and what the take cost. */
 function factsOf(fx, at, take, v) {
   const read = takeFacts(fx, at.screen.id, v);
   const cost = take.versions.reduce((n, x) => n + (Number(versionOf(at.mockup, x)?.costUsd) || 0), 0);
@@ -214,7 +191,6 @@ function factsOf(fx, at, take, v) {
   );
 }
 
-/** The stepper of a take card: `‹ A3 of 3 ›`, within its take. */
 function cardStepper(fx, at, take, v) {
   const i = take.versions.indexOf(v);
   const go = (to) => fx.takesTo?.(at.screen.id, { pick: { [take.id]: take.versions[to] } });
@@ -232,13 +208,11 @@ function cardStepper(fx, at, take, v) {
   );
 }
 
-/** The version of `take` a card shows: the one picked on its stepper, else its newest. */
 const pickedOf = (fx, at, take) => {
   const picked = Number(fx.takesView?.screen === at.screen.id ? fx.takesView.pick?.[take.id] : 0);
   return take.versions.includes(picked) ? picked : newestOfTake(take);
 };
 
-/** One take of Compare: its badge and name, its picture, the designer's line, its facts and its actions. */
 function takeCard(session, fx, at, take) {
   const { screen, mockup } = at;
   const drawing = drawingTake(mockup) === take.id;
@@ -294,10 +268,8 @@ function takeCard(session, fx, at, take) {
   );
 }
 
-/** Where a take that is drawn starts: the version it goes on from, else the spec. */
 const startOf = (mockup, take) => (take.from ? vLabel(mockup, take.from) : null);
 
-/** The card of a take with no version yet: the designer draws it now (with Stop), or it waits for the take before. */
 function pendingCard(fx, at, take) {
   const { screen, mockup } = at;
   const drawing = drawingTake(mockup) === take.id;
@@ -350,7 +322,6 @@ function pendingCard(fx, at, take) {
   );
 }
 
-/** The two takes a swipe or an overlay shows: those picked, else the take shown on the right and the next. */
 function pairOf(fx, at) {
   const drawn = openTakes(at.mockup).filter((t) => t.versions.length > 0);
   const view = fx.takesView?.screen === at.screen.id ? fx.takesView : {};
@@ -360,7 +331,6 @@ function pairOf(fx, at) {
   return [left, right];
 }
 
-/** The list of the takes beside a swipe: each with where it shows, and Show left, Show right, Continue with. */
 function takesSide(fx, at, a, b) {
   const { screen, mockup } = at;
   const drawn = openTakes(mockup).filter((t) => t.versions.length > 0);
@@ -416,7 +386,6 @@ function takesSide(fx, at, a, b) {
   );
 }
 
-/** The stage while the takes of the screen in focus are compared: side by side, as a swipe, or as an overlay. */
 export function takesStage(session, fx, at) {
   const { screen, mockup } = at;
   const mode = modeOf(fx, screen.id);
@@ -470,15 +439,11 @@ export function takesStage(session, fx, at) {
   );
 }
 
-// ---- Options: more takes of a screen
-
-/** How many takes the Options draw: 1 or 2 more (`n` is the takes in all with no take yet, the takes to add after). */
 export const takesToDraw = (mockup, options) => {
   const n = Number(options?.n) || 0;
   return hasTakes(mockup) ? Math.min(2, Math.max(1, n || 1)) : Math.min(2, Math.max(1, (n || 2) - 1));
 };
 
-/** The estimate of a draw of `k` takes: `2 designer turns · about $0.24`, and what a draw of the screen cost. */
 export function estimateOf(session, mockup, k) {
   const mean = Number(mockup?.meanUsd) || 0;
   const costed = list(mockup?.versions).filter((v) => Number(v.costUsd) > 0).length;
@@ -491,10 +456,6 @@ export function estimateOf(session, mockup, k) {
   };
 }
 
-/**
- * The Options of the ask bar for the screen in focus: how many takes, where they start (the version shown or the
- * spec alone), one optional line per take, the estimate, and Draw. Typing keeps the text in `fx.options` with no draw.
- */
 export function optionsPanel(session, fx, at) {
   const { screen, mockup, shown } = at;
   const options = fx.options ?? {};
@@ -592,9 +553,6 @@ export function optionsPanel(session, fx, at) {
   );
 }
 
-// ---- The track map of the History tab
-
-/** One entry of the track map's legend: a ring drawn as `state`, then `text`. */
 function keyOf(state, text) {
   return h(
     'span',
@@ -607,10 +565,6 @@ function keyOf(state, text) {
 const LANE = 24;
 const STEP = 34;
 
-/**
- * The track map of `mockup`: one lane per take, a dot per version, a curve where a take branched from another. The
- * version shown has a blue ring, the approved one a green check, a folded take a dashed grey ring; a legend under it.
- */
 export function trackMap(mockup, shown) {
   const takes = takesOf(mockup);
   const order = list(mockup?.versions).map((v) => v.version);
@@ -620,7 +574,6 @@ export function trackMap(mockup, shown) {
   const height = takes.length * LANE;
   const kids = [];
   for (const t of takes) {
-    // The letter of the lane, centred on its line; the lane of the version shown reads brighter.
     const live = t.versions.includes(shown) ? 'true' : null;
     kids.push(s('text', { x: 4, y: y(t.id) + 4, class: 'pu-track-name', 'data-live': live }, t.id));
     const first = t.versions[0];
@@ -668,7 +621,6 @@ export function trackMap(mockup, shown) {
         viewBox: `0 0 ${width} ${height}`,
         width,
         height,
-        // The page sizes every svg as an icon; the map keeps its own size.
         style: `width:${width}px;height:${height}px`,
         role: 'img',
         'aria-label': `The takes of the mockup: ${takes.map((t) => `${t.id} ${plural(t.versions.length, 'version')}${t.folded ? ', folded' : ''}`).join('; ')}`,

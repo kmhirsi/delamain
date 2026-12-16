@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { blockerElsewhere } from './blocker-code.mjs';
 
-/** A fake git: `logs` maps a blocker number to its squash commit, `on` holds the commits on the base. */
 function fakeGit({ logs = {}, on = [], branches = 'parent/329' }) {
   return {
     git: (_root, ...args) => {

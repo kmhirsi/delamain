@@ -1,5 +1,3 @@
-// The Delegate dialog: it hands a feature to an orchestrator. `delegateModel` holds its fields and
-// `delegateRequest` what its confirm sends; both need no DOM.
 import { h } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
 import { pickerState, providerPicker } from './provider-pick.mjs';
@@ -8,7 +6,6 @@ import { failureOf } from '../../shell/failure.mjs';
 
 const NOTE_MAX = 8000;
 
-/** The Provider picker of `feature`; null with a model that names no Providers. */
 function providerField(model, feature, picked) {
   const { providers, defaultProvider, defaultBackup } = model;
   if (!providers) {
@@ -24,7 +21,6 @@ function providerField(model, feature, picked) {
   });
 }
 
-/** The models of the picked Provider, and the one that is selected. */
 function modelField(model, provider, picked) {
   const own = model.providers?.find((p) => p.id === provider?.selected)?.models;
   const models = own?.length ? own : providerModels(model);
@@ -35,21 +31,12 @@ function modelField(model, provider, picked) {
   };
 }
 
-/** The health block: the blocking checks and warnings, and the first one that fails. */
 function healthField(model) {
   const checks = (model.health?.checks ?? []).filter((c) => c.blocking);
   const warnings = (model.warnings ?? []).filter((w) => w.blocking);
   return { known: Boolean(model.health), checks, warnings, blocker: blockingFailOf(model) };
 }
 
-/**
- * The fields of the dialog of parent `parent`. `picked` holds what the operator changed:
- * `{ model, provider, backup, autoMerge, optimizer, note }`; `refused` is true after the server refused the start.
- * @param {number} parent
- * @param {object | null | undefined} viewModel the view model
- * @param {{ model?: string, provider?: string, backup?: boolean, autoMerge?: boolean, optimizer?: boolean,
- *   note?: string, refused?: boolean }} [picked]
- */
 export function delegateModel(parent, viewModel, picked = {}) {
   const model = viewModel ?? {};
   const feature = model.features?.find((f) => f.n === parent);
@@ -72,7 +59,6 @@ export function delegateModel(parent, viewModel, picked = {}) {
   };
 }
 
-/** The body of the `POST /action` request of the confirm, from the fields of `delegateModel`. */
 export function delegateRequest(fields) {
   const note = fields.note.trim();
   return {
@@ -97,7 +83,6 @@ async function send(path, body) {
   return { error, status: response.status };
 }
 
-/** Saves Auto merge when `save` is true, then starts. Returns the refusal, or null. */
 async function confirmStart(fields, save) {
   try {
     if (save) {
@@ -141,7 +126,6 @@ function healthBlock({ known, checks, warnings, blocker }) {
 
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
-/** The controls of the form; `change(values)` records what the operator picked and draws again. */
 function controls(fields, change, keep) {
   const model = h(
     'select',
@@ -160,7 +144,6 @@ function controls(fields, change, keep) {
     : null;
   const note = h('textarea', { rows: 3, maxlength: NOTE_MAX, 'aria-label': 'Note to the orchestrator' });
   note.value = fields.note;
-  // No draw here: the box keeps its text cursor.
   note.addEventListener('input', () => keep({ note: note.value }));
   return [
     field('Orchestrator model', model),
@@ -172,11 +155,6 @@ function controls(fields, change, keep) {
   ];
 }
 
-/**
- * Opens the dialog of parent `parent`. `model()` gives the current view model; `done` runs after a start.
- * @param {number} parent
- * @param {{ model: () => object | null | undefined, done?: () => void }} options
- */
 export function openDelegate(parent, { model, done = () => {} }) {
   const picked = {};
   let busy = false;
@@ -190,7 +168,6 @@ export function openDelegate(parent, { model, done = () => {} }) {
     const fields = read();
     drawn = fields;
     const change = (values) => {
-      // A refusal holds for the Provider and backup that it was about.
       if ('provider' in values || 'backup' in values) {
         delete picked.refused;
       }
@@ -217,7 +194,6 @@ export function openDelegate(parent, { model, done = () => {} }) {
     if (busy) {
       return;
     }
-    // Send what the operator sees: the model can change with no new draw. The note box never draws.
     const fields = { ...drawn, note: picked.note ?? '' };
     const sent = { ...picked };
     const save = sent.autoMerge !== undefined && sent.autoMerge !== (model()?.webui?.autoMerge === true);
@@ -232,11 +208,9 @@ export function openDelegate(parent, { model, done = () => {} }) {
       return;
     }
     error = failed.error;
-    // A refused start is one of the checks of the Provider, too: the next confirm of the same choice overrides it.
     picked.refused ||= failed.status === 409 && picked.provider === sent.provider && picked.backup === sent.backup;
     draw();
   });
-  // `Esc` closes the dialog only, not the inspector below it.
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
   dialog.addEventListener('close', () => dialog.remove());
   draw();

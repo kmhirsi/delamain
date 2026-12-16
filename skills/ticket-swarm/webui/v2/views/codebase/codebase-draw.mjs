@@ -1,6 +1,3 @@
-// The world of the Codebase view (SPEC 5.10) as a display list for its canvas: plain rects, lines, circles and texts,
-// grouped with their tips. It is built once; `codebase-paint.mjs` paints it at each move of the camera, and leaves out
-// the `l2` and `l3` texts under their level of detail, so nothing moves when the scale changes.
 import { litSet, onPlace } from './codebase-focus.mjs';
 import { impactItems, touchedParts } from './codebase-impact.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
@@ -15,44 +12,27 @@ const PACKAGE_H = 11;
 const PACKAGE_SIZE = 7;
 const WORK_H = 10;
 const WORK_SIZE = 7;
-/**
- * How far under the top of its area a file of the first row starts its text: under the label and the purpose, or under
- * the label alone in an area too low for its purpose (`ROOMY`).
- */
 const LEAD = 20;
 const LEAD_LABEL = 12;
 const ROOMY = 44;
-/** The width of one character of the label of an area at the second level, in world units. */
 const LABEL_W = 4.6;
-/** The width of one character of a running text, as a share of its size: an estimate to break lines by. */
 const WRAP_W = 0.5;
-/** The most tips that the wires of one path say. */
 const TIPS = 6;
-/** The fold at the corner of a sheet of data, and the room a line to it keeps from the parts. */
 const EAR = 14;
 const DATA_GAP = 8;
-/** The most language logos in the title of a part. */
 const LOGOS = 3;
-/** A file that is read and not run: a doc, a config or a picture. */
 const DATA_FILE = /\.(?:mdx?|txt|json|jsonc|jsonl|ya?ml|toml|ini|png|jpe?g|gif|webp|svg|ico|woff2?)$/iu;
 
 const box = (r, cls, props = {}) => ({ kind: 'rect', cls, rect: r, radius: props.rx ?? 0 });
-/** A text; with `max` in `props` the painter cuts it to that width, and shows none of it under `least` characters. */
 const text = (x, y, value, cls, props = {}) => ({ kind: 'text', cls, x, y, value: String(value), ...props });
-/** A part name, or the one of the user, at the size the layout gave it. */
 const nameText = (x, y, value, size, max) => ({ ...text(x, y, value, 'cb-part-name', { max }), size });
-/** A line; `end` in `props` is the mark at its last point: a `dot` or an `arrow`. */
 const line = (points, cls, props = {}) => ({ kind: 'line', cls, points, ...props });
-/** What the items of its group say on a hover. */
 const tip = (value) => ({ kind: 'tip', value });
 const group = (...items) => ({ kind: 'group', items: items.filter(Boolean) });
-/** A group that cuts what it holds at the edge of `r`; its places count from the corner of `r`. */
 const frame = (r, ...items) => ({ ...group(...items), clip: r });
 
-/** `item`, painted faint when `yes`. */
 const faint = (item, yes) => (item && yes ? Object.assign(item, { dim: true }) : item);
 
-/** The words of `value` in at most two lines of about `width`; the painter cuts what is too long. */
 function wrap(value, width, size) {
   const words = String(value ?? '')
     .split(/\s+/u)
@@ -67,7 +47,6 @@ function wrap(value, width, size) {
 
 const count = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
 
-/** The interface of a part in one line (SPEC 5.10). */
 function interfaceLine(part, face) {
   if (!face) {
     return '';
@@ -113,26 +92,18 @@ function testWord(coverage) {
   return coverage >= 0.7 ? 'Well tested' : 'Thinly tested';
 }
 
-/**
- * A file block, with its name from the second level and its text at the third, from its top left corner, `lead` lower
- * under the label of its area. A line shows in full or not at all.
- */
 function fileItems(file, facts, lead) {
   const { width, height } = file.rect;
   const quality = facts.quality[file.path];
   const tint = facts.tinted ? fileTint(quality) : null;
   const data = DATA_FILE.test(file.path) ? ' data' : '';
-  // The tint of a language: of the one that is picked, or else of each that is not the main one of the repo. The
-  // grades of the Code quality lens come first.
   const lang = languageOf(file.path);
   const { pick, main } = facts.lang;
   const told = !facts.tinted && lang && (pick ? lang === pick : lang !== main);
   const fill = (tint ? ` tint-${tint}` : '') + (told ? ` lang-${lang}` : '');
   const cls = `cb-file${data}${file.interface ? ' face' : ''}${file.around ? ' around' : ''}${fill}`;
   const max = width - 6;
-  // The name ends before a pin on its row.
   const nameMax = leftOfPins(file.rect, facts.pins, lead, lead + 10) - 6;
-  // The lines of the third level, one under the other with no gap for one that is empty; each in full or not at all.
   const rows = [
     facts.files.get(file.path)?.purpose ?? '',
     `${count(file.lines, 'line')} · ${gradeWord(quality?.grade)}`,
@@ -160,7 +131,6 @@ function fileItems(file, facts, lead) {
   return faint(out, dim);
 }
 
-/** The width of the row of `r` from `top` to `bottom` under its top edge that is left of the first pin on it. */
 function leftOfPins(r, pins, top, bottom) {
   const on = pins.filter(
     ({ rect: pin }) =>
@@ -169,10 +139,8 @@ function leftOfPins(r, pins, top, bottom) {
   return Math.min(r.width, ...on.map((pin) => pin.rect.x - r.x - 2));
 }
 
-/** The name of an area on a plate of its own size, at its top left corner; none in an area too flat to hold it. */
 function areaLabel(area, pins) {
   const { height } = area.rect;
-  // The label ends before the first pin on its row.
   const max = leftOfPins(area.rect, pins, 0, LEAD) - 8;
   return { kind: 'label', cls: 'cb-area-name', x: 1, y: 1, value: area.name, max, room: height - 2, least: 4 };
 }
@@ -181,8 +149,6 @@ function areaItems(part, area, facts) {
   const purpose = facts.areas.get(`${part.name}\n${area.name}`)?.purpose ?? '';
   const { x, y, height } = area.rect;
   const dim = facts.layer || facts.dim.has(`${part.name}/${area.name}`);
-  // The files of the first row start their text under the label and the purpose of the area; in an area too low for
-  // its purpose, only those under the label do.
   const roomy = height >= ROOMY;
   const labelEnd = x + area.name.length * LABEL_W + 10;
   const lead = (file) => {
@@ -212,13 +178,11 @@ function areaItems(part, area, facts) {
 
 const packageWidth = (label) => label.length * PACKAGE_SIZE * CHAR_W + 8;
 
-/** The packages and built-in modules a part imports, as tags on its bottom edge, from the right: from the second level. */
 function packageTags(part, face) {
   const packages = face?.packages ?? [];
   const out = [];
   let right = part.rect.x + part.rect.width - 8;
   for (const [at, one] of packages.entries()) {
-    // With no room left, one last tag counts the rest.
     const last = right - packageWidth(one.name) < part.rect.x + 36;
     const label = last ? `+${packages.length - at}` : one.name;
     const width = packageWidth(label);
@@ -240,10 +204,8 @@ function packageTags(part, face) {
   return out;
 }
 
-/** The languages of the files of a world or of one of its parts, with their shares. */
 const shares = (holder) => languageShares(filesOf(holder));
 
-/** The state of a part in the lens: of its debt in Code quality, or else of its contracts; none for the stray files. */
 function stateOf(part, facts) {
   if (part.stray) {
     return null;
@@ -257,7 +219,6 @@ function stateOf(part, facts) {
     : part.state;
 }
 
-/** The left edge of a part in the colour of its state, as far as the dashed edge of a part with no interface. */
 function stateEdge(part, state, faceless) {
   const r = part.rect;
   const end = faceless && !part.base ? r.y + part.head : r.y + r.height - 10;
@@ -270,7 +231,6 @@ function stateEdge(part, state, faceless) {
   );
 }
 
-/** The name, the state, the purpose, the surface and the interface line of a part. */
 function headItems(part, facts) {
   const r = part.rect;
   const { size } = part.title;
@@ -285,7 +245,6 @@ function headItems(part, facts) {
   const state = stateOf(part, facts);
   const mark = state ? stateMark(state) : null;
   const langs = facts.langs.get(part.name) ?? [];
-  // The painter measures the name, and fits the logos and the state in the room right of it.
   out.push({
     kind: 'badges',
     cls: `cb-state${mark ? ` ${mark.tone}` : ''}`,
@@ -298,7 +257,6 @@ function headItems(part, facts) {
     short: mark?.icon ?? null,
     langs,
   });
-  // The lines under the name keep clear of a column of tags that starts beside them.
   const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
   const column = beside ? TAG_W / 2 + 4 : 0;
   const x = r.x + 10 + (part.side === 'left' ? column : 0);
@@ -314,7 +272,6 @@ function headItems(part, facts) {
   return out;
 }
 
-/** The dashed edge of a part with no interface: where its interface tags would be. */
 function noFaceEdge(part) {
   const r = part.rect;
   if (part.base) {
@@ -335,7 +292,6 @@ function noFaceEdge(part) {
   );
 }
 
-/** What an interface tag says: its name, or the names of the one tag of those that no part uses. */
 function tagTip(tag) {
   if (tag.more) {
     return `${count(tag.more.length, 'name')} that no part uses: ${tag.more.join(', ')}`;
@@ -360,7 +316,6 @@ function tagItems(tag, dim) {
 }
 
 function partItems(part, facts) {
-  // A dashed edge where the tags would be, on a part that others reach into with no interface.
   const reached = (facts.faces.get(part.name)?.reached ?? []).length > 0;
   const faceless = !part.hasInterface && !part.front && !part.stray && reached;
   const dim = facts.dim.has(part.name);
@@ -385,7 +340,6 @@ function partItems(part, facts) {
   );
 }
 
-/** The user with its stories, and a short wire from each story to the part it starts in. */
 function userItems(world, traced) {
   const { user } = world;
   const wires = new Map((world.storyWires ?? []).map((wire) => [wire.id, wire.path]));
@@ -396,7 +350,6 @@ function userItems(world, traced) {
   ];
   for (const story of world.stories) {
     const r = story.rect;
-    // A story that starts behind the front has no wire: it would run under the parts between.
     if (wires.has(story.id)) {
       out.push(faint(line(wires.get(story.id), 'cb-story-wire'), traced && story.id !== traced));
     }
@@ -410,7 +363,6 @@ function userItems(world, traced) {
   return group(...out);
 }
 
-/** Whether the place that a pin marks dims. */
 function pinDim(pin, world, dim) {
   const holds = (one) =>
     pin.point.x >= one.rect.x &&
@@ -432,7 +384,6 @@ function pinDim(pin, world, dim) {
 function pinItems(pin) {
   return group(
     tip((pin.findings ?? [pin.finding]).map((one) => one.text).join('\n')),
-    // A circle, or a pill for a number too long for one.
     pin.rect.width > 2 * PIN_R
       ? box(pin.rect, `cb-pin ${pin.finding.severity ?? 'warning'}`, { rx: PIN_R })
       : { kind: 'circle', cls: `cb-pin ${pin.finding.severity ?? 'warning'}`, ...pin.point, r: PIN_R },
@@ -442,7 +393,6 @@ function pinItems(pin) {
 
 const inside = (r, p) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 
-/** The path of a wire to a file, cut where it passes the edge `r` of its part: as far as the edge, and the rest. */
 function atEdge(path, r) {
   if (!r || !inside(r, path.at(-1))) {
     return { main: path, tail: null };
@@ -458,14 +408,6 @@ function atEdge(path, r) {
   return { main: path, tail: null };
 }
 
-/**
- * The lines of `wire` as they are drawn: `main` as far as its tag, or as far as the edge of the part of its file, and
- * `past` from that edge to the edge of the file, when the wire shows it (`own`: it belongs to the place in focus).
- * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
- * @param {object} wire one of `world.wires`
- * @param {boolean} [own]
- * @returns {{ main: Array<{ x: number, y: number }>, past: Array<{ x: number, y: number }> | null }}
- */
 export function wireLines(world, wire, own = false) {
   if (wire.name !== null) {
     return { main: wire.path, past: null };
@@ -477,20 +419,11 @@ export function wireLines(world, wire, own = false) {
   return { main, past: shows ? atEdge(tail, file?.rect).main : null };
 }
 
-/**
- * The wires that show: with no focus those between neighbours, with a place in focus all of its own. A wire to a name
- * ends on its tag with an arrow. A wire to a file ends with a dot on the edge of its part; past the edge it goes on to
- * the file, faint, when it goes around an interface or belongs to the place in focus. Wires on one path are one line
- * that says each of them.
- */
-/** The kinds of a wire, the worst first: a bundle has the kind of its worst wire. */
 const WORST = ['forbidden', 'around', 'no-interface', 'through', 'outside'];
-/** The room that the number of a bundle takes at its biggest, in world units: no two numbers share it. */
 const NUMBER = { char: 9, pad: 10, height: 20 };
 
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** The middles of the segments of a line, the longest first. */
 function middlesOf(points) {
   return points
     .slice(1)
@@ -501,7 +434,6 @@ function middlesOf(points) {
     .map(({ a, b }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
 }
 
-/** The place of the number of a bundle: the middle of its longest segment where no other number is; `taken` grows. */
 function numberAt(points, value, taken) {
   const width = value.length * NUMBER.char + NUMBER.pad;
   const boxes = middlesOf(points).map((at) => ({
@@ -515,16 +447,11 @@ function numberAt(points, value, taken) {
   return { x: free.x + NUMBER.pad / 2, y: free.y + 3 };
 }
 
-/** The tips of some wires as one: the first `TIPS`, and how many more. */
 function tipsOf(tips) {
   const rest = tips.length > TIPS ? [`and ${tips.length - TIPS} more`] : [];
   return [...tips.slice(0, TIPS), ...rest].join('\n');
 }
 
-/**
- * The wires of one part to another as one line: as thick as its uses are many, in the colour of its worst wire, with
- * the number of its uses when it is lit. It ends where the middle one of its wires does.
- */
 function bundleItem(world, snapshot, wires, { dim, shade, taken, strong = false }) {
   const [first] = wires;
   const kind = WORST.find((one) => wires.some((wire) => wire.kind === one));
@@ -537,7 +464,6 @@ function bundleItem(world, snapshot, wires, { dim, shade, taken, strong = false 
   const thick = Math.min(kind === 'no-interface' ? 1.5 : 3, Math.log2(1 + uses) / 2);
   const stroke = line(main, `cb-wire-line ${kind}${strong && kind === 'outside' ? ' lit' : ''}`, {
     end: middle.name === null ? 'dot' : 'arrow',
-    // A dashed line reads heavier than a plain one of its width.
     extra: kind === 'outside' ? 0 : thick + (strong ? 1.5 : 0),
     shade,
   });
@@ -548,7 +474,6 @@ function bundleItem(world, snapshot, wires, { dim, shade, taken, strong = false 
   return group(tip(says), stroke, { kind: 'label', cls: 'cb-wire-n', ...at, value: String(uses), room: 100, least: 1 });
 }
 
-/** The wires of the place in focus, each as itself: those of one part to another are one line as far as they part. */
 function ownItems(world, snapshot, wires, shade) {
   const drawn = new Map();
   for (const wire of wires) {
@@ -573,12 +498,6 @@ function ownItems(world, snapshot, wires, shade) {
   return [...drawn.values()].map(({ tips, lines }) => group(tip(tipsOf(tips)), ...lines));
 }
 
-/**
- * The wires that show. The wires of one part to another are one line (a bundle). With a place in focus, its own wires
- * are drawn each as itself, to the name or the file they take, and the other bundles dim. With a part pointed at
- * (`trace`), its bundles stay lit and the others dim. A bundle to or from the row under the map (the support, the
- * base, the files on no area) shows only for the part pointed at or in focus: it is no part of how the product runs.
- */
 function wireItems(world, snapshot, { place, traced, trace }) {
   const order = new Map(world.parts.map((part, at) => [part.name, at]));
   const under = new Set(world.parts.filter((part) => part.column === -1).map((part) => part.name));
@@ -606,7 +525,6 @@ function wireItems(world, snapshot, { place, traced, trace }) {
   return [...dimmed, ...lit];
 }
 
-/** What the caption of each tier says. */
 const TIER_SAYS = {
   front: 'Front: what the user touches',
   plumbing: 'Plumbing: hidden from the user',
@@ -615,19 +533,14 @@ const TIER_SAYS = {
   outside: 'Outside: not in the repo',
 };
 
-/** The caption under the line of the systems outside that are over the columns. */
 export const ROOF_LINES = ['Outside the repo:', 'the services the front', 'and the middle reach'];
 export const ROOF_SAYS = ROOF_LINES.join(' ');
-/** The room of one line of a caption that is read from far out. */
 const CAPTION_LINE = 50;
 
-/** The caption under the line that sets apart what the product does not run. */
 export const DEV_SAYS =
   'Developers only: the tests of each part, what they share, and the docs. Over this line, what the product runs';
 
-/** The caption of each tier over its columns, and the line between two tiers. */
 function tierItems({ tiers = [], height: whole, mapHeight, divide, width, roof, caption }) {
-  // The line of a tier ends at the line over what is only for the developers: that row is of no tier.
   const height = divide ? divide.y : (mapHeight ?? whole);
   const under = divide
     ? [
@@ -650,7 +563,6 @@ function tierItems({ tiers = [], height: whole, mapHeight, divide, width, roof, 
         ],
         'cb-divider dev',
       ),
-      // Its caption is over the line, at its left end, where no system is.
       ...ROOF_LINES.map((says, at) => ({ says, y: roof.text.y - (ROOF_LINES.length - 1 - at) * CAPTION_LINE }))
         .filter(({ y }) => roof.text.max >= 4 * CAPTION_LINE && y >= CAPTION_LINE)
         .map(({ says, y }) => text(roof.text.x, y, says, 'cb-caption dev', { max: roof.text.max })),
@@ -667,25 +579,21 @@ function tierItems({ tiers = [], height: whole, mapHeight, divide, width, roof, 
       const max = (next ? next.left - 12 : Math.max(tier.right, width - 12)) - tier.left;
       return [
         tier.x === null ? null : line(ends, 'cb-divider'),
-        // Where the columns of the tier are narrower than its caption, the name of the tier alone.
         text(tier.left, caption?.y ?? 24, says, 'cb-caption', { max, full: max, short: says.split(':')[0] }),
       ].filter(Boolean);
     }),
   );
 }
 
-/** A system outside the repo: its name, what it is and how many parts reach it. */
 function outsideItems(part, snapshot, lit) {
   const r = part.rect;
   const system = (snapshot.outside ?? []).find((one) => one.name === part.name);
   const users = (system?.users ?? []).map((user) => user.part);
   const max = r.width - 20;
-  // The risk marks, at the right of the name: the name ends before them.
   const marks = marksOf(system);
   const { size } = part.title;
   const strip = markStrip(marks.length);
   const right = r.x + r.width - 8;
-  // The left edge has the colour of its contract, as that of a part has the colour of its state.
   const contract = contractOf(system);
   const hover = [
     `${part.name}: ${part.purpose ?? ''}`,
@@ -707,7 +615,6 @@ function outsideItems(part, snapshot, lit) {
       : null,
     nameText(r.x + 10, r.y + 5 + size, part.name, size, max - strip),
     ...marks.map(({ id, says }, at) => {
-      // The painter sizes the mark for the scale; the room of its biggest is kept, and is where it is pointed at.
       const place = { right, at, count: marks.length };
       const hit = { x: markLeft(place, MARK_MOST), y: r.y + 4, width: MARK_MOST, height: MARK_MOST };
       return group(tip(says), box(hit, 'cb-hit'), {
@@ -721,13 +628,11 @@ function outsideItems(part, snapshot, lit) {
     }),
     text(r.x + 10, r.y + part.head - 39, part.purpose ?? '', 'cb-part-purpose', { max }),
     text(r.x + 10, r.y + part.head - 24, usedText(system), 'cb-part-face', { max }),
-    // Its interface: how the code reaches it and what it runs there, in one line, then each operation by kind.
     text(r.x + 10, r.y + part.head - 9, interfaceText(system), 'cb-part-face', { max }),
     ...part.tags.map((tag) => tagItems(tag, false)),
   );
 }
 
-/** A kind of data of the repo: a sheet with a folded corner, its name, its files and how many parts name them. */
 function dataItems(sheet, snapshot, lit) {
   const r = sheet.rect;
   const kind = (snapshot.data ?? []).find((one) => one.kind === sheet.name);
@@ -767,7 +672,6 @@ function dataItems(sheet, snapshot, lit) {
   );
 }
 
-/** The caption of the shelf of the data, and the line between it and the map. */
 function shelfItems({ shelf, width, mapHeight }) {
   if (!shelf) {
     return [];
@@ -779,11 +683,6 @@ function shelfItems({ shelf, width, mapHeight }) {
   return [line(ends, 'cb-divider'), text(shelf.left, shelf.y + 12, 'Data: read, not run', 'cb-caption')];
 }
 
-/**
- * The lines from the data to the code that names it: from each kind of data to each part that names its files, thin
- * and dashed. Those of what is pointed at (a kind, or a part) are full, and say how many files; the others are then
- * out. Each runs between the parts.
- */
 function dataWires(world, snapshot, pointed) {
   const sheets = new Map((world.data ?? []).map((one) => [one.name, one.rect]));
   const parts = new Map(world.parts.map((one) => [one.name, one.rect]));
@@ -797,10 +696,8 @@ function dataWires(world, snapshot, pointed) {
     .filter(({ kind }) => sheets.has(kind.kind))
     .map(({ kind, reader }, at) => {
       const [sheet, part] = [sheets.get(kind.kind), parts.get(reader.part)];
-      // The lines of one hover leave or reach the pointed box side by side.
       const share = (at + 1) / (pairs.length + 1);
       const fanned = kind.kind === pointed;
-      // With none pointed at, the lines of a kind leave its sheet side by side, and reach a part the same way.
       const [ofKind, ofPart] = [
         pairs.filter((one) => one.kind === kind),
         pairs.filter((one) => one.reader.part === reader.part),
@@ -818,10 +715,6 @@ function dataWires(world, snapshot, pointed) {
     });
 }
 
-/**
- * The path of a story over the map: a line into each step, through the interface tag of the name it takes, and a
- * numbered mark on the file of the step. Amber and dashed where the contract is not clear.
- */
 function pathItems({ marks }) {
   const lines = [];
   const dots = [];
@@ -831,7 +724,6 @@ function pathItems({ marks }) {
     if (mark.leg.length > 1) {
       lines.push(line(mark.leg, `cb-path${tone}`));
     }
-    // Steps in one file have their marks side by side.
     const at = taken.get(mark.file) ?? 0;
     taken.set(mark.file, at + 1);
     const spot = { x: mark.point.x + at * (2 * PIN_R + 2), y: mark.point.y };
@@ -843,7 +735,6 @@ function pathItems({ marks }) {
   return [...lines, ...dots];
 }
 
-/** The blue tag of ticket `n`, the `at`th from the right edge of `r`, at the height `y`. */
 function workTag(r, { at, y, n, says, left = false }) {
   const label = `#${n}`;
   const width = label.length * WORK_SIZE * CHAR_W + 6;
@@ -855,7 +746,6 @@ function workTag(r, { at, y, n, says, left = false }) {
   );
 }
 
-/** The files of `area` that the ticket `one` changes. */
 function workedIn(one, part, area) {
   const own = new Set(area.files.map((file) => file.path));
   return one.places.flatMap((place) =>
@@ -863,11 +753,9 @@ function workedIn(one, part, area) {
   );
 }
 
-/** What the tip of a tag says: the ticket, the roles of its agents and the files. */
 const workSays = (one, files) =>
   `#${one.n}${one.roles?.length ? ` · ${one.roles.join(', ')}` : ''}: ${files.join(', ')}`;
 
-/** The agents at work: a mark on each area with a changed file, and a tag on each such file. */
 function workItems(world, work) {
   return world.parts.flatMap((part) =>
     part.areas.flatMap((area) => {
@@ -880,7 +768,6 @@ function workItems(world, work) {
           here
             .filter(({ files }) => files.includes(file.path))
             .map(({ one }, at) =>
-              // At the bottom left of the file: its name, the label of its area and its pin are at the top.
               workTag(file.rect, {
                 at,
                 left: true,
@@ -895,18 +782,6 @@ function workItems(world, work) {
   );
 }
 
-/**
- * The display list of `world`, the layout of `snapshot`.
- * @param {ReturnType<typeof import('./codebase-layout.mjs').layoutWorld>} world
- * @param {object} snapshot the answer of `GET /codebase`
- * @param {{ place?: { part: string, area: string | null } | null, layer?: boolean, stories?: boolean,
- *   story?: string | null, hover?: string | null, quality?: boolean, work?: object[] }} [focus] the place in focus,
- *   whether only the interfaces show, whether the lens is Stories, the story that is traced, the one that is pointed at,
- *   whether the lens is Code quality, the tickets in progress with their places, and (`lang`) the language that is
- *   picked: its files are tinted and the others dim, and (`impact`) the impact of a plan: its marks show over the map
- *   and the parts it does not change dim (SPEC 5.12)
- * @returns {Array<object>}
- */
 export function drawWorld(
   world,
   snapshot,
@@ -923,13 +798,11 @@ export function drawWorld(
     impact = null,
   } = {},
 ) {
-  // A place in focus dims by its own wires; else a traced story dims all that is no part of its path.
   const traced = place ? null : story;
   const dim = traced ? dimOfStory(snapshot, traced) : litSet(snapshot, place).dim;
   const path = world.storyPaths[hover ?? story];
   const facts = {
     lang: { pick: lang, main: shares(world)[0]?.id ?? null },
-    // The languages of each part, the biggest first; the share is said when a part has more than one.
     langs: new Map(
       world.parts.map((part) => {
         const found = shares(part).slice(0, LOGOS);
@@ -949,7 +822,6 @@ export function drawWorld(
     quality: snapshot.fileStates ?? {},
   };
   const wires = wireItems(world, snapshot, { place, traced, trace });
-  // What the pointed part reaches or is reached by, with itself; null when none is pointed at.
   const pointed = !place && !traced && trace ? trace : null;
   const near = pointed
     ? new Set([
@@ -965,10 +837,8 @@ export function drawWorld(
   const touched = impact ? touchedParts(world, impact) : null;
   const far = (name) => (near !== null && !near.has(name)) || (touched !== null && !touched.has(name));
   const around = [...tierItems(world), ...shelfItems(world), userItems(world, traced)];
-  // The pins are those of the findings of the lens that `world` was given.
   const pins = stories ? [] : world.pins;
   return [
-    // The user stays lit under a traced story: it dims the other tags itself.
     ...around.map((item, at) => faint(item, Boolean(place) || (Boolean(traced) && at < around.length - 1))),
     ...world.parts.map((part) => faint(partItems(part, { ...facts, pointed }), far(part.name))),
     ...(world.outside ?? []).map((part) =>
@@ -987,7 +857,6 @@ export function drawWorld(
     ...(place || traced ? [] : dataWires(world, snapshot, pointed)),
     ...pins.map((pin) => faint(pinItems(pin), pinDim(pin, world, dim))),
     ...(path ? pathItems(path) : []),
-    // The work in progress is the same in every lens and never dims.
     ...workItems(world, work),
     ...impactItems(world, impact),
   ];

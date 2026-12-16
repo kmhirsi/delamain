@@ -1,6 +1,3 @@
-// A paused run, on the demo repo after the owner paused it (`../demo.mjs`, scene `paused`): where the pause shows,
-// the graph that fits again on 0, and Resume. Resume is only shown: the story then moves the demo repo to the run
-// that goes on, so no agent runs. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;

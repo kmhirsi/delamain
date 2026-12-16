@@ -1,24 +1,8 @@
-// The changes of a plan on the map of the journeys (SPEC 5.12): the Story lens draws the Design map with the places
-// and ways that the plan adds, changes or removes marked on it. A new place is a ghost card that the layout places
-// as it places any other, and a new way is a line to it.
-
-/** The changes of a place, and of a way. */
 export const PLACE = ['new', 'extend', 'modify', 'remove'];
 export const WAY = ['new', 'remove'];
 
 const keyOf = (way) => `${way.from}>${way.to}`;
 
-/**
- * The map with the changes of `impact` on it.
- * @param {{ places: object[], edges: object[] }} map a variant of the journeys map
- * @param {{ places?: { id: string, change: string, note?: string, name?: string }[],
- *   ways?: { from: string, to: string, change: string, label?: string }[],
- *   screens?: { id: string, place: string, ok?: boolean }[] }} impact
- * @returns {{ map: object, marks: { places: Map<string, { change: string, note: string }>,
- *   ways: Map<string, { change: string, label: string }>, screens: Map<string, string[]> }, outside: object[] }}
- *   `map` holds a ghost place per new place and an edge per new way; `outside`, what could not be put on it: a change
- *   to a place the map does not have, a new place it has already, or a way with an end that is on neither
- */
 export function overlaidMap(map, impact) {
   const known = new Set(map.places.map((one) => one.id));
   const marks = { places: new Map(), ways: new Map(), screens: new Map() };
@@ -62,14 +46,12 @@ export function overlaidMap(map, impact) {
         outside.push({ ...way, why: 'the map has no such way' });
       }
     } else if (edges.has(key)) {
-      // A new way that the map has already: a new control on it, drawn as an added way.
       marks.ways.set(key, mark);
     } else if (!marks.ways.has(key)) {
       added.push({ key, from: way.from, to: way.to, uses: [], shell: false, ghost: true });
       marks.ways.set(key, mark);
     }
   }
-  // The screens of the plan, on the places they show; a screen at a place on neither is the UI lens's to say.
   for (const one of impact.screens ?? []) {
     if (one.place && ids.has(one.place) && one.ok !== false) {
       marks.screens.set(one.place, [...(marks.screens.get(one.place) ?? []), one.id]);
@@ -78,7 +60,6 @@ export function overlaidMap(map, impact) {
   return { map: { ...map, places: [...map.places, ...ghosts], edges: [...map.edges, ...added] }, marks, outside };
 }
 
-/** The ids of the places that `marks` change, with the ends of the ways it changes: what Fit shows. */
 export function markedIds(map, marks) {
   const ids = new Set([...marks.places.keys(), ...(marks.screens?.keys() ?? [])]);
   for (const key of marks.ways.keys()) {

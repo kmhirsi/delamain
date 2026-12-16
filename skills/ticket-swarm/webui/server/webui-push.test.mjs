@@ -57,7 +57,6 @@ test('a new client with an empty sent gets a message to write at once', () => {
   assert.notEqual(messages.get(client.key), client.sent);
 });
 
-// A recorded scene (`clock` set) renders at its recorded time, with its pids counted as running (#339).
 void test('a scene with a recorded clock renders at that time through the push path', async (t) => {
   const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, utimesSync, readdirSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

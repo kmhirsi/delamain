@@ -1,15 +1,8 @@
-// The findings list of the Codebase view (SPEC 5.10, To look at): the findings of a lens as groups by kind of
-// problem, each row short, and the seed of a fix. Pure: the view draws what this returns.
-
 const SKILL = 'improve-codebase-architecture';
-/** The longest title of a finding that has none of its own. */
 const TITLE_MAX = 64;
-/** With at most this many rows, every group is open. */
 export const ALL_OPEN = 12;
-/** The rows of a group that show before **Show more**. */
 export const GROUP_ROWS = 8;
 
-/** Each kind of finding: the name of its group, and in one line what it is and how it is fixed. */
 export const KINDS = {
   'no-map': ['No map', 'The repo has no map doc. Write docs/MAP.md, so the parts have the names of the product.'],
   rule: ['Rule breaks', 'An import that a rule of the repo forbids. Remove it, or go through an allowed part.'],
@@ -82,16 +75,13 @@ export const KINDS = {
   'security-shell': ['Shell commands', 'A part runs a command through a shell. Pass no text from outside into it.'],
 };
 
-/** The kind of a finding: its own, or the head of its id. `not-on-the-map` is `map`. */
 export function kindOf(finding) {
   const kind = finding.kind ?? String(finding.id ?? '').split(':')[0];
   return kind === 'not-on-the-map' ? 'map' : kind || 'other';
 }
 
-/** A key of the finding that stays the same from one draw of the list to the next. */
 export const keyOf = (finding) => finding.id ?? `${kindOf(finding)}\n${finding.text}`;
 
-/** The short title of a finding: its own, or the head of its sentence. */
 export function titleOf(finding) {
   if (finding.title) {
     return finding.title;
@@ -105,13 +95,6 @@ const wordsOf = (finding) =>
     .join('\n')
     .toLowerCase();
 
-/**
- * The findings as groups by kind, in the order the kinds first come in `findings` (that of the spec), each with its
- * rows by weight, the heaviest first. `query` keeps the rows that hold each of its words.
- * @param {object[]} findings those of `findingsOf` of the lens
- * @param {string} [query]
- * @returns {Array<{ kind: string, name: string, why: string, rows: object[] }>}
- */
 export function groupsOf(findings, query = '') {
   const words = query.toLowerCase().split(/\s+/u).filter(Boolean);
   const kept = findings.filter((one) => words.every((word) => wordsOf(one).includes(word)));
@@ -123,7 +106,6 @@ export function groupsOf(findings, query = '') {
   }));
 }
 
-/** Whether the group at `at` is open: as `picked` says, else all of a short list and the first of a long one. */
 export function isOpen(groups, at, picked = new Map()) {
   const { kind } = groups[at];
   if (picked.has(kind)) {
@@ -132,14 +114,8 @@ export function isOpen(groups, at, picked = new Map()) {
   return at === 0 || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN;
 }
 
-/** The files a finding is about, each once. */
 export const filesOf = (finding) => [...new Set([...(finding.files ?? []), ...(finding.places ?? [])])];
 
-/**
- * The seed of a fix of the finding, for the Plan view and for an agent: the place, the issue with what its kind
- * asks for, and the skill.
- * @returns {{ file: string, issues: string, skill: string }}
- */
 export function seedOf(finding) {
   const why = KINDS[kindOf(finding)]?.[1];
   const files = filesOf(finding);

@@ -10,10 +10,8 @@ const RUN = { tickets: [201, 202], live: true };
 
 const argv = (action, args = {}, key = 'p200') => toArgv({ key, action, args }, RUN, CFG);
 
-/** The value after `flag`. */
 const valueOf = (list, flag) => list[list.indexOf(flag) + 1];
 
-/** The request is refused with an ActionError that has a message. */
 function refused(action, args, why) {
   assert.throws(
     () => argv(action, args),
@@ -90,7 +88,6 @@ void test('slots refuses a k outside 1..slotsMax', () => {
   }
 });
 
-/** The slots request with no slotsMax in the board config. */
 const plainSlots = (k) => toArgv({ key: 'p200', action: 'slots', args: { k } }, RUN, {});
 
 void test('slots takes 1 to 8 when the board config has no slotsMax', () => {
@@ -157,7 +154,6 @@ void test('health-fix for a skill check uses the stand-in or claude according to
 
 void test('retry and debug accept all canonical tiers and reject invalid models for any provider', () => {
   for (const cfg of [CFG, { root: '.', swarm: { provider: 'standin' } }]) {
-    // A board name reads as its tier.
     for (const [model, tier] of [
       ['tier1', 'tier1'],
       ['tier2', 'tier2'],

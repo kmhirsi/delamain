@@ -1,6 +1,3 @@
-// The legend of the map of the Codebase view (SPEC 5.10): what each colour, line and mark says in the lens that is on.
-// Pure: no DOM; `views/codebase.mjs` draws the rows.
-
 const row = (key, says) => ({ key, says });
 const mark = (id, says) => ({ key: `mark-${id}`, mark: id, says });
 
@@ -83,12 +80,6 @@ const LEGENDS = {
   security: [OUTSIDE, PINS, WIRES],
 };
 
-/**
- * The sections of the legend of a lens, each a title with its rows; a row has the `key` of its sample and what it
- * says, and `mark` when its sample is a risk mark.
- * @param {'stories' | 'quality' | 'security' | null} lens null for Structure
- * @returns {Array<{ title: string, rows: Array<{ key: string, says: string, mark?: string }> }>}
- */
 export function legendOf(lens) {
   return LEGENDS[lens ?? 'structure'] ?? LEGENDS.structure;
 }

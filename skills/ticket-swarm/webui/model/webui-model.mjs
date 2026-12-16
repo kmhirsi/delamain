@@ -1,5 +1,3 @@
-// The view model of the Delamain Web UI, built from the files in `.claude/swarm/`. Git and board data come in as
-// arguments.
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../../update-gh-board/board.mjs';
@@ -49,14 +47,6 @@ import { planUsageModel, rosterModel, usageModel } from './webui-usage.mjs';
 import { gateOf } from './webui-gate-progress.mjs';
 import { runPipeline, ticketModel, ticketStates } from './webui-ticket.mjs';
 
-/** @typedef {import('../../runner/interface-decisions.mjs').Peer} Peer */
-
-/** @typedef {import('../../runner/interface-files.mjs').Worktree} Worktree */
-
-/**
- * True when nobody waits for this run: no runner, and its parent issue is closed. A run with no parent is old
- * when each of its tickets is finished.
- */
 function isOld(key, tickets, { live, closed }) {
   if (live) {
     return false;
@@ -69,11 +59,6 @@ function isOld(key, tickets, { live, closed }) {
   return all.length > 0 && all.every((T) => T.phase === 'done' || T.phase === 'closed');
 }
 
-/**
- * Lock wait `wait` with its place in line: `ahead`, the count of the waits before it, `queue`, their tickets (null
- * for one with none), `holder`, who holds the lock now (`testing` when it is the runner); null with no holder, and
- * `waitedMs`, how long it waited by the time `at` of the snapshot.
- */
 function inLine(root, wait, pidAlive, at, read) {
   const holds = lockHolds(root, wait.name, pidAlive, read);
   const queue = waitsAhead(root, wait, pidAlive, read).slice(holds.length);
@@ -86,7 +71,6 @@ function inLine(root, wait, pidAlive, at, read) {
   return { ...wait, ahead: queue.length, queue, holder, ...(waitedMs !== undefined && { waitedMs }) };
 }
 
-/** The live lock waits of the agents of the repo at `root`, each with its place in line. */
 const agentWaitsOf = (root, pidAlive, at, read) =>
   agentLockWaits(root, pidAlive, read).map((wait) => {
     const { ahead, waitedMs } = inLine(root, wait, pidAlive, at, read);
@@ -94,7 +78,6 @@ const agentWaitsOf = (root, pidAlive, at, read) =>
     return { ticket: wait.ticket ?? null, role: wait.role ?? null, lockWait };
   });
 
-/** `agents`, each that waits for a lock with its `lockWait` and the state `lock`. */
 function withAgentWaits(agents, waits = []) {
   return agents.map((a) => {
     const wait = waits.find((w) => a.ticket && w.ticket === a.ticket && (!w.role || w.role === a.role));
@@ -105,7 +88,6 @@ function withAgentWaits(agents, waits = []) {
   });
 }
 
-/** `tickets`, each with the lock wait it is in and the total it waited, from the records of `locks`. */
 function withLocks(tickets, { waits, lines, root, pidAlive, at, read }) {
   return Object.fromEntries(
     Object.entries(tickets).map(([n, T]) => {
@@ -117,34 +99,26 @@ function withLocks(tickets, { waits, lines, root, pidAlive, at, read }) {
   );
 }
 
-/** `swarm.diedGraceSec` by default: a run that started this short ago may still have no heartbeat. */
 const DIED_GRACE_SEC = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** True when the process of the orchestrator of run `key` runs; false when it ended; null with no orchestrator. */
 function orchestratorLive(dir, key, pidAlive) {
   const parent = /^p(?<n>\d+)(?:-catchup)?$/u.exec(key)?.groups.n;
   const record = parent ? readJson(path.join(dir, 'orch', `p${parent}.json`)) : null;
   return record ? Boolean(record.pid) && pidAlive(record.pid) : null;
 }
 
-/** True when the last start line is at most `graceMs` old. Its stamp has no date, so an old log is never young. */
 function justStarted({ lines, logFile, now, graceMs }) {
   const stamp = startedAt(lines);
   return Boolean(stamp) && now - changedMs(logFile) < DAY_MS && now - Date.parse(stampTime(stamp, now)) <= graceMs;
 }
 
-/**
- * What a run that stopped with no end line is: `died`, or within the grace of a restart. It is `restarting` when a
- * live orchestrator restarts it. A run whose orchestrator ended died at once.
- */
 function haltState({ dir, key, pidAlive, ...start }) {
   const orchestrated = orchestratorLive(dir, key, pidAlive);
   const quiet = orchestrated !== false && justStarted(start);
   return { died: !quiet, restarting: quiet && orchestrated === true };
 }
 
-/** The end gates of a run (`state.endGates`); while they run, with `gate` from the `end` progress file. Else null. */
 function endGatesOf(state, dir, key, now, read = readJson) {
   const end = state?.endGates;
   if (!end || typeof end !== 'object') {
@@ -157,18 +131,15 @@ function endGatesOf(state, dir, key, now, read = readJson) {
   return { ...end, ...(gate && { gate }) };
 }
 
-/** What the files of run `key` say. */
 function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
   const files = ['json', 'log', 'alive'].map((ext) => path.join(dir, `${key}.${ext}`));
   const [stateFile, logFile, aliveFile] = files;
   const state = readJson(stateFile);
-  // With a cache, an unchanged log is only stat'ed and its parsed lines are kept.
   const lines = cache ? cache.parsed(logFile, logLines) : logLines(readText(logFile));
   const alive = readJson(aliveFile);
   const live = runnerLive(alive, now, pidAlive);
   const tickets = withLocks(ticketStates(state, { live, closed }), locks);
   const old = isOld(key, tickets, { live, closed });
-  // With no log and no heartbeat file there is no sign that a runner ever ran.
   const ran = lines.length > 0 || changedMs(aliveFile) > 0;
   const changed = Math.max(...files.map((f) => changedMs(f)));
   const halted = !live && !old && ran && unfinished(lines);
@@ -211,7 +182,6 @@ function summary({ key, base, pause, pipeline, live, old, died, restarting, chan
   };
 }
 
-/** The number of the parent's children in each board column; null with no board. */
 function columns(board) {
   if (!board) {
     return null;
@@ -220,7 +190,6 @@ function columns(board) {
   return Object.fromEntries(STATUSES.map((s) => [s, children.filter((c) => c.status === s).length]));
 }
 
-/** The worktree role an agent works in. */
 function worktreeModels(worktrees, { agents, tickets, pipeline, stale }) {
   const working = agents.filter((a) => !['free', 'paused'].includes(a.state));
   const busy = new Set(working.map((a) => worktreeOf(a, { tickets, pipeline })));
@@ -240,7 +209,6 @@ function worktreeModels(worktrees, { agents, tickets, pipeline, stale }) {
 
 function alerts({ key, base, lines, tickets, died, old, closed }) {
   const rerun = rerunCommand(key, base, lines);
-  // An old run asks for nothing. A closed ticket may have lines only in the log.
   const asked = old ? [] : ticketAlerts({ key, lines, tickets, rerun });
   const list = asked.filter((a) => !closed.has(a.ticket));
   if (died) {
@@ -251,7 +219,6 @@ function alerts({ key, base, lines, tickets, died, old, closed }) {
   return list;
 }
 
-/** The tickets, slots and pause of a run, and the agents and free slots of a live one. */
 function crew(root, run, { now, board, read, cfg }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live } = run;
@@ -266,7 +233,6 @@ function crew(root, run, { now, board, read, cfg }) {
   return { tickets, slots, pause, agents };
 }
 
-/** The optimizer runs with no answer yet, of the live runs `runs`. A stopped ticket has none. */
 function optimizersOf(dir, runs) {
   return runs
     .filter((r) => r.live)
@@ -277,7 +243,6 @@ function optimizersOf(dir, runs) {
     );
 }
 
-/** The board of a run's parent among all `boards`; null with none. */
 function boardOf(run, boards) {
   const parent = Number(/^parent\/(?<n>\d+)$/u.exec(run.base ?? '')?.groups.n);
   return Object.values(boards ?? {}).find((b) => b?.parent?.n === parent) ?? null;
@@ -285,15 +250,12 @@ function boardOf(run, boards) {
 
 const architectureCache = new Map();
 
-/** The architecture record of `root`, read again only when its file changes. */
 function cachedArchitecture(root) {
   let stamp = 'none';
   try {
     const s = statSync(architectureFile(root));
     stamp = `${s.mtimeMs}:${s.size}`;
-  } catch {
-    // no record
-  }
+  } catch {}
   const hit = architectureCache.get(root);
   if (hit?.stamp === stamp) {
     return hit.map;
@@ -303,7 +265,6 @@ function cachedArchitecture(root) {
   return map;
 }
 
-/** How many gates run at once: the live setting, else `swarm.lockSlots.gates` of the board config, else 1. */
 function gatesNow(root, read = readJson) {
   const set = testSlots(root, read).gates;
   const board = read(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.lockSlots?.gates;
@@ -324,7 +285,6 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
     slots,
     tests: {
       gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
-      // `now` is null while the default (auto: CPUs - 1) holds.
       files: { now: testSlots(root, read).files ?? null, pending: null, max: availableParallelism() },
       cpus: availableParallelism(),
     },
@@ -344,7 +304,6 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
   };
 }
 
-/** `features`, each ticket in progress of a run with its `places` (SPEC 5.10). */
 function withPlaces(root, features, runs) {
   const map = cachedArchitecture(root);
   const placed = (t) => {
@@ -355,10 +314,8 @@ function withPlaces(root, features, runs) {
   return features.map((f) => ({ ...f, tickets: f.tickets.map(placed) }));
 }
 
-/** The board config of the repo `root`, as written when it does not load. */
 const configReaders = new Map();
 
-/** The board config of `root`, kept in `cache` until `board.json` changes. */
 function cachedConfig(root, cache) {
   if (!cache) {
     return boardConfig(root);
@@ -377,10 +334,6 @@ function boardConfig(root) {
   }
 }
 
-/**
- * The repo default Provider (`provider`, `defaultProvider`) and the state of every Provider (`fields`), and the
- * Provider of a run with saved id `id` (`of`): the default one when it has none or an unknown one.
- */
 function providerModel(root, cfg) {
   const provider = getProvider(cfg);
   const fields = {
@@ -394,23 +347,6 @@ function providerModel(root, cfg) {
   return { fields, of };
 }
 
-/**
- * Everything the Web UI page shows: every run, newest change first and the old ones last, the run `key`
- * (default: the first), the live runs (`peers`) and the stale and kept items of `gc` (`stale`). `closed` holds
- * the closed issues and `branches` the merged branches. `boards` holds every parent of the GitHub board, for
- * `features`, `loose` and `shipped`. `warnings` names what is left behind, a low disk and a failed read of the
- * boards (`boardsError`). `run` is null when there is no such run. `hive` holds the agents and free slots of the live
- * runs, `status` the global state. `parents` holds by number each parent with its `catchUp` (see `webui-catchup.mjs`). `health` is the result of the health checks; null before the first read.
- * @param {string} root the repo root
- * @param {Date} now
- * @param {{ key?: string, board?: object | null, worktrees?: Worktree[], peers?: Peer[],
- *   stale?: import('../../runner/interface-files.mjs').StaleItem[], closed?: Set<number>,
- *   branches?: import('./webui-leftovers.mjs').MergedBranch[], pidAlive?: (pid: number) => boolean,
- *   boards?: import('./webui-features.mjs').FeatureBoard[], boardsError?: string | null,
- *   health?: import('../../health/index.mjs').Health | null,
- *   cache?: import('../../runner/interface-files.mjs').FileCache }} opts the `cache` reads unchanged run logs and ask files
- *   from memory
- */
 export function snapshot(root, now, opts = {}) {
   const { key, board = null, worktrees = [], peers = [], stale, closed = new Set(), pidAlive = processAlive } = opts;
   const { branches = [], boards, boardsError, health = null, orchestrators, cache } = opts;
@@ -436,13 +372,11 @@ export function snapshot(root, now, opts = {}) {
   const liveBases = new Set(found.filter((r) => r.live).map((r) => r.base));
   const unread = boardsError ? [{ id: 'features', text: boardsError, command: null }] : [];
   const decisions = allDecisions(dir, now, closed, cache);
-  // Every run log and ask file of this pass has been asked for: the rest are gone, so they leave the cache.
   cache?.sweep();
   const tracked = featuresAndInbox({
     root,
     runs: found,
     boards,
-    // An unread stale list (null) holds no cleanup item yet.
     stale: stale ?? [],
     now,
     closed,
@@ -452,7 +386,6 @@ export function snapshot(root, now, opts = {}) {
     read,
   });
   const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime(), read });
-  // `board` is the one of the selected run; the other live runs have theirs in `boards`.
   const lists = found
     .filter((r) => r.live)
     .map((r) => {
@@ -481,7 +414,6 @@ export function snapshot(root, now, opts = {}) {
     ...providers.fields,
     warnings: [
       ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),
-      // The page has its own rows for leftovers, from git data that also holds the branches on GitHub.
       ...(health?.warnings ?? []).filter((w) => w.id !== 'leftovers'),
       ...unread,
     ],

@@ -1,11 +1,8 @@
-// The checks of a mockup under the cards (SPEC 5.12): one row for each check (kind, text, selector, relation), with
-// edit, add and remove. `actions.save(screenId, checks)` saves the list; `actions.dropped` lists ids of dropped edits.
 import { h } from '../../shell/dom.mjs';
 
 const KINDS = ['present', 'absent', 'layout', 'look'];
 const RELATIONS = ['same-row', 'above', 'inside', 'no-overflow', 'no-overlap', 'min-size'];
 
-/** What a list of checks covers, for the card: `3 checks: 1 present, 2 layout`. */
 export function coverage(checks) {
   const list = checks ?? [];
   if (list.length === 0) {
@@ -62,7 +59,6 @@ function selectorOf(el, prefix) {
   return { role, ...(name ? { name } : {}), ...(within ? { within: { role: within } } : {}) };
 }
 
-/** The check that a row holds. */
 function checkOf(el) {
   const kind = val(el, 'kind');
   const check = { id: val(el, 'id'), kind, text: val(el, 'text') };
@@ -82,7 +78,6 @@ function checkOf(el) {
   return check;
 }
 
-/** The list of the checks of one screen, editable. */
 export function checksList(screen, checks, actions = {}) {
   const rows = h('ul', { class: 'check-rows' }, ...(checks ?? []).map(row));
   const gather = () => [...rows.querySelectorAll('.check-row')].map(checkOf);

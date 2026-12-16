@@ -71,10 +71,8 @@ void test('runInit --link --force cleanly replaces existing and broken symlinks/
   const root = makeTempDir(t);
   const { deps } = makeDeps();
 
-  // Initial --link install
   runInit(['--link', '--root', root], deps);
 
-  // Replace one skill entry with a broken symlink/junction pointing to a deleted directory
   const skillsDir = path.join(root, '.claude', 'skills');
   const targetSkill = 'ticket-swarm';
   const brokenSkillLink = path.join(skillsDir, targetSkill);
@@ -85,7 +83,6 @@ void test('runInit --link --force cleanly replaces existing and broken symlinks/
   rmSync(deadTargetDir, { recursive: true, force: true });
   assert.equal(existsSync(brokenSkillLink), false, 'precondition: skill link should be broken');
 
-  // Replace one agent entry with stale content, and another with a broken file symlink when permitted
   const agentsDir = path.join(root, '.claude', 'agents');
   const staleAgent = path.join(agentsDir, 'swarm-coder.md');
   rmSync(staleAgent, { force: true });
@@ -104,13 +101,11 @@ void test('runInit --link --force cleanly replaces existing and broken symlinks/
     if (err.code !== 'EPERM') {
       throw err;
     }
-    // Windows without Developer Mode: leave a broken directory junction in its place to test force replacement
     const deadDir = mkdtempSync(path.join(tmpdir(), 'delamain-dead-agent-'));
     symlinkSync(deadDir, brokenAgent, 'junction');
     rmSync(deadDir, { recursive: true, force: true });
   }
 
-  // Re-running with --link --force should succeed and restore valid entries
   assert.doesNotThrow(() => runInit(['--link', '--force', '--root', root], deps));
 
   assert.equal(lstatSync(brokenSkillLink).isSymbolicLink(), true, 'skill should be re-linked');
@@ -388,7 +383,6 @@ void test('rerunning runInit --target antigravity keeps the edits of the user', 
   assert.deepEqual(readMcpConfig(root).mcpServers.widget, MCP_SERVERS.widget);
 });
 
-/** Run git in `root`, free of the variables a commit hook sets. */
 function git(root, ...args) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
   const res = spawnSync('git', args, { cwd: root, encoding: 'utf8', env });
@@ -396,7 +390,6 @@ function git(root, ...args) {
   return res.stdout;
 }
 
-/** The paths `git status` shows; an edit of `.gitignore` is how files get ignored, so it does not count. */
 const shown = (root) =>
   git(root, 'status', '--porcelain', '--untracked-files=all')
     .split('\n')

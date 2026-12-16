@@ -1,4 +1,3 @@
-// What a key action of `commands.mjs` does in the shell.
 import { dismissChat } from '../views/inspector/chat.mjs';
 import { stepOut } from '../views/codebase/codebase-focus.mjs';
 import { walk } from '../views/design/design.mjs';
@@ -10,27 +9,23 @@ import { accept, nextPart } from '../views/plan/plan.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 
-/** The ticket in focus, else the one of the route. */
 function selected(view, route) {
   const node = document.activeElement?.closest(':is(.mini, .node)[data-n]');
   return Number((node && view.contains(node) ? node.dataset.n : route.query.sel) ?? 0) || null;
 }
 
-/** The run of the view: that of the feature, of the lane in focus, else the selected run. */
 function viewRun(model, route) {
   const lane = document.activeElement?.closest('.lane[data-n]')?.dataset.n;
   const parent = route.view === 'feature' ? route.arg : lane;
   return parent ? `p${parent}` : model?.webui.selected;
 }
 
-/** Runs the command `id` when the model has it. */
 function runCommand(id, query, { model, app }) {
   const command = matchCommands(query, model).find((c) => c.id === id);
   command?.run(app);
   return Boolean(command);
 }
 
-/** Closes the inspector and its selection, else the panel, else it goes a step out or drops the focus. */
 function close({ route, app }) {
   const inspector = byId('inspector');
   if (!inspector.hidden || route.query.sel) {
@@ -69,7 +64,6 @@ const HANDLERS = {
     node?.click();
     return Boolean(node);
   },
-  // A graph with a zoom fits itself; the Map shows its start.
   fit: () => {
     byId('view').querySelector('.canvas, .cb-canvas, .dz-stage')?.dispatchEvent(new CustomEvent('fit'));
     byId('view').scrollTo(0, 0);
@@ -85,12 +79,6 @@ const HANDLERS = {
   },
 };
 
-/**
- * Does `action`; false when nothing happened.
- * @param {string} action
- * @param {{ model: object | null, route: import('./router.mjs').Route,
- *   app: import('./commands.mjs').App, box: { open: () => void } }} context
- */
 export function perform(action, context) {
   const [name, arg] = action.split(':');
   if (name === 'view') {

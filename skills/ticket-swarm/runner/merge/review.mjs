@@ -1,9 +1,3 @@
-// A diff that is too big for one reviewer is split into parts, one reviewer per part.
-
-/**
- * Group the files of `git diff --numstat` output into parts of at most `maxLines` changed lines, in path
- * order. A file bigger than `maxLines` is a part of its own. A binary file counts as no lines.
- */
 export function reviewParts(numstat, maxLines) {
   const parts = [];
   let size = 0;
@@ -20,7 +14,6 @@ export function reviewParts(numstat, maxLines) {
   return parts;
 }
 
-/** The text added to the reviewer task of part `index`. One part adds nothing. */
 export function partTask(parts, index) {
   if (parts.length < 2) {
     return '';
@@ -32,12 +25,10 @@ export function partTask(parts, index) {
   return `The diff is split into ${parts.length} parts, one reviewer each. You are part ${index + 1}: review only the files below (read others only to understand them). Report an acceptance item as unmet only when your files show it. ${checks}\n<files>\n${parts[index].join('\n')}\n</files>\n`;
 }
 
-/** The `swarm.shot` command with `{out}` filled in; null when the repo has none. */
 export function shotCommand(swarm, out) {
   return swarm?.shot ? swarm.shot.replaceAll('{out}', () => out) : null;
 }
 
-/** One verdict from the verdicts of every part: a FAIL in any part fails the review, a blocked one blocks it. */
 export function mergeReviews(reviews) {
   const blocked = reviews.filter((r) => r.verdict === 'FAIL' && r.kind === 'blocked');
   const reason = blocked

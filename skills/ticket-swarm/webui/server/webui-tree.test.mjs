@@ -1,5 +1,3 @@
-// The tree of the viewed branch (SPEC 5.1): the checked-out branch is the repo itself, another local branch a
-// detached worktree of its commit outside the repo, and the repo is never checked out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +15,6 @@ for (const name of Object.keys(process.env)) {
 
 const gitIn = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** A repo on `main` with a README, and `count` more branches that each change it; an uncommitted change on main. */
 async function repo(t, count = 1) {
   const root = await mkdtemp(path.join(tmpdir(), 'tree-'));
   gitIn(root, 'init', '-q', '-b', 'main');
@@ -76,7 +73,6 @@ test('a name that is no local branch is refused with 400 and reaches no git', as
 
 test(`only ${TREES_KEPT} trees are kept for a repo, and dropTrees removes them`, async (t) => {
   const root = await repo(t, TREES_KEPT + 1);
-  // One after the other, so that the first made is the oldest.
   const names = Array.from({ length: TREES_KEPT + 1 }, (_, i) => `side${i + 1}`);
   const dirs = await names.reduce(
     (done, name) => done.then(async (made) => [...made, (await treeOf(root, name)).root]),

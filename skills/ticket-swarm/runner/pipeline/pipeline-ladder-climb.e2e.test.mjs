@@ -1,5 +1,3 @@
-// When a soft FAIL climbs the ladder: the real runner and git, a fake agent runner and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -33,8 +31,6 @@ void test('with the default ladder, the second soft FAIL in a row climbs', OPTIO
   closed(run);
   assert.deepEqual(tiers(run, 'coder'), ['sonnet medium', 'sonnet medium', 'sonnet high', 'sonnet high'], run.log);
 });
-
-// --- soft fails per tier ---
 
 void test('softFailsPerTier 1: each soft FAIL climbs', OPTIONS, async (t) => {
   const run = await runSwarm(t, { pipeline: softGate(3, { softFailsPerTier: 1 }) });

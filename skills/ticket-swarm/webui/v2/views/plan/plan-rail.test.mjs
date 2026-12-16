@@ -1,9 +1,7 @@
-// The rail, the head, the side panel and the ask bar of a plan session, and the Interview as a thread.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { test } from 'node:test';
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
@@ -14,7 +12,6 @@ const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await i
 const { conversation } = await import('./plan-session.mjs');
 const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
 
-/** An element of the fake page: its tag, its attributes and its children, and the text in it. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -37,8 +34,6 @@ class El {
   }
 }
 
-// The fake page, for the whole file: an orb listens to the theme, the motion setting and the page being shown, and
-// paints on the next frame.
 globalThis.document = {
   createElement: (tag) => new El(tag),
   createElementNS: (_ns, tag) => new El(tag),
@@ -56,7 +51,6 @@ const item = (el, name) => all(el).find((one) => one.attrs.get('data-item') === 
 
 const settled = (id, question, answer) => ({ id, question, status: 'settled', answer });
 
-/** A session with a draft of two tickets and an impact where every item checks; `over` replaces its fields. */
 function session(over = {}) {
   return {
     id: 'shelf',

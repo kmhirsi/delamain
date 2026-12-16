@@ -1,19 +1,11 @@
-// The control that sends a request shows it from the press on: it is marked busy (`data-sent`, `aria-busy`) until
-// the reply, and a second press on it does nothing. A redraw replaces the nodes: the mark moves to the new node
-// with the same words.
-
 const CONTROL = 'button, [role="button"], [role="menuitem"], [role="option"], select, input, summary, a';
 
-/** The control of the press that is handled now; null between presses. */
 let last = null;
-/** The marks that wait for a reply: `{ el, tag, words }`. */
 const sent = new Set();
 let observer = null;
 
-/** The words that name a control: its label, else its text. */
 const wordsOf = (el) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim();
 
-/** What shows the mark: the label of a checkbox, else the control. */
 const shownOf = (el) => el.closest('label') ?? el;
 
 function mark(el) {
@@ -26,7 +18,6 @@ function unmark(el) {
   el.removeAttribute('aria-busy');
 }
 
-/** Moves each mark whose node left `root` to the node there with the same tag and words. */
 export function remark(root) {
   for (const entry of sent) {
     if (root.contains(entry.el)) {
@@ -57,10 +48,6 @@ function settle(entry) {
   }
 }
 
-/**
- * Marks the control of the press handled now until `promise` ends, and returns `promise`. A request that no press
- * started (a key, the command box) marks nothing.
- */
 export function hold(promise) {
   if (!last) {
     return promise;
@@ -75,7 +62,6 @@ export function hold(promise) {
   return promise;
 }
 
-/** A press on a control: it is the one a request of this turn belongs to. A press on a marked control is dropped. */
 export function onPress(event, later = setTimeout) {
   const el = event.target.closest?.(CONTROL);
   if (!el) {
@@ -87,13 +73,11 @@ export function onPress(event, later = setTimeout) {
     return;
   }
   last = el;
-  // The handlers of a press run in the same turn: after it, a request has no control.
   later(() => {
     last = last === el ? null : last;
   }, 0);
 }
 
-/** Listens for the presses of the page, before any handler of a control. */
 export function listenPresses(root) {
   root.addEventListener('click', onPress, true);
   root.addEventListener('change', onPress, true);

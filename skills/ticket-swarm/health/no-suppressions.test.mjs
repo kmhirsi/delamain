@@ -1,4 +1,3 @@
-// This repo carries no suppression: none in a file, and none moved into the lint config or the lint command.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -11,18 +10,15 @@ const oxlint = path.join(root, 'node_modules/oxlint/bin/oxlint');
 
 const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
 
-/** The severity of a rule or category setting, which is either `severity` or `[severity, options]`. */
 const severity = (setting) => (Array.isArray(setting) ? setting[0] : setting);
 const FAILING = new Set(['error', 'deny', 2]);
 
-/** The settings of a `rules` or `categories` object that do not fail the lint, as `name=severity`. */
 function lowered(settings = {}) {
   return Object.entries(settings)
     .filter(([, setting]) => !FAILING.has(severity(setting)))
     .map(([name, setting]) => `${name}=${severity(setting)}`);
 }
 
-/** The config oxlint really applies at the repo root. */
 const effectiveConfig = () =>
   JSON.parse(execFileSync(process.execPath, [oxlint, '--print-config'], { cwd: root, encoding: 'utf8' }));
 

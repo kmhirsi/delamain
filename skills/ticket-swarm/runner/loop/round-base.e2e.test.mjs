@@ -1,5 +1,3 @@
-// A commit lands on the base between two rounds: the workers of the next round start from it. The real runner and git.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +5,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { FAIL, KEY, N, OPTIONS, PASS, commitFile, git, setup, work } from '../../fixtures/pipeline-copy-harness.mjs';
 
-/** A sibling ticket squashes `name` onto the base branch, which is checked out nowhere. */
 function landOnBase(root, name) {
   const wt = path.join(mkdtempSync(path.join(tmpdir(), 'swarm-round-base-')), 'wt');
   git(root, 'worktree', 'add', '-q', wt, 'base');

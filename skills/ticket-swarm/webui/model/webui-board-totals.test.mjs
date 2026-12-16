@@ -1,4 +1,3 @@
-// The Insights totals of rounds and cost over the fake board stay the same across an archive.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -11,7 +10,6 @@ import { boardTotals, readFeatures } from './webui-github.mjs';
 const dir = mkdtempSync(path.join(tmpdir(), 'board-totals-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-/** The rounds and cost totals the Insights view reads of the repo `root` over the fake board. */
 async function insightsTotals(root, fake) {
   const output = async (_file, args) => (args[0] === 'pr' ? '[]' : fake.exec(args));
   const boards = await readFeatures(root, { output, git: async () => '', base: 'main', now: () => T0 });

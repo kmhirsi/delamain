@@ -35,7 +35,6 @@ test('a hash keeps its view and the choices of its query, not its ids', () => {
 
 test('a surface is told by its classes, what a panel shows and the words of a heading', () => {
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['ask', 'delegate'] }), 'dialog.ask.delegate');
-  // The shell class of every dialog tells none of them apart.
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['dialog', 'ask', 'delegate'] }), 'dialog.ask.delegate');
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['dialog', 'command-box'] }), 'dialog.command-box');
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['ask'], title: 'Debug #14 Dark mode' }), 'dialog.ask "Debug"');
@@ -46,7 +45,6 @@ test('a surface is told by its classes, what a panel shows and the words of a he
   assert.equal(surfaceKey({ tag: 'details', cls: [], summary: '3 checks' }), 'details "# checks"');
 });
 
-/** The raw description of the map node of ticket `n`. */
 const node = (n) => ({
   tag: 'a',
   cls: ['mini', 'done'],
@@ -72,7 +70,6 @@ test('a control is named by its own id, its data-act, its href or its role and l
     'nav.activity › a[href=#plan]',
   );
   assert.equal(controlKey({ tag: 'button', role: 'tab', name: 'Log 12' }), 'button[role=tab] "Log #"');
-  // A box that only takes the focus is named by its data: one control for every bar of a chart.
   assert.equal(controlKey({ tag: 'div', cls: ['bar'], name: 'Round 1: 2 tickets' }), '.bar');
 });
 
@@ -123,7 +120,6 @@ test('same words: used controls with different effects; a toggle or an instance 
   const acts = [
     pointer('#a › button "Open"', 'Open', go('#plan')),
     pointer('#b › button "Open"', 'Open', go('#agents')),
-    // One toggle, two effects: one control.
     pointer('button#pause', 'Pause', go('#map?p=1')),
     pointer('button#pause', 'Pause', go('#map')),
   ];
@@ -143,7 +139,6 @@ test('same words: used controls with different effects; a toggle or an instance 
     { key: 'nav.crumbs › a[href=#codebase]', label: 'repo', area: 'codebase', at: 'j/i' },
     { key: 'nav.crumbs › a[href=#codebase?lens=quality]', label: 'repo', area: 'codebase', at: 'j/k' },
   ];
-  // Buttons nobody used say nothing of their effect; two links of one label to two places clash.
   const unused = sameWords([], controls);
   assert.deepEqual(
     unused.map((c) => [c.label, c.items.map((i) => i.effect)]),
@@ -216,7 +211,6 @@ test('the endpoints are read from the comparisons, the route tables, the prefixe
   assert.equal(serves({ method: 'POST', path: '/plan' }, { method: 'POST', path: '/plan/answer' }), false);
 });
 
-/** A key map of three keys and one chord. */
 const keyAction = ([first, second], view) => {
   if (second) {
     return first === 'g' && second === 'm' ? 'view:map' : null;
@@ -234,7 +228,6 @@ test('the key map is asked of the app for each view, its views merged', () => {
   assert.equal(appKey('Space'), ' ');
 });
 
-/** A command search that knows two commands. */
 const match = () => [
   { id: 'view:map', label: 'Go to Map' },
   { id: 'panel', label: 'Panel' },

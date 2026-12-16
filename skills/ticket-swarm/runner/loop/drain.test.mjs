@@ -30,7 +30,6 @@ void test('swarm.mjs drain <key> writes the request file in the repo', (t) => {
   execFileSync('git', ['init', '-q'], { cwd: root });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r' }));
-  // drain refuses a run with no live runner.
   writeFileSync(
     path.join(root, '.claude', 'swarm', 'p200.alive'),
     JSON.stringify({ pid: process.pid, t: new Date().toISOString() }),

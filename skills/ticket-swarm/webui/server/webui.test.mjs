@@ -1,4 +1,3 @@
-// cspell:ignore numstat
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -22,7 +21,6 @@ const SHA_MAIN = '1111111111111111111111111111111111111111';
 const SHA_CODER = '2222222222222222222222222222222222222222';
 const SHA_TESTER = '3333333333333333333333333333333333333333';
 
-// Recorded `git worktree list --porcelain` output.
 const PORCELAIN = `worktree ${MAIN}
 HEAD ${SHA_MAIN}
 branch refs/heads/main
@@ -37,10 +35,8 @@ branch refs/heads/ticket/201-tester
 
 `;
 
-// Recorded `git diff --numstat` output of each worktree. A binary file has "-" counts.
 const CODER_STAT = '10\t3\tsrc/a.ts\n5\t0\tsrc/b.ts\n-\t-\tpublic/icon.png\n';
 
-/** The numstat record, under the path and under the folder name of each worktree. */
 const NUMSTAT = {
   [CODER]: CODER_STAT,
   't201-coder': CODER_STAT,
@@ -80,7 +76,6 @@ void test('parseWorktrees takes CRLF output and a worktree with no numstat entry
   assert.deepEqual([coder.dirtyFiles, coder.added, coder.deleted], [0, 0, 0]);
 });
 
-/** A private copy of the fixture. */
 function fixtureCopy(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-server-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -88,7 +83,6 @@ function fixtureCopy(t) {
   return root;
 }
 
-/** The port in the address that the server prints. */
 async function printedPort(child) {
   return new Promise((resolve, reject) => {
     let out = '';
@@ -111,11 +105,9 @@ async function printedPort(child) {
   });
 }
 
-/** Start the server on a free port. `t` stops it at the end of the test. */
 async function serve(t, root) {
   const child = spawn(process.execPath, [WEBUI, '--root', root, '--port', '0', '--no-open'], { cwd: REPO });
   const exited = once(child, 'exit');
-  // Registered before the removal of a fixture copy can matter: the removal retries.
   t.after(async () => {
     child.kill();
     await exited;
@@ -124,7 +116,6 @@ async function serve(t, root) {
   return { port, url: `http://127.0.0.1:${port}` };
 }
 
-/** The models of an event stream, with the time each one arrived. */
 async function events(t, url) {
   const abort = new AbortController();
   t.after(() => abort.abort());
@@ -154,12 +145,10 @@ async function events(t, url) {
       }
     }
   };
-  // The abort at the end of the test ends the read with an error. A stream that ends early fails a wait.
   void Promise.allSettled([read()]);
   return models;
 }
 
-/** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
@@ -174,7 +163,6 @@ async function within(ms, find, what) {
 
 const costOf = (model, n) => model.run?.tickets.find((x) => x.n === n)?.costUsd;
 
-/** Set the cost of ticket 201 in the state file of run p200. */
 function setCost(root, cost) {
   const file = path.join(root, '.claude', 'swarm', 'p200.json');
   const state = JSON.parse(readFileSync(file, 'utf8'));
@@ -239,7 +227,6 @@ void test('many changes give at most one event per 500 ms', { timeout: 30e3 }, a
   assert.ok(pushed <= most, `${pushed} events, at most ${most}`);
 });
 
-/** True when a TCP connection to `host:port` opens. */
 async function reaches(host, port) {
   return new Promise((resolve) => {
     const socket = connect({ host, port });
@@ -282,7 +269,6 @@ void test('the page and the orb engine are served with no network use', { timeou
     }),
   );
   const css = styles.join('\n');
-  // Both themes follow the system, and the motion preference is read.
   assert.match(css, /prefers-color-scheme|color-scheme:\s*light dark/u);
   assert.match(css, /prefers-reduced-motion/u);
   assert.doesNotMatch(css, remote);

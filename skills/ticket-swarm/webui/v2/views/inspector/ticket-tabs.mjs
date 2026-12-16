@@ -1,6 +1,3 @@
-// The tabs of the inspector: Timeline, Brief, Diff, Transcripts and the Orchestrator feed of the feature. Brief,
-// Diff and Transcripts come from `GET /ticket`.
-// SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
@@ -14,25 +11,17 @@ import { failureOf } from '../../shell/failure.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
 const UI_TAB = 'UI check';
-/** The UI check of each ticket: the last round read by `GET /ticket/ui-check`; `null` before the first. */
 const uiChecks = new Map();
-/** The detail of each ticket: `{ stamp, data, draw }`; `data` is null while the first read runs. */
 const cache = new Map();
-/** The open edit of each ticket: `{ was, fields, updatedAt, saving, error }`. */
 const edits = new Map();
-/** The save of the unit of each ticket: `{ unit, saving, error }`. */
 const unitSaves = new Map();
 let chosen = 'Timeline';
 
-/** The tab the inspector shows. */
 export const chosenTab = () => chosen;
 
-/** What the detail of each ticket says of the UI check tab: `{ mockup, failed }`. */
 const uiTabs = new Map();
-/** The stamp at which the detail of each ticket was last read for the tab bar. */
 const probed = new Map();
 
-/** What the detail of ticket `n` of run `key` says of the UI check tab, `{ mockup, failed }`; undefined before it is read. */
 export const uiTabOf = (key, n) => uiTabs.get(`${key}/${n}`);
 
 async function read({ key, n }) {
@@ -53,10 +42,6 @@ async function refresh(entry, ticket) {
   entry.draw(entry.data);
 }
 
-/**
- * Reads the detail of ticket `n` for the tab bar alone when `stamp` is new: the tab bar needs the `Mockup:` line and the
- * failed checks before a tab that reads the detail is open. The tab draws the tab bar again when they changed.
- */
 function probe({ id, key, n, stamp }, redraw) {
   if (probed.get(id) === stamp) {
     return;
@@ -65,7 +50,6 @@ function probe({ id, key, n, stamp }, redraw) {
   const before = uiTabs.get(id);
   void read({ key, n }).then((data) => {
     const now = data?.uiTab;
-    // A read of the detail in the meantime is newer.
     if (now && uiTabs.get(id) === before && JSON.stringify(now) !== JSON.stringify(before)) {
       uiTabs.set(id, now);
       redraw();
@@ -73,7 +57,6 @@ function probe({ id, key, n, stamp }, redraw) {
   });
 }
 
-/** Calls `draw` with the detail of the ticket: what was read before, and again when its `stamp` changed. */
 function withDetail({ key, n, stamp }, draw) {
   const id = `${key}/${n}`;
   const entry = cache.get(id) ?? { data: null, stamp: null };
@@ -105,21 +88,18 @@ const fieldsOf = (b) => ({
   blockedBy: b.blockedBy.join(', '),
 });
 
-/** The numbers of a text such as `#3, 4`; null when a part is no ticket number. */
 function numbersOf(text) {
   const parts = text.split(/[\s,]+/u).filter(Boolean);
   const numbers = parts.map((p) => Number(p.replace(/^#/u, '')));
   return numbers.every((n) => Number.isInteger(n) && n > 0) ? numbers : null;
 }
 
-/** The fields of an edit that differ from what was read. */
 function changesOf({ was, fields }) {
   const changed = Object.keys(fields).filter((name) => fields[name] !== was[name]);
   const value = (name) => (name === 'blockedBy' ? numbersOf(fields[name]) : fields[name]);
   return Object.fromEntries(changed.map((name) => [name, value(name)]));
 }
 
-/** Reads the ticket again. */
 function reread(at) {
   const entry = cache.get(at.id);
   void refresh(entry, at);
@@ -150,7 +130,6 @@ async function save(at, open) {
   reread(at);
 }
 
-/** A labelled control that keeps its value in `open.fields`. */
 function field(open, name, label, control) {
   control.value = open.fields[name];
   control.dataset.act = `ticket:field-${name}`;
@@ -160,7 +139,6 @@ function field(open, name, label, control) {
   return h('label', {}, h('span', {}, label), control);
 }
 
-/** The edit mode of the Brief tab, with the fields of the draft editor. */
 function editor(open, at) {
   const models = TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m)));
   const unset = open.was.model ? null : h('option', { value: '' }, 'Not set');
@@ -224,7 +202,6 @@ function editButton(b, at) {
   return h('div', { class: 'edit-buttons' }, actionButton('Edit', 'edit', start));
 }
 
-/** Saves the unit at once; the choice shows until the ticket is read again. */
 async function saveUnit(at, unit, updatedAt) {
   const open = { unit, saving: true, error: null };
   unitSaves.set(at.id, open);
@@ -237,7 +214,6 @@ async function saveUnit(at, unit, updatedAt) {
   at.again();
 }
 
-/** The unit select of a ticket that may be edited, with why a save was refused. */
 function unitControl(b, at) {
   const open = unitSaves.get(at.id);
   const current = open?.saving ? open.unit : unitInBody(b.body);
@@ -315,7 +291,6 @@ function transcripts({ transcripts: list }, { root }) {
   });
 }
 
-/** The UI check tab: read on first draw, then kept. */
 function uiCheck(_detail, at) {
   const body = h('div', { class: 'ui-check-body' }, note('Loading…'));
   const post = async (path, payload) => {
@@ -355,12 +330,10 @@ function uiCheck(_detail, at) {
 
 const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts, [UI_TAB]: uiCheck };
 
-/** Picks the tab that the next inspector shows. */
 export const chooseTab = (name) => {
   chosen = name;
 };
 
-/** The tab bar; the last tab is the feed of the orchestrator of parent `feature`. */
 function tabBar(redraw, feature, ui) {
   const names = ui?.mockup ? [...TABS, UI_TAB] : TABS;
   const tabs = [...names.map((name) => [name, name]), ['Orchestrator', `Orchestrator #${feature}`]];
@@ -388,7 +361,6 @@ function tabBar(redraw, feature, ui) {
   return h('div', { class: 'tabs', role: 'tablist' }, ...buttons);
 }
 
-/** The content of the body for what was read of the ticket. */
 function content(data, at) {
   if (!data) {
     return [note('Loading…')];
@@ -396,10 +368,6 @@ function content(data, at) {
   return data.error ? [note(data.error)] : DRAW[chosen](data, at).filter(Boolean);
 }
 
-/**
- * The tab bar and the body of the chosen tab. `at` holds the run `key`, the `live` agents, the `pipeline` of the
- * ticket, the repo `root`, the parent number (`feature`), `redraw` and `orch`, which gives the feed element.
- */
 export function ticketTabs(ticket, at) {
   const id = `${at.key}/${ticket.n}`;
   const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);
@@ -409,7 +377,6 @@ export function ticketTabs(ticket, at) {
   }
   const bar = tabBar(at.redraw, at.feature, ui);
   if (chosen === 'Orchestrator' || chosen === 'Timeline') {
-    // The tab bar needs the detail (the `Mockup:` line and the failed checks) before a tab that reads it is open.
     probe({ id, key: at.key, n: ticket.n, stamp }, at.redraw);
     return [bar, chosen === 'Orchestrator' ? at.orch() : timeline(ticket, at.live, at.pipeline, at.models, at.post)];
   }
@@ -421,13 +388,11 @@ export function ticketTabs(ticket, at) {
   };
   const here = { ...at, id, n: ticket.n, again };
   withDetail({ key: at.key, n: ticket.n, stamp }, (data) => {
-    // A later tab has its own body.
     if (body.dataset.tabBody === chosen) {
       if (chosen === UI_TAB) {
         uiChecks.delete(id);
       }
       body.replaceChildren(...content(data, here));
-      // The read can change the tab bar.
       if (JSON.stringify(uiTabs.get(id)) !== JSON.stringify(ui)) {
         at.redraw();
       }

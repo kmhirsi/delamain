@@ -1,6 +1,3 @@
-// The routes of the Web UI server that only its own address reads: the chats, the detail of a ticket, its edit
-// and its fix, the file of a health check, the context docs, the definition file of an agent, the assistant
-// of the Agents view, and the passport and the chat of the Home view.
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -32,10 +29,6 @@ import { onTree } from './webui-tree.mjs';
 
 const SCOPES = new Set(['repo', 'all']);
 
-/**
- * A `GET` route that only the Web UI's own address reads: a page of another host name that resolves to this
- * machine gets 403.
- */
 const own = (handler) => (request) => {
   if (ownHost(request.req)) {
     return handler(request);
@@ -44,7 +37,6 @@ const own = (handler) => (request) => {
   return null;
 };
 
-/** `GET /insights?range=&scope=`: the insight numbers of a time range. Scope `all` reads the same repo for now. */
 function insightsRoute({ root }, { res, url }) {
   const range = url.searchParams.get('range') ?? '7d';
   const scope = url.searchParams.get('scope') ?? 'repo';
@@ -59,7 +51,6 @@ function insightsRoute({ root }, { res, url }) {
   }
 }
 
-/** `GET /ticket?key=&n=`: the ticket text, its diff and its transcripts. */
 async function ticket({ root, exec, home }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a ticket.' });
@@ -73,7 +64,6 @@ async function ticket({ root, exec, home }, { req, res, url }) {
   }
 }
 
-/** `GET /ticket/ui-check?key=&n=[&round=]`: the last UI check of a ticket, or null before the first. */
 function uiCheckRoute({ root }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a UI check.' });
@@ -95,7 +85,6 @@ function uiCheckRoute({ root }, { req, res, url }) {
   );
 }
 
-/** `GET /ticket/ui-image?path=`: a PNG of the UI check, from the shots or the mockups folder only. */
 async function uiImageRoute({ root }, { req, res, url }) {
   const rel = url.searchParams.get('path') ?? '';
   const file = path.resolve(root, rel);
@@ -116,12 +105,7 @@ async function uiImageRoute({ root }, { req, res, url }) {
   }
 }
 
-/**
- * A `POST` that needs `"confirm": true` and runs once at a time for each ticket. `run` gets the request body and
- * gives the reply; `after` runs when it ended, also when it failed.
- */
 function confirmed({ what, run, after }) {
-  /** The tickets whose request runs now. */
   const running = new Set();
   return async (req, res) => {
     try {
@@ -149,10 +133,6 @@ function confirmed({ what, run, after }) {
   };
 }
 
-/**
- * `POST /ticket/edit` takes `{ key, n, edit, updatedAt, confirm }`. `saved` runs after the writes, also when one
- * failed, and no reply waits for it.
- */
 function ticketEdit({ root, exec, changed, saved }) {
   const run = async ({ key, n, edit, updatedAt }) => {
     const done = await editTicket({ root, key, n, edit, updatedAt, exec });
@@ -162,7 +142,6 @@ function ticketEdit({ root, exec, changed, saved }) {
   return confirmed({ what: 'edit', run, after: () => void saved?.() });
 }
 
-/** `POST /ticket/ui-check/accept` takes `{ n, screen, confirm }`; `POST /ticket/ui-check/waive` adds `check`, `reason`. */
 function uiAccept({ root, changed }) {
   const run = ({ n, screen }) => {
     const { parent, png } = lastShotOf({ root, n, screen });
@@ -183,16 +162,13 @@ function uiWaive({ root, changed }) {
   return confirmed({ what: 'waiver', run });
 }
 
-/** `POST /ticket/fix` takes `{ key, n, confirm }` and gives `{ body }`, a proposed ticket text. It saves nothing. */
 function ticketFix({ root, exec, spawn, home }) {
   const run = async ({ key, n }) => fixTicket({ root, key, n, exec, spawn, home });
   return confirmed({ what: 'fix', run });
 }
 
-/** The most characters of a file the page gets. */
 const FILE_MAX = 100_000;
 
-/** The steps of the loaded pipeline; null when it cannot be loaded, so that the file itself shows. */
 function stepsOf(root) {
   try {
     return pipelineSteps(root);
@@ -201,10 +177,6 @@ function stepsOf(root) {
   }
 }
 
-/**
- * `GET /health-file?id=`: the file that the check `id` names. The registry gives the path, not the page. The
- * pipeline check gets the steps of the loaded pipeline, which also has no file.
- */
 async function healthFile({ root, health }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a file.' });
@@ -231,7 +203,6 @@ async function healthFile({ root, health }, { req, res, url }) {
   }
 }
 
-/** `GET /context-docs[?path=]`: the list of the context docs, or one of them. No other path is read. */
 function docsRoute({ root }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a file.' });
@@ -250,7 +221,6 @@ function docsRoute({ root }, { req, res, url }) {
   }
 }
 
-/** `GET /agent-file?role=`: the definition file of the role `role`. The roster gives the path, not the page. */
 async function agentFile({ root }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a file.' });
@@ -269,13 +239,8 @@ async function agentFile({ root }, { req, res, url }) {
   }
 }
 
-/** One probe run per key at a time: a second request for a running key joins it. */
 const probe = probeRunner();
 
-/**
- * `POST /health-probe` with `{ kind, id, hash, prompt, schema, provider?, skill? }`: the cached verdict of the key,
- * else a cheap read-only agent run in a child process. It answers when the run is done.
- */
 async function healthProbe({ root, run = probe }, { req, res }) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -291,7 +256,6 @@ async function healthProbe({ root, run = probe }, { req, res }) {
   }
 }
 
-/** `POST /health-review` with `{ id }`: reviews the doc of that row now, and reads the health checks again. */
 async function healthReview({ root, saved, changed }, { req, res }) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -309,10 +273,8 @@ async function healthReview({ root, saved, changed }, { req, res }) {
   }
 }
 
-/** The checks `POST /health-run` can start. */
 const RUN_CHECKS = new Set(['search-reachable', 'model-check']);
 
-/** `POST /health-run` with `{ provider, check? }`: starts that check (the search probe by default) of the Provider. */
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
     guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -333,21 +295,6 @@ async function healthRun({ runHealth, changed }, { req, res }) {
   }
 }
 
-/**
- * The chat routes, the lesson, plan and pipeline routes, `GET /ticket`, `POST /ticket/edit`, `POST /ticket/fix`,
- * `POST /agents/new`, `POST /agents/assist`, `GET /health-file`, `POST /health-probe`, `POST /health-review`,
- * `POST /health-run`, `GET /health`, `GET /context-docs`, `GET /codebase`, `GET /branches`, `POST /codebase/map`, `POST /codebase/review`,
- * `POST /codebase/coverage`, `GET /passport`, `POST /home/chat`, `GET /repos`, `GET /repos/here`, `POST /repos/open`, `POST /repos/stop`, `POST /repos/quit`, `GET /journeys/...`, the proof routes, and `GET /agent-file` with `POST /agent-file`. The
- * handler returns true when it took the request. `spawn` runs the retro, the fix and the assistant of the Agents
- * view; `home` holds the lessons for all repos; `saved` reads the health checks again, after a write of the pipeline or the
- * tracker, or a review.
- * @param {{ root: string, exec?: import('./webui-control.mjs').Exec,
- *   orch: ReturnType<import('../orchestrators/webui-orch.mjs').orchestrators>, changed: () => void, saved: () => Promise<void>,
- *   runHealth: (provider: string, check?: string) => Promise<void>,
- *   health: () => Promise<import('../../health/index.mjs').Health | null>, spawn?: Function, home?: string,
- *   journeysGit?: (...args: string[]) => string }} options git in the checkout of the app, for the freshness of the
- *   journeys (tests)
- */
 export function pageRoutes(options) {
   const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit, journeysGit } = options;
   const chat = chatRoutes(orch, changed, saved);
@@ -370,16 +317,13 @@ export function pageRoutes(options) {
     '/home/chat': homeChatRoute({ root, spawn }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
-    // Only a Web UI of the command line has a way to end itself.
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
   };
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
-    // Health and Home read the branch the page views (SPEC 5.1): its tree, made without a checkout.
     '/health': own(branchHealthRoute({ root, health })),
-    // `own` first: another host name makes no tree.
     '/health-file': own(onTree(root, async (request) => healthFile({ root: request.tree.root, health }, request))),
     '/context-docs': own(onTree(root, (request) => docsRoute({ root: request.tree.root }, request))),
     '/agent-file': async (request) => agentFile({ root }, request),
@@ -390,8 +334,6 @@ export function pageRoutes(options) {
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
     '/repos/here': own(hereRoute({ root })),
   };
-  // A read may run git in `root` (the diff of `/ticket`, the snapshot of `/codebase`): `close` waits until the reads in
-  // progress have ended, since on Windows a folder that a program runs in cannot be removed.
   const reading = new Set();
   const handle = (req, res, url) => {
     if (req.method === 'GET' && Object.hasOwn(reads, url.pathname)) {

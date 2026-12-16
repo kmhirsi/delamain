@@ -1,4 +1,3 @@
-// Unit tests for config.mjs: the globs of a census config, its exclusions, and reading the config file.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -1,7 +1,3 @@
-// The Health view of Web UI v2: the score, one sentence, and the checks by group; above the groups one row per warning
-// of `model.warnings`, with its command. SPEC section 5.8. On a branch that is not checked out the view reads
-// `GET /health?branch=`: the checks of that branch's files, and the rows of this machine marked as such; a row of the
-// branch has no action that writes, for the checkout is not that branch.
 import { renderDocs } from './docs.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
@@ -29,10 +25,8 @@ const STATUS = {
   unknown: { word: 'Unknown', icon: 'need', tone: 'grey' },
 };
 
-/** The statuses that count in the score and in the totals of a group. */
 const COUNTED = new Set(['pass', 'warn', 'fail']);
 
-/** The rows of a Provider card, in order: the check id and the row title. */
 const CARD_ROWS = [
   ['agent-cli', 'CLI and sign-in'],
   ['agent-definitions', 'Agents loaded'],
@@ -40,7 +34,6 @@ const CARD_ROWS = [
   ['plan-usage', 'Plan usage'],
 ];
 
-/** The page of the docs reader that View opens, by check id; any other context check opens the index. */
 const DOC_PAGES = {
   'claude-md': 'rules',
   'map-doc': 'map',
@@ -49,13 +42,8 @@ const DOC_PAGES = {
   'coding-standards-doc': 'standards',
 };
 
-/**
- * The view's navigation of the last draw (a dialog posts through it), the busy buttons, and the read of a branch that
- * is not checked out: `at` (`branch@sha`), its health, or its failure.
- */
 const state = { nav: null, busy: new Set(), branch: { at: null, health: null, error: null }, viewed: null };
 
-/** Reads the health of the viewed branch once per commit; the checked-out one is the model's. */
 function readBranch(viewed) {
   const at = `${viewed.query}@${viewed.sha}`;
   if (viewed.checkedOut || state.branch.at === at) {
@@ -77,10 +65,8 @@ function readBranch(viewed) {
     .finally(() => state.nav?.redraw?.());
 }
 
-/** Whether a row is of the viewed branch, not of the checkout or of this machine: no action of it writes. */
 const ofBranch = (check) => state.viewed?.checkedOut === false && !check.machine;
 
-/** Posts at once with a busy button: the mark stays until the request ends. */
 async function runBusy(mark, path, body) {
   state.busy = pendingAction(state.busy, mark);
   state.nav.redraw?.();
@@ -92,7 +78,6 @@ async function runBusy(mark, path, body) {
   }
 }
 
-/** Shows the exact command; it runs only after the owner confirms it. */
 function confirmFix({ id, title, fix }) {
   const line = fixLine(fix);
   const blocked = Boolean(fix.command) && needsValue(line);
@@ -118,10 +103,6 @@ async function openFile({ id, title }) {
   ask(detail.file ?? title, [body], {});
 }
 
-/**
- * The action of a check: Run probes again, Fix runs a command or a skill, Open shows the file (not on a context
- * row). Or null.
- */
 function actionOf(check) {
   if (ofBranch(check)) {
     const opens = check.fix?.open && check.group !== 'context';
@@ -142,7 +123,6 @@ function actionOf(check) {
   return opens ? { word: 'Open', run: () => void openFile(check) } : null;
 }
 
-/** The Review button of a row with a doc to judge; null with none. */
 function reviewButton(check) {
   const { id, review } = check;
   const mark = `review:${id}`;
@@ -150,14 +130,12 @@ function reviewButton(check) {
   return review && !ofBranch(check) ? button('Review', mark, { click }) : null;
 }
 
-/** The findings of the cached review under their row, each line linked into the docs reader; null with none. */
 function findingsOf({ review }) {
   if (!review?.findings?.length) {
     return null;
   }
   const items = review.findings.map(({ message, file, line }) => {
     const at = [file, line].filter(Boolean).join(':');
-    // The reader shows only the reviewed docs.
     const linked = line && review.files.includes(file);
     const href = linked ? `#health/docs/lines/${encodeURIComponent(file)}/${line}` : null;
     const ref = href ? h('a', { href }, at) : at;
@@ -166,7 +144,6 @@ function findingsOf({ review }) {
   return h('ul', { class: 'check-findings' }, ...items);
 }
 
-/** The buttons of a row: its action, Review, and View on a context row and on the coding standards doc row. */
 function buttonsOf(check) {
   const action = actionOf(check);
   const first = action ? button(action.word, markOf(check), { click: action.run }) : null;
@@ -183,7 +160,6 @@ function button(text, mark, { primary = false, click }) {
   const running = isBusy(state.busy, mark);
   const props = { type: 'button', class: primary ? 'primary' : null, 'data-item': mark };
   if (running) {
-    // The shell wait of a control: dimmed, with its spinner.
     Object.assign(props, { disabled: true, 'aria-busy': 'true', 'data-sent': '' });
   }
   const el = h('button', props, labelOf(text, running));
@@ -191,13 +167,10 @@ function button(text, mark, { primary = false, click }) {
   return el;
 }
 
-/** The checks with one Run row per Provider outside the cards. */
 const PER_PROVIDER = new Set(['search-reachable', 'model-check']);
 
-/** The mark of a row's button, for the focus. */
 const markOf = ({ id, provider }) => (PER_PROVIDER.has(id) ? `${id}:${provider}` : id);
 
-/** The most used window of a plan usage line, like `five_hour 98% (resets 01:10)`; null with none. */
 function usageOf(detail) {
   const windows = [...String(detail).matchAll(/(?<used>\d+)%(?: \(resets (?<at>[^)]+)\))?/gu)];
   const [top] = windows.map((match) => match.groups).toSorted((a, b) => Number(b.used) - Number(a.used));
@@ -210,15 +183,10 @@ function usageBar({ used, resets }, tone) {
   return h('div', { class: 'progress', role: 'img', 'aria-label': label, 'data-tone': tone }, bar);
 }
 
-/** The link to the CI run of a check, as the parts to add after its facts. */
 function runLink({ url }) {
   return url?.startsWith('https://') ? [' · ', h('a', { href: url, target: '_blank', rel: 'noopener' }, 'CI run')] : [];
 }
 
-/**
- * One check. `note` follows its facts; `usage` draws as a bar, and its text replaces the detail. The UI view draws one
- * as its sample of the "this machine" chip.
- */
 export function row(check, { name = check.title, note = null, usage = null } = {}) {
   const status = STATUS[check.status];
   const blocks = check.blocking && check.status === 'fail';
@@ -227,7 +195,6 @@ export function row(check, { name = check.title, note = null, usage = null } = {
   const after = blocks && !ofBranch(check) ? 'blocks Start' : note;
   const cost = check.review?.costUsd === undefined ? null : `review $${check.review.costUsd.toFixed(4)}`;
   const facts = h('p', {}, [detail, cost, after].filter(Boolean).join(' · '), ...runLink(check));
-  // On a branch that is not checked out, a row of this machine says so: it is the same on every branch.
   const machine = check.machine
     ? h('span', { class: 'chip', title: 'Read on this machine, the same on every branch' }, 'this machine')
     : null;
@@ -242,10 +209,8 @@ export function row(check, { name = check.title, note = null, usage = null } = {
   );
 }
 
-/** The local time of a time in ms. */
 const localTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-/** One API budget: its use, its bar and its reset time. */
 function budget({ name, used, limit, remaining, reset }) {
   const share = limit > 0 ? Math.round((100 * used) / limit) : 0;
   let tone = share > 80 ? 'amber' : 'green';
@@ -265,7 +230,6 @@ function waitsLine({ count, last }) {
   return h('p', {}, text);
 }
 
-/** The GitHub API card: a bar per budget and the waits. With no budget read, its row says why. */
 function apiCard(check) {
   const status = STATUS[check.status];
   const body = check.budgets ? [...check.budgets.flatMap(budget), waitsLine(check.waits)] : [h('p', {}, check.detail)];
@@ -292,7 +256,6 @@ function cardRow(check, name, isDefault) {
   return row(check, { name, note, usage });
 }
 
-/** The card of Provider `id`: its icon and name, then its rows. */
 function card(id, checks, { model, main }) {
   const isDefault = id === main;
   const rows = CARD_ROWS.map(([checkId, name]) => {
@@ -313,10 +276,8 @@ function card(id, checks, { model, main }) {
   );
 }
 
-/** A check that a Provider card shows; another per-Provider check, as the search probe, stays a plain row. */
 const onCard = (check) => Boolean(check.provider) && CARD_ROWS.some(([id]) => id === check.id);
 
-/** One card per Provider with a per-Provider outcome, the default first; null with none. */
 function cards(checks, model) {
   const main = model.defaultProvider ?? model.provider?.id ?? 'claude';
   const ids = [...new Set(checks.filter(onCard).map((c) => c.provider))];
@@ -371,7 +332,6 @@ function warningRow({ id, text, command, blocking }) {
   );
 }
 
-/** The warnings of the model; null for none. */
 function leftovers(warnings) {
   if (warnings.length === 0) {
     return null;
@@ -384,7 +344,6 @@ function leftovers(warnings) {
   );
 }
 
-/** The score in a ring: one arc per status, as long as its share of the counted checks. */
 function ring({ checks, score }) {
   const total = checks.filter((c) => COUNTED.has(c.status)).length;
   let start = 0;
@@ -411,7 +370,6 @@ function ring({ checks, score }) {
   );
 }
 
-/** The button of the first check that blocks: its action, else it brings its row into view. */
 function blockingButton(checks) {
   const check = checks.find((c) => c.blocking && c.status === 'fail');
   if (!check) {
@@ -436,7 +394,6 @@ function hero(health) {
   return h('section', { class: 'health-hero' }, ring(health), words, blockingButton(health.checks));
 }
 
-/** The words while the health is not there: the checks of the model, or of a branch that is not checked out. */
 function waitWords(viewed) {
   if (viewed.checkedOut) {
     return 'The checks have no result yet.';
@@ -444,20 +401,17 @@ function waitWords(viewed) {
   return state.branch.error ?? `Checking ${branchName(viewed)}: its files are read from git, nothing is checked out.`;
 }
 
-/** The health the view shows: the model's, or that of the viewed branch. */
 const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
 
 function readiness(model, viewed) {
   const health = shownHealth(model, viewed);
   const left = leftovers(model?.warnings ?? []);
-  // The leftover warnings come from the stale list: until it is read, no warning is not the same as an unread list.
   const reading = pendingNote(['stale'], model);
   return health
     ? [hero(health), left, reading, groups(health, model)]
     : [h('p', { class: 'health-wait' }, waitWords(viewed)), left, reading];
 }
 
-/** What the view shows, as text: a draw with the same text changes nothing. */
 function seenOf(model, viewed) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
@@ -482,7 +436,6 @@ export function render(el, model, nav) {
   }
   readBranch(viewed);
   const seen = seenOf(model, viewed);
-  // An unchanged view stays, so that a button keeps its focus.
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
   }

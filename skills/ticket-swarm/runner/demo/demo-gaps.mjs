@@ -1,5 +1,3 @@
-// What follows the proof of a demo: gap tickets, the loop cap and the Inbox items. The record of a parent is
-// `.claude/swarm/proofs/p<parent>/gaps.json`, one entry for each milestone.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { answerFile, createRequest } from '../pause/decisions.mjs';
@@ -7,9 +5,7 @@ import { readJson, writeAtomic } from '../files.mjs';
 import { ghTracker } from '../optimizer/optimizer-apply.mjs';
 import { proofDir } from './proof.mjs';
 
-/** The `GAPS` proofs of a milestone that open tickets; the next one asks the owner. */
 const LOOPS = 2;
-/** A decision stays in the Inbox for a week. */
 const DECISION_MIN = 7 * 24 * 60;
 const LABEL = 'demo-gap';
 const ACCEPT = 'Accept as is';
@@ -17,22 +13,13 @@ const MORE = 'One more loop';
 const HOLD = 'Hold';
 const AGAIN = 'Demonstrate now';
 
-/**
- * @typedef {{ loops?: number[], asked?: number[], gaps?: number[], closed?: number[], redemo?: boolean,
- *   accepted?: string, pending?: { id: string | null, options: string[], proof: object } | null }} Milestone
- * @typedef {{ parent: number, milestones: Record<string, Milestone>,
- *   tickets?: Record<string, { phase?: string }> }} GapState
- */
-
 const swarmDir = (root) => path.join(root, '.claude', 'swarm');
 const stateFile = (root, parent) => path.join(swarmDir(root), 'proofs', `p${parent}`, 'gaps.json');
 
-/** @returns {GapState} the record of a parent; empty when it has none */
 export const readState = (root, parent) => readJson(stateFile(root, parent)) ?? { parent, milestones: {} };
 
 const entry = (state, parent, milestone) => (state?.parent === parent ? state.milestones?.[milestone] : null) ?? {};
 
-/** Change the entry of a milestone. It reads the file again, so a write of another step is not lost. */
 function update(root, { parent, milestone }, change) {
   const state = readState(root, parent);
   state.milestones[milestone] = { ...state.milestones[milestone], ...change(state.milestones[milestone] ?? {}) };
@@ -41,24 +28,14 @@ function update(root, { parent, milestone }, change) {
   writeAtomic(file, `${JSON.stringify(state, null, 2)}\n`);
 }
 
-/**
- * True when every gap ticket of the milestone is closed and the next demo has not started. A ticket is closed
- * when the entry lists it, or when `state.tickets` of a run has it finished.
- * @param {GapState} state
- */
 export function gapsClosed(state, parent, milestone) {
   const { gaps = [], closed = [], redemo = false } = entry(state, parent, milestone);
   const done = (n) => closed.includes(n) || ['done', 'closed'].includes(state.tickets?.[n]?.phase);
   return !redemo && gaps.length > 0 && gaps.every((n) => done(n));
 }
 
-/**
- * The head the owner accepted with its gaps; null when none.
- * @param {GapState} state
- */
 export const acceptedHead = (state, parent, milestone) => entry(state, parent, milestone).accepted ?? null;
 
-/** The Human ticket of milestone `human-<n>`, else the parent. */
 const blockedTicket = (parent, milestone) => Number(/^human-(?<n>\d+)$/u.exec(milestone)?.groups.n ?? parent);
 
 const titleOf = (problem) => {
@@ -76,7 +53,6 @@ function gapBody({ parent, gap, folder, marker }) {
   ].join('\n\n');
 }
 
-/** One ticket for each gap, as a child of the parent that blocks the milestone. A second call repeats none. */
 function openTickets(proof, { cfg, tracker, log }) {
   const { parent, milestone, attempt } = proof;
   const folder = path.relative(cfg.root, proofDir(cfg.root, parent, milestone, attempt)).replaceAll('\\', '/');
@@ -114,11 +90,6 @@ const settings = (deps) => ({
   startDemo: deps.startDemo,
 });
 
-/**
- * Do what the answer `label` of the open Inbox item of a milestone says. Nothing happens with no open item or a
- * label the item does not offer.
- * @returns {Promise<number[]>} the tickets it opened
- */
 export async function applyAnswer(label, { parent, milestone }, deps) {
   const d = settings(deps);
   const at = { parent, milestone };
@@ -135,7 +106,6 @@ export async function applyAnswer(label, { parent, milestone }, deps) {
   return children;
 }
 
-/** Apply the answer the owner gave in the Web UI to the open item of a milestone, if there is one. */
 export async function settle(parent, milestone, deps) {
   const { root } = deps.cfg;
   const { pending } = entry(readState(root, parent), parent, milestone);
@@ -143,10 +113,6 @@ export async function settle(parent, milestone, deps) {
   return label ? applyAnswer(label, { parent, milestone }, deps) : [];
 }
 
-/**
- * Raise one Inbox item for a proof. `raise` returns the id of the request, or the label when it has the answer.
- * @returns {Promise<number[]>} the tickets the answer opened
- */
 async function inboxItem(proof, { text, options }, d) {
   const { parent, milestone, attempt } = proof;
   const { asked = [] } = entry(readState(d.cfg.root, parent), parent, milestone);
@@ -169,10 +135,6 @@ async function inboxItem(proof, { text, options }, d) {
   return [];
 }
 
-/**
- * Act on the proof of a demo.
- * @returns {Promise<{ action: 'tickets' | 'ask' | 'blocked' | 'done', children?: number[] }>}
- */
 export async function onProof(proof, deps) {
   const d = settings(deps);
   const { parent, milestone, attempt, verdict } = proof;
@@ -195,10 +157,6 @@ export async function onProof(proof, deps) {
   return { action: 'ask', ...(children.length > 0 && { children }) };
 }
 
-/**
- * Start the next demo of a milestone once all its gap tickets are closed. Only the first such call starts it.
- * @returns {Promise<boolean>} true when this call started the demo
- */
 export async function nextDemo(parent, milestone, deps) {
   const d = settings(deps);
   const { root } = d.cfg;

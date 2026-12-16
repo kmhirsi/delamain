@@ -1,5 +1,3 @@
-// The edit form of a draft ticket in the middle column of the Plan view (SPEC 5.5): title, planned model with the
-// rubric, blockers, and the text with Write and Preview. `ui.state.edit` keeps the fields over a new draw.
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
@@ -9,7 +7,6 @@ import { TIERS, tierTitle } from '../../../../runner/interface-ladder.mjs';
 
 const CHOICES = TIERS.map(tierTitle);
 
-/** The fields of the form for `ticket`. */
 const fieldsOf = (ticket) => ({
   title: ticket.title,
   body: ticket.body,
@@ -20,7 +17,6 @@ const fieldsOf = (ticket) => ({
   blockedBy: [...ticket.blockedBy],
 });
 
-/** The fields that differ from the ones that the form opened with. */
 function changes({ base, ...form }) {
   const differs = (name) => JSON.stringify(form[name]) !== JSON.stringify(base[name]);
   return Object.fromEntries(
@@ -36,7 +32,6 @@ function button(text, mark, click, props = {}) {
   return el;
 }
 
-/** A control that keeps its value in `form[name]`. */
 function bound(form, name, control) {
   control.value = form[name];
   control.addEventListener('input', () => {
@@ -46,7 +41,6 @@ function bound(form, name, control) {
 }
 
 function modelChoice(ui, form) {
-  // A ticket for a person keeps that choice.
   const models = CHOICES.includes(form.model) ? CHOICES : [...CHOICES, form.model].filter(Boolean);
   const radios = models.map((model) => {
     const radio = h('input', {
@@ -76,7 +70,6 @@ function blockerPills(ui, tickets, form) {
   const titleOf = (id) => tickets.find((t) => t.id === id)?.title ?? id;
   const set = (blockedBy) => {
     form.blockedBy = blockedBy;
-    // The view draws again when the count of changes grows.
     form.rev = (form.rev ?? 0) + 1;
     ui.redraw();
   };
@@ -127,10 +120,6 @@ function textField(ui, form) {
   );
 }
 
-/**
- * Puts the cursor in `area` under the heading `## name`; a text with no such heading gets it at the end.
- * Runs once, when the form is on the page.
- */
 function openAt(form, area) {
   const name = form.section;
   if (!name) {
@@ -156,7 +145,6 @@ function openAt(form, area) {
   }, 0);
 }
 
-/** The element of the middle column with the edit form of draft ticket `ticketId` of `session`. */
 export function editForm(ui, session, ticketId) {
   const { tickets } = session.draft;
   const ticket = tickets.find((t) => t.id === ticketId);

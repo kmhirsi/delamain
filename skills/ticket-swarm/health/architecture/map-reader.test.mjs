@@ -1,5 +1,3 @@
-// The map reader (#253): `Surface:`, `Interface:` and `Contract:` written inside the paragraph of a part, as
-// `docs/MAP.md` writes them (SPEC 5.10).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readMap } from './map-reader.mjs';

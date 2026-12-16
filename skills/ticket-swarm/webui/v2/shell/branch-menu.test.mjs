@@ -1,4 +1,3 @@
-// The branch picker of the title bar (#399): the branch the views show, kept per tab, its button and its menu.
 import '../views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +16,6 @@ import {
   viewedBranch,
 } from './branch-menu.mjs';
 
-/** A `sessionStorage` of a test. */
 function storage(chosen = null) {
   const kept = new Map(chosen ? [[BRANCH_KEY, chosen]] : []);
   return {
@@ -38,7 +36,6 @@ const head = {
   ],
 };
 
-/** The words of `el`, one child to a word group, as a reader of the page sees them apart. */
 const textOf = (el) =>
   el.children.length > 0 ? el.children.map(textOf).filter(Boolean).join(' ') : el.textContent.trim();
 
@@ -169,7 +166,6 @@ void test('Home, Health and Architecture follow the branch, and the menu says so
   assert.match(FOLLOWS, /^Home, Health and Architecture follow the branch/u);
 });
 
-/** All the words of `el`, its text nodes included, in one line. */
 const wordsOf = (el) => el.textContent.replaceAll(/\s+/gu, ' ').trim();
 
 void test('the strip is hidden on the checkout; on another branch it says what the open view shows', () => {

@@ -1,10 +1,7 @@
-// The shape of a unit on the stages of a pipeline. No imports of Node: the runner and the Web UI page use it.
-
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
-/** `stages`, with the settings that `profile` replaces. A stage keeps its id and kind. */
 export function replaced(stages, profile) {
   const sets = profile?.stages ?? {};
   return stages.map((s) =>
@@ -12,7 +9,6 @@ export function replaced(stages, profile) {
   );
 }
 
-/** `stages`, without the stages that `profile` drops, with those it adds, and with the agents it appends. */
 export function shaped(stages, profile) {
   const dropped = new Set(list(profile?.drop));
   const out = structuredClone(stages.filter((s) => !dropped.has(s?.id)));
@@ -24,7 +20,6 @@ export function shaped(stages, profile) {
   }
   const more = isObject(profile?.agents) ? profile.agents : {};
   const appended = (s) => (Object.hasOwn(more, s?.id) && Array.isArray(more[s.id]) ? more[s.id] : []);
-  // The merge stage merges the branch of each worker that the unit adds, after the others.
   const workers = out.filter((s) => s?.kind === 'work').flatMap((s) => appended(s).map((a) => a?.role));
   for (const s of out) {
     const added = appended(s);
@@ -37,7 +32,6 @@ export function shaped(stages, profile) {
   return out;
 }
 
-/** `stages`, without the roles in `removed`. */
 export const without = (stages, removed) =>
   stages.map((s) => {
     const out = structuredClone(s);

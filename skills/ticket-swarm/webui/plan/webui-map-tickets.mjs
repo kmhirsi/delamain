@@ -1,18 +1,10 @@
-// The map-update tickets of a plan (SPEC 5.12): the maps of the app that the feature makes stale, each kept up to date
-// by one ticket that Create adds after the feature tickets. The Design map when the Story lens changes places or
-// ways, the UI view when the UI lens adds or extends components or assets or the approved mockups add colours
-// (`webui-mockup-colours.mjs`), the Codebase map (docs/MAP.md) when files
-// are added or removed. The owner can drop each one before Create.
-
 import { homedir } from 'node:os';
 import { patchSession, PlanError } from './webui-plan.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
-/** At most this many colours are listed one by one in the ticket; the rest are counted. */
 const COLOUR_LINES = 16;
 
-/** The acceptance line of one colour the mockups add. */
 function colourLine(c) {
   const where = `(${c.screens.join(', ')})`;
   if (c.kind === 'new') {
@@ -24,7 +16,6 @@ function colourLine(c) {
   return `- [ ] ${c.name} is a token of the stylesheet, or an existing token replaces it ${where}`;
 }
 
-/** The acceptance lines of the colours the mockups add, after the first `COLOUR_LINES` a count. */
 function colourLines(colours) {
   if (colours.length === 0) {
     return [
@@ -39,7 +30,6 @@ function colourLines(colours) {
   ];
 }
 
-/** The kinds of map ticket, in the order Create adds them: `[id, test, ticket]`. */
 const KINDS = [
   [
     'map-design',
@@ -107,16 +97,8 @@ const KINDS = [
   ],
 ];
 
-/** The ids of the map tickets. */
 export const MAP_TICKETS = KINDS.map(([id]) => id);
 
-/**
- * The map tickets of `impact` for the feature tickets `tickets`: one per map the feature makes stale, each blocked by
- * every feature ticket, with `map: true` and `dropped` from `dropped` (the ids the owner dropped). `colours` are the
- * colours the approved mockups add (`mockupColours`). None with no impact or no feature ticket.
- * @returns {{ id: string, title: string, body: string, model: string, blockedBy: string[], screens: string[],
- *   map: true, dropped: boolean }[]}
- */
 export function mapTickets(impact, tickets, dropped = [], colours = []) {
   const blockedBy = list(tickets)
     .filter((t) => !MAP_TICKETS.includes(t.id))
@@ -140,7 +122,6 @@ export function mapTickets(impact, tickets, dropped = [], colours = []) {
   });
 }
 
-/** `draft` with the kept map tickets of `session` after its own tickets, as Create makes them. */
 export function withMapTickets(draft, session, colours = []) {
   if (!draft) {
     return draft;
@@ -155,7 +136,6 @@ export function withMapTickets(draft, session, colours = []) {
   };
 }
 
-/** Drop map ticket `ticket` of session `id` (`drop` true), or keep it again. */
 export function dropMapTicket({ home = homedir(), id, ticket, drop = true }) {
   if (!MAP_TICKETS.includes(ticket)) {
     throw new PlanError(400, `Name a map ticket: ${MAP_TICKETS.join(', ')}.`);

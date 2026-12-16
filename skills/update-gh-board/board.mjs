@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Board CLI for a GitHub Projects board. Config: <repo>/docs/agents/board.json.
-// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|archive|init> ...  (run with no args for help)
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -127,7 +125,6 @@ function issue(cfg, n) {
   console.log(JSON.stringify({ n, title, body, updatedAt, status, planned, blockedBy, blocks }));
 }
 
-// Commands that act on one issue: (cfg, issue number, the other args).
 const COMMANDS = {
   show,
   json,
