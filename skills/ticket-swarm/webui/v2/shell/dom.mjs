@@ -17,7 +17,8 @@ export const h = (tag, props = {}, ...kids) => fill(document.createElement(tag),
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
-const ICONS = {
+/** Every icon of the app by name, each the paths of a 16 px grid. */
+export const ICONS = {
   // The lenses of the Codebase view.
   structure: ['M2.75 2.5h4.5v3.75h-4.5z', 'M8.75 9.75h4.5v3.75h-4.5z', 'M5 6.25v3.4c0 1.1.9 2 2 2h1.75'],
   stories: [

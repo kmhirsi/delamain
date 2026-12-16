@@ -338,7 +338,7 @@ function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, we
 }
 
 /** What the runner does at a gate, by the label of its progress file. */
-const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
+export const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
 
 /** The place a runner cell opens: the ticket in its feature; a catch-up or end gate opens the feature. */
 function runnerHash({ parent, ticket, label }) {

@@ -97,7 +97,8 @@ function icon(name) {
   return svg;
 }
 
-const STATES = {
+/** The states a ticket or a step shows, by key. */
+export const STATES = {
   blocked: { icon: 'lock', tone: 'grey', text: 'Blocked' },
   held: { icon: 'lock', tone: 'grey', text: 'Held' },
   ready: { icon: 'issue', tone: 'text', text: 'Ready' },

@@ -3,11 +3,12 @@
 // classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
 // values come from the stylesheet of the shell. SPEC section 5.15.
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
-import { LOGOS, h, icon } from '../../shell/dom.mjs';
+import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
 import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
 import {
   ORB_PATTERNS,
   PATTERNS,
+  STATES,
   humanCoin,
   orb,
   pips,
@@ -20,11 +21,16 @@ import { failureOf } from '../../shell/failure.mjs';
 import { row as healthRow } from '../health/health.mjs';
 import { gateMark } from '../feature/gate-mark.mjs';
 import { queueBubble } from '../feature/node.mjs';
-import { runnerCell } from '../../shell/hive.mjs';
-import { orchCells } from '../../shell/orch-cell.mjs';
+import { RUNNER_WORDS, runnerCell } from '../../shell/hive.mjs';
+import { drawInboxTray } from '../../shell/inbox-tray.mjs';
+import { STATUS, orchCells } from '../../shell/orch-cell.mjs';
+import { drawProviderMenu } from '../../shell/provider-menu.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
+import { repoMenu } from '../../shell/repo-menu.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { stampOf } from '../../shell/stamps.mjs';
+import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
@@ -459,19 +465,204 @@ const MARKDOWN_SAMPLE = [
   '> Keep the radius of a card at 12 px.',
 ].join('\n');
 
-/** One orchestrator and one runner, in a hive bar that does not stick to the page. */
+/** The gate of each runner label: a count, a guess from a past run, and a pass. */
+const RUNNER_GATES = {
+  gates: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
+  catchup: { mode: 'estimate', pct: 40, eta: 95e3, cmd: 'npm run check' },
+  end: { mode: 'pass', pct: 100, total: 412, cmd: 'npm test' },
+};
+
+/** The cell of an orchestrator, full or compact, drawn by the hive. */
+const hiveCell = (orch, compact) => orchCells({ hive: { orchestrators: [orch] } }, { compact, redraw() {} })[0];
+
+/** One orchestrator in each state, and one runner at each gate, in hive bars that do not stick to the page. */
 function hiveSample() {
+  const orchs = Object.keys(STATUS).map((state, i) => ({
+    parent: 402 + i,
+    state,
+    tokens: 182e3,
+    costUsd: 1.24,
+    lastAction: state === 'turn' ? 'started #415' : STATUS[state],
+  }));
+  const runners = Object.keys(RUNNER_WORDS).map((label, i) =>
+    runnerCell({ ticket: 318 + i, label, gate: RUNNER_GATES[label] }),
+  );
+  return [
+    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, false)), ...runners),
+    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, true))),
+  ];
+}
+
+/** A stamp as the shell draws it, in its place instead of on a node. */
+function stampSample(entry, kind, options) {
+  const el = stampOf(entry, kind, options);
+  el.classList.add('ui-stamp');
+  return el;
+}
+
+const AGO = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
+const SOON = (minutes) => new Date(Date.now() + minutes * 60e3).toISOString();
+const PR_SAMPLE = 'https://github.com/owner/name/pull/9';
+
+/** The Inbox tray of `data`, drawn by the shell as a picture. */
+function trayOf(data) {
+  const el = h('div', { class: 'popover ui-tray' });
+  drawInboxTray(el, data, { post: () => Promise.resolve(true), sample: true });
+  return el;
+}
+
+/** The Inbox tray with things that need the owner and things for information, and the tray with neither. */
+function trayPictures() {
   const model = {
-    hive: {
-      orchestrators: [{ parent: 402, state: 'turn', tokens: 182e3, costUsd: 1.24, lastAction: 'started #415' }],
-    },
+    inbox: [
+      {
+        id: 'p12|permission',
+        kind: 'permission',
+        key: 'p12',
+        ticket: 15,
+        title: 'Allow npm install',
+        reason: 'The coder wants to run it in its worktree.',
+        at: AGO(7),
+        deadline: SOON(24),
+        fallback: 'Deny',
+        answers: [
+          { label: 'Allow', action: { action: 'allow', key: 'p12' } },
+          { label: 'Deny', action: { action: 'deny', key: 'p12' } },
+        ],
+      },
+      {
+        id: 'p12|question',
+        kind: 'question',
+        key: 'p12',
+        ticket: 16,
+        title: 'Keep the old route?',
+        reason: 'The tester found two routes.',
+        at: AGO(52),
+        answers: [{ label: 'Keep it', action: { action: 'answer', key: 'p12' } }],
+      },
+      {
+        id: 'p9|pr',
+        kind: 'pr',
+        key: 'p9',
+        ticket: null,
+        title: 'Dark mode',
+        reason: 'All 4 tickets are done.',
+        at: AGO(130),
+        answers: [{ label: 'Review PR', action: { url: PR_SAMPLE } }],
+      },
+    ],
+    shipped: [{ n: 8, title: 'Remember the layout', total: 3, rounds: 4, costUsd: 2.4, closedAt: AGO(95) }],
+    hive: { optimizers: [{ key: 'p12', ticket: 17, since: AGO(12), reason: 'It ran for 3 rounds' }] },
   };
-  const runner = runnerCell({
-    ticket: 318,
-    label: 'gates',
-    gate: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
-  });
-  return h('div', { class: 'hive ui-hive' }, ...orchCells(model, { redraw() {} }), runner);
+  return [trayOf(model), trayOf({ inbox: [], shipped: [], hive: {} })];
+}
+
+/** The repo menu with a repo open here, one that runs, one that does not, and a refused open, from a fake server. */
+function repoPictures() {
+  const repos = [
+    { name: 'delamain', root: 'C:\\Users\\Khalil\\Documents\\repos\\delamain', current: true, running: true },
+    { name: 'tracker', root: 'C:\\Users\\Khalil\\Documents\\repos\\tracker', current: false, running: true },
+    { name: 'notes', root: 'C:\\Users\\Khalil\\Documents\\repos\\notes', current: false, running: false },
+  ];
+  const ask = (url) =>
+    Promise.resolve(
+      url === '/repos'
+        ? { ok: true, json: () => Promise.resolve({ repos }) }
+        : { ok: false, json: () => Promise.resolve({ error: 'There is no git repo in that folder.' }) },
+    );
+  const menu = (refuse) => {
+    const el = h('div', { class: 'popover ui-repo-pop' });
+    const { draw } = repoMenu(el, { ask, go() {} });
+    // The refusal comes from the menu itself: a folder is typed and sent, and the fake server turns it down.
+    void draw().then(() => {
+      if (refuse) {
+        el.querySelector('.repo-path').value = 'C:\\no\\repo';
+        el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+    return el;
+  };
+  return [menu(false), menu(true)];
+}
+
+const NOW_PLUS = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();
+
+const PLAN_PROVIDERS = [
+  { id: 'claude', displayName: 'Claude Code' },
+  { id: 'antigravity', displayName: 'Antigravity' },
+];
+
+/** A plan window as the stream of a Provider names it, `used` of it spent. */
+const windowOf = (name, used, extra) => ({ name, used, spendUsd: used * 40, resetsAt: NOW_PLUS(4), ...extra });
+
+/** The model of the shell with these plan windows of the default Provider. */
+const planModel = (windows) => ({
+  providers: PLAN_PROVIDERS,
+  defaultProvider: 'claude',
+  backupProvider: 'antigravity',
+  planUsage: [{ provider: 'claude', weekUsd: 31.4, windows }],
+  status: { providers: [{ provider: 'claude', spendPerHour: 3.2 }] },
+});
+
+/** The usage panel of `data`, on the tab of Provider `chosen`, drawn by the shell as a picture. */
+function usagePanelOf(data, chosen) {
+  const el = h('div', { class: 'popover ui-usage-pop' });
+  const inner = h('div', { class: 'ui-usage' });
+  drawUsagePanel(inner, data, { sample: true, chosen });
+  el.append(inner);
+  return el;
+}
+
+/** The usage panel: windows in every tone with their stop lines, and a Provider with no reading. */
+function usagePictures() {
+  return [
+    usagePanelOf(
+      planModel([
+        windowOf('five_hour', 0.42, { pauseAt: 90 }),
+        windowOf('seven_day', 0.78),
+        windowOf('seven_day_opus', 0.3),
+      ]),
+      'claude',
+    ),
+    usagePanelOf(planModel([windowOf('five_hour', 0.93, { pauseAt: 90 }), windowOf('seven_day', 0.96)]), 'claude'),
+    usagePanelOf(planModel([]), 'antigravity'),
+  ];
+}
+
+/** The three tiers of a Provider, the last as the CLI lists it or not. */
+const tiersOf = (listed) => [
+  { tier: 'haiku', model: 'haiku', label: 'Tier 1', listed: true },
+  { tier: 'sonnet', model: 'sonnet', label: 'Tier 2', listed: true },
+  { tier: 'opus', model: 'opus', label: 'Tier 3', listed },
+];
+
+/** The Provider menu of `providers`, drawn by the shell as a picture. */
+function providerMenuOf(providers, defaultProvider) {
+  const el = h('div', { class: 'popover ui-provider-pop' });
+  drawProviderMenu(el, { providers, defaultProvider }, () => Promise.resolve(true));
+  return el;
+}
+
+/** The Provider menu: the default selected, one unavailable with its fix, and one in Turbo mode. */
+function providerPictures() {
+  const claude = { id: 'claude', displayName: 'Claude Code', available: true, models: tiersOf(true) };
+  const antigravity = {
+    id: 'antigravity',
+    displayName: 'Antigravity',
+    available: false,
+    reason: 'its CLI is not on the PATH',
+    fix: 'agy --version',
+    models: [],
+  };
+  const turbo = {
+    ...antigravity,
+    available: true,
+    reason: null,
+    mode: 'turbo',
+    models: tiersOf(false),
+    modelsSource: 'defaults',
+  };
+  return [providerMenuOf([claude, antigravity], 'claude'), providerMenuOf([claude, turbo], 'antigravity')];
 }
 
 /** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
@@ -565,19 +756,7 @@ function componentsSection() {
     ],
     [
       'State marks',
-      [
-        'blocked',
-        'ready',
-        'progress',
-        'review',
-        'done',
-        'needs',
-        'stopped',
-        'failed',
-        'waiting',
-        'skipped',
-        'todo',
-      ].map((state) => stateMark(state)),
+      Object.keys(STATES).map((state) => stateMark(state)),
       'One icon per state: the shape differs, not only the colour. A step of the pipeline uses the same marks.',
     ],
     [
@@ -873,24 +1052,16 @@ function componentsSection() {
     [
       'Stamp',
       [
-        h(
-          'span',
-          { class: 'chip stamp ui-stamp', 'data-tone': 'blue', 'data-kind': 'act' },
-          h('span', { class: 'cut' }, 'coder · opened a branch'),
-        ),
-        h(
-          'span',
-          { class: 'chip stamp ui-stamp', 'data-tone': 'grey', 'data-kind': 'read' },
-          icon('eye'),
-          h('span', { class: 'cut' }, 'reviewer · read the diff'),
-        ),
+        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch' }, 'change'),
+        stampSample({ ticket: 13, from: 'reviewer', text: 'read the diff' }, 'read'),
+        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch', row: true }, 'change', { named: true }),
       ],
-      'What an agent just did to a ticket, on the top border of its node for a moment: blue for an act, grey with an eye for a read. With reduced motion the node is lit in its place.',
+      'What an agent just did to a ticket, on the top border of its node for a moment: blue for a change, grey with an eye for a read. On a row, a lane or a fold it names its ticket. With reduced motion the node is lit in its place.',
     ],
     [
       'Hive cells',
-      [hiveSample()],
-      'The bar under the Map: the orchestrator of each feature in its ring, then the runner with its small gate mark and bar. A click opens the chat or the ticket.',
+      hiveSample(),
+      'The bar under the Map: the orchestrator of each feature in its ring, in each state (taking a turn, idle, stopped, ended, which offers Bring back), a small cell of the same on a narrow bar, then the runner at each gate (gates, catch-up, end gates) with its small gate mark and bar. A click opens the chat or the ticket.',
     ],
     [
       'Provider tag',
@@ -904,6 +1075,33 @@ function componentsSection() {
       'Rendered markdown',
       [h('div', { class: 'markdown ui-markdown' }, ...renderMarkdown(MARKDOWN_SAMPLE))],
       'What an agent or a doc writes, drawn by the shell: headings, lists, code, quotes and links, in the type of the page.',
+    ],
+    [
+      'Icons',
+      Object.keys(ICONS).map((name) =>
+        h('figure', { class: 'ui-icon', 'data-icon': name }, icon(name), h('figcaption', {}, name)),
+      ),
+      'Every icon of the app, by its name, on a 16 px grid in the colour of the text around it. A Provider with a logo shows the logo; the neutral icon is the one with no logo.',
+    ],
+    [
+      'Inbox tray',
+      trayPictures(),
+      'What waits for the owner, under the bell: the items that need an answer, each with its plain answers and its timer, then what is for information, and when nothing needs the owner a line that says so.',
+    ],
+    [
+      'Repo menu',
+      repoPictures(),
+      'The repos that were opened: the one open here, one that runs (it has Stop) and one that does not, and a folder to open. A refusal shows in a red banner under the menu.',
+    ],
+    [
+      'Usage panel',
+      usagePictures(),
+      'The plan windows of a Provider: blue for a short window, green for a week, amber from 75%, red at the stop; a line says when the swarm stops. A Provider with no reading says so.',
+    ],
+    [
+      'Provider menu',
+      providerPictures(),
+      'The default Provider: the one selected is pressed, one that cannot run is off, with why and how to fix it. Turbo shows a warning, for it asks no permission. Each Provider lists its tiers.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],

@@ -63,14 +63,19 @@ function windowBlock(w) {
   );
 }
 
-/** Draws the usage panel of `model` in `el`. An unchanged panel stays. */
-export function drawUsagePanel(el, model) {
-  const panel = usagePanel(model, state.chosen);
-  const seen = JSON.stringify(panel);
-  if (state.seen === seen && el.childElementCount > 0) {
-    return panel;
+/**
+ * Draws the usage panel of `model` in `el`. An unchanged panel stays. A `sample` is a picture of the panel in the
+ * UI view, of the Provider `chosen`: it reads and writes none of the state of the real panel.
+ */
+export function drawUsagePanel(el, model, { sample = false, chosen = null } = {}) {
+  const panel = usagePanel(model, sample ? chosen : state.chosen);
+  if (!sample) {
+    const seen = JSON.stringify(panel);
+    if (state.seen === seen && el.childElementCount > 0) {
+      return panel;
+    }
+    state.seen = seen;
   }
-  state.seen = seen;
   const name = panel.tabs.find((t) => t.id === panel.provider)?.name ?? panel.provider;
   const windows =
     panel.windows.length > 0

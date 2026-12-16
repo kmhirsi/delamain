@@ -1086,7 +1086,7 @@ main {
   padding: var(--space-4);
 }
 
-#usage-panel {
+:is(#usage-panel, .ui-usage) {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1145,11 +1145,11 @@ main {
   border-top: 1px solid var(--line-soft);
 }
 
-#usage-panel p {
+:is(#usage-panel, .ui-usage) p {
   margin: 0;
 }
 
-#usage-panel .usage-note {
+:is(#usage-panel, .ui-usage) .usage-note {
   padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-control);
@@ -1178,12 +1178,12 @@ main {
   margin-bottom: var(--space-2);
 }
 
-#provider-menu .provider-pick {
+:is(#provider-menu, .ui-provider-pop) .provider-pick {
   align-items: stretch;
   text-align: left;
 }
 
-#provider-menu .provider-pick .seg {
+:is(#provider-menu, .ui-provider-pop) .provider-pick .seg {
   align-self: flex-start;
 }
 

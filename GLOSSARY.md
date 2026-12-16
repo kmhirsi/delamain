@@ -47,6 +47,10 @@ The language model an agent runs on, named by a ticket's `Planned model` and by 
 The rank of a model in the ladder, by number: Tier 1 (the lightest), Tier 2, Tier 3 (the strongest). The UI names models only this way, for every Provider, since the models behind a tier change. Not the map's Tier.
 _Avoid_: naming a model or a model family in the UI
 
+**UI census**:
+The list of every piece of a repo's UI, made by a script: its components, variant maps, stylesheets, rules and assets, and its findings (hand-written values, inline styles, copies). Agents label its items; they never draw it up. The UI view is complete when every item is shown or excused (`docs/UI-CENSUS.md`).
+_Avoid_: UI audit, UI inventory
+
 **Priority Provider**:
 The Provider a swarm uses whenever it has usage left.
 _Avoid_: Primary, default
